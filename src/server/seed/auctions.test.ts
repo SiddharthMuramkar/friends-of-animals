@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
 import { auctionLot, fileAsset, fileDerivative } from "../db/schema";
 import { SEED_ACCOUNTS } from "./accounts";
-import { SEED_AUCTIONS } from "./auctions";
+import { SEED_AUCTIONS, seedAuctions } from "./auctions";
+import { seedFunctions } from "./builders";
 import { eq } from "drizzle-orm";
 
 describe("preview auction lots", () => {
@@ -56,7 +57,9 @@ describe("preview auction lots", () => {
     expect(
       await buyer.getMyAuctionOffer({ lotCode: SEED_AUCTIONS.paid })
     ).toMatchObject({ status: "paid", deliveryStatus: "receipt_confirmed" });
-    await h.seed.preview();
+    // The full preview supplied competition, consent and entrant data. The
+    // auction seeder itself is the only writer of the lots under test.
+    await seedFunctions([seedAuctions]).seedPreview(h.deps);
     expect(await visitor.getLot({ lotCode: SEED_AUCTIONS.open })).toMatchObject(
       { currentBidPaise: SEED_AUCTIONS.openBidPaise }
     );
