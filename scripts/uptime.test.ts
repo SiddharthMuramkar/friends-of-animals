@@ -7,6 +7,9 @@ import { describe, expect, it } from "vitest";
 
 const HTTP_PROBES = [
   { name: "Check the public app", path: "/api/health" },
+  // A page src/proxy.ts matches (#291): the proxy's function failing to load
+  // answers 500 there while the routes it doesn't match stay healthy.
+  { name: "Check a page behind the proxy", path: "/verify" },
   { name: "Check the production worker", path: "/api/health/worker" },
 ];
 
@@ -80,7 +83,7 @@ describe("the production uptime workflow", () => {
     expect(config).not.toMatch(/\bsecrets\./);
   });
 
-  it("probes the live app, database listener, and worker", () => {
+  it("probes the live app, a page behind the proxy, database listener, and worker", () => {
     const config = workflow();
     for (const { name, path } of HTTP_PROBES) {
       expect(probeCommand(name, path)).toContain(
@@ -94,8 +97,9 @@ describe("the production uptime workflow", () => {
   it("runs every check even when an earlier one fails", () => {
     expect(steps().map((block) => block.split("\n")[0])).toEqual([
       HTTP_PROBES[0].name,
-      DATABASE_PROBE,
       HTTP_PROBES[1].name,
+      DATABASE_PROBE,
+      HTTP_PROBES[2].name,
     ]);
     for (const block of steps()) {
       expect(block).toMatch(/^        if: \$\{\{ !cancelled\(\) \}\}$/m);
