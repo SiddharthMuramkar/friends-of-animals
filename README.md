@@ -2091,6 +2091,8 @@ Next compiles the server to CommonJS and writes `.next/package.json` (`{"type": 
 
 Step 6 adds the file's entry to `.vercel/output/functions/_middleware.func/.vc-config.json`, the same entry each page's function has, and fails the deploy before the upload if the proxy still wouldn't load (`scripts/vercel-output.ts`). Steps 8 and 10 and the Uptime workflow request `/verify`, which the proxy matches and which needs no session or database; the earlier checks only requested routes the proxy doesn't match, so they stayed green. Drop step 6 once a builder ships the file itself: the script then reports that the function already has it.
 
+A commit from before #291 can no longer be deployed: step 6 fails, because the script isn't in that checkout. That is deliberate, since such a commit's proxy answers 500. To go back to an earlier version, promote its existing deployment (`vercel promote <deployment URL>`, as step 9 does) instead of rebuilding it; a deployment made before #291 brings the 500s back with it.
+
 | Where                               | Name                                                                 | Used for                                                                                |
 | ----------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | Environment `production`, secrets   | `VERCEL_TOKEN`, `PROD_DIRECT_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` | CLI login; migrator connection; smoke bypass                                            |
