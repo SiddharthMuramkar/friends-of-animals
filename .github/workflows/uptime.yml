@@ -23,6 +23,19 @@ jobs:
             printf 'Expected HTTP 200, received %s\n' "$status" >&2
             exit 1
           fi
+      # A page src/proxy.ts matches. The proxy's function failing to load
+      # answers 500 on every such route while the health routes, which it
+      # doesn't match, stay green (#291). /verify needs no session.
+      - name: Check a page behind the proxy
+        if: ${{ !cancelled() }}
+        run: |
+          status="$(curl --disable -fsS --max-time 20 --retry 1 --retry-delay 30 \
+            --output /dev/null --write-out '%{response_code}' \
+            'https://friendsofanimals.dev/verify')" || exit "$?"
+          if [[ "$status" != 200 ]]; then
+            printf 'Expected HTTP 200, received %s\n' "$status" >&2
+            exit 1
+          fi
       - name: Check the database listener
         if: ${{ !cancelled() }}
         run: |

@@ -117,6 +117,14 @@ jobs:
             exit 1
           fi
 
+      # The Vercel builder leaves .next/package.json ({"type": "commonjs"}) out
+      # of the proxy's function. Without it Node reads this repo's "type":
+      # "module" and the function can't load: every route src/proxy.ts matches
+      # answers 500 (#291). This adds the file's entry, and fails the deploy
+      # before anything is uploaded if the proxy still wouldn't load.
+      - name: Let the proxy function load as CommonJS
+        run: pnpm exec tsx scripts/check-vercel-output.ts
+
       - id: deploy
         name: Deploy the prebuilt output, without the domains
         run: |
@@ -135,6 +143,16 @@ jobs:
           curl -fsS -o /dev/null -H "x-vercel-protection-bypass: $BYPASS" "$URL/"
           curl -fsS -H "x-vercel-protection-bypass: $BYPASS" "$URL/api/health"
           echo
+          # A page behind the proxy, which the two above don't go through:
+          # its function failing to load answers 500 here (#291). /verify
+          # needs no session and no database, and must answer 200 itself.
+          status="$(curl -sS --retry 2 --retry-delay 10 -o /dev/null \
+            -w '%{response_code}' \
+            -H "x-vercel-protection-bypass: $BYPASS" "$URL/verify")"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::/verify answered HTTP $status, not 200. The proxy isn't working; nothing was promoted."
+            exit 1
+          fi
 
       - name: Promote
         env:
@@ -145,3 +163,10 @@ jobs:
         run: |
           curl -fsS https://friendsofanimals.dev/api/health
           echo
+          # The same page behind the proxy as the smoke step, on the domain.
+          status="$(curl -sS --retry 2 --retry-delay 10 -o /dev/null \
+            -w '%{response_code}' https://friendsofanimals.dev/verify)"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::/verify answered HTTP $status, not 200, on the live site. The proxy isn't working."
+            exit 1
+          fi
