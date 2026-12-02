@@ -1,5 +1,5 @@
 // What the off-site copy runs with, read from the worker's environment
-// (worker-prod's variables in docker/README.md). Production with missing or
+// (see docs/media-activation.md). Production with missing or
 // wrong settings is not "no backups, quietly": the run fails and reports
 // each problem by variable name, never by value.
 //

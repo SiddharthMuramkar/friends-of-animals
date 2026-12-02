@@ -164,8 +164,8 @@ const secretVariables = {
 
 /**
  * Private file storage (#63): Cloudflare R2 through its S3 API. All four,
- * or none: without them storage refuses every call (src/server/deps.ts),
- * which is where production stays until FOA's buckets exist. Staging and
+ * or none: without them deployments refuse storage calls. Production stays
+ * closed even with credentials until #318's separate activation gate. Staging and
  * previews share the non-production bucket, each under its own prefix.
  */
 const storageVariables = {
@@ -380,10 +380,8 @@ const errorTrackingVariables = {
 };
 
 /**
- * The malware scanner (#63): clamd in the `foa-clamav` sidecar, which only
- * the VPS workers can reach (docker/workers.yml). Without CLAMD_HOST every
- * scan is an error and uploads wait unscanned, as they do on Vercel, which
- * never reaches clamd; the workers set it (HR-08).
+ * The local ClamAV adapter (#63). Production scanning is deferred (#318),
+ * whether or not a CLAMD_HOST is configured. Local tests may call clamd.
  */
 const scannerVariables = {
   CLAMD_HOST: z.string().optional(),

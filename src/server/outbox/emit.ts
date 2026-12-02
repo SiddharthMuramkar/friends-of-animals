@@ -110,7 +110,7 @@ async function saveDeliveries(
     }
     if (
       handlersInQueue(
-        "default",
+        "on-demand",
         deliveries.map((row) => row.handler)
       ).length > 0
     ) {

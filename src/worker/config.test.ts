@@ -429,9 +429,10 @@ describe("the worker's malware scan settings", () => {
     R2_BUCKET: "foa-files",
   };
 
-  it("reads R2 and clamd", () => {
+  it("keeps local R2 and clamd adapters configurable", () => {
     const config = workerConfig({
       ...production,
+      APP_ENV: "local",
       ...R2,
       CLAMD_HOST: "clamav",
       CLAMD_PORT: "3311",
@@ -444,6 +445,18 @@ describe("the worker's malware scan settings", () => {
       secretAccessKey: R2.R2_SECRET_ACCESS_KEY,
     });
     expect(config.clamd).toEqual({ CLAMD_HOST: "clamav", CLAMD_PORT: 3311 });
+  });
+
+  it("does not activate production R2, clamd or Gotenberg even if configured", () => {
+    const config = workerConfig({
+      ...production,
+      ...R2,
+      CLAMD_HOST: "clamav",
+      GOTENBERG_URL: "https://gotenberg.example.test",
+    });
+    expect(config.r2).toBeUndefined();
+    expect(config.clamd.CLAMD_HOST).toBeUndefined();
+    expect(config.gotenbergUrl).toBeUndefined();
   });
 
   it("has neither without their variables, so every scan fails", () => {

@@ -55,11 +55,8 @@ function realIo(config: WorkerConfig, errors: WorkerErrors): WorkerIo {
     // Without clamd, files wait unscanned for a worker that has it.
     scanner: malwareScannerFor(config.clamd),
     async makeMediaProcessor({ timeoutSeconds }) {
-      if (!config.r2) {
-        throw new Error(
-          "Invalid environment: worker-media requires R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET"
-        );
-      }
+      // The guarded local worker can process synthetic files from the disk
+      // store. Real production processing must use the future managed path.
       const [
         { processMediaInChild },
         { ffmpegVideoProcessor },

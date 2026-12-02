@@ -6,13 +6,13 @@ import postgres from "postgres";
 
 import { workerConfig } from "@/worker/config";
 import { workerOutboxDeps } from "@/worker/deps";
-import { workerStorage } from "@/worker/storage";
 import { directTls, isNeonPooledHost } from "../db/database-url";
 import * as schema from "../db/schema";
 import { hostInDoubt } from "../seed/target";
 import { serverErrorReporter } from "../observability/server-reporter";
 import { systemClock } from "../ports/clock";
-import { malwareScannerFor } from "../ports/malware-scanner-clamav";
+import { unconfiguredScanner } from "../ports/malware-scanner";
+import { unconfiguredStorage } from "../ports/storage";
 import type { OutboxDeps } from "./handlers";
 import { queuesEnabled } from "./vercel-wake";
 
@@ -59,8 +59,8 @@ export function productionWorkerDeps(): OutboxDeps {
   deps = workerOutboxDeps(drizzle(sql, { schema }), config, {
     clock: systemClock,
     errors: serverErrorReporter,
-    storage: workerStorage(config),
-    scanner: malwareScannerFor(config.clamd),
+    storage: unconfiguredStorage,
+    scanner: unconfiguredScanner,
   });
   return deps;
 }

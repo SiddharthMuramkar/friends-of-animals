@@ -2,8 +2,8 @@
 //
 //   pnpm offsite:restore --bucket <r2 bucket> --key <key> [--to <r2 bucket>] [--overwrite]
 //
-// Run it in the worker-prod container (docker/README.md, "Off-site copy of
-// files"). It reads B2's settings like the nightly copy, plus an R2 key that
+// Operator-only, separate approval for a restore; see docs/media-activation.md.
+// It reads B2's settings like the deferred copy, plus an R2 key that
 // may write (OFFSITE_RESTORE_R2_*), which the operator passes for this run
 // only. It needs no database: B2's copy says what the object was.
 //
@@ -30,7 +30,7 @@ loadEnvFiles();
 const settings = readRestoreSettings(process.env);
 if (!settings.ok) {
   console.error(
-    `Can't restore: ${settings.problems.join("; ")}. See docker/README.md.`
+    `Can't restore: ${settings.problems.join("; ")}. See docs/media-activation.md.`
   );
   process.exit(1);
 }

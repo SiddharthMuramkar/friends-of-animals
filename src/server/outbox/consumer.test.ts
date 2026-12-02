@@ -1,5 +1,9 @@
 import { expect, it, vi } from "vitest";
 
+import { outbox } from "@/server/db/schema";
+import { uuidv7 } from "@/server/ids";
+import { emit } from "./emit";
+import { withPostCommitWake } from "./wake";
 import { createHarness } from "@/test/harness";
 import { emitUserSignedUp } from "./testing";
 import { consumeOutboxWake, signalNextDelivery } from "./relay";
@@ -100,4 +104,44 @@ it("duplicate signals respect an active lease and schedule its expiry instead of
   await first;
   await consumeOutboxWake(h.deps, wake);
   expect(h.email.sent).toHaveLength(1);
+});
+
+it("leaves scans and certificate rendering durable without a standard Worker wake-up or claim", async () => {
+  const h = await createHarness();
+  const signals: Date[] = [];
+  const db = withPostCommitWake(h.db, (times) => signals.push(...times));
+  const fileId = uuidv7(h.clock.now());
+  await db.transaction(async (tx) => {
+    await emit(tx, h.clock, {
+      type: "files.file_uploaded",
+      aggregate: { type: "file_asset", id: fileId },
+      payload: { fileId },
+    });
+    const certificateId = uuidv7(h.clock.now());
+    await emit(tx, h.clock, {
+      type: "certificate.render",
+      aggregate: { type: "certificate", id: certificateId },
+      payload: { certificateId },
+    });
+  });
+  expect(signals).toEqual([]);
+  const wake = vi.fn(async (_at: Date) => {});
+  await consumeOutboxWake(h.deps, wake);
+  expect(wake).not.toHaveBeenCalled();
+  const deliveries = await h.db.select().from(outbox);
+  expect(deliveries).toHaveLength(2);
+  expect(deliveries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        handler: "files.scan_file",
+        status: "pending",
+        attempts: 0,
+      }),
+      expect.objectContaining({
+        handler: "certificate.render",
+        status: "pending",
+        attempts: 0,
+      }),
+    ])
+  );
 });

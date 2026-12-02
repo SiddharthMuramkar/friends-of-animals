@@ -356,7 +356,7 @@ export async function signalNextDelivery(
   deps: Pick<OutboxDeps, "db" | "clock">,
   wake: Wakeup
 ): Promise<void> {
-  const handlers = handlersInQueue("default", KNOWN_HANDLERS);
+  const handlers = handlersInQueue("on-demand", KNOWN_HANDLERS);
   const [next] = await deps.db
     .select({
       availableAt: outbox.availableAt,
@@ -398,7 +398,11 @@ export async function consumeOutboxWake(
     i < maxPasses && performance.now() - start < claimBudgetMs;
     i++
   ) {
-    const report = await drainOutbox(deps, { limit: 1, errors });
+    const report = await drainOutbox(deps, {
+      limit: 1,
+      queue: "on-demand",
+      errors,
+    });
     if (report.skipped > 0)
       errors?.report(new Error("Outbox contains unknown due handlers"), {
         where: "outbox.delivery",

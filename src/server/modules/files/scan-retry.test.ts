@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import { auditLog, fileAsset } from "@/server/db/schema";
 import { listFailedDeliveries } from "@/server/outbox";
+import { unconfiguredScanner } from "@/server/ports/malware-scanner";
 import type { ObjectStorage } from "@/server/ports/storage";
 import { EICAR_SIGNATURE, EICAR_TEST_BYTES } from "@/test/eicar";
 import { createHarness, type Harness } from "@/test/harness";
@@ -87,6 +88,23 @@ async function quarantineAudits(h: Harness) {
 }
 
 describe("a scanner outage", () => {
+  it("never passes an upload when the scanner is unconfigured", async () => {
+    const h = await createHarness();
+    const { fileId } = await upload(h);
+    const staff = await staffAdmin(h);
+    h.deps.scanner = unconfiguredScanner;
+    expect(await h.drain()).toEqual({ ...NOTHING, retried: 1 });
+    expect(await fileRow(h, fileId)).toMatchObject({
+      status: "scanning",
+      scanResult: null,
+      scannedAt: null,
+    });
+    expect(await h.as(staff).getFileDownloadUrl({ fileId })).toEqual({
+      ok: false,
+      error: "file_not_ready",
+    });
+  });
+
   it("leaves the file scanning, then scans it clean after the backoff", async () => {
     const h = await createHarness();
     const { owner, fileId } = await upload(h);

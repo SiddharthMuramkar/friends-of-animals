@@ -127,6 +127,27 @@ describe("storageFor", () => {
     }
   );
 
+  it("refuses production upload and delivery even when the R2 variables are present", async () => {
+    const storage = storageFor({
+      APP_ENV: "production",
+      APP_URL: "https://friendsofanimals.example",
+      ...R2,
+    });
+    await expect(
+      storage.presignPut({ bucket: R2.R2_BUCKET, ...UPLOAD })
+    ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+    await expect(
+      storage.presignGet({
+        bucket: R2.R2_BUCKET,
+        key: UPLOAD.key,
+        expiresInSeconds: 300,
+        contentType: UPLOAD.contentType,
+        disposition: "attachment",
+        filename: "synthetic.png",
+      })
+    ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+  });
+
   it("keeps a local run's files on this machine, through the app's own URLs", async () => {
     const storage = storageFor(LOCAL);
 
@@ -307,6 +328,31 @@ describe("scannerFor", () => {
     });
   });
 
+  it("never contacts a legacy clamd host in production", async () => {
+    let connections = 0;
+    const server = createServer((socket) => {
+      connections++;
+      socket.destroy();
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve)
+    );
+    try {
+      const scanner = scannerFor({
+        APP_ENV: "production",
+        CLAMD_HOST: "127.0.0.1",
+        CLAMD_PORT: (server.address() as AddressInfo).port,
+        ...R2,
+      });
+      expect(await scanner.scan(streamOf(HARMLESS))).toMatchObject({
+        verdict: "error",
+      });
+      expect(connections).toBe(0);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   // APP_ENV defaults to local, so a worker started without it would
   // otherwise pass every real upload in a real bucket.
   it("passes nothing on a local run with R2 but without clamd", async () => {
@@ -357,8 +403,19 @@ describe("filesConfigFor", () => {
     });
   });
 
-  it("uses no prefix in production", () => {
-    expect(filesConfigFor({ APP_ENV: "production", ...R2 }).keyPrefix).toBe("");
+  it("keeps production's prefix but has no active bucket or public asset URL", () => {
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        PUBLIC_ASSET_BASE_URL: "https://assets.example.test",
+      })
+    ).toEqual({
+      appEnv: "production",
+      bucket: "unconfigured",
+      keyPrefix: "",
+      publicBaseUrl: null,
+    });
   });
 
   it("keeps a local run's files under local/ in the disk store's bucket without R2", () => {
@@ -377,7 +434,7 @@ describe("filesConfigFor", () => {
     ]) {
       expect(
         filesConfigFor({
-          APP_ENV: "production",
+          APP_ENV: "local",
           ...R2,
           PUBLIC_ASSET_BASE_URL: base,
         }).publicBaseUrl
