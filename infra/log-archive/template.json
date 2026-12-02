@@ -5,7 +5,7 @@
     "VercelProjectId": {
       "Type": "String",
       "Description": "The Vercel project id (prj_...) whose logs are accepted.",
-      "AllowedPattern": "^prj_[A-Za-z0-9]+$"
+      "AllowedPattern": "^(prj_)?[A-Za-z0-9]{1,128}$"
     },
     "DrainSecret": {
       "Type": "String",
@@ -52,8 +52,7 @@
         "BucketEncryption": {
           "ServerSideEncryptionConfiguration": [
             {
-              "ServerSideEncryptionByDefault": { "SSEAlgorithm": "AES256" },
-              "BucketKeyEnabled": true
+              "ServerSideEncryptionByDefault": { "SSEAlgorithm": "AES256" }
             }
           ]
         },
@@ -87,6 +86,20 @@
                 { "Fn::Sub": "${ArchiveBucket.Arn}/*" }
               ],
               "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+            },
+            {
+              "Sid": "OwnerReadsObjects",
+              "Effect": "Allow",
+              "Principal": { "AWS": { "Ref": "ReaderPrincipalArn" } },
+              "Action": "s3:GetObject",
+              "Resource": { "Fn::Sub": "${ArchiveBucket.Arn}/vercel/*" }
+            },
+            {
+              "Sid": "OwnerListsArchive",
+              "Effect": "Allow",
+              "Principal": { "AWS": { "Ref": "ReaderPrincipalArn" } },
+              "Action": "s3:ListBucket",
+              "Resource": { "Fn::GetAtt": ["ArchiveBucket", "Arn"] }
             },
             {
               "Sid": "OnlyTheOwnerReads",
@@ -160,7 +173,6 @@
     },
     "ReceiverFunction": {
       "Type": "AWS::Lambda::Function",
-      "DependsOn": ["ReceiverLogGroup"],
       "Properties": {
         "FunctionName": "foa-log-archive-receiver",
         "Description": "Receives FOA's Vercel log drain, checks its signature and project, writes sanitized batches to S3 (#320).",
@@ -225,7 +237,7 @@
     "WriteFailuresAlarm": {
       "Type": "AWS::CloudWatch::Alarm",
       "Properties": {
-        "AlarmDescription": "The receiver answered 5xx: a batch could not be archived (Vercel retries). See infra/log-archive/README.md.",
+        "AlarmDescription": "The receiver answered 5xx: a batch could not be archived. See infra/log-archive/README.md.",
         "Namespace": "AWS/Lambda",
         "MetricName": "Url5xxCount",
         "Dimensions": [
@@ -276,15 +288,26 @@
         "AlarmActions": [{ "Ref": "AlertTopic" }]
       }
     },
+    "StoredBatchesMetric": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": { "Ref": "ReceiverLogGroup" },
+        "FilterPattern": "\"log-archive: stored\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": "FOA/LogArchive",
+            "MetricName": "ArchivedBatchCount",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
     "SilenceAlarm": {
       "Type": "AWS::CloudWatch::Alarm",
       "Properties": {
-        "AlarmDescription": "No delivery from Vercel for 24 hours: the drain is off, disabled or pointing elsewhere. Production traffic (including uptime probes) logs every few minutes.",
-        "Namespace": "AWS/Lambda",
-        "MetricName": "UrlRequestCount",
-        "Dimensions": [
-          { "Name": "FunctionName", "Value": { "Ref": "ReceiverFunction" } }
-        ],
+        "AlarmDescription": "No successfully stored delivery for 24 hours: the drain is off, disabled or pointing elsewhere. Production traffic (including uptime probes) logs every few minutes.",
+        "Namespace": "FOA/LogArchive",
+        "MetricName": "ArchivedBatchCount",
         "Statistic": "Sum",
         "Period": 3600,
         "EvaluationPeriods": 24,

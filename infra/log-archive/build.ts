@@ -14,6 +14,8 @@ import { crc32, deflateRawSync } from "node:zlib";
 
 import { build } from "esbuild";
 
+import { appRouteTemplates } from "./route-templates";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 /**
@@ -81,6 +83,9 @@ export async function buildLogArchive(outDir: string): Promise<string> {
     format: "esm",
     target: "node24",
     external: ["@aws-sdk/*"],
+    define: {
+      LOG_ARCHIVE_ROUTE_TEMPLATES: JSON.stringify(appRouteTemplates()),
+    },
     legalComments: "none",
     logLevel: "silent",
   });

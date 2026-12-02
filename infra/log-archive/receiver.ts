@@ -2,8 +2,8 @@
  * The log archive's receiver (#320): checks that a Vercel Log Drain
  * delivery is signed with the drain's secret and comes from FOA's
  * project, keeps only the sanitized fields of each entry, and writes the
- * batch to the archive before answering 200. Any failure answers an error,
- * so Vercel delivers the batch again. Pure: the Lambda adapter
+ * batch to the archive before answering 200. A failed write answers
+ * an error rather than acknowledging a lost batch. Pure: the Lambda adapter
  * (./handler.ts) supplies the store, the clock and ids.
  */
 
@@ -37,8 +37,8 @@ export type DrainRequest = {
 export type DrainResponse = { status: number; body: string };
 
 /**
- * Vercel batches at most 1 MB per delivery; anything far larger is not
- * from Vercel.
+ * Bound the receiver's work to 1.5 MiB. Confirm the delivered batch size
+ * against the live drain; oversized bodies are rejected.
  */
 export const MAX_BODY_BYTES = 1536 * 1024;
 
@@ -119,6 +119,14 @@ export async function receiveDrain(
   if (entries === null) return answer(400, "unreadable_batch");
   if (entries.some((entry) => entry.projectId !== config.projectId)) {
     return answer(403, "wrong_project");
+  }
+  if (
+    entries.some(
+      (entry) =>
+        entry.environment !== undefined && entry.environment !== "production"
+    )
+  ) {
+    return answer(403, "wrong_environment");
   }
   if (entries.length === 0) return answer(200, "ok");
 

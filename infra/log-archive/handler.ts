@@ -88,6 +88,7 @@ export function createHandler({
                 IfNoneMatch: "*",
               })
             );
+            console.info("log-archive: stored");
           },
         },
         onStoreError: (error) =>

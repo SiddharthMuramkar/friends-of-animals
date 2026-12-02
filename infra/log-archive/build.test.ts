@@ -32,7 +32,7 @@ describe("buildLogArchive", () => {
     for (const specifier of imports) {
       expect(specifier).toMatch(/^(node:|@aws-sdk\/client-s3$)/);
     }
-    // The scrubber is bundled in, not imported from the app.
-    expect(code).toContain("[email]");
+    // Route names are built into the package; the app source is not deployed.
+    expect(code).toContain("/receipts/[token]");
   });
 });

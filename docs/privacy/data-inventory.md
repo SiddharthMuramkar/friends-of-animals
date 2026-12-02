@@ -197,11 +197,11 @@ logs go to the Log archive (#320): a private, encrypted S3 bucket in Mumbai
 
 - **Kept per request:** times, deployment, request and trace ids, status,
   level, region, host, method, the route template of the path, the client IP
-  (pending counsel's review, #299), and the scrubbed log message.
+  (pending counsel's review, #299), and a recognized operational summary (never free-form log text).
 - **Never kept:** query strings, referrers, user agents, TLS fingerprints,
-  link tokens, Entry IDs and certificate numbers in paths (replaced by route
-  templates such as `/receipts/[token]`), emails, phone numbers and
-  credentials in messages.
+  dynamic identifiers or unknown request paths (replaced by route templates
+  such as `/receipts/[token]` or an unknown-route marker), and any raw
+  messages, bodies, credentials or unnecessary personal details.
 - **Who can read:** only the owner's AWS identity named in the stack. Rights
   requests do not search these logs; whether they must is for counsel
   (#299).

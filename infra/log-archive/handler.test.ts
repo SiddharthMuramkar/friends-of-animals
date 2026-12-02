@@ -93,11 +93,13 @@ const batch = JSON.stringify([
 describe("log archive Lambda handler", () => {
   it("writes the batch with PutObject under the prefix, encrypted, never overwriting", async () => {
     const { s3, requests } = await fakeS3();
+    const logged = vi.spyOn(console, "info").mockImplementation(() => {});
     const handler = createHandler({ s3, env });
 
     const response = await handler(event(batch, { base64: true }));
 
     expect(response.statusCode).toBe(200);
+    expect(logged).toHaveBeenCalledExactlyOnceWith("log-archive: stored");
     expect(requests).toHaveLength(1);
     const [put] = requests;
     expect(put!.method).toBe("PUT");
@@ -110,7 +112,7 @@ describe("log archive Lambda handler", () => {
     expect(put!.headers["content-encoding"]).toBe("gzip");
     expect(JSON.parse(gunzipSync(put!.body).toString("utf8"))).toMatchObject({
       id: "1",
-      message: "Contact form failed: DrizzleQueryError (Postgres 23505)",
+      message: "DrizzleQueryError (Postgres 23505)",
     });
   });
 
@@ -128,11 +130,13 @@ describe("log archive Lambda handler", () => {
   it("answers 500 and logs only the error's class when S3 refuses the write", async () => {
     const { s3 } = await fakeS3({ fail: true });
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const successes = vi.spyOn(console, "info").mockImplementation(() => {});
     const handler = createHandler({ s3, env });
 
     const response = await handler(event(batch));
 
     expect(response.statusCode).toBe(500);
+    expect(successes).not.toHaveBeenCalled();
     expect(logged).toHaveBeenCalledOnce();
     expect(String(logged.mock.calls[0]?.[0])).toMatch(
       /^log-archive: archive_unavailable \w+$/

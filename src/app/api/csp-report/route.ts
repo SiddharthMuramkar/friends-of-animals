@@ -11,6 +11,46 @@ import {
 
 const headers = { "Cache-Control": "no-store" };
 
+// A report is unauthenticated input: even its apparent URL or directive
+// could be a name, credential or body. Log only known categories.
+const directives = new Set([
+  "default-src",
+  "script-src",
+  "script-src-elem",
+  "script-src-attr",
+  "style-src",
+  "style-src-elem",
+  "style-src-attr",
+  "img-src",
+  "media-src",
+  "font-src",
+  "connect-src",
+  "frame-src",
+  "child-src",
+  "worker-src",
+  "object-src",
+  "base-uri",
+  "form-action",
+  "frame-ancestors",
+  "trusted-types",
+  "require-trusted-types-for",
+  "upgrade-insecure-requests",
+  "manifest-src",
+  "report-uri",
+  "report-to",
+]);
+const blockedKinds = new Set([
+  "inline",
+  "eval",
+  "wasm-eval",
+  "data:",
+  "blob:",
+  "chrome-extension:",
+  "trusted-types-policy",
+  "trusted-types-sink",
+  "other",
+]);
+
 /** Violations logged per minute by this instance, across every sender. */
 const budget = createReportBudget({
   limit: 100,
@@ -55,7 +95,20 @@ export async function POST(request: Request): Promise<Response> {
     budget.take(result.violations.length)
   );
   for (const violation of logged) {
-    console.warn(JSON.stringify({ event: "csp.violation", ...violation }));
+    console.warn(
+      JSON.stringify({
+        event: "csp.violation",
+        directive: directives.has(violation.directive)
+          ? violation.directive
+          : "unknown",
+        blocked: blockedKinds.has(violation.blocked)
+          ? violation.blocked
+          : "url",
+        line: violation.line,
+        column: violation.column,
+        disposition: violation.disposition,
+      })
+    );
   }
   return new Response(null, { status: 204, headers });
 }

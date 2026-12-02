@@ -42,7 +42,7 @@ function entry(overrides: Record<string, unknown> = {}) {
     id: "1573817250283254651097202070",
     deploymentId: "dpl_synthetic",
     source: "lambda",
-    host: "foa-synthetic.vercel.app",
+    host: "friends-of-animals.vercel.app",
     timestamp: Date.UTC(2027, 0, 15, 4, 30),
     projectId: PROJECT,
     level: "info",
@@ -55,7 +55,7 @@ function entry(overrides: Record<string, unknown> = {}) {
     proxy: {
       timestamp: Date.UTC(2027, 0, 15, 4, 30),
       method: "GET",
-      host: "friendsofanimals.example",
+      host: "friendsofanimals.dev",
       path: `/receipts/${TOKEN}?download=1`,
       userAgent: ["Mozilla/5.0 (synthetic)"],
       referer: `https://friendsofanimals.example/consent/${TOKEN}`,
@@ -178,7 +178,18 @@ describe("receiveDrain", () => {
     expect(archive.objects.size).toBe(0);
   });
 
-  it("answers 500 when the archive can't be written, so Vercel sends it again", async () => {
+  it("refuses explicit non-production entries in a signed production batch", async () => {
+    const archive = memoryStore();
+    const response = await deliver(
+      JSON.stringify([entry(), entry({ environment: "preview" })]),
+      { store: archive.store }
+    );
+    expect(response.status).toBe(403);
+    expect(JSON.parse(response.body)).toEqual({ code: "wrong_environment" });
+    expect(archive.objects.size).toBe(0);
+  });
+
+  it("answers 500 rather than acknowledging a failed write; a repeated delivery succeeds", async () => {
     const archive = memoryStore();
     archive.store.failNext = true;
     const body = JSON.stringify([entry()]);
@@ -219,6 +230,58 @@ describe("receiveDrain", () => {
     expect(archive.objects.size).toBe(0);
   });
 
+  it("stores only known route templates and safe operational message summaries", async () => {
+    const archive = memoryStore();
+    const body = JSON.stringify([
+      entry({
+        message: JSON.stringify({
+          name: "Synthetic Person",
+          body: { notes: "private notes" },
+        }),
+        entrypoint: "/consent/short-secret",
+        host: "synthetic-person.example",
+        path: "/donate/checkout/0195f1d2-1234-7123-8123-123456789abc?t=short-secret",
+        destination: "https://user:pass@example.test/consent/short-secret",
+        proxy: {
+          path: "/%63onsent/short-secret?token=short-secret",
+          method: "GET private notes",
+          clientIp: "not an IP",
+          host: "synthetic-person.example",
+        },
+      }),
+      entry({
+        path: "/unknown/private-notes",
+        message: "OTP 123456 and Synthetic Person",
+      }),
+      entry({
+        path: "/receipts/request",
+        message: "Contact form failed: DrizzleQueryError (Postgres 23505)",
+      }),
+    ]);
+    await deliver(body, { store: archive.store });
+    const [stored] = archive.objects.keys();
+    const raw = gunzipSync(archive.objects.get(stored!)!).toString("utf8");
+    for (const privateValue of [
+      "Synthetic Person",
+      "private notes",
+      "private-notes",
+      "short-secret",
+      "synthetic-person.example",
+      "123456789abc",
+      "OTP 123456",
+      "example.test",
+      "not an IP",
+    ]) {
+      expect(raw).not.toContain(privateValue);
+    }
+    const [first, second, third] = archive.lines(stored!);
+    expect(first.path).toBe("/donate/checkout/[donationId]");
+    expect(first.proxy.path).toBe("/consent/[token]");
+    expect(second.path).toBe("[unknown route]");
+    expect(third.path).toBe("/receipts/request");
+    expect(third.message).toBe("DrizzleQueryError (Postgres 23505)");
+  });
+
   it("stores the sanitized entry, never tokens, queries, referrers or personal data", async () => {
     const archive = memoryStore();
     const body = JSON.stringify([
@@ -237,12 +300,11 @@ describe("receiveDrain", () => {
       id: "1573817250283254651097202070",
       deploymentId: "dpl_synthetic",
       source: "lambda",
-      host: "foa-synthetic.vercel.app",
+      host: "friends-of-animals.vercel.app",
       timestamp: Date.UTC(2027, 0, 15, 4, 30),
       projectId: PROJECT,
       level: "info",
-      message:
-        "GET /consent/[token] failed for [email], phone [phone], Authorization: Bearer [redacted]",
+      message: "[redacted]",
       requestId: "643af4e3-975a-4cc7-9e7a-1eda11539d90",
       statusCode: 200,
       path: "/receipts/[token]",
@@ -251,7 +313,7 @@ describe("receiveDrain", () => {
       proxy: {
         timestamp: Date.UTC(2027, 0, 15, 4, 30),
         method: "GET",
-        host: "friendsofanimals.example",
+        host: "friendsofanimals.dev",
         path: "/receipts/[token]",
         statusCode: 200,
         clientIp: "203.0.113.10",

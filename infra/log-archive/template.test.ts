@@ -59,6 +59,10 @@ describe("log archive template", () => {
       bucket.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0]
         .ServerSideEncryptionByDefault.SSEAlgorithm
     ).toBe("AES256");
+    expect(
+      bucket.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0]
+        .BucketKeyEnabled
+    ).toBeUndefined();
     expect(bucket.DeletionPolicy).toBe("Retain");
     expect(bucket.UpdateReplacePolicy).toBe("Retain");
   });
@@ -77,6 +81,13 @@ describe("log archive template", () => {
 
   it("refuses plain HTTP, and lets only the owner read and only the receiver write", () => {
     const policy = statements(one("AWS::S3::BucketPolicy"));
+    expect(policy).toContainEqual(
+      expect.objectContaining({
+        Effect: "Allow",
+        Principal: { AWS: { Ref: "ReaderPrincipalArn" } },
+        Action: "s3:GetObject",
+      })
+    );
     expect(policy).toContainEqual(
       expect.objectContaining({
         Effect: "Deny",
@@ -150,18 +161,29 @@ describe("log archive template", () => {
       .map((alarm) => alarm.Properties.MetricName)
       .sort((a, b) => a.localeCompare(b));
     expect(metrics).toEqual([
+      "ArchivedBatchCount",
       "Errors",
       "Url4xxCount",
       "Url5xxCount",
-      "UrlRequestCount",
     ]);
     for (const alarm of alarms) {
       expect(alarm.Properties.AlarmActions).toEqual([{ Ref: "AlertTopic" }]);
     }
     const silence = alarms.find(
-      (a) => a.Properties.MetricName === "UrlRequestCount"
+      (a) => a.Properties.MetricName === "ArchivedBatchCount"
     )!;
     expect(silence.Properties.TreatMissingData).toBe("breaching");
+    const storedFilter = one("AWS::Logs::MetricFilter");
+    expect(storedFilter.Properties).toMatchObject({
+      FilterPattern: '"log-archive: stored"',
+      MetricTransformations: [
+        {
+          MetricNamespace: "FOA/LogArchive",
+          MetricName: "ArchivedBatchCount",
+          MetricValue: "1",
+        },
+      ],
+    });
     expect(one("AWS::SNS::Subscription").Properties).toMatchObject({
       Protocol: "email",
       Endpoint: { Ref: "AlertEmail" },
