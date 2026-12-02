@@ -39,8 +39,8 @@ const journalLength = () =>
   ).entries.length;
 
 const EXPECTED_LIMITS = {
-  app: { statement: "15s", lock: "0", idle: "1min" },
-  worker: { statement: "1min", lock: "10s", idle: "1min" },
+  app: { statement: "15s", lock: "0", idle: "1min", transaction: "1min" },
+  worker: { statement: "1min", lock: "10s", idle: "1min", transaction: "3min" },
   migrator: { statement: "0", lock: "30s" },
 } as const;
 
@@ -119,6 +119,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
           statement: string;
           lock: string;
           idle: string;
+          transaction: string;
           zone: string;
         }[]
       >`
@@ -134,6 +135,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
           current_setting('statement_timeout') as statement,
           current_setting('lock_timeout') as lock,
           current_setting('idle_in_transaction_session_timeout') as idle,
+          current_setting('transaction_timeout') as transaction,
           current_setting('TimeZone') as zone
         from pg_roles r where r.rolname = current_user
       `;
@@ -153,6 +155,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
         statement: me.statement,
         lock: me.lock,
         idle: me.idle,
+        transaction: me.transaction,
       };
       const wrong = Object.keys(want).filter((key) => got[key] !== want[key]);
       check(

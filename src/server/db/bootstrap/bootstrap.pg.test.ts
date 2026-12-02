@@ -154,6 +154,7 @@ describe("a fresh database from pnpm db:bootstrap", () => {
         select current_setting('statement_timeout') as statement,
                current_setting('lock_timeout') as lock,
                current_setting('idle_in_transaction_session_timeout') as idle,
+               current_setting('transaction_timeout') as transaction,
                current_setting('TimeZone') as zone
       `;
       return row;
@@ -162,12 +163,14 @@ describe("a fresh database from pnpm db:bootstrap", () => {
       statement: "15s",
       lock: "0",
       idle: "1min",
+      transaction: "1min",
       zone: "UTC",
     });
     expect(await limits(urls.worker())).toEqual({
       statement: "1min",
       lock: "10s",
       idle: "1min",
+      transaction: "3min",
       zone: "UTC",
     });
     expect(await limits(urls.migrator())).toMatchObject({
