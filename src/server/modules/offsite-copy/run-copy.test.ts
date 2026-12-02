@@ -234,7 +234,7 @@ describe("runOffsiteCopy: what gets copied", () => {
     ]);
   });
 
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "copies nothing when APP_ENV is %s",
     async (appEnv) => {
       const { h, b2, upload, run } = await world({ appEnv });

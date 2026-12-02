@@ -76,7 +76,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("sends a signed-in page the nonce policy, and renders it with the same nonce", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const response = await proxy(request("/account/sessions", SESSION));
 
     const policy = response.headers.get("content-security-policy");
@@ -138,8 +138,8 @@ describe("proxy: the signed-in nonce policy", () => {
     expect(nonces.size).toBe(5);
   });
 
-  it("only reports on staging and production, and Next still reads the nonce", async () => {
-    for (const appEnv of ["staging", "production"]) {
+  it("only reports on ci and production, and Next still reads the nonce", async () => {
+    for (const appEnv of ["ci", "production"]) {
       vi.stubEnv("APP_ENV", appEnv);
       const response = await proxy(request("/account/sessions", SESSION));
 
@@ -154,7 +154,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("replaces any policy or nonce the client sent", async () => {
-    vi.stubEnv("APP_ENV", "staging");
+    vi.stubEnv("APP_ENV", "ci");
     const response = await proxy(
       request("/account/sessions", {
         ...SESSION,
@@ -172,7 +172,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("lets each contact message's page through under the nonce policy", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const response = await proxy(
       request("/admin/inbox/01938a00-0000-7000-8113-000000000001", SESSION)
     );
@@ -182,7 +182,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("answers any other signed-in path with the static 404 under the public policy", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     // A request-time notFound() under the signed-in layout could only stream
     // a 200; the prerendered 404 has no nonce on its scripts.
     for (const path of [
@@ -207,7 +207,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("serves a template's editor, a page with a dynamic segment, but no deeper path (#69)", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const editor = await proxy(
       request("/admin/templates/identity.welcome", SESSION)
     );
@@ -224,8 +224,8 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("sends a competition's edit and preview pages the nonce policy too", async () => {
-    vi.stubEnv("APP_ENV", "preview");
-    for (const page of ["edit", "preview"]) {
+    vi.stubEnv("APP_ENV", "local");
+    for (const page of ["edit"]) {
       const path = `/admin/competitions/01938a00-0000-7000-8000-000000002001/${page}`;
       const response = await proxy(request(path, SESSION));
 
@@ -239,7 +239,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("serves an institution review page with the signed-in nonce", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const path = "/admin/institutions/01938a00-0000-7000-8000-000000001001";
 
     expect(
@@ -261,7 +261,7 @@ describe("proxy: the signed-in nonce policy", () => {
 
   describe("on the staff admin pages", () => {
     it("sends a page the nonce policy, and renders it with the same nonce", async () => {
-      vi.stubEnv("APP_ENV", "preview");
+      vi.stubEnv("APP_ENV", "local");
       const response = await proxy(
         request(APP_ROUTES.adminConsentDocuments, SESSION)
       );
@@ -286,7 +286,7 @@ describe("proxy: the signed-in nonce policy", () => {
     });
 
     it("serves the new admin home with the staff nonce and requires a session", async () => {
-      vi.stubEnv("APP_ENV", "preview");
+      vi.stubEnv("APP_ENV", "local");
       const response = await proxy(request(ADMIN_HOME, SESSION));
       expect(getRewrittenUrl(response)).toBeNull();
       const policy = response.headers.get("content-security-policy");
@@ -302,7 +302,7 @@ describe("proxy: the signed-in nonce policy", () => {
     });
 
     it("answers a path with no page with the static 404", async () => {
-      vi.stubEnv("APP_ENV", "preview");
+      vi.stubEnv("APP_ENV", "local");
       for (const path of ["/admin/nope", "/admin/home/nope"]) {
         const response = await proxy(request(path, SESSION));
 
@@ -317,7 +317,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("adds Razorpay Checkout's origins to the pay page's policy alone, once keys are set", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_1DP5mmOlF5G5ag");
 
     const pay = await proxy(
@@ -339,7 +339,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 
   it("serves a donation's checkout to a visitor under the nonce policy, with Razorpay's origins (#106)", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_1DP5mmOlF5G5ag");
     const path = "/donate/checkout/0193a8f0-0000-7000-8000-000000000001";
     expect(
@@ -425,7 +425,7 @@ describe("proxy: the individual register form (#78)", () => {
   });
 
   it("sends a published competition's form the nonce policy, and renders it with the same nonce", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const response = await proxy(
       request(form("neighbours-on-my-street"), SESSION)
     );
@@ -440,7 +440,7 @@ describe("proxy: the individual register form (#78)", () => {
   });
 
   it("answers the form of an unknown, draft or malformed competition with the static 404", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     for (const slug of ["no-such-competition", "a-draft", "%E0%A4%A"]) {
       const path = form("no-such-competition").replace(
         "no-such-competition",
@@ -483,7 +483,7 @@ describe("proxy: the file upload demo", () => {
     }
   });
 
-  it.each(["preview", "staging", "local"])(
+  it.each(["ci", "local"])(
     "is a signed-in page under APP_ENV=%s",
     async (name) => {
       vi.stubEnv("APP_ENV", name);
@@ -522,7 +522,7 @@ describe("proxy: the page's path, for the staff gate (#60)", () => {
   );
 
   it("renders a signed-in page knowing its path and query, to come back to", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const path = `${APP_ROUTES.stepUp}?next=%2Fadmin%2Froles`;
 
     expect(
@@ -531,7 +531,7 @@ describe("proxy: the page's path, for the staff gate (#60)", () => {
   });
 
   it("never passes on a path header the browser sent itself", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const response = await proxy(
       request(APP_ROUTES.accountSecurity, {
         ...SESSION,

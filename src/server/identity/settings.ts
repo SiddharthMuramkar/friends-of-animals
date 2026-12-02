@@ -40,7 +40,7 @@ export const CODE_REQUEST_LIMITS = {
 
 /**
  * The limits a code request counts against: CODE_REQUEST_LIMITS, or for a
- * local run or a preview the looser ones from codeRequestLimitsFor (deps).
+ * local run the looser ones from codeRequestLimitsFor (deps).
  */
 export type CodeRequestLimits = {
   readonly [K in keyof typeof CODE_REQUEST_LIMITS]: number;
@@ -53,8 +53,8 @@ export type CodeRequestLimits = {
 export const SESSION_LIFETIME_DAYS = 30;
 
 /**
- * A local run or a preview without BETTER_AUTH_SECRET signs with this. It is
- * public, so it protects nothing; staging and production must set their own
+ * A local run without BETTER_AUTH_SECRET signs with this. It is public, so
+ * it protects nothing; ci and production must set their own
  * (src/env.schema.ts refuses to start without it). Here rather than in
  * deps.ts so the seed script, which can't load "server-only", reads it too.
  */

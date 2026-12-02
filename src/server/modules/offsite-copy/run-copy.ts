@@ -64,7 +64,7 @@ export type OffsiteTotals = {
   purged: number;
   /** Copies of objects gone from R2, still inside the window. */
   held: number;
-  /** Keys under a staging, local or preview prefix: never copied. */
+  /** Keys under a local, ci or retired staging/preview prefix: never copied. */
   skippedNonProduction: number;
 };
 

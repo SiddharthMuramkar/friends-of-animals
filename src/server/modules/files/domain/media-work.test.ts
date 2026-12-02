@@ -76,11 +76,11 @@ describe("storagePrefixOf", () => {
   it("reads the environment prefix from an original's key", () => {
     expect(
       storagePrefixOf({
-        storageKey: `staging/test_upload/${FILE_ID}`,
+        storageKey: `ci/test_upload/${FILE_ID}`,
         purpose: "test_upload",
         id: FILE_ID,
       })
-    ).toBe("staging/");
+    ).toBe("ci/");
     expect(
       storagePrefixOf({
         storageKey: `test_upload/${FILE_ID}`,

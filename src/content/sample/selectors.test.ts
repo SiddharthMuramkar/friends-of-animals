@@ -52,7 +52,7 @@ describe("sample competitions", () => {
 
   it("are never served in production", () => {
     expect(getSampleCompetitions({ APP_ENV: "production" })).toEqual([]);
-    expect(getSampleCompetitions({ APP_ENV: "staging" }).length).toBe(
+    expect(getSampleCompetitions({ APP_ENV: "ci" }).length).toBe(
       SAMPLE_COMPETITIONS.length
     );
   });
@@ -64,7 +64,7 @@ describe("getSampleCertificate", () => {
   });
 
   it("names a listed sample competition on test sites", () => {
-    const cert = getSampleCertificate({ APP_ENV: "staging" });
+    const cert = getSampleCertificate({ APP_ENV: "ci" });
     expect(cert?.competition.code).toBe(cert?.competitionCode);
     expect(SAMPLE_COMPETITIONS).toContain(cert?.competition);
   });

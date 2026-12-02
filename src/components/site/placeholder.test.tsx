@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe("<Placeholder>", () => {
-  it.each(["local", "preview", "staging"])(
+  it.each(["local", "ci"])(
     "shows an unconfirmed fact as a dashed tile on %s, for staff to review",
     async (appEnv) => {
       vi.stubEnv("APP_ENV", appEnv);
@@ -31,14 +31,11 @@ describe("<Placeholder>", () => {
     );
   });
 
-  it.each(["production", "preview"])(
-    "shows a confirmed fact on %s",
-    async (appEnv) => {
-      vi.stubEnv("APP_ENV", appEnv);
-      const html = await renderHtml(
-        <Placeholder fact={1500}>{(fee) => `₹${fee}`}</Placeholder>
-      );
-      expect(visibleText(html)).toBe("₹1500");
-    }
-  );
+  it.each(["production"])("shows a confirmed fact on %s", async (appEnv) => {
+    vi.stubEnv("APP_ENV", appEnv);
+    const html = await renderHtml(
+      <Placeholder fact={1500}>{(fee) => `₹${fee}`}</Placeholder>
+    );
+    expect(visibleText(html)).toBe("₹1500");
+  });
 });

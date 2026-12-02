@@ -10,22 +10,20 @@ import { serverErrorReporter } from "../observability/server-reporter";
 import { afterCommitWake, withPostCommitWake } from "../outbox/wake";
 import { productionWakeup, queuesEnabled } from "../outbox/vercel-wake";
 
-import { directTls, resolveDatabaseUrl } from "./database-url";
+import { directTls } from "./database-url";
 import * as schema from "./schema";
 
 // The connection opens lazily, on first use, so importing this module needs
 // no database. `next build` imports it without one.
 function createDb() {
   const config = env();
-  // A preview's DATABASE_URL names a placeholder database; this connects to
-  // the preview's own instead.
-  const url = resolveDatabaseUrl(config.DATABASE_URL, config);
+  const url = config.DATABASE_URL;
   const client = postgres(url, {
     // TLS and how the certificate is checked come from the URL's sslmode
     // (verify-full on Vercel; the local URL has none and stays plain). When
     // it encrypts, start TLS on the first byte to save a round trip.
     ...directTls(url),
-    // The pooled endpoint (Neon's PgBouncer, or the VPS's until cutover)
+    // The pooled endpoint (Neon's PgBouncer)
     // runs in transaction mode and keeps no prepared statements.
     prepare: false,
     // Each Vercel Function instance keeps its own small pool.

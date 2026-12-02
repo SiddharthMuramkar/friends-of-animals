@@ -40,7 +40,7 @@ describe("selectPaymentGateway", () => {
         { APP_ENV: "production", ...TEST_KEYS },
         { kind: "unconfigured", reason: "test_keys_in_production" },
       ],
-      ...(["local", "preview", "staging"] as const).flatMap(
+      ...(["local", "ci"] as const).flatMap(
         (
           appEnv
         ): [
@@ -90,7 +90,7 @@ describe("paymentGatewayFor", () => {
       paymentGatewayFor({ APP_ENV: "production", ...LIVE_KEYS }, deps).name
     ).toBe("razorpay");
     expect(
-      paymentGatewayFor({ APP_ENV: "preview", ...TEST_KEYS }, deps).name
+      paymentGatewayFor({ APP_ENV: "local", ...TEST_KEYS }, deps).name
     ).toBe("razorpay-test");
     expect(paymentGatewayFor({ APP_ENV: "local" }, deps).name).toBe("fallback");
   });
