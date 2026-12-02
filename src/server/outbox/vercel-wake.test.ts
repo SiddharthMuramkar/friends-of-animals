@@ -1,7 +1,12 @@
 import { expect, it, vi } from "vitest";
 
+import { readFileSync } from "node:fs";
+
 import {
   isOutboxSignal,
+  NIGHTLY_SCHEDULE,
+  NIGHTLY_TOPIC,
+  OUTBOX_TOPIC,
   nightlyOccurrence,
   queuesEnabled,
   vercelWakeup,
@@ -85,4 +90,20 @@ it("reads the nightly static schedule's nominal occurrence, nothing else", () =>
     { ...run, scheduledAt: 1 },
   ])
     expect(nightlyOccurrence(other)).toBeUndefined();
+});
+
+it("names the same topics and nightly schedule as vercel.json", () => {
+  // vercel.json can't import constants; this keeps the two in step.
+  const config = JSON.parse(
+    readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8")
+  ) as {
+    functions: Record<string, { experimentalTriggers: { topic: string }[] }>;
+    schedules: Record<string, { topic: string }>;
+  };
+  const topic = (route: string) =>
+    config.functions[`src/app/api/queues/${route}/route.ts`]
+      ?.experimentalTriggers[0]?.topic;
+  expect(topic("outbox")).toBe(OUTBOX_TOPIC);
+  expect(topic("nightly")).toBe(NIGHTLY_TOPIC);
+  expect(config.schedules[NIGHTLY_SCHEDULE]?.topic).toBe(NIGHTLY_TOPIC);
 });

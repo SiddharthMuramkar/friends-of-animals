@@ -12,7 +12,7 @@ export const OUTBOX_TOPIC = "foa-outbox";
 export const NIGHTLY_TOPIC = "foa-nightly";
 const OUTBOX_NAMESPACE = "foa-outbox";
 /** The static schedule's name in vercel.json. */
-const NIGHTLY_SCHEDULE = "nightly-repair";
+export const NIGHTLY_SCHEDULE = "nightly-repair";
 const RETENTION_SECONDS = 7 * 24 * 60 * 60;
 // Leave at least one day of retention for redelivery after the delay.
 const DELAY_LIMIT = 6 * 24 * 60 * 60;
