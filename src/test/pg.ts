@@ -32,7 +32,7 @@ import { proofOfWorkHumanCheck } from "@/server/modules/public-forms/proof-of-wo
 import { stampSession } from "@/server/modules/second-factor/session-factor";
 import { drainUntilIdle } from "@/server/outbox";
 import { createSeedBuilders, type SeedBuilders } from "@/server/seed";
-import { notLocal } from "@/server/seed/target";
+import { hostInDoubt, notLocal } from "@/server/seed/target";
 
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
@@ -87,6 +87,17 @@ export function createPgWorld({
    */
   url?: string;
 } = {}) {
+  const base = new URL(pgTestUrl());
+  const chosen = new URL(url);
+  if (
+    hostInDoubt(url) ||
+    chosen.hostname !== base.hostname ||
+    chosen.port !== base.port ||
+    chosen.search !== base.search ||
+    chosen.protocol !== base.protocol
+  ) {
+    throw new Error("A pg test world must use the guarded local test server.");
+  }
   // Enough connections for a use case, a racing request and a check.
   const client = postgres(url, { max: 6, prepare: false, onnotice: () => {} });
   const sql = postgres(url, { max: 4, prepare: false, onnotice: () => {} });

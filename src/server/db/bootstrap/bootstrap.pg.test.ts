@@ -59,7 +59,8 @@ function connect(url: string) {
   return sql;
 }
 
-let superuser: postgres.Sql;
+let superuser: postgres.Sql | undefined;
+let setupStarted = false;
 
 beforeAll(async () => {
   superuser = postgres(pgTestUrl(), { max: 1, onnotice: () => {} });
@@ -72,25 +73,37 @@ beforeAll(async () => {
         "test server: another run is using them, or one left them behind."
     );
   }
+  setupStarted = true;
   // Like Neon's neondb_owner: creates roles and databases, no superuser.
   await superuser.unsafe(
     `CREATE ROLE ${owner} LOGIN CREATEROLE CREATEDB PASSWORD '${ownerPassword}'`
   );
   await bootstrapDatabase(urls.owner(), { database, passwords });
   await run("pnpm", ["db:migrate"], {
-    env: { ...process.env, DIRECT_URL: urls.migrator(), APP_ENV: "local" },
+    env: { ...process.env, DIRECT_URL: urls.migrator(), APP_ENV: "production" },
+  });
+  await run("pnpm", ["db:seed"], {
+    env: { ...process.env, DIRECT_URL: urls.migrator(), APP_ENV: "production" },
   });
 }, 120_000);
 
 afterAll(async () => {
   await Promise.all(clients.map((sql) => sql.end()));
   if (!superuser) return;
-  await superuser.unsafe(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
-  for (const role of [...FOA_ROLES].reverse()) {
-    await superuser.unsafe(`DROP ROLE IF EXISTS ${role}`);
+  try {
+    // Never delete pre-existing roles when the collision guard above fails.
+    if (setupStarted) {
+      await superuser.unsafe(
+        `DROP DATABASE IF EXISTS ${database} WITH (FORCE)`
+      );
+      for (const role of [...FOA_ROLES].reverse()) {
+        await superuser.unsafe(`DROP ROLE IF EXISTS ${role}`);
+      }
+      await superuser.unsafe(`DROP ROLE IF EXISTS ${owner}`);
+    }
+  } finally {
+    await superuser.end();
   }
-  await superuser.unsafe(`DROP ROLE IF EXISTS ${owner}`);
-  await superuser.end();
 });
 
 describe("a fresh database from pnpm db:bootstrap", () => {
@@ -113,6 +126,8 @@ describe("a fresh database from pnpm db:bootstrap", () => {
       select count(*)::int as n from drizzle.__drizzle_migrations
     `;
     expect(applied!.n).toBe(journal.entries.length);
+    const [accounts] = await sql`select count(*)::int as n from "user"`;
+    expect(accounts!.n).toBe(0);
   });
 
   it("sorts names as people expect, and keeps the explicit C collation", async () => {

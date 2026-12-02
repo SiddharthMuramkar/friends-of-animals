@@ -11,6 +11,7 @@ import postgres from "postgres";
 
 import {
   directTls,
+  isNeonHost,
   isNeonPooledHost,
   MIGRATION_LOCK_KEY,
 } from "../database-url";
@@ -74,9 +75,19 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
   const check = (name: string, ok: boolean, detail: string) =>
     checks.push({ name, ok, detail });
 
+  const migratorUrl = new URL(urls.migrator);
+  const usesNeon = Object.values(urls).some(isNeonHost);
   for (const login of ["app", "worker", "migrator"] as const) {
     const url = new URL(urls[login]);
-    if (!url.hostname.endsWith(".neon.tech")) continue;
+    if (!usesNeon) continue;
+    check(
+      `${login} database endpoint matches`,
+      isNeonHost(url.href) &&
+        url.hostname.replace(/-pooler(?=\.)/, "") === migratorUrl.hostname &&
+        url.port === migratorUrl.port &&
+        url.pathname === migratorUrl.pathname,
+      "same project endpoint and database required"
+    );
     const pooled = isNeonPooledHost(url.href);
     check(
       `${login} endpoint`,
@@ -86,7 +97,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
     const sslmode = url.searchParams.get("sslmode");
     check(
       `${login} TLS`,
-      sslmode === "verify-full" || sslmode === "require",
+      sslmode === "verify-full",
       `sslmode=${sslmode ?? "unset"}`
     );
   }
@@ -104,7 +115,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
           user: string;
           db: string;
           plain: boolean;
-          neon_superuser: boolean;
+          unexpected_membership: boolean;
           statement: string;
           lock: string;
           idle: string;
@@ -116,8 +127,10 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
                or r.rolreplication or r.rolbypassrls) as plain,
           exists (
             select from pg_auth_members m join pg_roles g on g.oid = m.roleid
-            where m.member = r.oid and g.rolname = 'neon_superuser'
-          ) as neon_superuser,
+            where m.member = r.oid and not (
+              r.rolname = 'foa_worker' and g.rolname = 'foa_app'
+            )
+          ) as unexpected_membership,
           current_setting('statement_timeout') as statement,
           current_setting('lock_timeout') as lock,
           current_setting('idle_in_transaction_session_timeout') as idle,
@@ -128,9 +141,9 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
       check(`${login} role`, me.user === ROLE[login], me.user);
       check(
         `${login} is a plain role`,
-        me.plain && !me.neon_superuser,
-        me.neon_superuser
-          ? "member of neon_superuser"
+        me.plain && !me.unexpected_membership,
+        me.unexpected_membership
+          ? "unexpected role membership"
           : me.plain
             ? "plain"
             : "has admin attributes"
@@ -154,14 +167,21 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
 
     for (const login of ["app", "worker"] as const) {
       const sql = clients[login];
-      const [rights] = await sql<{ create: boolean; temp: boolean }[]>`
-        select has_schema_privilege('public', 'CREATE') as create,
+      const [rights] = await sql<
+        {
+          schema_create: boolean;
+          database_create: boolean;
+          temp: boolean;
+        }[]
+      >`
+        select has_schema_privilege('public', 'CREATE') as schema_create,
+               has_database_privilege(current_database(), 'CREATE') as database_create,
                has_database_privilege(current_database(), 'TEMP') as temp
       `;
       check(
         `${login} cannot change structure`,
-        !rights!.create && !rights!.temp,
-        `CREATE on public: ${rights!.create}, TEMP: ${rights!.temp}`
+        !rights!.schema_create && !rights!.database_create && !rights!.temp,
+        `CREATE on public: ${rights!.schema_create}, CREATE on database: ${rights!.database_create}, TEMP: ${rights!.temp}`
       );
       const wrong: string[] = [];
       for (const [table, privilege, expected] of TABLE_PRIVILEGES) {
@@ -208,6 +228,21 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
       `
     ).map((row) => row.name);
     check("sort order", sorted.join() === SORTED.join(), sorted.join(" < "));
+    const [c] = await sql<{ ordered: boolean }[]>`
+      select '2026-10' < '2026-9' collate "C" as ordered
+    `;
+    check("explicit C collation", c!.ordered, "byte ordering retained");
+    const [guards] = await sql<{ active: number }[]>`
+      select count(*)::int as active from pg_trigger
+      where (tgrelid = 'audit_log'::regclass and tgname in ('audit_log_no_update_or_delete', 'audit_log_no_truncate')
+          or tgrelid = 'consent_document'::regclass and tgname in ('consent_document_no_update_or_delete', 'consent_document_no_truncate'))
+        and tgenabled in ('O', 'A')
+    `;
+    check(
+      "immutable audit and consent",
+      guards!.active === 4,
+      `${guards!.active} of 4 active triggers`
+    );
 
     const [applied] = await sql<{ n: number }[]>`
       select count(*)::int as n from drizzle.__drizzle_migrations
@@ -222,14 +257,20 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
     const [lock] = await sql<{ locked: boolean }[]>`
       select pg_try_advisory_lock(${MIGRATION_LOCK_KEY}) as locked
     `;
+    let released = false;
     if (lock!.locked) {
-      await sql`select pg_advisory_unlock(${MIGRATION_LOCK_KEY})`;
+      const [unlock] = await sql<
+        { unlocked: boolean }[]
+      >`select pg_advisory_unlock(${MIGRATION_LOCK_KEY}) as unlocked`;
+      released = unlock!.unlocked;
     }
     check(
       "migration lock",
-      lock!.locked,
+      lock!.locked && released,
       lock!.locked
-        ? "taken and released on the direct connection"
+        ? released
+          ? "taken and released on the direct connection"
+          : "release failed"
         : "held by another session: is a migration running?"
     );
   } finally {
@@ -244,6 +285,7 @@ function connect(url: string) {
   return postgres(url, {
     ...directTls(url),
     max: 1,
+    max_lifetime: null,
     prepare: false,
     connect_timeout: 10,
     connection: { application_name: "foa-db-verify" },

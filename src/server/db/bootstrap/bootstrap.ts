@@ -6,7 +6,9 @@
 // It connects as the Neon project's owner role (neondb_owner), which may
 // create roles and databases but is not a superuser. It:
 //   1. creates foa_migrator, foa_app and foa_worker with their limits
-//      (roles.sql) and sets the passwords it is given;
+//      (roles.sql). Neon requires plaintext to initialize a role's password;
+//      generate an unused initial password, then rotate it via Neon Console
+//      before use. On local Postgres, send only a SCRAM verifier;
 //   2. creates the database, owned by foa_migrator, with ICU `en-US`
 //      collation (fixed at creation: it can't be changed later);
 //   3. as foa_migrator, inside the database, takes rights away from PUBLIC
@@ -20,7 +22,7 @@ import { readFileSync } from "node:fs";
 
 import postgres from "postgres";
 
-import { directTls } from "../database-url";
+import { directTls, isNeonHost, isNeonPooledHost } from "../database-url";
 
 export const FOA_ROLES = ["foa_migrator", "foa_app", "foa_worker"] as const;
 export type FoaRole = (typeof FOA_ROLES)[number];
@@ -35,8 +37,9 @@ export type BootstrapOptions = {
   /** The database to create or check, `foa` in production. */
   database: string;
   /**
-   * Passwords to set. A role this run creates must have one; for an
-   * existing role, one given here replaces its password (rotation).
+   * Local PostgreSQL only: a role this run creates must have a password;
+   * for an existing role, one given here replaces it. For Neon, rotate
+   * initial unused passwords via the Console after SQL bootstrap.
    */
   passwords: Partial<Record<FoaRole, string>>;
   /** Progress lines. Never given a password or a URL. */
@@ -69,26 +72,66 @@ export async function bootstrapDatabase(
       `Database name ${database} must be lowercase letters, digits and _.`
     );
   }
+  const neon = isNeonHost(ownerUrl);
+  if (isNeonPooledHost(ownerUrl)) {
+    throw new Error("Bootstrap needs the owner's direct endpoint.");
+  }
+  if (neon && Object.values(passwords).some(Boolean)) {
+    throw new Error(
+      "Do not supply FOA_*_PASSWORD on Neon: reset the three SQL-created roles' passwords in the Console after bootstrap."
+    );
+  }
   for (const [role, password] of Object.entries(passwords)) {
     if (password !== undefined) checkPassword(role, password);
   }
   const owner = postgres(ownerUrl, clientOptions(ownerUrl));
   try {
-    const existing = new Set(
-      (
-        await owner<{ rolname: string }[]>`
-          select rolname from pg_roles where rolname in ${owner(FOA_ROLES)}
-        `
-      ).map((row) => row.rolname)
-    );
+    const existingRoles = await owner<
+      { rolname: string; privileged: boolean }[]
+    >`
+      select r.rolname,
+        (r.rolsuper or r.rolcreaterole or r.rolcreatedb
+         or r.rolreplication or r.rolbypassrls or exists (
+           select from pg_auth_members m join pg_roles g on g.oid = m.roleid
+           where m.member = r.oid and not (
+             r.rolname = 'foa_worker' and g.rolname = 'foa_app'
+           )
+         )) as privileged
+      from pg_roles r where r.rolname in ${owner(FOA_ROLES)}
+    `;
+    const privileged = existingRoles.filter((r) => r.privileged);
+    if (privileged.length) {
+      throw new Error(
+        `Refusing to reuse privileged roles: ${privileged.map((r) => r.rolname).join(", ")}. Use a fresh project.`
+      );
+    }
+    const existing = new Set(existingRoles.map((row) => row.rolname));
     const createdRoles = FOA_ROLES.filter((role) => !existing.has(role));
     const unset = createdRoles.filter((role) => !passwords[role]);
-    if (unset.length > 0) {
+    if (!neon && unset.length > 0) {
       throw new Error(
         `${unset.join(", ")} would be created and needs a password. Nothing was changed.`
       );
     }
 
+    if (neon) {
+      // A role created in SQL without a password cannot be reset via Neon's
+      // API. Neon rejects SCRAM verifiers and requires plaintext here. Use
+      // a random, unused initialization credential, never the final login
+      // secret. Do not report SQL errors for this statement: even error
+      // details could contain the initialization credential.
+      for (const role of createdRoles) {
+        try {
+          await owner.unsafe(
+            `CREATE ROLE ${role} PASSWORD '${randomBytes(32).toString("base64url")}'`
+          );
+        } catch {
+          throw new Error(
+            `Could not initialize ${role}; use a fresh project or check the role in Neon.`
+          );
+        }
+      }
+    }
     await owner.unsafe(sqlFile("./roles.sql"));
     log(
       createdRoles.length > 0
@@ -109,6 +152,11 @@ export async function bootstrapDatabase(
     }
     if (passwordsSet.length > 0)
       log(`Set passwords: ${passwordsSet.join(", ")}.`);
+    if (neon && createdRoles.length > 0) {
+      log(
+        `Before connecting, reset passwords for ${createdRoles.join(", ")} in Neon Console; keep them in the password manager.`
+      );
+    }
 
     const createdDatabase = await ensureDatabase(owner, database);
     log(

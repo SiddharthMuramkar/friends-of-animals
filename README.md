@@ -1644,22 +1644,25 @@ Ignore the `neondb` database and `neondb_owner` role Neon makes. `neondb_owner` 
 
 **The logins.** `pnpm db:bootstrap` (`scripts/db-bootstrap.ts`, `src/server/db/bootstrap/`) connects as `neondb_owner` and, before any migration:
 
-1. creates `foa_migrator`, `foa_app` and `foa_worker` in SQL (`roles.sql`). Roles made in the Console or API join `neon_superuser`, so never make them there. It sets their time limits, makes `foa_worker` a member of `foa_app`, and sets their passwords as SCRAM verifiers, so a password never reaches the server or its logs;
+1. creates `foa_migrator`, `foa_app` and `foa_worker` in SQL (`roles.sql`). Roles made in the Console or API join `neon_superuser`, so never make them there. It sets their time limits, makes `foa_worker` a member of `foa_app`, and assigns unused random initial passwords. Reset all three passwords in Neon Console before using the roles (do not recreate the roles through the Console);
 2. creates database `foa`, owned by `foa_migrator`, with ICU `en-US` collation from `template0`. Collation can't change once a database exists. Neon's default (`C.UTF-8`) sorts every capital before every lower-case letter and accents after `z`;
 3. as `foa_migrator`, takes every right on the database and on `public` away from `PUBLIC`, and sets the default privileges that give `foa_app` rows (not structure) on every table a migration makes (`database.sql`).
 
 ```sh
 # Owner's machine, values from the password manager; nothing on the command line.
 export NEON_OWNER_URL=...           # neondb_owner, DIRECT endpoint (pooling off), database neondb
-export FOA_MIGRATOR_PASSWORD=$(openssl rand -base64 32)   # save each one first
-export FOA_APP_PASSWORD=$(openssl rand -base64 32)
-export FOA_WORKER_PASSWORD=$(openssl rand -base64 32)
 pnpm db:bootstrap
-DIRECT_URL=<foa_migrator, direct, foa> pnpm db:migrate
-DATABASE_URL=<foa_app, pooled> WORKER_DATABASE_URL=<foa_worker, pooled> DIRECT_URL=<foa_migrator, direct> pnpm db:verify
+# In Neon Console, reset the three SQL-created roles' passwords;
+# keep the generated values in the password manager, never in terminal logs.
+# Load the following URLs securely from the password manager:
+# DIRECT_URL: foa_migrator, direct, foa
+# DATABASE_URL: foa_app, pooled, foa
+# WORKER_DATABASE_URL: foa_worker, pooled, foa
+APP_ENV=production pnpm db:migrate
+pnpm db:verify
 ```
 
-Build each URL from the Console's connection string for that role: same host, the role's password, database `foa`, `sslmode=verify-full`. The pooled host has `-pooler` after the endpoint id; the direct host doesn't. A rerun of the bootstrap is safe: it re-grants nothing a migration narrowed, and a password given again replaces the old one. It adds no data: production gets no seed, and the first super admin comes from `pnpm admin:bootstrap-super-admin`.
+Build each URL from the Console's connection string for that role: same host, the role's password, database `foa`, `sslmode=verify-full`. The pooled host has `-pooler` after the endpoint id; the direct host doesn't. A rerun of the bootstrap is safe: it re-grants nothing a migration narrowed, and it does not rotate existing Neon role passwords. It adds no data: production gets no seed, and the first super admin comes from `pnpm admin:bootstrap-super-admin`.
 
 | Login          | Connection                     | Used by                                         | Rights                                                                                                                                      | Limits                                         |
 | -------------- | ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -1670,8 +1673,9 @@ Build each URL from the Console's connection string for that role: same host, th
 
 The database's time zone is UTC, as on the VPS. The limits are role settings, so they hold through Neon's pooler, which logs in to Postgres as the client's role. The migration's advisory lock is a session lock, so `DIRECT_URL` must be the direct endpoint: `pnpm db:migrate` refuses a `-pooler` host. `pnpm db:verify` checks all of this read-only and exits 1 on any failure; `src/server/db/bootstrap/bootstrap.pg.test.ts` runs the bootstrap, every migration, a paid donation as `foa_app`, the refused changes and the Worker's deletions on the real-Postgres test server (`pnpm test:pg`).
 
-Where the VPS bootstrap doesn't carry over (found with an owner role like Neon's, CREATEROLE and CREATEDB without superuser, on Postgres 18; recheck on the real project at cutover):
+Where the VPS bootstrap doesn't carry over (rehearse on a disposable Neon project, not production):
 
+- Neon rejects pre-computed SCRAM passwords sent in SQL; its API also cannot reset a role created without a password. Initialize SQL-created roles with unused random passwords, then reset through the Console before use. The actual deployment passwords never appear in bootstrap SQL, application logs or the repository. Local tests use SCRAM verifiers directly.
 - Neon's owner role is not a superuser, so `roles.sql` states only `LOGIN NOCREATEDB NOCREATEROLE INHERIT`. `CREATE ROLE` already leaves out superuser, replication and RLS bypass, and a non-superuser may not name them.
 - From Postgres 16 a role's creator gets only the right to administer it, so `roles.sql` grants `foa_migrator` to the owner role `WITH INHERIT FALSE, SET TRUE`: enough to create the database for it and set its default privileges, without inheriting its rights.
 - `REVOKE ALL ON DATABASE ... FROM PUBLIC` would also lock out `neondb_owner`, so `database.sql` grants CONNECT to whoever runs it.
@@ -1805,11 +1809,11 @@ After the cutover (#323) pgBackRest, its 30 days and the monthly container drill
 
 **Restore rehearsal.** Before the cutover, then every three months, and never by rewinding production:
 
-1. As `foa_app`, insert a known synthetic row (for example a contact message from `rehearsal@example.test` with a dated subject) and note the time T.
+1. Use a disposable synthetic project, never production. As `foa_app`, insert a known synthetic row (for example a contact message from `rehearsal@example.test` with a dated subject) and note the time T.
 2. Change or delete it (the retention Worker, or `foa_worker` by hand), so the live branch no longer has it.
-3. In the Console, **Branches → Create branch** from `production` at **a point in time** just after T, named `restore-rehearsal-<date>`, with a compute. (API: `POST /projects/{id}/branches` with `parent_timestamp`.)
-4. Connect to that branch's endpoint as `neondb_owner` and check the row is there with the expected values; check on production that it is not. Write both results in the rehearsal note.
-5. Delete the practice branch, then delete the synthetic row from production if it is still there.
+3. In the Console, **Branches → Create branch** from the synthetic parent at **a point in time** just after T, named `restore-rehearsal-<date>`, with a compute. (API: `POST /projects/{id}/branches` with `parent_timestamp`.)
+4. Connect to that branch's endpoint as `neondb_owner` and check the row is there with the expected values; check on the synthetic parent that it is not. Write both results in the rehearsal note.
+5. Delete the practice branch, then the disposable project and any temporary credentials. Record the dates and results without credentials.
 
 **A real recovery.** Prefer reading the lost rows from a branch at the right moment and copying them back over restoring the whole branch. If the branch must be restored (Console **Restore**, which keeps the pre-restore state as a backup branch), stop the website and the Worker first. Then, before anyone uses it, **apply the erasure ledger again**: every `erasure_record` with `erased_at` after the restore point exists only on the backup branch, and the restored database still holds those people's data.
 

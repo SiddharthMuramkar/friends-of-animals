@@ -7,7 +7,9 @@
 //                          DIRECT endpoint, database neondb
 //   FOA_MIGRATOR_PASSWORD  \
 //   FOA_APP_PASSWORD        > a new role needs one; a given one replaces
-//   FOA_WORKER_PASSWORD    /  the role's password (rotation)
+//   FOA_WORKER_PASSWORD    /  local PostgreSQL only (rotation). On Neon,
+//                             reset the three SQL-created roles' passwords
+//                             in the Console after bootstrap.
 //   BOOTSTRAP_DATABASE     the database to create, default `foa`
 //
 // It prints what it did, never a URL or password, and adds no sample data.
@@ -44,7 +46,7 @@ try {
   });
   console.log(
     result.createdDatabase
-      ? "Done. Next: pnpm db:migrate as foa_migrator, then pnpm db:verify."
+      ? "Done. After obtaining the role passwords: pnpm db:migrate as foa_migrator, then pnpm db:verify."
       : "Done."
   );
 } catch (error) {
