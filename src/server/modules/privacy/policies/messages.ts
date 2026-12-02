@@ -5,7 +5,7 @@
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 
 import {
   capturedMessage,
@@ -108,8 +108,19 @@ const dispatchedRows = rowPolicy({
   period: "dispatchedOutbox",
   anchor: outbox.dispatchedAt,
   orderByAnchor: true,
-  // The outbox check constraint requires these rows to be dispatched.
-  where: isNotNull(outbox.dispatchedAt),
+  // A running scheduled job's dispatched steps are its durable progress.
+  // Keep them while a successor is pending; once the run ends the normal
+  // retention policy applies. No completed maintenance run is exempt.
+  where: and(
+    isNotNull(outbox.dispatchedAt),
+    or(
+      ne(outbox.aggregateType, "nightly_run"),
+      sql`NOT EXISTS (SELECT 1 FROM outbox AS active_step
+        WHERE active_step.aggregate_id = ${outbox.aggregateId}
+          AND active_step.aggregate_type = 'nightly_run'
+          AND active_step.status = 'pending')`
+    )
+  ),
   subjects: [[outbox.aggregateType, outbox.aggregateId]],
 });
 

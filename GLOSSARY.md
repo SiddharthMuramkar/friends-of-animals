@@ -517,7 +517,7 @@ _Avoid_: Rendition, variant, thumbnail (one kind of derivative)
 The deliveries only worker-media carries out, such as making an image's
 derivatives, so heavy picture work never runs on the website or holds up the
 other follow-up work.
-_Avoid_: Media jobs table, pg-boss queue
+_Avoid_: Media jobs table
 
 **Drain**:
 One round of picking up and carrying out deliveries that are due in the outbox.
@@ -525,13 +525,21 @@ _Avoid_: Flush, process the queue
 
 **Worker**:
 The part of the platform that drains the outbox and runs scheduled jobs
-when they are due.
+when they are due. In production, a Vercel Queue signal wakes it, and it
+stops when its bounded drain and successor signal finish.
 _Avoid_: Cron, daemon, job runner
 
+**Wake-up**:
+A signal to start a Drain, immediately or when a delivery becomes due. It
+contains no business payload; the Worker rechecks the Outbox. A duplicate
+or lost signal does not change the durable Delivery.
+_Avoid_: Delivery, domain event
+
 **Scheduled job**:
-Work the platform does on a timetable rather than in answer to one change,
-such as a reminder sweep, a status flip at a deadline or a retention purge.
-Previews never run them.
+Routine work the platform starts on a timetable rather than in answer to
+one change, such as a reminder sweep or retention purge. The nightly
+schedule starts durable bounded steps; a delayed delivery tied to a domain
+change remains a Delivery. Previews never run scheduled jobs.
 _Avoid_: Cron job, recurring task
 
 **Status job**:

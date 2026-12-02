@@ -2,8 +2,13 @@ import "server-only";
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { after } from "next/server";
 
 import { env } from "@/env";
+import { systemClock } from "../ports/clock";
+import { serverErrorReporter } from "../observability/server-reporter";
+import { afterCommitWake, withPostCommitWake } from "../outbox/wake";
+import { productionWakeup, queuesEnabled } from "../outbox/vercel-wake";
 
 import { directTls, resolveDatabaseUrl } from "./database-url";
 import * as schema from "./schema";
@@ -51,10 +56,21 @@ function getDb() {
 }
 
 /** The app's Drizzle client. Connects on first use. */
-export const db = new Proxy({} as Db, {
+const lazyDb = new Proxy({} as Db, {
   get(_target, prop) {
     const target = getDb();
     const value: unknown = Reflect.get(target, prop);
     return typeof value === "function" ? value.bind(target) : value;
   },
+});
+
+// Register only after a commit; this outer lazy proxy is also the identity
+// emit() sees when callers use the database outside a transaction.
+export const db = withPostCommitWake(lazyDb, (times) => {
+  if (queuesEnabled())
+    afterCommitWake(
+      productionWakeup(systemClock),
+      after,
+      serverErrorReporter
+    )(times);
 });

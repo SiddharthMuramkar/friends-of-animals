@@ -226,6 +226,15 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "competition.cancelled":
       // Keep a competition's reminders in step (#84); no route row names them.
       return null;
+    case "nightly.ledger_reconcile":
+    case "nightly.ledger_expire_approvals":
+    case "nightly.privacy_retention":
+    case "nightly.donations_expire":
+    case "nightly.recurring_expire":
+    case "nightly.privacy_overdue":
+    case "nightly.reminders_sync":
+      // Internal job steps, never notification routes.
+      return null;
     case "reminder.due":
       // For whoever owes the deadline (`reminder_registrants`,
       // `reminder_contacts`), planned by the reminders handler (#84).
@@ -905,6 +914,14 @@ function reasonSentence(block: TransitionBlock): string {
 
 /** What each event lets a template say. */
 export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
+  "nightly.ledger_reconcile": { names: [], load: async () => ({}) },
+  "nightly.ledger_expire_approvals": { names: [], load: async () => ({}) },
+  "nightly.privacy_retention": { names: [], load: async () => ({}) },
+  "nightly.donations_expire": { names: [], load: async () => ({}) },
+  "nightly.recurring_expire": { names: [], load: async () => ({}) },
+  "nightly.privacy_overdue": { names: [], load: async () => ({}) },
+  "nightly.reminders_sync": { names: [], load: async () => ({}) },
+
   "consent.form_reviewed": { names: [], load: async () => ({}) },
   "identity.user_signed_up": { names: [], load: async () => ({}) },
   "consent.withdrawn": { names: [], load: async () => ({}) },

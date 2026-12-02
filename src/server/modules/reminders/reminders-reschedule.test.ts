@@ -99,6 +99,34 @@ describe("rescheduling reminders", () => {
     expect(remindedByEmail(h)).toEqual(["asha@example.test"]);
   });
 
+  it("replans after an administrator changes an offset, without waiting for nightly repair", async () => {
+    const { h, competition } = await competitionWithAsha();
+    const admin = await h.signIn(await h.seed.superAdmin());
+    expect(
+      await h.as(admin).changeSetting({
+        key: "reminders.entrySubmissionDueFirstHours",
+        value: 48,
+      })
+    ).toEqual({ ok: true, changed: true });
+    await h.drain();
+    expect(
+      (await reminderRows(h, competition.id)).map((row) => [
+        row.offsetHours,
+        row.status,
+      ])
+    ).toEqual([
+      [72, "superseded"],
+      [48, "scheduled"],
+      [24, "scheduled"],
+    ]);
+    h.clock.set(hoursBefore(72));
+    await h.drain();
+    expect(remindedByEmail(h)).toEqual([]);
+    h.clock.set(new Date(hoursBefore(48).getTime() + 30_000));
+    await h.drain();
+    expect(remindedByEmail(h)).toEqual(["asha@example.test"]);
+  });
+
   it("sends nothing for an offset turned off before the sync has run", async () => {
     const { h, competition } = await competitionWithAsha();
 

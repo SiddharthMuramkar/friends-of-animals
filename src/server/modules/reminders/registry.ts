@@ -68,8 +68,12 @@ export type ReminderDefinition = {
   variables: readonly string[];
   /** The deadline as it stands now. */
   deadlineOf(db: AppDb, subjectId: string): Promise<Deadline>;
-  /** The subjects with a deadline ahead, for the hourly sync. */
-  subjectsToSync(db: AppDb, now: Date): Promise<string[]>;
+  /** A page of subjects with a deadline ahead, in ID order. */
+  subjectsToSync(
+    db: AppDb,
+    now: Date,
+    page?: { after?: string; limit: number }
+  ): Promise<string[]>;
   /** Who owes the deadline now: checked when the reminder runs. */
   owes(
     db: AppDb,

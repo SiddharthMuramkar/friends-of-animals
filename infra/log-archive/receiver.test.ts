@@ -282,6 +282,27 @@ describe("receiveDrain", () => {
     expect(third.message).toBe("DrizzleQueryError (Postgres 23505)");
   });
 
+  it("keeps only the operational label for a Worker callback", async () => {
+    const archive = memoryStore();
+    await deliver(
+      JSON.stringify([
+        entry({
+          path: "/api/queues/outbox",
+          message: JSON.stringify({
+            event: "worker.outbox_failed",
+            error: "sensitive provider text",
+          }),
+        }),
+      ]),
+      { store: archive.store }
+    );
+    const [stored] = archive.objects.keys();
+    const [line] = archive.lines(stored!);
+    expect(line.message).toBe("worker.outbox_failed");
+    expect(line.path).toBe("/api/queues/outbox");
+    expect(JSON.stringify(line)).not.toContain("sensitive provider text");
+  });
+
   it("stores the sanitized entry, never tokens, queries, referrers or personal data", async () => {
     const archive = memoryStore();
     const body = JSON.stringify([

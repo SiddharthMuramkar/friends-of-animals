@@ -111,6 +111,8 @@ import {
   sendFamilyOutcome,
 } from "../modules/school-round/family-outcomes";
 import type { Clock } from "../ports/clock";
+import type { ErrorReporter } from "../ports/errors";
+import { runNightlyStep } from "./nightly-jobs";
 import type { EmailSender } from "../ports/email";
 import type { MalwareScanner } from "../ports/malware-scanner";
 import type { MediaProcessor } from "../ports/media";
@@ -126,6 +128,7 @@ export type OutboxDeps = {
   appEnv: AppEnv;
   db: AppDb;
   clock: Clock;
+  errors?: ErrorReporter;
   email: EmailSender;
   sms: SmsSender;
   /** Runtime settings, such as whether messages may go by SMS. */
@@ -180,6 +183,13 @@ type Handlers = {
 };
 
 export const HANDLERS: Handlers = {
+  "nightly.ledger_reconcile": runNightlyStep,
+  "nightly.ledger_expire_approvals": runNightlyStep,
+  "nightly.privacy_retention": runNightlyStep,
+  "nightly.donations_expire": runNightlyStep,
+  "nightly.recurring_expire": runNightlyStep,
+  "nightly.privacy_overdue": runNightlyStep,
+  "nightly.reminders_sync": runNightlyStep,
   "community.record_results": async (deps, { payload }) => {
     await recordPublishedEngagement(
       { ...deps, actor: { kind: "system", process: "worker" } },

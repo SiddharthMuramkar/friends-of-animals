@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withPassword, workerConfig } from "./config";
+import { localWorkerConfig, withPassword, workerConfig } from "./config";
 
 const PROD_URL = "postgres://foa_worker:s3cret-pw@10.112.12.10:5432/foa";
 const ADMIN_URL =
@@ -480,4 +480,35 @@ describe("the worker's malware scan settings", () => {
     expect(message).toMatch(/WORKER_DATABASE_URL/);
     expect(message).toMatch(/CLAMD_PORT/);
   });
+});
+
+it("only permits the polling process against a local single database", () => {
+  expect(() =>
+    localWorkerConfig({ APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL })
+  ).toThrow("runs only locally");
+  expect(() =>
+    localWorkerConfig({
+      APP_ENV: "local",
+      WORKER_MODE: "preview",
+      WORKER_ADMIN_URL: ADMIN_URL,
+    })
+  ).toThrow("runs only locally");
+  expect(
+    localWorkerConfig({
+      APP_ENV: "local",
+      DIRECT_URL: "postgres://foa@localhost/foa",
+    })
+  ).toMatchObject({ mode: "single", appEnv: "local" });
+});
+
+it("refuses a deployed database even when APP_ENV has been changed to local", () => {
+  expect(() =>
+    localWorkerConfig({ APP_ENV: "local", WORKER_DATABASE_URL: PROD_URL })
+  ).toThrow("requires a local development database");
+  expect(() =>
+    localWorkerConfig({
+      APP_ENV: "local",
+      WORKER_DATABASE_URL: "postgres://foa_worker@localhost/foa",
+    })
+  ).toThrow("requires a local development database");
 });

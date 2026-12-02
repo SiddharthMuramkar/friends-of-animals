@@ -2,5 +2,37 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "regions": ["bom1"],
-  "git": { "deploymentEnabled": false }
+  "git": {
+    "deploymentEnabled": false
+  },
+  "functions": {
+    "src/app/api/queues/outbox/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "foa-outbox",
+          "retryAfterSeconds": 60,
+          "maxConcurrency": 4
+        }
+      ]
+    },
+    "src/app/api/queues/nightly/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "foa-nightly",
+          "retryAfterSeconds": 60,
+          "maxConcurrency": 1
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "nightly-repair": {
+      "schedule": "30 3 * * *",
+      "timezone": "Asia/Kolkata",
+      "jitter": 1,
+      "topic": "foa-nightly"
+    }
+  }
 }

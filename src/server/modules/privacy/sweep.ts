@@ -2,24 +2,26 @@
 // (./policies). For each swept policy it reads the period (the policy's
 // setting, or the module's own date), takes the rows past it in batches,
 // skips any whose subject is under a legal hold or still inside a
-// statutory floor, and deletes or anonymises the rest. Each run, and each
-// preview, writes one audit row with counts per policy and nothing else.
+// statutory floor, and deletes or anonymises the rest. Every completed run
+// or preview writes an aggregate audit with counts per policy only. Nightly
+// dry runs also checkpoint non-zero page counts in count-only audit entries.
 //
-//   runRetentionSweep()     → the worker's daily run (system only)
-//   previewRetentionSweep() → what a run would do now (super admin; dry run)
+//   runScheduledRetentionPage() → one durable nightly slice (system only)
+//   runRetentionSweep()          → full manual sweep (system only)
+//   previewRetentionSweep()      → what a run would do now (super admin)
 //
 // Until a super admin turns on `retention.enforce`, a run only counts: a
 // dry run, still audited, so FOA sees what would go before anything does.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
-import { eq, lt, type SQL } from "drizzle-orm";
+import { and, eq, inArray, lt, sql, type SQL } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
 import type { Action } from "../../access/policies";
 import { recordAudit } from "../../audit/record";
 import type { AppDb } from "../../db/app-db";
-import { retentionRunProgress } from "../../db/schema";
+import { auditLog, outbox, retentionRunProgress } from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import type { UseCaseContext } from "../../use-cases";
 import {
@@ -192,26 +194,34 @@ async function sweepPolicy(
 }
 
 /** A checkpoint either exists or has exactly one immutable audit row. */
+async function auditProgressInTransaction(
+  ctx: SweepContext,
+  tx: AppDb,
+  finished: SQL
+): Promise<void> {
+  const runs = await tx
+    .delete(retentionRunProgress)
+    .where(finished)
+    .returning();
+  for (const { id, actorProcess, policies } of runs) {
+    await recordAudit(
+      tx,
+      { clock: ctx.clock, actor: { kind: "system", process: actorProcess } },
+      {
+        action: "privacy.retention_run",
+        entity: { type: "retention_run", id },
+        before: null,
+        after: retentionRunSummary({ dryRun: false, policies }),
+        actorRole: null,
+      }
+    );
+  }
+}
+
 async function auditProgress(ctx: SweepContext, finished: SQL): Promise<void> {
-  await ctx.db.transaction(async (tx) => {
-    const runs = await tx
-      .delete(retentionRunProgress)
-      .where(finished)
-      .returning();
-    for (const { id, actorProcess, policies } of runs) {
-      await recordAudit(
-        tx,
-        { clock: ctx.clock, actor: { kind: "system", process: actorProcess } },
-        {
-          action: "privacy.retention_run",
-          entity: { type: "retention_run", id },
-          before: null,
-          after: retentionRunSummary({ dryRun: false, policies }),
-          actorRole: null,
-        }
-      );
-    }
-  });
+  await ctx.db.transaction((tx) =>
+    auditProgressInTransaction(ctx, tx, finished)
+  );
 }
 
 /** Every policy in order, auditing committed counts even if a later batch fails. */
@@ -265,7 +275,7 @@ async function sweep(
 /**
  * Deletes and anonymises every record past its retention, unless a legal
  * hold or a statutory floor keeps it; only counts while retention is off.
- * The worker's daily schedule runs it (system only).
+ * The full manual sweep (system only); nightly work uses bounded slices.
  */
 export function runRetentionSweep(
   ctx: SweepContext
@@ -278,4 +288,292 @@ export function previewRetentionSweep(
   ctx: SweepContext
 ): Promise<RetentionRunSummary> {
   return sweep(ctx, "privacy.sweep.preview", true);
+}
+
+/** State of a bounded nightly slice, persisted only in its Outbox Delivery.
+ * The provider's queue messages contain neither these cursors nor file IDs. */
+export type ScheduledRetentionCursor = {
+  phase: number;
+  after?: string;
+  anchor?: string;
+  purgeId?: string;
+  dryRun?: boolean;
+};
+
+type ScheduledRetentionInput = ScheduledRetentionCursor & {
+  runId: string;
+  eventId: string;
+  successorEventId: string;
+};
+
+const DRY_RUN_PAGE_ACTION = "privacy.retention_page_counted";
+
+/** Count-only, immutable page checkpoints for scheduled dry runs (no mutation
+ * or deletion); the final aggregate audit still describes one whole run.
+ * An interrupted run retains its partial page counts, not a misleading total. */
+async function recordDryRunPage(
+  ctx: SweepContext,
+  tx: AppDb,
+  runId: string,
+  policy: string,
+  counts: PolicyCounts
+) {
+  // A zero count has nothing to checkpoint; avoid a page-audit row for
+  // every empty policy on otherwise idle days.
+  if (Object.values(counts).every((count) => count === 0)) return;
+  await recordAudit(tx, ctx, {
+    action: DRY_RUN_PAGE_ACTION,
+    entity: { type: "retention_run", id: runId },
+    before: null,
+    after: retentionRunSummary({
+      dryRun: true,
+      policies: { [policy]: counts },
+    }),
+    actorRole: null,
+  });
+}
+
+async function auditDryRun(ctx: SweepContext, tx: AppDb, runId: string) {
+  // Sum the durable checkpoints in Postgres. The result is bounded by the
+  // number of policies, even for a run with many pages.
+  const totals = await tx
+    .select({
+      key: sql<string>`p.key`,
+      deleted: sql<number>`sum((p.counts->>'deleted')::bigint)`.mapWith(Number),
+      anonymised: sql<number>`sum((p.counts->>'anonymised')::bigint)`.mapWith(
+        Number
+      ),
+      held: sql<number>`sum((p.counts->>'held')::bigint)`.mapWith(Number),
+      retainedByFloor:
+        sql<number>`sum((p.counts->>'retainedByFloor')::bigint)`.mapWith(
+          Number
+        ),
+    })
+    .from(
+      sql`${auditLog} CROSS JOIN LATERAL jsonb_each(${auditLog.after}->'policies') AS p(key, counts)`
+    )
+    .where(
+      and(
+        eq(auditLog.action, DRY_RUN_PAGE_ACTION),
+        eq(auditLog.entityId, runId),
+        eq(auditLog.entityType, "retention_run")
+      )
+    )
+    .groupBy(sql`p.key`);
+  const byPolicy = new Map(totals.map(({ key, ...counts }) => [key, counts]));
+  await recordAudit(tx, ctx, {
+    action: "privacy.retention_run",
+    entity: { type: "retention_run", id: runId },
+    before: null,
+    after: retentionRunSummary({
+      dryRun: true,
+      policies: Object.fromEntries(
+        SWEPT_POLICIES.map(({ key }) => [key, byPolicy.get(key) ?? ZERO])
+      ),
+    }),
+    actorRole: null,
+  });
+}
+
+/**
+ * The on-demand worker's retention sweep. One transaction handles at most
+ * one candidate page, or completes one previously staged object purge.
+ * The page's effects, counts and successor commit together. The legal-hold
+ * lock also serialises concurrent deliveries, including a replay after the
+ * earlier claim committed but could not settle its Outbox row.
+ */
+export async function runScheduledRetentionPage(
+  ctx: SweepContext,
+  input: ScheduledRetentionInput,
+  saveNext: (tx: AppDb, next: ScheduledRetentionCursor) => Promise<void>
+): Promise<void> {
+  await authorize(ctx, "privacy.sweep.run");
+  if (ctx.actor.kind !== "system")
+    throw new Error("Retention requires system actor");
+
+  const { runId, phase, purgeId } = input;
+  const policy = SWEPT_POLICIES[phase];
+  if (!policy) throw new Error("Unknown retention phase");
+  const now = ctx.clock.now();
+  const enforce = await ctx.settings.get("retention.enforce");
+  const dryRun = input.dryRun ?? !enforce;
+  const { days, floor, months } = await periodOf(ctx, policy);
+  const cutoff = new Date(now.getTime() - days * DAY_MS);
+  const after = input.after
+    ? {
+        id: input.after,
+        ...(input.anchor !== undefined ? { anchor: input.anchor } : {}),
+      }
+    : null;
+
+  await ctx.db.transaction(async (tx) => {
+    await lockRetentionHolds(tx);
+    // A successor written in the same transaction proves the page committed.
+    // The final run audit proves the last page (or stale recovery) committed.
+    const [successor] = await tx
+      .select({ id: outbox.id })
+      .from(outbox)
+      .where(eq(outbox.eventId, input.successorEventId))
+      .limit(1);
+    if (successor) return;
+    const [finished] = await tx
+      .select({ id: auditLog.id })
+      .from(auditLog)
+      .where(
+        and(
+          eq(auditLog.entityType, "retention_run"),
+          eq(auditLog.entityId, runId),
+          eq(auditLog.action, "privacy.retention_run")
+        )
+      )
+      .limit(1);
+    if (finished) return;
+
+    const actor = ctx.actor;
+    if (actor.kind !== "system")
+      throw new Error("Retention requires system actor");
+    // Every nightly start also recovers interrupted enforcing runs. Bound
+    // recovery even if multiple old manual runs left checkpoints.
+    if (phase === 0 && !after && !purgeId) {
+      const stale = await tx
+        .select({ id: retentionRunProgress.id })
+        .from(retentionRunProgress)
+        .where(
+          lt(
+            retentionRunProgress.updatedAt,
+            new Date(now.getTime() - SWEEP_EXPIRY_SECONDS * 1000)
+          )
+        )
+        .limit(SWEEP_BATCH);
+      if (stale.length > 0) {
+        await auditProgressInTransaction(
+          ctx,
+          tx,
+          inArray(
+            retentionRunProgress.id,
+            stale.map(({ id }) => id)
+          )
+        );
+        if (stale.some(({ id }) => id === runId)) return;
+      }
+      if (!dryRun) {
+        await tx
+          .insert(retentionRunProgress)
+          .values({
+            id: runId,
+            actorProcess: actor.process,
+            updatedAt: now,
+            policies: {},
+          })
+          .onConflictDoNothing();
+      }
+    }
+
+    const [progress] = dryRun
+      ? []
+      : await tx
+          .select()
+          .from(retentionRunProgress)
+          .where(eq(retentionRunProgress.id, runId))
+          .for("update");
+    // Never recreate an already-finalised run or keep deleting after a
+    // super admin turns enforcement off between pages.
+    if (!dryRun && !progress) return;
+    if (!dryRun && !enforce) {
+      await auditProgressInTransaction(
+        ctx,
+        tx,
+        eq(retentionRunProgress.id, runId)
+      );
+      return;
+    }
+    const run: RetentionRun = {
+      id: runId,
+      dryRun,
+      policies: progress?.policies ?? {},
+    };
+    const advance = async (cursor: CandidateCursor | null) => {
+      if (cursor) {
+        await saveNext(tx, {
+          phase,
+          after: cursor.id,
+          ...(cursor.anchor !== undefined ? { anchor: cursor.anchor } : {}),
+          dryRun,
+        });
+      } else if (phase + 1 < SWEPT_POLICIES.length) {
+        await saveNext(tx, { phase: phase + 1, dryRun });
+      } else if (dryRun) {
+        await auditDryRun(ctx, tx, runId);
+      } else {
+        await auditProgressInTransaction(
+          ctx,
+          tx,
+          eq(retentionRunProgress.id, runId)
+        );
+      }
+    };
+
+    const finishDeletion = policy.finishDeletion;
+    const staging = !dryRun && finishDeletion !== undefined;
+    const prior = run.policies[policy.key] ?? ZERO;
+
+    if (purgeId) {
+      if (!staging || !after)
+        throw new Error("Unexpected retention purge step");
+      // Intent committed in a previous page. Take the hold lock again
+      // and recheck references before storage I/O; counts commit only
+      // with the successful purge (or the observed new hold).
+      const result = await finishDeletion(tx, purgeId, ctx.storage);
+      const counts =
+        result === "skipped"
+          ? prior
+          : { ...prior, [result]: prior[result] + 1 };
+      await checkpointPolicy(ctx, tx, run, policy.key, counts);
+      await advance(after);
+      return;
+    }
+
+    // Object purges are split from scans and limited to one staged asset.
+    // Ordinary policies retain their existing bounded candidate page.
+    const page = await policy.candidates(tx, {
+      now,
+      cutoff,
+      months,
+      after,
+      limit: staging ? 1 : SWEEP_BATCH,
+      blindIndex: ctx.blindIndex,
+      cipher: ctx.cipher,
+    });
+    const plan = planRetention({
+      now,
+      policy: { key: policy.key, action: policy.action, days, floor },
+      candidates: page.candidates,
+      holds: await activeLegalHolds(tx),
+    });
+    if (dryRun) {
+      await recordDryRunPage(ctx, tx, runId, policy.key, plan.counts);
+    } else {
+      const counts = add(
+        prior,
+        staging ? { ...plan.counts, deleted: 0 } : plan.counts
+      );
+      await policy.apply(tx, plan.apply, page.candidates);
+      await checkpointPolicy(ctx, tx, run, policy.key, counts);
+    }
+    const pending = staging ? plan.apply[0] : undefined;
+    if (pending) {
+      // The one-asset page always has a cursor. The next scan resumes
+      // past it after a separately committed purge.
+      if (!page.next) throw new Error("Missing staged retention cursor");
+      await saveNext(tx, {
+        phase,
+        after: page.next.id,
+        ...(page.next.anchor !== undefined ? { anchor: page.next.anchor } : {}),
+        dryRun,
+        purgeId: pending,
+      });
+    } else {
+      await advance(page.next);
+    }
+  });
 }

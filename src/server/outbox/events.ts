@@ -10,6 +10,8 @@ import {
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
 import { z } from "zod";
+import type { NightlyJob } from "./nightly-policy";
+import { nightlyPayload, type NightlyPayload } from "./nightly-payload";
 
 import {
   FEE_RETURNS,
@@ -61,7 +63,16 @@ type EntryVerificationPayload = {
   verificationId: string;
 };
 
+type NightlyStep = {
+  [T in NightlyJob]: {
+    type: T;
+    aggregate: { type: "nightly_run"; id: string };
+    payload: NightlyPayload;
+  };
+}[NightlyJob];
+
 export type DomainEvent =
+  | NightlyStep
   | {
       type: "community.member_joined";
       aggregate: { type: "community_member"; id: string };
@@ -1153,6 +1164,13 @@ export const EVENT_PAYLOADS = {
   "competition.published": z.object({ competitionId: z.uuid() }),
   "competition.key_dates_changed": z.object({ competitionId: z.uuid() }),
   "competition.cancelled": z.object({ competitionId: z.uuid() }),
+  "nightly.ledger_reconcile": nightlyPayload,
+  "nightly.ledger_expire_approvals": nightlyPayload,
+  "nightly.privacy_retention": nightlyPayload,
+  "nightly.donations_expire": nightlyPayload,
+  "nightly.recurring_expire": nightlyPayload,
+  "nightly.privacy_overdue": nightlyPayload,
+  "nightly.reminders_sync": nightlyPayload,
   "reminder.due": z.object({ reminderJobId: z.uuid() }),
   "judging.judge_invited": z.object({ invitationId: z.uuid() }),
   "institution.coordinator_invited": z.object({ invitationId: z.uuid() }),
@@ -1472,6 +1490,13 @@ export const SUBSCRIBERS = {
   "competition.key_dates_changed": ["reminders.schedule"],
   "competition.cancelled": ["reminders.schedule"],
   // One handler reminds whoever owes the deadline when it runs (#84).
+  "nightly.ledger_reconcile": ["nightly.ledger_reconcile"],
+  "nightly.ledger_expire_approvals": ["nightly.ledger_expire_approvals"],
+  "nightly.privacy_retention": ["nightly.privacy_retention"],
+  "nightly.donations_expire": ["nightly.donations_expire"],
+  "nightly.recurring_expire": ["nightly.recurring_expire"],
+  "nightly.privacy_overdue": ["nightly.privacy_overdue"],
+  "nightly.reminders_sync": ["nightly.reminders_sync"],
   "reminder.due": ["reminders.run"],
   // An invitee has no account yet, so no route row can name them: the
   // invitation goes to the invited address itself (#74).

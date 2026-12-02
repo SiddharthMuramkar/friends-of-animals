@@ -2,6 +2,7 @@ import { and, eq, type SQL } from "drizzle-orm";
 
 import type { AppDb } from "../../db/app-db";
 import { outbox } from "../../db/schema";
+import { recordWake } from "../../outbox/wake";
 
 /** Resubmission gives the original failed events another chance. */
 export async function retryBreachEvents(
@@ -29,5 +30,6 @@ export async function retryBreachEvents(
       )
     )
     .returning({ id: outbox.id });
+  if (retried.length > 0) recordWake(tx, now);
   return retried.length;
 }

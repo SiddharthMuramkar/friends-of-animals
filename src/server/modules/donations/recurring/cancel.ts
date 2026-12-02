@@ -1,4 +1,4 @@
-import { and, eq, lte } from "drizzle-orm";
+import { and, eq, gt, lte } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, can } from "../../../access/can";
 import type { AppDb } from "../../../db/app-db";
@@ -20,14 +20,16 @@ export async function requestRecurringCancel(
   tx: AppDb,
   ctx: SyncContext,
   id: string,
-  by: "donor" | "finance" | "system"
+  by: "donor" | "finance" | "system",
+  abandonedOnly = false
 ) {
   const [row] = await tx
     .select()
     .from(recurringDonation)
     .where(eq(recurringDonation.id, id))
     .for("update");
-  if (!row) return null;
+  if (!row || (abandonedOnly && row.status !== "pending_authorisation"))
+    return null;
   if (!canCancelRecurring(row.status) || row.cancelRequestedAt) return row;
   const now = ctx.clock.now();
   // Provider timestamps are second-resolution: any unrecorded charge in
@@ -61,9 +63,12 @@ export async function requestRecurringCancel(
 async function requestCancel(
   ctx: SyncContext,
   id: string,
-  by: "donor" | "finance" | "system"
+  by: "donor" | "finance" | "system",
+  abandonedOnly = false
 ) {
-  return ctx.db.transaction((tx) => requestRecurringCancel(tx, ctx, id, by));
+  return ctx.db.transaction((tx) =>
+    requestRecurringCancel(tx, ctx, id, by, abandonedOnly)
+  );
 }
 
 export async function sendRecurringCancel(ctx: SyncContext, id: string) {
@@ -127,6 +132,19 @@ export async function cancelRecurringDonation(
 }
 
 export async function expireAbandonedRecurringDonations(ctx: SyncContext) {
+  let after: string | undefined;
+  do {
+    after = (await expireAbandonedRecurringDonationsPage(ctx, after, 100)).next;
+  } while (after);
+  return { ok: true } as const;
+}
+
+export async function expireAbandonedRecurringDonationsPage(
+  ctx: SyncContext,
+  after: string | undefined,
+  limit: number,
+  continueAfter?: (id: string) => Promise<void>
+) {
   await authorize(ctx, "recurring_donation.expire");
   const olderThan = new Date(ctx.clock.now().getTime() - 24 * 60 * 60 * 1000);
   const rows = await ctx.db
@@ -135,20 +153,33 @@ export async function expireAbandonedRecurringDonations(ctx: SyncContext) {
     .where(
       and(
         eq(recurringDonation.status, "pending_authorisation"),
-        eq(recurringDonation.gateway, ctx.payments.name),
-        lte(recurringDonation.createdAt, olderThan)
+        lte(recurringDonation.createdAt, olderThan),
+        after ? gt(recurringDonation.id, after) : undefined
       )
-    );
+    )
+    .orderBy(recurringDonation.id)
+    .limit(limit);
+  const next = rows.length === limit ? rows.at(-1)!.id : undefined;
+  if (next && continueAfter) await continueAfter(next);
   for (const row of rows) {
+    if (row.gateway !== ctx.payments.name) {
+      if (continueAfter)
+        throw new Error(
+          "Outstanding recurring mandate could not be reconciled"
+        );
+      continue;
+    }
     const remote = await ctx.payments.fetchSubscription(
       row.gatewaySubscriptionId
     );
     if (remote.status === "created") {
-      await requestCancel(ctx, row.id, "system");
-      await sendRecurringCancel(ctx, row.id);
+      // The status may have changed while the gateway was answering.
+      // Only a still-abandoned mandate qualifies for system expiry.
+      if (await requestCancel(ctx, row.id, "system", true))
+        await sendRecurringCancel(ctx, row.id);
     } else await syncRecurringDonation(ctx, row.gatewaySubscriptionId);
   }
-  return { ok: true } as const;
+  return { next };
 }
 export const recurringExpirySchedule: ScheduleDefinition = {
   name: "donations.expire_abandoned_recurring",
