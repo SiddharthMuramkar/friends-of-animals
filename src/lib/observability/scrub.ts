@@ -239,19 +239,69 @@ function truncateText(text: string): string {
 }
 
 /**
- * A URL or path without its query, fragment, consent-link credential or
- * Entry ID (an entry's page, #85, names it: it identifies a participant's
- * work).
+ * Paths whose last segment is a credential or names a person's record,
+ * each with the route template it becomes, and the static pages that
+ * share the prefix. Link tokens (receipts, consent, invitations,
+ * withdrawal, feedback, judge invitations, #320) open someone's record
+ * without signing in; an Entry ID (#85) and a certificate number identify
+ * a participant's work. Kept in step with src/lib/app-routes.ts by
+ * scrub.test.ts.
+ */
+export const SENSITIVE_PATH_TEMPLATES: readonly {
+  prefix: string;
+  template: string;
+  pages: readonly string[];
+}[] = [
+  { prefix: "/receipts/", template: "[token]", pages: ["request"] },
+  { prefix: "/consent/", template: "[token]", pages: [] },
+  { prefix: "/judge/invitations/", template: "[token]", pages: [] },
+  { prefix: "/invitations/", template: "[token]", pages: [] },
+  { prefix: "/withdraw/", template: "[token]", pages: [] },
+  { prefix: "/feedback/", template: "[token]", pages: [] },
+  { prefix: "/verify/", template: "[number]", pages: ["lookup"] },
+  { prefix: "/participant/entries/", template: "[code]", pages: ["new"] },
+];
+
+/** `/consent/abc` as `/consent/[token]`, but `/receipts/request` as it is. */
+function templatePath(
+  path: string,
+  entry: (typeof SENSITIVE_PATH_TEMPLATES)[number]
+): string {
+  const { prefix } = entry;
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const at = path.indexOf(prefix, from);
+    if (at < 0) return out + path.slice(from);
+    const start = at + prefix.length;
+    let end = start;
+    while (
+      end < path.length &&
+      path[end] !== "/" &&
+      !WHITESPACE.test(path[end]!)
+    )
+      end++;
+    const segment = path.slice(start, end);
+    out += path.slice(from, start);
+    out +=
+      segment === "" || entry.pages.includes(segment)
+        ? segment
+        : entry.template;
+    from = end;
+  }
+}
+
+/**
+ * A URL or path without its query or fragment, and with any link token,
+ * Entry ID or certificate number in it replaced by its route template
+ * (SENSITIVE_PATH_TEMPLATES).
  */
 export function stripQuery(url: string): string {
   const path = url.split(/[?#]/, 1)[0] ?? "";
-  return path
-    .replace(/(\/consent\/)[^/\s]+/g, `$1${REDACTED}`)
-    .replace(
-      /(\/participant\/entries\/)([^/\s]+)/g,
-      (match, prefix: string, segment: string) =>
-        segment === "new" ? match : `${prefix}${REDACTED}`
-    );
+  return SENSITIVE_PATH_TEMPLATES.reduce(
+    (templated, entry) => templatePath(templated, entry),
+    path
+  );
 }
 
 function isPersonalKey(key: string): boolean {

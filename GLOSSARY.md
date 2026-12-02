@@ -940,6 +940,20 @@ How long the off-site copy keeps a File after it has gone from R2 (30 days
 unless set), counted from the first night the copy found it gone.
 _Avoid_: Grace period, TTL
 
+**Log archive**:
+The private store in Mumbai that keeps production's operational logs for 365
+days, as the privacy policy promises: Vercel sends each batch of logs to a
+small receiver, which checks it came from FOA's project, removes tokens, query
+strings, referrers and personal data, and writes it to an encrypted S3 bucket
+that deletes it after a year. It is not the error tracker, and it holds no
+application data.
+_Avoid_: Log drain (that is Vercel's delivery to it), log store, journald
+
+**Log drain**:
+Vercel's delivery of production logs to the log archive's receiver. It is not
+a Drain of the outbox.
+_Avoid_: Drain (that is the outbox's), log shipping
+
 ## NGO directory
 
 **Directory listing**:

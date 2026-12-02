@@ -12,6 +12,7 @@ import {
   sentryOptions,
   type SentryOptions,
 } from "@/lib/observability/config";
+import { errorSummaryForLogs } from "@/server/errors";
 import { stripQuery } from "@/lib/observability/scrub";
 import {
   DEFAULT_FLUSH_TIMEOUT_MS,
@@ -60,8 +61,7 @@ export async function startErrorTracking({
     return sentryErrorReporter(sdk);
   } catch (error) {
     console.error(
-      "Error tracking is off: the Sentry SDK failed to start.",
-      error
+      `Error tracking is off: the Sentry SDK failed to start: ${errorSummaryForLogs(error)}`
     );
     return silentErrorReporter;
   }

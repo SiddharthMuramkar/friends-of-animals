@@ -207,7 +207,9 @@ describe("startErrorTracking", () => {
     });
 
     expect(reporter).toBe(silentErrorReporter);
-    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls).toEqual([
+      ["Error tracking is off: the Sentry SDK failed to start: Error"],
+    ]);
     log.mockRestore();
   });
 });

@@ -23,6 +23,7 @@ export default defineConfig({
       "scripts/**/*.test.ts",
       "docker/**/*.test.ts",
       "tests/e2e/**/*.test.ts",
+      "infra/**/*.test.ts",
     ],
     // Real-Postgres races run apart, in `pnpm test:pg` (vitest.pg.config.ts).
     // Contracts against real providers: `pnpm test:live` (vitest.live.config.ts).
