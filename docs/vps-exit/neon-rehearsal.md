@@ -11,7 +11,11 @@ configured on the production project at cutover (#323).
   and refused resetting a SQL-created role with no password. Initialize
   with an unused random credential and reset through Neon's password
   API or Console before use. The final credentials never entered SQL;
-  the three SQL-created roles remained plain after the resets.
+  the three SQL-created roles remained plain after the resets. The final
+  implementation was run from scratch on the second independent
+  project, followed by all 170 migrations and all 33 verifier checks.
+  A bootstrap rerun after migrations preserved those checks, including
+  narrowed worker-only retention grants and the original role logins.
 - Production-mode migration: 170 of 170 journal entries. Production
   seed exited without inserting anything; zero user rows.
 - The verifier passed all 33 checks. App and Worker used distinct logins on the
@@ -37,6 +41,10 @@ configured on the production project at cutover (#323).
   rather than silently adopting them. Never restore to a point before
   initialization, and verify grants independently on any recovery
   branch before use. No production branch was involved.
+- Both disposable projects (including the historical branches), the
+  local throwaway database container and temporary credential files
+  were removed. An independent project listing returned neither
+  disposable project.
 
 Local PostgreSQL 18.7, CI-style: `pnpm test:pg` on a freshly
 migrated disposable database passed 53 files, 91 tests (including
