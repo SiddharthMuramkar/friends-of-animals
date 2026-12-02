@@ -31,7 +31,7 @@ export const isGalleryPath = (path: string) =>
  * Documents are read rarely, and their page is a plain read.
  */
 export const neverPrefetched = (href: string) =>
-  isGalleryPath(href) || /^\/documents\//.test(href);
+  isGalleryPath(href) || href.startsWith("/documents/");
 
 export function requiresDocumentNavigation(from: string, to: string): boolean {
   const inAdmin = from === "/admin" || from.startsWith("/admin/");
