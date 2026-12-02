@@ -58,17 +58,27 @@ Confirm each, or move it to a table above.
 
 ## 5. Laptop readiness (#311)
 
-| Check                                                                                                              | Evidence (a reference, never a value) | Done |
-| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | ---- |
-| Laptop clones and pulls `SiddharthMuramkar/friends-of-animals`                                                     | commit SHA pulled                     |      |
-| Node 26, pnpm 12.21.0, Docker installed                                                                            | `node -v`, `pnpm -v` output           |      |
-| `docker compose up -d db`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev` work; sign-in through the capture mailbox | date                                  |      |
-| `pnpm check` passes locally (serialized, see README "Developing on a laptop")                                      | date                                  |      |
-| A PR from the laptop passes CI with the `full-ci` label                                                            | PR number                             |      |
-| The laptop needs no VPS connection, production database or production credential for the above                     | date                                  |      |
-| Laptop has owner access to GitHub, Vercel and Neon                                                                 | date                                  |      |
-| Herdr runs on the laptop's own core                                                                                | date                                  |      |
-| Password manager recovery (account recovery kit or emergency access) is known                                      | where it is kept, by name only        |      |
+| Check                                                                                                              | Evidence (a reference, never a value)                                                                                                                 | Done                                          |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Laptop clones and pulls `SiddharthMuramkar/friends-of-animals`                                                     | Fresh shallow clone and fast-forward-only pull, main `b2585893cd83`, 2026-12-02                                                                       | Yes                                           |
+| Node 26, pnpm 12.21.0, Docker installed                                                                            | Node v26.13.1 (fnm), pnpm 12.21.0, Docker Engine 29.9.2 and Compose v5.6.1                                                                            | Yes                                           |
+| `docker compose up -d db`, `pnpm db:migrate`, `pnpm db:seed`, `pnpm dev` work; sign-in through the capture mailbox | Isolated Compose DB and running dev site, 2026-12-02; see run-through below                                                                           | Yes                                           |
+| `pnpm check` passes locally (serialized, see README "Developing on a laptop")                                      | Full local run still outstanding                                                                                                                      | No                                            |
+| A PR from the laptop passes CI with the `full-ci` label                                                            | PR number                                                                                                                                             | No                                            |
+| The laptop needs no VPS connection, production database or production credential for the above                     | Local run-through and focused browser journeys, 2026-12-02; full CI still pending                                                                     | Local only                                    |
+| Laptop has owner access to GitHub, Vercel and Neon                                                                 | GitHub repo admin confirmed; Vercel authenticated CLI lists FOA project; Neon authenticated CLI lists Launch organization (all read-only), 2026-12-02 | Access verified; owner recovery pending       |
+| Herdr runs on the laptop's own core                                                                                | Local Herdr Core process observed running, 2026-12-02                                                                                                 | Core running; confirm preferred FOA workspace |
+| Password manager recovery (account recovery kit or emergency access) is known                                      | where it is kept, by name only                                                                                                                        | Owner pending                                 |
+
+### Laptop run-through (2026-12-02)
+
+- Fresh temporary clone and pull of main `b2585893cd83`; development ticket tip before this evidence was `2f1dd28c`.
+- `pnpm install --frozen-lockfile` succeeded under Node 26.13.1 and pnpm 12.21.0.
+- Started the root Compose `db` service with a standalone project, named volume and override port on loopback to avoid using or replacing an existing developer database. PostgreSQL 18.7 became healthy; `pnpm db:migrate` completed with 170 migrations applied, then `pnpm db:seed` completed with 44 synthetic user rows.
+- `pnpm dev` started on a separate loopback port; home and sign-in returned HTTP 200. The seeded member signed in with an email captured by `/api/capture-mailbox`, then reached the dashboard. No R2, SES, MSG91 or Razorpay credentials were available to these processes (clean environment plus synthetic local database and mailbox settings).
+- Under `lockf -k /tmp/heavy.lock`, three existing desktop Playwright journeys passed: `106-donate.spec.ts` guest donation/test checkout/emailed receipt, `58-sign-in-by-phone-one.spec.ts` SMS capture/sign-in, and `63-files.spec.ts` local upload/scan/download. Dev emitted Next.js prerender diagnostics on dashboard, checkout and file routes, despite the passing journeys; full CI/build remains needed.
+- GitHub admin permission and fresh clone/pull, Vercel account and FOA project listing, and Neon org listing (including Launch) succeeded read-only. No environment values, database connections to Neon, or VPS access were used.
+- Preservation sections 1–4 remain owner-only. Main already contains the bypass helper and its test (last changed in `4f4e7206`); this alone does not prove the VPS-only fix is preserved. `SCRIPT.md` and `fix/55-post-auction-reseed-cost` were not found on GitHub main or as a remote head, respectively. Verify all copies with the owner before checking the boxes.
 
 ## 6. New production secrets (at cutover, #323, not now)
 

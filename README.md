@@ -1799,7 +1799,9 @@ First run on a new laptop, after the [First run](#first-run) steps: sign in with
 There is no password. You sign in with a one-time **sign-in code**. Outside production the code is written straight to the `captured_message` table. Read it either way:
 
 ```sh
-# 1. Through the app: put CAPTURE_MAILBOX_TOKEN=$(openssl rand -hex 32) in .env.local and restart pnpm dev.
+# 1. Through the app: set a local token before starting pnpm dev, e.g.
+# export CAPTURE_MAILBOX_TOKEN=$(openssl rand -hex 32)
+# Keep it in the shell used for pnpm dev and for the request below.
 curl -s http://localhost:3000/api/capture-mailbox \
   -H "x-capture-mailbox-token: $CAPTURE_MAILBOX_TOKEN" -H "x-capture-mailbox-to: $ADDRESS"
 # 2. Straight from the database:
@@ -1807,7 +1809,7 @@ docker compose exec db psql -U foa -d foa -c \
   "select to_address, body_text, created_at from captured_message order by created_at desc limit 5"
 ```
 
-The API returns the last 5 messages to that address or phone, answers 404 without a token, and is always 404 in production.
+The API returns the last 5 messages to that address or phone. It answers 404 if no token is configured or in production, and 401 if a token is configured but the request omits it or sends the wrong one.
 
 **Seed accounts** (`src/server/seed/accounts.ts`), all on the `example.test` domain, all signing in by email code:
 
