@@ -52,16 +52,13 @@ import { workerConfig, type WorkerConfig } from "./config";
 import { FakeSes } from "@/test/fakes/ses";
 import type { WorkerLogEntry } from "./log";
 import { workerOutboxDeps } from "./deps";
-type ListedDatabase = { datname: string; comment: string | null };
 import { workerStorage } from "./storage";
 import { createWorker, type WorkerIo } from "./worker";
 
 const DB_URL = "postgres://foa_worker:pw@10.112.12.10:5432/foa";
-const ADMIN_URL = "postgres://nonprod_worker:pw@10.112.12.11:5432/postgres";
 
 const COMMON = {
   pollMs: 5_000,
-  discoveryMs: 60_000,
   passwordFile: undefined,
   sentryDsn: undefined,
   r2: undefined,
@@ -72,11 +69,10 @@ const COMMON = {
 } as const;
 
 function singleConfig(
-  appEnv: "local" | "staging" | "production" = "local"
+  appEnv: "local" | "ci" | "production" = "local"
 ): WorkerConfig {
   return {
     ...COMMON,
-    mode: "single",
     databaseUrl: DB_URL,
     database: "foa",
     appEnv,
@@ -101,20 +97,6 @@ const MEDIA_CONFIG: WorkerConfig = {
   queue: { name: "media", timeoutSeconds: 90 },
 };
 
-const PREVIEW_CONFIG: WorkerConfig = {
-  ...COMMON,
-  mode: "preview",
-  adminUrl: ADMIN_URL,
-  appEnv: "preview",
-  identity: {
-    worker: "worker-preview",
-    environment: "preview",
-    version: "9af49ce",
-  },
-  connectionsPerDatabase: 2,
-  queue: { name: "default" },
-};
-
 /** A database whose every query fails (its connection is closed). */
 async function brokenDb(): Promise<AppDb> {
   const db = await createTestDb();
@@ -123,12 +105,11 @@ async function brokenDb(): Promise<AppDb> {
 }
 
 /**
- * Fake I/O: `databases` maps a URL's database name to a test database;
- * `catalog` is what pg-nonprod lists. Records what the worker opened.
+ * Fake I/O: `databases` maps a URL's database name to a test database.
+ * Records what the worker opened.
  */
 function fakeIo(
   databases: Record<string, AppDb>,
-  _catalog: ListedDatabase[] = [],
   ports: {
     clock?: Clock;
     storage?: ObjectStorage;
@@ -187,11 +168,14 @@ describe("a single-database worker", () => {
     if (!requested.ok) throw new Error(`refused: ${requested.error}`);
     await h.storage.put(requested.uploadUrl, png, requested.headers);
     await h.as(owner).completeUpload({ fileId: requested.fileId });
-    const { io } = fakeIo({ foa: h.db }, [], {
-      clock: h.clock,
-      storage: h.storage,
-      scanner: h.scanner,
-    });
+    const { io } = fakeIo(
+      { foa: h.db },
+      {
+        clock: h.clock,
+        storage: h.storage,
+        scanner: h.scanner,
+      }
+    );
 
     const worker = createWorker(singleConfig("local"), io);
     await worker.start();
@@ -223,7 +207,7 @@ describe("a single-database worker", () => {
     expect(record.opened).toEqual([{ url: DB_URL, connections: 1 }]);
   });
 
-  it.each(["local", "staging", "production"] as const)(
+  it.each(["local", "ci", "production"] as const)(
     "settles queued guardian setup deliveries in %s with the configured capability",
     async (appEnv) => {
       const h = await createHarness();
@@ -271,7 +255,7 @@ describe("a single-database worker", () => {
         events.map((eventType) => ({ eventType, status: "pending" }))
       );
 
-      const { io } = fakeIo({ foa: h.db }, [], { clock: h.clock });
+      const { io } = fakeIo({ foa: h.db }, { clock: h.clock });
       const worker = createWorker(
         {
           ...singleConfig(appEnv),
@@ -308,7 +292,7 @@ describe("a single-database worker", () => {
   );
 
   it("sends to a member without a phone though it holds no field keys", async () => {
-    // #69's dispatcher reads phone numbers with the field cipher. A staging
+    // #69's dispatcher reads phone numbers with the field cipher. A ci
     // worker has no keys of its own yet, so its cipher refuses, but only
     // when a delivery needs a phone; the welcome email still goes.
     const h = await createHarness();
@@ -316,7 +300,7 @@ describe("a single-database worker", () => {
     await emitUserSignedUp(h, member.id);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -387,7 +371,7 @@ async function welcomeBySms(h: Harness) {
 }
 
 describe("a worker's messages by SMS", () => {
-  it.each(["production", "staging"] as const)(
+  it.each(["production", "ci"] as const)(
     "dispatches configured notifications through the correct provider in %s",
     async (appEnv) => {
       const h = await createHarness();
@@ -469,7 +453,7 @@ describe("a worker's messages by SMS", () => {
     const member = await welcomeBySms(h);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -490,7 +474,7 @@ describe("a worker's failed ticks", () => {
   it("are reported with the database in single mode", async () => {
     const { io, record } = fakeIo({ foa: await brokenDb() });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -498,37 +482,32 @@ describe("a worker's failed ticks", () => {
       { error: expect.any(Error), tenant: "foa" },
     ]);
   });
-
-  it("refuses preview discovery before opening a connection", async () => {
-    const { io, record } = fakeIo({});
-    await expect(createWorker(PREVIEW_CONFIG, io).start()).rejects.toThrow(
-      "Preview database discovery is retired"
-    );
-    expect(record.opened).toEqual([]);
-  });
 });
 
-describe("manual drain storage namespace isolation for preview data", () => {
+/** The worker's config for `appEnv`, with R2 configured to `bucket`. */
+function r2Config(appEnv: "local" | "ci", bucket: string): WorkerConfig {
+  return {
+    ...singleConfig(appEnv),
+    r2: {
+      accountId: "unused",
+      accessKeyId: "unused",
+      secretAccessKey: "unused",
+      bucket,
+    },
+  };
+}
+
+describe("drain storage namespace isolation", () => {
   it.each([
-    {
-      database: "foa_pr_1_0a1b2c3d",
-      comment: "foa-preview pr=1",
-      prefix: "pr-1/",
-      otherPrefix: "pr-2/",
-    },
-    {
-      database: "foa_br_example_1a2b3c4d_0a1b2c3d",
-      comment: "foa-preview branch=example",
-      prefix: "br-1a2b3c4d/",
-      otherPrefix: "br-4d3c2b1a/",
-    },
-  ])(
+    { appEnv: "ci", prefix: "ci/", otherPrefix: "local/" },
+    { appEnv: "local", prefix: "local/", otherPrefix: "ci/" },
+  ] as const)(
     "clears staged entry bytes only under $prefix in the configured bucket",
-    async ({ database, comment, prefix, otherPrefix }) => {
+    async ({ appEnv, prefix, otherPrefix }) => {
       const h = await createHarness();
       const fileId = uuidv7(h.clock.now());
       const staged = {
-        bucket: "preview-files",
+        bucket: "nonprod-files",
         key: `${prefix}incoming/${fileId}`,
       };
       const other = {
@@ -546,25 +525,10 @@ describe("manual drain storage namespace isolation for preview data", () => {
         payload: { fileId },
       });
       const { io } = fakeIo(
-        { [database]: h.db },
-        [{ datname: database, comment }],
+        { foa: h.db },
         { clock: h.clock, storage: h.storage }
       );
-      const deps = workerOutboxDeps(
-        h.db,
-        {
-          ...PREVIEW_CONFIG,
-          r2: {
-            accountId: "unused",
-            accessKeyId: "unused",
-            secretAccessKey: "unused",
-            bucket: staged.bucket,
-          },
-        },
-        io,
-        undefined,
-        database
-      );
+      const deps = workerOutboxDeps(h.db, r2Config(appEnv, staged.bucket), io);
       await drainUntilIdle(deps);
       expect(await h.storage.head(staged)).toBeNull();
       expect(await h.storage.head(other)).toMatchObject({
@@ -576,10 +540,9 @@ describe("manual drain storage namespace isolation for preview data", () => {
     }
   );
 
-  it("refuses a delayed staging sweep before deleting anything for an unmapped preview database", async () => {
+  it("refuses a delayed staged-upload sweep before deleting anything when the worker has no storage prefix", async () => {
     const h = await createHarness();
-    const database = "foa_pr_1";
-    const bucket = "preview-files";
+    const bucket = "nonprod-files";
     const fileId = uuidv7(h.clock.now());
     const deleteObject = vi.spyOn(h.storage, "delete");
     await emit(h.db, h.clock, {
@@ -588,26 +551,14 @@ describe("manual drain storage namespace isolation for preview data", () => {
       payload: { fileId },
     });
     const { io } = fakeIo(
-      { [database]: h.db },
-      [{ datname: database, comment: "foa-preview pr=1" }],
+      { foa: h.db },
       { clock: h.clock, storage: h.storage }
     );
-    const deps = workerOutboxDeps(
-      h.db,
-      {
-        ...PREVIEW_CONFIG,
-        r2: {
-          accountId: "unused",
-          accessKeyId: "unused",
-          secretAccessKey: "unused",
-          bucket,
-        },
-      },
-      io,
-      undefined,
-      database
-    );
-    await drainUntilIdle(deps);
+    const deps = workerOutboxDeps(h.db, r2Config("ci", bucket), io);
+    await drainUntilIdle({
+      ...deps,
+      files: { ...deps.files, keyPrefix: null },
+    });
     expect(deleteObject).not.toHaveBeenCalled();
     const [sweep] = await h.db
       .select()
@@ -626,13 +577,13 @@ describe("manual drain storage namespace isolation for preview data", () => {
     async (mismatch) => {
       const h = await createHarness();
       const participant = await confirmedAdult(h);
-      const bucket = "preview-files";
-      const prefix = "pr-1/";
+      const bucket = "nonprod-files";
+      const prefix = "ci/";
       const app = createApp({
         ...h.deps,
         files: {
           ...h.deps.files,
-          appEnv: "preview",
+          appEnv: "local",
           bucket,
           keyPrefix: prefix,
         },
@@ -645,8 +596,8 @@ describe("manual drain storage namespace isolation for preview data", () => {
       if (!grant.ok) throw new Error(grant.error);
 
       const storedBucket = mismatch === "bucket" ? "other-files" : bucket;
-      const stagedPrefix = mismatch === "staging key" ? "pr-2/" : prefix;
-      const originalPrefix = mismatch === "original key" ? "pr-2/" : prefix;
+      const stagedPrefix = mismatch === "staging key" ? "local/" : prefix;
+      const originalPrefix = mismatch === "original key" ? "local/" : prefix;
       const staged = {
         bucket: storedBucket,
         key: `${stagedPrefix}incoming/${grant.fileId}`,
@@ -672,30 +623,17 @@ describe("manual drain storage namespace isolation for preview data", () => {
         .set({ bucket: storedBucket, storageKey: original.key })
         .where(eq(fileAsset.id, grant.fileId));
 
-      const database =
-        mismatch === "unknown prefix" ? "foa_pr_1" : "foa_pr_1_0a1b2c3d";
       const { io } = fakeIo(
-        { [database]: h.db },
-        [{ datname: database, comment: "foa-preview pr=1" }],
+        { foa: h.db },
         { clock: h.clock, storage: h.storage }
       );
-      const deps = workerOutboxDeps(
-        h.db,
-        {
-          ...PREVIEW_CONFIG,
-          r2: {
-            accountId: "unused",
-            accessKeyId: "unused",
-            secretAccessKey: "unused",
-            bucket,
-          },
-        },
-        io,
-        undefined,
-        database
-      );
+      const deps = workerOutboxDeps(h.db, r2Config("ci", bucket), io);
       h.clock.set(grant.expiresAt);
-      await drainUntilIdle(deps);
+      await drainUntilIdle(
+        mismatch === "unknown prefix"
+          ? { ...deps, files: { ...deps.files, keyPrefix: null } }
+          : deps
+      );
       expect(await h.storage.head(staged)).toMatchObject({
         sizeBytes: PHOTO.length,
       });
@@ -745,10 +683,13 @@ it("expires entry uploads from the same local disk store as the app", async () =
     storage: disk,
     files: { ...h.deps.files, bucket },
   }).as(participant.actor);
-  const { io } = fakeIo({ foa: h.db }, [], {
-    clock: h.clock,
-    storage: workerStorage(config, root),
-  });
+  const { io } = fakeIo(
+    { foa: h.db },
+    {
+      clock: h.clock,
+      storage: workerStorage(config, root),
+    }
+  );
   const worker = createWorker(config, io);
   try {
     const grant = await app.startEntryUpload({
@@ -817,10 +758,13 @@ describe("worker-media", () => {
     const [fileId] = await cleanImages(h);
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
-    const { io, record } = fakeIo({ foa: h.db }, [], {
-      storage: h.storage,
-      media: h.media,
-    });
+    const { io, record } = fakeIo(
+      { foa: h.db },
+      {
+        storage: h.storage,
+        media: h.media,
+      }
+    );
 
     const worker = createWorker(MEDIA_CONFIG, io);
     await worker.start();
@@ -855,10 +799,13 @@ describe("worker-media", () => {
   it("makes one image per tick", async () => {
     const h = await createHarness();
     await cleanImages(h, 2);
-    const { io } = fakeIo({ foa: h.db }, [], {
-      storage: h.storage,
-      media: h.media,
-    });
+    const { io } = fakeIo(
+      { foa: h.db },
+      {
+        storage: h.storage,
+        media: h.media,
+      }
+    );
     const statuses = async () =>
       (
         await h.db
@@ -895,7 +842,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
     const app = createApp({
       ...h.deps,
       ...fieldCryptoFor({
-        APP_ENV: "staging",
+        APP_ENV: "ci",
         FIELD_ENCRYPTION_KEYS: KEYS.fieldEncryptionKeys,
         FIELD_HMAC_KEY: KEYS.fieldHmacKey,
       }),
@@ -921,9 +868,9 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
 
     const worker = createWorker(
       {
-        ...singleConfig("staging"),
+        ...singleConfig("ci"),
         ...KEYS,
-        siteUrl: "https://staging.foa.test",
+        siteUrl: "https://ci.foa.test",
       },
       io
     );
@@ -936,7 +883,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
       "Join Green Valley School as a coordinator on Friends of Animals"
     );
     expect(message?.bodyText).toMatch(
-      /\nhttps:\/\/staging\.foa\.test\/invitations\/[A-Za-z0-9_-]{43}\n/
+      /\nhttps:\/\/ci\.foa\.test\/invitations\/[A-Za-z0-9_-]{43}\n/
     );
   });
 
@@ -945,7 +892,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
     await invite(h);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 

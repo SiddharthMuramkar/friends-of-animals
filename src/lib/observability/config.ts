@@ -64,7 +64,7 @@ export type ErrorTracking =
   | {
       enabled: true;
       dsn: string;
-      /** APP_ENV: local, preview, staging or production. */
+      /** APP_ENV: local, ci or production. */
       environment: string;
       /** The commit the deployment was built from, when known. */
       release?: string;

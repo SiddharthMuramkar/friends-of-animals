@@ -23,7 +23,7 @@ async function mailboxWithOneCode() {
 }
 
 const request = {
-  appEnv: "preview" as const,
+  appEnv: "local" as const,
   configuredToken: TOKEN,
   providedToken: TOKEN,
   to: ASHA,

@@ -149,16 +149,15 @@ function withFeatures(
 }
 
 /**
- * Enforce, or only report. Staging and production report first, so problems
- * show up before anything is blocked; the owner picks when to enforce
- * (HR-19). Local runs and previews enforce, so Seam 2 catches breakage.
+ * Enforce, or only report. Production (and CI's production-shaped ci
+ * server) report first, so problems show up before anything is blocked; the
+ * owner picks when to enforce (HR-19). Local runs enforce, so Seam 2 catches
+ * breakage.
  */
 export type CspMode = "enforce" | "report-only";
 
 export function cspMode(appEnv: string | undefined): CspMode {
-  return appEnv === "staging" || appEnv === "production"
-    ? "report-only"
-    : "enforce";
+  return appEnv === "ci" || appEnv === "production" ? "report-only" : "enforce";
 }
 
 function headerName(mode: CspMode): string {

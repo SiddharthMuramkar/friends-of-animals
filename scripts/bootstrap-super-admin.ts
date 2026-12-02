@@ -16,7 +16,7 @@ import postgres from "postgres";
 
 import { migrationEnvSchema, parseEnv } from "../src/env.schema";
 import { bootstrapSuperAdmin } from "../src/server/access/bootstrap";
-import { directTls, migrationTarget } from "../src/server/db/database-url";
+import { directTls } from "../src/server/db/database-url";
 import * as schema from "../src/server/db/schema";
 import { errorSummaryForLogs } from "../src/server/errors";
 import { systemClock } from "../src/server/ports/clock";
@@ -36,7 +36,7 @@ loadEnvFiles();
 
 let url: string;
 try {
-  ({ url } = migrationTarget(parseEnv(migrationEnvSchema, process.env)));
+  url = parseEnv(migrationEnvSchema, process.env).DIRECT_URL;
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

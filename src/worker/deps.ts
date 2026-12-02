@@ -10,7 +10,6 @@ import type { AppDb } from "../server/db/app-db";
 import {
   storageBucketFor,
   storagePrefixFor,
-  storagePrefixForDatabase,
 } from "../server/modules/files/domain/storage-key";
 import { databaseSettings } from "../server/modules/settings/read";
 import type { OutboxDeps } from "../server/outbox/handlers";
@@ -49,8 +48,7 @@ export function workerOutboxDeps(
     WorkerIo,
     "clock" | "storage" | "scanner" | "errors" | "sesTransport" | "msg91Fetch"
   >,
-  media: MediaProcessor = unconfiguredMedia,
-  database = config.mode === "single" ? config.database : ""
+  media: MediaProcessor = unconfiguredMedia
 ): OutboxDeps {
   const fieldKeys: FieldKeyEnv = {
     APP_ENV: config.appEnv,
@@ -87,10 +85,7 @@ export function workerOutboxDeps(
         APP_ENV: config.appEnv,
         R2_BUCKET: config.r2?.bucket,
       }),
-      keyPrefix:
-        config.appEnv === "preview"
-          ? storagePrefixForDatabase(database)
-          : storagePrefixFor({ APP_ENV: config.appEnv }),
+      keyPrefix: storagePrefixFor({ APP_ENV: config.appEnv }),
     },
     scanner: io.scanner,
     media,

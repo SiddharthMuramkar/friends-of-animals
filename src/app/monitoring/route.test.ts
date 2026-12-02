@@ -8,8 +8,8 @@ const DSN = "https://abc123@o1.ingest.us.sentry.io/4507";
  * process.env on first use and keeps the result, so each test stubs the
  * variables first and then loads a fresh copy of the route.
  */
-async function stagingPost(dsn: string | undefined) {
-  vi.stubEnv("APP_ENV", "staging");
+async function ciPost(dsn: string | undefined) {
+  vi.stubEnv("APP_ENV", "ci");
   vi.stubEnv("APP_URL", "https://staging.example.invalid");
   // Required by the schema; nothing here connects to it.
   vi.stubEnv("DATABASE_URL", "postgres://localhost:5432/foa");
@@ -46,7 +46,7 @@ const post = () =>
 
 describe("POST /monitoring", () => {
   it("answers 404 while NEXT_PUBLIC_SENTRY_DSN is unset", async () => {
-    const POST = await stagingPost(undefined);
+    const POST = await ciPost(undefined);
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
 
@@ -55,7 +55,7 @@ describe("POST /monitoring", () => {
   });
 
   it("answers 404 while NEXT_PUBLIC_SENTRY_DSN is empty, as .env.example leaves it", async () => {
-    const POST = await stagingPost("");
+    const POST = await ciPost("");
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
 
@@ -64,7 +64,7 @@ describe("POST /monitoring", () => {
   });
 
   it("forwards to the configured project, tagged with the server's APP_ENV", async () => {
-    const POST = await stagingPost(DSN);
+    const POST = await ciPost(DSN);
     const fetch = vi.fn(async () => new Response("{}", { status: 200 }));
     vi.stubGlobal("fetch", fetch);
 
@@ -74,7 +74,7 @@ describe("POST /monitoring", () => {
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://o1.ingest.us.sentry.io/api/4507/envelope/");
     expect(new TextDecoder().decode(init.body as Uint8Array)).toContain(
-      '"environment":"staging"'
+      '"environment":"ci"'
     );
   });
 });

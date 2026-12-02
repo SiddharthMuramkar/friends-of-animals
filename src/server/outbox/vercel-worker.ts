@@ -41,10 +41,9 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
   if (deps) return deps;
   const config = workerConfig({
     ...process.env,
-    WORKER_MODE: "single",
     WORKER_QUEUE: "default",
   });
-  if (config.appEnv !== "production" || config.mode !== "single")
+  if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
   const url = config.databaseUrl;
   validateWorkerDatabaseUrl(url);

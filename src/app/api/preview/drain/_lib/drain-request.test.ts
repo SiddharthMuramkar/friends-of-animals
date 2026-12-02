@@ -9,7 +9,7 @@ import { drainRequest, type DrainRequest } from "./drain-request";
 const TOKEN = "preview-mailbox-token-0123456789";
 
 const PREVIEW: DrainRequest = {
-  appEnv: "preview",
+  appEnv: "local",
   configuredToken: TOKEN,
   providedToken: TOKEN,
 };
@@ -55,7 +55,7 @@ describe("POST /api/preview/drain", () => {
     expect(await statuses(h)).toEqual(["dispatched"]);
   });
 
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "is absent on %s, which have a worker, even with the token",
     async (appEnv) => {
       const h = await createHarness();

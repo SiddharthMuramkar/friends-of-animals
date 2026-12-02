@@ -32,7 +32,7 @@ beforeAll(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   const tracking = errorTracking({
     dsn: "https://abc123@o1.ingest.us.sentry.io/4507",
-    appEnv: "staging",
+    appEnv: "ci",
   });
   if (!tracking.enabled) throw new Error("tracking should be on");
   Sentry.init({

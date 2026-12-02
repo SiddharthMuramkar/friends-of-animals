@@ -63,7 +63,7 @@ describe("startWorkerErrors", () => {
 
     const errors = await startWorkerErrors({
       dsn: undefined,
-      appEnv: "staging",
+      appEnv: "ci",
       loadSdk,
       log,
     });
@@ -77,7 +77,7 @@ describe("startWorkerErrors", () => {
     const envelopes: string[] = [];
     const errors = await startWorkerErrors({
       dsn: DSN,
-      appEnv: "preview",
+      appEnv: "local",
       version: "4f2a9c1",
       loadSdk: async () => recordingSentry(envelopes),
       log,
@@ -94,7 +94,7 @@ describe("startWorkerErrors", () => {
     const events = sentEvents(envelopes);
     expect(events).toHaveLength(1);
     const [event] = events;
-    expect(event.environment).toBe("preview");
+    expect(event.environment).toBe("local");
     expect(event.release).toBe("4f2a9c1");
     expect(event.tags).toMatchObject({
       where: "worker.tick",
@@ -138,7 +138,7 @@ describe("startWorkerErrors", () => {
 
     await startWorkerErrors({
       dsn: DSN,
-      appEnv: "staging",
+      appEnv: "ci",
       loadSdk: async () => recordingSentry([]),
       log,
     });
@@ -168,7 +168,7 @@ describe("startWorkerErrors", () => {
   it("starts without error tracking, and says so, when the SDK fails to load", async () => {
     const errors = await startWorkerErrors({
       dsn: DSN,
-      appEnv: "staging",
+      appEnv: "ci",
       loadSdk: async () => {
         throw new Error("Cannot find module '@sentry/node'");
       },
@@ -187,7 +187,7 @@ describe("startWorkerErrors", () => {
     await expect(
       startWorkerErrors({
         dsn: "not-a-dsn",
-        appEnv: "staging",
+        appEnv: "ci",
         loadSdk: async () => Sentry,
         log,
       })

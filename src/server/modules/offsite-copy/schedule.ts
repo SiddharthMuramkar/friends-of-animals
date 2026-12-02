@@ -87,7 +87,7 @@ export async function runScheduledOffsiteCopy(
 
 export const offsiteCopySchedule: ScheduleDefinition = {
   name: OFFSITE_COPY_JOB,
-  // 01:30 IST: an hour before pgBackRest's 02:30 backup.
+  // 01:30 IST, while traffic is low. Not scheduled until activation.
   cron: "30 1 * * *",
   tz: "Asia/Kolkata",
   // Three retries, 15 minutes apart at first, then further apart (backoff).

@@ -38,13 +38,13 @@ describe("the files seed", () => {
     ).toMatchObject({ ok: true, status: "clean" });
   });
 
-  it("keys the rows under the preview's prefix and writes no object", async () => {
+  it("keys the rows under the given prefix and writes no object", async () => {
     const h = await createHarness();
     await h.seed.preview();
     const demo = eq(fileAsset.purpose, "test_upload");
     await h.db.delete(fileAsset).where(demo);
 
-    await seedFilesAt({ bucket: "foa-files-nonprod", keyPrefix: "pr-12/" })(
+    await seedFilesAt({ bucket: "foa-files-nonprod", keyPrefix: "ci/" })(
       h.deps
     );
 
@@ -52,22 +52,17 @@ describe("the files seed", () => {
     expect(rows).toHaveLength(SEED_ACCOUNTS.members.length);
     for (const row of rows) {
       expect(row.bucket).toBe("foa-files-nonprod");
-      expect(row.storageKey).toBe(`pr-12/test_upload/${row.id}`);
+      expect(row.storageKey).toBe(`ci/test_upload/${row.id}`);
     }
     expect(h.storage.keys("foa-files-nonprod")).toEqual([]);
   });
 });
 
 describe("seedFilesLocation", () => {
-  it("is a PR preview's bucket and prefix", () => {
+  it("is a local run's R2 bucket and prefix when R2 is configured", () => {
     expect(
-      seedFilesLocation({
-        APP_ENV: "preview",
-        VERCEL_GIT_PULL_REQUEST_ID: "12",
-        VERCEL_GIT_COMMIT_REF: "ticket/63-prefixes-seam2",
-        R2_BUCKET: "foa-files-nonprod",
-      })
-    ).toEqual({ bucket: "foa-files-nonprod", keyPrefix: "pr-12/" });
+      seedFilesLocation({ APP_ENV: "local", R2_BUCKET: "foa-files-nonprod" })
+    ).toEqual({ bucket: "foa-files-nonprod", keyPrefix: "local/" });
   });
 
   it("is local/ in the disk store's bucket for a local run without R2", () => {
@@ -81,9 +76,9 @@ describe("seedFilesLocation", () => {
   });
 
   it("names no bucket for a deployment without R2, whose storage refuses every call", () => {
-    expect(seedFilesLocation({ APP_ENV: "staging" })).toEqual({
+    expect(seedFilesLocation({ APP_ENV: "ci" })).toEqual({
       bucket: "unconfigured",
-      keyPrefix: "staging/",
+      keyPrefix: "ci/",
     });
   });
 });

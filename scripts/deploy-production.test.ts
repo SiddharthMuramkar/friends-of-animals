@@ -9,7 +9,10 @@ import { describe, expect, it } from "vitest";
 // deploy stayed green: it only requested `/` and `/api/health`, which the
 // proxy doesn't match.
 
-const BUILD = "Build (migrates the production database first)";
+const NO_RUNTIME_MIGRATOR = "Vercel holds no migration credential";
+const BUILD = "Build";
+const MIGRATE = "Apply the migrations";
+const COUNT = "Every migration is applied";
 const PROXY_FUNCTION = "Let the proxy function load as CommonJS";
 const UPLOAD = "Deploy the prebuilt output, without the domains";
 const SMOKE = "Smoke the unaliased deployment";
@@ -33,11 +36,16 @@ function stepNames(): string[] {
   );
 }
 
-/** The `run:` script of a step. */
-function runScript(name: string): string {
+/** The text of a step, from its name to the next step. */
+function stepText(name: string): string {
   const block = workflow().split(`name: ${name}\n`)[1];
   if (block === undefined) throw new Error(`Missing step ${name}`);
-  const step = block.split(/^ {6}- /m)[0];
+  return block.split(/^ {6}- /m)[0];
+}
+
+/** The `run:` script of a step. */
+function runScript(name: string): string {
+  const step = stepText(name);
   const run = step.match(/^ {8}run: ([^\n]+)\n((?: {10}[^\n]*\n|\n)*)/m);
   if (!run) throw new Error(`Missing run script for ${name}`);
   return run[1] === "|" ? run[2] : run[1];
@@ -120,6 +128,53 @@ describe("the production deploy", () => {
     );
   });
 
+  it("migrates only after the build and the proxy check, and before the upload", () => {
+    const names = stepNames();
+    expect(names.indexOf(MIGRATE)).toBeGreaterThan(
+      names.indexOf(PROXY_FUNCTION)
+    );
+    expect(names.indexOf(COUNT)).toBe(names.indexOf(MIGRATE) + 1);
+    expect(names.indexOf(UPLOAD)).toBeGreaterThan(names.indexOf(COUNT));
+    expect(runScript(MIGRATE).trim()).toBe("pnpm db:migrate");
+    // An exact count: a skipped migration fails the deploy.
+    expect(runScript(COUNT)).toContain('if [ "$applied" != "$expected" ]');
+  });
+
+  it("gives the migrator's address to the two migration steps alone", () => {
+    const steps = workflow().split(/^ {6}- /m);
+    const holders = steps.filter((step) =>
+      step.includes("secrets.PROD_DIRECT_URL")
+    );
+    expect(holders.map((step) => step.match(/name: ([^\n]+)/)?.[1])).toEqual([
+      MIGRATE,
+      COUNT,
+    ]);
+    for (const name of [MIGRATE, COUNT]) {
+      expect(stepText(name)).toContain(
+        "DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}"
+      );
+    }
+    // Not the job: every other step runs without it.
+    const job = workflow()
+      .split(/^jobs:$/m)[1]
+      ?.split(/^ {4}steps:$/m)[0];
+    expect(job).toBeDefined();
+    expect(job).not.toContain("DIRECT_URL");
+    expect(stepText(BUILD)).not.toContain("DIRECT_URL");
+  });
+
+  it("refuses a migration credential in Vercel's Production environment before building", () => {
+    const names = stepNames();
+    expect(names.indexOf(NO_RUNTIME_MIGRATOR)).toBeGreaterThan(-1);
+    expect(names.indexOf(NO_RUNTIME_MIGRATOR)).toBeLessThan(
+      names.indexOf(BUILD)
+    );
+  });
+
+  it("never seeds production", () => {
+    expect(workflow()).not.toContain("db:seed");
+  });
+
   it("smokes the new deployment before promoting it, then checks the live site", () => {
     const names = stepNames();
     expect(names.indexOf(SMOKE)).toBeGreaterThan(names.indexOf(UPLOAD));
@@ -162,6 +217,47 @@ describe(SMOKE, () => {
       });
     }
   );
+});
+
+describe(NO_RUNTIME_MIGRATOR, () => {
+  /** Runs the step with a stand-in `vercel` that prints `listing`. */
+  const check = (listing: string) =>
+    bashExitCode(
+      `vercel() { printf '%s\\n' "$LISTING"; }\n${runScript(NO_RUNTIME_MIGRATOR)}`,
+      { LISTING: listing, VERCEL_TOKEN: "token" }
+    );
+
+  it("passes when only the pooled runtime logins are there", async () => {
+    expect(
+      await check(
+        [
+          " name                  value      environments",
+          " DATABASE_URL          Encrypted  Production",
+          " WORKER_DATABASE_URL   Encrypted  Production",
+        ].join("\n")
+      )
+    ).toBe(0);
+  });
+
+  it.each(["DIRECT_URL", "PROD_DIRECT_URL"])(
+    "fails when Vercel has %s",
+    async (name) => {
+      expect(
+        await check(
+          ` DATABASE_URL  Encrypted  Production\n ${name}  Encrypted  Production`
+        )
+      ).toBe(1);
+    }
+  );
+
+  it("fails when Vercel can't list the variables", async () => {
+    expect(
+      await bashExitCode(
+        `vercel() { echo "Error: no access" >&2; return 1; }\n${runScript(NO_RUNTIME_MIGRATOR)}`,
+        { VERCEL_TOKEN: "token" }
+      )
+    ).toBe(1);
+  });
 });
 
 describe(LIVE, () => {

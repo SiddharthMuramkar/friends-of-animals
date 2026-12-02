@@ -138,7 +138,7 @@ describe("GET /api/health", () => {
     });
 
     it("leaves facts out off production, where placeholders are expected", async () => {
-      vi.stubEnv("APP_ENV", "preview");
+      vi.stubEnv("APP_ENV", "local");
 
       const body = await (
         await healthResponse({ db: await openDatabase(), orgFacts })

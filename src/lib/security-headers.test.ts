@@ -33,7 +33,7 @@ describe("securityHeaders", () => {
   });
 
   it("leaves the CSP to csp.ts and sends no duplicate keys", () => {
-    for (const appEnv of [undefined, "local", "preview", "production"]) {
+    for (const appEnv of [undefined, "local", "production"]) {
       const keys = securityHeaders(appEnv).map((h) => h.key.toLowerCase());
       expect(keys).not.toContain("content-security-policy");
       expect(new Set(keys).size).toBe(keys.length);
@@ -49,13 +49,13 @@ describe("strictTransportSecurity", () => {
   });
 
   it("leaves subdomains alone everywhere else", () => {
-    for (const appEnv of [undefined, "local", "preview", "staging"]) {
+    for (const appEnv of [undefined, "local", "ci"]) {
       expect(strictTransportSecurity(appEnv)).toBe("max-age=31536000");
     }
   });
 
   it("never asks to be preloaded", () => {
-    for (const appEnv of [undefined, "staging", "production"]) {
+    for (const appEnv of [undefined, "ci", "production"]) {
       expect(strictTransportSecurity(appEnv)).not.toContain("preload");
     }
   });

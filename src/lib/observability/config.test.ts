@@ -40,7 +40,7 @@ describe("parseDsn", () => {
 
 describe("errorTracking", () => {
   it("is off without a DSN, so local runs, CI and builds need no secret", () => {
-    expect(errorTracking({ appEnv: "staging" })).toEqual({ enabled: false });
+    expect(errorTracking({ appEnv: "ci" })).toEqual({ enabled: false });
     expect(errorTracking({ dsn: "", appEnv: "production" })).toEqual({
       enabled: false,
     });
@@ -48,10 +48,10 @@ describe("errorTracking", () => {
   });
 
   it("tags events with APP_ENV, local when unset", () => {
-    expect(errorTracking({ dsn: DSN, appEnv: "staging" })).toEqual({
+    expect(errorTracking({ dsn: DSN, appEnv: "ci" })).toEqual({
       enabled: true,
       dsn: DSN,
-      environment: "staging",
+      environment: "ci",
     });
     expect(errorTracking({ dsn: DSN })).toMatchObject({
       environment: "local",
@@ -80,14 +80,14 @@ describe("sentryOptions", () => {
   const tracking = {
     enabled: true as const,
     dsn: DSN,
-    environment: "staging",
+    environment: "ci",
   };
 
   it("collects no personal data and sends no traces, whatever the environment says", () => {
     const options = sentryOptions(tracking);
     expect(options).toMatchObject({
       dsn: DSN,
-      environment: "staging",
+      environment: "ci",
       // Sentry 11 collects all of this by default; sendDefaultPii is gone.
       dataCollection: {
         userInfo: false,

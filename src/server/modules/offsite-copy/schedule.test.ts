@@ -53,7 +53,7 @@ describe("runScheduledOffsiteCopy", () => {
     await runScheduledOffsiteCopy(
       h.deps,
       { finalAttempt: true },
-      { env: { APP_ENV: "staging" }, connect: noBuckets }
+      { env: { APP_ENV: "ci" }, connect: noBuckets }
     );
 
     expect(h.errors.reported).toEqual([]);

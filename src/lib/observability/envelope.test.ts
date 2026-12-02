@@ -18,7 +18,7 @@ const envelope = (...lines: (string | object)[]) =>
 
 const header = { event_id: "e1", dsn: DSN_TEXT, sdk: { name: "browser" } };
 
-const options = { dsn, environment: "staging" };
+const options = { dsn, environment: "ci" };
 
 /** Splits a forwarded envelope back into its header and items. */
 function readForwarded(body: Uint8Array) {
@@ -66,7 +66,7 @@ describe("tunnelEnvelope", () => {
     expect(forwarded.items).toHaveLength(1);
     expect(JSON.parse(forwarded.items[0]!.payload)).toEqual({
       message: "No account for [email]",
-      environment: "staging",
+      environment: "ci",
       request: { url: "https://friendsofanimals.dev/x" },
     });
   });
@@ -197,7 +197,7 @@ describe("tunnelEnvelope", () => {
     if (decision.kind !== "forward") throw new Error(decision.kind);
     expect(readForwarded(decision.body).header.trace).toEqual({
       public_key: "abc123",
-      environment: "staging",
+      environment: "ci",
       transaction: "/sign-in",
     });
   });

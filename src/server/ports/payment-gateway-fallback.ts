@@ -5,7 +5,7 @@ import type {
 } from "./subscription-gateway";
 import { gatewayTestPlan, gatewayTestSubscription } from "../db/schema";
 // The non-production fallback adapter of the payment-gateway port (#77):
-// what local runs, CI's E2E job, previews and staging pay through while no
+// what local and ci runs (CI's E2E servers) pay through while no
 // Razorpay test keys are set (HR-09). It plays the gateway: it makes
 // orders, and its test checkout (the dialog on the pay page) lets a tester
 // pay or decline one. Refunds (#80) are processed the moment they are

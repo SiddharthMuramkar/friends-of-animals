@@ -87,7 +87,7 @@ describe.each(Object.entries(PAGES))("%s", (_path, Page) => {
   });
 
   it("keeps the tiles on preview, for staff to review", async () => {
-    const html = await render(Page, "preview");
+    const html = await render(Page, "local");
     expect(html).toContain(TO_BE_CONFIRMED);
     expect(leftovers(html)).toEqual([]);
   });
@@ -206,7 +206,7 @@ describe("policy pages in production", () => {
 
 describe("policy pages on preview", () => {
   it("keep each sentence whole, with a tile for the missing fact", async () => {
-    const text = visibleText(await render(PrivacyPage, "preview"));
+    const text = visibleText(await render(PrivacyPage, "local"));
     expect(text).toContain(
       "Friends of Animals (registered name: Registered nameTo be confirmed) runs this website"
     );

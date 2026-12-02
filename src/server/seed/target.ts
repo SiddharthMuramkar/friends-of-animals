@@ -1,7 +1,5 @@
 // Which database `pnpm db:seed` fills, if any. Loads under plain Node.
 
-import { migrationTarget, type DatabaseEnv } from "../db/database-url";
-
 export type SeedTarget =
   | { seed: true; url: string }
   | { seed: false; reason: string };
@@ -13,9 +11,10 @@ export type SeedTarget =
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "db"]);
 
 /**
- * The deployed servers' roles and databases (docker/README.md). A local
- * address can still reach them, through an admin's SSH tunnel or PgBouncer
- * on the database server, so a local seed refuses them by name.
+ * Production's roles (src/server/db/bootstrap/roles.sql) and the retired VPS
+ * servers' roles and databases. A local address can still reach a deployed
+ * database through an SSH tunnel or a proxy, so a local seed refuses them
+ * by name. The retired names stay refused while copies of them may exist.
  */
 const DEPLOYED_ROLE =
   /^(postgres|foa_app|foa_worker|foa_migrator|staging_.+|nonprod_.+)$/;
@@ -87,28 +86,28 @@ export function notLocal(
 }
 
 /**
- * Previews and local runs are seeded, through DIRECT_URL, in the same
- * database the migration just ran on. Staging and production never are:
- * the command exits without touching them, so `vercel-build` can run it
- * everywhere.
+ * Local runs are seeded, through DIRECT_URL, in the same database the
+ * migration just ran on. ci and production never are: the command exits
+ * without touching them.
  *
  * APP_ENV unset counts as local, so a local seed also needs a local host
  * and a role and database that aren't the deployed ones: a hand-run
  * `pnpm db:seed` with a deployed DIRECT_URL must not plant the seed
  * accounts in that database.
  */
-export function seedTarget(
-  env: DatabaseEnv & { DIRECT_URL: string }
-): SeedTarget {
+export function seedTarget(env: {
+  APP_ENV?: string | undefined;
+  DIRECT_URL: string;
+}): SeedTarget {
   const appEnv = env.APP_ENV ?? "local";
-  if (appEnv !== "local" && appEnv !== "preview") {
+  if (appEnv !== "local") {
     return {
       seed: false,
-      reason: `APP_ENV=${appEnv}: seed data goes only into preview and local databases.`,
+      reason: `APP_ENV=${appEnv}: seed data goes only into local databases.`,
     };
   }
-  const { url } = migrationTarget(env);
-  const refused = appEnv === "local" ? notLocal(url) : undefined;
+  const url = env.DIRECT_URL;
+  const refused = notLocal(url);
   return refused
     ? { seed: false, reason: `APP_ENV=local but ${refused}` }
     : { seed: true, url };

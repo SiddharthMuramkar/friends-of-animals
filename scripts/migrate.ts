@@ -1,14 +1,15 @@
-// Applies the SQL migrations in ./drizzle. Runs in `vercel-build`, in the
-// Docker `migrate` target and by hand (`pnpm db:migrate`).
+// Applies the SQL migrations in ./drizzle: by hand and locally
+// (`pnpm db:migrate`), in the Docker Compose `migrate` service, in CI, and in
+// the production deploy workflow's own migration step, which alone gets the
+// production DIRECT_URL from the protected GitHub environment. It never runs
+// in `vercel build`, and no Vercel runtime has a migration credential.
 //
-// Migrations connect through DIRECT_URL only: a direct or
-// session-mode connection. DATABASE_URL may point at the transaction-mode
-// pooler, so it is never a fallback. On Vercel, DIRECT_URL logs in as a
-// migrator role, which PgBouncer gives session mode, so the advisory lock
-// below holds for the whole run.
-//
-// On a preview (APP_ENV=preview) it first creates the preview's own database
-// from the `foa_seed` template, then migrates that database.
+// Migrations connect through DIRECT_URL only: a direct connection (Neon's
+// direct endpoint as foa_migrator in production). DATABASE_URL may point at
+// the transaction-mode pooler, so it is never a fallback; the env schema
+// refuses a pooled DIRECT_URL, so the advisory lock below holds for the whole
+// run. The database DIRECT_URL names is migrated in place; nothing is
+// created.
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -19,14 +20,8 @@ import {
   parseEnv,
   type MigrationEnv,
 } from "../src/env.schema";
-import {
-  directTls,
-  MIGRATION_LOCK_KEY,
-  migrationTarget,
-  withDatabase,
-} from "../src/server/db/database-url";
+import { directTls, MIGRATION_LOCK_KEY } from "../src/server/db/database-url";
 import { loadEnvFiles } from "./load-env";
-import { createPreviewDatabase } from "./preview-database";
 
 /** The connection options both clients share. */
 function clientOptions(url: string) {
@@ -52,27 +47,7 @@ try {
   process.exit(1);
 }
 
-// A preview's own database is created below, then migrated; staging and
-// production migrate foa_staging and foa in place.
-const { url, preview } = migrationTarget(config);
-
-if (preview !== undefined) {
-  // CREATE DATABASE runs from another database: `postgres`, on the same
-  // cluster, which PgBouncer reaches through its `*` entry.
-  const maintenanceUrl = withDatabase(config.DIRECT_URL, "postgres");
-  const admin = postgres(maintenanceUrl, clientOptions(maintenanceUrl));
-  try {
-    await createPreviewDatabase((query) => admin.unsafe(query), preview);
-    await admin.end();
-  } catch (error) {
-    console.error(
-      `Could not create the preview database ${preview.name}:`,
-      error
-    );
-    await admin.end({ timeout: 5 });
-    process.exit(1);
-  }
-}
+const url = config.DIRECT_URL;
 
 const client = postgres(url, clientOptions(url));
 
@@ -112,8 +87,7 @@ async function withMigrationLock(sql: postgres.Sql, work: () => Promise<void>) {
     await work();
   } finally {
     // Closing the session would release it too: Postgres drops a session's
-    // advisory locks when it ends, and PgBouncer's reset (DISCARD ALL) does
-    // when a session-mode client leaves.
+    // advisory locks when it ends.
     try {
       const [unlock] = await sql<[{ unlocked: boolean }]>`
         select pg_advisory_unlock(${MIGRATION_LOCK_KEY}) as unlocked
