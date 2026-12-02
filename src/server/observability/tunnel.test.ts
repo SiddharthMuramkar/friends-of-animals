@@ -42,7 +42,7 @@ function sentryStub(response = new Response("{}", { status: 200 })) {
 function tunnel(overrides: Partial<TunnelInput> = {}): TunnelInput {
   return {
     dsn: DSN,
-    environment: "staging",
+    environment: "ci",
     fetch: sentryStub(),
     ...overrides,
   };
@@ -82,7 +82,7 @@ describe("handleTunnelRequest", () => {
     const [, , payload] = forwarded.split("\n");
     expect(JSON.parse(payload!)).toEqual({
       message: "No account for [email]",
-      environment: "staging",
+      environment: "ci",
       request: { url: "https://friendsofanimals.dev/sign-in" },
     });
     expect(forwarded).not.toContain("asha");

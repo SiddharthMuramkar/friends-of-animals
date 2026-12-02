@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isIndexable, robotsHeaders } from "./indexing";
 
-const NON_PRODUCTION = ["staging", "preview", "local"];
+const NON_PRODUCTION = ["ci", "local"];
 
 describe("isIndexable()", () => {
   it("lets search engines index production", () => {
@@ -19,7 +19,7 @@ describe("isIndexable()", () => {
   });
 
   it("reads APP_ENV, never VERCEL_ENV", () => {
-    expect(isIndexable({ APP_ENV: "staging", VERCEL_ENV: "production" })).toBe(
+    expect(isIndexable({ APP_ENV: "ci", VERCEL_ENV: "production" })).toBe(
       false
     );
     expect(isIndexable({ APP_ENV: "production", VERCEL_ENV: "preview" })).toBe(

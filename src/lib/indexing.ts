@@ -8,9 +8,8 @@
 import { appEnv, type EnvLike } from "./site";
 
 /**
- * Only production may be indexed. Staging, previews, local runs and an
- * unknown APP_ENV stay out. Reads APP_ENV, never VERCEL_ENV, which can't tell
- * the staging custom environment from a preview.
+ * Only production may be indexed. ci and local runs and an unknown APP_ENV
+ * stay out. Reads APP_ENV, never VERCEL_ENV.
  */
 export function isIndexable(env: EnvLike = process.env): boolean {
   return appEnv(env) === "production";

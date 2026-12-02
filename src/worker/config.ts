@@ -7,16 +7,14 @@
 //   WORKER_POLL_SECONDS             local drain interval (5 seconds)
 //   WORKER_CONNECTIONS_PER_DATABASE local pool size (1, at most 2)
 //
-// The old preview-related options remain in the parser for existing adapter
-// fixture configurations only; neither runtime discovers preview databases.
-//   WORKER_VERSION                   dev: the commit the image was built from
-//   WORKER_PASSWORD_FILE             a file holding the role's password (a
-//                                    Compose secret), for a URL without one
+//   WORKER_VERSION                   dev: the commit it runs
+//   WORKER_PASSWORD_FILE             local only: a file holding the role's
+//                                    password, for a URL without one
 //   SENTRY_DSN                       the workers' Sentry project (#66); unset
 //                                    turns error tracking off (./errors.ts)
 //   WORKER_QUEUE                     default | media: which outbox queue it
 //                                    drains (src/server/outbox/queues.ts).
-//                                    media is worker-media (#85): image
+//                                    media is the local media worker (#85): image
 //                                    derivatives only, one delivery at a time
 //   MEDIA_TIMEOUT_SECONDS            60 (at most 240): media only, the time one
 //                                    image's processing may take before the
@@ -27,12 +25,10 @@
 //   FIELD_ENCRYPTION_KEYS            the app's field cipher key ring and blind
 //   FIELD_HMAC_KEY                   index key (#58), to read what a message
 //                                    sends to (an invitee's address, a stored
-//                                    phone); without them staging and
+//                                    phone); without them ci and
 //                                    production can't, and such a delivery
-//                                    fails until they are set. worker-prod
-//                                    reads the production app's from its own
-//                                    env file (docker/README.md, "Links and
-//                                    field keys")
+//                                    fails until they are set. The Vercel
+//                                    Worker shares the app's production keys
 //
 //   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, the bucket the malware scan reads uploads
 //   R2_SECRET_ACCESS_KEY, R2_BUCKET  from (#63): all four or none; without
@@ -69,7 +65,7 @@ import { parseBlindIndexKey } from "../server/crypto/blind-index";
 import { parseKeyRing } from "../server/crypto/field-cipher";
 export type WorkerIdentity = {
   worker: string;
-  environment: "local" | "preview" | "staging" | "production";
+  environment: "local" | "ci" | "production";
   version: string;
 };
 
@@ -78,8 +74,6 @@ type Common = {
   identity: WorkerIdentity;
   /** Between ticks. */
   pollMs: number;
-  /** Between listings of the preview databases. */
-  discoveryMs: number;
   /** The pool size of each database's client. */
   connectionsPerDatabase: number;
   /** Read at start and put into the URL with `withPassword`. */
@@ -116,27 +110,23 @@ export type WorkerQueue =
       timeoutSeconds: number;
     };
 
-export type WorkerConfig =
-  | (Common & {
-      mode: "single";
-      databaseUrl: string;
-      /** The database's name, from the URL. */
-      database: string;
-    })
-  | (Common & { mode: "preview"; adminUrl: string });
+/** The Worker serves one database: WORKER_DATABASE_URL's. */
+export type WorkerConfig = Common & {
+  databaseUrl: string;
+  /** The database's name, from the URL. */
+  database: string;
+};
 
 const WORKER_NAMES = {
   production: "worker-prod",
-  staging: "worker-staging",
-  preview: "worker-preview",
+  ci: "worker-ci",
   local: "worker-local",
 } as const satisfies Record<WorkerIdentity["environment"], string>;
 
-/** worker-media in production, as in docker/workers.yml. */
+/** The media queue's worker names (production media stays deferred, #318). */
 const MEDIA_WORKER_NAMES = {
   production: "worker-media",
-  staging: "worker-media-staging",
-  preview: "worker-media-preview",
+  ci: "worker-media-ci",
   local: "worker-media-local",
 } as const satisfies Record<WorkerIdentity["environment"], string>;
 
@@ -157,18 +147,15 @@ const seconds = (fallback: number, max: number) =>
 
 const schema = z
   .object({
-    WORKER_MODE: z.enum(["single", "preview"]).default("single"),
-    APP_ENV: z.enum(["local", "preview", "staging", "production"]),
+    APP_ENV: z.enum(["local", "ci", "production"]),
     WORKER_DATABASE_URL: postgresUrl.optional(),
     DIRECT_URL: postgresUrl.optional(),
-    WORKER_ADMIN_URL: postgresUrl.optional(),
     WORKER_POLL_SECONDS: seconds(5, 300),
-    WORKER_DISCOVERY_SECONDS: seconds(60, 3600),
     WORKER_CONNECTIONS_PER_DATABASE: z.coerce
       .number()
       .int()
       .min(1)
-      .max(2, { error: "at most 2: pg-nonprod is shared by every preview" })
+      .max(2, { error: "at most 2" })
       .default(1),
     WORKER_VERSION: z.string().default("dev"),
     WORKER_PASSWORD_FILE: z.string().optional(),
@@ -190,30 +177,6 @@ const schema = z
     FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
   })
   .superRefine((env, ctx) => {
-    if (env.WORKER_MODE === "preview") {
-      if (env.APP_ENV !== "preview") {
-        ctx.addIssue({
-          code: "custom",
-          path: ["APP_ENV"],
-          message: "must be preview when WORKER_MODE is preview",
-        });
-      }
-      if (env.WORKER_ADMIN_URL === undefined) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["WORKER_ADMIN_URL"],
-          message: "is required when WORKER_MODE is preview",
-        });
-      }
-      return;
-    }
-    if (env.APP_ENV === "preview") {
-      ctx.addIssue({
-        code: "custom",
-        path: ["WORKER_MODE"],
-        message: "must be preview when APP_ENV is preview",
-      });
-    }
     const fallback = env.APP_ENV === "local" ? env.DIRECT_URL : undefined;
     if ((env.WORKER_DATABASE_URL ?? fallback) === undefined) {
       ctx.addIssue({
@@ -221,8 +184,8 @@ const schema = z
         path: ["WORKER_DATABASE_URL"],
         message:
           env.APP_ENV === "local"
-            ? "is required (or DIRECT_URL) when WORKER_MODE is single"
-            : "is required when WORKER_MODE is single",
+            ? "is required (or DIRECT_URL) on a local run"
+            : "is required",
       });
     }
   });
@@ -250,7 +213,6 @@ export function workerConfig(
       version: env.WORKER_VERSION,
     },
     pollMs: env.WORKER_POLL_SECONDS * 1000,
-    discoveryMs: env.WORKER_DISCOVERY_SECONDS * 1000,
     connectionsPerDatabase: env.WORKER_CONNECTIONS_PER_DATABASE,
     passwordFile: env.WORKER_PASSWORD_FILE,
     sentryDsn: env.SENTRY_DSN,
@@ -321,14 +283,9 @@ export function workerConfig(
         }
       : {}),
   };
-  if (env.WORKER_MODE === "preview") {
-    // The refinement above guarantees it.
-    return { ...common, mode: "preview", adminUrl: env.WORKER_ADMIN_URL! };
-  }
   const databaseUrl = (env.WORKER_DATABASE_URL ?? env.DIRECT_URL)!;
   return {
     ...common,
-    mode: "single",
     databaseUrl,
     database: decodeURIComponent(new URL(databaseUrl).pathname.slice(1)),
   };
@@ -343,18 +300,17 @@ function urlWithPassword(url: string, password: string): string {
 
 /**
  * `config` with `password` (a secret file's content, trailing newline
- * dropped) in its connection URL. Compose hands secrets over as files,
- * never as environment values, so the URLs in docker/workers.yml carry
- * none.
+ * dropped) in its connection URL, for a local URL that carries none.
  */
 export function withPassword(
   config: WorkerConfig,
   password: string
 ): WorkerConfig {
   const secret = password.replace(/\r?\n$/, "");
-  return config.mode === "single"
-    ? { ...config, databaseUrl: urlWithPassword(config.databaseUrl, secret) }
-    : { ...config, adminUrl: urlWithPassword(config.adminUrl, secret) };
+  return {
+    ...config,
+    databaseUrl: urlWithPassword(config.databaseUrl, secret),
+  };
 }
 
 /** Only this local command can start a polling loop. Production queue
@@ -362,17 +318,13 @@ export function withPassword(
 export function localWorkerConfig(
   source: Record<string, string | undefined>
 ): WorkerConfig {
-  if (
-    source.APP_ENV !== "local" ||
-    (source.WORKER_MODE && source.WORKER_MODE !== "single")
-  ) {
+  if (source.APP_ENV !== "local") {
     throw new Error(
       "Invalid environment: the polling worker runs only locally"
     );
   }
   const config = workerConfig(source);
   if (
-    config.mode !== "single" ||
     !new URL(config.databaseUrl).username ||
     notLocal(config.databaseUrl, "the local worker")
   ) {

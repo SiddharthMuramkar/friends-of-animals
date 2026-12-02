@@ -13,7 +13,7 @@ import type { S3BucketConfig } from "../../ports/copy-bucket-s3";
 import { BUCKET_NAME } from "./domain/keys";
 import type { RetentionWindow } from "./domain/plan";
 
-export const APP_ENVS = ["local", "preview", "staging", "production"] as const;
+export const APP_ENVS = ["local", "ci", "production"] as const;
 
 export type AppEnv = (typeof APP_ENVS)[number];
 

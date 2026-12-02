@@ -43,8 +43,8 @@ describe("findPlaceholders()", () => {
 describe("appEnv() and samples", () => {
   it("defaults to local and shows samples outside production", () => {
     expect(appEnv({})).toBe("local");
-    expect(appEnv({ APP_ENV: "staging" })).toBe("staging");
-    expect(isSampleContentEnabled({ APP_ENV: "staging" })).toBe(true);
+    expect(appEnv({ APP_ENV: "ci" })).toBe("ci");
+    expect(isSampleContentEnabled({ APP_ENV: "ci" })).toBe(true);
     expect(isSampleContentEnabled({})).toBe(true);
     expect(isSampleContentEnabled({ APP_ENV: "production" })).toBe(false);
   });
@@ -82,7 +82,7 @@ describe("unconfirmedFactsWarning()", () => {
   });
 
   it("says nothing for local, preview and staging builds", () => {
-    for (const env of [{}, { APP_ENV: "preview" }, { APP_ENV: "staging" }]) {
+    for (const env of [{}, { APP_ENV: "local" }, { APP_ENV: "ci" }]) {
       expect(unconfirmedFactsWarning(env, withPlaceholders)).toBeUndefined();
     }
     expect(unconfirmedFactsWarning({})).toBeUndefined();

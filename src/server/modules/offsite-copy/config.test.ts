@@ -57,8 +57,7 @@ describe("readOffsiteSettings", () => {
   });
 
   it.each([
-    ["staging", "staging"],
-    ["preview", "preview"],
+    ["ci", "ci"],
     ["local", "local"],
     [undefined, "local"],
   ])("needs nothing outside production (APP_ENV=%s)", (appEnv, expected) => {
@@ -155,7 +154,7 @@ describe("readOffsiteSettings", () => {
   it("refuses an APP_ENV it doesn't know rather than guess it isn't production", () => {
     expect(readOffsiteSettings({ ...PRODUCTION, APP_ENV: "prod" })).toEqual({
       kind: "invalid",
-      problems: ["APP_ENV must be one of local, preview, staging, production"],
+      problems: ["APP_ENV must be one of local, ci, production"],
     });
   });
 });

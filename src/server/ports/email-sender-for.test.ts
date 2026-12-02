@@ -27,7 +27,7 @@ async function setup() {
 }
 
 describe("emailSenderFor", () => {
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "captures email on %s and never calls SES, even with its keys",
     async (appEnv) => {
       const { deps, ses } = await setup();

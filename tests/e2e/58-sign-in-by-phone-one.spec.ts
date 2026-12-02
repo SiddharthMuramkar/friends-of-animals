@@ -11,7 +11,7 @@ import { freshPhone, readCode } from "./support/mailbox";
 // on and capture every text, so the code is read from the capture mailbox.
 // Each test uses its own number, so runs and projects don't share codes or
 // the 5-codes-per-phone limit. Seeded member1 signing in by phone and the
-// limits are proved at Seam 1. SMS is off on staging and production, whose
+// limits are proved at Seam 1. SMS is off on ci and production, whose
 // phone pages show a note instead of the form: /styleguide shows that note,
 // so axe checks it here.
 

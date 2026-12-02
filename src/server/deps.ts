@@ -10,7 +10,6 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
-import type { DatabaseEnv } from "@/server/db/database-url";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -106,7 +105,7 @@ export { DEVELOPMENT_AUTH_SECRET };
 /** Where the Files module keeps objects, and for which environment. */
 export type FilesConfig = {
   bucket: string;
-  /** `storagePrefixFor(env)`: "" in production, else `staging/`, `pr-<n>/`… */
+  /** `storagePrefixFor(env)`: "" in production, else `local/` or `ci/`. */
   keyPrefix: string;
   /** Some purposes (test uploads) are refused in production. */
   appEnv: Env["APP_ENV"];
@@ -129,7 +128,7 @@ export {
 
 /** The bucket, this environment's key prefix, and the environment. */
 export function filesConfigFor(
-  env: StorageEnv & DatabaseEnv & { APP_ENV: Env["APP_ENV"] }
+  env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): FilesConfig {
   return {
     bucket: storageBucketFor(
@@ -196,25 +195,25 @@ export function settingsFor(
 
 /**
  * The contact form's limits until #62's settings hold them (HR-51). Local
- * runs and previews let one IP send many more: every E2E run reaches a
- * preview from the CI runner's one address.
+ * runs let one IP send many more: every E2E run reaches the app from the
+ * CI runner's one address.
  */
 export function contactLimitsFor(appEnv: Env["APP_ENV"]): ContactRateLimits {
-  return appEnv === "local" || appEnv === "preview"
+  return appEnv === "local"
     ? { ...CONTACT_RATE_LIMITS, perIpPerHour: 100 }
     : CONTACT_RATE_LIMITS;
 }
 
 /**
- * The sign-in code limits (HR-19). Local runs and previews let one IP ask
- * for many more codes: every E2E run asks from the CI runner's one
- * address, and a shard signs in more than 20 times in 15 minutes.
- * Staging and production keep FOA's 20.
+ * The sign-in code limits (HR-19). Local runs let one IP ask for many more
+ * codes: every E2E run asks from the CI runner's one address, and a shard
+ * signs in more than 20 times in 15 minutes. CI's production-shaped server
+ * (APP_ENV=ci) and production keep FOA's 20.
  */
 export function codeRequestLimitsFor(
   appEnv: Env["APP_ENV"]
 ): CodeRequestLimits {
-  return appEnv === "local" || appEnv === "preview"
+  return appEnv === "local"
     ? { ...CODE_REQUEST_LIMITS, perIp: 200 }
     : CODE_REQUEST_LIMITS;
 }

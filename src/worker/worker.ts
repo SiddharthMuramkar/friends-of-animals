@@ -40,8 +40,6 @@ export function createWorker(config: WorkerConfig, io: WorkerIo): Worker {
   let failure: string | undefined;
   return {
     async start() {
-      if (config.mode !== "single")
-        throw new Error("Preview database discovery is retired");
       const media =
         config.queue.name === "media"
           ? await io.makeMediaProcessor({
@@ -61,8 +59,7 @@ export function createWorker(config: WorkerConfig, io: WorkerIo): Worker {
       });
     },
     async tick() {
-      if (!deps || config.mode !== "single")
-        throw new Error("Start the worker before ticking it");
+      if (!deps) throw new Error("Start the worker before ticking it");
       try {
         const report =
           config.queue.name === "media"

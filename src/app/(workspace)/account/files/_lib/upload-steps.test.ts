@@ -35,7 +35,7 @@ function withoutStorage(h: Harness) {
   return createApp({
     ...h.deps,
     storage: unconfiguredStorage,
-    files: { ...h.deps.files, appEnv: "preview" },
+    files: { ...h.deps.files, appEnv: "local" },
   });
 }
 

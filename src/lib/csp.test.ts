@@ -33,7 +33,7 @@ function directives(value: string): Record<string, string[]> {
 
 describe("publicCsp", () => {
   it("allows self-hosted scripts and Next's inline data, and no handlers", () => {
-    const header = publicCsp({ appEnv: "preview", nodeEnv: "production" });
+    const header = publicCsp({ appEnv: "local", nodeEnv: "production" });
 
     expect(header.key).toBe("Content-Security-Policy");
     expect(directives(header.value)).toEqual({
@@ -50,22 +50,21 @@ describe("publicCsp", () => {
       "base-uri": ["'none'"],
       "form-action": ["'self'"],
       "frame-ancestors": ["'none'"],
-      "upgrade-insecure-requests": [],
       "report-uri": ["/api/csp-report"],
       "report-to": ["csp"],
     });
   });
 
   it("never carries a nonce, so the page can be prerendered", () => {
-    for (const appEnv of [undefined, "local", "preview", "staging"]) {
+    for (const appEnv of [undefined, "local", "ci"]) {
       const { value } = publicCsp({ appEnv, nodeEnv: "production" });
       expect(value).not.toMatch(/nonce-/);
       expect(value).not.toMatch(/'strict-dynamic'/);
     }
   });
 
-  it("reports without enforcing on staging and production (HR-19)", () => {
-    for (const appEnv of ["staging", "production"]) {
+  it("reports without enforcing on ci and production (HR-19)", () => {
+    for (const appEnv of ["ci", "production"]) {
       const header = publicCsp({ appEnv, nodeEnv: "production" });
       expect(header.key).toBe("Content-Security-Policy-Report-Only");
       // Browsers ignore these two in a report-only policy and warn about it
@@ -80,8 +79,8 @@ describe("publicCsp", () => {
     }
   });
 
-  it("enforces locally and on previews, so Seam 2 catches breakage", () => {
-    for (const appEnv of [undefined, "local", "preview"]) {
+  it("enforces locally, so Seam 2 catches breakage", () => {
+    for (const appEnv of [undefined, "local"]) {
       expect(publicCsp({ appEnv, nodeEnv: "production" }).key).toBe(
         "Content-Security-Policy"
       );
@@ -117,7 +116,7 @@ describe("signedInCsp", () => {
 
   it("allows only scripts carrying the nonce, and what they load", () => {
     const header = signedInCsp(
-      { appEnv: "preview", nodeEnv: "production" },
+      { appEnv: "local", nodeEnv: "production" },
       nonce
     );
 
@@ -138,10 +137,7 @@ describe("signedInCsp", () => {
   });
 
   it("follows the same rollout mode as public pages", () => {
-    const header = signedInCsp(
-      { appEnv: "staging", nodeEnv: "production" },
-      nonce
-    );
+    const header = signedInCsp({ appEnv: "ci", nodeEnv: "production" }, nonce);
     expect(header.key).toBe("Content-Security-Policy-Report-Only");
     expect(header.value).toContain(`'nonce-${nonce}'`);
   });
@@ -149,7 +145,7 @@ describe("signedInCsp", () => {
   it("refuses a nonce that could break out of the header", () => {
     for (const bad of ["", "abc'; script-src *", "a b", "abc\r\nX-Evil: 1"]) {
       expect(() =>
-        signedInCsp({ appEnv: "preview", nodeEnv: "production" }, bad)
+        signedInCsp({ appEnv: "local", nodeEnv: "production" }, bad)
       ).toThrow(RangeError);
     }
   });
@@ -176,15 +172,15 @@ describe("feature sources", () => {
     directives: { "connect-src": ["https://o1.ingest.sentry.io"] },
   };
   const toolbar: CspSources = {
-    feature: "preview toolbar",
-    appEnvs: ["preview"],
+    feature: "local toolbar",
+    appEnvs: ["local"],
     areas: ["public"],
     directives: { "frame-src": ["https://vercel.live"] },
   };
 
   it("adds a feature's origins without loosening anything else", () => {
     const context = {
-      appEnv: "preview",
+      appEnv: "local",
       nodeEnv: "production",
       sources: [sentry],
     };
@@ -203,7 +199,7 @@ describe("feature sources", () => {
 
   it("replaces 'none' when a feature needs the directive", () => {
     const { value } = publicCsp({
-      appEnv: "preview",
+      appEnv: "local",
       nodeEnv: "production",
       sources: [toolbar],
     });
@@ -211,14 +207,14 @@ describe("feature sources", () => {
   });
 
   it("keeps a feature to its environments and areas", () => {
-    const staging = publicCsp({
-      appEnv: "staging",
+    const ci = publicCsp({
+      appEnv: "ci",
       nodeEnv: "production",
       sources: [toolbar],
     });
-    expect(directives(staging.value)["frame-src"]).toEqual(["'none'"]);
+    expect(directives(ci.value)["frame-src"]).toEqual(["'none'"]);
     const signedIn = signedInCsp(
-      { appEnv: "preview", nodeEnv: "production", sources: [toolbar] },
+      { appEnv: "local", nodeEnv: "production", sources: [toolbar] },
       "bm9uY2U="
     );
     expect(directives(signedIn.value)["frame-src"]).toEqual(["'none'"]);
@@ -232,7 +228,7 @@ describe("feature sources", () => {
       directives: { "frame-src": ["https://api.razorpay.com"] },
     };
     const context = {
-      appEnv: "preview",
+      appEnv: "local",
       nodeEnv: "production",
       sources: [checkout],
     };
@@ -268,7 +264,7 @@ describe("feature sources", () => {
     ]) {
       expect(() =>
         publicCsp({
-          appEnv: "preview",
+          appEnv: "local",
           nodeEnv: "production",
           sources: [{ feature: "bad", directives: { "script-src": [source] } }],
         })
@@ -287,7 +283,7 @@ describe("reportingEndpoints", () => {
 });
 
 describe("cspHeaderRules", () => {
-  const context = { appEnv: "preview", nodeEnv: "production" };
+  const context = { appEnv: "local", nodeEnv: "production" };
   const POLICY_KEYS = [
     "Content-Security-Policy",
     "Content-Security-Policy-Report-Only",

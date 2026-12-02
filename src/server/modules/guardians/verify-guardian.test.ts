@@ -26,7 +26,7 @@ async function guardianRoles(h: Harness, userId: string) {
 }
 
 describe("registerAsGuardian", () => {
-  it.each(["production", "staging"] as const)(
+  it.each(["production", "ci"] as const)(
     "leaves guardian setup unavailable in %s for a signed-in member",
     async (appEnv) => {
       const h = await createHarness({ appEnv });
@@ -143,7 +143,7 @@ describe("guardian verification by one-time code", () => {
   it("leaves verification and email delivery unavailable in production, even with a valid code", async () => {
     const h = await createHarness({ appEnv: "production" });
     const { member, actor } = await signedInMember(h);
-    const preview = createApp({ ...h.deps, appEnv: "preview" }).as(actor);
+    const preview = createApp({ ...h.deps, appEnv: "local" }).as(actor);
     const production = h.as(actor);
     expect(await preview.registerAsGuardian(DECLARATION)).toEqual({ ok: true });
     expect(await preview.startGuardianVerification()).toMatchObject({

@@ -80,7 +80,7 @@ describe("payMyTestCheckout", () => {
     const staging = createApp({
       ...h.deps,
       payments: gateway,
-      appEnv: "staging",
+      appEnv: "ci",
     });
 
     const result = await answer(staging, child, "pay");

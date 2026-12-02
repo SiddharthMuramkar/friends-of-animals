@@ -1,7 +1,6 @@
 // Reading the capture mailbox over HTTP (GET /api/capture-mailbox). Outside
 // production every sign-in code, by email or SMS, lands in the mailbox,
-// and on staging (the public site) whoever reads it could sign in as
-// anyone. So it is:
+// and whoever reads it could sign in as anyone. So it is:
 //   - absent in production (404), even with a token;
 //   - closed unless CAPTURE_MAILBOX_TOKEN is set (404);
 //   - only for the token holder (x-capture-mailbox-token, compared in
@@ -16,7 +15,7 @@ import { readCapturedEmail } from "../ports/email-capture";
 import { readCapturedSms } from "../ports/sms-capture";
 
 export type MailboxRequest = {
-  appEnv: "local" | "preview" | "staging" | "production";
+  appEnv: "local" | "ci" | "production";
   configuredToken: string | undefined;
   providedToken: string | null;
   to: string | null;
@@ -31,7 +30,7 @@ export type MailboxResponse =
 
 /**
  * Equal tokens, in time that doesn't depend on where they differ. The
- * preview drain route checks the same token with it.
+ * local drain route checks the same token with it.
  */
 export function sameToken(provided: string, configured: string): boolean {
   const digest = (value: string) => createHash("sha256").update(value).digest();

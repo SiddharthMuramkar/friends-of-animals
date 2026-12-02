@@ -13,7 +13,7 @@ test.use({ baseURL: pausedUrl });
 test.beforeAll(() => {
   if (!pausedUrl) {
     throw new Error(
-      "Set PLAYWRIGHT_GUARDIAN_PAUSED_URL to the loopback staging test server."
+      "Set PLAYWRIGHT_GUARDIAN_PAUSED_URL to the loopback APP_ENV=ci test server."
     );
   }
 });

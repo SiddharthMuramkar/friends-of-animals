@@ -8,7 +8,7 @@ import { authIntentPath } from "@/lib/sign-in-next";
 /**
  * Shown in place of the phone form while SMS is switched off: codes come
  * by email, and here is the way in by email. /styleguide shows it too, so
- * axe checks what staging and production show until DLT approval.
+ * axe checks what production shows until DLT approval.
  */
 export async function SmsOffCallout({
   intent,
