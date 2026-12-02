@@ -76,6 +76,9 @@ export async function bootstrapDatabase(
   if (isNeonPooledHost(ownerUrl)) {
     throw new Error("Bootstrap needs the owner's direct endpoint.");
   }
+  if (neon && new URL(ownerUrl).searchParams.get("sslmode") !== "verify-full") {
+    throw new Error("The Neon owner URL must use sslmode=verify-full.");
+  }
   if (neon && Object.values(passwords).some(Boolean)) {
     throw new Error(
       "Do not supply FOA_*_PASSWORD on Neon: reset the three SQL-created roles' passwords in the Console after bootstrap."
