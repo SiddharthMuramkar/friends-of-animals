@@ -68,7 +68,7 @@ paymentGatewayContract("fallbackPaymentGateway on PGlite", async () => {
 const FEES = { amountMinor: 150_000n, currency: "INR" } as const;
 const BATCH = "0193a8f0-0000-7000-8000-00000000abcd";
 
-async function world(appEnv: "local" | "preview" | "staging" = "preview") {
+async function world(appEnv: "local" | "ci" = "local") {
   const h = await createHarness();
   const gateway = fallbackPaymentGateway({ db: h.db, clock: h.clock, appEnv });
   const { orderId } = await gateway.createOrder({
@@ -107,7 +107,7 @@ describe("fallbackPaymentGateway", () => {
     const elsewhere = fallbackPaymentGateway({
       db: h.db,
       clock: h.clock,
-      appEnv: "preview",
+      appEnv: "local",
     });
 
     const { paymentId } = (await elsewhere.capture(orderId))!;

@@ -8,7 +8,7 @@ import { readOffsiteSettings, readRestoreSettings } from "./config";
 
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
 
-/** What worker-prod's environment holds once B2 and R2 exist. */
+/** What the Worker's environment holds once B2 and R2 exist. */
 const PRODUCTION = {
   APP_ENV: "production",
   OFFSITE_SOURCE_BUCKETS: "foa-files-prod, foa-media-prod",
@@ -57,8 +57,7 @@ describe("readOffsiteSettings", () => {
   });
 
   it.each([
-    ["staging", "staging"],
-    ["preview", "preview"],
+    ["ci", "ci"],
     ["local", "local"],
     [undefined, "local"],
   ])("needs nothing outside production (APP_ENV=%s)", (appEnv, expected) => {
@@ -155,7 +154,7 @@ describe("readOffsiteSettings", () => {
   it("refuses an APP_ENV it doesn't know rather than guess it isn't production", () => {
     expect(readOffsiteSettings({ ...PRODUCTION, APP_ENV: "prod" })).toEqual({
       kind: "invalid",
-      problems: ["APP_ENV must be one of local, preview, staging, production"],
+      problems: ["APP_ENV must be one of local, ci, production"],
     });
   });
 });

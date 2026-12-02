@@ -53,7 +53,7 @@ function countingFetch() {
 }
 
 describe("smsSenderFor", () => {
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "captures SMS on %s and never calls MSG91, even with its keys",
     async (appEnv) => {
       const deps = { db: await createTestDb(), clock: new FakeClock() };
@@ -103,7 +103,7 @@ const R2 = {
 };
 
 const LOCAL = { APP_ENV: "local", APP_URL: "http://localhost:3000" } as const;
-const DEPLOYED = ["preview", "staging", "production"] as const;
+const DEPLOYED = ["ci", "production"] as const;
 const UPLOAD = {
   key: "local/test_upload/01938a00-1234-7abc-8def-0123456789ab",
   contentType: "image/png",
@@ -158,7 +158,7 @@ describe("storageFor", () => {
     );
   });
 
-  it.each(["local", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "stores on the configured R2 account on %s",
     async (appEnv) => {
       const storage = storageFor({
@@ -179,14 +179,14 @@ describe("storageFor", () => {
 });
 
 describe("contactLimitsFor", () => {
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "keeps FOA's contact form limits on %s",
     (appEnv) => {
       expect(contactLimitsFor(appEnv)).toEqual(CONTACT_RATE_LIMITS);
     }
   );
 
-  it.each(["local", "preview"] as const)(
+  it.each(["local"] as const)(
     "lets one IP send many more on %s, where every E2E run shares the CI's address",
     (appEnv) => {
       expect(contactLimitsFor(appEnv)).toEqual({
@@ -198,14 +198,14 @@ describe("contactLimitsFor", () => {
 });
 
 describe("codeRequestLimitsFor", () => {
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "keeps FOA's sign-in code limits on %s",
     (appEnv) => {
       expect(codeRequestLimitsFor(appEnv)).toEqual(CODE_REQUEST_LIMITS);
     }
   );
 
-  it.each(["local", "preview"] as const)(
+  it.each(["local"] as const)(
     "lets one IP ask for many more codes on %s, where every E2E run shares the CI's address",
     (appEnv) => {
       expect(codeRequestLimitsFor(appEnv)).toEqual({
@@ -388,17 +388,16 @@ describe("scannerFor", () => {
 });
 
 describe("filesConfigFor", () => {
-  it("puts a PR preview's files under its prefix in the configured bucket", () => {
+  it("puts a ci run's files under its prefix in the configured bucket", () => {
     expect(
       filesConfigFor({
-        APP_ENV: "preview",
-        VERCEL_GIT_PULL_REQUEST_ID: "12",
+        APP_ENV: "ci",
         ...R2,
       })
     ).toEqual({
       bucket: "foa-files-nonprod",
-      keyPrefix: "pr-12/",
-      appEnv: "preview",
+      keyPrefix: "ci/",
+      appEnv: "ci",
       publicBaseUrl: null,
     });
   });
@@ -452,7 +451,7 @@ const SES = {
 };
 
 describe("emailSignInReady", () => {
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "is ready on %s, which captures every email, with or without SES",
     (appEnv) => {
       expect(

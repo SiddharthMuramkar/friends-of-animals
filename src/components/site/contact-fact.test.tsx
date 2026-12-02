@@ -61,7 +61,7 @@ describe("<ContactFact>", () => {
   });
 
   it("keeps the tile for an unconfirmed contact on preview", async () => {
-    vi.stubEnv("APP_ENV", "preview");
+    vi.stubEnv("APP_ENV", "local");
     const html = await renderHtml(
       <ContactFact kind="phone" fact={placeholder("phone")} />
     );

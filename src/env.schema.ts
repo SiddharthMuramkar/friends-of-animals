@@ -8,7 +8,7 @@ import { z } from "zod";
 import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
-import { isNeonPooledHost, previewDatabase } from "./server/db/database-url";
+import { isNeonPooledHost } from "./server/db/database-url";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -21,8 +21,13 @@ function postgresUrl(whenUnset: string) {
   });
 }
 
-const DEPLOYED_APP_ENVS = ["preview", "staging", "production"] as const;
-const APP_ENVS = ["local", ...DEPLOYED_APP_ENVS] as const;
+/**
+ * `ci` is a loopback run shaped like production (its own secrets and keys,
+ * launch pauses closed) that still uses the capture mailbox and the fallback
+ * payment adapter: CI's guardian-paused E2E server. It is never hosted.
+ */
+const PRODUCTION_SHAPED_APP_ENVS = ["ci", "production"] as const;
+const APP_ENVS = ["local", ...PRODUCTION_SHAPED_APP_ENVS] as const;
 
 /** What APP_URL is when it is unset on a local run. */
 export const LOCAL_APP_URL = "http://localhost:3000";
@@ -31,8 +36,8 @@ export const LOCAL_APP_URL = "http://localhost:3000";
 const vercel = z.string().optional();
 
 /**
- * Which deployment this is. Use it for behaviour switches instead of
- * VERCEL_ENV, which can't tell the staging custom environment from preview.
+ * Which runtime this is: `local`, `ci` or `production`. Use it for
+ * behaviour switches instead of VERCEL_ENV. Vercel runs production only.
  */
 const appEnv = z.enum(APP_ENVS).optional();
 
@@ -51,24 +56,6 @@ const buildVariables = {
   APP_URL: z
     .url({ protocol: /^https?$/, error: "must be an http(s) URL" })
     .optional(),
-  /**
-   * Set by Vercel: the host name (no https://) of the branch's latest
-   * deployment, and of this deployment. A preview without APP_URL uses the
-   * first, else the second.
-   */
-  VERCEL_BRANCH_URL: z.string().optional(),
-  VERCEL_URL: z.string().optional(),
-};
-
-/**
- * Set by Vercel at build time and at runtime. They name a preview's own
- * database (src/server/db/database-url.ts).
- */
-const previewDatabaseVariables = {
-  /** The PR number; empty while the branch has no PR. */
-  VERCEL_GIT_PULL_REQUEST_ID: z.string().optional(),
-  /** The branch the deployment was built from. */
-  VERCEL_GIT_COMMIT_REF: z.string().optional(),
 };
 
 /** A random secret: 32 characters or more. */
@@ -124,8 +111,7 @@ const msg91Variables = {
 const secretVariables = {
   /**
    * Signs session cookies and keys the sign-in rate limits (Better Auth).
-   * Required on staging and production; a local run or a preview without
-   * it uses a fixed development secret (src/server/deps.ts).
+   * Required on ci and production; a local run without it uses a fixed development secret (src/server/deps.ts).
    */
   BETTER_AUTH_SECRET: secret(),
   /**
@@ -137,8 +123,7 @@ const secretVariables = {
   /**
    * The field cipher's key ring, "<version>:<base64 32 bytes>,..." (the
    * highest version encrypts), and the blind index key (base64 32 bytes).
-   * Required on staging and production; a local run or a preview without
-   * them uses public development keys (src/server/crypto/keys.ts).
+   * Required on ci and production; a local run without them uses public development keys (src/server/crypto/keys.ts).
    */
   FIELD_ENCRYPTION_KEYS: fieldKey(parseKeyRing),
   FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
@@ -148,8 +133,8 @@ const secretVariables = {
 /**
  * Private file storage (#63): Cloudflare R2 through its S3 API. All four,
  * or none: without them deployments refuse storage calls. Production stays
- * closed even with credentials until #318's separate activation gate. Staging and
- * previews share the non-production bucket, each under its own prefix.
+ * closed even with credentials until #318's separate activation gate. Local
+ * and ci runs use a non-production bucket, each under its own prefix.
  */
 const storageVariables = {
   /** 32 hex characters; it names the endpoint's host. */
@@ -387,55 +372,48 @@ type DeploymentVariables = {
   VERCEL?: string | undefined;
   APP_ENV?: AppEnv | undefined;
   APP_URL?: string | undefined;
-  VERCEL_BRANCH_URL?: string | undefined;
-  VERCEL_URL?: string | undefined;
 };
 
-/**
- * What APP_URL is when it is unset: http://localhost:3000 on a local run,
- * the Vercel branch (or deployment) URL on a preview, and nothing elsewhere.
- */
-function defaultAppUrl({
-  APP_ENV,
-  VERCEL_BRANCH_URL,
-  VERCEL_URL,
-}: DeploymentVariables): string | undefined {
-  if (APP_ENV === undefined || APP_ENV === "local") return LOCAL_APP_URL;
-  const host = APP_ENV === "preview" ? (VERCEL_BRANCH_URL ?? VERCEL_URL) : "";
-  return host ? `https://${host}` : undefined;
+/** What APP_URL is when it is unset: http://localhost:3000 on a local run. */
+function defaultAppUrl({ APP_ENV }: DeploymentVariables): string | undefined {
+  return APP_ENV === undefined || APP_ENV === "local"
+    ? LOCAL_APP_URL
+    : undefined;
 }
 
 /**
- * Every Vercel environment (VERCEL set) must say which deployment it is;
- * only a local run may leave APP_ENV out.
+ * Vercel runs production only (no hosted staging or previews, #305), so a
+ * Vercel build or runtime (VERCEL set) must say APP_ENV=production.
  */
 function requireAppEnvOnVercel(
   { VERCEL, APP_ENV }: Pick<DeploymentVariables, "VERCEL" | "APP_ENV">,
   ctx: z.RefinementCtx<Pick<DeploymentVariables, "VERCEL" | "APP_ENV">>
 ) {
-  if (VERCEL !== undefined && APP_ENV === undefined) {
+  if (VERCEL !== undefined && APP_ENV !== "production") {
     ctx.issues.push({
       code: "custom",
       path: ["APP_ENV"],
       input: APP_ENV,
       message:
-        "APP_ENV is not set. Every Vercel environment must set it to " +
-        "preview, staging or production.",
+        APP_ENV === undefined
+          ? "APP_ENV is not set. Vercel runs production only: set it to production."
+          : `APP_ENV=${APP_ENV} runs only off Vercel. Vercel runs production only: set it to production.`,
     });
   }
 }
 
 /**
- * Staging and production must set APP_URL, so a deployment never
- * bakes http://localhost:3000 into its pages. A preview may leave it out and
- * gets its Vercel URL.
+ * CI and production must set APP_URL, so a production build never bakes
+ * http://localhost:3000 into its pages.
  */
 function requireAppUrl(
   values: DeploymentVariables,
   ctx: z.RefinementCtx<DeploymentVariables>
 ) {
   // An invalid APP_ENV already has its own issue.
-  const deployed = DEPLOYED_APP_ENVS.find((name) => name === values.APP_ENV);
+  const deployed = PRODUCTION_SHAPED_APP_ENVS.find(
+    (name) => name === values.APP_ENV
+  );
   if (
     deployed !== undefined &&
     values.APP_URL === undefined &&
@@ -447,42 +425,12 @@ function requireAppUrl(
       input: values.APP_URL,
       message:
         `APP_URL is not set. APP_ENV=${deployed} needs its canonical base ` +
-        "URL, e.g. https://friendsofanimals.dev, at build time and at runtime." +
-        (deployed === "preview"
-          ? " (Previews default to https://$VERCEL_BRANCH_URL, which is not set either.)"
-          : ""),
+        "URL, e.g. https://friendsofanimals.dev, at build time and at runtime.",
     });
   }
 }
 
-type PreviewDatabaseVariables = {
-  APP_ENV?: AppEnv | undefined;
-  VERCEL_GIT_PULL_REQUEST_ID?: string | undefined;
-  VERCEL_GIT_COMMIT_REF?: string | undefined;
-};
-
-/**
- * A preview connects to a database of its own, named from its PR or branch,
- * so it fails the start and the migration when it can't be named.
- */
-function requirePreviewDatabase(
-  values: PreviewDatabaseVariables,
-  ctx: z.RefinementCtx<PreviewDatabaseVariables>
-) {
-  if (values.APP_ENV !== "preview") return;
-  try {
-    previewDatabase(values);
-  } catch (error) {
-    ctx.issues.push({
-      code: "custom",
-      path: ["VERCEL_GIT_COMMIT_REF"],
-      input: values.VERCEL_GIT_COMMIT_REF,
-      message: error instanceof Error ? error.message : String(error),
-    });
-  }
-}
-
-/** Staging and production sign sessions with their own secret. */
+/** CI and production sign sessions with their own secret. */
 function requireAuthSecret(
   values: {
     APP_ENV?: AppEnv | undefined;
@@ -494,7 +442,7 @@ function requireAuthSecret(
   }>
 ) {
   if (
-    (values.APP_ENV === "staging" || values.APP_ENV === "production") &&
+    (values.APP_ENV === "ci" || values.APP_ENV === "production") &&
     values.BETTER_AUTH_SECRET === undefined
   ) {
     ctx.issues.push({
@@ -530,7 +478,7 @@ function requireSentryInProduction(
 }
 
 /**
- * Staging and production encrypt personal data under keys of their own;
+ * CI and production encrypt personal data under keys of their own;
  * the development keys are public.
  */
 function requireFieldKeys(
@@ -545,7 +493,7 @@ function requireFieldKeys(
     FIELD_HMAC_KEY?: string | undefined;
   }>
 ) {
-  if (values.APP_ENV !== "staging" && values.APP_ENV !== "production") return;
+  if (values.APP_ENV !== "ci" && values.APP_ENV !== "production") return;
   if (values.FIELD_ENCRYPTION_KEYS === undefined) {
     ctx.issues.push({
       code: "custom",
@@ -576,13 +524,10 @@ function requireFieldKeys(
 const always = { when: () => true };
 
 /**
- * Fills in APP_ENV and APP_URL and drops VERCEL and the Vercel host names,
- * which nothing else reads.
+ * Fills in APP_ENV and APP_URL and drops VERCEL, which nothing else reads.
  */
 function withDefaults<T extends DeploymentVariables>({
   VERCEL: _vercel,
-  VERCEL_BRANCH_URL,
-  VERCEL_URL,
   APP_ENV,
   APP_URL,
   ...rest
@@ -591,10 +536,7 @@ function withDefaults<T extends DeploymentVariables>({
     ...rest,
     APP_ENV: APP_ENV ?? "local",
     // `requireAppUrl` has already rejected a deployment without a default.
-    APP_URL:
-      APP_URL ??
-      defaultAppUrl({ APP_ENV, VERCEL_BRANCH_URL, VERCEL_URL }) ??
-      LOCAL_APP_URL,
+    APP_URL: APP_URL ?? defaultAppUrl({ APP_ENV }) ?? LOCAL_APP_URL,
   };
 }
 
@@ -615,11 +557,9 @@ export const buildEnvSchema = z
 export const envSchema = z
   .object({
     ...buildVariables,
-    ...previewDatabaseVariables,
     /**
-     * Runtime connection (PgBouncer in transaction mode on Vercel). On
-     * previews it names a placeholder database, which the db client swaps for
-     * the preview's own.
+     * Runtime connection: on Vercel, Neon's pooled endpoint (transaction
+     * mode) as the limited foa_app role.
      */
     DATABASE_URL: postgresUrl(
       "DATABASE_URL is not set. Point it at a Postgres database, e.g. " +
@@ -634,7 +574,6 @@ export const envSchema = z
   })
   .superRefine(requireAppEnvOnVercel, always)
   .superRefine(requireAppUrl, always)
-  .superRefine(requirePreviewDatabase, always)
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
   .superRefine(requireWholeStorageConfig, always)
@@ -669,9 +608,7 @@ function requireDirectMigrationUrl(
 /**
  * What the migration script and drizzle-kit read. They connect through
  * DIRECT_URL only, a direct or session-mode connection: DATABASE_URL may
- * be the transaction-mode pooler, so it is never a fallback. On a
- * preview (APP_ENV=preview) the script first creates the preview's database,
- * named from the VERCEL_GIT_* variables, then migrates that.
+ * be the transaction-mode pooler, so it is never a fallback.
  */
 export const migrationEnvSchema = z
   .object({
@@ -683,10 +620,8 @@ export const migrationEnvSchema = z
     ),
     VERCEL: vercel,
     APP_ENV: appEnv,
-    ...previewDatabaseVariables,
   })
   .superRefine(requireAppEnvOnVercel, always)
-  .superRefine(requirePreviewDatabase, always)
   .superRefine(requireDirectMigrationUrl, always);
 
 export type MigrationEnv = z.output<typeof migrationEnvSchema>;
@@ -694,7 +629,7 @@ export type MigrationEnv = z.output<typeof migrationEnvSchema>;
 /**
  * The keys the seed script encrypts seeded personal data with, read as the
  * app reads them, so the app finds and reads what the seed stored. The seed
- * runs only on previews and local runs, so they may be left out.
+ * runs only on local runs, so they may be left out.
  */
 export const fieldKeyEnvSchema = z
   .object({
@@ -706,20 +641,6 @@ export const fieldKeyEnvSchema = z
     ...keys,
     APP_ENV: APP_ENV ?? "local",
   }));
-
-/**
- * What `pnpm files:purge-preview` reads (scripts/purge-preview-files.ts):
- * APP_ENV and all four R2 variables, the non-production bucket's. Purging
- * without storage can't do anything, so none of them is optional here.
- */
-export const purgeEnvSchema = z
-  .object({ APP_ENV: appEnv, ...storageVariables })
-  .required({
-    R2_ACCOUNT_ID: true,
-    R2_ACCESS_KEY_ID: true,
-    R2_SECRET_ACCESS_KEY: true,
-    R2_BUCKET: true,
-  });
 
 /**
  * What the worker's scan job reads besides its database

@@ -18,7 +18,7 @@ function directive(value: string, name: string): string[] {
 describe("cspContext: file storage", () => {
   it("lets pages PUT to and show images from the configured R2 account", () => {
     const context = cspContext({
-      APP_ENV: "preview",
+      APP_ENV: "local",
       NODE_ENV: "production",
       R2_ACCOUNT_ID: ACCOUNT,
     });
@@ -38,7 +38,7 @@ describe("cspContext: file storage", () => {
 
   it("adds no storage origin while R2 isn't configured", () => {
     const header = publicCsp(
-      cspContext({ APP_ENV: "preview", NODE_ENV: "production" })
+      cspContext({ APP_ENV: "local", NODE_ENV: "production" })
     );
 
     expect(header.value).not.toContain("r2.cloudflarestorage.com");
@@ -52,7 +52,7 @@ describe("cspContext: file storage", () => {
     ]) {
       const header = publicCsp(
         cspContext({
-          APP_ENV: "preview",
+          APP_ENV: "local",
           NODE_ENV: "production",
           R2_ACCOUNT_ID,
         })
@@ -112,7 +112,7 @@ describe("cspContext: Razorpay Checkout", () => {
 
   it("lets the pay page alone load, frame and call Checkout while Razorpay keys are set", () => {
     const context = cspContext({
-      APP_ENV: "staging",
+      APP_ENV: "ci",
       NODE_ENV: "production",
       ...KEYS,
     });
@@ -146,7 +146,7 @@ describe("cspContext: Razorpay Checkout", () => {
 
   it("lets an adult's own pay page (#78) load, frame and call Checkout too, and not their other pages", () => {
     const context = cspContext({
-      APP_ENV: "staging",
+      APP_ENV: "ci",
       NODE_ENV: "production",
       ...KEYS,
     });

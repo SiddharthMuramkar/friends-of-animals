@@ -79,10 +79,10 @@ export const SITE = {
 
 export type EnvLike = Readonly<Record<string, string | undefined>>;
 
-const APP_ENVS = ["local", "preview", "staging", "production"] as const;
+const APP_ENVS = ["local", "ci", "production"] as const;
 export type AppEnv = (typeof APP_ENVS)[number];
 
-/** Which deployment this is (APP_ENV); anything unknown counts as local. */
+/** Which runtime this is (APP_ENV); anything unknown counts as local. */
 export function appEnv(env: EnvLike = process.env): AppEnv {
   const value = env.APP_ENV;
   return (APP_ENVS as readonly string[]).includes(value ?? "")
@@ -96,8 +96,8 @@ export function isSampleContentEnabled(env: EnvLike = process.env): boolean {
 }
 
 /**
- * Whether unconfirmed facts show as "To be confirmed" tiles: on local,
- * preview and staging, where staff review them, never in production.
+ * Whether unconfirmed facts show as "To be confirmed" tiles: on local and
+ * ci runs, where staff review them, never in production.
  * Decide it on the server: the browser has no APP_ENV.
  */
 export function showsPlaceholders(env: EnvLike = process.env): boolean {

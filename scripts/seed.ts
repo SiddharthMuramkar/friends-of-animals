@@ -1,12 +1,11 @@
-// Fills a preview or local database with seed data (`pnpm db:seed`): a
-// super admin and a few members today, more as modules add seeders
-// (src/server/seed/index.ts). Idempotent, so it runs after every migration.
+// Fills a local database with seed data (`pnpm db:seed`): a super admin and
+// a few members today, more as modules add seeders (src/server/seed/index.ts).
+// Idempotent, so it runs after every local or CI migration.
 //
-// It connects through DIRECT_URL, like the migration, to the same database:
-// on a preview, the preview's own. Staging and production are never seeded:
-// it exits 0 without connecting, so `vercel-build` can always run it. A
-// local run (APP_ENV local or unset) seeds only a database on this machine
-// or the Compose `db` service, and exits 0 for any other host.
+// It connects through DIRECT_URL, like the migration, to the same database.
+// Only a local run (APP_ENV local or unset) seeds, and only a database on
+// this machine or the Compose `db` service; ci and production are never
+// seeded: it exits 0 without connecting. The production deploy never runs it.
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -68,7 +67,7 @@ try {
   // configured, else a local run's disk store. Seeded entry pictures (#85)
   // are written there; with neither, they are left out.
   const storage = storageFor({
-    APP_ENV: process.env.APP_ENV === "preview" ? "preview" : "local",
+    APP_ENV: "local",
     APP_URL: process.env.APP_URL || LOCAL_APP_URL,
     R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
     R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,

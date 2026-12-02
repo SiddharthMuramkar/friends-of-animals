@@ -15,7 +15,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import { migrationEnvSchema, parseEnv } from "../src/env.schema";
-import { directTls, migrationTarget } from "../src/server/db/database-url";
+import { directTls } from "../src/server/db/database-url";
 import * as schema from "../src/server/db/schema";
 import { importPincodeCsv } from "../src/server/modules/directory/pincodes";
 import { errorSummaryForLogs } from "../src/server/errors";
@@ -41,7 +41,7 @@ loadEnvFiles();
 
 let url: string;
 try {
-  ({ url } = migrationTarget(parseEnv(migrationEnvSchema, process.env)));
+  url = parseEnv(migrationEnvSchema, process.env).DIRECT_URL;
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

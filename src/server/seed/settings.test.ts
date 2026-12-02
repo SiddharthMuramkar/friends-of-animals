@@ -112,7 +112,7 @@ describe("the settings seed", () => {
     ]);
   });
 
-  it("turns sign-in by text on where it seeds: local runs and previews capture texts", async () => {
+  it("turns sign-in by text on where it seeds: local runs capture texts", async () => {
     const h = await createHarness();
     const visitor = h.visitor();
     expect((await h.as(visitor).signInMethods()).phone).toBe(false);

@@ -24,7 +24,7 @@ type SentryEvent = {
 function recordingSdk() {
   const tracking = errorTracking({
     dsn: "https://abc123@o1.ingest.us.sentry.io/4507",
-    appEnv: "staging",
+    appEnv: "ci",
   });
   if (!tracking.enabled) throw new Error("tracking should be on");
   const options = sentryOptions(tracking, { hashUserId });
@@ -67,7 +67,7 @@ describe("sentryErrorReporter", () => {
     const { sdk, events } = recordingSdk();
     sentryErrorReporter(sdk).report(new Error("boom"));
 
-    expect(events[0]?.environment).toBe("staging");
+    expect(events[0]?.environment).toBe("ci");
   });
 
   it("never throws, even when the SDK does", () => {

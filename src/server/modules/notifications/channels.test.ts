@@ -218,7 +218,7 @@ describe("with the SMS switch off", () => {
 describe("the SMS switch on the settings screen", () => {
   it("stops SMS once a super admin switches it off, though it was on", async () => {
     const h = await createHarness();
-    // On, as the preview seed stores it for previews and local runs.
+    // On, as the preview seed stores it for local runs.
     await h.settings.set("sms.enabled", true);
     await registerWelcomeSms(h);
     await welcomeRoute(h, { channels: ["email", "sms"], requiredByLaw: false });

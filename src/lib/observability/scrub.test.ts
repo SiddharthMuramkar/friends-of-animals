@@ -230,7 +230,7 @@ describe("scrubEvent", () => {
   it("removes personal data from a full event", () => {
     const event = {
       event_id: "abc123",
-      environment: "staging",
+      environment: "ci",
       message: "Could not send code to asha@example.test or +91 98765 43210",
       transaction: "GET /sign-in?email=asha@example.test",
       logentry: {
@@ -307,7 +307,7 @@ describe("scrubEvent", () => {
 
     expect(scrubEvent(event, { hashUserId })).toEqual({
       event_id: "abc123",
-      environment: "staging",
+      environment: "ci",
       message: "Could not send code to [email] or [phone]",
       transaction: "GET /sign-in",
       logentry: { message: "Sign-in failed for %s", params: "[redacted]" },

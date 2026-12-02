@@ -21,12 +21,12 @@ it("uses delayed signals for short waits and UTC-minute schedules for long waits
 
 it("never enables production publication in local/CI/preview environments", () => {
   expect(queuesEnabled({ APP_ENV: "production" })).toBe(false);
-  expect(queuesEnabled({ APP_ENV: "staging" })).toBe(false);
+  expect(queuesEnabled({ APP_ENV: "ci" })).toBe(false);
   expect(
     queuesEnabled({ APP_ENV: "production", VERCEL: "1", VERCEL_ENV: "preview" })
   ).toBe(false);
   expect(
-    queuesEnabled({ APP_ENV: "preview", VERCEL: "1", VERCEL_ENV: "preview" })
+    queuesEnabled({ APP_ENV: "local", VERCEL: "1", VERCEL_ENV: "preview" })
   ).toBe(false);
   expect(
     queuesEnabled({

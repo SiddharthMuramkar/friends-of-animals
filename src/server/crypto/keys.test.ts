@@ -30,7 +30,7 @@ describe("fieldCryptoFor", () => {
     // The seed and the app read the keys separately: a phone the seed
     // stores must be found and read by the app on the same preview.
     const local = fieldCryptoFor({ APP_ENV: "local" });
-    const preview = fieldCryptoFor({ APP_ENV: "preview" });
+    const preview = fieldCryptoFor({ APP_ENV: "local" });
 
     expect(local.blindIndex.of("user.phone", "+919000000101")).toBe(
       preview.blindIndex.of("user.phone", "+919000000101")
@@ -39,7 +39,7 @@ describe("fieldCryptoFor", () => {
     expect(preview.cipher.decrypt("user.phone", stored)).toBe("+919000000101");
   });
 
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "never falls back to the development keys on %s",
     (APP_ENV) => {
       expect(() => fieldCryptoFor({ APP_ENV })).toThrow(

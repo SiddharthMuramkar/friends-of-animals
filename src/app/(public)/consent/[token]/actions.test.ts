@@ -40,8 +40,8 @@ it("returns the generic link error for invalid bound tokens at every action", as
     .resolves.toEqual(notFound);
 });
 
-it("serializes the preview answer cookie with the Secure flag", () => {
-  vi.stubEnv("APP_ENV", "preview");
+it("serializes the answer cookie with the Secure flag outside a local run", () => {
+  vi.stubEnv("APP_ENV", "ci");
   try {
     const response = NextResponse.next();
     response.cookies.set(

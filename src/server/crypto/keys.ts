@@ -1,11 +1,11 @@
 // The field cipher and blind index for one deployment, from its keys:
 // FIELD_ENCRYPTION_KEYS (the versioned key ring) and FIELD_HMAC_KEY. The
 // app (src/server/deps.ts) and the seed script (scripts/seed.ts) both build
-// theirs here, so a phone the seed stores on a preview is one the app can
-// find and read.
+// theirs here, so a phone the seed stores locally is one the app can find
+// and read.
 //
-// Staging and production must set both keys (src/env.schema.ts refuses to
-// start without them). A local run or a preview without them uses the
+// ci and production must set both keys (src/env.schema.ts refuses to start
+// without them). A local run without them uses the
 // development keys below, which are public: they protect nothing, so only
 // seed and test data may sit under them.
 //
@@ -22,7 +22,7 @@ import {
   type FieldCipher,
 } from "./field-cipher";
 
-/** Public keys for local runs and previews: base64 of readable text. */
+/** Public keys for local runs: base64 of readable text. */
 export const DEVELOPMENT_FIELD_KEYS = {
   /** "foa-dev-field-key-not-a-secret!!" */
   FIELD_ENCRYPTION_KEYS: "1:Zm9hLWRldi1maWVsZC1rZXktbm90LWEtc2VjcmV0ISE=",
@@ -31,7 +31,7 @@ export const DEVELOPMENT_FIELD_KEYS = {
 } as const;
 
 export type FieldKeyEnv = {
-  APP_ENV: "local" | "preview" | "staging" | "production";
+  APP_ENV: "local" | "ci" | "production";
   FIELD_ENCRYPTION_KEYS?: string | undefined;
   FIELD_HMAC_KEY?: string | undefined;
 };
@@ -39,11 +39,11 @@ export type FieldKeyEnv = {
 export type FieldCrypto = { cipher: FieldCipher; blindIndex: BlindIndex };
 
 /**
- * The cipher and blind index for `env`. Throws on staging or production
+ * The cipher and blind index for `env`. Throws on ci or production
  * without both keys, and on a malformed key anywhere.
  */
 export function fieldCryptoFor(env: FieldKeyEnv): FieldCrypto {
-  const deployed = env.APP_ENV === "staging" || env.APP_ENV === "production";
+  const deployed = env.APP_ENV === "ci" || env.APP_ENV === "production";
   if (
     deployed &&
     (env.FIELD_ENCRYPTION_KEYS === undefined ||

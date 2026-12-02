@@ -14,7 +14,7 @@ database, the migration checks, and the Playwright journeys with axe against
 mailbox on a per-run token, every provider on its fake or capture adapter).
 Every job feeds one required check, "CI gate". Production deploys come only
 from `.github/workflows/deploy-production.yml`: `vercel build --prod` on the
-runner (which migrates the production database first), then
+runner (with no database), then the migrations in their own step, then
 `vercel deploy --prebuilt --skip-domain`, a smoke check of the unaliased URL,
 and `vercel promote`. We chose this over E2E against each PR's Vercel preview
 (the old `e2e.yml`) because every preview build spends Vercel build minutes
@@ -22,17 +22,42 @@ and a deployment from the plan's small budget, needs its own database, and
 makes CI wait on Vercel. A runner-local server gives the same journeys at no
 Vercel cost, with no bypass secret.
 
-For a requested visual review, a single protected preview can be uploaded
-manually from a Linux prebuilt build, using that PR's disposable nonproduction
-database, preview-only secrets and fake/capture providers. It neither gates
-CI nor enables Git deployments, and it is never promoted to production.
+## Update, 2026-12-02 (#322, spec #315)
+
+Production moved from the VPS database to Neon, and the decision holds with
+these changes:
+
+- **Production only.** No hosted staging and no previews (#305). The earlier
+  allowance for a manually uploaded, protected review preview with its own
+  non-production database is withdrawn: its machinery (preview databases,
+  their sweeper and file purge, `APP_ENV=preview` and `staging`) was removed.
+  If an online review site is ever needed, it is a new decision with its own
+  synthetic database, credentials and storage.
+- **The build needs no database.** `vercel-build` is `next build` and the
+  build checks; it neither migrates nor seeds, and production is never seeded.
+- **Migrations run in their own steps**, after the build and the proxy
+  output check and before the upload: `pnpm db:migrate` as `foa_migrator` over
+  Neon's direct endpoint, then the exact applied-count check. Only those two
+  steps receive the GitHub environment secret `PROD_DIRECT_URL`; the workflow
+  fails if Vercel's Production environment holds `DIRECT_URL` or
+  `PROD_DIRECT_URL`, so the runtime never has a migration credential. The
+  website and Worker use the pooled `foa_app` and `foa_worker` logins.
+- **CI stays independent**: its own disposable Postgres and invented data. The
+  guardian-launch-pause journeys run against a second loopback server with
+  `APP_ENV=ci`, a never-hosted production-shaped mode that replaced
+  `APP_ENV=staging`.
+- The candidate is smoked on its unaliased, protected URL (`/`, the
+  `/api/health` readiness check and an exact 200 from `/verify`) before
+  promotion. Routine uptime probes only `/verify`, which never queries
+  Postgres (#312). Functions run in `sin1`, next to Neon in Singapore (#307).
 
 ## Considered Options
 
 - E2E on per-PR Vercel previews, triggered by `repository_dispatch`: rejected,
   as above.
 - A staging environment on Vercel: rejected for the same cost, and because
-  `next start` with `APP_ENV=local` already exercises the production build.
+  `next start` with `APP_ENV=local` (and `APP_ENV=ci` for the launch pauses)
+  already exercises the production build.
 - Git-triggered production builds on Vercel: rejected. A prebuilt deploy
   costs no build minutes, runs only commits already on main, and lets the
   workflow check migrations and smoke the deployment before it takes the

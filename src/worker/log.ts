@@ -1,6 +1,6 @@
-// The worker's log: one JSON object per line on stdout, which Docker's
-// journald driver keeps for a year (`docker compose -f docker/workers.yml
-// logs`; docker/README.md, "Logs").
+// The worker's log: one JSON object per line on stdout. Deployed, the
+// Worker runs in Vercel Functions, whose logs reach the 365-day archive
+// (infra/log-archive/README.md).
 // Entries name databases and counts, never personal data.
 //
 // Loads under plain Node: no "server-only", no Next imports.

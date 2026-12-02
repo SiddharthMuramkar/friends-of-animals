@@ -23,7 +23,7 @@ import { fallbackPaymentGateway } from "./payment-gateway-fallback";
 import { razorpayGateway, type RazorpayKeys } from "./razorpay/gateway";
 
 export type PaymentGatewayEnv = {
-  APP_ENV: "local" | "preview" | "staging" | "production";
+  APP_ENV: "local" | "ci" | "production";
   RAZORPAY_KEY_ID?: string | undefined;
   RAZORPAY_KEY_SECRET?: string | undefined;
   RAZORPAY_WEBHOOK_SECRET?: string | undefined;

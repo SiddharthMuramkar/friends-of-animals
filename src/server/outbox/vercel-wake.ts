@@ -84,8 +84,8 @@ export function productionWakeup(clock: Clock): Wakeup {
   return vercelWakeup(clock, transport);
 }
 
-/** Build, local development, the CI staging server and previews must not
- * enqueue production work. Only the Vercel Production environment may. */
+/** Build, local development and CI's ci server must not enqueue
+ * production work. Only the Vercel Production environment may. */
 export function queuesEnabled(
   variables: Record<string, string | undefined> = process.env
 ): boolean {

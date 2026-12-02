@@ -20,39 +20,40 @@ The project reference for the Friends of Animals (FOA) platform: what it is, how
 
 ## What this is
 
-FOA is a non-profit in India that nurtures compassion for animals among children and young adults, through creative competitions, community, awareness, adoption and fundraising. This repo is its web platform. Schools and individuals register for competitions, pay fees, give consent (guardians for minors) and submit entries. Staff run competitions, payments, refunds, the ledger, content, safeguarding and privacy. It is one Next.js app on Vercel plus a background worker and Postgres on a VPS. Most of it was written by agent swarms working tickets from GitHub issue [#55](https://github.com/SiddharthMuramkar/friends-of-animals/issues/55), the product spec.
+FOA is a non-profit in India that nurtures compassion for animals among children and young adults, through creative competitions, community, awareness, adoption and fundraising. This repo is its web platform. Schools and individuals register for competitions, pay fees, give consent (guardians for minors) and submit entries. Staff run competitions, payments, refunds, the ledger, content, safeguarding and privacy. It is one Next.js app on Vercel (Singapore, `sin1`) with an on-demand Worker woken by Vercel Queues and Schedules, and Postgres on Neon (Singapore). No server is maintained (spec [#315](https://github.com/SiddharthMuramkar/friends-of-animals/issues/315)). Most of it was written by agent swarms working tickets from GitHub issue [#55](https://github.com/SiddharthMuramkar/friends-of-animals/issues/55), the product spec.
 
-| What                             | URL                                                              |
-| -------------------------------- | ---------------------------------------------------------------- |
-| Public site                      | https://friendsofanimals.dev (`www.` redirects to it)            |
-| Health                           | https://friendsofanimals.dev/api/health and `/api/health/worker` |
-| Error tracking (GlitchTip)       | https://errors.friendsofanimals.dev                              |
-| Analytics (Umami)                | https://stats.friendsofanimals.dev                               |
-| Database pooler (PgBouncer, TLS) | `db.friendsofanimals.dev:6432`                                   |
-| Repo, issues, CI                 | https://github.com/SiddharthMuramkar/friends-of-animals          |
+| What                  | URL                                                                     |
+| --------------------- | ----------------------------------------------------------------------- |
+| Public site           | https://friendsofanimals.dev (`www.` redirects to it)                   |
+| Availability (uptime) | https://friendsofanimals.dev/verify (no database)                       |
+| Database readiness    | https://friendsofanimals.dev/api/health (deploy and manual checks only) |
+| Error tracking        | Sentry, EU storage ([owner setup](docs/vps-exit/sentry-monitoring.md))  |
+| Repo, issues, CI      | https://github.com/SiddharthMuramkar/friends-of-animals                 |
+
+The Hostinger VPS still exists until the owner's cutover ([#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323)), but this code needs nothing on it: its Postgres, PgBouncer, worker, GlitchTip, Umami, Caddy and backups were removed from the repo in #322. The VPS is retired only after cutover verification and the [preservation checklist](docs/vps-exit/preservation-checklist.md).
 
 ### Status at a glance
 
-The documented production snapshot on 2026-11-24 was `375eb35d`; the worker was `646cb69` (2026-11-22). This platform completion run changed code and disposable test databases only, not production. Revalidate live state and owner configuration at rollout. See [Live state](#live-state).
+The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-backed architecture. Spec #315 moves production to Vercel and a fresh Neon database at the owner's cutover (#323); until then the table below describes what the code does once deployed there. Revalidate live state and owner configuration at rollout. See [Live state](#live-state).
 
-| Area                                                          | In production today                             | Why, and what turns it on                                                                                                    |
-| ------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Public pages (home, about, impact, competitions, blog, legal) | Works                                           | -                                                                                                                            |
-| `/api/health`, `/api/health/worker`                           | Works; health says `"facts":"incomplete"`       | FOA's real facts are not entered (HR-21)                                                                                     |
-| Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon"  | AWS has not approved SES production access (HR-12)                                                                           |
-| Staff area (`/admin/*`)                                       | Nobody can use it                               | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                     |
-| Phone (SMS) sign-in                                           | Off                                             | DLT registration through MSG91 (HR-14), then the `sms.enabled` setting                                                       |
-| Payments, refunds                                             | Every payment refused                           | No live Razorpay keys (HR-15)                                                                                                |
-| Uploads, entries                                              | Refused                                         | No Cloudflare R2 account (HR-13); managed scan/derivatives remain deferred (HR-35)                                           |
-| Guardian, minor, consent-link and paper-consent flows         | Off in code (PR #279)                           | Safeguarding sign-off and legal copy (HR-32, HR-33)                                                                          |
-| Email and SMS queued through the outbox                       | Refused by the worker                           | Requires the updated worker and approved SES/MSG91 keys ([worker docs](docker/README.md#notification-providers-worker-prod)) |
-| Error tracking                                                | On (GlitchTip)                                  | -                                                                                                                            |
-| Analytics                                                     | Off: `/stats/script.js` answers 404             | `UMAMI_ORIGIN` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` missing on Vercel (HR-52)                                                  |
-| Content Security Policy                                       | Report-Only                                     | Enforcing it is HR-19 and a change in `src/lib/csp.ts`                                                                       |
-| Canonical URL, sitemap, `robots.txt`                          | Wrong host (`friends-of-animals.vercel.app`)    | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                                |
-| Database backups                                              | Nightly, on the same disk; restore drill passed | No off-site copy yet (HR-25; no open issue tracks it)                                                                        |
-| Off-site copy of files                                        | Not configured; both runs failed                | B2 bucket and keys (HR-25)                                                                                                   |
-| Worker                                                        | Running, healthy heartbeat, old code            | Rebuild from `main` ([Rebuild the production worker](#rebuild-the-production-worker))                                        |
+| Area                                                          | In production today                            | Why, and what turns it on                                                                                                |
+| ------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Public pages (home, about, impact, competitions, blog, legal) | Works                                          | -                                                                                                                        |
+| `/api/health`                                                 | Works; health says `"facts":"incomplete"`      | FOA's real facts are not entered (HR-21)                                                                                 |
+| Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon" | AWS has not approved SES production access (HR-12)                                                                       |
+| Staff area (`/admin/*`)                                       | Nobody can use it                              | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                 |
+| Phone (SMS) sign-in                                           | Off                                            | DLT registration through MSG91 (HR-14), then the `sms.enabled` setting                                                   |
+| Payments, refunds                                             | Every payment refused                          | No live Razorpay keys (HR-15)                                                                                            |
+| Uploads, entries                                              | Refused                                        | No Cloudflare R2 account (HR-13); managed scan/derivatives remain deferred (HR-35)                                       |
+| Guardian, minor, consent-link and paper-consent flows         | Off in code (PR #279)                          | Safeguarding sign-off and legal copy (HR-32, HR-33)                                                                      |
+| Email and SMS queued through the outbox                       | Refused by the Worker                          | Approved SES/MSG91 keys set on Vercel Production ([Environment variables](#environment-variables))                       |
+| Error tracking                                                | Sentry, after owner setup                      | Owner creates the EU Sentry projects ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md)) at #323  |
+| Analytics                                                     | None, by decision                              | No visitor analytics (#308); Umami removed in #319                                                                       |
+| Content Security Policy                                       | Report-Only                                    | Enforcing it is HR-19 and a change in `src/lib/csp.ts`                                                                   |
+| Canonical URL, sitemap, `robots.txt`                          | Wrong host (`friends-of-animals.vercel.app`)   | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
+| Database backups                                              | Neon's 7-day history                           | Restore practice on an isolated branch ([Recovery on Neon](#recovery-on-neon))                                           |
+| Off-site copy of files                                        | Deferred with media (#309)                     | B2 bucket and keys (HR-25); restore capability kept (`pnpm offsite:restore`)                                             |
+| Worker                                                        | On-demand Vercel Queues/Schedules routes       | Deployed with the app; no separate rebuild ([Outbox, relay, schedules and workers](#outbox-relay-schedules-and-workers)) |
 
 ### Landed this session
 
@@ -73,7 +74,7 @@ PR #270 (an early #105 draft) was closed as superseded by #276, #281 and #282.
 
 The platform completion work is tracked in [PR #285](https://github.com/SiddharthMuramkar/friends-of-animals/pull/285) (13 tickets, merged into main), and [PR #288](https://github.com/SiddharthMuramkar/friends-of-animals/pull/288) (the remaining 30 tickets, closing the parent #55 on merge). Production rollout and the HR register remain separate from these code changes.
 
-The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`, `docs/specs` (the issue-factory unit plan and the HR register), `docs/agents`, `docs/brand`, `.cursor`, `.claude/skills`, `skills-lock.json`, `src/components/ui`, a few unused files (`.github/scripts/redact-bypass-cookie.py`, `src/components/site/prose.tsx`, `src/components/site/stub-page.tsx`, `src/content/competitions/welfare.ts`), the `radix-ui` and `sonner` packages, and `experimental.optimizePackageImports` in `next.config.ts`. The pending ADRs became `docs/adr/0005`-`0009`. Everything still useful from those files is in this README. Every other branch on GitHub was deleted; they are archived locally ([Restore an archived draft branch](#restore-an-archived-draft-branch)).
+The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`, `docs/specs` (the issue-factory unit plan and the HR register), `docs/agents`, `docs/brand`, `.cursor`, `.claude/skills`, `skills-lock.json`, `src/components/ui`, a few unused files (`.github/scripts/redact-bypass-cookie.py`, `src/components/site/prose.tsx`, `src/components/site/stub-page.tsx`, `src/content/competitions/welfare.ts`), the `radix-ui` and `sonner` packages, and `experimental.optimizePackageImports` in `next.config.ts`. The pending ADRs became `docs/adr/0005`-`0009`. Everything still useful from those files is in this README. Every other branch on GitHub was deleted.
 
 ## Ticket board
 
@@ -106,7 +107,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 | [#64](https://github.com/SiddharthMuramkar/friends-of-animals/issues/64) | Consent documents and consent to messages           | closed | done ([`consent`](#consent))                        | -                                                   |
 | [#65](https://github.com/SiddharthMuramkar/friends-of-animals/issues/65) | Content Security Policy                             | closed | done (`src/lib/csp.ts`)                             | Report-Only in production (HR-19)                   |
 | [#66](https://github.com/SiddharthMuramkar/friends-of-animals/issues/66) | Error tracking, uptime checks, 365-day logs         | closed | done, 66a-66b                                       | Log archive built (#320); live drain waits on HR-24 |
-| [#67](https://github.com/SiddharthMuramkar/friends-of-animals/issues/67) | Restore drill into a throwaway container            | closed | done (`docker/scripts/restore-drill.sh`)            | -                                                   |
+| [#67](https://github.com/SiddharthMuramkar/friends-of-animals/issues/67) | Restore drill into a throwaway container            | closed | done; VPS-only, removed in #322                     | Neon restore rehearsal replaces it                  |
 | [#68](https://github.com/SiddharthMuramkar/friends-of-animals/issues/68) | Nightly copy of R2 files to Backblaze B2            | closed | done ([`offsite-copy`](#offsite-copy))              | "Not configured" until HR-25                        |
 
 ### M1: competitions, institutions, registration and fees
@@ -182,7 +183,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 | [#115](https://github.com/SiddharthMuramkar/friends-of-animals/issues/115) | Privacy rights requests, grievance queue               | closed          | done (PR #285)                                                                   | 115a requests, 115b export and erase                                   | `ticket/115-requests`, `ticket/115-export-erase` |
 | [#116](https://github.com/SiddharthMuramkar/friends-of-animals/issues/116) | Safeguarding reports and breach log                    | closed          | done, 116a reports (PR #176), 116b breach log (PR #267)                          | Notices start off until HR-49, HR-50                                   | -                                                |
 | [#117](https://github.com/SiddharthMuramkar/friends-of-animals/issues/117) | Admin home queues and basic reports                    | Closes via #288 | done (PR #288)                                                                   | 117a queues, 117b reports                                              | `ticket/117-reports`                             |
-| [#118](https://github.com/SiddharthMuramkar/friends-of-animals/issues/118) | Cookieless web analytics (Umami)                       | closed          | done (`src/lib/analytics/umami.ts`)                                              | Off in production until HR-52                                          | -                                                |
+| [#118](https://github.com/SiddharthMuramkar/friends-of-animals/issues/118) | Cookieless web analytics (Umami)                       | closed          | done; removed in #319 (no visitor analytics, #308)                               | Obsolete                                                               | -                                                |
 
 ### M6: community, volunteers, events, campaigns
 
@@ -227,14 +228,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 
 #80, #83, #85, #105, #114 and #116 were finished by PRs that said `Refs #N`. They were closed by hand on 2026-11-24, each with a comment listing its PRs and the owner steps still open.
 
-**The archived drafts** are reference material, not near-finished work. Never merge one.
-
-| Kind                      | Commit subject                                                                                                                              | What is in it                                                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain core               | "Add ... domain core" (1-2 commits, 2026-11-21; a second commit may be "WIP paused by the orchestrator, not gated"; most of M3, M4, M6, M8) | Pure domain functions and tests, for example `src/server/modules/certificates/domain/*.ts` on `ticket/100-module`. No schema, no pages. Copying a pure file is usually safe. |
-| Salvaged work in progress | "WIP salvaged by launch, not gated" (2-6 commits plus merges, 2026-11-21; most of M2, M5, M7)                                               | Never passed review or CI. Two (87, 89-picks) carry migrations numbered from `0004`, which clash with `main`. Regenerate any schema; never copy their `drizzle/` files.      |
-
-Each draft is about 1,500 to 1,800 commits behind `main`. How to bring one back is in [Restore an archived draft branch](#restore-an-archived-draft-branch).
+The early draft branches were deleted in the 2026-11-24 cleanup; their local archive lived on the VPS and is not kept (#322).
 
 ### Next tickets you can pick up
 
@@ -266,7 +260,7 @@ IDs are from the [HR register](#hr-register-open-items).
 | #105, #106, #108, #109               | HR-47 the accountant's chart of accounts, receipts, export; HR-16 12A/80G for #108                           |
 | #81, #82, #83 and every minors' flow | HR-32 safeguarding sign-off, HR-33 legal copy                                                                |
 | #84 SMS, #58                         | HR-14 DLT registration through MSG91                                                                         |
-| #85, #86, #63 uploads                | HR-13 FOA's R2 account; HR-35 worker-media                                                                   |
+| #85, #86, #63 uploads                | HR-13 FOA's R2 account; HR-35 managed media                                                                  |
 | #114, #116                           | HR-31 retention periods; HR-48 M5 safeguarding sign-off; HR-49 breach channel and on-call; HR-50 notice copy |
 | #95                                  | HR-38 police checks for judges; HR-39 judge conduct copy                                                     |
 | #100, #102, #124                     | HR-42, HR-43 certificate and logo-stamping design sign-off                                                   |
@@ -274,24 +268,28 @@ IDs are from the [HR register](#hr-register-open-items).
 
 ## Architecture
 
-The platform has two halves that share one Postgres database and talk only through it.
+The platform runs only on managed services (spec #315). The website and the Worker share one Postgres database and talk only through it.
 
-- **The website runs on Vercel.** One Next.js app: pages, Server Actions and API route handlers, in region `bom1` (Mumbai). Vercel serves only output that GitHub Actions built (ADR 0001).
-- **The background half runs on a VPS** (`/srv/foa`, Docker Compose): Postgres, PgBouncer, the worker, ClamAV, Gotenberg, Caddy, Umami and GlitchTip.
+- **The website runs on Vercel**, in region `sin1` (Singapore, `vercel.json`; chosen from measurements in #307/#313). One Next.js app: pages, Server Actions and API route handlers. Vercel serves only output that GitHub Actions built (ADR 0001); there are no previews and no staging (#305).
+- **The Worker runs on Vercel too**, on demand. Two private Vercel Queue routes (`/api/queues/outbox`, `/api/queues/nightly`) drain the Outbox; Vercel Schedules starts one nightly run. Nothing polls (ADR 0008).
+- **Postgres is Neon**, one Postgres 18 project in Singapore (AWS `ap-southeast-1`) with scale-to-zero after five minutes idle and seven days of history. The website connects as `foa_app` and the Worker as `foa_worker`, both through Neon's pooled endpoint; only the deploy workflow's migration steps use `foa_migrator` on the direct endpoint ([Database and migrations](#database-and-migrations), [plain-words guide](docs/database-guide.md)).
+- **Errors** go to hosted Sentry (EU); **logs** are kept 365 days in a private S3 archive in Mumbai ([Observability](#observability)).
 
-The website writes a change and an **outbox** row in one transaction. The worker picks up the outbox row and does the slow or risky follow-up: sending email, scanning files, posting to the ledger.
+The website writes a change and an **outbox** row in one transaction, then rings a Vercel Queue off the response path. The Worker claims the due rows and does the slow or risky follow-up: sending email, posting to the ledger.
 
 ```text
-Browser ──► Vercel (Next.js app, region bom1)
+Browser ──► Vercel, sin1 (Next.js app)
               │  pages, Server Actions, /api/* route handlers
               │  as(actor).useCase(input)
               ▼
-            PgBouncer :6432 (transaction mode) ──► pg-prod (Postgres 18)  ◄── worker-prod (direct, not PgBouncer)
-                                                                               │ relay: outbox ► handlers
-                                                                               │ pg-boss: nightly schedules
-                                                                               ├─► clamd (ClamAV) for upload scans
-                                                                               ├─► R2 (files), SES/MSG91 (messages)
-                                                                               └─► heartbeat row ► GET /api/health/worker
+            Neon pooled endpoint ──► Neon Postgres 18 (Singapore)
+              ▲  foa_app (website)          ▲ foa_worker (Worker)
+              │                             │
+            commit ─► Vercel Queue "foa-outbox" ─► /api/queues/outbox: Drain (claims, leases, retries)
+            Vercel Schedule 03:30 IST ─► "foa-nightly" ─► /api/queues/nightly: nightly jobs
+                                                          ├─► SES / MSG91 (messages, once activated)
+                                                          └─► Sentry (errors, cron check-ins)
+            GitHub Actions deploy ─► foa_migrator, direct endpoint (migrations only)
 ```
 
 ### Stack
@@ -311,7 +309,7 @@ All versions are pinned exactly in `package.json`.
 | i18n                     | next-intl 4.15.1                                                                                                                                                                                 |
 | Images                   | sharp 0.35.5, heic-decode 2.1.0                                                                                                                                                                  |
 | Files, email             | AWS SDK v3 (S3 client for Cloudflare R2, SES v2)                                                                                                                                                 |
-| Errors                   | @sentry/nextjs and @sentry/node 11.15.0, sending to self-hosted GlitchTip                                                                                                                        |
+| Errors                   | @sentry/nextjs and @sentry/node 11.15.0, sending to hosted Sentry (EU)                                                                                                                           |
 | Tests                    | Vitest 5.1.0 with PGlite 0.5.16, Playwright 1.65.1 with axe                                                                                                                                      |
 | Lint, format             | oxlint 1.94.0 (type-aware), oxfmt 0.79.0                                                                                                                                                         |
 
@@ -377,8 +375,8 @@ flowchart TD
   A --> C["authorize(): can() reads grants from the DB<br/>+ second factor for staff roles / step-up"]
   C --> Z["zod parse: { ok: false, error: 'invalid_input' }"]
   Z --> T["db.transaction: write rows<br/>+ recordAudit() + emit() outbox rows"]
-  T --> DB[(Postgres via PgBouncer)]
-  DB -. "outbox rows" .-> W["worker relay: claim, run handler, retry"]
+  T --> DB[(Neon Postgres, pooled)]
+  DB -. "outbox rows, Queue wake" .-> W["Worker Drain: claim, run handler, retry"]
   W --> X["SES, MSG91, R2, clamd, Razorpay, ledger"]
 ```
 
@@ -398,7 +396,7 @@ A **port** is an interface to an outside service; an **adapter** implements it. 
 | storage                               | R2, local disk                                            | `storage-for.ts`: R2 when `R2_*` are set. A local run without R2 uses disk, served by `/api/local-storage`.                                                                               |
 | malware-scanner                       | clamd, local, unconfigured                                | `scannerFor()` in `deps.ts`: clamd when `CLAMD_HOST` is set. A local run without R2 uses a stand-in that flags only the EICAR test file. Vercel never reaches clamd, so the worker scans. |
 | payment-gateway                       | Razorpay, fallback (test checkout), unconfigured          | `payment-gateway-select.ts` ([Payment gateway](#payment-gateway)).                                                                                                                        |
-| media                                 | sharp (images), ffmpeg (videos), Poppler (essay PDFs)     | Only worker-media has them. The app gets `unconfiguredMedia`.                                                                                                                             |
+| media                                 | sharp (images), ffmpeg (videos), Poppler (essay PDFs)     | Only the local media worker uses them. The app and production Worker get `unconfiguredMedia`.                                                                                             |
 | errors                                | Sentry SDK                                                | Silent without a DSN.                                                                                                                                                                     |
 | copy-bucket                           | S3 API                                                    | The off-site copy (R2 to B2).                                                                                                                                                             |
 | clock, cookies, settings, human-check | system clock, Next cookies, settings table, proof of work | Always the same.                                                                                                                                                                          |
@@ -430,9 +428,9 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 
 - **Emit.** `emit(tx, clock, event)` (`outbox/emit.ts`) checks the payload against `EVENT_PAYLOADS` and inserts one outbox row per handler listed in `SUBSCRIBERS` (`outbox/events.ts`). Handlers are registered in `outbox/handlers.ts`. `availableAt` delays a row.
 - **Relay.** `outbox/relay.ts` claims due rows with a 5-minute lease, runs the handler, and settles the row. The default policy makes 5 attempts (waits of 30 s, 1, 2 and 4 minutes), then marks the row `failed` and keeps it for staff (`outbox/retry-policy.ts`). Delivery is at least once, so **handlers must be safe to repeat**. Times come from the injected clock, so tests drive retries.
-- **Queues.** The `media` queue (`files.process_image`, `files.process_video`, `files.process_pdf`) is drained only by worker-media. `files.process_video` gets a 20-minute lease (`HANDLER_LEASE_MS` in `outbox/queues.ts`) instead of the default 5. Every other handler runs in the default worker (`outbox/queues.ts`).
+- **Queues.** The `media` queue (`files.process_image`, `files.process_video`, `files.process_pdf`) is drained only by the local media worker; production media is deferred (#318). `files.process_video` gets a 20-minute lease (`HANDLER_LEASE_MS` in `outbox/queues.ts`) instead of the default 5. Every other handler runs in the default worker (`outbox/queues.ts`).
 - **Schedules.** The #317 Worker uses Vercel Schedules and Queues, with the seven routine jobs consolidated nightly in Asia/Kolkata time (ADR 0008); see [Worker jobs and schedules](#worker-jobs-and-schedules).
-- **Worker processes.** `src/worker/main.ts` (`pnpm worker`, Docker target `worker`) drains every 5 s. `single` mode serves one database; `preview` mode (dormant) serves every preview database. `src/worker-media/main.ts` (Docker target `worker-media`) makes image derivatives in a child process with a hard timeout (`MEDIA_TIMEOUT_SECONDS`, default 60). `docker/workers.yml` defines `worker-prod`, `worker-staging`, `worker-preview` and `worker-media`; **only `worker-prod` runs** ([The VPS](#the-vps)).
+- **Worker.** In production the Worker is the two Vercel Queue routes; they open the pooled `foa_worker` connection (`WORKER_DATABASE_URL`, checked by `validateWorkerDatabaseUrl` in `outbox/vercel-worker.ts`) and run bounded Drains. Locally, `pnpm worker:dev` (`src/worker/main.ts`) is an optional polling worker for one guarded local database, and `WORKER_QUEUE=media pnpm worker:dev` drains the `media` queue with `src/worker-media/` (image derivatives in a child process with a hard timeout, `MEDIA_TIMEOUT_SECONDS`, default 60). The VPS worker images were removed in #322.
 - **Health.** The on-demand Worker has no heartbeat or independent poll. #319 removes the former `worker_heartbeat` row and `/api/health/worker` endpoint; monitoring follows actual nightly runs and exhausted Delivery retries.
 
 ### Files pipeline
@@ -441,7 +439,7 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 2. The browser PUTs the bytes straight to R2 (or local disk). They never pass through a Vercel function.
 3. `POST /api/files/[id]/complete` runs `completeUpload`. It checks the stored object, moves it to its final key (which no upload URL names), and emits `files.file_uploaded`.
 4. The worker's `files.scan_file` handler streams the object once into clamd, a SHA-256 hash and a type sniffer. The outcome is **clean**, **quarantined** (moved to `<prefix>quarantine/<id>`, audited, never served) or **rejected** (bytes don't match the declared type; the object is deleted). The scan fails closed: with no verdict the file stays `scanning` and only its uploader can open it.
-5. Clean images emit `files.processing_requested`. worker-media makes **derivatives**: rotated upright, resized, location and camera data removed. Clean videos emit `files.video_processing_requested`: worker-media's ffmpeg checks the length (ffprobe), then makes an H.264/AAC MP4 at most 1080p and a JPEG poster, with no metadata (#86). Clean essay PDFs emit `files.pdf_processing_requested`; worker-media renders their visible pages into `pdf_clean`, a fresh raster-only PDF with no source metadata, annotation, attachment, hidden text or active objects (#96). A clean file with no media work emits `files.file_ready`. Entries and blog images follow these events.
+5. Clean images emit `files.processing_requested`. The media worker makes **derivatives**: rotated upright, resized, location and camera data removed. Clean videos emit `files.video_processing_requested`: the media worker's ffmpeg checks the length (ffprobe), then makes an H.264/AAC MP4 at most 1080p and a JPEG poster, with no metadata (#86). Clean essay PDFs emit `files.pdf_processing_requested`; the media worker renders their visible pages into `pdf_clean`, a fresh raster-only PDF with no source metadata, annotation, attachment, hidden text or active objects (#96). A clean file with no media work emits `files.file_ready`. Entries and blog images follow these events.
 6. Delivery: `getFileDownloadUrl` checks `can()` and the file's status, then returns a signed GET URL valid for 5 minutes. Files are never public, except post images copied to the public bucket.
 
 Production media and certificate rendering are deferred (#318); the on-demand Worker does not claim scan or media jobs. Certificate PDFs use the Gotenberg port and are only marked rendered after bytes are successfully stored. See [Uploads and media](#uploads-and-media) for future activation.
@@ -466,15 +464,15 @@ The `payment-gateway` port has a Razorpay adapter (`ports/razorpay/`) and a fall
 
 ### Field encryption and blind indexes
 
-`src/server/crypto/field-cipher.ts` encrypts personal-data columns with AES-256-GCM, a fresh IV per value and the column name bound in. Stored values look like `v<version>:<iv>:<ciphertext>:<tag>`. Keys come from the versioned ring `FIELD_ENCRYPTION_KEYS`. A **blind index** (`blind-index.ts`) is an HMAC-SHA-256 of the normalised value under `FIELD_HMAC_KEY`, so a row can be found (for example a user by phone) without storing the value readably. Staging and production refuse to start without both keys; other environments fall back to public development keys (`crypto/keys.ts`). `link-token.ts` makes 256-bit link tokens and stores only their SHA-256 hash. Column rules are in [Encrypted columns and the data inventory](#encrypted-columns-and-the-data-inventory); key handling is in [The field-key rule](#the-field-key-rule).
+`src/server/crypto/field-cipher.ts` encrypts personal-data columns with AES-256-GCM, a fresh IV per value and the column name bound in. Stored values look like `v<version>:<iv>:<ciphertext>:<tag>`. Keys come from the versioned ring `FIELD_ENCRYPTION_KEYS`. A **blind index** (`blind-index.ts`) is an HMAC-SHA-256 of the normalised value under `FIELD_HMAC_KEY`, so a row can be found (for example a user by phone) without storing the value readably. `ci` and production refuse to start without both keys; other environments fall back to public development keys (`crypto/keys.ts`). `link-token.ts` makes 256-bit link tokens and stores only their SHA-256 hash. Column rules are in [Encrypted columns and the data inventory](#encrypted-columns-and-the-data-inventory); key handling is in [The field-key rule](#the-field-key-rule).
 
 ### Observability
 
 - **Errors.** After coordinated cutover (#308, #319, #323), hosted Sentry Developer Free (EU/Frankfurt) replaces the VPS collector. Keep the required app `NEXT_PUBLIC_SENTRY_DSN` at build and runtime and the separate Worker `SENTRY_DSN` at runtime. Server reports through `src/instrumentation.ts`; browser lazily posts to same-origin `POST /monitoring`. Worker reports exhausted Delivery retries and actual nightly run failures. All SDKs use the existing scrubber, with no tracing, replay or extra data collection; a collector outage never blocks work.
 - **Availability.** One owner-email Sentry uptime monitor checks the dynamic, DB-free `/verify` page behind the proxy every five minutes. The GitHub backup probe requires exact HTTP 200. `/api/health` checks the database and organisation facts only for deployments, CI and manual diagnosis, not routine polling. One Sentry cron monitor observes actual nightly Delivery work starting and ending, with missed-run and failure alerts. See [owner setup and verification](docs/vps-exit/sentry-monitoring.md).
-- **CSP reports** go to `POST /api/csp-report`. Each becomes one categorical log line without report URLs or bodies; the app stores no report data. Staging and production send the CSP **Report-Only**; local runs enforce it.
+- **CSP reports** go to `POST /api/csp-report`. Each becomes one categorical log line without report URLs or bodies; the app stores no report data. `ci` and production send the CSP **Report-Only**; local runs enforce it.
 - **Visitor statistics.** None. Umami's tracker, settings and proxy are retired, with no replacement; domain records and reports are unchanged.
-- **Logs.** Vercel keeps logs for one day. The **Log archive** keeps production's for 365 days, as the privacy policy promises: a Vercel Log drain posts each batch to a Lambda receiver in Mumbai, which checks the raw-body signature, project and reported environment, stores only allowlisted technical fields, known route templates and recognized operational summaries, and writes it to a private, encrypted S3 bucket in `ap-south-1` that expires objects after 365 days. Code, template and owner runbook (deploy, retrieve, checks, alarms, cost, gaps): [`infra/log-archive/README.md`](infra/log-archive/README.md) (#320). Legal scope stays open (#299). App code logs an error's class and Postgres code only (`errorSummaryForLogs`), never its message, and paths with link tokens as route templates (`stripQuery`). Until the cutover (#323) the VPS's containers still log to journald, kept one year.
+- **Logs.** Vercel keeps logs for one day. The **Log archive** keeps production's for 365 days, as the privacy policy promises: a Vercel Log drain posts each batch to a Lambda receiver in Mumbai, which checks the raw-body signature, project and reported environment, stores only allowlisted technical fields, known route templates and recognized operational summaries, and writes it to a private, encrypted S3 bucket in `ap-south-1` that expires objects after 365 days. Code, template and owner runbook (deploy, retrieve, checks, alarms, cost, gaps): [`infra/log-archive/README.md`](infra/log-archive/README.md) (#320). Legal scope stays open (#299). App code logs an error's class and Postgres code only (`errorSummaryForLogs`), never its message, and paths with link tokens as route templates (`stripQuery`). The retired VPS's journald logs are dealt with at cutover (#323).
 
 ### Internationalisation
 
@@ -482,22 +480,23 @@ next-intl runs without locale routing. One locale, `en-IN`, time zone `Asia/Kolk
 
 ### `APP_ENV`
 
-`APP_ENV` (`src/env.schema.ts`) is the one switch for environment behaviour; never use `VERCEL_ENV`. Only `production` is deployed. `local` is used for development and CI. `preview` and `staging` still have code paths but no deployment or worker.
+`APP_ENV` (`src/env.schema.ts`) is the one switch for environment behaviour; never use `VERCEL_ENV`. It has three values. Only `production` is deployed, and a Vercel deployment must say `production`. `local` is for development and CI's main E2E server. `ci` is never hosted: a production-shaped loopback run (secrets required, launch pauses closed) with stand-in providers, which CI's guardian-paused E2E server uses and a laptop can reproduce. Hosted `preview` and `staging` were removed in #322 (#305).
 
-| Behaviour                                         | local                 | preview      | staging      | production                               |
-| ------------------------------------------------- | --------------------- | ------------ | ------------ | ---------------------------------------- |
-| Email and SMS                                     | capture               | capture      | capture      | SES / MSG91, or refused without keys     |
-| Capture mailbox and drain APIs                    | with token            | with token   | mailbox only | 404                                      |
-| CSP                                               | enforced              | enforced     | Report-Only  | Report-Only                              |
-| `noindex`                                         | yes                   | yes          | yes          | no (indexable, HSTS `includeSubDomains`) |
-| Field keys, `BETTER_AUTH_SECRET`                  | dev defaults          | dev defaults | required     | required (and a Sentry DSN)              |
-| `pnpm db:seed`                                    | yes (local host only) | yes          | refused      | refused                                  |
-| Code and contact rate limits per IP               | loose                 | loose        | normal       | normal                                   |
-| Guardian flows, consent links                     | on                    | on           | off          | off                                      |
-| Paper consent forms (`consent_form` file purpose) | on                    | on           | on           | off                                      |
-| `/account/files` demo, test upload purposes       | on                    | on           | on           | 404 / refused                            |
-| Sample content placeholders                       | shown                 | shown        | shown        | hidden                                   |
-| Visitor statistics                                | off                   | off          | off          | off                                      |
+| Behaviour                                         | local                 | ci           | production                               |
+| ------------------------------------------------- | --------------------- | ------------ | ---------------------------------------- |
+| Email and SMS                                     | capture               | capture      | SES / MSG91, or refused without keys     |
+| Capture mailbox and drain APIs                    | with token            | mailbox only | 404                                      |
+| CSP                                               | enforced              | Report-Only  | Report-Only                              |
+| `noindex`                                         | yes                   | yes          | no (indexable, HSTS `includeSubDomains`) |
+| Field keys, `BETTER_AUTH_SECRET`                  | dev defaults          | required     | required (and a Sentry DSN)              |
+| `pnpm db:seed`                                    | yes (local host only) | refused      | refused                                  |
+| Code and contact rate limits per IP               | loose                 | normal       | normal                                   |
+| Guardian flows, consent links                     | on                    | off          | off                                      |
+| Paper consent forms (`consent_form` file purpose) | on                    | on           | off                                      |
+| `/account/files` demo, test upload purposes       | on                    | on           | 404 / refused                            |
+| Sample content placeholders                       | shown                 | shown        | hidden                                   |
+| Storage key prefix                                | `local/`              | `ci/`        | none                                     |
+| Visitor statistics                                | off                   | off          | off                                      |
 
 ## Domain modules
 
@@ -769,7 +768,7 @@ School link consent: a coordinator sends a link to the guardian contact the scho
 - **Rules** (`domain/link.ts`): a link lasts 7 days, a code 10 minutes; 5 code attempts and 5 sends, 1-minute resend cooldown; 30 minutes to answer after the code; one answer uses the link up. The code is stored as a keyed digest.
 - **Who may call:** send, revoke, list: coordinator or institution admin. View, code, verify, answer: whoever holds the link.
 - **Pages:** `/institution/registrations/[ref]/consents`, public `/consent/[token]`.
-- **Events:** `consent.link_sent` → `consent_links.deliver`. **Gated:** `consentLinksActive()` is true only in `local` and `preview` (`repository.ts`).
+- **Events:** `consent.link_sent` → `consent_links.deliver`. **Gated:** `consentLinksActive()` is true only in `local` (`repository.ts`).
 - **Tests:** `send-link.test.ts`, `answer-link.test.ts`, `answer-link.pg.test.ts`, `verify-link.test.ts`; E2E `83-code-link-consent.spec.ts`.
 
 ### contact
@@ -937,7 +936,7 @@ Uploads, the scan, derivatives and signed delivery. The steps are in [Files pipe
 - **File states** (`domain/file-status.ts`): `pending_upload` → `uploaded` (or `rejected`) → `scanning` → `clean`, `quarantined` or `rejected`; any → `deleted`. `quarantined`, `rejected` and `deleted` never come back.
 - **Use cases:** `requestUpload` (any signed-in user), `completeUpload` (the uploader), `getFileDownloadUrl` (uploader, staff admin, super admin, plus the status gate), `getFileStatus` (uploader), `getFileDerivativeUrl` (no page caller yet). Other modules also use the files domain directly: entries' upload grants, `cms/posts/images.ts`, consent forms, offline payment proofs.
 - **Routes:** `/api/files/presign`, `/api/files/[id]/complete`, `/api/files/[id]`; the `/account/files` demo outside production.
-- **Gaps:** worker-media isn't running in production, so no derivatives are made. Quarantined files are removed by the retention sweep (flagged by `file_asset.quarantine_purge_pending`), except files an `entry_file`, `consent_form`, `file_processing`, `file_derivative` or `offline_payment` row still names; a quarantined payment proof is kept with its payment.
+- **Gaps:** production media is deferred (#318), so no derivatives are made. Quarantined files are removed by the retention sweep (flagged by `file_asset.quarantine_purge_pending`), except files an `entry_file`, `consent_form`, `file_processing`, `file_derivative` or `offline_payment` row still names; a quarantined payment proof is kept with its payment.
 - **Video** (#86): `domain/video-sniff.ts` (MP4, QuickTime and 3GP match each other at the scan), `domain/video-probe.ts` (ffprobe's JSON), `domain/video-transcode.ts` (the pure plan and ffmpeg's argument lists: one demuxer, two threads, every piece of metadata dropped), `process-video.ts` (the job), `src/server/ports/media-ffmpeg.ts` (the adapter). `pnpm test:media` runs the ffmpeg contract (`media-ffmpeg.media.test.ts`) with local ffmpeg and ffprobe on PATH (see [local media testing](docs/media-activation.md#local-testing-synthetic-data-only)).
 - **Essay PDF** (#96): `process-pdf.ts` and `src/server/ports/media-pdf.ts` build `pdf_clean` from Poppler's rendered page pixels with annotations hidden. Bounded at 40 pages, a 2,200-pixel page edge, 64 MiB of output, and two minutes of rendering; too large, unreadable or timed-out files fail instead of exposing originals or truncated copies. Raster copies are not searchable; identity visibly written into the essay itself is not automatically redacted. `files.backfill_essay_pdfs` queues older clean live/processing essay PDFs with no media job (100 every ten minutes), without changing a live entry's status.
 - **Tests:** `upload.test.ts`, `scan-handler.test.ts`, `scan-retry.test.ts`, `process-image.test.ts`, `delivery.test.ts`, `domain/video-*.test.ts`, `src/server/ports/media-ffmpeg.test.ts`, `src/worker-media/process-media.test.ts`; E2E `63-files.spec.ts`.
@@ -951,7 +950,7 @@ A member declares they are a child's parent or lawful guardian and verifies by c
 - **Rules:** verification sends a code to the member's own verified email (directly, not through the outbox) and grants the global `guardian` role; a verified record is fixed. A child under 13 gets a guardian-managed profile with no login; 13 to 17 can be invited to their own login (`MINOR_LOGIN_MIN_AGE`). A **guardian request**: a teen with no guardian names one by email; the link lasts 7 days and is accepted only by a verified guardian with that address. A child's login can never hold guardian, staff, school or judge roles.
 - **Who may call:** register and own list: signed in. Manage children: `guardian` (and owner of the child). Viewing an invitation or request: anyone with the link.
 - **Pages:** `/guardian`, `/guardian/register`, `/guardian/children/new`, `/guardian/children/[id]`, `/invitations/[token]`.
-- **Events:** `guardian.teen_invited`, `guardian.guardian_requested`. **Gated:** off in production and staging (`availability.ts`, `guardianFlowsActive`; E2E `55-guardian-launch-pause.spec.ts`). SMS waits for HR-14.
+- **Events:** `guardian.teen_invited`, `guardian.guardian_requested`. **Gated:** off in production and `ci` (`availability.ts`, `guardianFlowsActive`; E2E `55-guardian-launch-pause.spec.ts`). SMS waits for HR-14.
 - **Tests:** `children.test.ts`, `verify-guardian.test.ts`, `teen-login.test.ts`, `claim-child.pg.test.ts`; E2E `81-guardians.spec.ts`.
 
 ### institution-submissions
@@ -1035,7 +1034,7 @@ The institution registration’s dashboard offers its verified institution’s c
 ### stamping (#102)
 
 - `src/server/modules/stamping/` creates versioned gallery, social and certificate-share copies, stored as private `file_derivative` rows. The trusted helpers `queueStamp`, `stampedImage` and `liveEntryStampSource` accept only a clean safe display derivative, or an issued/rendered generated certificate PDF. A caller must first authorize its resource and current purpose-specific consent. Normal file readers cannot request stamped kinds; no original or unstamped fallback.
-- `stamping.requested` runs in the media queue on worker-media. The adapter uses sharp and Poppler, scales the exact committed colour/black/white watermark PNGs (or approved tiles-only apple-touch icon below 48 pixels) without modifying the mark, samples contrast at the placement, and re-encodes without metadata. Certificate shares rasterize the first page and add a footer, never covering the QR or text. Settings version is in each deterministic kind/key; retries cannot create duplicate artifacts. Copies follow existing file retention/erasure (HR-30/31).
+- `stamping.requested` runs in the media queue on the media worker (local only while media is deferred). The adapter uses sharp and Poppler, scales the exact committed colour/black/white watermark PNGs (or approved tiles-only apple-touch icon below 48 pixels) without modifying the mark, samples contrast at the placement, and re-encodes without metadata. Certificate shares rasterize the first page and add a footer, never covering the QR or text. Settings version is in each deterministic kind/key; retries cannot create duplicate artifacts. Copies follow existing file retention/erasure (HR-30/31).
 - Participants and verified linked guardians use `requestCertificateShare` and `getCertificateShareUrl` on their own issued certificates and download a PNG from `/api/certificates/[id]/share`; revoked/superseded or not-ready certificates cannot be shared. The public auction image route `/media/auctions/[lotCode]` reads only a gallery stamp with live auction consent and no-store. Gallery (#103) and social export (#104) must check their own consents. Placement/design awaits HR-43.
 
 ### gallery (#103)
@@ -1246,7 +1245,7 @@ The data inventory, its admin page, the retention sweep and legal holds (#114).
 - **Coverage** (114-1, `domain/coverage.ts`): every schema column is classified exactly once, either as personal (category, owner, policy, and what happens on expiry: `delete_row`, `set_null`, `tombstone`, ...) or as not personal (`non-personal.ts`). **A new column fails `domain/coverage.test.ts` until you classify it.**
 - **Use cases:** `getInventory` (super admin, staff admin); `runRetentionSweep` (worker or CLI); `previewRetentionSweep` (super admin); `placeLegalHold`, `releaseLegalHold` (super admin + step-up); `listLegalHolds` (super admin, staff admin).
 - **Tables** (`privacy.ts`): `legal_hold`, `retention_run_progress`.
-- **Sweep** (114-2): schedule `privacy.retention_sweep` at 02:15 IST. A policy registry (`policies/`) holds one policy per kind of record. The setting `retention.enforce` is **off by default**, so a run only counts; one `retention.<key>Days` setting per policy. It removes dispatched outbox rows, message deliveries, captured messages, quarantined files, expired sessions and verifications, old invitations, released holds, closed contact messages after 24 months, safeguarding reports after their period, and financial records after their floor. A legal hold stops a record being removed. The registry is `SWEPT_POLICIES` and `LIFECYCLE_POLICY_KEYS` in `policies/index.ts`; module-owned policies (safeguarding reports, `BREACH_RECORDS`) are in `policies/module-owned.ts`. `institution.created_by` and `offline_payment.proof_file_asset_id` stay `NOT NULL`, so the sweep never nulls them. Capture mailboxes no longer prune on send and verification cleanup is off: the sweep owns both, so wherever `retention.enforce` is off (staging included) captured messages and expired verifications pile up until a super admin turns it on.
+- **Sweep** (114-2): runs `privacy.retention_sweep` in the 03:30 IST nightly run. A policy registry (`policies/`) holds one policy per kind of record. The setting `retention.enforce` is **off by default**, so a run only counts; one `retention.<key>Days` setting per policy. It removes dispatched outbox rows, message deliveries, captured messages, quarantined files, expired sessions and verifications, old invitations, released holds, closed contact messages after 24 months, safeguarding reports after their period, and financial records after their floor. A legal hold stops a record being removed. The registry is `SWEPT_POLICIES` and `LIFECYCLE_POLICY_KEYS` in `policies/index.ts`; module-owned policies (safeguarding reports, `BREACH_RECORDS`) are in `policies/module-owned.ts`. `institution.created_by` and `offline_payment.proof_file_asset_id` stay `NOT NULL`, so the sweep never nulls them. Capture mailboxes no longer prune on send and verification cleanup is off: the sweep owns both, so wherever `retention.enforce` is off captured messages and expired verifications pile up until a super admin turns it on.
 - **Pages:** `/admin/privacy` (inventory, sweep preview and the legal-hold forms, `_components/hold-forms.tsx`).
 - **Rights requests, export and erasure:** [`privacy/requests`](#privacy-requests) (#115).
 - **Seed:** `src/server/seed/privacy.ts`.
@@ -1387,7 +1386,7 @@ Runtime settings a super admin changes without a deploy.
   | `privacy.exportLinkHours`                                                    | 72                         | a data export's link, then the export is deleted      |
   | `privacy.erasureEnabled`                                                     | false                      | carrying out erasures waits for HR-30                 |
   | `privacy.erasureKeepsPayerAccount`                                           | true                       | keep a payer's account under the financial floor      |
-  | `volunteers.applicationsOpen`                                                | false                      | HR-55, HR-38; seeded on for local runs and previews   |
+  | `volunteers.applicationsOpen`                                                | false                      | HR-55, HR-38; seeded on for local runs                |
   | `volunteers.minAgeYears`, `volunteers.guardianApprovalBelowAgeYears`         | 14, 18                     | 13 to 18 and 18 to 21 years (HR-57)                   |
   | `adoption.minAdopterAgeYears`                                                | 18                         | 18 to 25 years (HR-62)                                |
 
@@ -1422,70 +1421,70 @@ People apply to volunteer, and FOA vets anyone who will work near children (#123
 
 ### Worker jobs and schedules
 
-On the #315 managed-services branch, the following replaces the historical VPS worker (the documented VPS snapshot has not been cut over):
+The on-demand Worker (#317) replaced the VPS worker; production moves to it at the owner's cutover (#323):
 
 - **Outbox handlers** run when a private Vercel Queue callback drains due rows. An app commit schedules its wake-up off the response path; an enqueue outage leaves recoverable rows. Delayed work and retries wait for `availableAt`; abandoned claims wait for lease expiry. A bounded drain signals the earliest outstanding time before acknowledging. No business state or personal data enters Queues.
 - **Schedules:** one 03:30 IST nightly occurrence starts the seven routine jobs in durable bounded steps and repairs due/lost signals, including future work. `offsite_copy` and essay PDF backfill have no production schedule. Reminder/date changes emit and replan work when changed, not only nightly.
-- Production uses the separate Neon pooled `foa_worker` connection (`WORKER_DATABASE_URL`, `sslmode=verify-full`), in Singapore. Queue publication only occurs in a Vercel Production deployment with `APP_ENV=production`. The Queue triggers in `vercel.json` are private; the HTTP manual drain stays local/preview and token-protected for E2E. An optional local-only polling worker is also available.
+- Production uses the separate Neon pooled `foa_worker` connection (`WORKER_DATABASE_URL`, `sslmode=verify-full`), in Singapore. Queue publication only occurs in a Vercel Production deployment with `APP_ENV=production`. The Queue triggers in `vercel.json` are private; the HTTP manual drain (`/api/preview/drain`) answers only `APP_ENV=local` with its token, for E2E. An optional local-only polling worker (`pnpm worker:dev`) is also available.
 - Late wakes, retries, and duplicate signals recheck database state. Email/SMS delivery is at least once: provider acceptance just before a Worker crash may cause another send. Payment, receipt and Outbox rows commit together; OTP delivery stays in-request.
 - Registry: `src/server/outbox/handlers.ts`; event-to-handler map: `SUBSCRIBERS` in `src/server/outbox/events.ts`; explicit historical schedule disposition in `src/server/outbox/nightly.ts`. See [ADR 0008](docs/adr/0008-outbox-is-the-delivery-queue.md).
 
 **Before enabling in a disposable hosted project:** verify Vercel Queues and Schedules beta access (1-minute jitter requires a supported plan), actual private trigger rejection of public HTTP, 03:30 IST occurrence and terminal monitoring, duplicate/retry/lease behavior, delayed and one-time future wakes, provider failures without losing payment/receipt, and Neon going idle after jobs. Verify static/dynamic schedules and pinned Queue wake delivery through promotion/rollback; keep compatible prior deployments through the 7-day Queue retention window. A deleted old deployment can lose signals, repaired by the next Drain or nightly run. Do not activate real providers for these checks.
 
-| Job                                             | Kind                                    | Runs when                                             | Code                                                                  |
-| ----------------------------------------------- | --------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| `offsite_copy`                                  | disabled (manual only)                  | no production schedule                                | `modules/offsite-copy/schedule.ts`                                    |
-| `privacy.retention_sweep`                       | nightly                                 | 03:30 IST                                             | `modules/privacy/schedule.ts`                                         |
-| `privacy.flag_overdue`                          | nightly                                 | 03:30 IST                                             | `modules/privacy/requests/overdue.ts`                                 |
-| `privacy.build_export`, `privacy.expire_export` | outbox (expiry delayed)                 | `privacy_request.export_requested`, at link expiry    | `modules/privacy/requests/subject-data/export.ts`                     |
-| `privacy.execute_erasure`                       | outbox                                  | `privacy_request.erasure_approved`                    | `modules/privacy/requests/subject-data/erasure.ts`                    |
-| `ledger.reconcile_payments`                     | nightly                                 | 03:30 IST                                             | `modules/ledger/backfill.ts`                                          |
-| `ledger.expire_approvals`                       | nightly                                 | 03:30 IST                                             | `modules/ledger/approvals.ts`                                         |
-| `reminders.sync`                                | nightly                                 | 03:30 IST                                             | `modules/reminders/schedule.ts`                                       |
-| `notifications.dispatch`                        | outbox                                  | most events                                           | `modules/notifications/dispatch.ts`                                   |
-| `ledger.post_capture`, `ledger.post_refund`     | outbox                                  | `payment.batch_captured`, `refund.processed`          | `modules/ledger/consumers.ts`                                         |
-| `donations.expire_pending`                      | nightly                                 | 03:30 IST                                             | `modules/donations/expire.ts`                                         |
-| `donations.expire_abandoned_recurring`          | nightly                                 | 03:30 IST                                             | `modules/donations/recurring/cancel.ts`                               |
-| `files.backfill_essay_pdfs`                     | disabled (manual only)                  | no production schedule                                | `modules/files/backfill-essay-pdfs.ts`                                |
-| `ledger.post_donation`                          | outbox                                  | `donation.captured`                                   | `modules/ledger/consumers.ts`                                         |
-| `ledger.post_foreign_donation`                  | outbox                                  | `donation.foreign_payment_received`                   | `modules/ledger/consumers.ts`                                         |
-| `donations.send_thank_you`                      | outbox                                  | `donation.captured`                                   | `modules/donations/messages.ts`                                       |
-| `donations.send_receipt_link`                   | outbox                                  | `receipt.link_requested`                              | `modules/donations/messages.ts`                                       |
-| `donations.send_refund_notice`                  | outbox                                  | `donation.refunded`                                   | `modules/donations/messages.ts`                                       |
-| `refunds.send`                                  | outbox                                  | `refund.approved`                                     | `modules/payments/refunds/sync-refund.ts`                             |
-| `files.scan_file`                               | outbox                                  | `files.file_uploaded`                                 | `modules/files/scan-handler.ts`                                       |
-| `files.process_image`                           | outbox, media queue (worker-media only) | `files.processing_requested`                          | `modules/files/process-image.ts`, `src/worker-media/process-media.ts` |
-| `files.process_video`                           | outbox, media queue, 20-minute lease    | `files.video_processing_requested`                    | `modules/files/process-video.ts`, `ports/media-ffmpeg.ts`             |
-| `entries.apply_file_outcome`                    | outbox                                  | every `files.*` outcome event, `files.file_ready`     | `modules/entries/apply-file-outcome.ts`                               |
-| `entries.send_family_receipt`                   | outbox                                  | `entry.submitted` (school route only)                 | `modules/entries/family-receipt.ts`                                   |
-| `school_round.open_rounds`                      | outbox                                  | `competition.school_judging_started`                  | `modules/school-round/open-school-rounds.ts`                          |
-| `school_round.queue_family_outcomes`            | outbox                                  | `school_round.shortlist_finalised`                    | `modules/school-round/family-outcomes.ts`                             |
-| `school_round.send_family_outcome`              | outbox                                  | `entry.school_shortlisted`, `entry.not_shortlisted`   | `modules/school-round/family-outcomes.ts`                             |
-| `entries.expire_upload_grant`                   | outbox, delayed                         | at grant expiry                                       | `modules/entries/upload-grants.ts`                                    |
-| `entries.sweep_staged_upload`                   | outbox, delayed                         | shortly after expiry                                  | `src/server/outbox/handlers.ts`                                       |
-| `cms.publish_scheduled_post`                    | outbox, delayed                         | at the publish instant                                | `modules/cms/posts/publishing.ts`                                     |
-| `cms.publish_post_image`                        | outbox                                  | `files.file_processed`                                | `modules/cms/posts/images.ts`                                         |
-| `competitions.advance_status`                   | outbox, delayed                         | at each key date                                      | `modules/competitions/advance-status.ts`                              |
-| `competitions.retry_blocked_moves`              | outbox                                  | `rubric.published`, `competition.disciplines_changed` | `modules/competitions/advance-status.ts`                              |
-| `registration.send_cancellation`                | outbox                                  | `registration.competition_cancelled`                  | `modules/competitions/cancellation-message.ts`                        |
-| `announcements.fan_out`                         | outbox                                  | `competition.announcement_sent`                       | `modules/announcements/fan-out.ts`                                    |
-| `reminders.schedule`                            | outbox                                  | a competition published, re-dated or cancelled        | `modules/reminders/schedule-reminders.ts`                             |
-| `reminders.schedule_event`                      | outbox                                  | event published, changed or cancelled                 | `modules/reminders/schedule-reminders.ts`                             |
-| `events.settle`                                 | outbox, delayed                         | `event.end_due`, at the current end                   | `modules/events/end.ts`                                               |
-| `events.refill_places`                          | outbox                                  | `event.places_changed`, after attendee erasure        | `modules/events/registrations.ts`                                     |
-| `reminders.run`                                 | outbox, delayed                         | `reminder.due`, at each reminder's fire time          | `modules/reminders/run-reminder.ts`                                   |
-| `campaigns.deliver_message`                     | outbox                                  | `campaign.message_due`, one per recipient             | `modules/campaigns/deliver.ts`                                        |
-| `breaches.fan_out`                              | outbox                                  | `breach.fan_out_requested`, one page per delivery     | `modules/breaches/fan-out.ts`                                         |
-| `breaches.send_authority_notice`                | outbox                                  | `breach.authority_notice`                             | `modules/breaches/authority-message.ts`                               |
-| `consent_links.deliver`                         | outbox                                  | `consent.link_sent`                                   | `modules/consent-links/delivery.ts`                                   |
-| `institutions.send_coordinator_invitation`      | outbox                                  | `institution.coordinator_invited`                     | `modules/institutions/coordinators/invitation-message.ts`             |
-| `contact.send_acknowledgement`                  | outbox                                  | `contact_message.received`                            | `modules/contact/acknowledge.ts`                                      |
-| `registration.notify_principal`                 | outbox                                  | `registration.institution_registered`                 | `modules/registration/principal-message.ts`                           |
-| `registration.send_confirmation`                | outbox                                  | `registration.confirmed`                              | `modules/registration/confirmation-message.ts`                        |
-| `guardians.send_teen_invitation`                | outbox                                  | `guardian.teen_invited`                               | `modules/guardians/teen-invitation-message.ts`                        |
-| `guardians.send_guardian_request`               | outbox                                  | `guardian.guardian_requested`                         | `modules/guardians/guardian-request-message.ts`                       |
+| Job                                             | Kind                                 | Runs when                                             | Code                                                                  |
+| ----------------------------------------------- | ------------------------------------ | ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `offsite_copy`                                  | disabled (manual only)               | no production schedule                                | `modules/offsite-copy/schedule.ts`                                    |
+| `privacy.retention_sweep`                       | nightly                              | 03:30 IST                                             | `modules/privacy/schedule.ts`                                         |
+| `privacy.flag_overdue`                          | nightly                              | 03:30 IST                                             | `modules/privacy/requests/overdue.ts`                                 |
+| `privacy.build_export`, `privacy.expire_export` | outbox (expiry delayed)              | `privacy_request.export_requested`, at link expiry    | `modules/privacy/requests/subject-data/export.ts`                     |
+| `privacy.execute_erasure`                       | outbox                               | `privacy_request.erasure_approved`                    | `modules/privacy/requests/subject-data/erasure.ts`                    |
+| `ledger.reconcile_payments`                     | nightly                              | 03:30 IST                                             | `modules/ledger/backfill.ts`                                          |
+| `ledger.expire_approvals`                       | nightly                              | 03:30 IST                                             | `modules/ledger/approvals.ts`                                         |
+| `reminders.sync`                                | nightly                              | 03:30 IST                                             | `modules/reminders/schedule.ts`                                       |
+| `notifications.dispatch`                        | outbox                               | most events                                           | `modules/notifications/dispatch.ts`                                   |
+| `ledger.post_capture`, `ledger.post_refund`     | outbox                               | `payment.batch_captured`, `refund.processed`          | `modules/ledger/consumers.ts`                                         |
+| `donations.expire_pending`                      | nightly                              | 03:30 IST                                             | `modules/donations/expire.ts`                                         |
+| `donations.expire_abandoned_recurring`          | nightly                              | 03:30 IST                                             | `modules/donations/recurring/cancel.ts`                               |
+| `files.backfill_essay_pdfs`                     | disabled (manual only)               | no production schedule                                | `modules/files/backfill-essay-pdfs.ts`                                |
+| `ledger.post_donation`                          | outbox                               | `donation.captured`                                   | `modules/ledger/consumers.ts`                                         |
+| `ledger.post_foreign_donation`                  | outbox                               | `donation.foreign_payment_received`                   | `modules/ledger/consumers.ts`                                         |
+| `donations.send_thank_you`                      | outbox                               | `donation.captured`                                   | `modules/donations/messages.ts`                                       |
+| `donations.send_receipt_link`                   | outbox                               | `receipt.link_requested`                              | `modules/donations/messages.ts`                                       |
+| `donations.send_refund_notice`                  | outbox                               | `donation.refunded`                                   | `modules/donations/messages.ts`                                       |
+| `refunds.send`                                  | outbox                               | `refund.approved`                                     | `modules/payments/refunds/sync-refund.ts`                             |
+| `files.scan_file`                               | outbox                               | `files.file_uploaded`                                 | `modules/files/scan-handler.ts`                                       |
+| `files.process_image`                           | outbox, media queue (local only)     | `files.processing_requested`                          | `modules/files/process-image.ts`, `src/worker-media/process-media.ts` |
+| `files.process_video`                           | outbox, media queue, 20-minute lease | `files.video_processing_requested`                    | `modules/files/process-video.ts`, `ports/media-ffmpeg.ts`             |
+| `entries.apply_file_outcome`                    | outbox                               | every `files.*` outcome event, `files.file_ready`     | `modules/entries/apply-file-outcome.ts`                               |
+| `entries.send_family_receipt`                   | outbox                               | `entry.submitted` (school route only)                 | `modules/entries/family-receipt.ts`                                   |
+| `school_round.open_rounds`                      | outbox                               | `competition.school_judging_started`                  | `modules/school-round/open-school-rounds.ts`                          |
+| `school_round.queue_family_outcomes`            | outbox                               | `school_round.shortlist_finalised`                    | `modules/school-round/family-outcomes.ts`                             |
+| `school_round.send_family_outcome`              | outbox                               | `entry.school_shortlisted`, `entry.not_shortlisted`   | `modules/school-round/family-outcomes.ts`                             |
+| `entries.expire_upload_grant`                   | outbox, delayed                      | at grant expiry                                       | `modules/entries/upload-grants.ts`                                    |
+| `entries.sweep_staged_upload`                   | outbox, delayed                      | shortly after expiry                                  | `src/server/outbox/handlers.ts`                                       |
+| `cms.publish_scheduled_post`                    | outbox, delayed                      | at the publish instant                                | `modules/cms/posts/publishing.ts`                                     |
+| `cms.publish_post_image`                        | outbox                               | `files.file_processed`                                | `modules/cms/posts/images.ts`                                         |
+| `competitions.advance_status`                   | outbox, delayed                      | at each key date                                      | `modules/competitions/advance-status.ts`                              |
+| `competitions.retry_blocked_moves`              | outbox                               | `rubric.published`, `competition.disciplines_changed` | `modules/competitions/advance-status.ts`                              |
+| `registration.send_cancellation`                | outbox                               | `registration.competition_cancelled`                  | `modules/competitions/cancellation-message.ts`                        |
+| `announcements.fan_out`                         | outbox                               | `competition.announcement_sent`                       | `modules/announcements/fan-out.ts`                                    |
+| `reminders.schedule`                            | outbox                               | a competition published, re-dated or cancelled        | `modules/reminders/schedule-reminders.ts`                             |
+| `reminders.schedule_event`                      | outbox                               | event published, changed or cancelled                 | `modules/reminders/schedule-reminders.ts`                             |
+| `events.settle`                                 | outbox, delayed                      | `event.end_due`, at the current end                   | `modules/events/end.ts`                                               |
+| `events.refill_places`                          | outbox                               | `event.places_changed`, after attendee erasure        | `modules/events/registrations.ts`                                     |
+| `reminders.run`                                 | outbox, delayed                      | `reminder.due`, at each reminder's fire time          | `modules/reminders/run-reminder.ts`                                   |
+| `campaigns.deliver_message`                     | outbox                               | `campaign.message_due`, one per recipient             | `modules/campaigns/deliver.ts`                                        |
+| `breaches.fan_out`                              | outbox                               | `breach.fan_out_requested`, one page per delivery     | `modules/breaches/fan-out.ts`                                         |
+| `breaches.send_authority_notice`                | outbox                               | `breach.authority_notice`                             | `modules/breaches/authority-message.ts`                               |
+| `consent_links.deliver`                         | outbox                               | `consent.link_sent`                                   | `modules/consent-links/delivery.ts`                                   |
+| `institutions.send_coordinator_invitation`      | outbox                               | `institution.coordinator_invited`                     | `modules/institutions/coordinators/invitation-message.ts`             |
+| `contact.send_acknowledgement`                  | outbox                               | `contact_message.received`                            | `modules/contact/acknowledge.ts`                                      |
+| `registration.notify_principal`                 | outbox                               | `registration.institution_registered`                 | `modules/registration/principal-message.ts`                           |
+| `registration.send_confirmation`                | outbox                               | `registration.confirmed`                              | `modules/registration/confirmation-message.ts`                        |
+| `guardians.send_teen_invitation`                | outbox                               | `guardian.teen_invited`                               | `modules/guardians/teen-invitation-message.ts`                        |
+| `guardians.send_guardian_request`               | outbox                               | `guardian.guardian_requested`                         | `modules/guardians/guardian-request-message.ts`                       |
 
-Not a worker job: `pnpm files:purge-preview` (dormant preview cleanup, [Dormant preview machinery](#dormant-preview-machinery)). Missing jobs: a payment reconciliation sweep.
+Missing jobs: a payment reconciliation sweep.
 
 ## Codebase map
 
@@ -1531,13 +1530,12 @@ Not a worker job: `pnpm files:purge-preview` (dormant preview cleanup, [Dormant 
 ├── tests/e2e/                 Playwright journeys (Seam 2) with axe; prod-smoke runs read-only against the live site
 ├── public/                    favicon and brand files (public/brand/README.md: the logo is a registered mark)
 ├── fixtures/media/            sample media for tests
-├── docker/                    VPS stack: compose.yml, workers.yml, edge.yml, errors.yml, analytics.yml,
-│                              caddy/, clamav/, crowdsec/, pgbouncer/, postgres/, systemd/, scripts/, README.md (runbook)
+├── docs/                      ADRs, database guide, media activation, VPS exit (preservation, Sentry, Neon rehearsal)
 ├── docker-compose.yml         local stack: Postgres, migrate, app
-├── Dockerfile                 targets: build, migrate, worker, worker-media, runner
+├── Dockerfile                 local targets: build, migrate, runner
 ├── .github/                   actions/setup, workflows/ (ci.yml, deploy-production.yml, e2e.yml, uptime.yml)
 ├── next.config.ts             headers, CSP, next-intl plugin
-├── vercel.json                region bom1, Git deployments off
+├── vercel.json                region sin1, Git deployments off, Queue triggers, nightly Schedule
 └── vitest*.config.ts, playwright.config.ts, drizzle.config.ts, .oxlintrc.json, .oxfmtrc.json
 ```
 
@@ -1547,14 +1545,14 @@ Brand files: `pnpm brand:assets` regenerates the derived logo files from the SVG
 
 - `applyForClub` accepts a student or teacher at a currently verified institution. Scoped institution admins/coordinators and an actual school enrollment linked to one's own profile give a verified affiliation; an active signed-in community member may state their affiliation, explicitly marked self-attested for review. A linked teen must still have a verified active guardian; self-attestation never grants access to the school roster, institution roles or other club members' identities. Accountless children cannot apply or join.
 - `club` holds the application and club status; `club_decision` preserves the exact immutable decision for delayed notifications; `club_membership` has one row for each period of membership. Applied → approved/declined/withdrawn; approved → suspended/closed; suspended → approved/closed. Approval serializes on the institution then club row, and approved and suspended clubs count towards `clubs.maxPerInstitution` (default 1). Approval also rechecks current institution verification. Closing ends active memberships. Joining and leaving record `club.joined` and `club.left` through #119's transactional `recordEngagement`, with stable per-membership source keys. The applicant can withdraw; community managers and super admins decide with staff second factor. The institution's scoped admins/coordinators and community managers may view the roster and activity, not ordinary members or the public. No contact details, member age, or profile ID appears there.
-- `/clubs/apply`, `/dashboard/clubs`, `/dashboard/clubs/[clubId]`, `/admin/community/clubs` and `/admin/community/clubs/[clubId]` are signed-in, private pages. Club notices are ID-only outbox events, with encrypted decision text loaded from the decision row; a linked teen is notified in-app only and verified guardians receive the service notice. Unknown-age self-attested prospects get in-app only. `clubs.enabled` defaults off until HR-55; previews seed it on. HR-57 affiliation and cap defaults, HR-56 message wording, and HR-31 retention periods await confirmation.
+- `/clubs/apply`, `/dashboard/clubs`, `/dashboard/clubs/[clubId]`, `/admin/community/clubs` and `/admin/community/clubs/[clubId]` are signed-in, private pages. Club notices are ID-only outbox events, with encrypted decision text loaded from the decision row; a linked teen is notified in-app only and verified guardians receive the service notice. Unknown-age self-attested prospects get in-app only. `clubs.enabled` defaults off until HR-55; the local seed turns it on. HR-57 affiliation and cap defaults, HR-56 message wording, and HR-31 retention periods await confirmation.
 - Private club membership rows are removed 730 days after leaving; applicant and reviewer links and decision text are removed 730 days after a club ends (legal holds respected). Private timeline entries remain until subject erasure. Export and erasure use the actual account/linked child subject, not a guardian's account as the child. Erasure withdraws pending applications, unlinks retained clubs, clears decision text, removes memberships and timeline. Reports use approved club decision/club status and membership stint dates; invitations link `/clubs/apply` rather than registering a child automatically.
 
 ### Post-competition invitations (`modules/invitations`, #120, M6)
 
 - `competition_invitation` keeps one invitation for each confirmed participant profile in a competition, tied to its immutable published release. `results.published` queues ID-only `competition_invitation.due` jobs alongside the other results subscribers. No invitation is created merely by setting the competition status. The worker checks the released ID and actual publication instant.
 - A known adult needs their own current `messages` consent. A child or unknown age needs current `communications` consent given by a live verified guardian; that guardian, never the child's login or a school-supplied address, is the recipient. A recipient account known to belong to a minor is excluded. The dispatcher checks this again before delivery; it sends in-app and to verified email where channel preferences allow. The external message contains only a link to the authenticated `/dashboard/invitations` page, not a child's name or a bearer credential. Definitively rejected email sends may retry; ambiguous provider attempts require reconciliation rather than risking a duplicate.
-- `invitations.enabled` defaults off until HR-58 and is on in synthetic previews. The owner-only, step-up protected `backfillPilotInvitations({ competitionId })` use case takes one explicitly chosen pilot with true published results, never sweeps every historical competition, and skips anyone previously invited. The live path and backfill share durable competition/profile uniqueness; ordered profile locks serialize competing backfills. No scheduled or automatic backfill is installed. Do not invoke it against a real cohort before owner approval.
+- `invitations.enabled` defaults off until HR-58 and is on in local seed data. The owner-only, step-up protected `backfillPilotInvitations({ competitionId })` use case takes one explicitly chosen pilot with true published results, never sweeps every historical competition, and skips anyone previously invited. The live path and backfill share durable competition/profile uniqueness; ordered profile locks serialize competing backfills. No scheduled or automatic backfill is installed. Do not invoke it against a real cohort before owner approval.
 - `myCompetitionInvitations` and `acceptCompetitionInvitation` are private to the current intended recipient and recheck consent, age and guardianship. Each chosen option is kept once as an explicit interest on the invitation. Community continuation goes to the real membership flow: only actual membership earns the community milestone. Volunteer, club, campaign and event choices continue to their existing application/registration routes, not automatic approval, check-in, volunteer hours or ambassador status. A guardian's child-specific continuation never impersonates a teen's own login.
 - Invitation history follows the participant's private engagement history until erasure; a separate guardian account's erasure clears the recipient link without deleting another person's history. The guardian's own export excludes the child's competition, identity and choices; child exports exclude the recipient account ID. Legal holds still apply. The preview seeds the actual published synthetic cohort and reuses its message consent, not new consent after a withdrawal.
 
@@ -1571,7 +1569,7 @@ drizzle/
 src/server/db/
   index.ts                   the app's `db` client
   app-db.ts                  `AppDb`: the type use cases accept (app client, test client or a transaction)
-  database-url.ts            which database a deployment uses (preview naming in it is dormant)
+  database-url.ts            TLS options, Neon host checks and the migration lock key
   schema/index.ts            barrel: one `export * from "./<module>"` line per schema file
   schema/<module>.ts         one file per module
   types/encrypted-text.ts    the `encryptedText()` column type
@@ -1600,7 +1598,7 @@ Every drizzle-kit command and script reads `DIRECT_URL` (from the environment or
 
 | Setting           | Value   | Why                                                                             |
 | ----------------- | ------- | ------------------------------------------------------------------------------- |
-| `prepare`         | `false` | the pooler (PgBouncer, transaction mode) keeps no prepared statements           |
+| `prepare`         | `false` | Neon's pooler (PgBouncer, transaction mode) keeps no prepared statements        |
 | `max`             | 5       | each Vercel Function instance keeps a small pool                                |
 | `idle_timeout`    | 20 s    | idle instances free pooler slots soon                                           |
 | `connect_timeout` | 5 s     | fail fast when the pooler is down; a sleeping Neon compute wakes in about 0.5 s |
@@ -1612,31 +1610,20 @@ TLS comes from the URL's `sslmode` (`verify-full` on Vercel); with an encrypting
 
 ### Servers, databases and roles
 
-This section describes production on the VPS, until the cutover to Neon (#323). The Neon setup that replaces it is in [A new production database on Neon](#a-new-production-database-on-neon).
+Production is one Neon project (Singapore) with one database, `foa`. Plain-words version: [docs/database-guide.md](docs/database-guide.md).
 
 ```text
-Vercel functions  -- DATABASE_URL, role foa_app ------.
-Deploy workflow   -- DIRECT_URL,   role foa_migrator -+-> PgBouncer 1.26, db.friendsofanimals.dev:6432 (TLS, SCRAM)
-                                                            database "foa"     -> pg-prod
-                                                            any other database -> pg-nonprod
-worker-prod       -- role foa_worker, straight to pg-prod:5432 (never PgBouncer: pg-boss needs real sessions)
+Vercel website  -- DATABASE_URL,        foa_app    --.
+Vercel Worker   -- WORKER_DATABASE_URL, foa_worker --+-> Neon pooled endpoint (-pooler host, transaction mode) -> foa
+Deploy workflow -- PROD_DIRECT_URL,     foa_migrator --> Neon direct endpoint (session; the migration lock)    -> foa
 ```
 
-pg-prod holds `foa` (production) and `umami` (analytics). pg-nonprod holds `foa_staging` (never migrated), the `foa_seed` template and leftover preview databases. Only pg-prod is backed up.
-
-| Role (pg-prod)   | Used by                                  | Rights                                                                                                                                                  | PgBouncer mode | Limits                                       |
-| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------- |
-| `foa_migrator`   | `pnpm db:migrate` in the deploy workflow | owns `foa` and everything in it                                                                                                                         | session        | no statement limit; 30 s lock wait           |
-| `foa_app`        | the app on Vercel                        | read and write rows, sequences, functions, through default privileges; can't create tables                                                              | transaction    | 15 s per statement, 60 s idle in transaction |
-| `foa_worker`     | `worker-prod`                            | member of `foa_app`; owns schema `pgboss`; DELETE on `contact_message` and `safeguarding_report` for the retention sweep (`0072`), which `foa_app` lost | not used       | 60 s per statement, 10 s lock wait           |
-| `pgbouncer_auth` | PgBouncer's password lookup              | runs `pgbouncer.get_auth()` only                                                                                                                        |                |                                              |
-
-pg-nonprod has matching `staging_*` and `nonprod_*` roles that nothing uses. The full role table and `pg_hba` rules are in `docker/README.md`, "Routing and roles".
+The logins, their rights and time limits are in [A new production database on Neon](#a-new-production-database-on-neon); `src/server/db/bootstrap/roles.sql` is the source. The migrator's address exists only in the GitHub environment `production`: Vercel never holds it, and the deploy refuses to run if it does ([Production deploys](#production-deploys)). CI and laptops use their own throwaway Postgres; nothing but production connects to production.
 
 What this means for migration SQL:
 
 - New tables in `public` get `foa_app`'s rights through default privileges (`src/server/db/bootstrap/database.sql` on Neon). Don't grant on them.
-- Don't name roles in migrations: CI and tests run as `foa` or PGlite's superuser, where `foa_app` doesn't exist. To take rights away (append-only tables), read the holders from the table's ACL, as `drizzle/0005_59_audit_append_only.sql` and `drizzle/0059_105_ledger_guards.sql` do. Exception: `drizzle/0072_114_contact_retention_grants.sql` revokes DELETE and TRUNCATE on `contact_message` and `safeguarding_report` from every role but the owner (so from `foa_app`) and grants DELETE to `foa_worker` (and `staging_worker`, `nonprod_worker`), looking the roles up by name and skipping any that don't exist; it also makes `contact_note` and `safeguarding_incident_log` append-only. `src/server/db/bootstrap/database.sql` (and, on the VPS, `docker/postgres/bootstrap/workers-{prod,nonprod}.sql`) carry the same grant for a worker made after the migrations. So `foa_app` cannot delete those rows and only the worker's retention sweep can.
+- Don't name roles in migrations: CI and tests run as `foa` or PGlite's superuser, where `foa_app` doesn't exist. To take rights away (append-only tables), read the holders from the table's ACL, as `drizzle/0005_59_audit_append_only.sql` and `drizzle/0059_105_ledger_guards.sql` do. Exception: `drizzle/0072_114_contact_retention_grants.sql` revokes DELETE and TRUNCATE on `contact_message` and `safeguarding_report` from every role but the owner (so from `foa_app`) and grants DELETE to `foa_worker` (and the retired VPS `staging_worker`, `nonprod_worker`), looking the roles up by name and skipping any that don't exist; it also makes `contact_note` and `safeguarding_incident_log` append-only. `src/server/db/bootstrap/database.sql` carries the same grant for a worker made after the migrations. So `foa_app` cannot delete those rows and only the worker's retention sweep can.
 - A migration that creates another schema needs `GRANT USAGE ON SCHEMA ... TO foa_app` (default privileges cover only `public`'s objects' rights, not a new schema). None does yet.
 
 ### A new production database on Neon
@@ -1721,8 +1708,7 @@ The danger is per deploy, not per PR. On 2026-11-24 production had 14 migrations
 Before every deploy, list the values pending migrations add and use (a helper, not in the repo):
 
 ```sh
-# n = migrations production has applied: the deploy log's "Applied migrations: N", or on the VPS
-#   docker exec foa-pg-prod psql -U postgres -d foa -At -c 'select count(*) from drizzle.__drizzle_migrations'
+# n = migrations production has applied: the last deploy log's "Applied migrations: N"
 n=68
 pending=$(jq -r --argjson n "$n" '.entries[$n:][].tag | "drizzle/\(.).sql"' drizzle/meta/_journal.json)
 [ -n "$pending" ] && for v in $(grep -ho "ADD VALUE[^']*'[^']*'" $pending | sed "s/.*'\(.*\)'/\1/" | sort -u); do
@@ -1766,23 +1752,22 @@ None of these sees production's state, so none catches an F2 break or an edited 
 
 ### How production migrates
 
-The deploy workflow's build runs `pnpm db:migrate` against production before the new code is promoted ([Production deploys](#production-deploys)):
+The deploy workflow migrates in its own steps, after the build and before the upload ([Production deploys](#production-deploys)):
 
-1. `pnpm db:migrate` takes a Postgres advisory lock, so two runs can't apply the same migration, then applies everything pending in **one transaction**: one failure and nothing is applied.
-2. `pnpm db:seed` prints `Not seeding. APP_ENV=production: seed data goes only into preview and local databases.` and exits without connecting.
-3. "Every migration is applied" fails unless `drizzle.__drizzle_migrations` has as many rows as the journal.
+1. The build (`vercel-build`: `next build && pnpm check:build`) runs without any database address, and the proxy output check passes, before anything touches the database.
+2. "Apply the migrations" runs `pnpm db:migrate` as `foa_migrator` over Neon's direct endpoint (`DIRECT_URL` set from the environment secret `PROD_DIRECT_URL`, in this step only). It takes a Postgres advisory lock, so two runs can't apply the same migration, then applies everything pending in **one transaction**: one failure and nothing is applied.
+3. "Every migration is applied" (the only other step with `PROD_DIRECT_URL`) fails unless `drizzle.__drizzle_migrations` has exactly as many rows as the journal.
 
-The old deployment serves traffic on the new schema for a few minutes, and keeps doing so if the smoke test fails. The worker never migrates; it is rebuilt separately.
+Production is never seeded. The live deployment serves traffic on the new schema for a few minutes, and keeps doing so if the smoke test fails, so a migration must be safe for the code already live. The Worker deploys with the website and never migrates.
 
 ### Seed data
 
 `pnpm db:seed` (`scripts/seed.ts`) fills a database with realistic fake records. It is idempotent.
 
-| `APP_ENV`               | What happens                                                                                                                                                                                                                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `local` or unset        | Seeds only a database on `localhost`, `127.0.0.1`, `[::1]` or the Compose `db` host, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_worker`, `foa_migrator`, `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
-| `preview`               | Seeds the preview's own database (dormant)                                                                                                                                                                                                                                               |
-| `staging`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                               |
+| `APP_ENV`          | What happens                                                                                                                                                                                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `local` or unset   | Seeds only a database on `localhost`, `127.0.0.1`, `[::1]` or the Compose `db` host, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_worker`, `foa_migrator`, and the retired VPS names `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
+| `ci`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                                                         |
 
 The seeders run in the order in `src/server/seed/index.ts`: accounts first ([Signing in locally](#signing-in-locally)), then roles, competitions, judging, consent, files, settings, safeguarding, institutions, registrations, payments, refunds, guardians and children, the ledger, notifications, contact, the CMS, posts, and the repo's five stories as posts. Tests use the same **seed builders**.
 
@@ -1798,26 +1783,16 @@ Personal data that identifies someone directly is stored encrypted (ADR 0006).
 
 ### Backups and restore
 
-Summary only. The runbook is `docker/README.md`: "Backups (pgBackRest) and restore", "Restore drill", "Real restore of production (outline)", "Off-site copy of files (Backblaze B2)", "Restore one file".
+| What                | How                                                                                           | State                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Database            | Neon's 7-day history; restore to a branch ([Recovery on Neon](#recovery-on-neon))             | From cutover (#323); rehearsed on a disposable project |
+| Uploaded files (R2) | the Off-site copy to B2 (`offsite_copy`, unscheduled) and `pnpm offsite:restore` for one file | Deferred with media (#309, #318); restore code kept    |
 
-| What                   | How                                                                                                                                                                               | State on 2026-11-24                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| pg-prod database       | pgBackRest stanza `foa`, repo1 on a local volume, encrypted, 30 days. Full on Sundays, differential Mon-Sat, 02:30 IST. WAL archived continuously, so point-in-time restore works | Working                                                           |
-| Off-site database copy | pgBackRest repo2 (HR-25; no open issue)                                                                                                                                           | **Not set up**. Losing the VPS loses the database and its backups |
-| pg-nonprod             | none                                                                                                                                                                              | Not backed up, by design                                          |
-| Restore drill          | `docker/scripts/restore-drill.sh` restores the newest backup into a throwaway container and compares tables with the newest snapshot; `foa-restore-drill.timer` runs it monthly   | One pass, 2026-11-21                                              |
-| Uploaded files (R2)    | the `offsite_copy` schedule to B2; `pnpm offsite:restore` for one file                                                                                                            | **Not configured**                                                |
-
-```sh
-docker exec -u postgres foa-pg-prod pgbackrest --stanza=foa info   # list the backups
-cd /srv/foa/docker && scripts/restore-drill.sh                      # run a drill now
-```
-
-Keep an offline copy of `/etc/foa/secrets/pgbackrest_repo1_cipher_pass`. Without it no backup can be restored.
+The VPS's pgBackRest backups, its monthly restore drill (#67) and their scripts were removed from the repo in #322 (see `git show 55f2a34c:docker/README.md`). Its backups are deleted only as part of the owner's VPS retirement (#323).
 
 ### Recovery on Neon
 
-After the cutover (#323) pgBackRest, its 30 days and the monthly container drill go (#306). Neon keeps every change for the **history window**, 7 days on Launch, and can start a branch from any moment in it. That is FOA's only database recovery: there is no export schedule and no copy outside the Neon project. It brings back rows, including file references, never R2 files; those need the Off-site copy of files to Backblaze B2, which stays switched off until its go-live.
+With the VPS, pgBackRest, its 30 days and the monthly container drill went (#306, #322). Neon keeps every change for the **history window**, 7 days on Launch, and can start a branch from any moment in it. That is FOA's only database recovery: there is no export schedule and no copy outside the Neon project. It brings back rows, including file references, never R2 files; those need the Off-site copy of files to Backblaze B2, which stays switched off until its go-live.
 
 **Restore rehearsal.** Before the cutover, then every three months, and never by rewinding production:
 
@@ -1845,7 +1820,7 @@ A local run needs no provider accounts. Outside production, email and SMS go to 
 
 | Tool       | Version | Notes                                                                                                                            |
 | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js    | 26.x    | `engines.node`. CI, the Dockerfile and the worker image use Node 26.                                                             |
+| Node.js    | 26.x    | `engines.node`. CI, the Dockerfile and Vercel use Node 26.                                                                       |
 | pnpm       | 12.21.0 | Pinned in `packageManager`. **Node 26 ships without corepack**: `npm install --global pnpm@12.21.0`.                             |
 | PostgreSQL | 18      | Easiest through Docker (`postgres:18.7-trixie`, the same image as CI). A local Postgres needs the `pg_trgm` extension (contrib). |
 
@@ -1931,7 +1906,7 @@ pnpm admin:bootstrap-super-admin --email <address> [--name "<name>"] [--target <
 | Way                  | Command                                                                                                     | Notes                                                                                                                                                                                                           |
 | -------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Local worker         | `pnpm worker:dev`                                                                                           | `src/worker/main.ts` in watch mode; requires a guarded local database (`WORKER_DATABASE_URL` or `DIRECT_URL`). No schedule/heartbeat writes. Scans only if `CLAMD_HOST` is set; otherwise scans fail and retry. |
-| Drain once over HTTP | `curl -X POST http://localhost:3000/api/preview/drain -H "x-capture-mailbox-token: $CAPTURE_MAILBOX_TOKEN"` | Runs every due delivery in the app's process and returns. Needs the token; local and preview only; default queue only (no derivatives).                                                                         |
+| Drain once over HTTP | `curl -X POST http://localhost:3000/api/preview/drain -H "x-capture-mailbox-token: $CAPTURE_MAILBOX_TOKEN"` | Runs every due delivery in the app's process and returns. Needs the token; `APP_ENV=local` only; default queue only (no derivatives).                                                                           |
 
 - See [local media testing](docs/media-activation.md#local-testing-synthetic-data-only) for optional local media processing and the actual video/PDF/stamp contract suite.
 - **Uploads without R2:** with `APP_ENV=local` and no `R2_*`, files go to `<system temp>/foa-local-storage`, served through signed URLs on `/api/local-storage/...` (404 on every deployment).
@@ -1960,14 +1935,14 @@ The full check is in [Testing and CI](#testing-and-ci).
 
 Four test layers plus a read-only smoke check of the live site. Only Vitest runs with nothing but Node 26 and `pnpm install`.
 
-| Layer                          | Files                                                                                                     | Command                              | Needs                                 | When CI runs it      |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------- | -------------------- |
-| Vitest (Seam 1 and unit tests) | `*.test.ts(x)` beside the code in `src/`, `scripts/`, `docker/`, `infra/`, `tests/e2e/` (about 600 files) | `pnpm test`                          | Nothing: in-process Postgres (PGlite) | Every run, 10 shards |
-| Real-Postgres races            | `src/**/*.pg.test.ts`                                                                                     | `pnpm test:pg`                       | A migrated throwaway Postgres         | Full runs only       |
-| Live provider contracts        | `src/**/*.live.test.ts` (2 files)                                                                         | `pnpm test:live`                     | Real R2 or B2 credentials             | Never; by hand       |
-| Video, PDF and stamp contracts | `src/**/*.media.test.ts` (3 files)                                                                        | `pnpm test:media`                    | Local ffmpeg, ffprobe and Poppler     | Never; by hand       |
-| Playwright journeys (Seam 2)   | `tests/e2e/*.spec.ts` (about 50)                                                                          | `pnpm test:e2e`                      | A running app, its Postgres, Chromium | Full runs only       |
-| Production smoke               | `tests/e2e/prod-smoke.spec.ts`                                                                            | `pnpm test:e2e --project=prod-smoke` | The live site                         | By hand (`e2e.yml`)  |
+| Layer                          | Files                                                                                          | Command                              | Needs                                 | When CI runs it      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------- | -------------------- |
+| Vitest (Seam 1 and unit tests) | `*.test.ts(x)` beside the code in `src/`, `scripts/`, `infra/`, `tests/e2e/` (about 600 files) | `pnpm test`                          | Nothing: in-process Postgres (PGlite) | Every run, 10 shards |
+| Real-Postgres races            | `src/**/*.pg.test.ts`                                                                          | `pnpm test:pg`                       | A migrated throwaway Postgres         | Full runs only       |
+| Live provider contracts        | `src/**/*.live.test.ts` (2 files)                                                              | `pnpm test:live`                     | Real R2 or B2 credentials             | Never; by hand       |
+| Video, PDF and stamp contracts | `src/**/*.media.test.ts` (3 files)                                                             | `pnpm test:media`                    | Local ffmpeg, ffprobe and Poppler     | Never; by hand       |
+| Playwright journeys (Seam 2)   | `tests/e2e/*.spec.ts` (about 50)                                                               | `pnpm test:e2e`                      | A running app, its Postgres, Chromium | Full runs only       |
+| Production smoke               | `tests/e2e/prod-smoke.spec.ts`                                                                 | `pnpm test:e2e --project=prod-smoke` | The live site                         | By hand (`e2e.yml`)  |
 
 Before you push:
 
@@ -1980,7 +1955,7 @@ pnpm build && pnpm check:build  # if you changed pages, config or client code; n
 
 PGlite is Postgres compiled to WebAssembly, running inside the test process. `vitest.config.ts`:
 
-- Runs `src/**/*.test.{ts,tsx}`, `scripts/**/*.test.ts`, `docker/**/*.test.ts`, `tests/e2e/**/*.test.ts`, `infra/**/*.test.ts`; skips `*.pg.test.ts` and `*.live.test.ts`.
+- Runs `src/**/*.test.{ts,tsx}`, `scripts/**/*.test.ts`, `tests/e2e/**/*.test.ts`, `infra/**/*.test.ts`; skips `*.pg.test.ts` and `*.live.test.ts`.
 - Maps `@/` to `src/` and swaps `server-only` for an empty module.
 - `src/test/global-setup.ts` applies the real migrations once per `vitest run` to one PGlite database and saves it as a template. `createTestDb()` (`src/test/db.ts`) loads a fresh copy per caller in about 0.3 s, so every test gets its own database without paying for migrations.
 - In watch mode the template is built at start: restart Vitest after you change a migration.
@@ -2080,7 +2055,7 @@ Playwright never starts a server. It tests whatever `PLAYWRIGHT_BASE_URL` points
 - `seed-*.ts` fixtures write straight into the app's database. They refuse unless the base URL is loopback and `APP_ENV=local`, and they need the same `BETTER_AUTH_SECRET` and field keys as the server (or none on both).
 - Name new specs `tests/e2e/<issue>-<slug>.spec.ts`.
 
-**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts two servers from one build: `pnpm start` on `:3000` with `APP_ENV=local`, and `APP_ENV=staging` on `127.0.0.1:3101`. The staging one serves `55-guardian-launch-pause.spec.ts` (via `PLAYWRIGHT_GUARDIAN_PAUSED_URL`), which checks the "coming soon" screens of the paused guardian flows. Then `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
+**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts two servers from one build: `pnpm start` on `:3000` with `APP_ENV=local`, and `APP_ENV=ci` on `127.0.0.1:3101`. The `ci` one serves `55-guardian-launch-pause.spec.ts` (via `PLAYWRIGHT_GUARDIAN_PAUSED_URL`), which checks the "coming soon" screens of the paused guardian flows. Then `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
 
 ### Run one journey locally
 
@@ -2099,7 +2074,7 @@ Add `--ui` to watch it. To mirror CI fully, export `BETTER_AUTH_SECRET`, `FIELD_
 
 ```sh
 export PLAYWRIGHT_GUARDIAN_PAUSED_URL=http://127.0.0.1:3101
-APP_ENV=staging APP_URL=$PLAYWRIGHT_GUARDIAN_PAUSED_URL pnpm start --hostname 127.0.0.1 --port 3101 &
+APP_ENV=ci APP_URL=$PLAYWRIGHT_GUARDIAN_PAUSED_URL pnpm start --hostname 127.0.0.1 --port 3101 &
 ```
 
 ### Test integrity rules
@@ -2141,45 +2116,42 @@ The CI job "Test integrity" fails if any test file (`tests/`, `src/test/`, `*.te
 
 ## Deploy and infrastructure
 
-**Vercel** serves the Next.js app. A **VPS** (Hostinger, Mumbai, Fedora 44) holds everything with state, run from a git clone at `/srv/foa` with the files in `docker/`. The runbook is [`docker/README.md`](docker/README.md).
+Everything runs on managed services (#315): **Vercel** serves the Next.js app and its on-demand Worker in `sin1` (Singapore), **Neon** holds Postgres in Singapore, **Sentry** receives errors, and the **Log archive** (AWS S3, Mumbai) keeps logs for 365 days. GitHub Actions builds every production deployment. No server is maintained.
 
 ```mermaid
 flowchart LR
   user["Browser"] --> app
   subgraph gh["GitHub Actions"]
+    ci["CI (own Postgres, invented data)"]
     deploy["Deploy production (by hand)"]
-    uptime["Uptime (cron)"]
+    uptime["Uptime backup (cron)"]
   end
-  subgraph vercel["Vercel, region bom1"]
+  subgraph vercel["Vercel, region sin1"]
     app["Next.js app<br/>friendsofanimals.dev"]
+    worker["Worker: /api/queues/outbox, /api/queues/nightly"]
+    queues["Vercel Queues + Schedules"]
   end
-  subgraph vps["VPS, /srv/foa"]
-    pgb["PgBouncer :6432 (TLS)"]
-    pgp[("pg-prod: foa, umami")]
-    pgn[("pg-nonprod: foa_staging, foa_seed")]
-    worker["worker-prod"]
-    side["ClamAV, Gotenberg"]
-    caddy["Caddy :80/:443"]
-    umami["Umami (stats.)"]
-    gt["GlitchTip + own Postgres (errors.)"]
+  subgraph neon["Neon, Singapore"]
+    pooled["pooled endpoint"]
+    direct["direct endpoint"]
+    db[("foa (Postgres 18)")]
   end
-  deploy -- "prebuilt upload, promote" --> app
-  deploy -- "migrations (PROD_DIRECT_URL)" --> pgb
-  app -- "DATABASE_URL" --> pgb
-  pgb --> pgp
-  pgb --> pgn
-  worker -- "direct, not via PgBouncer" --> pgp
-  worker --> side
-  worker -- "errors" --> gt
-  caddy --> umami --> pgp
-  caddy --> gt
-  uptime -. "probes" .-> app
-  uptime -. "TCP probe" .-> pgb
+  deploy -- "prebuilt upload, smoke, promote" --> app
+  deploy -- "migrations only (PROD_DIRECT_URL, foa_migrator)" --> direct
+  app -- "DATABASE_URL (foa_app)" --> pooled
+  worker -- "WORKER_DATABASE_URL (foa_worker)" --> pooled
+  pooled --> db
+  direct --> db
+  app -- "wake after commit" --> queues --> worker
+  app -- "errors" --> sentry["Sentry (EU)"]
+  worker -- "errors, cron check-ins" --> sentry
+  app -- "log drain" --> logs["Log archive (S3, ap-south-1)"]
+  uptime -. "/verify, no database" .-> app
 ```
 
 ### Production deploys
 
-`vercel.json` pins functions to `bom1` and turns off Git deployments. Vercel never builds a push or a PR automatically. A requested one-off visual review may use a protected, prebuilt preview with an isolated PR database and capture providers (ADR 0001); this does not change CI or production. The only way to production is `.github/workflows/deploy-production.yml`, run by hand. The Vercel project lives in the ACME team (moved there on 2026-11-24).
+`vercel.json` pins functions to `sin1`, declares the private Queue triggers and the nightly Schedule, and turns off Git deployments. Vercel never builds a push or a PR. There are no previews and no staging (#305, ADR 0001). The only way to production is `.github/workflows/deploy-production.yml`, run by hand. The Vercel project lives in the ACME team (moved there on 2026-11-24).
 
 ```sh
 gh workflow run "Deploy production" --ref main          # the tip of main
@@ -2187,188 +2159,100 @@ gh workflow run deploy-production.yml -f ref=<sha>      # an older commit main c
 gh run watch
 ```
 
-Only one deploy runs at a time. Run the [F2 check](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) first, and confirm "CI gate" is green on the commit (`gh run list --workflow ci.yml --branch main`): the deploy workflow does not check CI and deploys any commit on `main`.
+Only one deploy runs at a time. Run the [F2 check](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) first, and confirm "CI gate" is green on the commit (`gh run list --workflow ci.yml --branch main`): the deploy workflow does not check CI and deploys any commit on `main`. `scripts/deploy-production.test.ts` and `scripts/vercel-config.test.ts` pin the step order, the credential scoping and `vercel.json`.
 
-| #   | Step                                            | What happens                                                                                                                                                | If it fails                                                                                 |
-| --- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| 1   | The commit is on main                           | Refuses any commit `main` doesn't contain                                                                                                                   | Nothing changed                                                                             |
-| 2   | Setup, Vercel CLI                               | Node, pnpm, `vercel@66.6.0`                                                                                                                                 | Nothing changed                                                                             |
-| 3   | `vercel pull --environment=production`          | Downloads the non-secret production variables (`APP_ENV`, `APP_URL`, `NEXT_PUBLIC_*`) that the build bakes in                                               | Nothing changed                                                                             |
-| 4   | `vercel build --prod`                           | Runs `vercel-build`: `pnpm db:migrate` (production, through `PROD_DIRECT_URL`), `pnpm db:seed` (no-op), `next build`, `pnpm check:build`                    | Migrations may already be applied                                                           |
-| 5   | Every migration is applied                      | Row count in `drizzle.__drizzle_migrations` must equal the journal                                                                                          | Migrations applied, app not deployed                                                        |
-| 6   | `scripts/check-vercel-output.ts`                | Adds `.next/package.json` to the proxy's function, which the builder leaves out, and checks the proxy would load as CommonJS ([below](#the-proxy-function)) | Same                                                                                        |
-| 7   | `vercel deploy --prebuilt --prod --skip-domain` | Uploads a production deployment that doesn't take the domain yet                                                                                            | Same                                                                                        |
-| 8   | Smoke the unaliased deployment                  | `curl` of `/`, `/api/health` and `/verify` (a page behind the proxy) with the protection-bypass header; `/verify` must answer 200                           | New deployment exists but is not live                                                       |
-| 9   | `vercel promote`                                | The new deployment takes `friendsofanimals.dev`                                                                                                             | Same                                                                                        |
-| 10  | Check the live site                             | `curl` of `https://friendsofanimals.dev/api/health` and `/verify`                                                                                           | **The new version is already live**; a red run here does not mean production was left alone |
+| #   | Step                                            | What happens                                                                                                                                                   | If it fails                                                                                 |
+| --- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| 1   | The commit is on main                           | Refuses any commit `main` doesn't contain                                                                                                                      | Nothing changed                                                                             |
+| 2   | Setup, Vercel CLI                               | Node, pnpm, `vercel@66.6.0`                                                                                                                                    | Nothing changed                                                                             |
+| 3   | `vercel pull --environment=production`          | Downloads the non-secret production variables (`APP_ENV`, `APP_URL`, `NEXT_PUBLIC_*`) that the build bakes in                                                  | Nothing changed                                                                             |
+| 4   | Vercel holds no migration credential            | `vercel env ls production` must not list `DIRECT_URL` or `PROD_DIRECT_URL`: the runtime never gets the migrator's address                                      | Nothing changed                                                                             |
+| 5   | `vercel build --prod`                           | Runs `vercel-build`: `next build`, `pnpm check:build`. No database address, no migration, no seed                                                              | Nothing changed                                                                             |
+| 6   | `scripts/check-vercel-output.ts`                | Adds `.next/package.json` to the proxy's function, which the builder leaves out, and checks the proxy would load as CommonJS ([below](#the-proxy-function))    | Nothing changed                                                                             |
+| 7   | Apply the migrations                            | `pnpm db:migrate` as `foa_migrator` over Neon's direct endpoint (`PROD_DIRECT_URL`, this step only), under the advisory lock, in one transaction               | Nothing applied (one transaction)                                                           |
+| 8   | Every migration is applied                      | Row count in `drizzle.__drizzle_migrations` must equal the journal exactly (`PROD_DIRECT_URL`, this step only)                                                 | Migrations applied, app not deployed                                                        |
+| 9   | `vercel deploy --prebuilt --prod --skip-domain` | Uploads a production deployment that doesn't take the domain yet                                                                                               | Same                                                                                        |
+| 10  | Smoke the unaliased deployment                  | `curl` of `/`, `/api/health` (database readiness) and `/verify` (a page behind the proxy) with the protection-bypass header; `/verify` must answer exactly 200 | New deployment exists but is not live                                                       |
+| 11  | `vercel promote`                                | The new deployment takes `friendsofanimals.dev`                                                                                                                | Same                                                                                        |
+| 12  | Check the live site                             | `curl` of `https://friendsofanimals.dev/api/health` and `/verify`                                                                                              | **The new version is already live**; a red run here does not mean production was left alone |
 
-Migrations only go forward; redeploying an older commit doesn't undo one.
+Migrations only go forward; redeploying an older commit doesn't undo one. Deployment Protection stays on for the unaliased deployment URL; the smoke uses `VERCEL_AUTOMATION_BYPASS_SECRET`. The health and readiness checks run only here and by hand: routine uptime probes `/verify`, which never queries Postgres (#312).
 
 #### The proxy function
 
 Next compiles the server to CommonJS and writes `.next/package.json` (`{"type": "commonjs"}`) to say so. This repo needs that file, because its own `package.json` says `"type": "module"`. The Vercel builder ships it with every page's function but not with the proxy's (checked with `vercel` 66.6.0 and 68.0.0). Without it Node takes `.next/server/middleware.js` for an ES module and Vercel's launcher can't `require()` it, so every route `src/proxy.ts` matches answers 500 with `MIDDLEWARE_INVOCATION_FAILED` (`ERR_REQUIRE_ESM` in the function's log). Production was doing that when it was first noticed on 2026-11-26, and did until #291.
 
-Step 6 adds the file's entry to `.vercel/output/functions/_middleware.func/.vc-config.json`, the same entry each page's function has, and fails the deploy before the upload if the proxy still wouldn't load (`scripts/vercel-output.ts`). Steps 8 and 10 and the Uptime workflow request `/verify`, which the proxy matches and which needs no session or database; the earlier checks only requested routes the proxy doesn't match, so they stayed green. Drop step 6 once a builder ships the file itself: the script then reports that the function already has it.
+Step 6 adds the file's entry to `.vercel/output/functions/_middleware.func/.vc-config.json`, the same entry each page's function has, and fails the deploy before the database is touched or anything is uploaded if the proxy still wouldn't load (`scripts/vercel-output.ts`). Steps 10 and 12 and the Uptime workflow request `/verify`, which the proxy matches and which needs no session or database; the earlier checks only requested routes the proxy doesn't match, so they stayed green. Drop step 6 once a builder ships the file itself: the script then reports that the function already has it.
 
-A commit from before #291 can no longer be deployed: step 6 fails, because the script isn't in that checkout. That is deliberate, since such a commit's proxy answers 500. To go back to an earlier version, promote its existing deployment (`vercel promote <deployment URL>`, as step 9 does) instead of rebuilding it; a deployment made before #291 brings the 500s back with it.
+A commit from before #291 can no longer be deployed: step 6 fails, because the script isn't in that checkout. That is deliberate, since such a commit's proxy answers 500. To go back to an earlier version, promote its existing deployment (`vercel promote <deployment URL>`, as step 11 does) instead of rebuilding it; a deployment made before #291 brings the 500s back with it. A deployment from before #322 still expects the VPS database, so after the Neon cutover roll back only to deployments made after it.
 
 | Where                               | Name                                                                 | Used for                                                                                |
 | ----------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Environment `production`, secrets   | `VERCEL_TOKEN`, `PROD_DIRECT_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` | CLI login; migrator connection; smoke bypass                                            |
+| Environment `production`, secrets   | `VERCEL_TOKEN`, `PROD_DIRECT_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` | CLI login; migrator connection (steps 7-8 only); smoke bypass                           |
 | Environment `production`, variables | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                 | Which team and project (these override the repo-level copies; update both)              |
 | Repository secrets                  | `VERCEL_AUTOMATION_BYPASS_SECRET`, `CAPTURE_MAILBOX_TOKEN`           | Unused duplicates ([Old names and leftover accounts](#old-names-and-leftover-accounts)) |
 | Repository variables                | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                 | Duplicates                                                                              |
 
-The `production` environment accepts runs only from `main` (a branch could otherwise delete step 1 from its copy of the workflow).
+The `production` environment accepts runs only from `main` (a branch could otherwise delete step 1 from its copy of the workflow). At cutover (#323) `PROD_DIRECT_URL` changes to the Neon `foa_migrator` direct address, and any stale Vercel/GitHub settings from the VPS era (Preview and staging variables, `DIRECT_URL` on Vercel, `UMAMI_*`, the old `DATABASE_URL`) are removed: an owner check.
 
 ### Live state
 
-Checked 2026-11-24.
+Checked 2026-11-24, before #315; production then still ran on the VPS database.
 
-- **Historical production snapshot: `375eb35d`.** This implementation did not deploy or query production. The disposable seeded upgrade from that snapshot and from current main was exercised with the normal migrator, but the owner must check the actual live applied migration count and [Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) before deployment. Neither health endpoint reports a commit; the Vercel deployment's commit tag is the way to tell.
-- `GET /api/health` answers `{"status":"ok","db":{"ok":true,...},"facts":"incomplete"}`. `GET /api/health/worker` answers `ok` for `worker-prod` with a fresh heartbeat.
+- **Historical production snapshot: `375eb35d`.** This implementation did not deploy or query production. The owner must check the actual live state and [Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) before deployment. The health endpoint reports no commit; the Vercel deployment's commit tag is the way to tell.
+- `GET /api/health` answered `{"status":"ok","db":{"ok":true,...},"facts":"incomplete"}`.
 - All six deploy runs on 2026-11-24 were red. The first failed at `vercel pull` (the Vercel project had just moved), one at build (the F2 failure), three at the smoke step (500 and 503), and the last promoted `375eb35d` and then got a 503 at "Check the live site". The site answers 200 since. The last green run was 2026-11-22 (`646cb692`).
-- The dev clone's `/root/friends-of-animals/.vercel/project.json` still points at the old Vercel project, so `vercel` commands there fail with "Not authorized". Run `vercel link` first. `/srv/foa` has no `.vercel/`.
+- The dev clone's `.vercel/project.json` may still point at the old Vercel project, so `vercel` commands there fail with "Not authorized". Run `vercel link` first.
 
-### The VPS
+### Retiring the VPS
 
-Five Compose projects, all run from `/srv/foa/docker`:
-
-| Compose project | File                   | Containers                                                           | State                              |
-| --------------- | ---------------------- | -------------------------------------------------------------------- | ---------------------------------- |
-| `foa-vps`       | `docker/compose.yml`   | `foa-pg-prod`, `foa-pg-nonprod`, `foa-pgbouncer`                     | Up, healthy                        |
-| `foa-workers`   | `docker/workers.yml`   | `foa-worker-prod`, `foa-clamav`, `foa-gotenberg`                     | Up, healthy                        |
-| `foa-workers`   | `docker/workers.yml`   | `worker-staging`, `worker-preview`, `worker-media` (`media` profile) | Not running; no container or image |
-| `foa-analytics` | `docker/analytics.yml` | `foa-umami`                                                          | Up                                 |
-| `foa-edge`      | `docker/edge.yml`      | `foa-caddy` (host network)                                           | Up                                 |
-| `foa-errors`    | `docker/errors.yml`    | `foa-glitchtip`, `foa-glitchtip-pg`                                  | Up                                 |
-
-Check: `docker ps -a --format '{{.Names}}\t{{.Image}}\t{{.Status}}'`.
-
-**The production worker runs old code.** The `worker-prod` image was built on 2026-11-22 from `646cb69`, with 14 migrations in its journal against 68 applied in production (`main` has 79, through `0078`). It claims only outbox deliveries whose handler it knows, so deliveries for newer handlers wait, pending, until it is rebuilt. The `/srv/foa` checkout is at `4aab46f2` (2026-11-22).
-
-**Its environment is incomplete.** `/etc/foa/secrets/` has `worker_sentry.env` (errors reach GlitchTip), but no `worker_prod_r2.env` (so upload scans fail and uploads stay unscanned) and no `worker_prod_field_keys.env` (so deliveries that decrypt an address or phone fail and retry). The container also lacks `APP_URL` and `RAZORPAY_*` (refunds sent by the worker are refused). `docker/README.md` "Links and field keys (worker-prod)" and "Scan, PDF and media sidecars" show how to write the files.
-
-### Rebuild the production worker
-
-A production action for the owner. Deploy the same commit to Vercel first: the Vercel build applies migrations and the worker never migrates. Write `/etc/foa/secrets/worker_prod_field_keys.env` first (same keys as Vercel, [The field-key rule](#the-field-key-rule)). Under `docker/`, the pull changes only `workers.yml`, `workers.test.ts` and `README.md`, plus #266's worker bootstrap SQL in `docker/postgres/bootstrap/workers-{prod,nonprod}.sql`, which runs only at provisioning (on production `0072` makes the same grant when Vercel migrates). Nothing in the running database stack changes. New handlers (#262's cancellation messages, #267's breach notices, #266's retention sweep) only run after this rebuild.
-
-```sh
-# On the VPS, as root. Restarts the production worker.
-cd /srv/foa && git pull --ff-only
-cd /srv/foa/docker
-WORKER_VERSION=$(git -C /srv/foa rev-parse --short HEAD) \
-  docker compose -f workers.yml up -d --build --wait worker-prod
-docker compose -f workers.yml ps worker-prod
-curl -s https://friendsofanimals.dev/verify   # DB-free uptime
-```
-
-**Always name `worker-prod`.** `worker-staging` and `worker-preview` have no profile, so a bare `docker compose -f workers.yml up -d` would build and start them too. Logs: `docker compose -f workers.yml logs -f --tail=200 worker-prod`. Starting worker-media is in [Uploads and media](#uploads-and-media).
-
-### Host services and safety nets
-
-| Piece           | What it does                                                                                                                       | Live state                                                                             |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| PgBouncer       | Pooler on `0.0.0.0:6432`, TLS required, SCRAM passwords; Let's Encrypt certificate renewed by lego (`foa-cert-renew.timer`, daily) | Certificate valid to 2027-02-19; no IP allowlist (HR-29 and [Operations](#operations)) |
-| Caddy           | TLS edge for `stats.` (Umami) and `errors.` (GlitchTip); serves lego's challenge files on port 80 (`docker/caddy/Caddyfile`)       | Both sites answer 200                                                                  |
-| GlitchTip       | Sentry-compatible error tracker for the app and the worker, own Postgres (not backed up)                                           | Up                                                                                     |
-| Umami           | Cookieless analytics; its database is on pg-prod                                                                                   | Up, but the site doesn't send to it yet                                                |
-| CrowdSec        | Reads PgBouncer and Caddy logs and bans abusive IPs in nftables (`docker/crowdsec/`)                                               | Active                                                                                 |
-| Firewall        | `foa-docker-user-fw.service` plus firewalld                                                                                        | Active                                                                                 |
-| pgBackRest      | [Backups and restore](#backups-and-restore)                                                                                        | Last full 2026-11-21, last differential 2026-11-23                                     |
-| Restore drill   | `foa-restore-drill.timer`, 1st of each month 04:00 IST; results in `/var/log/foa/restore-drills.jsonl`                             | One pass (16.4 s recovery); next 2026-12-01                                            |
-| journald        | `docker/systemd/journald-foa.conf`: logs kept 1 year, capped at 20 GiB; every container logs here                                  | Installed                                                                              |
-| Uptime workflow | [Other workflows](#other-workflows)                                                                                                | Green but rarely scheduled                                                             |
-
-See all timers with `systemctl list-timers --all | grep -i foa`. Owner tasks for the VPS are also listed under "TODO and owner actions" in `docker/README.md`.
+The Hostinger VPS ran Postgres, PgBouncer, the worker, ClamAV, Gotenberg, Caddy, CrowdSec, Umami, GlitchTip, pgBackRest backups and journald logs. #322 removed all of their configuration, scripts and runbook (`docker/`) from the repo; read them in history with `git show 55f2a34c:docker/README.md` (or `git ls-tree -r 55f2a34c docker`). The machine itself keeps running until the owner's cutover (#323): first save what the [preservation checklist](docs/vps-exit/preservation-checklist.md) lists, cut over to Neon and verify, keep required logs, then delete obsolete snapshots and backups and cancel the VPS as a separate owner action. Nothing in this repo deletes DNS records or the VPS.
 
 ## Environment variables
 
 The source of truth is `src/env.schema.ts`. The server validates its variables at start (`src/instrumentation.ts`) and refuses to start if one is wrong. `next build` needs none outside Vercel. An empty value counts as unset. In app code read config through `env()` from `@/env`, never `process.env`.
 
-**P** = required in production, **S** = required in staging.
+This is the one inventory. **Where** says where a value lives: **VP-s** = Vercel Production, sensitive; **VP** = Vercel Production, plain or public; **GH** = GitHub environment `production` (runs from `main` only); **local** = a laptop's `.env` or CI's generated values; **off** = not set until its own authorized activation. **P** = required in production, **C** = required with `APP_ENV=ci`. Names only, never values: the owner's password manager holds the recoverable copy of every secret, and Vercel and GitHub never show a sensitive value again.
 
-| Group         | Variable                                                                                                                    | Required                 | Purpose; behaviour when unset                                                                                                                                                                                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Core          | `APP_ENV`                                                                                                                   | on Vercel                | `local` (default), `preview`, `staging`, `production` ([`APP_ENV`](#app_env))                                                                                                                                                      |
-| Core          | `APP_URL`                                                                                                                   | P, S (build and runtime) | Canonical base URL, baked into prerendered pages and used as Better Auth's base URL. Default `http://localhost:3000`                                                                                                               |
-| Database      | `DATABASE_URL`                                                                                                              | always (runtime)         | The app's connection; on Vercel, PgBouncer in transaction mode as `foa_app`                                                                                                                                                        |
-| Database      | `DIRECT_URL`                                                                                                                | for migrations           | `db:migrate`, `db:seed`, `admin:bootstrap-super-admin`, drizzle-kit. Never falls back to `DATABASE_URL`                                                                                                                            |
-| Auth          | `BETTER_AUTH_SECRET`                                                                                                        | P, S                     | Signs session cookies, seals authenticator secrets. 32+ characters. Unset: a public development secret                                                                                                                             |
-| Auth          | `CAPTURE_MAILBOX_TOKEN`                                                                                                     | no                       | Opens `/api/capture-mailbox` and `/api/preview/drain`. 32+ characters. Never set in production                                                                                                                                     |
-| Crypto        | `FIELD_ENCRYPTION_KEYS`                                                                                                     | P, S                     | Key ring `"<version>:<base64 32 bytes>,..."`; the highest version encrypts. Unset: public development keys                                                                                                                         |
-| Crypto        | `FIELD_HMAC_KEY`                                                                                                            | P, S                     | Blind-index key (base64, 32 bytes)                                                                                                                                                                                                 |
-| Email         | `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `SES_FROM`                                                                    | all three or none        | Production email; unset means production refuses to send                                                                                                                                                                           |
-| Email         | `SES_REGION`, `SES_CONFIGURATION_SET`, `SES_PRODUCTION_ACCESS`                                                              | no                       | Defaults `ap-south-1`, none, `false`. Email sign-in stays off until `SES_PRODUCTION_ACCESS=true`. Tracked sends (#262's cancellation email) are refused without `SES_CONFIGURATION_SET`, a configuration set with event publishing |
-| SMS           | `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `MSG91_COORDINATOR_INVITATION_TEMPLATE_ID`                                       | no                       | Production SMS; unset means production refuses                                                                                                                                                                                     |
-| Payments      | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                                                         | all three or none        | [Payment gateway](#payment-gateway)                                                                                                                                                                                                |
-| Storage       | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`                                                    | all four or none         | Private uploads in R2. Unset: a deployment refuses uploads, a local run uses disk                                                                                                                                                  |
-| Storage       | `PUBLIC_ASSET_BASE_URL`                                                                                                     | no                       | https origin of the public bucket; unset hides uploaded post images                                                                                                                                                                |
-| Observability | `NEXT_PUBLIC_SENTRY_DSN`                                                                                                    | P (build and runtime)    | The app's hosted Sentry DSN, EU region                                                                                                                                                                                             |
-| Scanner       | `CLAMD_HOST`, `CLAMD_PORT` (3310)                                                                                           | no                       | clamd. Never set on Vercel                                                                                                                                                                                                         |
-| Set by Vercel | `VERCEL`, `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_PULL_REQUEST_ID`, `VERCEL_GIT_COMMIT_REF` | automatic                | Platform values; don't set them                                                                                                                                                                                                    |
+| Variable                                                                                                                                         | Where           | Read by                                             | Required                 | Purpose; behaviour when unset                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------- | --------------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                                                                                                        | VP, local       | app, Worker, scripts                                | on Vercel (`production`) | `local` (default), `ci`, `production` ([`APP_ENV`](#app_env))                                                                                                                                                                      |
+| `APP_URL`                                                                                                                                        | VP, local       | app (build and runtime), Worker                     | P, C                     | Canonical base URL, baked into prerendered pages and used as Better Auth's base URL. Default `http://localhost:3000`                                                                                                               |
+| `DATABASE_URL`                                                                                                                                   | VP-s, local     | app                                                 | always (runtime)         | Production: Neon pooled endpoint as `foa_app`, `sslmode=verify-full`                                                                                                                                                               |
+| `WORKER_DATABASE_URL`                                                                                                                            | VP-s, local     | Worker                                              | Worker in production     | Production: Neon pooled endpoint as `foa_worker`, `sslmode=verify-full` (checked by `validateWorkerDatabaseUrl`). Local default: `DIRECT_URL`                                                                                      |
+| `DIRECT_URL`                                                                                                                                     | local; never VP | `db:migrate`, `db:seed`, admin scripts, drizzle-kit | for migrations           | Never falls back to `DATABASE_URL`. In production it exists only inside the deploy's migration steps, set from `PROD_DIRECT_URL`                                                                                                   |
+| `PROD_DIRECT_URL`                                                                                                                                | GH (secret)     | deploy steps 7-8                                    | deploy                   | Neon direct endpoint as `foa_migrator`. The deploy fails if Vercel holds it or `DIRECT_URL`                                                                                                                                        |
+| `BETTER_AUTH_SECRET`                                                                                                                             | VP-s, local     | app                                                 | P, C                     | Signs session cookies, seals authenticator secrets. 32+ characters. Unset: a public development secret                                                                                                                             |
+| `CAPTURE_MAILBOX_TOKEN`                                                                                                                          | local only      | app                                                 | no                       | Opens `/api/capture-mailbox` and (local) `/api/preview/drain`. 32+ characters. Never set in production                                                                                                                             |
+| `FIELD_ENCRYPTION_KEYS`                                                                                                                          | VP-s, local     | app, Worker                                         | P, C                     | Key ring `"<version>:<base64 32 bytes>,..."`; the highest version encrypts. Unset: public development keys                                                                                                                         |
+| `FIELD_HMAC_KEY`                                                                                                                                 | VP-s, local     | app, Worker                                         | P, C                     | Blind-index key (base64, 32 bytes)                                                                                                                                                                                                 |
+| `NEXT_PUBLIC_SENTRY_DSN`                                                                                                                         | VP (public)     | app (build and runtime), browser                    | P                        | The app's hosted Sentry DSN, EU region                                                                                                                                                                                             |
+| `SENTRY_DSN`                                                                                                                                     | VP              | Worker                                              | no                       | The Worker's Sentry DSN (an ingestion address, not an account key)                                                                                                                                                                 |
+| `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `SES_FROM`                                                                                         | off             | app, Worker                                         | all three or none        | Production email; unset means production refuses to send                                                                                                                                                                           |
+| `SES_REGION`, `SES_CONFIGURATION_SET`, `SES_PRODUCTION_ACCESS`                                                                                   | off             | app, Worker                                         | no                       | Defaults `ap-south-1`, none, `false`. Email sign-in stays off until `SES_PRODUCTION_ACCESS=true`. Tracked sends (#262's cancellation email) are refused without `SES_CONFIGURATION_SET`, a configuration set with event publishing |
+| `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `MSG91_COORDINATOR_INVITATION_TEMPLATE_ID`                                                            | off             | app, Worker                                         | no                       | Production SMS; unset means production refuses                                                                                                                                                                                     |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                                                                              | off             | app, Worker (refunds)                               | all three or none        | [Payment gateway](#payment-gateway)                                                                                                                                                                                                |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `PUBLIC_ASSET_BASE_URL`                                                | off             | app, local worker                                   | all four or none         | Private uploads in R2; production refuses uploads while media is deferred ([docs/media-activation.md](docs/media-activation.md)). Unset locally: the disk store                                                                    |
+| `CLAMD_HOST`, `CLAMD_PORT` (3310), `GOTENBERG_URL`                                                                                               | local only      | local worker, local seed                            | no                       | Optional local scanner and PDF renderer. Never set on Vercel                                                                                                                                                                       |
+| `WORKER_QUEUE`, `WORKER_POLL_SECONDS` (5), `WORKER_CONNECTIONS_PER_DATABASE` (1, max 2), `WORKER_VERSION`, `MEDIA_TIMEOUT_SECONDS` (60, max 240) | local only      | `pnpm worker:dev` (`src/worker/config.ts`)          | no                       | The optional local polling worker; `WORKER_QUEUE=media` drains the media queue                                                                                                                                                     |
+| `OFFSITE_*`, `B2_*`, `OFFSITE_RESTORE_R2_*`                                                                                                      | off             | Off-site copy, `pnpm offsite:restore`               | no                       | Off-site copy stays disabled pending media activation; the restore command is kept                                                                                                                                                 |
+| `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`                                                                                                | GH (secret)     | deploy workflow                                     | deploy                   | CLI login; the candidate smoke check's protection bypass                                                                                                                                                                           |
+| `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                                                                             | GH (variables)  | deploy workflow                                     | deploy                   | Which Vercel team and project                                                                                                                                                                                                      |
+| `VERCEL`, `VERCEL_URL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA`                                                                                    | set by Vercel   | app                                                 | automatic                | Platform values; don't set them. Branch on `APP_ENV`, never `VERCEL_ENV`                                                                                                                                                           |
 
-Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_GUARDIAN_PAUSED_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` (inert leftover), `OFFSITE_CONTRACT*`.
+Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_GUARDIAN_PAUSED_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` in `tests/e2e/vercel-bypass.ts` (inert without it), `OFFSITE_CONTRACT*`. The Log archive's settings live in AWS and the Vercel log drain, not in app variables ([`infra/log-archive/README.md`](infra/log-archive/README.md)).
 
-### Worker-only variables
-
-`src/worker/config.ts`. The worker also reads `APP_ENV`, `APP_URL`, `FIELD_*`, `R2_*`, `CLAMD_*`, `RAZORPAY_*` and `SENTRY_DSN`.
-
-| Variable                                                                                                                                                                                           | Default             | Purpose                                                                                                                                                    |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WORKER_DATABASE_URL`                                                                                                                                                                              | local: `DIRECT_URL` | Vercel: separate Neon pooled endpoint, role `foa_worker`, `sslmode=verify-full`; local: a guarded local database                                           |
-| `WORKER_QUEUE`                                                                                                                                                                                     | `default`           | Local only: `media` makes it worker-media                                                                                                                  |
-| `WORKER_POLL_SECONDS`                                                                                                                                                                              | 5                   | Local drain interval only                                                                                                                                  |
-| `WORKER_CONNECTIONS_PER_DATABASE`                                                                                                                                                                  | 1 (max 2)           | Local pool size; production Queue Worker has a small lazy pool with short idle timeout                                                                     |
-| `WORKER_VERSION`                                                                                                                                                                                   | `dev`               | Local build commit                                                                                                                                         |
-| `MEDIA_TIMEOUT_SECONDS`                                                                                                                                                                            | 60 (max 240)        | Local media queue only                                                                                                                                     |
-| `SENTRY_DSN`                                                                                                                                                                                       | none                | Worker reporting                                                                                                                                           |
-| `OFFSITE_SOURCE_BUCKETS`, `OFFSITE_RETENTION_DAYS` (30), `OFFSITE_R2_ACCESS_KEY_ID`, `OFFSITE_R2_SECRET_ACCESS_KEY`, `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BUCKET`, `B2_KEY_ID`, `B2_APPLICATION_KEY` | none                | Off-site copy remains disabled by default, pending activation; `pnpm offsite:restore` reads `OFFSITE_RESTORE_R2_ACCESS_KEY_ID` and `..._SECRET_ACCESS_KEY` |
-
-### Where production values live
-
-Names only; never commit values.
-
-- **The app:** the Vercel project's Production environment. It has `APP_ENV`, `APP_URL`, `BETTER_AUTH_SECRET`, `DATABASE_URL`, `DIRECT_URL`, `FIELD_ENCRYPTION_KEYS`, `FIELD_HMAC_KEY` and `NEXT_PUBLIC_SENTRY_DSN`. It has none of `SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*` or `UMAMI_*` yet.
-- **Migrations at deploy time:** the GitHub `production` environment secret `PROD_DIRECT_URL`.
-  This is today's layout, until the [#323 cutover](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323). The layout after it is [Production environment split after the move](#production-environment-split-after-the-move).
-
-- **The VPS** (the source of truth if today's Vercel values ever need re-copying; save its field keys before it goes, [`docs/vps-exit/preservation-checklist.md`](docs/vps-exit/preservation-checklist.md)):
-  - `/etc/foa/secrets/`: database passwords (Compose secrets), `worker_sentry.env`.
-  - `/etc/foa/secrets/app/`: the app's field keys (`field_encryption_keys`, `field_hmac_key`).
-  - `/etc/foa/vercel-urls.env`: the `..._DATABASE_URL` and `..._DIRECT_URL` values for Vercel.
-  - `/etc/foa/secrets/owner/ses.env`: AWS keys, not used by the app yet.
-  - Optional worker env files named in `docker/workers.yml`: `worker_prod_r2.env`, `worker_media_r2.env`, `worker_prod_field_keys.env`. **None exists today.**
+Never in Vercel: `DIRECT_URL`, `PROD_DIRECT_URL`, `CAPTURE_MAILBOX_TOKEN`. Removed in #319 and #322: `UMAMI_ORIGIN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, the preview database variables (`VERCEL_BRANCH_URL`, `VERCEL_GIT_PULL_REQUEST_ID`, `VERCEL_GIT_COMMIT_REF` as database names) and the VPS's `/etc/foa` files. At cutover (#323), compare these names, never values, in Vercel **Settings → Environment Variables** and GitHub **Settings → Environments → production**, and delete anything else.
 
 ### Production environment split after the move
 
-Decided in #310 for the fresh Neon production (#315). Names only. The owner's password manager holds the recoverable copy of every secret here; Vercel and GitHub never show a sensitive value again.
-
-| Where                                           | Variable                                                                                          | Kind         | Notes                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| Vercel Production (app runtime)                 | `DATABASE_URL`                                                                                    | sensitive    | Neon **pooled** address, role `foa_app`                                                                     |
-| Vercel Production (Worker runtime)              | `WORKER_DATABASE_URL`                                                                             | sensitive    | Neon **pooled** address, role `foa_worker`                                                                  |
-| Vercel Production (app and Worker)              | `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS`, `FIELD_HMAC_KEY`                                   | sensitive    | New values made at cutover. App and Worker read the **same** field keys                                     |
-| Vercel Production (build and runtime)           | `APP_ENV=production`, `APP_URL`                                                                   | plain        | `APP_URL` is baked into prerendered pages                                                                   |
-| Vercel Production (build and runtime)           | `NEXT_PUBLIC_SENTRY_DSN`                                                                          | public       | App Sentry DSN (#308, #319). Production refuses to start without it; the browser reads it at build time     |
-| Vercel Production (Worker)                      | `SENTRY_DSN`                                                                                      | not a secret | Worker Sentry DSN: an ingestion address, not an account key                                                 |
-| GitHub environment `production` (main only)     | `PROD_DIRECT_URL`                                                                                 | secret       | Neon **direct** address, role `foa_migrator`. Only the deploy's migration and migration-count steps read it |
-| GitHub environment `production`                 | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`                                                 | secret       | Deploy, and the candidate smoke check before promotion                                                      |
-| GitHub repository variables                     | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                              | plain        | Which Vercel project the deploy targets                                                                     |
-| Not set until a separate, authorized activation | `SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`, `PUBLIC_ASSET_BASE_URL`                                 | sensitive    | Live providers stay off during the move (#315)                                                              |
-| Never in Vercel                                 | `DIRECT_URL`, `PROD_DIRECT_URL`                                                                   |              | No migrator address in any runtime                                                                          |
-| Never in production                             | `CAPTURE_MAILBOX_TOKEN`                                                                           |              | Opens the capture mailbox and the local drain                                                               |
-| Laptop and CI                                   | `DATABASE_URL`, `DIRECT_URL` (local or CI Postgres), `CAPTURE_MAILBOX_TOKEN`, generated test keys | local values | No production value in development, agent shells or ordinary CI jobs                                        |
-
-Settings for scheduled-work and queue authentication, the log archive and any Sentry source-map upload are added by the tickets that build them (#317, #319, #320) and go in this table when they land. Hosted staging and preview settings go away (#305, #322). Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
-
-At cutover, compare these names, never values, in Vercel **Settings → Environment Variables** and GitHub **Settings → Environments → production**.
+Decided in #310 for the fresh Neon production (#315) and implemented by the table above. The app and Worker get **new** `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` values at cutover. Live providers (`SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`) stay off during the move. Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
 
 ### The field-key rule
 
-`FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` must be **identical** in the Vercel app and in worker-prod (`/etc/foa/secrets/worker_prod_field_keys.env`). With different keys the worker can't read what the app stored. **Keep an offline copy of both.** A lost encryption key loses every value encrypted under it. A changed HMAC key breaks every lookup until all blind indexes are recomputed. To rotate: add version 2 to the ring, re-encrypt, then drop version 1; update the app and worker-prod together.
+`FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` must be **identical** for the app and the Worker; both are Vercel Production variables of the same project. With different keys the Worker can't read what the app stored. **Keep an offline copy of both.** A lost encryption key loses every value encrypted under it. A changed HMAC key breaks every lookup until all blind indexes are recomputed. To rotate: add version 2 to the ring, re-encrypt, then drop version 1.
 
-The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed. Once real data exists, only the rotation above changes them.
+The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed ([preservation checklist](docs/vps-exit/preservation-checklist.md)). Once real data exists, only the rotation above changes them.
 
 ## Owner-only blockers and the HR register
 
@@ -2384,13 +2268,12 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 
 ### Go-live
 
-1. **Fix production settings on the Vercel project** (ACME team, project `friends-of-animals`). Set `APP_URL` to `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use. Do not turn on visitor analytics (#308, #319). Then deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green.
-2. **Remove leftovers on the same project:** the custom environment `staging` and the domains `shipped-it.dev` and `www.shipped-it.dev` ([Old names and leftover accounts](#old-names-and-leftover-accounts)).
+1. **Cut over to Neon** (#323): bootstrap the Neon project ([A new production database on Neon](#a-new-production-database-on-neon)), set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use), set `PROD_DIRECT_URL` to the Neon migrator's direct address, then deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green. Do not turn on visitor analytics (#308, #319).
+2. **Remove leftovers on the same project:** the custom environment `staging`, any Preview-scoped variables, `DIRECT_URL` and `UMAMI_*` on Vercel, and the domains `shipped-it.dev` and `www.shipped-it.dev` ([Old names and leftover accounts](#old-names-and-leftover-accounts)).
 3. **Name FOA's staff** (HR-17): super admins, two finance approvers, the safeguarding lead and a deputy, a grievance officer, two results approvers. Each enrols a second factor.
-4. **Bootstrap the first super admin** (HR-18) once email sign-in works. On the VPS, in a checkout of `main` after `pnpm install`:
+4. **Bootstrap the first super admin** (HR-18) once email sign-in works. On the owner's laptop, in a checkout of `main` after `pnpm install`, with the Neon migrator's direct address loaded from the password manager into `DIRECT_URL` (never typed on the command line or kept in a file):
    ```sh
-   DIRECT_URL="$(sed -n 's/^PROD_DIRECT_URL=//p' /etc/foa/vercel-urls.env)" \
-     pnpm admin:bootstrap-super-admin --email <address> --name "<name>" --target <host>/<database>
+   pnpm admin:bootstrap-super-admin --email <address> --name "<name>" --target <host>/<database>
    ```
    Without `--target` it refuses and its message names the exact value. Grant the other roles at `/admin/roles`.
 5. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
@@ -2400,7 +2283,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 1. **Reply to AWS Support case 179526224900669** (SES in `ap-south-1`; production access denied on 2026-11-21). Say the mail is transactional only (sign-in codes, receipts), under 200 a day at first, with the suppression list on. DKIM, SPF on `mail.friendsofanimals.dev` and DMARC are in DNS. Whether anyone has replied since is unverified.
 2. **After approval, narrow the key.** The `foa-ses` IAM user has `AmazonSESFullAccess`. Make a runtime key limited to `ses:SendEmail` and `ses:SendRawEmail` on the identity `friendsofanimals.dev`. In Vercel Production set `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` (sensitive), `SES_FROM` (a no-reply sender on `friendsofanimals.dev`) and `SES_PRODUCTION_ACCESS=true`, then redeploy (HR-12).
 3. For #262's cancellation email (a tracked send), also create an SES configuration set with event publishing and set `SES_CONFIGURATION_SET`; without it `email-ses.ts` refuses the send ("Tracked SES email requires a configuration set with event publishing").
-4. Sign-in codes go straight from the app, so step 2 is enough for sign-in. Queued email from the worker still fails until the worker's sender is fixed ([Code gaps](#code-gaps)).
+4. Sign-in codes go straight from the app, so step 2 is enough for sign-in. The Worker reads the same Vercel Production variables, so queued email works with the same settings.
 
 ### SMS
 
@@ -2408,7 +2291,7 @@ FOA registers on DLT (India's SMS sender registry) through MSG91: the principal 
 
 ### Payments and accounting
 
-1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. Worker-prod also needs the three to send refunds, but `docker/workers.yml` has no env file for them yet: add one (for example `/etc/foa/secrets/worker_prod_razorpay.env`) in a PR, then recreate worker-prod.
+1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. The Worker reads the same three from Vercel Production to send refunds.
 2. **Tax and accounting:** 12A/80G registration (HR-16; `org.has80G` stays off until then); the accountant's rulings on the chart of accounts, receipts and export (HR-47); fee and refund defaults (HR-34).
 
 ### Uploads and media
@@ -2420,7 +2303,7 @@ FOA registers on DLT (India's SMS sender registry) through MSG91: the principal 
 
 ### Minors
 
-Guardian setup, new minor participation and consent links run only when `APP_ENV` is `local` or `preview` (PR #279). Paper consent forms (`consent_form` file purpose) are refused only in production. To turn them on in production:
+Guardian setup, new minor participation and consent links run only when `APP_ENV` is `local` (PR #279; `ci` checks the paused state). Paper consent forms (`consent_form` file purpose) are refused only in production. To turn them on in production:
 
 1. The safeguarding lead signs off the guardian, teen (13-17) and under-13 flows (HR-32).
 2. Counsel and FOA approve the consent documents and competition terms (HR-33); staff publish them at `/admin/consent-documents`.
@@ -2435,13 +2318,12 @@ Guardian setup, new minor participation and consent links run only when `APP_ENV
 
 ### Operations
 
-1. **Make offline copies now** of `/etc/foa/secrets/app/*` (the field keys) and `/etc/foa/secrets/pgbackrest_repo1_cipher_pass` (password manager or encrypted USB stick). Losing a key loses the data under it for good (HR-05; done or not is unverified).
-2. **Rebuild worker-prod from `main`** after deploying: [Rebuild the production worker](#rebuild-the-production-worker) (the worker's keys and env files: HR-05, HR-12, HR-13).
-3. **Off-box database backups:** add pgBackRest `repo2` (HR-25; no open issue).
-4. **Alerting:** nothing alerts when `foa-pgbackrest-*`, `foa-restore-drill`, `foa-cert-renew` or WAL archiving fails. Confirm that a failed Uptime run emails you (HR-23; `docker/README.md`, "Monitoring and alerts"). Deploy the log archive and add the Vercel log drain before the VPS log store goes ([`infra/log-archive/README.md`](infra/log-archive/README.md), HR-24, #320).
-5. **Firewall:** PgBouncer is open on `0.0.0.0:6432` with no allowlist (`/etc/foa/firewall.env` does not exist); TLS, SCRAM and CrowdSec protect it. An allowlist needs paid Vercel Static IPs for functions, plus a way for the GitHub Actions deploy job (which runs the migrations) to reach 6432, or the migration step must move to the VPS. If the Hostinger panel firewall is ever turned on, allow 22 first, then 80, 443 and 6432.
-6. **Accounts:** change the GlitchTip admin password (no mail reset; `/etc/foa/secrets/glitchtip_admin.env`); do not enable Umami; retire it and its DNS at coordinated cutover. HR-29: run `vercel logout` on the VPS (still signed in), rotate the database passwords agent sessions handled, settle Hostinger disk encryption and Static IPs.
-7. **Later:** real-device checks before big UI releases (HR-28); the pilot prerequisites, including written acceptance of the VPS-loss risk (HR-54).
+1. **Before the VPS goes:** work through the [preservation checklist](docs/vps-exit/preservation-checklist.md) (old field keys, SES keys and anything else worth keeping), then cut over (#323). Keep offline copies of the new Neon-era secrets in the password manager (HR-05).
+2. **Recovery:** rehearse a Neon restore on a disposable project before cutover and every three months ([Recovery on Neon](#recovery-on-neon)). Neon's 7-day history is the only database recovery (HR-25 is obsolete for the database; it still covers the B2 file copy).
+3. **Alerting:** set up the Sentry error, uptime and cron alerts to the owner's email ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md), HR-23). Deploy the log archive and add the Vercel log drain before the VPS log store goes ([`infra/log-archive/README.md`](infra/log-archive/README.md), HR-24, #320).
+4. **Watch the database sleep:** in Neon, **Branches → Compute** should go idle on a quiet night. If it stays awake, something is visiting ([docs/database-guide.md](docs/database-guide.md)).
+5. **Accounts:** after cutover, retire GlitchTip, Umami and their `errors.`/`stats.` DNS with the VPS. HR-29: run `vercel logout` on the VPS (still signed in), and rotate any credential agent sessions handled.
+6. **Later:** real-device checks before big UI releases (HR-28); the pilot prerequisites (HR-54).
 
 ### Defaults and decisions
 
@@ -2452,67 +2334,67 @@ Guardian setup, new minor participation and consent links run only when `APP_ENV
 
 ### HR register: open items
 
-This historical register records 52 unresolved owner items. "Later" entries are owner approvals or rollout work, not evidence that the corresponding code is missing.
+This historical register records 51 unresolved owner items. "Later" entries are owner approvals or rollout work, not evidence that the corresponding code is missing.
 
-| ID    | Item                                                                                                                                                                                                                                                                                                                     | Evidence today                                                                    |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| HR-05 | Field-encryption and HMAC keys, offline backup                                                                                                                                                                                                                                                                           | Production keys set; backup unconfirmed; worker lacks keys                        |
-| HR-12 | SES production access, DNS, narrow key, keys in Vercel                                                                                                                                                                                                                                                                   | Case denied; no `SES_*` in Vercel                                                 |
-| HR-13 | FOA R2 production account, buckets, tokens, approved public post-image CDN; [activation gate](docs/media-activation.md)                                                                                                                                                                                                  | Deferred; production refuses R2 even if configured                                |
-| HR-14 | DLT via MSG91, templates, MSG91 keys                                                                                                                                                                                                                                                                                     | No `MSG91_*`; `sms.enabled` off                                                   |
-| HR-15 | Razorpay live KYC and keys                                                                                                                                                                                                                                                                                               | No `RAZORPAY_*` in Vercel                                                         |
-| HR-16 | 12A/80G registration                                                                                                                                                                                                                                                                                                     | `org.has80G` off                                                                  |
-| HR-17 | Named staff with second factor                                                                                                                                                                                                                                                                                           | Nobody can sign in to production yet                                              |
-| HR-18 | Bootstrap the production super admin                                                                                                                                                                                                                                                                                     | Needs HR-12                                                                       |
-| HR-19 | M0 defaults: codes, sessions, step-up, CSP rollout                                                                                                                                                                                                                                                                       | Defaults live; CSP Report-Only; not confirmed                                     |
-| HR-20 | M0 legal copy                                                                                                                                                                                                                                                                                                            | Drafts await counsel                                                              |
-| HR-21 | Real FOA facts                                                                                                                                                                                                                                                                                                           | `/api/health`: `"facts":"incomplete"`                                             |
-| HR-23 | Uptime checks and alert receipt                                                                                                                                                                                                                                                                                          | `uptime.yml` green; receipt unconfirmed                                           |
-| HR-24 | 365-day logs, Vercel drain                                                                                                                                                                                                                                                                                               | Archive code ready (#320); owner deploys it and adds the drain (#323)             |
-| HR-25 | Deferred Off-site B2 copy of files and restore test ([runbook](docs/media-activation.md))                                                                                                                                                                                                                                | Deferred; no B2 files or copy timer                                               |
-| HR-28 | Real-device checks                                                                                                                                                                                                                                                                                                       | Non-blocking                                                                      |
-| HR-29 | Hygiene: rotate database passwords, `vercel logout`, disk encryption, Static IPs                                                                                                                                                                                                                                         | Vercel CLI still signed in on the VPS                                             |
-| HR-30 | Counsel's DPDP rulings                                                                                                                                                                                                                                                                                                   | None recorded                                                                     |
-| HR-31 | Retention periods                                                                                                                                                                                                                                                                                                        | All `toConfirm: true`                                                             |
-| HR-32 | M1 safeguarding sign-off                                                                                                                                                                                                                                                                                                 | Guardian flows off in production                                                  |
-| HR-33 | M1 legal copy: consents, competition terms, printable signed form, and the "required by law" message list (refund notices to the payer; competition-cancelled notices to coordinators, adults and guardians, #80)                                                                                                        | Drafts in `src/content/legal/`; message routes ship with `required_by_law = true` |
-| HR-34 | M1 defaults: fees, refunds (no refund after confirmation except cancellation or duplicates; finance approves discretionary refunds behind step-up), offline payments, and cancelling a competition (super admin behind step-up, reason 1-500 characters, every paid fee refunded without approval, offline fees by hand) | Defaults ship; confirm                                                            |
-| HR-35 | Implement and validate on-demand media ([checklist](docs/media-activation.md))                                                                                                                                                                                                                                           | Deferred; managed implementation and validation required                          |
-| HR-36 | M2 copy                                                                                                                                                                                                                                                                                                                  | Announcements and entries landed                                                  |
-| HR-37 | M2 defaults: file sizes, reminders, rubric scale                                                                                                                                                                                                                                                                         | Defaults ship; confirm                                                            |
-| HR-38 | Police checks of judges and volunteers                                                                                                                                                                                                                                                                                   | Later (#95, #123)                                                                 |
-| HR-39 | M3 legal copy: judge conduct, confidentiality                                                                                                                                                                                                                                                                            | Later (#95)                                                                       |
-| HR-40 | M3 defaults: artwork logistics, tie-break                                                                                                                                                                                                                                                                                | Later (#93, #96)                                                                  |
-| HR-42 | Certificate design sign-off                                                                                                                                                                                                                                                                                              | Later (#100, #124)                                                                |
-| HR-43 | Logo stamping sign-off                                                                                                                                                                                                                                                                                                   | Later (#102)                                                                      |
-| HR-44 | M4 safeguarding: credits, gallery, takedown                                                                                                                                                                                                                                                                              | Later (#99-#104)                                                                  |
-| HR-45 | M4 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                             |
-| HR-46 | M4 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                             |
-| HR-47 | Accountant: receipts, chart of accounts, export                                                                                                                                                                                                                                                                          | Ledger landed with a provisional chart                                            |
-| HR-48 | M5 safeguarding: report form, breach process, quick exit                                                                                                                                                                                                                                                                 | Code landed; sign-off pending                                                     |
-| HR-49 | Breach channel, notices, on-call                                                                                                                                                                                                                                                                                         | Breach log landed; `breach.authorityEmail` empty                                  |
-| HR-50 | M5 copy: legal pages, contact acknowledgement, donation messages                                                                                                                                                                                                                                                         | Partly later (#106-#110, #115)                                                    |
-| HR-51 | M5 defaults: donations, approvals, SLAs, proof-of-work difficulty                                                                                                                                                                                                                                                        | Partly later                                                                      |
-| HR-52 | Umami                                                                                                                                                                                                                                                                                                                    | Running; website ID and origin missing on Vercel; two-factor unconfirmed          |
-| HR-54 | Pilot prerequisites                                                                                                                                                                                                                                                                                                      | Not recorded                                                                      |
-| HR-55 | M6 safeguarding: volunteers, clubs                                                                                                                                                                                                                                                                                       | Later (#121, #123)                                                                |
-| HR-56 | M6 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                             |
-| HR-57 | M6 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                             |
-| HR-58 | Invitations go or no-go, backfill                                                                                                                                                                                                                                                                                        | Later (#120)                                                                      |
-| HR-59 | Pin-code data licence and import                                                                                                                                                                                                                                                                                         | Later (#128)                                                                      |
-| HR-60 | `earthdistance` extension if needed                                                                                                                                                                                                                                                                                      | Later, conditional (#128)                                                         |
-| HR-61 | M7 copy                                                                                                                                                                                                                                                                                                                  | Later (#127-#130)                                                                 |
-| HR-62 | M7 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                             |
-| HR-63 | Auctions of minors' work, creator share                                                                                                                                                                                                                                                                                  | Later (#131)                                                                      |
-| HR-64 | Accountant: auction GST, payouts                                                                                                                                                                                                                                                                                         | Later (#133)                                                                      |
-| HR-65 | M8 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                             |
-| HR-66 | M8 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                             |
-| HR-67 | Favicon: paw tile alone?                                                                                                                                                                                                                                                                                                 | Cosmetic; blocks nothing                                                          |
+| ID    | Item                                                                                                                                                                                                                                                                                                                     | Evidence today                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| HR-05 | Field-encryption and HMAC keys, offline backup                                                                                                                                                                                                                                                                           | New Neon-era keys made at cutover (#310); old VPS pair saved by the preservation checklist         |
+| HR-12 | SES production access, DNS, narrow key, keys in Vercel                                                                                                                                                                                                                                                                   | Case denied; no `SES_*` in Vercel                                                                  |
+| HR-13 | FOA R2 production account, buckets, tokens, approved public post-image CDN; [activation gate](docs/media-activation.md)                                                                                                                                                                                                  | Deferred; production refuses R2 even if configured                                                 |
+| HR-14 | DLT via MSG91, templates, MSG91 keys                                                                                                                                                                                                                                                                                     | No `MSG91_*`; `sms.enabled` off                                                                    |
+| HR-15 | Razorpay live KYC and keys                                                                                                                                                                                                                                                                                               | No `RAZORPAY_*` in Vercel                                                                          |
+| HR-16 | 12A/80G registration                                                                                                                                                                                                                                                                                                     | `org.has80G` off                                                                                   |
+| HR-17 | Named staff with second factor                                                                                                                                                                                                                                                                                           | Nobody can sign in to production yet                                                               |
+| HR-18 | Bootstrap the production super admin                                                                                                                                                                                                                                                                                     | Needs HR-12                                                                                        |
+| HR-19 | M0 defaults: codes, sessions, step-up, CSP rollout                                                                                                                                                                                                                                                                       | Defaults live; CSP Report-Only; not confirmed                                                      |
+| HR-20 | M0 legal copy                                                                                                                                                                                                                                                                                                            | Drafts await counsel                                                                               |
+| HR-21 | Real FOA facts                                                                                                                                                                                                                                                                                                           | `/api/health`: `"facts":"incomplete"`                                                              |
+| HR-23 | Uptime checks and alert receipt                                                                                                                                                                                                                                                                                          | Sentry uptime on `/verify` plus `uptime.yml` backup (#319); alert receipt unconfirmed              |
+| HR-24 | 365-day logs, Vercel drain                                                                                                                                                                                                                                                                                               | Archive code ready (#320); owner deploys it and adds the drain (#323)                              |
+| HR-25 | Deferred Off-site B2 copy of files and restore test ([runbook](docs/media-activation.md))                                                                                                                                                                                                                                | Deferred; no B2 files or copy timer                                                                |
+| HR-28 | Real-device checks                                                                                                                                                                                                                                                                                                       | Non-blocking                                                                                       |
+| HR-29 | Hygiene: rotate credentials agent sessions handled, `vercel logout` on the VPS                                                                                                                                                                                                                                           | Vercel CLI still signed in on the VPS; disk encryption and Static IPs obsolete with the VPS (#322) |
+| HR-30 | Counsel's DPDP rulings                                                                                                                                                                                                                                                                                                   | None recorded                                                                                      |
+| HR-31 | Retention periods                                                                                                                                                                                                                                                                                                        | All `toConfirm: true`                                                                              |
+| HR-32 | M1 safeguarding sign-off                                                                                                                                                                                                                                                                                                 | Guardian flows off in production                                                                   |
+| HR-33 | M1 legal copy: consents, competition terms, printable signed form, and the "required by law" message list (refund notices to the payer; competition-cancelled notices to coordinators, adults and guardians, #80)                                                                                                        | Drafts in `src/content/legal/`; message routes ship with `required_by_law = true`                  |
+| HR-34 | M1 defaults: fees, refunds (no refund after confirmation except cancellation or duplicates; finance approves discretionary refunds behind step-up), offline payments, and cancelling a competition (super admin behind step-up, reason 1-500 characters, every paid fee refunded without approval, offline fees by hand) | Defaults ship; confirm                                                                             |
+| HR-35 | Implement and validate on-demand media ([checklist](docs/media-activation.md))                                                                                                                                                                                                                                           | Deferred; managed implementation and validation required                                           |
+| HR-36 | M2 copy                                                                                                                                                                                                                                                                                                                  | Announcements and entries landed                                                                   |
+| HR-37 | M2 defaults: file sizes, reminders, rubric scale                                                                                                                                                                                                                                                                         | Defaults ship; confirm                                                                             |
+| HR-38 | Police checks of judges and volunteers                                                                                                                                                                                                                                                                                   | Later (#95, #123)                                                                                  |
+| HR-39 | M3 legal copy: judge conduct, confidentiality                                                                                                                                                                                                                                                                            | Later (#95)                                                                                        |
+| HR-40 | M3 defaults: artwork logistics, tie-break                                                                                                                                                                                                                                                                                | Later (#93, #96)                                                                                   |
+| HR-42 | Certificate design sign-off                                                                                                                                                                                                                                                                                              | Later (#100, #124)                                                                                 |
+| HR-43 | Logo stamping sign-off                                                                                                                                                                                                                                                                                                   | Later (#102)                                                                                       |
+| HR-44 | M4 safeguarding: credits, gallery, takedown                                                                                                                                                                                                                                                                              | Later (#99-#104)                                                                                   |
+| HR-45 | M4 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                                              |
+| HR-46 | M4 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                                              |
+| HR-47 | Accountant: receipts, chart of accounts, export                                                                                                                                                                                                                                                                          | Ledger landed with a provisional chart                                                             |
+| HR-48 | M5 safeguarding: report form, breach process, quick exit                                                                                                                                                                                                                                                                 | Code landed; sign-off pending                                                                      |
+| HR-49 | Breach channel, notices, on-call                                                                                                                                                                                                                                                                                         | Breach log landed; `breach.authorityEmail` empty                                                   |
+| HR-50 | M5 copy: legal pages, contact acknowledgement, donation messages                                                                                                                                                                                                                                                         | Partly later (#106-#110, #115)                                                                     |
+| HR-51 | M5 defaults: donations, approvals, SLAs, proof-of-work difficulty                                                                                                                                                                                                                                                        | Partly later                                                                                       |
+| HR-54 | Pilot prerequisites                                                                                                                                                                                                                                                                                                      | Not recorded                                                                                       |
+| HR-55 | M6 safeguarding: volunteers, clubs                                                                                                                                                                                                                                                                                       | Later (#121, #123)                                                                                 |
+| HR-56 | M6 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                                              |
+| HR-57 | M6 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                                              |
+| HR-58 | Invitations go or no-go, backfill                                                                                                                                                                                                                                                                                        | Later (#120)                                                                                       |
+| HR-59 | Pin-code data licence and import                                                                                                                                                                                                                                                                                         | Later (#128)                                                                                       |
+| HR-60 | `earthdistance` extension if needed                                                                                                                                                                                                                                                                                      | Later, conditional (#128)                                                                          |
+| HR-61 | M7 copy                                                                                                                                                                                                                                                                                                                  | Later (#127-#130)                                                                                  |
+| HR-62 | M7 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                                              |
+| HR-63 | Auctions of minors' work, creator share                                                                                                                                                                                                                                                                                  | Later (#131)                                                                                       |
+| HR-64 | Accountant: auction GST, payouts                                                                                                                                                                                                                                                                                         | Later (#133)                                                                                       |
+| HR-65 | M8 copy                                                                                                                                                                                                                                                                                                                  | Later                                                                                              |
+| HR-66 | M8 defaults                                                                                                                                                                                                                                                                                                              | Later                                                                                              |
+| HR-67 | Favicon: paw tile alone?                                                                                                                                                                                                                                                                                                 | Cosmetic; blocks nothing                                                                           |
 
 ### HR register: done and obsolete
 
 - **Done (8):** HR-01 `BETTER_AUTH_SECRET` per environment; HR-07 worker database roles and `workers.yml`; HR-08 ClamAV sidecar (its R2 part moved to HR-13); HR-11 production domain on Vercel; HR-22 error-tracking DSNs (GlitchTip); HR-26 restore-drill timer; HR-41 Gotenberg 9; HR-53 captcha choice (self-hosted proof of work).
 - **Obsolete (7)**, tied to PR previews, the old staging site or milestone branches, none of which exist: HR-02 capture token in `e2e.yml`; HR-03 GitHub token for the preview sweeper; HR-04 Vercel "one build per branch"; HR-06 non-production R2 buckets; HR-09 Razorpay test mode for previews; HR-10 rebuild worker-preview per milestone; HR-27 per-milestone staging checks.
+- **Obsolete with the VPS (#315, #322):** HR-52 Umami (no visitor analytics, #308); the VPS parts of HR-07 (`workers.yml`), HR-08 (ClamAV sidecar), HR-22 (GlitchTip DSNs, replaced by Sentry), HR-26 (restore-drill timer, replaced by the Neon restore rehearsal) and HR-41 (Gotenberg on the VPS; media is deferred).
 
 ## How to work a ticket
 
@@ -2531,7 +2413,7 @@ The only git remote is `foa`, not `origin`. Paths assume the clone is `/root/fri
    git worktree add ../foa-<n> -b ticket/<n>-<slug> foa/main
    cd ../foa-<n>
    ```
-3. **Read the issue and its context:** `gh issue view <n> --json number,title,body,labels,comments`. Read the matching module in [Domain modules](#domain-modules), the unit scope on the board, and the archived draft if there is one ([Restore an archived draft branch](#restore-an-archived-draft-branch)). Use `GLOSSARY.md` words; call out anything that contradicts an ADR. Read the Next.js docs in `node_modules/next/dist/docs/` before writing Next code (`AGENTS.md`).
+3. **Read the issue and its context:** `gh issue view <n> --json number,title,body,labels,comments`. Read the matching module in [Domain modules](#domain-modules), the unit scope on the board,. Use `GLOSSARY.md` words; call out anything that contradicts an ADR. Read the Next.js docs in `node_modules/next/dist/docs/` before writing Next code (`AGENTS.md`).
 4. **Install.** Each worktree needs its own `node_modules`:
    ```sh
    pnpm install
@@ -2601,67 +2483,37 @@ Refs #<n> (Unit <id>) or Closes #<n>
 
 ### Production issues found
 
-| Issue                                                                    | Effect                                                                       | Fix                                                                                                |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Vercel `APP_URL` is the old `vercel.app` host                            | Wrong canonical links, sitemap and `robots.txt`                              | [Go-live](#go-live) step 1                                                                         |
-| `UMAMI_*` missing on Vercel                                              | No analytics                                                                 | [Go-live](#go-live) step 1                                                                         |
-| Platform completion rollout                                              | Historical production snapshot predates the new milestones                   | Owner confirms live state, applied migration count, F2 and provider prerequisites before deploying |
-| worker-prod runs `646cb69` without R2, field keys, `APP_URL` or Razorpay | New handlers' deliveries wait; scans, decrypting deliveries and refunds fail | [Rebuild the production worker](#rebuild-the-production-worker) plus the env files                 |
-| worker-media not running                                                 | No image derivatives, so entries never become `live` in production           | HR-13, HR-35                                                                                       |
-| Deploys go red at the smoke steps (500 or 503 right after a deploy)      | A red run may still have promoted                                            | Check the deployment tag; consider a retry before failing step 10                                  |
-| `uptime.yml` runs rarely                                                 | Outages go unnoticed                                                         | External uptime monitor; HR-23                                                                     |
-| No alerts on failed backups, drills or certificate renewal               | Silent failures                                                              | [Operations](#operations) step 4                                                                   |
-| No off-site database or file copy                                        | Losing the VPS loses everything                                              | HR-25 (no open issue tracks it)                                                                    |
-| PgBouncer has no IP allowlist                                            | Open to the internet (TLS, SCRAM, CrowdSec only)                             | [Operations](#operations) step 5                                                                   |
+| Issue                                                               | Effect                                                             | Fix                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Vercel `APP_URL` is the old `vercel.app` host                       | Wrong canonical links, sitemap and `robots.txt`                    | [Go-live](#go-live) step 1                                                                         |
+| Platform completion rollout                                         | Historical production snapshot predates the new milestones         | Owner confirms live state, applied migration count, F2 and provider prerequisites before deploying |
+| Production media is deferred                                        | No image derivatives, so entries never become `live` in production | HR-13, HR-35                                                                                       |
+| Deploys go red at the smoke steps (500 or 503 right after a deploy) | A red run may still have promoted                                  | Check the deployment tag; consider a retry before failing step 12                                  |
+| `uptime.yml` runs rarely                                            | A backup only                                                      | The Sentry uptime monitor is primary; HR-23                                                        |
+| No copy outside Neon; no file copy                                  | Neon's 7-day history is the only database recovery                 | Accepted (#306); file copy is HR-25                                                                |
 
 ### Code gaps
 
-- **Production outbox email and SMS await rollout and owner setup.** The updated worker reads the same provider configuration as the app from its own optional credential file; SES requires approved production access, and SMS still requires DLT approval and runtime enablement. The currently deployed worker predates this change. See [worker notification providers](docker/README.md#notification-providers-worker-prod).
+- **Production outbox email and SMS await owner setup.** The Worker reads the same provider configuration as the app from Vercel Production; SES requires approved production access, and SMS still requires DLT approval and runtime enablement.
 - **No idempotency key on the email and SMS ports.** If the worker dies after a send but before marking the row, the retry sends again (`notifications/dispatch.ts` header). #262 added an optional `deliveryId` to `EmailSender.send` and a `competition_cancellation_email` send record for the cancellation email only; other sends are unchanged.
 - **No payment reconciliation sweep.** Nothing re-checks open batches against the gateway; comments say "later a sweep" (`payments/domain/capture-decision.ts`, `sync-batch.ts`). The nightly ledger job only posts missed captures and refunds.
 - **Contact-only breach recipients.** #267 noted them as a follow-up. (The breach log's retention is registered with the sweep as `BREACH_RECORDS`.)
 - **Cancelled competitions while refunds are pending.** Entry upload (#85) and announcement sends (#84) don't check whether the competition was cancelled while its refunds are still pending (#262).
 - **Guardian link with a different email** (open product question from #264). A verified guardian link whose email differs from the roster email gets its own copy of an announcement on retry, under main's #273 identity rules.
-- **Retention is a dry run everywhere.** `retention.enforce` defaults to false. Capture mailboxes no longer prune on send and verification cleanup is off, so on staging captured messages and expired verifications pile up. Owner action: a super admin turns `retention.enforce` on for staging (production waits on HR-31).
+- **Retention is a dry run everywhere.** `retention.enforce` defaults to false. Capture mailboxes no longer prune on send and verification cleanup is off, so on long-lived local databases captured messages and expired verifications pile up. Production waits on HR-31.
 - **Flaky E2E on `main`.** Three of this session's merge runs failed in E2E (two Chromium-install runner timeouts, one flaky `70-competitions-admin.spec.ts`); rerun with `gh run rerun <id> --failed` ([Testing and CI](#testing-and-ci)).
 - **Every server function carries the whole project.** `next build` warns that the `readFileSync` of a `*_FILE` path in `src/server/modules/offsite-copy/config.ts` makes Turbopack trace the whole project, so each function ships thousands of repo files it doesn't need (sources, tests, migrations, docs). That is also how the root `package.json` reaches the proxy's function (#291). Before scoping or ignoring that read, check that no page reads a repo file at runtime by a path the tracer can't see.
 - **Rule F2 is not enforced** by any check ([Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it)). A CI step that runs the helper against production's applied count would catch it.
 - **No page** calls `resetSecondFactors`, `listCompetitionEntries`, `getFileDerivativeUrl` or `myGuardians`; message routes have no admin page; an adult can't withdraw their own unpaid registration.
 
-### Dormant preview machinery
-
-The old design gave each PR a Vercel preview with its own database on pg-nonprod, copied from `foa_seed`. ADR 0001 dropped previews, but the code remains:
-
-- `scripts/preview-database.ts` (called by `scripts/migrate.ts` when `APP_ENV=preview`), `src/server/db/database-url.ts` preview naming, legacy preview-worker configuration (the discovery runtime was removed in #317), `docker/scripts/sweep-preview-dbs.sh`, `docker/scripts/preview-dropped.d/50-purge-files.sh`, `scripts/purge-preview-files.ts` (`pnpm files:purge-preview`), `src/app/api/preview/drain/` (still used by E2E as the drain route), `tests/e2e/vercel-bypass.ts` (inert without its secret), and `worker-staging`/`worker-preview` in `docker/workers.yml`.
-- None of it runs automatically. A one-off prebuilt preview can reuse the database creation and seed scripts; the sweep timer is not installed (only `foa-preview-sweep.service` is linked); `worker-preview` has no image. `docker/scripts/install-systemd.sh` would re-enable the sweep timer if run again.
-- pg-nonprod still holds 21 `foa_br_*` preview databases, `foa_staging` (never migrated) and the unused `staging_*` and `nonprod_*` roles.
-
-Candidates: delete the preview code paths (keep the drain route, renamed), drop the `foa_br_*` databases, and decide whether `APP_ENV=preview` and `staging` stay.
-
 ### Old names and leftover accounts
 
-- **`shipped-it.dev`**, the old domain: still in `docker/caddy/Caddyfile` (`http://db.shipped-it.dev`), `docker/edge.test.ts`, `docker/README.md`, and `src/lib/seo.test.ts`, and on the PgBouncer certificate. On Vercel, `shipped-it.dev` and `www.shipped-it.dev` are still attached and serve an old build whose `/api/health` reports a database error.
+- **`shipped-it.dev`**, the old domain: still in `src/lib/seo.test.ts` (as a host that must not appear) and on the VPS PgBouncer certificate. On Vercel, `shipped-it.dev` and `www.shipped-it.dev` are still attached and serve an old build whose `/api/health` reports a database error.
 - **GitHub environments** left from Vercel's GitHub integration: `Preview`, `Preview – friends-of-animals`, `Production – friends-of-animals`. They hold no secrets and nothing uses them. Delete them.
 - **Repository secrets and variables:** `CAPTURE_MAILBOX_TOKEN` (no workflow reads it), and repo-level copies of `VERCEL_AUTOMATION_BYPASS_SECRET`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` that the `production` environment overrides.
 - **Vercel custom environment `staging`** on the production project (ADR 0001 says there is no staging), with its own variables (including `APP_URL=https://shipped-it.dev`).
-- **Vercel Preview-target variables:** `APP_ENV`, `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `CAPTURE_MAILBOX_TOKEN` (pointing at pg-nonprod). Nothing builds previews; delete them.
+- **Vercel Preview-target variables:** `APP_ENV`, `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `CAPTURE_MAILBOX_TOKEN` (pointing at the VPS's non-production Postgres). Nothing builds previews, and the code no longer has a preview mode; delete them.
+- **On the VPS until its retirement:** 21 `foa_br_*` preview databases, `foa_staging` and the unused `staging_*`/`nonprod_*` roles on its non-production Postgres. They go with the VPS (#323).
 - **The abandoned repo `siddhartxts/friends-of-animals`**: the project's first home, public, last pushed 2026-11-21, with 85 open issues that duplicate this repo's. Archive it (or make it private) so nobody works there by mistake.
 - **shadcn leftovers:** `components.json` still names `@/components/ui`, and `.oxlintrc.json` still exempts `src/components/ui/**` from the literal-string rule. Both can go. The `shadcn` devDependency stays for now: `src/app/globals.css` imports `shadcn/tailwind.css`, so removing the package breaks the CSS unless that import goes too.
 - `src/server/db/schema/index.ts` exports `./contact` and `./public-forms` twice (harmless union-merge leftovers).
-
-### Restore an archived draft branch
-
-Before the cleanup every branch was saved in `/root/foa-archive/all-refs-2026-11-24.bundle`, with an index in `/root/foa-archive/branches.tsv` (columns: branch, sha, where, status, ticket, date, subject). Rows marked `unmerged(N)` are the drafts; the ticket number is column 5. `/root/foa-archive/README.txt` describes the rest of the archive (the old agent tooling is in `foa-work.tar.zst`).
-
-```sh
-cd /root/friends-of-animals
-git fetch /root/foa-archive/all-refs-2026-11-24.bundle refs/heads/<branch>:refs/heads/draft/<name>
-git log --oneline foa/main..draft/<name>                         # the draft's own commits
-git diff $(git merge-base foa/main draft/<name>) draft/<name> --stat
-```
-
-Example: `git fetch /root/foa-archive/all-refs-2026-11-24.bundle refs/heads/ticket/84-reminders:refs/heads/draft/84b`.
-
-Rows with `where=remote` (`ci/e2e-capture-token`, `claude/stoic-thompson-ukn0dx`, `docs/entry-submission`, `salvage/111b`) exist only as `refs/remotes/foa/<branch>` in the bundle; fetch `refs/remotes/foa/<branch>` for those. All 57 ticket drafts are under `refs/heads/`.
-
-Copy what is useful into your `ticket/<n>-<slug>` worktree by hand or with `git checkout draft/<name> -- <path>`. Never merge a draft branch: it is far behind `main` and its migrations clash. Delete it when done: `git branch -D draft/<name>`. The archive lives only on the VPS; copy it elsewhere if you want to keep it.
