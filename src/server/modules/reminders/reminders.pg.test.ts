@@ -7,7 +7,15 @@
 
 import { randomInt } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 import { reminderJob } from "@/server/db/schema";
 import { instantToIstLocal } from "@/server/modules/competitions/domain/ist";
@@ -135,6 +143,17 @@ describe("reminders under concurrency", () => {
     );
     world.clock.set(first!.fireAt);
 
+    // Each send takes a moment, as a provider's does, so the two runs'
+    // sends overlap rather than one finishing before the other starts.
+    const send = world.deps.email.send.bind(world.deps.email);
+    const slowSend = vi
+      .spyOn(world.deps.email, "send")
+      .mockImplementation(async (message) => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        return send(message);
+      });
+    onTestFinished(() => slowSend.mockRestore());
+
     const { runs } = await world.sql.begin(async (blocker) => {
       await blocker`select id from reminder_job where id = ${first!.id} for update`;
       const runs = [
@@ -146,11 +165,17 @@ describe("reminders under concurrency", () => {
       return { runs };
     });
     const settled = await Promise.allSettled(runs);
-    // A run that met the other's claim mid-send fails, for the relay to
-    // retry; that retry sends nothing more.
-    await worker.runReminder({ reminderJobId: first!.id });
+    // A run that meets the other's claim mid-send fails, for the relay to
+    // retry. Both can fail: each may claim one person while the other is
+    // still sending to them. The retry sends nothing more.
+    const retry = await worker.runReminder({ reminderJobId: first!.id });
 
-    expect(settled.some((run) => run.status === "fulfilled")).toBe(true);
+    for (const run of settled) {
+      if (run.status === "rejected") {
+        expect(String(run.reason)).toMatch(/being sent by another run/);
+      }
+    }
+    expect(retry).toMatchObject({ ok: true, outcome: "sent", recipients: 2 });
     const sent = world.deps.email.sent.filter((message) =>
       emails.includes(message.to)
     );
