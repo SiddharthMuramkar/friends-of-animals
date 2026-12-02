@@ -51,6 +51,8 @@ old VPS error/stats DNS and services until the final switch-off.
   It asserts real proxy and complete header/form/footer render, exact
   HTTP 200 for repeated cookie-free and cookie-bearing probes, zero DB
   connections, and HTTP 503 plus a connection attempt for readiness.
+  **Evidence (2026-12-02):** combined #318/#319 integration `04631794`
+  passed the no-DB build, build check and this outage smoke on the laptop.
 - At cutover, send a harmless synthetic browser error (same-origin
   tunnel), caught server error, and Worker error with fake contacts.
   Confirm each reaches the intended EU project, with no personal data,
