@@ -557,7 +557,9 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         idleVerified,
         httpStatuses: statuses,
         requestFailures: failures,
-        vercelRoutingRegions: [...regions].toSorted((a, b) => a.localeCompare(b)),
+        vercelRoutingRegions: [...regions].toSorted((a, b) =>
+          a.localeCompare(b)
+        ),
         requests,
         status: problem ? "failed" : "passed",
         ...problem,
