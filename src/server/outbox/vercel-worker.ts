@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { workerConfig } from "@/worker/config";
 import { workerOutboxDeps } from "@/worker/deps";
 import { directTls, isNeonPooledHost } from "../db/database-url";
+import { freshAfterIdle } from "../db/fresh-after-idle";
 import * as schema from "../db/schema";
 import { hostInDoubt } from "../seed/target";
 import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
@@ -31,9 +32,41 @@ export function validateWorkerDatabaseUrl(url: string): void {
     parsed.searchParams.get("sslmode") !== "verify-full"
   ) {
     throw new Error(
-      "WORKER_DATABASE_URL must use the restricted foa_worker role, Neon pooled endpoint and sslmode=verify-full"
+      "WORKER_DATABASE_URL must use the restricted foa_worker role, Neon pooled endpoint and sslmode=verify-full",
     );
   }
+}
+
+// The pool's idle_timeout, in ms (below): after that long unused, start a
+// new pool rather than trust connections a frozen instance left behind.
+const IDLE_MS = 20_000;
+
+/**
+ * The Worker's database, with the website's stale-connection protection
+ * (src/server/db/index.ts): a Queue callback after a quiet spell gets a new
+ * pool, not connections that timed out while the instance was frozen
+ * (#324). Each use picks the current pool.
+ */
+export function freshWorkerDb<
+  Db extends object & {
+    $client: { end: (options: { timeout: number }) => Promise<unknown> };
+  },
+>(create: () => Db, now: () => number = () => performance.now()): Db {
+  const current = freshAfterIdle<Db>({
+    create,
+    end: (old) => {
+      void old.$client.end({ timeout: 30 }).catch(() => {});
+    },
+    now,
+    idleMs: IDLE_MS,
+  });
+  return new Proxy({} as Db, {
+    get(_target, prop) {
+      const target = current();
+      const value: unknown = Reflect.get(target, prop);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
 }
 
 /** No lazy fallback to the app's database, migration role or direct URL. */
@@ -47,16 +80,21 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
     throw new Error("Queue worker is not configured for production");
   const url = config.databaseUrl;
   validateWorkerDatabaseUrl(url);
-  const sql = postgres(url, {
-    ...directTls(url),
-    max: 2,
-    prepare: false,
-    connect_timeout: 5,
-    idle_timeout: 20,
-    query_timeout: 65, // role's 60s statement limit fires first
-    connection: { application_name: "foa-worker" },
-  });
-  deps = workerOutboxDeps(drizzle(sql, { schema }), config, {
+  const db = freshWorkerDb(() =>
+    drizzle(
+      postgres(url, {
+        ...directTls(url),
+        max: 2,
+        prepare: false,
+        connect_timeout: 5,
+        idle_timeout: IDLE_MS / 1000,
+        query_timeout: 65, // role's 60s statement limit fires first
+        connection: { application_name: "foa-worker" },
+      }),
+      { schema },
+    ),
+  );
+  deps = workerOutboxDeps(db, config, {
     clock: systemClock,
     errors,
     storage: unconfiguredStorage,
@@ -69,7 +107,7 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
  * SDK manages ack, visibility and retry; local/test HTTP cannot run jobs. */
 export function privateQueueCallback(
   kind: "outbox" | "nightly",
-  run: (message: unknown, monitoring: QueueMonitoring) => Promise<void>
+  run: (message: unknown, monitoring: QueueMonitoring) => Promise<void>,
 ): (request: Request) => Promise<Response> {
   const handle = handleCallback<unknown>(
     async (message) => {
@@ -89,7 +127,7 @@ export function privateQueueCallback(
         throw failure;
       }
     },
-    { visibilityTimeoutSeconds: 60, retry: () => ({ afterSeconds: 60 }) }
+    { visibilityTimeoutSeconds: 60, retry: () => ({ afterSeconds: 60 }) },
   );
   return async (request) =>
     queuesEnabled() ? handle(request) : new Response(null, { status: 404 });
@@ -98,7 +136,7 @@ export function privateQueueCallback(
 /** Unexpected/invalid signals are poison, not infinitely retriable jobs. */
 export async function invalidQueueSignal(
   kind: "outbox" | "nightly",
-  errors: ErrorReporter
+  errors: ErrorReporter,
 ): Promise<void> {
   errors.report(new Error("Unrecognized queue signal"), {
     where: `queue.${kind}`,
@@ -114,8 +152,8 @@ function productionMonitoring(): Promise<QueueMonitoring> {
           queueMonitoring(
             process.env.SENTRY_DSN,
             process.env.APP_ENV,
-            process.env.VERCEL_GIT_COMMIT_SHA
-          )
+            process.env.VERCEL_GIT_COMMIT_SHA,
+          ),
         )
         .catch(() => ({ errors: silentErrorReporter }))
     : Promise.resolve({ errors: silentErrorReporter }));
