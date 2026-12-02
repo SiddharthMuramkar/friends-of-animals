@@ -1,11 +1,21 @@
+import { Suspense, use } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { prerender } from "react-dom/static";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   currentDestination,
+  DesktopNav,
   DesktopNavView,
   MenuLinksView,
 } from "./header-nav";
+
+// The URL is unknown while a page's static shell is prerendered, and on a
+// route with a fallback param it stays unknown until the request.
+vi.mock("next/navigation", () => {
+  const unknownUntilRequest = new Promise<string>(() => {});
+  return { usePathname: () => use(unknownUntilRequest) };
+});
 
 const groups = [
   {
@@ -61,5 +71,25 @@ describe("grouped header navigation", () => {
     expect(markup).not.toMatch(/<button[^>]*aria-current/);
     expect(markup).toContain('aria-expanded="false"');
     expect(markup).toContain("aria-controls=");
+  });
+
+  it("keeps the desktop disclosures in the static shell while the URL is unknown", async () => {
+    // A disclosure that waits for the URL is first painted as an inert
+    // placeholder and swapped in later: a key press in between is lost and
+    // focus drops to the page (#315 sync, CI run 46870286566).
+    const controller = new AbortController();
+    const rendering = prerender(
+      <header>
+        <Suspense fallback={<p>Waiting for the URL</p>}>
+          <DesktopNav groups={groups} label="Main" />
+        </Suspense>
+      </header>,
+      { signal: controller.signal }
+    );
+    setTimeout(() => controller.abort());
+    const shell = await new Response((await rendering).prelude).text();
+    expect(shell).not.toContain("Waiting for the URL");
+    expect(shell).toMatch(/<button[^>]*aria-expanded="false"[^>]*>About FOA/);
+    expect(shell).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Animal help/);
   });
 });
