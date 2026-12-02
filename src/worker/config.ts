@@ -239,6 +239,9 @@ export function workerConfig(
     source
   );
   const media = env.WORKER_QUEUE === "media";
+  // #318: the production worker remains independent of file providers.
+  // Supplying legacy credentials must not turn on this pipeline.
+  const mediaAllowed = env.APP_ENV !== "production";
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -256,6 +259,7 @@ export function workerConfig(
       : { name: "default" },
     // The schema takes all four R2 variables or none.
     r2:
+      mediaAllowed &&
       env.R2_ACCOUNT_ID &&
       env.R2_ACCESS_KEY_ID &&
       env.R2_SECRET_ACCESS_KEY &&
@@ -267,8 +271,11 @@ export function workerConfig(
             bucket: env.R2_BUCKET,
           }
         : undefined,
-    clamd: { CLAMD_HOST: env.CLAMD_HOST, CLAMD_PORT: env.CLAMD_PORT },
-    gotenbergUrl: env.GOTENBERG_URL,
+    clamd: {
+      CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
+      CLAMD_PORT: env.CLAMD_PORT,
+    },
+    gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
     siteUrl:
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,

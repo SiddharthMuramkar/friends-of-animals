@@ -143,9 +143,8 @@ export class ObjectMissingError extends Error {
 export class StorageNotConfiguredError extends Error {
   constructor() {
     super(
-      "No object storage is configured. Set R2_ACCOUNT_ID, " +
-        "R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET (see " +
-        ".env.example). Production waits for FOA's R2 buckets."
+      "Object storage is unavailable. Production uploads are deferred; " +
+        "see docs/media-activation.md for the go-live gate."
     );
     this.name = "StorageNotConfiguredError";
   }

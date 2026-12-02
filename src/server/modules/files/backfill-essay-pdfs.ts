@@ -56,6 +56,7 @@ export async function queueMissingEssayPdfWork({
   });
 }
 
+// Retained manual/test capability; not scheduled in production (#318).
 export const essayPdfBackfillSchedule: ScheduleDefinition = {
   name: "files.backfill_essay_pdfs",
   cron: "*/10 * * * *",

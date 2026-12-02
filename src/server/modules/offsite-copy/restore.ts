@@ -1,5 +1,5 @@
 // Restores one file from its B2 copy into R2 (`pnpm offsite:restore`, see
-// docker/README.md). It needs no database: B2's copy alone says what the
+// docs/media-activation.md). It needs no database: B2's copy alone says what the
 // object was, so a restore works even after the manifest is lost.
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.

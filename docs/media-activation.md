@@ -1,0 +1,148 @@
+# Media: deferred production, local testing and future activation (#309, #318)
+
+The hosting cutover is **not** approval to turn on uploads or certificate rendering.
+Production has no active R2 storage, Scan, media processor or PDF renderer. The
+app refuses uploads and signed downloads even if R2 credentials were accidentally
+supplied; public asset URLs stay unset. The on-demand Worker does not claim or
+signal scan or media Deliveries. Logical Certificate issuance, audit and validity
+are separate from PDF generation: pending Certificates are not downloadable or
+shareable, and their archive is not ready. Do not set `R2_*`,
+`PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
+production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
+
+## Local testing (synthetic data only)
+
+No VPS, live R2, paid service, or production database is needed. Node 26 and
+`pnpm install` are enough for sharp/HEIC, the image process, our ports' fake
+contracts and the Seam 1 use cases. The `pnpm test:media` suite also needs
+`ffmpeg`, `ffprobe` and Poppler (`pdftoppm`, `pdfinfo`, `pdftotext`, `pdfimages`)
+on PATH. On macOS `brew install ffmpeg poppler`; on Debian/Ubuntu install
+`ffmpeg poppler-utils`. `FFMPEG` and `FFPROBE` may override those binary names;
+`FOA_MEDIA_TMPDIR` selects scratch space for video tests. No old worker image is
+needed. On the owner's laptop serialize heavy commands:
+
+```sh
+lockf -k /tmp/heavy.lock pnpm test src/server/modules/files src/server/modules/certificates src/server/modules/stamping src/server/modules/offsite-copy src/server/ports src/worker
+lockf -k /tmp/heavy.lock pnpm test:media
+```
+
+Use the local development database and the disk store (`APP_ENV=local`, no
+`R2_*`), never a child's or a real production file. A local drain calls the
+EICAR-only **test** scanner when no `CLAMD_HOST` or R2 is configured; that is
+not a security scanner and must never pass real uploads. A local-only worker
+with `CLAMD_HOST` can use a separately installed ClamAV instead. The media
+queue may run on the disk store via `WORKER_QUEUE=media pnpm worker:dev`
+(with the same local DB, local app URL and local OS user as the app), using
+sharp/HEIC and the binaries listed above. Use `/api/preview/drain` for the
+ordinary local drain or configure a local clamd for the ordinary local worker.
+To exercise actual Certificate rendering locally, supply an isolated local
+Gotenberg with the required fonts via `GOTENBERG_URL` and no external access;
+this is optional for tests and is not a deployment instruction. Certificate
+and archive workflows remain covered by in-memory fake ports and synthetic
+fixtures. None of these local tools enables production media.
+
+## Future activation checklist (all required before removing the production gates)
+
+- [ ] HR-13: FOA-owned private production R2 bucket and a distinct public
+      bucket for approved public post-image derivatives only. Configure scoped
+      tokens, expiry, CORS, and delivery authorisation. Preserve immutable final
+      object keys, incoming/quarantine separation, purpose/type/size restrictions,
+      scan-before-processing, and the existing storage/scan/media/PDF port contracts.
+      No unscanned File is marked clean; unavailable scanning/processing fails closed,
+      never delivering an unverified derivative or a claimed-but-missing PDF.
+- [ ] HR-35/HR-42/HR-43: implement event-triggered media Delivery handling,
+      independent of ordinary Worker and visitor work. Use bounded Vercel Node.js
+      Functions for sharp/HEIC images, and on-demand Vercel Sandbox for ClamAV
+      (start at 4 GiB), ffprobe/ffmpeg, Poppler raster-only essay PDFs, and
+      Gotenberg/Chromium + Poppler certificates, ZIP/stamping, with approved fonts
+      including Noto Sans Devanagari. Prefer the application/database region where
+      supported. No always-on daemon, external file scanner or GitHub Actions app
+      worker. No Neon polling. Long sandbox work uses bounded asynchronous runs,
+      not a Function waiting indefinitely.
+- [ ] Introduce a binaries-only snapshot, with no uploads or personal data
+      persisted in it. A sandbox has only the object access required for its one
+      job, no general database credentials. Persist only intended results in
+      private R2; stop the sandbox on completion or expiry, and clean scratch.
+      Never log files, personal data, signed URLs, credentials, or object keys.
+- [ ] Maintain a private ClamAV signature mirror using a supported updater
+      (cvdupdate), refreshed at least daily without accessing Neon. Load current
+      valid signatures on each scan; stale, unavailable or invalid signatures
+      fail closed and alert. Do not repeatedly download the public signature database.
+- [ ] Keep durable Deliveries and event-triggered Queue wake-ups, including
+      scan work now excluded from the on-demand Worker. Use measured per-file
+      deadlines, lease durations, bounded retries, deadline handling and idempotent
+      writes/claims. Verify duplicate, expired, lost and retried work; prove idle
+      media causes no database polling. Do not re-register old timers by default.
+- [ ] Synthetic validation matrix: fresh benign and EICAR antivirus verdicts
+      (EICAR quarantined, scanner unavailable/stale/invalid never passes); max
+      200 MiB, three-minute videos, over-limit rejection; 40-page raster-only
+      PDFs and over-limit rejection; upright portrait images, HEIC and EXIF/GPS
+      stripping; certificate layout/QR/fonts including Devanagari, ZIP and stamping,
+      role/consent/private delivery restrictions. Prove timeout/retry, cleanup,
+      object boundaries, repeated delivery and no sensitive logging. Record actual
+      cold startup, signature-load, per-handler run time and cost against platform
+      limits and configured leases. Check DB returns to idle after work.
+- [ ] HR-25: separately agree retention and restore verification for Off-site
+      copies (below). HR-30/31/32/33/44: legal, safeguarding, retention, guardian and
+      public-credit sign-offs before real data. HR-13/35/42/43, the synthetic
+      validation evidence and every required owner approval must pass before
+      altering production's fail-closed wiring or setting production credentials.
+
+Decision: [#309](https://github.com/SiddharthMuramkar/friends-of-animals/issues/309).
+Provider references: [Vercel Sandbox](https://vercel.com/docs/sandbox),
+[Vercel Functions limits](https://vercel.com/docs/functions/limitations),
+[ClamAV private mirrors](https://docs.clamav.net/appendix/CvdPrivateMirror.html).
+
+## Off-site copy and restore (retained capability, not activated)
+
+R2 objects are independent from the database recovery history. The existing
+Off-site copy module, manifest, S3 adapters and restore CLI remain available
+for later rollout. There is no timer today. Agree legal region/retention and
+implement an appropriately bounded on-demand scheduled copy before activation;
+do not put its old multi-hour execution inside an ordinary Worker Function.
+
+The retained behavior: each changed object is copied to
+`<B2_BUCKET>/<source bucket>/<key>` with content type, metadata and source etag;
+non-production prefixes are excluded. Single-part copies check Content-MD5;
+every write asks for SSE-B2. A removed object remains for the retention window
+(default 30 days from first observed absence); an absent source listing while
+live copies exist is refused, and unusual bulk deletion warns. Losing the
+manifest does not delete unknown copies. The historical run budget is two hours,
+with retries resuming missing work. The code remains testable without actual
+provider calls. Do not copy personal data until HR-25/30/31/13 are approved.
+
+Future owner config: private B2 bucket, SSE-B2 default encryption, 1–7 day
+hidden-version lifecycle, B2 key limited to this bucket with `listFiles`,
+`readFiles`, `writeFiles`, `deleteFiles`, and R2 Object Read token limited to the
+approved production buckets. Restore gets a separate write-scoped R2 token
+held by the operator, never installed as a runtime credential. Required values:
+
+| Variable                                                                   | Purpose                                                       |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `APP_ENV`                                                                  | `production` for an approved copy; anything else never copies |
+| `OFFSITE_SOURCE_BUCKETS`                                                   | Comma-separated source production bucket names                |
+| `OFFSITE_RETENTION_DAYS`                                                   | 1–3650 days, default 30                                       |
+| `R2_ACCOUNT_ID`                                                            | R2 account ID                                                 |
+| `OFFSITE_R2_ACCESS_KEY_ID`, `OFFSITE_R2_SECRET_ACCESS_KEY`                 | Read-only source token                                        |
+| `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BUCKET`                                 | Private B2 destination                                        |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`                                          | Destination key                                               |
+| `OFFSITE_RESTORE_R2_ACCESS_KEY_ID`, `OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY` | Operator's temporary restore token                            |
+
+`<NAME>_FILE` is supported for these settings. Use a secure CLI environment or
+protected secret files, never commit credentials or paste them into issues.
+
+After specific restore approval, use the CLI from a checked-out trusted revision
+on the operator's machine (no VPS/container or database needed). Supply the
+same B2 and R2 account settings plus the temporary scoped restore token. First
+restore to an isolated authorized bucket and compare, not to the live object:
+
+```sh
+pnpm offsite:restore --bucket <source-bucket> --key <object-key> --to <isolated-target-bucket>
+```
+
+The command verifies the copied etag where applicable and preserves content
+type/metadata; it refuses an existing target unless explicitly given
+`--overwrite`. Exit 0 restored, 1 refused/failed, 2 bad arguments. Object keys
+are sensitive operational locators; keep CLI output private, not in shared logs.
+No restored file becomes publicly deliverable without its usual application
+state/authorisation checks. The hosting cutover does not run this command.

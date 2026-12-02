@@ -1,6 +1,6 @@
-// The nightly schedule that runs the off-site copy in the worker (61b
-// registers SCHEDULES with pg-boss). pg-boss owns the retries: a run that
-// throws is tried again, and only the final attempt reports to Sentry.
+// Retained callable Off-site copy job and historical retry metadata.
+// Production has no schedule for it (#318); future activation must use
+// bounded on-demand execution. See docs/media-activation.md.
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 

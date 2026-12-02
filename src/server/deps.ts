@@ -42,7 +42,10 @@ import {
 import type { ObjectStorage } from "./ports/storage";
 import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
-import type { MalwareScanner } from "./ports/malware-scanner";
+import {
+  unconfiguredScanner,
+  type MalwareScanner,
+} from "./ports/malware-scanner";
 import { malwareScannerFor } from "./ports/malware-scanner-clamav";
 import { localScanner } from "./ports/malware-scanner-local";
 import { unconfiguredPdfRenderer, type PdfRenderer } from "./ports/pdf";
@@ -129,26 +132,27 @@ export function filesConfigFor(
   env: StorageEnv & DatabaseEnv & { APP_ENV: Env["APP_ENV"] }
 ): FilesConfig {
   return {
-    bucket: storageBucketFor(env),
+    bucket: storageBucketFor(
+      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+    ),
     keyPrefix: storagePrefixFor(env),
     appEnv: env.APP_ENV,
-    publicBaseUrl: env.PUBLIC_ASSET_BASE_URL
-      ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
-      : null,
+    publicBaseUrl:
+      env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
+        ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
+        : null,
   };
 }
 
 /**
- * clamd once CLAMD_HOST is set. Without it a local run on the disk store
- * scans with the local scanner, which flags the EICAR test file, and
- * anything else gets one that passes nothing: a deployment (Vercel never
- * reaches clamd, so its uploads wait, unscanned, for the VPS worker, which
- * sets CLAMD_HOST), and a run with R2, whose files are real uploads, even
- * when APP_ENV is left at its default, local.
+ * Production cannot scan until the managed media path is activated (#309).
+ * Elsewhere clamd may be configured. The stand-in scanner is used only
+ * on the offline local disk store, never for real R2 files.
  */
 export function scannerFor(
   env: ScannerEnv & StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): MalwareScanner {
+  if (env.APP_ENV === "production") return unconfiguredScanner;
   if (!env.CLAMD_HOST && env.APP_ENV === "local" && !r2ConfigOf(env)) {
     return localScanner;
   }
