@@ -192,15 +192,16 @@ export function directTls(url: string): { sslnegotiation?: "direct" } {
     : {};
 }
 
+/** Whether a URL points to a Neon host (direct or pooled). */
+export function isNeonHost(url: string): boolean {
+  return new URL(url).hostname.endsWith(".neon.tech");
+}
+
 /**
  * Whether the URL names a Neon pooled endpoint (`ep-...-pooler.<region>...`):
  * PgBouncer in transaction mode, where a session-level advisory lock or a
  * session setting does not stay with the client between transactions.
  */
-export function isNeonHost(url: string): boolean {
-  return new URL(url).hostname.endsWith(".neon.tech");
-}
-
 export function isNeonPooledHost(url: string): boolean {
   const host = new URL(url).hostname;
   return /^ep-[a-z0-9-]+-pooler\./.test(host) && isNeonHost(url);

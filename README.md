@@ -1659,7 +1659,7 @@ Ignore the `neondb` database and `neondb_owner` role Neon makes. `neondb_owner` 
 
 ```sh
 # Owner's machine, values from the password manager; nothing on the command line.
-export NEON_OWNER_URL=...           # neondb_owner, DIRECT endpoint (pooling off), database neondb
+export NEON_OWNER_URL=...           # neondb_owner, DIRECT endpoint (pooling off), database neondb, sslmode=verify-full
 pnpm db:bootstrap
 # In Neon Console, reset the three SQL-created roles' passwords;
 # keep the generated values in the password manager, never in terminal logs.
@@ -1821,10 +1821,10 @@ After the cutover (#323) pgBackRest, its 30 days and the monthly container drill
 1. Use a disposable synthetic project, never production. As `foa_app`, insert a known synthetic row (for example a contact message from `rehearsal@example.test` with a dated subject) and note the time T.
 2. Change or delete it (the retention Worker, or `foa_worker` by hand), so the live branch no longer has it.
 3. In the Console, **Branches → Create branch** from the synthetic parent at **a point in time** just after T, named `restore-rehearsal-<date>`, with a compute. (API: `POST /projects/{id}/branches` with `parent_timestamp`.)
-4. Connect to that branch's endpoint as `neondb_owner` and check the row is there with the expected values; check on the synthetic parent that it is not. Write both results in the rehearsal note.
+4. Connect to that branch's endpoint as `neondb_owner` and check the row is there with the expected values; check on the synthetic parent that it is not. Write both results in the rehearsal note. See [the initial rehearsal](docs/vps-exit/neon-rehearsal.md).
 5. Delete the practice branch, then the disposable project and any temporary credentials. Record the dates and results without credentials.
 
-**A real recovery.** Prefer reading the lost rows from a branch at the right moment and copying them back over restoring the whole branch. If the branch must be restored (Console **Restore**, which keeps the pre-restore state as a backup branch), stop the website and the Worker first. Then, before anyone uses it, **apply the erasure ledger again**: every `erasure_record` with `erased_at` after the restore point exists only on the backup branch, and the restored database still holds those people's data.
+**A real recovery.** Prefer reading the lost rows from a branch at the right moment and copying them back over restoring the whole branch. Never restore to a point before the FOA SQL roles were bootstrapped: in rehearsal, Neon recreated the roles with admin attributes when the historical state lacked them. Run `pnpm db:verify` against the restored branch with its three credentials before attaching a runtime to it; if privileges differ, keep the runtime stopped. If the branch must be restored (Console **Restore**, which keeps the pre-restore state as a backup branch), stop the website and the Worker first. Then, before anyone uses it, **apply the erasure ledger again**: every `erasure_record` with `erased_at` after the restore point exists only on the backup branch, and the restored database still holds those people's data.
 
 ```sql
 -- On the backup (pre-restore) branch: erasures the restore undid.
