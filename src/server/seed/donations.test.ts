@@ -1,13 +1,16 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import {
   donation,
+  ledgerPeriod,
   ledgerPosting,
   receipt,
   receiptLink,
 } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
+import { periodMonthOf } from "@/server/modules/ledger/domain/period";
+import { checkPeriodLock } from "@/server/modules/ledger/domain/period-lock";
 
 import { SEED_RECURRING_CHARGES } from "./recurring-donations";
 import {
@@ -143,4 +146,40 @@ describe("the donations seed", () => {
     await h.seed.preview();
     expect(await visitor.getTransparency()).toEqual(published);
   });
+
+  it.each([
+    "2026-12-01T00:00:00+05:30",
+    "2026-12-02T12:00:00+05:30",
+    "2027-04-02T12:00:00+05:30",
+  ])(
+    "keeps the returned sample gift in the current ledger month on %s",
+    async (now) => {
+      const h = await createHarness({ now });
+      await h.seed.preview();
+      const month = periodMonthOf(h.clock.now());
+      const postings = await h.db
+        .select({
+          sourceId: ledgerPosting.sourceId,
+          periodMonth: ledgerPosting.periodMonth,
+        })
+        .from(ledgerPosting)
+        .where(
+          inArray(ledgerPosting.sourceId, [
+            SEED_OBJECTIVE_DONATION.donationId,
+            SEED_OBJECTIVE_DONATION.refundId,
+          ])
+        )
+        .orderBy(asc(ledgerPosting.sourceId));
+      expect(postings).toEqual([
+        { sourceId: SEED_OBJECTIVE_DONATION.donationId, periodMonth: month },
+        { sourceId: SEED_OBJECTIVE_DONATION.refundId, periodMonth: month },
+      ]);
+      const periods = await h.db
+        .select({ month: ledgerPeriod.month, status: ledgerPeriod.status })
+        .from(ledgerPeriod);
+      expect(checkPeriodLock({ month, periods, now: h.clock.now() })).toEqual({
+        ok: true,
+      });
+    }
+  );
 });
