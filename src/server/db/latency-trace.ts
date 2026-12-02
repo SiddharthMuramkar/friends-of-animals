@@ -1,0 +1,125 @@
+// Opt-in database timing for the latency gate (#324, docs/vps-exit/latency.md).
+// With FOA_LATENCY_TRACE=1 outside production, every new connection and every
+// query the app's postgres.js client runs is logged as one JSON line: when it
+// was queued, sent, answered and completed, on which connection, and the
+// statement's SQL text without its parameters. Nothing personal: values are
+// sent as bind parameters and never reach these lines. Off by default; a
+// production deployment never turns it on.
+
+import { channel, tracingChannel } from "node:diagnostics_channel";
+
+type QueryTrace = {
+  query: string | null;
+  connection: number | null;
+  command: string | null;
+  queued: number | null;
+  sent: number | null;
+  firstByte: number | null;
+  complete: number | null;
+  error?: unknown;
+};
+
+type ConnectTrace = {
+  host: string | null;
+  sslnegotiation: string;
+  start?: number;
+  error?: unknown;
+};
+
+export type LatencyTraceEnv = {
+  FOA_LATENCY_TRACE?: string | undefined;
+  APP_ENV?: string | undefined;
+};
+
+/** Whether the trace may run: asked for, and not production. */
+export function latencyTraceEnabled(env: LatencyTraceEnv): boolean {
+  return env.FOA_LATENCY_TRACE === "1" && env.APP_ENV !== "production";
+}
+
+const ms = (value: number | null) =>
+  value === null ? null : Math.round(value * 10) / 10;
+
+/** The statement's first words: enough to tell queries apart. */
+function shape(sql: string | null): string | null {
+  if (sql === null) return null;
+  return sql.replace(/\s+/g, " ").slice(0, 120);
+}
+
+let installed = false;
+
+/** Subscribes once per instance; `log` receives one object per event. */
+export function installLatencyTrace(
+  env: LatencyTraceEnv,
+  log: (line: string) => void = (line) => console.info(line)
+): boolean {
+  if (installed || !latencyTraceEnabled(env)) return installed;
+  installed = true;
+  const instanceStart = performance.now();
+  log(
+    JSON.stringify({
+      e: "trace.instance",
+      at: ms(instanceStart),
+      uptimeMs: Math.round(process.uptime() * 1000),
+    })
+  );
+
+  tracingChannel<object, QueryTrace>("postgres:query").subscribe({
+    start() {},
+    end() {},
+    asyncStart() {},
+    asyncEnd(message) {
+      const context = message as QueryTrace;
+      log(
+        JSON.stringify({
+          e: "trace.query",
+          conn: context.connection,
+          cmd: context.command,
+          q: shape(context.query),
+          queued: ms(context.queued),
+          sent: ms(context.sent),
+          firstByte: ms(context.firstByte),
+          complete: ms(context.complete),
+          failed: context.error === undefined ? undefined : true,
+        })
+      );
+    },
+    error() {},
+  });
+
+  tracingChannel<object, ConnectTrace>("postgres:connect").subscribe({
+    start(message) {
+      (message as ConnectTrace).start = performance.now();
+    },
+    end() {},
+    asyncStart() {},
+    asyncEnd(message) {
+      const context = message as ConnectTrace;
+      const end = performance.now();
+      log(
+        JSON.stringify({
+          e: "trace.connect",
+          neg: context.sslnegotiation,
+          start: ms(context.start ?? null),
+          end: ms(end),
+          durationMs: ms(end - (context.start ?? end)),
+          failed: context.error === undefined ? undefined : true,
+        })
+      );
+    },
+    error() {},
+  });
+
+  channel("postgres:pool").subscribe((message) => {
+    const event = message as { event?: string; connection?: number | null };
+    if (event.event === "wait" || event.event === "open")
+      log(
+        JSON.stringify({
+          e: "trace.pool",
+          ev: event.event,
+          conn: event.connection ?? null,
+          at: ms(performance.now()),
+        })
+      );
+  });
+  return true;
+}
