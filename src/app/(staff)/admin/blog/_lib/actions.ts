@@ -9,7 +9,7 @@ import {
   SIGNED_OUT,
   type FileStatusView,
   type RequestUploadView,
-} from "@/app/account/files/_lib/upload-steps";
+} from "@/app/(workspace)/account/files/_lib/upload-steps";
 import { adminBlogPostPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
@@ -176,7 +176,7 @@ export async function describePostImageAction(formData: FormData) {
 
 /**
  * Presigns an image upload for the post: the upload island's first step
- * (src/app/account/files/_lib/run-upload.ts). Never rejects for a reason
+ * (src/app/(workspace)/account/files/_lib/run-upload.ts). Never rejects for a reason
  * it can name, so the island keeps its form.
  */
 export async function requestPostImageUploadAction(

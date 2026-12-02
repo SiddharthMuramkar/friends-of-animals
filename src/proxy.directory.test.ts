@@ -6,7 +6,7 @@ import { createProxy } from "@/request-proxy";
 
 /**
  * The proxy over a stand-in for the verified listings' slugs (the
- * directory through a memo, src/app/ngos/_lib/public-slugs.ts): the
+ * directory through a memo, src/app/(public)/ngos/_lib/public-slugs.ts): the
  * verified slugs, or a failure. Records what each lookup was asked.
  */
 function proxyOverListings() {

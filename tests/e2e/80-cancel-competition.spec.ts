@@ -1,3 +1,4 @@
+import { openWorkspaceNavigation } from "./support/workspace-navigation";
 import { randomInt, randomUUID } from "node:crypto";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { eq, inArray } from "drizzle-orm";
@@ -162,7 +163,12 @@ test("a super admin reads what cancelling would do, the form says what is wrong,
 
   await visit(page, "/dashboard");
   await page
-    .getByRole("region", { name: "Admin", exact: true })
+    .getByRole("main")
+    .getByRole("link", { name: "Admin home", exact: true })
+    .click();
+  await (
+    await openWorkspaceNavigation(page, "Admin")
+  )
     .getByRole("link", { name: "Competitions", exact: true })
     .click();
   await expect(page).toHaveURL("/admin/competitions");

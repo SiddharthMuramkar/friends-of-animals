@@ -1,9 +1,9 @@
 import { ChevronDown, OctagonAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
-import { inputStyles } from "./text-field";
+import { inputBaseStyles } from "./text-field";
 
 type SelectFieldProps = Omit<
   ComponentProps<"select">,
@@ -36,7 +36,7 @@ export function SelectField({
 }: SelectFieldProps) {
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={clsx("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="font-semibold text-ink">
         {label}
       </label>
@@ -57,7 +57,7 @@ export function SelectField({
             [describedBy, errorId].filter(Boolean).join(" ") || undefined
           }
           aria-invalid={error ? true : undefined}
-          className={cn(inputStyles, "appearance-none pe-11")}
+          className={clsx(inputBaseStyles, "appearance-none pe-11")}
         >
           <option value="">{placeholder}</option>
           {options.map((option) => (

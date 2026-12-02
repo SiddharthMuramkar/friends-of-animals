@@ -4,7 +4,7 @@
 // order before anything is confirmed. Its use cases join `as(actor)`
 // through `paymentsUseCases`. The adapters live in src/server/ports, the
 // webhook route in src/app/api/webhooks and the pay pages under
-// src/app/institution/registrations/[ref].
+// src/app/(workspace)/institution/registrations/[ref].
 
 import type { UseCaseContext } from "../../use-cases";
 import { refundsUseCases } from "./refunds";

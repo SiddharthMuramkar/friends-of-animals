@@ -1,17 +1,17 @@
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import ChildProtectionPage from "@/app/(legal)/child-protection-policy/page";
-import PrivacyPage from "@/app/(legal)/privacy/page";
-import SafeguardingPage from "@/app/(legal)/safeguarding/page";
-import TermsPage from "@/app/(legal)/terms/page";
-import AboutPage from "@/app/about/page";
-import { FactChecks } from "@/app/blog/_components/fact-checks";
-import ContactPage from "@/app/contact/page";
-import DonatePage from "@/app/donate/page";
-import PricingPage from "@/app/pricing/page";
-import RefundsPage from "@/app/refunds/page";
-import SchoolsPage from "@/app/schools/page";
+import ChildProtectionPage from "@/app/(public)/(legal)/child-protection-policy/page";
+import PrivacyPage from "@/app/(public)/(legal)/privacy/page";
+import SafeguardingPage from "@/app/(public)/(legal)/safeguarding/page";
+import TermsPage from "@/app/(public)/(legal)/terms/page";
+import AboutPage from "@/app/(public)/about/page";
+import { FactChecks } from "@/app/(public)/blog/_components/fact-checks";
+import ContactPage from "@/app/(public)/contact/page";
+import DonatePage from "@/app/(public)/donate/page";
+import PricingPage from "@/app/(public)/pricing/page";
+import RefundsPage from "@/app/(public)/refunds/page";
+import SchoolsPage from "@/app/(public)/schools/page";
 import { messages } from "@/i18n/messages";
 import { pageKind } from "@/server/modules/cms/kinds/page";
 import { renderHtml, visibleText } from "@/test/render";

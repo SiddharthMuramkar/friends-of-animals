@@ -3,8 +3,8 @@ import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { downloadPathFor } from "@/app/account/files/_lib/upload";
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { downloadPathFor } from "@/app/(workspace)/account/files/_lib/upload";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import {
   LegalSectionsText,
   LegalShortList,

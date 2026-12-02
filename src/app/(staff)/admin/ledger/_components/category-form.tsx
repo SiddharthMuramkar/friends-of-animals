@@ -5,7 +5,7 @@ import { useActionState, useState } from "react";
 import { SelectField } from "@/components/form/select-field";
 import { SubmitButton } from "@/components/form/submit-button";
 import { TextField } from "@/components/form/text-field";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import type { PublicGroup } from "@/server/modules/ledger/domain/chart";
 
 import { createCategoryAction, editCategoryAction } from "../_lib/actions";

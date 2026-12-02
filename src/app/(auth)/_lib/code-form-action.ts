@@ -110,7 +110,7 @@ async function withText(
 /**
  * One step of a code form. `step` (from the pressed button) says what to
  * do: send a code, check the code, or start again. Signed in, the visitor
- * goes to their sessions, or to their consents when the messages consent
+ * goes to their dashboard, or to their consents when the messages consent
  * box was ticked on a version that is no longer the current one.
  */
 export async function runCodeForm(
@@ -134,7 +134,7 @@ export async function runCodeForm(
 
   const actor = await currentActor();
   const next = signInNext(field(formData, "next"));
-  if (actor.kind !== "visitor") redirect(next ?? APP_ROUTES.accountSessions);
+  if (actor.kind !== "visitor") redirect(next ?? APP_ROUTES.dashboard);
   if (step === "restart") {
     return withText(channel, { ...START, name: entered.name });
   }
@@ -178,6 +178,6 @@ export async function runCodeForm(
   redirect(
     consentNotRecorded
       ? APP_ROUTES.accountConsents
-      : (next ?? APP_ROUTES.accountSessions)
+      : (next ?? APP_ROUTES.dashboard)
   );
 }

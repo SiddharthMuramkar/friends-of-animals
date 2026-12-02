@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 
 import type { DoodleLabels } from "./doodle-pad";
 

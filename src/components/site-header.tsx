@@ -1,82 +1,61 @@
+import { UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
 import { HeaderHeightSync } from "@/components/header-height-sync";
-import { InboxBadge } from "@/components/inbox-badge";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/site/button-link";
 import { SiteLink } from "@/components/site/site-link";
 import { SkipLink } from "@/components/site/skip-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { PRIMARY_NAV, ROUTES } from "@/lib/routes";
-import { as, currentActor } from "@/server/app";
+import { NAV_GROUPS, ROUTES } from "@/lib/routes";
+import { currentActor } from "@/server/app";
 
 import { DesktopNav, DesktopNavView, MobileMenu } from "./header-nav";
 
-/**
- * "My institution", for a signed-in user who holds the institution-admin
- * role (#73). Reads the session, so the header renders it under
- * <Suspense>; everyone else gets nothing.
- */
-async function MyInstitutionLink({ label }: { label: string }) {
-  const actor = await currentActor();
-  if (actor.kind !== "user") return null;
-  const { grants } = await as(actor).myAccess();
-  if (!grants.some((grant) => grant.role === "institution_admin")) return null;
+type AccountLabels = { signIn: string; workspace: string };
+
+function AccountLink({
+  labels,
+  signedIn = false,
+}: {
+  labels: AccountLabels;
+  signedIn?: boolean;
+}) {
+  const label = signedIn ? labels.workspace : labels.signIn;
   return (
-    <ButtonLink href={APP_ROUTES.myInstitution} variant="secondary">
-      {label}
-    </ButtonLink>
+    <SiteLink
+      href={signedIn ? APP_ROUTES.dashboard : ROUTES.signIn.path}
+      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink hover:bg-surface-muted sm:min-w-34 sm:px-3"
+    >
+      <UserRound aria-hidden="true" className="size-5 shrink-0" />
+      <span className="wrap-anywhere text-sm sm:text-base">{label}</span>
+    </SiteLink>
   );
 }
 
-/**
- * "My competitions", for a signed-in adult who has registered themselves
- * for a competition (#78): their participant dashboard. Reads the
- * session, so it renders under <Suspense>; everyone else gets nothing.
- */
-async function MyCompetitionsLink({ label }: { label: string }) {
+/** Session-dependent navigation is one stable action, rather than several
+ * independently streamed role buttons that change the header's width. */
+async function AccountAction({ labels }: { labels: AccountLabels }) {
   const actor = await currentActor();
-  if (actor.kind !== "user") return null;
-  if (!(await as(actor).hasMyRegistrations())) return null;
-  return (
-    <ButtonLink href={APP_ROUTES.participant} variant="secondary">
-      {label}
-    </ButtonLink>
-  );
-}
-
-/**
- * "My children", for a signed-in user who holds the guardian role (#81):
- * their children's page. Reads the session, so it renders under
- * <Suspense>; everyone else gets nothing.
- */
-async function MyChildrenLink({ label }: { label: string }) {
-  const actor = await currentActor();
-  if (actor.kind !== "user") return null;
-  const { grants } = await as(actor).myAccess();
-  if (!grants.some((grant) => grant.role === "guardian")) return null;
-  return (
-    <ButtonLink href={APP_ROUTES.guardian} variant="secondary">
-      {label}
-    </ButtonLink>
-  );
+  return <AccountLink labels={labels} signedIn={actor.kind === "user"} />;
 }
 
 export async function SiteHeader() {
   const t = await getTranslations("nav");
   const tc = await getTranslations("common");
-  const td = await getTranslations("dashboard");
-  const items = PRIMARY_NAV.map((r) => ({
-    href: r.path,
-    label: t(`links.${r.id}`),
+  const groups = NAV_GROUPS.map((group) => ({
+    id: group.id,
+    label: t(`groups.${group.id}`),
+    items: group.routes.map((route) => ({
+      href: route.path,
+      label: t(`links.${route.id}`),
+    })),
   }));
-  // Shown on pages behind sign-in only (header-nav.tsx).
-  const dashboard = { href: APP_ROUTES.dashboard, label: td("headerLink") };
+  const account = { signIn: t("links.signIn"), workspace: t("workspace") };
   const menu = {
-    items,
-    dashboard,
+    groups,
     donateHref: ROUTES.donate.path,
     labels: {
       menu: t("menu"),
@@ -89,56 +68,40 @@ export async function SiteHeader() {
   };
 
   return (
-    // Pinned during page view transitions (globals.css).
     <header
+      data-site-header
       style={{ viewTransitionName: "site-header" }}
       className="sticky top-0 z-40 border-b border-border bg-background"
     >
-      {/* First in the banner landmark, not loose in <body>: on /safeguarding
-          Quick exit, an off-site link, comes before it, and axe then stops
-          counting it as a skip link and flags it as content outside any
-          landmark. It still comes first in tab order after Quick exit. */}
+      {/* Keep skip link in the banner after the safeguarding quick exit. */}
       <SkipLink>{tc("skipLink")}</SkipLink>
       <HeaderHeightSync />
-      {/* With very large text the row may wrap, and the logo may shrink,
-          rather than push Menu off the screen. The fixed min height (the
-          --header-height default) stops the measured var feeding back. */}
-      <div className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center gap-3 px-4 py-2 sm:px-6">
+      <div className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6">
         <SiteLink
           href="/"
           aria-label={t("homeLink")}
-          className="mr-auto min-w-0 rounded-xl lg:mr-4"
+          className="mr-auto min-w-0 rounded-xl lg:mr-2"
         >
-          <Logo className="h-11 w-auto max-w-full object-contain object-left sm:h-12" />
+          <Logo className="h-10 w-auto max-w-full object-contain object-left sm:h-12" />
         </SiteLink>
-        {/* usePathname() can suspend on routes with unknown params. */}
         <Suspense
           fallback={
-            <DesktopNavView items={items} label={t("label")} pathname={null} />
+            <DesktopNavView
+              groups={groups}
+              label={t("label")}
+              pathname={null}
+            />
           }
         >
-          <DesktopNav items={items} dashboard={dashboard} label={t("label")} />
+          <DesktopNav groups={groups} label={t("label")} />
         </Suspense>
-        {/* Wraps too: with very large text on a phone, the inbox link and
-            Menu stack rather than push the page wider than the screen. */}
-        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          {/* Signed-in only: the session streams in after the shell. */}
-          <Suspense fallback={null}>
-            <InboxBadge />
-          </Suspense>
-          <Suspense fallback={null}>
-            <MyInstitutionLink label={t("links.myInstitution")} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <MyCompetitionsLink label={t("links.myCompetitions")} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <MyChildrenLink label={t("links.myChildren")} />
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
+          <Suspense fallback={<AccountLink labels={account} />}>
+            <AccountAction labels={account} />
           </Suspense>
           <ButtonLink href={ROUTES.donate.path} className="max-sm:hidden">
             {t("donate")}
           </ButtonLink>
-          {/* On phones the theme switch is in the menu instead. */}
           <ThemeToggle
             className="max-sm:hidden"
             labels={{
@@ -148,7 +111,6 @@ export async function SiteHeader() {
               light: tc("theme.light"),
             }}
           />
-          {/* Not in a Suspense boundary: see MobileMenu. */}
           <MobileMenu {...menu} />
         </div>
       </div>

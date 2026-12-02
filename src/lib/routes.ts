@@ -1,8 +1,7 @@
 /**
  * The one registry of public routes. The header, footer and sitemap read it,
- * so a page that isn't here isn't linked. Labels live in messages/en-IN/nav.json
- * under nav.links.<id>. Spec modules that aren't built yet (
- * events, volunteer) stay out. Pages
+ * so navigation links to implemented public destinations. Labels live in
+ * messages/en-IN/nav.json under nav.links.<id>. Pages
  * behind sign-in are in src/lib/app-routes.ts.
  */
 
@@ -17,13 +16,12 @@ export type SectionHue =
   | "pink"
   | "neutral";
 
-export type FooterGroup = "takePart" | "organisation" | "policies";
+export type NavGroup = "takePart" | "explore" | "animalHelp" | "organisation";
+export type FooterGroup = NavGroup | "give" | "support" | "policies";
 
 type RouteDef = {
   path: `/${string}`;
   hue: SectionHue;
-  /** Order in the header's main navigation. */
-  primaryNav?: number;
   footer?: FooterGroup;
   /** In sitemap.xml, with this fixed last-modified date (no clock at build). */
   sitemap?: { updated: string; priority: number };
@@ -38,7 +36,6 @@ const DEFINITIONS = {
   competitions: {
     path: "/competitions",
     hue: "pink",
-    primaryNav: 1,
     footer: "takePart",
     sitemap: { updated: UPDATED, priority: 0.9 },
   },
@@ -54,21 +51,18 @@ const DEFINITIONS = {
   schools: {
     path: "/schools",
     hue: "green",
-    primaryNav: 2,
     footer: "takePart",
     sitemap: { updated: UPDATED, priority: 0.8 },
   },
   awareness: {
     path: "/awareness",
     hue: "teal",
-    primaryNav: 3,
-    footer: "takePart",
+    footer: "explore",
     sitemap: { updated: UPDATED, priority: 0.8 },
   },
   events: {
     path: "/events",
     hue: "green",
-    primaryNav: 4.5,
     footer: "takePart",
     sitemap: { updated: "2026-11-25", priority: 0.8 },
   },
@@ -77,14 +71,13 @@ const DEFINITIONS = {
   ngos: {
     path: "/ngos",
     hue: "green",
-    footer: "takePart",
+    footer: "animalHelp",
     sitemap: { updated: "2026-11-24", priority: 0.6 },
   },
   stories: {
     path: "/blog",
     hue: "yellow",
-    primaryNav: 4,
-    footer: "takePart",
+    footer: "explore",
     sitemap: { updated: UPDATED, priority: 0.7 },
   },
   story: { path: "/blog/[slug]", hue: "yellow" },
@@ -92,14 +85,20 @@ const DEFINITIONS = {
   adopt: {
     path: "/adopt",
     hue: "green",
-    footer: "takePart",
+    footer: "animalHelp",
     sitemap: { updated: "2026-11-24", priority: 0.7 },
+  },
+  adoptionStories: {
+    path: "/adopt/stories",
+    hue: "green",
+    footer: "animalHelp",
+    sitemap: { updated: "2026-11-25", priority: 0.5 },
   },
   adoptable: { path: "/adopt/[slug]", hue: "green" },
   gallery: {
     path: "/gallery",
     hue: "pink",
-    footer: "takePart",
+    footer: "explore",
     sitemap: { updated: "2026-11-25", priority: 0.8 },
   },
   galleryItem: { path: "/gallery/[itemId]", hue: "pink" },
@@ -107,14 +106,13 @@ const DEFINITIONS = {
   auctions: {
     path: "/auctions",
     hue: "yellow",
-    footer: "organisation",
+    footer: "give",
     sitemap: { updated: "2026-11-25", priority: 0.6 },
   },
   auctionLot: { path: "/auctions/[lotCode]", hue: "yellow" },
   about: {
     path: "/about",
     hue: "blue",
-    primaryNav: 5,
     footer: "organisation",
     sitemap: { updated: UPDATED, priority: 0.8 },
   },
@@ -124,22 +122,30 @@ const DEFINITIONS = {
     footer: "organisation",
     sitemap: { updated: UPDATED, priority: 0.5 },
   },
+  transparency: {
+    path: "/transparency",
+    hue: "teal",
+    footer: "organisation",
+    sitemap: { updated: "2026-11-25", priority: 0.7 },
+  },
+  verify: { path: "/verify", hue: "green", footer: "support" },
+  receiptRequest: { path: "/receipts/request", hue: "red", footer: "support" },
   donate: {
     path: "/donate",
     hue: "red",
-    footer: "organisation",
+    footer: "give",
     sitemap: { updated: UPDATED, priority: 0.7 },
   },
   contact: {
     path: "/contact",
     hue: "neutral",
-    footer: "organisation",
+    footer: "support",
     sitemap: { updated: UPDATED, priority: 0.6 },
   },
   credits: {
     path: "/credits",
     hue: "neutral",
-    footer: "organisation",
+    footer: "support",
     sitemap: { updated: UPDATED, priority: 0.2 },
   },
   privacy: {
@@ -186,7 +192,7 @@ const DEFINITIONS = {
   },
   styleguide: { path: "/styleguide", hue: "multi", nonProduction: true },
   signUp: { path: "/sign-up", hue: "blue" },
-  signIn: { path: "/sign-in", hue: "blue", footer: "takePart" },
+  signIn: { path: "/sign-in", hue: "blue", footer: "support" },
   signUpPhone: { path: "/sign-up/phone", hue: "blue" },
   signInPhone: { path: "/sign-in/phone", hue: "blue" },
 } as const satisfies Record<string, RouteDef>;
@@ -200,14 +206,43 @@ export const ROUTES = Object.fromEntries(
 
 const list: PublicRoute[] = Object.values(ROUTES);
 
-/** Header links, in order. Donate is a separate button. */
-export const PRIMARY_NAV: PublicRoute[] = list
-  .filter((r) => r.primaryNav !== undefined)
-  .toSorted((a, b) => (a.primaryNav ?? 0) - (b.primaryNav ?? 0));
+/** A compact, task-oriented information architecture shared by both menus.
+ * Auctions sit with the creative work in Explore; Donate is a separate CTA.
+ */
+export const NAV_GROUPS = [
+  {
+    id: "takePart",
+    routes: [
+      ROUTES.competitions,
+      ROUTES.participate,
+      ROUTES.schools,
+      ROUTES.events,
+    ],
+  },
+  {
+    id: "explore",
+    routes: [ROUTES.awareness, ROUTES.stories, ROUTES.gallery, ROUTES.auctions],
+  },
+  {
+    id: "animalHelp",
+    routes: [ROUTES.ngos, ROUTES.adopt, ROUTES.adoptionStories],
+  },
+  {
+    id: "organisation",
+    routes: [ROUTES.about, ROUTES.impact, ROUTES.transparency, ROUTES.contact],
+  },
+] as const satisfies readonly {
+  id: NavGroup;
+  routes: readonly PublicRoute[];
+}[];
 
 export const FOOTER_GROUPS: readonly FooterGroup[] = [
   "takePart",
+  "explore",
+  "animalHelp",
   "organisation",
+  "give",
+  "support",
   "policies",
 ];
 

@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { isListedCompetitionSlug } from "@/app/competitions/_lib/view";
-import type { SlugLookup } from "@/app/competitions/_lib/slug-lookup";
+import { isListedCompetitionSlug } from "@/app/(public)/competitions/_lib/view";
+import type { SlugLookup } from "@/app/(public)/competitions/_lib/slug-lookup";
 import {
   CERTIFICATE_VERIFY_PREFIX,
   GALLERY_REPORT_PREFIX,
@@ -90,23 +90,23 @@ function missingSignedInPage(request: NextRequest): NextResponse {
 export type RequestProxyDeps = {
   /**
    * Whether a published competition has this slug: the database, through
-   * a memo (src/app/competitions/_lib/public-reader.ts).
+   * a memo (src/app/(public)/competitions/_lib/public-reader.ts).
    */
   isPublishedCompetitionSlug: SlugLookup;
   /**
    * Whether a public post (#112) has this slug: the CMS, through a memo
-   * (src/app/blog/_lib/public-slugs.ts).
+   * (src/app/(public)/blog/_lib/public-slugs.ts).
    */
   isPublicPostSlug: SlugLookup;
   /**
    * Whether a verified directory listing (#127) has this slug: the
-   * directory, through a memo (src/app/ngos/_lib/public-slugs.ts). Without
+   * directory, through a memo (src/app/(public)/ngos/_lib/public-slugs.ts). Without
    * one, every listing slug is the 404.
    */
   isPublicListingSlug?: SlugLookup;
   /**
    * Whether an adoptable animal (#129) has a public page at this slug:
-   * the adoption module, through a memo (src/app/adopt/_lib/public-slugs.ts).
+   * the adoption module, through a memo (src/app/(public)/adopt/_lib/public-slugs.ts).
    * Without one, every animal slug is the 404.
    */
   isAdoptableSlug?: SlugLookup;

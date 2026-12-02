@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import {
   LegalSectionsText,
   LegalShortList,

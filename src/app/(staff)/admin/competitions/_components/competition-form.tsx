@@ -16,7 +16,7 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/form";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import type { Messages } from "@/i18n/messages";
 import { cn } from "@/lib/utils";
 import { KEY_DATE_KINDS } from "@/server/modules/competitions/domain/key-dates";

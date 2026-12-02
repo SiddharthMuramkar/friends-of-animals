@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import type { ViewerCopy } from "./copy";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import type { BlindMedia } from "@/server/modules/judging/blind/domain/blind-entry-view";
 import { clampPan, pinchZoom, zoomBy, type Point } from "./zoom";
 

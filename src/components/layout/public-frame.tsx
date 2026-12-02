@@ -1,0 +1,21 @@
+import type { ReactNode } from "react";
+
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+
+import { PageMain } from "./page-main";
+
+/** Public marketing and support pages retain a full header and footer.
+ * The root's Quick exit slot is visually between them on safeguarding.
+ */
+export function PublicFrame({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <SiteHeader />
+      <div className="order-2 flex min-w-0 flex-1 flex-col">
+        <PageMain>{children}</PageMain>
+        <SiteFooter />
+      </div>
+    </>
+  );
+}

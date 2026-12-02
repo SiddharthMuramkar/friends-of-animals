@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";

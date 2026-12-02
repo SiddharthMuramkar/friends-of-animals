@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { updateTag } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";

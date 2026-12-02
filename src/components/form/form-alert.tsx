@@ -5,7 +5,7 @@ import {
   calloutBox,
   type CalloutTone,
 } from "@/components/site/callout-tone";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 type Tone = Extract<CalloutTone, "danger" | "success">;
 
@@ -42,9 +42,9 @@ export function FormAlert({
       ref={ref}
       role={ROLE[tone]}
       tabIndex={tabIndex}
-      className={cn(calloutBox, box, className)}
+      className={clsx(calloutBox, box, className)}
     >
-      <p className={cn("flex items-center gap-2 font-semibold", word)}>
+      <p className={clsx("flex items-center gap-2 font-semibold", word)}>
         <Icon aria-hidden="true" className="size-5 shrink-0" />
         <span>{label}</span>
       </p>

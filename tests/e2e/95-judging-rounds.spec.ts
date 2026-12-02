@@ -120,7 +120,7 @@ test("an invitee returns after sign-in, accepts the invitation and completes jud
   await expectRendersAccessibly(page, invitePath);
   await expectAccessibleInDark(page, "signed-out invitation");
   await page
-    .locator("main")
+    .getByRole("main")
     .getByRole("link", { name: "Sign in", exact: true })
     .click();
   await expect(page).toHaveURL(/\/sign-in\?next=/);

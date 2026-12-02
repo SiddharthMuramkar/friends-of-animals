@@ -4,7 +4,7 @@ import nav from "../../messages/en-IN/nav.json";
 import {
   FOOTER_GROUPS,
   footerRoutes,
-  PRIMARY_NAV,
+  NAV_GROUPS,
   ROUTES,
   sitemapRoutes,
 } from "./routes";
@@ -24,7 +24,7 @@ describe("ROUTES", () => {
   });
 
   it("never links modules that are not built yet", () => {
-    const unbuilt = ["/transparency", "/login", "/volunteer"];
+    const unbuilt = ["/login", "/volunteer"];
     for (const route of all) {
       expect(unbuilt).not.toContain(route.path);
     }
@@ -32,15 +32,34 @@ describe("ROUTES", () => {
 });
 
 describe("navigation groups", () => {
-  it("puts the main sections in the header", () => {
-    expect(PRIMARY_NAV.map((r) => r.path)).toEqual([
-      "/competitions",
-      "/schools",
-      "/awareness",
-      "/blog",
-      "/events",
-      "/about",
-    ]);
+  it("organises the main destinations into four unique visitor journeys", () => {
+    const grouped = Object.fromEntries(
+      NAV_GROUPS.map((group) => [
+        group.id,
+        group.routes.map((route) => route.path),
+      ])
+    );
+    expect(grouped).toEqual({
+      takePart: ["/competitions", "/participate", "/schools", "/events"],
+      explore: ["/awareness", "/blog", "/gallery", "/auctions"],
+      animalHelp: ["/ngos", "/adopt", "/adopt/stories"],
+      organisation: ["/about", "/impact", "/transparency", "/contact"],
+    });
+    const paths = Object.values(grouped).flat();
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const group of NAV_GROUPS)
+      expect(nav.nav.groups).toHaveProperty(group.id);
+  });
+
+  it("exposes public support tools without adding them to search results", () => {
+    expect(footerRoutes("support").map((r) => r.path)).toEqual(
+      expect.arrayContaining(["/verify", "/receipts/request", "/sign-in"])
+    );
+    const paths = sitemapRoutes().map((r) => r.path);
+    expect(paths).not.toContain("/verify");
+    expect(paths).not.toContain("/receipts/request");
+    expect(paths).toContain("/transparency");
+    expect(paths).toContain("/adopt/stories");
   });
 
   it("links what Razorpay requires from the footer", () => {

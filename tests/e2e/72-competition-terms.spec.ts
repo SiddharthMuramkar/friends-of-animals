@@ -53,7 +53,7 @@ base(
     await expect(
       page.getByRole("heading", { level: 1, name: "Competition terms (draft)" })
     ).toBeVisible();
-    await expect(page.locator("main")).toContainText("Version 1");
+    await expect(page.getByRole("main")).toContainText("Version 1");
     await expectAccessible(page, "/documents/competition-terms/1");
     await expectAccessibleInDark(page, "/documents/competition-terms/1");
   }

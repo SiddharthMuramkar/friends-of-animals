@@ -63,7 +63,7 @@ test("the list shows the seeded published competitions and never the draft", asy
 }) => {
   await expectRendersAccessibly(page, "/competitions");
   const list = page
-    .locator("main")
+    .getByRole("main")
     .getByRole("list")
     .filter({
       has: page.locator('a[href^="/competitions/"]'),
@@ -136,7 +136,7 @@ test("a competition page shows its theme, categories, rules, scope and IST key d
 }) => {
   const path = `/competitions/${PUBLISHED.slug}`;
   await expectRendersAccessibly(page, path);
-  const main = page.locator("main");
+  const main = page.getByRole("main");
 
   await expect(main.getByRole("heading", { level: 1 })).toHaveText(
     PUBLISHED.name

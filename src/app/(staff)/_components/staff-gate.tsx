@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { ROUTES } from "@/lib/routes";
 import { PATH_HEADER, secondFactorPath } from "@/lib/second-factor-routes";
 import { as, currentActor } from "@/server/app";

@@ -14,10 +14,10 @@ import {
   wait,
   type UploadSteps,
   type UploadView,
-} from "@/app/account/files/_lib/run-upload";
-import type { MessageKey } from "@/app/account/files/_lib/upload";
+} from "@/app/(workspace)/account/files/_lib/run-upload";
+import type { MessageKey } from "@/app/(workspace)/account/files/_lib/upload";
 import { FormAlert, inputStyles } from "@/components/form";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import { cn } from "@/lib/utils";
 
 import {

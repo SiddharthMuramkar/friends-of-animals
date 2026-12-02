@@ -1,11 +1,11 @@
 import type { NextRequest, NextResponse } from "next/server";
 
-import { publicEventSlugLookup } from "@/app/events/_lib/public-reads";
-import { publicAuctionLot } from "@/app/auctions/_lib/public-lot";
-import { adoptableSlugLookup } from "@/app/adopt/_lib/public-slugs";
-import { publicPostSlugLookup } from "@/app/blog/_lib/public-slugs";
-import { publishedSlugLookup } from "@/app/competitions/_lib/public-reader";
-import { publicListingSlugLookup } from "@/app/ngos/_lib/public-slugs";
+import { publicEventSlugLookup } from "@/app/(public)/events/_lib/public-reads";
+import { publicAuctionLot } from "@/app/(public)/auctions/_lib/public-lot";
+import { adoptableSlugLookup } from "@/app/(public)/adopt/_lib/public-slugs";
+import { publicPostSlugLookup } from "@/app/(public)/blog/_lib/public-slugs";
+import { publishedSlugLookup } from "@/app/(public)/competitions/_lib/public-reader";
+import { publicListingSlugLookup } from "@/app/(public)/ngos/_lib/public-slugs";
 import { createProxy } from "@/request-proxy";
 
 // The logic lives in src/request-proxy.ts; this file wires it to the
@@ -20,7 +20,7 @@ const handle = createProxy({
   isPublicGalleryItem: async (itemId) => {
     const { as } = await import("@/server/app");
     const { PUBLIC_READER } =
-      await import("@/app/competitions/_lib/public-reader");
+      await import("@/app/(public)/competitions/_lib/public-reader");
     return (await as(PUBLIC_READER).getPublicGalleryItem({ itemId })) !== null;
   },
 });

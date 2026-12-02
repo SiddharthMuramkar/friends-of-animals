@@ -37,7 +37,7 @@ async function enterCode(
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: button }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 /**

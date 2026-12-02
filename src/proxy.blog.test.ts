@@ -6,7 +6,7 @@ import { createProxy } from "@/request-proxy";
 
 /**
  * The proxy over a stand-in for the public post slugs (the CMS through a
- * memo, src/app/blog/_lib/slug-lookup.ts): the public slugs, or a
+ * memo, src/app/(public)/blog/_lib/slug-lookup.ts): the public slugs, or a
  * failure. Records what each lookup was asked.
  */
 function proxyOverPosts() {

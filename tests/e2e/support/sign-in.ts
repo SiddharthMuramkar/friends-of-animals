@@ -27,7 +27,7 @@ export async function newDevice(browser: Browser, testInfo: TestInfo) {
 /**
  * Signs in by email code, reading the code from the capture mailbox; with
  * `name`, signs up a new account instead. Either way it lands on the
- * sessions page.
+ * dashboard.
  */
 export async function signInByCode(
   page: Page,
@@ -46,13 +46,12 @@ export async function signInByCode(
   await page
     .getByRole("button", { name: name ? "Create account" : "Sign in" })
     .click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 /**
  * Signs up a new account by SMS code (#58), so it has a phone and no email
- * address, reading the code from the capture mailbox. Lands on the sessions
- * page.
+ * address, reading the code from the capture mailbox. Lands on the dashboard.
  */
 export async function signUpByPhone(
   page: Page,
@@ -69,7 +68,7 @@ export async function signUpByPhone(
   const code = await readCode(request, phone);
   await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 /** The page has no sideways scroll on a 320 px wide screen. */

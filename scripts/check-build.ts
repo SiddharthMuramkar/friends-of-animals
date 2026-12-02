@@ -19,7 +19,7 @@ import {
   CERTIFICATE_VERIFY_PREFIX,
   GALLERY_REPORT_PREFIX,
   SIGNED_IN_PREFIXES,
-  TRANSPARENCY_PATH,
+  isUnderPrefix,
 } from "../src/lib/app-routes";
 import { ROUTES } from "../src/lib/routes";
 import {
@@ -117,16 +117,20 @@ function checkCsp(): string[] {
     `Checked ${Object.keys(manifest.routes).length} prerendered routes and ` +
       `${pages.length} pages against the CSP.`
   );
+  const noncePrefixes = [
+    ...SIGNED_IN_PREFIXES,
+    DONATION_CHECKOUT_PREFIX,
+    CERTIFICATE_VERIFY_PREFIX,
+    GALLERY_REPORT_PREFIX,
+  ];
   return cspOutputFailures({
     manifest,
-    routes: [...Object.values(ROUTES), { path: TRANSPARENCY_PATH }],
-    // A donation's checkout (#106) renders per request with the nonce too.
-    signedInPrefixes: [
-      ...SIGNED_IN_PREFIXES,
-      DONATION_CHECKOUT_PREFIX,
-      CERTIFICATE_VERIFY_PREFIX,
-      GALLERY_REPORT_PREFIX,
-    ],
+    // The public registry now also lists certificate verification for
+    // discovery; that public form still needs a request-time nonce.
+    routes: Object.values(ROUTES).filter(
+      ({ path }) => !isUnderPrefix(path, noncePrefixes)
+    ),
+    signedInPrefixes: noncePrefixes,
     pages,
   });
 }

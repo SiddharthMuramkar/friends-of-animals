@@ -29,7 +29,7 @@ test("a new member gets a welcome email after signing up", async ({
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await drainOutbox(request);
 

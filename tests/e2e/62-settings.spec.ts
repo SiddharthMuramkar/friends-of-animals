@@ -35,7 +35,7 @@ async function signUp(
   const code = await readCode(request, email);
   await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 /** What a setting's card says applies now ("On", "12 hours"). */

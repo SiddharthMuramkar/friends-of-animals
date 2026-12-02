@@ -55,7 +55,7 @@ export function PageHeader({
         {title}
       </h1>
       {lead ? (
-        <p className="mt-5 max-w-prose text-lead text-ink-muted">{lead}</p>
+        <p className="mt-4 max-w-prose text-lead text-ink-muted">{lead}</p>
       ) : null}
     </header>
   );

@@ -42,7 +42,8 @@ test("a visitor signs up by email code, signs out and signs back in", async ({
   const signUpCode = await readCode(request, email);
   await enterCode(page, signUpCode, "Create account");
 
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account/sessions");
   await expect(
     page.getByText(`You're signed in as Asha Rao (${email}).`)
   ).toBeVisible();
@@ -59,7 +60,8 @@ test("a visitor signs up by email code, signs out and signs back in", async ({
 
   await askForCode(page, email);
   await enterCode(page, await readCode(request, email, signUpCode), "Sign in");
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account/sessions");
   await expect(
     page.getByText(`You're signed in as Asha Rao (${email}).`)
   ).toBeVisible();
@@ -77,6 +79,7 @@ test("a wrong code is refused and named on the field", async ({
 
   const code = page.getByRole("textbox", { name: "6-digit code" });
   await expect(code).toHaveAttribute("aria-invalid", "true");
+  await expect(code).toBeFocused();
   await expect(page.getByText("That code isn't right.")).toBeVisible();
   await expectAccessible(page, "/sign-in, wrong code");
 });
@@ -86,4 +89,34 @@ test("a visitor who opens the sessions page is sent to sign in", async ({
 }) => {
   await page.goto("/account/sessions");
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("sign-in and sign-up keep a recognised return path through method switches", async ({
+  page,
+  request,
+}, testInfo) => {
+  const next = "/dashboard/invitations";
+  const query = `?next=${encodeURIComponent(next)}`;
+  await page.goto(`/sign-in${query}`);
+  await page.getByRole("link", { name: "Phone", exact: true }).click();
+  await expect(page).toHaveURL(`/sign-in/phone${query}`);
+  await page
+    .getByRole("link", { name: "Create an account", exact: true })
+    .click();
+  await expect(page).toHaveURL(`/sign-up/phone${query}`);
+  await page.getByRole("link", { name: "Email", exact: true }).click();
+  await expect(page).toHaveURL(`/sign-up${query}`);
+  const email = freshEmail(testInfo.project.name);
+  await page.getByRole("textbox", { name: "Your name" }).fill("Asha Rao");
+  await askForCode(page, email);
+  const code = page.getByRole("textbox", { name: "6-digit code" });
+  await expect(code).toHaveAttribute("autocomplete", "one-time-code");
+  await expect(code).toBeFocused();
+  await enterCode(page, await readCode(request, email), "Create account");
+  await expect(page).toHaveURL(next);
+
+  // Signed-in people need not fill another form, and unapproved return paths
+  // must not be followed even when they come directly to an auth page.
+  await page.goto("/sign-in?next=%2Fadmin");
+  await expect(page).toHaveURL("/dashboard");
 });

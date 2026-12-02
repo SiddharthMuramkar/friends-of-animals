@@ -10,7 +10,7 @@
       "home": "Home",
       "competitions": "Competitions",
       "competition": "Competition",
-      "participate": "Take part",
+      "participate": "How to take part",
       "schools": "Schools",
       "myInstitution": "My institution",
       "myCompetitions": "My competitions",
@@ -46,7 +46,18 @@
       "galleryReport": "Report artwork",
       "auctions": "Artwork auctions",
       "auctionLot": "Auction lot",
-      "competitionResults": "Competition results"
+      "competitionResults": "Competition results",
+      "transparency": "Transparency",
+      "adoptionStories": "Adoption stories",
+      "verify": "Verify a certificate",
+      "receiptRequest": "Find a donation receipt"
+    },
+    "workspace": "My workspace",
+    "groups": {
+      "takePart": "Take part",
+      "explore": "Explore",
+      "animalHelp": "Animal help",
+      "organisation": "About FOA"
     }
   }
 }

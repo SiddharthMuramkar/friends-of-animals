@@ -46,7 +46,7 @@ async function signIn(page: Page, request: APIRequestContext, email: string) {
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 /**
@@ -223,7 +223,7 @@ test("a competition manager sees what a draft needs, then creates, edits, previe
   const list = await page.goto("/competitions");
   expect(list?.status()).toBeLessThan(400);
   const href = await page
-    .locator("main")
+    .getByRole("main")
     .getByRole("link", { name })
     .first()
     .getAttribute("href");
@@ -231,7 +231,7 @@ test("a competition manager sees what a draft needs, then creates, edits, previe
   const detail = await page.goto(href!);
   expect(detail?.status(), href!).toBe(200);
   await expect(
-    page.locator("main").getByRole("heading", { level: 1 })
+    page.getByRole("main").getByRole("heading", { level: 1 })
   ).toHaveText(name);
   expect(violations).toEqual([]);
 });
@@ -255,7 +255,7 @@ test("a member without the role is refused, and a visitor is sent to sign in", a
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/admin/competitions");
   await expect(

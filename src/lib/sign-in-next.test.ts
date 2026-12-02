@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { signInNext } from "./sign-in-next";
+import { authIntentPath, signInNext } from "./sign-in-next";
 
 describe("sign-in return paths", () => {
   it("accepts only recognised event, auction and invitation paths", () => {
@@ -32,5 +32,20 @@ describe("sign-in return paths", () => {
       "/account/auctions/../admin",
     ])
       expect(signInNext(invalid)).toBeNull();
+  });
+});
+
+describe("auth intent paths", () => {
+  it("keeps an allowed return path across methods and intents, and drops other paths", () => {
+    expect(authIntentPath("sign-in", "phone", "/events/safe-title")).toBe(
+      "/sign-in/phone?next=%2Fevents%2Fsafe-title"
+    );
+    expect(authIntentPath("sign-up", "email", "/dashboard/invitations")).toBe(
+      "/sign-up?next=%2Fdashboard%2Finvitations"
+    );
+    expect(authIntentPath("sign-up", "phone", "//example.test")).toBe(
+      "/sign-up/phone"
+    );
+    expect(authIntentPath("sign-in", "email", "/admin")).toBe("/sign-in");
   });
 });

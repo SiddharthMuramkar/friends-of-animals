@@ -17,7 +17,7 @@ async function currentYear() {
 }
 
 const LINK =
-  "inline-flex min-h-6 max-w-full items-center py-1 wrap-break-word text-ink-muted underline-offset-4 hover:text-ink hover:underline";
+  "inline-flex min-h-9 max-w-full items-center py-1.5 text-sm wrap-anywhere text-ink-muted underline-offset-4 hover:text-ink hover:underline";
 
 export async function SiteFooter() {
   const t = await getTranslations("footer");
@@ -27,7 +27,7 @@ export async function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-border bg-surface-muted">
       <div className="mx-auto max-w-7xl px-4 pt-12 pb-8 sm:px-6">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="max-w-md">
             <SiteLink
               href="/"
@@ -40,7 +40,7 @@ export async function SiteFooter() {
 
             <section
               aria-labelledby="footer-helplines"
-              className="mt-8 rounded-3xl border-2 border-border-strong bg-surface p-5 wrap-break-word"
+              className="mt-8 rounded-2xl border border-border-strong bg-surface p-5 wrap-break-word"
             >
               <h2 id="footer-helplines" className="text-h4">
                 {t("helplines.title")}
@@ -104,14 +104,14 @@ export async function SiteFooter() {
 
           <nav
             aria-label={t("navLabel")}
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-8"
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] content-start gap-x-6 gap-y-6"
           >
             {FOOTER_GROUPS.map((group) => (
               <div key={group}>
-                <h2 className="font-sans text-h5 font-bold">
+                <h2 className="font-sans text-base font-bold wrap-anywhere">
                   {t(`groups.${group}`)}
                 </h2>
-                <ul className="mt-3 space-y-1">
+                <ul className="mt-2">
                   {footerRoutes(group).map((route) => (
                     <li key={route.id}>
                       <SiteLink href={route.path} className={LINK}>

@@ -6,7 +6,10 @@ import { expect, type Page } from "@playwright/test";
  * no axe violations under every default rule. `label` names it in failures.
  */
 export async function expectAccessible(page: Page, label: string) {
-  await expect(page.locator("main")).toBeVisible();
+  // The router may keep previous route groups in hidden Activity trees.
+  // Only one current, accessible main landmark may exist.
+  await expect(page.getByRole("main")).toHaveCount(1);
+  await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // A client navigation or action can show the new content while Next
   // replaces its streamed metadata. Wait for the title before auditing.

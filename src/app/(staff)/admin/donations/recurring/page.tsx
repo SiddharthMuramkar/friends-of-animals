@@ -6,7 +6,7 @@ import { ADMIN_RECURRING_DONATIONS } from "@/lib/app-routes";
 import { adminCall } from "../../_lib/boundary";
 import { DonationsDenied, DonationsFrame } from "../_components/frame";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
-import { CancelForm } from "@/app/dashboard/donations/_components/cancel-form";
+import { CancelForm } from "@/app/(workspace)/dashboard/donations/_components/cancel-form";
 import { canCancelRecurring } from "@/server/modules/donations/recurring/domain/recurring-status";
 
 export const metadata = { robots: { index: false, follow: false } };

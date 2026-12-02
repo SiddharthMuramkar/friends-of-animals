@@ -2,12 +2,12 @@
   "dashboard": {
     "meta": {
       "title": "Your dashboard",
-      "description": "Your areas on Friends of Animals, one for each kind of role you hold."
+      "description": "Manage your activities, contributions and account with Friends of Animals."
     },
     "headerLink": "Dashboard",
     "eyebrow": "Your account",
     "title": "Your dashboard",
-    "lead": "One account for every role you hold. Pick the area you want to work in.",
+    "lead": "Manage your activities, contributions and account in one place.",
     "loading": "Loading your areas…",
     "switcher": "Your areas",
     "comingSoon": "Coming soon",
@@ -20,7 +20,7 @@
     },
     "member": {
       "donations": "My donations",
-      "body": "Your competition entries, certificates and donations will show here as those parts of the site open.",
+      "body": "Your competitions, community activities, contributions and account settings.",
       "sessions": "See where you're signed in",
       "children": "Your children, as a parent or guardian",
       "directory": "Your listing in FOA's NGO directory",
@@ -60,7 +60,7 @@
       "events": "Manage events"
     },
     "institution": {
-      "body": "Your institution's own page, for students and entries, comes later. Your role there is already set."
+      "body": "Manage your institution’s competition registrations, students and entries."
     },
     "judge": {
       "body": "Complete your judge onboarding for each FOA round.",
@@ -68,7 +68,8 @@
     },
     "organisation": {
       "body": "Your listing in FOA's NGO directory. Keep it up to date and send FOA proof.",
-      "listing": "Open your listing"
+      "listing": "Open your listing",
+      "open": "Open my organisations"
     }
   }
 }

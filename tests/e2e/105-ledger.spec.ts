@@ -1,3 +1,7 @@
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import {
@@ -65,7 +69,15 @@ test("finance starts a fresh manual entry after posting", async ({
 }) => {
   await signInFinanceFixture(page, request, seedAccount, "/admin/ledger");
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Ledger", exact: true }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Admin home", exact: true })
+    .click();
+  await (
+    await openWorkspaceNavigation(page, "Admin")
+  )
+    .getByRole("link", { name: "Ledger", exact: true })
+    .click();
   const newEntry = page.getByRole("link", { name: "New manual entry" });
   await newEntry.focus();
   await page.keyboard.press("Enter");
@@ -128,10 +140,11 @@ test("finance reads the ledger in both themes and finds a new entry by category"
     page.getByRole("heading", { level: 1, name: "Ledger" })
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("navigation", { name: "Admin", exact: true })
-      .getByRole("link", { name: "Ledger" })
+    (await openWorkspaceNavigation(page, "Admin")).getByRole("link", {
+      name: "Ledger",
+    })
   ).toBeVisible();
+  await closeWorkspaceNavigation(page);
   await expect(
     page.getByRole("table", { name: "Ledger postings" })
   ).toContainText("Online registration fees");
@@ -357,8 +370,9 @@ test("a finance category write links to its actor in the audit log", async ({
   await create.getByRole("button", { name: "Create category" }).click();
   await expect(create.getByText("Category saved.")).toBeVisible();
 
-  await page
-    .getByRole("navigation", { name: "Admin", exact: true })
+  await (
+    await openWorkspaceNavigation(page, "Admin")
+  )
     .getByRole("link", { name: "Audit log" })
     .click();
   const entry = page

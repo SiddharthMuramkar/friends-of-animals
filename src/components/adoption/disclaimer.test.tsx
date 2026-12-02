@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { renderHtml, visibleText } from "@/test/render";
 
-import AdoptLayout from "@/app/adopt/layout";
-import AdoptionsLayout from "@/app/organisation/[id]/adoptions/layout";
+import AdoptLayout from "@/app/(public)/adopt/layout";
+import AdoptionsLayout from "@/app/(workspace)/organisation/[id]/adoptions/layout";
 import messages from "../../../messages/en-IN/adoption.json";
 
 import { AdoptionDisclaimer } from "./disclaimer";

@@ -1,3 +1,4 @@
+import { openWorkspaceNavigation } from "./support/workspace-navigation";
 import { expect, type Page } from "@playwright/test";
 import {
   generateTotpSecret,
@@ -41,7 +42,7 @@ test("staff go from dashboard through real waiting queues and download the aggre
   await page.getByRole("link", { name: "Admin home", exact: true }).click();
   await passStaffGate(page, secret);
   await expect(page).toHaveURL(/\/admin$/);
-  const main = page.locator("main");
+  const main = page.getByRole("main");
   await expect(
     main.getByRole("heading", { name: "Admin home", exact: true })
   ).toBeVisible();
@@ -83,8 +84,9 @@ test("staff go from dashboard through real waiting queues and download the aggre
   await expect(page).toHaveURL(
     new RegExp(`/admin/competitions/${SEED_REPORT_COMPETITIONS[0].id}/results$`)
   );
-  await page
-    .getByRole("navigation", { name: "Admin", exact: true })
+  await (
+    await openWorkspaceNavigation(page, "Admin")
+  )
     .getByRole("link", { name: "Reports", exact: true })
     .click();
   await expect(
@@ -145,7 +147,7 @@ test("a scoped competition manager sees no other competition or safeguarding ite
   await signInByCode(page, request, email);
   await page.goto("/admin");
   await passStaffGate(page, secret);
-  const main = page.locator("main");
+  const main = page.getByRole("main");
   await expect(
     main.getByRole("link", { name: /Artwork arriving/ })
   ).toContainText("No items waiting");

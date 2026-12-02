@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { memberAction } from "@/app/dashboard/community/actions";
+import { memberAction } from "@/app/(workspace)/dashboard/community/actions";
 import { inputStyles, SubmitButton } from "@/components/form";
 import { OutcomeNotice } from "@/components/form/outcome-notice";
 import { SectionHeading } from "@/components/site/heading";

@@ -4,7 +4,7 @@ import { getStroke } from "perfect-freehand";
 import { Download, Trash2, Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import { cn } from "@/lib/utils";
 
 import {

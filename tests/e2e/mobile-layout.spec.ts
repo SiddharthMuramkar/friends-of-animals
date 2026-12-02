@@ -262,8 +262,11 @@ test("resizing an open menu hands focus to the desktop navigation", async ({
   await page.setViewportSize({ width: 1024, height: 800 });
   await expect(menu).toBeHidden();
   const desktopNav = header.getByRole("navigation", { name: "Main" });
-  await expect(desktopNav.getByRole("link", { name: "About" })).toBeFocused();
+  await expect(
+    desktopNav.getByRole("button", { name: "About FOA" })
+  ).toBeFocused();
   await expectPageToFit(page);
+  await desktopNav.getByRole("button", { name: "Take part" }).click();
   await desktopNav.getByRole("link", { name: "Schools" }).click();
   await expect(page).toHaveURL(/\/schools$/);
 

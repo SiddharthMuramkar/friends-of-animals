@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { as } from "@/server/app";
-import { PUBLIC_READER } from "../../../competitions/_lib/public-reader";
+import { PUBLIC_READER } from "../../../(public)/competitions/_lib/public-reader";
 export async function GET(
   request: Request,
   ctx: RouteContext<"/media/gallery/[itemId]">

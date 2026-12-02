@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 
-import { PhoneAuthPage } from "../../_components/phone-auth-page";
+import { AuthPage } from "../../_components/auth-page";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("authPhone.signUp.meta");
@@ -15,6 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default function Page() {
-  return <PhoneAuthPage intent="sign-up" />;
+export default function Page({ searchParams }: PageProps<"/sign-up/phone">) {
+  return (
+    <AuthPage intent="sign-up" channel="phone" searchParams={searchParams} />
+  );
 }

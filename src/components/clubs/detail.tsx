@@ -7,7 +7,7 @@ import { ADMIN_CLUBS, DASHBOARD_CLUBS } from "@/lib/app-routes";
 import { SiteLink } from "@/components/site/site-link";
 import { SectionHeading } from "@/components/site/heading";
 import { SubmitButton, inputStyles } from "@/components/form";
-import { clubAction } from "@/app/clubs/actions";
+import { clubAction } from "@/app/(workspace)/clubs/actions";
 import { card, ClaimField, ClubOutcome } from "./shared";
 import type { ClubAction } from "@/server/modules/clubs/domain/status";
 export async function ClubDetail({
