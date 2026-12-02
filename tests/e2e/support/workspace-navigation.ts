@@ -5,7 +5,9 @@ export async function openWorkspaceNavigation(
   page: Page,
   label: "Workspace" | "Admin"
 ) {
-  await expect(page.locator("[data-workspace-sidebar]")).toBeAttached();
+  await expect(
+    page.locator("[data-workspace-frame]:visible [data-workspace-sidebar]")
+  ).toBeAttached();
   const trigger = page
     .getByRole("banner")
     .getByRole("button", { name: "Navigation", exact: true });

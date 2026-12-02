@@ -90,7 +90,10 @@ test("published results appear in adult and linked child timelines", async ({
     await guardian.goto(
       `/guardian/children/${SEED_GUARDIANS.children.teen.profileId}`
     );
-    await guardian.getByRole("link", { name: "Engagement timeline" }).click();
+    await guardian
+      .getByRole("main")
+      .getByRole("link", { name: "Engagement timeline", exact: true })
+      .click();
     await expect(
       guardian.getByRole("heading", {
         name: "Rohan Desai’s engagement timeline",

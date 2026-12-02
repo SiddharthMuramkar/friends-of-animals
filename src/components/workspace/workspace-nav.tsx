@@ -135,6 +135,7 @@ export function MobileWorkspaceNav({
   const menuId = useId();
   const close = useCallback(() => dialog.current?.close(), []);
   useEffect(() => {
+    const mountedDialog = dialog.current;
     const desktop = window.matchMedia(DESKTOP_MEDIA);
     function closeOnDesktop() {
       if (!desktop.matches || !dialog.current?.open) return;
@@ -149,7 +150,19 @@ export function MobileWorkspaceNav({
     }
     closeOnDesktop();
     desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      // Next can hide a previous route group without removing its DOM. A
+      // hidden native modal still makes the current document inert. Wait
+      // for the display change, but keep a visible pre-hydration menu open
+      // across development Strict Mode effect replay.
+      if (mountedDialog?.open) {
+        queueMicrotask(() => {
+          if (mountedDialog.open && mountedDialog.getClientRects().length === 0)
+            mountedDialog.close();
+        });
+      }
+    };
   }, [close]);
   return (
     <>
@@ -167,6 +180,8 @@ export function MobileWorkspaceNav({
         id={menuId}
         ref={dialog}
         aria-label={menu}
+        // Sign-out submits before a server-action redirect can hide this shell.
+        onSubmitCapture={close}
         className="fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(22rem,100%)] max-w-full overflow-y-auto overscroll-contain border-e border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50"
       >
         <div className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">

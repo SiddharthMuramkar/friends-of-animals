@@ -183,6 +183,12 @@ test("workspace sign-out ends only the current browser session", async ({
     await banner.getByRole("button", { name: "Sign out", exact: true }).click();
   }
   await expect(page).toHaveURL("/sign-in");
+  // The sign-in page must already be interactive; a hidden modal retained by
+  // the previous route group must not leave the new document inert.
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  const emailField = page.getByRole("textbox", { name: "Email address" });
+  await emailField.click();
+  await expect(emailField).toBeFocused();
   await page.goto("/dashboard");
   await expect(page).toHaveURL("/sign-in");
 

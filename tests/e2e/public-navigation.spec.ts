@@ -80,3 +80,23 @@ test("keyboard opens and dismisses desktop disclosures", async ({ page }) => {
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await expect(button).toBeFocused();
 });
+
+test("going Back with the public menu open releases the hidden modal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto("/sign-in");
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Friends of Animals home page" })
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Pages" })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  const emailField = page.getByRole("textbox", { name: "Email address" });
+  await emailField.click();
+  await expect(emailField).toBeFocused();
+});

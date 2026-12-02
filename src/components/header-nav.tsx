@@ -248,6 +248,7 @@ export function MobileMenu({
   const links = { groups, donateHref, close };
 
   useEffect(() => {
+    const mountedDialog = dialog.current;
     const desktop = window.matchMedia(DESKTOP_MEDIA);
     const closeOnDesktop = () => {
       const menu = dialog.current;
@@ -261,7 +262,19 @@ export function MobileMenu({
     };
     closeOnDesktop();
     desktop.addEventListener("change", closeOnDesktop);
-    return () => desktop.removeEventListener("change", closeOnDesktop);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      // Next can hide a previous route group without removing its DOM. A
+      // hidden native modal still makes the current document inert. Wait
+      // for the display change, but keep a visible pre-hydration menu open
+      // across development Strict Mode effect replay.
+      if (mountedDialog?.open) {
+        queueMicrotask(() => {
+          if (mountedDialog.open && mountedDialog.getClientRects().length === 0)
+            mountedDialog.close();
+        });
+      }
+    };
   }, []);
 
   return (
