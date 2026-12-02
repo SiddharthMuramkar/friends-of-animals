@@ -5,7 +5,7 @@ import { type ComponentProps, useSyncExternalStore } from "react";
 
 import { type ConnectionHints, shouldSkipPrefetch } from "@/lib/connection";
 import {
-  isGalleryPath,
+  neverPrefetched,
   requiresDocumentNavigation,
 } from "@/lib/document-navigation";
 import { isModifiedClick } from "@/lib/in-page";
@@ -30,7 +30,8 @@ const skipPrefetchOnServer = () => false;
 /**
  * The site's internal link: next/link, except that it never prefetches
  * when the visitor has data saver on or a 2G-slow connection (the App
- * Router doesn't check either). Everyone else keeps instant navigation.
+ * Router doesn't check either), nor to a gallery or a published document
+ * (neverPrefetched). Everyone else keeps instant navigation.
  * Its navigation carries PAGE_NAVIGATION, the only transition the page
  * cross-fades for (page-transition.ts).
  */
@@ -48,7 +49,7 @@ export function SiteLink({
   return (
     <Link
       prefetch={
-        skip || (typeof props.href === "string" && isGalleryPath(props.href))
+        skip || (typeof props.href === "string" && neverPrefetched(props.href))
           ? false
           : prefetch
       }
