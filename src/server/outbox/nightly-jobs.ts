@@ -68,13 +68,7 @@ export async function runNightlyStep(
   const successorEventId = scheduledId(payload.occurrence, eventId + ":next");
   const next = (
     db: AppDb,
-    cursor: {
-      phase: number;
-      after?: string;
-      anchor?: string;
-      purgeId?: string;
-      dryRun?: boolean;
-    }
+    cursor: Omit<NightlyPayload, "occurrence" | "runId" | "offsetKey">
   ) =>
     emitNightlyStep(deps, db, eventType, successorEventId, {
       occurrence: payload.occurrence,

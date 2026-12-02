@@ -169,8 +169,6 @@ export const donationWorker = { kind: "system", process: "worker" } as const;
 
 export const expireDonationsSchedule: ScheduleDefinition = {
   name: "donations.expire_pending",
-  cron: "17 * * * *",
-  tz: "Asia/Kolkata",
   async run(deps) {
     await expirePendingDonations({ ...deps, actor: donationWorker });
   },

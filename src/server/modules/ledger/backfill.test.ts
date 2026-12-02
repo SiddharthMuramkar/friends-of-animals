@@ -86,7 +86,6 @@ describe("backfillLedgerFromPayments", () => {
     const schedule = SCHEDULES.find(
       ({ name }) => name === "ledger.reconcile_payments"
     );
-    expect(schedule).toMatchObject({ cron: "0 3 * * *", tz: "Asia/Kolkata" });
 
     await schedule!.run(h.deps);
     expect(await h.db.select().from(ledgerPosting)).toEqual([

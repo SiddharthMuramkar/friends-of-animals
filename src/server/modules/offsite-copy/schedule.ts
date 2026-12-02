@@ -87,14 +87,7 @@ export async function runScheduledOffsiteCopy(
 
 export const offsiteCopySchedule: ScheduleDefinition = {
   name: OFFSITE_COPY_JOB,
-  // 01:30 IST, while traffic is low. Not scheduled until activation.
-  cron: "30 1 * * *",
-  tz: "Asia/Kolkata",
-  // Three retries, 15 minutes apart at first, then further apart (backoff).
-  retryLimit: 3,
-  retryDelay: 15 * 60,
-  retryBackoff: true,
-  // The copy stops starting new objects after two hours (RUN_BUDGET_MS).
-  expireInSeconds: 3 * 60 * 60,
+  // Not scheduled until activation (#318). The copy stops starting new
+  // objects after two hours (RUN_BUDGET_MS).
   run: (deps, job) => runScheduledOffsiteCopy(deps, job, { env: process.env }),
 };

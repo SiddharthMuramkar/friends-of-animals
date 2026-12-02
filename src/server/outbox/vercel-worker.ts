@@ -4,9 +4,16 @@ import { handleCallback } from "@vercel/queue";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-import { workerConfig } from "@/worker/config";
+import { env } from "@/env";
+import { workerConfig, type WorkerConfig } from "@/worker/config";
 import { workerOutboxDeps } from "@/worker/deps";
-import { directTls, isNeonPooledHost } from "../db/database-url";
+import {
+  DATABASE_LOGINS,
+  directTls,
+  isNeonPooledHost,
+  verifiesFullTls,
+} from "../db/database-url";
+import { freshAfterIdle } from "../db/fresh-after-idle";
 import * as schema from "../db/schema";
 import { hostInDoubt } from "../seed/target";
 import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
@@ -18,6 +25,16 @@ import type { OutboxDeps } from "./handlers";
 import { queuesEnabled } from "./vercel-wake";
 
 let deps: OutboxDeps | undefined;
+let config: WorkerConfig | undefined;
+
+/** The Worker's variables, validated once by its own schema
+ * (src/worker/config.ts), the Worker's counterpart of env(). */
+function productionWorkerConfig(): WorkerConfig {
+  return (config ??= workerConfig({
+    ...process.env,
+    WORKER_QUEUE: "default",
+  }));
+}
 
 /** The role and endpoint are checked before a connection can open. */
 export function validateWorkerDatabaseUrl(url: string): void {
@@ -26,37 +43,70 @@ export function validateWorkerDatabaseUrl(url: string): void {
     hostInDoubt(url) ||
     parsed.hostname.includes(",") ||
     !isNeonPooledHost(url) ||
-    decodeURIComponent(parsed.username) !== "foa_worker" ||
-    parsed.searchParams.getAll("sslmode").length !== 1 ||
-    parsed.searchParams.get("sslmode") !== "verify-full"
+    decodeURIComponent(parsed.username) !== DATABASE_LOGINS.worker ||
+    !verifiesFullTls(url)
   ) {
     throw new Error(
-      "WORKER_DATABASE_URL must use the restricted foa_worker role, Neon pooled endpoint and sslmode=verify-full"
+      "WORKER_DATABASE_URL must use the Worker's database login (foa_worker), Neon pooled endpoint and sslmode=verify-full"
     );
   }
+}
+
+// The pool's idle_timeout, in ms (below): after that long unused, start a
+// new pool rather than trust connections a frozen instance left behind.
+const IDLE_MS = 20_000;
+
+/**
+ * The Worker's database, with the website's stale-connection protection
+ * (src/server/db/index.ts): a Queue callback after a quiet spell gets a new
+ * pool, not connections that timed out while the instance was frozen
+ * (#324). Each use picks the current pool.
+ */
+export function freshWorkerDb<
+  Db extends object & {
+    $client: { end: (options: { timeout: number }) => Promise<unknown> };
+  },
+>(create: () => Db, now: () => number = () => performance.now()): Db {
+  const current = freshAfterIdle<Db>({
+    create,
+    end: (old) => {
+      void old.$client.end({ timeout: 30 }).catch(() => {});
+    },
+    now,
+    idleMs: IDLE_MS,
+  });
+  return new Proxy({} as Db, {
+    get(_target, prop) {
+      const target = current();
+      const value: unknown = Reflect.get(target, prop);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
 }
 
 /** No lazy fallback to the app's database, migration role or direct URL. */
 export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
   if (deps) return deps;
-  const config = workerConfig({
-    ...process.env,
-    WORKER_QUEUE: "default",
-  });
+  const config = productionWorkerConfig();
   if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
   const url = config.databaseUrl;
   validateWorkerDatabaseUrl(url);
-  const sql = postgres(url, {
-    ...directTls(url),
-    max: 2,
-    prepare: false,
-    connect_timeout: 5,
-    idle_timeout: 20,
-    query_timeout: 65, // role's 60s statement limit fires first
-    connection: { application_name: "foa-worker" },
-  });
-  deps = workerOutboxDeps(drizzle(sql, { schema }), config, {
+  const db = freshWorkerDb(() =>
+    drizzle(
+      postgres(url, {
+        ...directTls(url),
+        max: 2,
+        prepare: false,
+        connect_timeout: 5,
+        idle_timeout: IDLE_MS / 1000,
+        query_timeout: 65, // role's 60s statement limit fires first
+        connection: { application_name: "foa-worker" },
+      }),
+      { schema }
+    )
+  );
+  deps = workerOutboxDeps(db, config, {
     clock: systemClock,
     errors,
     storage: unconfiguredStorage,
@@ -108,15 +158,11 @@ export async function invalidQueueSignal(
 
 let monitoring: Promise<QueueMonitoring> | undefined;
 function productionMonitoring(): Promise<QueueMonitoring> {
-  return (monitoring ??= process.env.SENTRY_DSN?.trim()
-    ? import("../observability/queue-monitoring")
-        .then(({ queueMonitoring }) =>
-          queueMonitoring(
-            process.env.SENTRY_DSN,
-            process.env.APP_ENV,
-            process.env.VERCEL_GIT_COMMIT_SHA
-          )
-        )
-        .catch(() => ({ errors: silentErrorReporter }))
-    : Promise.resolve({ errors: silentErrorReporter }));
+  return (monitoring ??= (async () => {
+    const { sentryDsn, appEnv } = productionWorkerConfig();
+    if (!sentryDsn) return { errors: silentErrorReporter };
+    const { queueMonitoring } =
+      await import("../observability/queue-monitoring");
+    return queueMonitoring(sentryDsn, appEnv, env().VERCEL_GIT_COMMIT_SHA);
+  })().catch(() => ({ errors: silentErrorReporter })));
 }

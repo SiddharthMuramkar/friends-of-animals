@@ -14,11 +14,6 @@ const WORKER: Actor = { kind: "system", process: "worker" };
 
 export const remindersSyncSchedule: ScheduleDefinition = {
   name: REMINDERS_SYNC_JOB,
-  cron: "5 * * * *",
-  tz: "Asia/Kolkata",
-  retryLimit: 2,
-  retryDelay: 5 * 60,
-  expireInSeconds: 15 * 60,
   async run(deps, job) {
     try {
       await syncReminders({

@@ -289,8 +289,6 @@ const EXPIRE_JOB = "ledger.expire_approvals";
 
 export const expireFinanceRequestsSchedule: ScheduleDefinition = {
   name: EXPIRE_JOB,
-  cron: "30 3 * * *",
-  tz: "Asia/Kolkata",
   async run(deps) {
     await expireFinanceRequests({
       ...deps,

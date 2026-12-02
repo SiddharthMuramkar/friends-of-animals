@@ -9,7 +9,6 @@ import { recordAudit } from "../audit/record";
 import type { OutboxDeps } from "./handlers";
 import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { NIGHTLY_JOBS } from "./nightly-policy";
-import { nightlyRunStatus } from "./nightly-monitor";
 import { signalNextDelivery } from "./relay";
 import type { Wakeup } from "./wake";
 
@@ -97,13 +96,4 @@ export async function runNightly(
     );
   });
   await signalNextDelivery(deps, wake);
-}
-
-/** Status of the actual durable maintenance jobs, not merely acceptance
- * of the schedule wake-up. Monitoring can use this after a Drain. */
-export async function nightlyStatus(
-  deps: Pick<OutboxDeps, "db">,
-  occurrence: string
-): Promise<"missing" | "running" | "failed" | "complete"> {
-  return nightlyRunStatus(deps, nightlyRunId(occurrence));
 }

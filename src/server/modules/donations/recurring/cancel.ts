@@ -183,8 +183,6 @@ export async function expireAbandonedRecurringDonationsPage(
 }
 export const recurringExpirySchedule: ScheduleDefinition = {
   name: "donations.expire_abandoned_recurring",
-  cron: "21 * * * *",
-  tz: "Asia/Kolkata",
   async run(deps) {
     await expireAbandonedRecurringDonations({
       ...deps,

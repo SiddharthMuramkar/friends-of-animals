@@ -11,8 +11,6 @@ const run = async () => {};
 function schedule(overrides: Partial<ScheduleDefinition> = {}) {
   return {
     name: "retention.purge_expired",
-    cron: "30 2 * * *",
-    tz: "Asia/Kolkata",
     run,
     ...overrides,
   } satisfies ScheduleDefinition;
@@ -25,12 +23,9 @@ describe("SCHEDULES", () => {
 });
 
 describe("scheduleProblems", () => {
-  it("accepts named schedules with a five-field cron", () => {
+  it("accepts distinctly named schedules", () => {
     expect(
-      scheduleProblems([
-        schedule(),
-        schedule({ name: "reports.weekly", cron: "0 9 * * 1", tz: "UTC" }),
-      ])
+      scheduleProblems([schedule(), schedule({ name: "reports.weekly" })])
     ).toEqual([]);
   });
 
@@ -40,16 +35,7 @@ describe("scheduleProblems", () => {
     ]);
   });
 
-  it.each(["", "* * * *", "0 0 * * * *", "every day"])(
-    "refuses the cron %j",
-    (cron) => {
-      expect(scheduleProblems([schedule({ cron })])).toEqual([
-        `retention.purge_expired has a cron that isn't five fields: "${cron}"`,
-      ]);
-    }
-  );
-
-  it("refuses a name pg-boss can't use as a queue", () => {
+  it('refuses a name that isn\'t lower case, digits, "_" and "."', () => {
     expect(scheduleProblems([schedule({ name: "Purge expired!" })])).toEqual([
       `"Purge expired!" is not a schedule name (lower case, digits, "_" and "." only)`,
     ]);

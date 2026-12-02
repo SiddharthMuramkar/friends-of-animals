@@ -2,13 +2,17 @@
 // notifications intentionally carry no Outbox IDs or business data.
 import { send } from "@vercel/queue";
 import { Schedules, SchedulesApiError } from "@vercel/schedules";
+import { z } from "zod";
 
+import { buildEnv, type BuildEnv } from "@/env";
 import type { Clock } from "../ports/clock";
 import type { Wakeup } from "./wake";
 
 export const OUTBOX_TOPIC = "foa-outbox";
 export const NIGHTLY_TOPIC = "foa-nightly";
 const OUTBOX_NAMESPACE = "foa-outbox";
+/** The static schedule's name in vercel.json. */
+export const NIGHTLY_SCHEDULE = "nightly-repair";
 const RETENTION_SECONDS = 7 * 24 * 60 * 60;
 // Leave at least one day of retention for redelivery after the delay.
 const DELAY_LIMIT = 6 * 24 * 60 * 60;
@@ -84,60 +88,47 @@ export function productionWakeup(clock: Clock): Wakeup {
   return vercelWakeup(clock, transport);
 }
 
-/** Build, local development and CI's ci server must not enqueue
- * production work. Only the Vercel Production environment may. */
+/**
+ * Build, local development and CI's ci server must not enqueue production
+ * work: only a hosted (VERCEL) deployment with APP_ENV=production may, and
+ * the env schema lets a Vercel deployment run only as production. A
+ * candidate deployed with --prod --skip-domain is safe before promotion:
+ * Vercel delivers a Queue message only to the deployment that published it,
+ * and Schedules fire only on the environment's current deployment.
+ */
 export function queuesEnabled(
-  variables: Record<string, string | undefined> = process.env
+  variables: Pick<BuildEnv, "APP_ENV" | "VERCEL"> = buildEnv()
 ): boolean {
-  return (
-    variables.VERCEL === "1" &&
-    variables.VERCEL_ENV === "production" &&
-    variables.APP_ENV === "production"
-  );
+  return variables.VERCEL === "1" && variables.APP_ENV === "production";
 }
 
-function isWakeMessage(message: unknown): message is WakeMessage {
-  if (
-    !message ||
-    typeof message !== "object" ||
-    !("kind" in message) ||
-    !("dueAt" in message)
-  )
-    return false;
-  return (
-    message.kind === "wake" &&
-    typeof message.dueAt === "string" &&
-    Number.isFinite(Date.parse(message.dueAt))
-  );
-}
+const isoTime = z
+  .string()
+  .refine((value) => Number.isFinite(Date.parse(value)));
+
+const wakeMessage = z.object({ kind: z.literal("wake"), dueAt: isoTime });
+
+const outboxSignal = z.union([
+  wakeMessage,
+  z.object({
+    namespace: z.literal(OUTBOX_NAMESPACE),
+    source: z.literal("dynamic"),
+    payload: wakeMessage,
+  }),
+]);
+
+const nightlyRun = z.object({
+  name: z.literal(NIGHTLY_SCHEDULE),
+  source: z.literal("static"),
+  scheduledAt: isoTime,
+});
 
 export function isOutboxSignal(message: unknown): boolean {
-  if (isWakeMessage(message)) return true;
-  return (
-    !!message &&
-    typeof message === "object" &&
-    "namespace" in message &&
-    message.namespace === OUTBOX_NAMESPACE &&
-    "source" in message &&
-    message.source === "dynamic" &&
-    "payload" in message &&
-    isWakeMessage(message.payload)
-  );
+  return outboxSignal.safeParse(message).success;
 }
 
 /** The static schedule's nominal occurrence, stable across retries/jitter. */
 export function nightlyOccurrence(message: unknown): string | undefined {
-  if (
-    !message ||
-    typeof message !== "object" ||
-    !("name" in message) ||
-    message.name !== "nightly-repair" ||
-    !("source" in message) ||
-    message.source !== "static" ||
-    !("scheduledAt" in message) ||
-    typeof message.scheduledAt !== "string" ||
-    !Number.isFinite(Date.parse(message.scheduledAt))
-  )
-    return;
-  return new Date(message.scheduledAt).toISOString();
+  const run = nightlyRun.safeParse(message);
+  return run.success ? new Date(run.data.scheduledAt).toISOString() : undefined;
 }

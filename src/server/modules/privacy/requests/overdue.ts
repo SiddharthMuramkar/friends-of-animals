@@ -98,10 +98,6 @@ const WORKER: Actor = { kind: "system", process: "worker" };
 /** Former 09:00 IST schedule; nightly worker now runs the digest. */
 export const flagOverdueSchedule: ScheduleDefinition = {
   name: FLAG_OVERDUE_JOB,
-  cron: "0 9 * * *",
-  tz: "Asia/Kolkata",
-  retryLimit: 2,
-  retryDelay: 15 * 60,
   async run(deps, job) {
     try {
       await flagOverduePrivacyRequests({

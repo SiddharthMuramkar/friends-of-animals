@@ -100,6 +100,7 @@ describe("buildEnvSchema", () => {
     });
     expect(config).toEqual({
       NODE_ENV: "development",
+      VERCEL: "1",
       APP_ENV: "production",
       APP_URL: SITE,
     });
@@ -345,6 +346,23 @@ describe("envSchema: malware scanner", () => {
       ).toThrow(/at CLAMD_PORT/);
     }
   );
+});
+
+describe("envSchema: latency trace", () => {
+  it("reads FOA_LATENCY_TRACE=1 and leaves it out when unset", () => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, FOA_LATENCY_TRACE: "1" })
+    ).toHaveProperty("FOA_LATENCY_TRACE", "1");
+    expect(parseEnv(envSchema, { DATABASE_URL })).not.toHaveProperty(
+      "FOA_LATENCY_TRACE"
+    );
+  });
+
+  it("refuses any other value", () => {
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, FOA_LATENCY_TRACE: "yes" })
+    ).toThrow(/at FOA_LATENCY_TRACE/);
+  });
 });
 
 describe("envSchema: SES email", () => {

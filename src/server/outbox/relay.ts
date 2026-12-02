@@ -23,6 +23,7 @@ import {
   notInArray,
   or,
   sql,
+  type SQL,
 } from "drizzle-orm";
 
 import type { AppDb } from "../db/app-db";
@@ -71,7 +72,17 @@ export type DrainReport = {
   skipped: number;
 };
 
-export type DrainOptions = {
+/**
+ * Where a Drain reports: committed terminal failures (without their payload)
+ * and the nightly run's Sentry check-ins. The Worker's QueueMonitoring has
+ * this shape; both are optional, as tests and local runs report nowhere.
+ */
+export type DrainMonitoring = {
+  errors?: ErrorReporter;
+  monitor?: NightlyCheckIn;
+};
+
+export type DrainOptions = DrainMonitoring & {
   /** The most deliveries one pass claims. */
   limit?: number;
   /**
@@ -79,9 +90,6 @@ export type DrainOptions = {
    * dedicated queues' handlers to their own workers.
    */
   queue?: QueueName;
-  /** Observes a committed terminal failure without exposing its payload. */
-  errors?: ErrorReporter;
-  monitor?: NightlyCheckIn;
 };
 
 /**
@@ -95,12 +103,25 @@ const KNOWN_HANDLERS = Object.keys(HANDLERS);
 
 const POLICY = DEFAULT_RETRY_POLICY;
 
-function attemptLimit() {
-  const cases = Object.entries(SCHEDULED_DELIVERY_POLICIES).map(
-    ([handler, policy]) =>
-      sql`WHEN ${handler} THEN ${policy.maxAttempts}::integer`
+/** A SQL CASE on the delivery's handler: one value per listed handler. */
+function perHandler<T>(
+  values: Record<string, T>,
+  then: (value: T) => SQL,
+  otherwise: SQL
+): SQL {
+  const cases = Object.entries(values).map(
+    ([handler, value]) => sql`WHEN ${handler} THEN ${then(value)}`
   );
-  return sql`CASE ${outbox.handler} ${sql.join(cases, sql` `)} ELSE ${POLICY.maxAttempts}::integer END`;
+  return sql`CASE ${outbox.handler} ${sql.join(cases, sql` `)} ELSE ${otherwise} END`;
+}
+
+function attemptLimit() {
+  const limit = (attempts: number) => sql`${attempts}::integer`;
+  return perHandler(
+    SCHEDULED_DELIVERY_POLICIES,
+    (policy) => limit(policy.maxAttempts),
+    limit(POLICY.maxAttempts)
+  );
 }
 
 /** Pending, due by `now`, and not held by a live claim. */
@@ -124,8 +145,7 @@ async function failLostClaims(
   now: Date,
   handlers: string[],
   limit: number,
-  errors: ErrorReporter | undefined,
-  monitor: NightlyCheckIn | undefined
+  { errors, monitor }: DrainMonitoring
 ): Promise<number> {
   const { db } = deps;
   const ids = db
@@ -179,11 +199,11 @@ function leaseUntil(now: Date) {
     ),
     ...HANDLER_LEASE_MS,
   };
-  const longer = Object.entries(leaseDurations).map(
-    ([handler, ms]) =>
-      sql`WHEN ${handler} THEN ${at(new Date(now.getTime() + (ms ?? 0)))}`
+  return perHandler(
+    leaseDurations,
+    (ms) => at(new Date(now.getTime() + (ms ?? 0))),
+    at(claimUntil(now, POLICY))
   );
-  return sql`CASE ${outbox.handler} ${sql.join(longer, sql` `)} ELSE ${at(claimUntil(now, POLICY))} END`;
 }
 
 /**
@@ -315,14 +335,10 @@ export async function drainOutbox(
 ): Promise<DrainReport> {
   const now = deps.clock.now();
   const handlers = handlersInQueue(queue, KNOWN_HANDLERS);
-  const lost = await failLostClaims(
-    deps,
-    now,
-    handlers,
-    limit,
+  const lost = await failLostClaims(deps, now, handlers, limit, {
     errors,
-    monitor
-  );
+    monitor,
+  });
   const claimed = await claim(deps.db, now, limit, handlers);
   const report: DrainReport = {
     dispatched: 0,
@@ -419,11 +435,9 @@ export async function consumeOutboxWake(
     claimBudgetMs = 45_000,
     errors,
     monitor,
-  }: {
+  }: DrainMonitoring & {
     maxPasses?: number;
     claimBudgetMs?: number;
-    errors?: ErrorReporter;
-    monitor?: NightlyCheckIn;
   } = {}
 ): Promise<void> {
   const start = performance.now();

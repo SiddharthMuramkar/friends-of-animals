@@ -23,10 +23,12 @@ export {
   type QueueName,
 } from "./queues";
 export { DEFAULT_RETRY_POLICY, type RetryPolicy } from "./retry-policy";
-export {
-  SCHEDULES,
-  scheduleProblems,
-  type ScheduleDefinition,
-  type ScheduleDeps,
-  type ScheduleJob,
+// Types only: the SCHEDULES registry imports the modules' schedule
+// definitions, and those modules import this barrel, so re-exporting the
+// value made an import cycle that failed the hosted nightly callback at
+// module evaluation. Tests import SCHEDULES from ./schedules.
+export type {
+  ScheduleDefinition,
+  ScheduleDeps,
+  ScheduleJob,
 } from "./schedules";

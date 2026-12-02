@@ -24,6 +24,22 @@ export function directTls(url: string): { sslnegotiation?: "direct" } {
     : {};
 }
 
+/** The three database logins (Glossary "Database login"), by their user. */
+export const DATABASE_LOGINS = {
+  app: "foa_app",
+  worker: "foa_worker",
+  migrator: "foa_migrator",
+} as const;
+
+/**
+ * Whether the URL asks for TLS with a fully checked certificate: exactly one
+ * sslmode, and it is verify-full (what every Neon login must use).
+ */
+export function verifiesFullTls(url: string): boolean {
+  const modes = new URL(url).searchParams.getAll("sslmode");
+  return modes.length === 1 && modes[0] === "verify-full";
+}
+
 /** Whether a URL points to a Neon host (direct or pooled). */
 export function isNeonHost(url: string): boolean {
   return new URL(url).hostname.endsWith(".neon.tech");
