@@ -104,6 +104,7 @@ describe("seedTarget", () => {
       "postgres://postgres:x@localhost:5433/foa",
       "postgres://foa_migrator:x@127.0.0.1:5433/foa",
       "postgres://foa_app:x@localhost:6432/foa",
+      "postgres://foa_worker:x@localhost:6432/foa",
       "postgres://staging_migrator:x@localhost:5434/foa_staging",
       "postgres://nonprod_migrator:x@localhost:5434/foa_pr_140_abc",
       "postgres://foa:foa@localhost:5434/foa_staging",

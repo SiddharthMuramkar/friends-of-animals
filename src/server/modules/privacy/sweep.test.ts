@@ -799,18 +799,24 @@ describe("the sweep's carried cases", () => {
       });
       if (provisioned === "after") {
         await client.exec(`CREATE ROLE ${workerRole} IN ROLE ${appRole}`);
-        const bootstrapName =
-          prefix === "foa" ? "workers-prod" : "workers-nonprod";
-        const database = prefix === "foa" ? "foa" : "foa_staging";
-        const bootstrap = await readFile(
-          `docker/postgres/bootstrap/${bootstrapName}.sql`,
-          "utf8"
-        );
-        // PGlite already connects to the fixture database.
-        const databaseSql = bootstrap.split(`\n\\connect ${database}\n`)[1];
-        if (!databaseSql)
-          throw new Error("Missing database-local worker bootstrap");
-        await client.exec(databaseSql);
+        if (prefix === "foa") {
+          // Production's database setup (pnpm db:bootstrap), run again
+          // once the worker exists.
+          await client.exec("CREATE ROLE foa_migrator");
+          await client.exec(
+            await readFile("src/server/db/bootstrap/database.sql", "utf8")
+          );
+        } else {
+          const bootstrap = await readFile(
+            "docker/postgres/bootstrap/workers-nonprod.sql",
+            "utf8"
+          );
+          // PGlite already connects to the fixture database.
+          const databaseSql = bootstrap.split("\n\\connect foa_staging\n")[1];
+          if (!databaseSql)
+            throw new Error("Missing database-local worker bootstrap");
+          await client.exec(databaseSql);
+        }
       }
       const privileges = await client.query(`SELECT
         has_table_privilege('${appRole}', 'public.safeguarding_report', 'DELETE') AS web_deletes_report,

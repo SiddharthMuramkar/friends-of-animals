@@ -17,7 +17,8 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "db"]);
  * address can still reach them, through an admin's SSH tunnel or PgBouncer
  * on the database server, so a local seed refuses them by name.
  */
-const DEPLOYED_ROLE = /^(postgres|foa_app|foa_migrator|staging_.+|nonprod_.+)$/;
+const DEPLOYED_ROLE =
+  /^(postgres|foa_app|foa_worker|foa_migrator|staging_.+|nonprod_.+)$/;
 const DEPLOYED_DATABASE = /^(foa_staging|foa_seed|foa_pr(_.+)?|foa_br(_.+)?)$/;
 
 /**

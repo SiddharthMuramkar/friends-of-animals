@@ -605,6 +605,21 @@ describe("migrationEnvSchema", () => {
     ).toThrow(/DIRECT_URL is not set/);
   });
 
+  it("refuses Neon's pooled host: the migration lock needs its own session", () => {
+    expect(() =>
+      parseEnv(migrationEnvSchema, {
+        DIRECT_URL:
+          "postgresql://foa_migrator:p@ep-quiet-sun-a1b2c3-pooler.ap-southeast-1.aws.neon.tech/foa?sslmode=verify-full",
+      })
+    ).toThrow(/pooled.*\n.*at DIRECT_URL/);
+    expect(
+      parseEnv(migrationEnvSchema, {
+        DIRECT_URL:
+          "postgresql://foa_migrator:p@ep-quiet-sun-a1b2c3.ap-southeast-1.aws.neon.tech/foa?sslmode=verify-full",
+      }).DIRECT_URL
+    ).toMatch(/^postgresql:/);
+  });
+
   it("only accepts a postgres URL", () => {
     expect(() =>
       parseEnv(migrationEnvSchema, { DIRECT_URL: "not a url" })

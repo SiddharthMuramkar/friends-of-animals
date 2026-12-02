@@ -48,11 +48,16 @@ const log: WorkerLog = (entry) => {
   );
 };
 
-/** Direct connections (not PgBouncer): pg-boss needs a session. */
+/**
+ * The Worker's postgres.js connections. On the VPS they are direct; on Neon
+ * WORKER_DATABASE_URL is the pooled endpoint (transaction mode), which keeps
+ * no prepared statements between transactions, so none are used.
+ */
 function client(url: string, max: number) {
   return postgres(url, {
     ...directTls(url),
     max,
+    prepare: false,
     connect_timeout: 10,
     connection: { application_name: "foa-worker" },
     // Notices (CREATE ... IF NOT EXISTS) are noise in the log.

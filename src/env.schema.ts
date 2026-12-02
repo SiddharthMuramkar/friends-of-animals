@@ -9,7 +9,7 @@ import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { isUmamiOrigin } from "./lib/analytics/umami";
 import { parseDsn } from "./lib/observability/config";
-import { previewDatabase } from "./server/db/database-url";
+import { isNeonPooledHost, previewDatabase } from "./server/db/database-url";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -665,6 +665,27 @@ export const envSchema = z
 export type Env = z.output<typeof envSchema>;
 
 /**
+ * Migrations hold a session-level advisory lock for the whole run
+ * (scripts/migrate.ts). Through Neon's transaction-mode pooler the lock
+ * would not stay with the run, so DIRECT_URL must be the direct endpoint.
+ */
+function requireDirectMigrationUrl(
+  values: { DIRECT_URL: string },
+  ctx: z.RefinementCtx<{ DIRECT_URL: string }>
+) {
+  if (!URL.canParse(values.DIRECT_URL)) return;
+  if (isNeonPooledHost(values.DIRECT_URL)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["DIRECT_URL"],
+      message:
+        "names Neon's pooled endpoint (-pooler). Migrations need the direct " +
+        "endpoint: drop -pooler from the host.",
+    });
+  }
+}
+
+/**
  * What the migration script and drizzle-kit read. They connect through
  * DIRECT_URL only, a direct or session-mode connection: DATABASE_URL may
  * be the transaction-mode pooler, so it is never a fallback. On a
@@ -684,7 +705,8 @@ export const migrationEnvSchema = z
     ...previewDatabaseVariables,
   })
   .superRefine(requireAppEnvOnVercel, always)
-  .superRefine(requirePreviewDatabase, always);
+  .superRefine(requirePreviewDatabase, always)
+  .superRefine(requireDirectMigrationUrl, always);
 
 export type MigrationEnv = z.output<typeof migrationEnvSchema>;
 
