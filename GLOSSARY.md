@@ -520,15 +520,12 @@ other follow-up work.
 _Avoid_: Media jobs table, pg-boss queue
 
 **Drain**:
-One round of carrying out every delivery that is due: the worker does it all
-the time, a preview does it on request, and a Seam 1 test does it in process.
+One round of picking up and carrying out deliveries that are due in the outbox.
 _Avoid_: Flush, process the queue
 
 **Worker**:
-The platform's always-on background process, which keeps draining and runs
-scheduled jobs. Production and staging each have their own; one shared
-preview worker serves every live preview and lets go of a preview once it is
-removed.
+The part of the platform that drains the outbox and runs scheduled jobs
+when they are due.
 _Avoid_: Cron, daemon, job runner
 
 **Scheduled job**:
