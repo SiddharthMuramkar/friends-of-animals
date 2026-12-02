@@ -20,8 +20,8 @@ function createDb() {
     // (verify-full on Vercel; the local URL has none and stays plain). When
     // it encrypts, start TLS on the first byte to save a round trip.
     ...directTls(url),
-    // PgBouncer in transaction mode (our only public database endpoint)
-    // doesn't support prepared statements.
+    // The pooled endpoint (Neon's PgBouncer, or the VPS's until cutover)
+    // runs in transaction mode and keeps no prepared statements.
     prepare: false,
     // Each Vercel Function instance keeps its own small pool.
     max: 5,
@@ -33,9 +33,9 @@ function createDb() {
     connect_timeout: 5,
     // Backstop for a server or network that goes silent: give up on a query
     // (waiting for a connection and running together) after 20 s and cancel
-    // it. The app roles' statement_timeout (15 s, set on the VPS) is the
-    // real limit; it fires first while the server answers, with a known
-    // outcome.
+    // it. The app role's statement_timeout (15 s, set by
+    // src/server/db/bootstrap/roles.sql) is the real limit; it fires first
+    // while the server answers, with a known outcome.
     query_timeout: 20,
   });
   return drizzle(client, { schema });

@@ -78,8 +78,15 @@ const testKey = (name: string) =>
  * and a clock at the real time. `sql` is a separate client for holding
  * locks the way another request would. Call `close()` in afterAll.
  */
-export function createPgWorld() {
-  const url = pgTestUrl();
+export function createPgWorld({
+  url = pgTestUrl(),
+}: {
+  /**
+   * Another login or database on the test server: only a URL derived from
+   * pgTestUrl(), such as a restricted role's (src/server/db/bootstrap).
+   */
+  url?: string;
+} = {}) {
   // Enough connections for a use case, a racing request and a check.
   const client = postgres(url, { max: 6, prepare: false, onnotice: () => {} });
   const sql = postgres(url, { max: 4, prepare: false, onnotice: () => {} });

@@ -1572,13 +1572,15 @@ src/test/db.ts               test databases: PGlite with the real migrations
 
 In the documented 2026-11-24 production snapshot, migrations `0000`-`0067` were applied. The first follow-up batch added `0068`-`0078`, in merge order: #264's `0068`-`0070`, #266's `0071_114_privacy_retention` and `0072_114_contact_retention_grants`, #262's `0073_80_pre_cancel_enum_values`, `0074_80_cancel_competition` and `0075_80_cancel_messages`, and #267's `0076_116_breach_log`, `0077_116_breach_timeline_append_only` and `0078_116_breach_notice_defaults`. Run `ls drizzle/*.sql | tail` for the current tail.
 
-| Command                                           | What it does                                               |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| `pnpm db:generate --name <issue>_<slug>`          | Writes a migration for your schema change                  |
-| `pnpm db:generate --custom --name <issue>_<slug>` | Writes an empty migration for hand-written SQL             |
-| `pnpm db:migrate`                                 | Applies pending migrations to the database in `DIRECT_URL` |
-| `pnpm db:seed`                                    | Fills a local database with seed data                      |
-| `pnpm db:studio`                                  | Opens drizzle-kit's table browser                          |
+| Command                                           | What it does                                                                                                                     |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm db:generate --name <issue>_<slug>`          | Writes a migration for your schema change                                                                                        |
+| `pnpm db:generate --custom --name <issue>_<slug>` | Writes an empty migration for hand-written SQL                                                                                   |
+| `pnpm db:migrate`                                 | Applies pending migrations to the database in `DIRECT_URL`                                                                       |
+| `pnpm db:bootstrap`                               | Sets up a new production database and its three logins ([A new production database on Neon](#a-new-production-database-on-neon)) |
+| `pnpm db:verify`                                  | Read-only checks of a migrated database through its three logins                                                                 |
+| `pnpm db:seed`                                    | Fills a local database with seed data                                                                                            |
+| `pnpm db:studio`                                  | Opens drizzle-kit's table browser                                                                                                |
 
 Every drizzle-kit command and script reads `DIRECT_URL` (from the environment or `.env`), never `DATABASE_URL`. Schema files must never import `server-only`, because drizzle-kit and the scripts load them under plain Node.
 
@@ -1586,17 +1588,19 @@ Every drizzle-kit command and script reads `DIRECT_URL` (from the environment or
 
 `src/server/db/index.ts` builds one Drizzle client over postgres.js. It connects on first use, so `next build` needs no database.
 
-| Setting           | Value   | Why                                                          |
-| ----------------- | ------- | ------------------------------------------------------------ |
-| `prepare`         | `false` | PgBouncer in transaction mode can't keep prepared statements |
-| `max`             | 5       | each Vercel Function instance keeps a small pool             |
-| `idle_timeout`    | 20 s    | idle instances free PgBouncer slots soon                     |
-| `connect_timeout` | 5 s     | fail fast when PgBouncer is down                             |
-| `query_timeout`   | 20 s    | backstop; the role's 15 s `statement_timeout` fires first    |
+| Setting           | Value   | Why                                                                             |
+| ----------------- | ------- | ------------------------------------------------------------------------------- |
+| `prepare`         | `false` | the pooler (PgBouncer, transaction mode) keeps no prepared statements           |
+| `max`             | 5       | each Vercel Function instance keeps a small pool                                |
+| `idle_timeout`    | 20 s    | idle instances free pooler slots soon                                           |
+| `connect_timeout` | 5 s     | fail fast when the pooler is down; a sleeping Neon compute wakes in about 0.5 s |
+| `query_timeout`   | 20 s    | backstop; the role's 15 s `statement_timeout` fires first                       |
 
-TLS comes from the URL's `sslmode` (`verify-full` on Vercel).
+TLS comes from the URL's `sslmode` (`verify-full` on Vercel); with an encrypting `sslmode`, `directTls()` starts TLS on the first byte (`sslnegotiation=direct`), which Neon's pooled and direct endpoints both accept. The Worker's client also sets `prepare: false`, for Neon's pooled endpoint.
 
 ### Servers, databases and roles
+
+This section describes production on the VPS, until the cutover to Neon (#323). The Neon setup that replaces it is in [A new production database on Neon](#a-new-production-database-on-neon).
 
 ```text
 Vercel functions  -- DATABASE_URL, role foa_app ------.
@@ -1619,9 +1623,59 @@ pg-nonprod has matching `staging_*` and `nonprod_*` roles that nothing uses. The
 
 What this means for migration SQL:
 
-- New tables in `public` get `foa_app`'s rights through default privileges. Don't grant on them.
-- Don't name roles in migrations: CI and tests run as `foa` or PGlite's superuser, where `foa_app` doesn't exist. To take rights away (append-only tables), read the holders from the table's ACL, as `drizzle/0005_59_audit_append_only.sql` and `drizzle/0059_105_ledger_guards.sql` do. Exception: `drizzle/0072_114_contact_retention_grants.sql` revokes DELETE and TRUNCATE on `contact_message` and `safeguarding_report` from every role but the owner (so from `foa_app`) and grants DELETE to `foa_worker` (and `staging_worker`, `nonprod_worker`), looking the roles up by name and skipping any that don't exist; it also makes `contact_note` and `safeguarding_incident_log` append-only. `docker/postgres/bootstrap/workers-{prod,nonprod}.sql` carry the same grant. So `foa_app` cannot delete those rows and only the worker's retention sweep can.
-- A migration that creates another schema needs `GRANT USAGE ON SCHEMA ... TO foa_app` (`docker/postgres/bootstrap/prod.sql`). None does yet.
+- New tables in `public` get `foa_app`'s rights through default privileges (`src/server/db/bootstrap/database.sql` on Neon). Don't grant on them.
+- Don't name roles in migrations: CI and tests run as `foa` or PGlite's superuser, where `foa_app` doesn't exist. To take rights away (append-only tables), read the holders from the table's ACL, as `drizzle/0005_59_audit_append_only.sql` and `drizzle/0059_105_ledger_guards.sql` do. Exception: `drizzle/0072_114_contact_retention_grants.sql` revokes DELETE and TRUNCATE on `contact_message` and `safeguarding_report` from every role but the owner (so from `foa_app`) and grants DELETE to `foa_worker` (and `staging_worker`, `nonprod_worker`), looking the roles up by name and skipping any that don't exist; it also makes `contact_note` and `safeguarding_incident_log` append-only. `src/server/db/bootstrap/database.sql` (and, on the VPS, `docker/postgres/bootstrap/workers-{prod,nonprod}.sql`) carry the same grant for a worker made after the migrations. So `foa_app` cannot delete those rows and only the worker's retention sweep can.
+- A migration that creates another schema needs `GRANT USAGE ON SCHEMA ... TO foa_app` (default privileges cover only `public`'s objects' rights, not a new schema). None does yet.
+
+### A new production database on Neon
+
+Production moves to a fresh Neon database (#315, decisions #306 and #307). Nothing from the VPS database is copied. Setting it up is part of the cutover (#323); this is how.
+
+**The project.** In the owner's own Neon organisation (Launch plan, not the Vercel-managed one), create a project with Postgres 18 in **AWS Asia Pacific (Singapore)**, `aws-ap-southeast-1`. Then, in the project's settings:
+
+| Setting                          | Value                      | Why                                                                                |
+| -------------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| Compute size                     | autoscaling 0.25 to 1 CU   | modest; pay for use                                                                |
+| Scale to zero                    | on, after 5 minutes idle   | the database sleeps between real visits. Never turn it off or add keep-awake pings |
+| History window (instant restore) | 7 days, the Launch maximum | the only recovery FOA has ([Recovery on Neon](#recovery-on-neon))                  |
+| Usage notifications (Billing)    | on, sent to the owner      | a job that keeps the database awake shows up as cost                               |
+
+Ignore the `neondb` database and `neondb_owner` role Neon makes. `neondb_owner` belongs to `neon_superuser`: it is the owner's admin login, used only for the bootstrap and for recovery, never by the website, the Worker or a deploy.
+
+**The logins.** `pnpm db:bootstrap` (`scripts/db-bootstrap.ts`, `src/server/db/bootstrap/`) connects as `neondb_owner` and, before any migration:
+
+1. creates `foa_migrator`, `foa_app` and `foa_worker` in SQL (`roles.sql`). Roles made in the Console or API join `neon_superuser`, so never make them there. It sets their time limits, makes `foa_worker` a member of `foa_app`, and sets their passwords as SCRAM verifiers, so a password never reaches the server or its logs;
+2. creates database `foa`, owned by `foa_migrator`, with ICU `en-US` collation from `template0`. Collation can't change once a database exists. Neon's default (`C.UTF-8`) sorts every capital before every lower-case letter and accents after `z`;
+3. as `foa_migrator`, takes every right on the database and on `public` away from `PUBLIC`, and sets the default privileges that give `foa_app` rows (not structure) on every table a migration makes (`database.sql`).
+
+```sh
+# Owner's machine, values from the password manager; nothing on the command line.
+export NEON_OWNER_URL=...           # neondb_owner, DIRECT endpoint (pooling off), database neondb
+export FOA_MIGRATOR_PASSWORD=$(openssl rand -base64 32)   # save each one first
+export FOA_APP_PASSWORD=$(openssl rand -base64 32)
+export FOA_WORKER_PASSWORD=$(openssl rand -base64 32)
+pnpm db:bootstrap
+DIRECT_URL=<foa_migrator, direct, foa> pnpm db:migrate
+DATABASE_URL=<foa_app, pooled> WORKER_DATABASE_URL=<foa_worker, pooled> DIRECT_URL=<foa_migrator, direct> pnpm db:verify
+```
+
+Build each URL from the Console's connection string for that role: same host, the role's password, database `foa`, `sslmode=verify-full`. The pooled host has `-pooler` after the endpoint id; the direct host doesn't. A rerun of the bootstrap is safe: it re-grants nothing a migration narrowed, and a password given again replaces the old one. It adds no data: production gets no seed, and the first super admin comes from `pnpm admin:bootstrap-super-admin`.
+
+| Login          | Connection                     | Used by                                         | Rights                                                                                                                                      | Limits                                         |
+| -------------- | ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `foa_migrator` | direct (`DIRECT_URL`)          | `pnpm db:migrate` in the production deploy only | owns `foa` and every table; creates `pg_trgm` (a trusted extension)                                                                         | no statement limit; 30 s lock wait             |
+| `foa_app`      | pooled (`DATABASE_URL`)        | the website on Vercel                           | rows, sequences and functions through default privileges; no CREATE, no TEMP; no DELETE on `contact_message`/`safeguarding_report` (`0072`) | 15 s per statement; 60 s idle in a transaction |
+| `foa_worker`   | pooled (`WORKER_DATABASE_URL`) | the Worker                                      | what `foa_app` may do, plus DELETE on `contact_message` and `safeguarding_report` for the retention sweep (`0072`)                          | 60 s per statement, 10 s lock wait; 60 s idle  |
+| `neondb_owner` | direct, by hand                | the bootstrap and recovery                      | Neon's admin (`neon_superuser`); may act as `foa_migrator` but doesn't inherit its rights                                                   | Neon's defaults                                |
+
+The database's time zone is UTC, as on the VPS. The limits are role settings, so they hold through Neon's pooler, which logs in to Postgres as the client's role. The migration's advisory lock is a session lock, so `DIRECT_URL` must be the direct endpoint: `pnpm db:migrate` refuses a `-pooler` host. `pnpm db:verify` checks all of this read-only and exits 1 on any failure; `src/server/db/bootstrap/bootstrap.pg.test.ts` runs the bootstrap, every migration, a paid donation as `foa_app`, the refused changes and the Worker's deletions on the real-Postgres test server (`pnpm test:pg`).
+
+Where the VPS bootstrap doesn't carry over (found with an owner role like Neon's, CREATEROLE and CREATEDB without superuser, on Postgres 18; recheck on the real project at cutover):
+
+- Neon's owner role is not a superuser, so `roles.sql` states only `LOGIN NOCREATEDB NOCREATEROLE INHERIT`. `CREATE ROLE` already leaves out superuser, replication and RLS bypass, and a non-superuser may not name them.
+- From Postgres 16 a role's creator gets only the right to administer it, so `roles.sql` grants `foa_migrator` to the owner role `WITH INHERIT FALSE, SET TRUE`: enough to create the database for it and set its default privileges, without inheriting its rights.
+- `REVOKE ALL ON DATABASE ... FROM PUBLIC` would also lock out `neondb_owner`, so `database.sql` grants CONNECT to whoever runs it.
+- No `pgboss` schema: the Worker no longer needs one on Neon (#317). No `pgbouncer_auth`, staging or preview roles (#306).
 
 ### Adding a migration
 
@@ -1708,11 +1762,11 @@ The old deployment serves traffic on the new schema for a few minutes, and keeps
 
 `pnpm db:seed` (`scripts/seed.ts`) fills a database with realistic fake records. It is idempotent.
 
-| `APP_ENV`               | What happens                                                                                                                                                                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `local` or unset        | Seeds only a database on `localhost`, `127.0.0.1`, `[::1]` or the Compose `db` host, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_migrator`, `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
-| `preview`               | Seeds the preview's own database (dormant)                                                                                                                                                                                                                                 |
-| `staging`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                 |
+| `APP_ENV`               | What happens                                                                                                                                                                                                                                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local` or unset        | Seeds only a database on `localhost`, `127.0.0.1`, `[::1]` or the Compose `db` host, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_worker`, `foa_migrator`, `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
+| `preview`               | Seeds the preview's own database (dormant)                                                                                                                                                                                                                                               |
+| `staging`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                               |
 
 The seeders run in the order in `src/server/seed/index.ts`: accounts first ([Signing in locally](#signing-in-locally)), then roles, competitions, judging, consent, files, settings, safeguarding, institutions, registrations, payments, refunds, guardians and children, the ledger, notifications, contact, the CMS, posts, and the repo's five stories as posts. Tests use the same **seed builders**.
 
@@ -1744,6 +1798,28 @@ cd /srv/foa/docker && scripts/restore-drill.sh                      # run a dril
 ```
 
 Keep an offline copy of `/etc/foa/secrets/pgbackrest_repo1_cipher_pass`. Without it no backup can be restored.
+
+### Recovery on Neon
+
+After the cutover (#323) pgBackRest, its 30 days and the monthly container drill go (#306). Neon keeps every change for the **history window**, 7 days on Launch, and can start a branch from any moment in it. That is FOA's only database recovery: there is no export schedule and no copy outside the Neon project. It brings back rows, including file references, never R2 files; those need the Off-site copy of files to Backblaze B2, which stays switched off until its go-live.
+
+**Restore rehearsal.** Before the cutover, then every three months, and never by rewinding production:
+
+1. As `foa_app`, insert a known synthetic row (for example a contact message from `rehearsal@example.test` with a dated subject) and note the time T.
+2. Change or delete it (the retention Worker, or `foa_worker` by hand), so the live branch no longer has it.
+3. In the Console, **Branches → Create branch** from `production` at **a point in time** just after T, named `restore-rehearsal-<date>`, with a compute. (API: `POST /projects/{id}/branches` with `parent_timestamp`.)
+4. Connect to that branch's endpoint as `neondb_owner` and check the row is there with the expected values; check on production that it is not. Write both results in the rehearsal note.
+5. Delete the practice branch, then delete the synthetic row from production if it is still there.
+
+**A real recovery.** Prefer reading the lost rows from a branch at the right moment and copying them back over restoring the whole branch. If the branch must be restored (Console **Restore**, which keeps the pre-restore state as a backup branch), stop the website and the Worker first. Then, before anyone uses it, **apply the erasure ledger again**: every `erasure_record` with `erased_at` after the restore point exists only on the backup branch, and the restored database still holds those people's data.
+
+```sql
+-- On the backup (pre-restore) branch: erasures the restore undid.
+select id, subject_kind, subject_id, erased_at from erasure_record
+where erased_at > '<restore point>' order by erased_at;
+```
+
+Run each erasure again for the same subject through the privacy request flow (#115) on the restored database, so it writes a new `erasure_record`. There is no command for this yet. Delete the backup branch when every erasure is done, and record the recovery.
 
 ## Local setup
 

@@ -21,21 +21,12 @@ import {
 } from "../src/env.schema";
 import {
   directTls,
+  MIGRATION_LOCK_KEY,
   migrationTarget,
   withDatabase,
 } from "../src/server/db/database-url";
 import { loadEnvFiles } from "./load-env";
 import { createPreviewDatabase } from "./preview-database";
-
-/**
- * Key of the session-level advisory lock held around `migrate()`: the ASCII
- * bytes of "FOA_MIGR" (0x464F415F4D494752) read as a bigint. Drizzle's
- * migrator takes no lock, and Vercel runs builds of one branch at the same
- * time, so without it two builds could apply the same migration twice.
- * Advisory locks belong to one database, so previews don't wait for each
- * other.
- */
-const MIGRATION_LOCK_KEY = "5066339983389443922";
 
 /** The connection options both clients share. */
 function clientOptions(url: string) {
