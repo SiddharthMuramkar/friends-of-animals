@@ -36,7 +36,7 @@ import type { DonorType } from "../modules/donations/domain/donor";
 import { RECEIPT_LINK_LIFETIME_MS } from "../modules/donations/domain/receipt-link";
 import { DONOR_PURPOSE, donorEmailHash } from "../modules/donations/donors";
 import { settleDonationRefund } from "../modules/donations/payments";
-import { periodMonthOf } from "../modules/ledger/domain/period";
+import { periodMonthOf, periodStart } from "../modules/ledger/domain/period";
 import { issueReceipt } from "../modules/donations/receipts/issue";
 import { isPeriodClosed } from "../modules/ledger/domain/period-lock";
 import { loadKnownPeriods } from "../modules/ledger/periods";
@@ -315,8 +315,11 @@ export const SEED_OBJECTIVE_DONATION = {
 export async function seedObjectiveDonation(deps: SeedDeps): Promise<void> {
   const seed = SEED_OBJECTIVE_DONATION;
   const now = deps.clock.now();
-  const capturedAt = new Date(+now - 2 * 86_400_000);
-  const returnedAt = new Date(+now - 86_400_000);
+  // Keep this fully returned sample gift in one current IST ledger month,
+  // including when the fresh database is seeded on the first two days.
+  const monthStart = periodStart(periodMonthOf(now)).getTime();
+  const capturedAt = new Date(Math.max(monthStart, +now - 2 * 86_400_000));
+  const returnedAt = new Date(Math.max(monthStart, +now - 86_400_000));
   await deps.db.transaction(async (tx) => {
     const [existing] = await tx
       .select({ id: donation.id })
