@@ -186,3 +186,23 @@ FOA can review the confidential material without exposing another person or
 unfinished results. A privacy officer handles those requests. The derivative
 worker strips file metadata; any name the participant includes within the
 visible work is not automatically redacted.
+
+## Server logs (outside the database)
+
+The privacy policy says the servers keep short technical logs (such as the
+time of a request and an IP address) for 365 days. They are not database
+columns, so the catalogue above does not list them. Production's Vercel
+logs go to the Log archive (#320): a private, encrypted S3 bucket in Mumbai
+(`ap-south-1`) that deletes each batch 365 days after it was written.
+
+- **Kept per request:** times, deployment, request and trace ids, status,
+  level, region, host, method, the route template of the path, the client IP
+  (pending counsel's review, #299), and the scrubbed log message.
+- **Never kept:** query strings, referrers, user agents, TLS fingerprints,
+  link tokens, Entry IDs and certificate numbers in paths (replaced by route
+  templates such as `/receipts/[token]`), emails, phone numbers and
+  credentials in messages.
+- **Who can read:** only the owner's AWS identity named in the stack. Rights
+  requests do not search these logs; whether they must is for counsel
+  (#299).
+- **Details:** [`infra/log-archive/README.md`](../../infra/log-archive/README.md).

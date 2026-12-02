@@ -78,10 +78,10 @@ describe("GET /api/health/worker", () => {
     const text = await response.text();
     expect(JSON.parse(text)).toEqual({ status: "error" });
     expect(text).not.toContain("password");
-    expect(logged).toHaveBeenCalledWith(
-      expect.stringContaining("Worker health check"),
-      expect.objectContaining({ message: secret })
-    );
+    // Only the error's class reaches the logs, never its message (#320).
+    expect(logged.mock.calls).toEqual([
+      ["Worker health check: the database query failed: Error"],
+    ]);
   });
 
   it("answers 503 once the database is closed, and logs why", async () => {
@@ -98,12 +98,11 @@ describe("GET /api/health/worker", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     const text = await response.text();
     expect(JSON.parse(text)).toEqual({ status: "error" });
-    expect(logged).toHaveBeenCalledWith(
-      expect.stringContaining("Worker health check"),
-      expect.any(Error)
-    );
-    const error: Error = logged.mock.calls[0]?.[1];
-    expect(error.message).not.toBe("");
-    expect(text).not.toContain(error.message);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged.mock.calls[0]).toEqual([
+      expect.stringMatching(
+        /^Worker health check: the database query failed: \w+$/
+      ),
+    ]);
   });
 });

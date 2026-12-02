@@ -1,3 +1,4 @@
+import { errorSummaryForLogs } from "@/server/errors";
 import type { DbWithClock } from "@/server/db/app-db";
 import { readWorkerHealth } from "@/server/observability/worker-health";
 
@@ -24,7 +25,9 @@ export async function workerHealthResponse(
       headers,
     });
   } catch (error) {
-    console.error("Worker health check: the database query failed.", error);
+    console.error(
+      `Worker health check: the database query failed: ${errorSummaryForLogs(error)}`
+    );
     return Response.json({ status: "error" }, { status: 503, headers });
   }
 }
