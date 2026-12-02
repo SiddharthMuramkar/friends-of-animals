@@ -155,7 +155,9 @@ describe("the production deploy", () => {
       );
     }
     // Not the job: every other step runs without it.
-    const job = workflow().split(/^jobs:$/m)[1]?.split(/^ {4}steps:$/m)[0];
+    const job = workflow()
+      .split(/^jobs:$/m)[1]
+      ?.split(/^ {4}steps:$/m)[0];
     expect(job).toBeDefined();
     expect(job).not.toContain("DIRECT_URL");
     expect(stepText(BUILD)).not.toContain("DIRECT_URL");

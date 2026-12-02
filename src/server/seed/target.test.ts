@@ -82,9 +82,9 @@ describe("seedTarget", () => {
   });
 
   it("refuses a local URL that tunnels into a deployed database", () => {
-    // An SSH tunnel (docker/README.md) or PgBouncer on the database server
-    // reaches pg-prod or pg-nonprod through a loopback address, so a local
-    // seed also refuses their roles and databases.
+    // An SSH tunnel or a proxy reaches a deployed database (Neon's, or the
+    // retired VPS's) through a loopback address, so a local seed also
+    // refuses their roles and databases.
     for (const url of [
       "postgres://postgres:x@localhost:5433/foa",
       "postgres://foa_migrator:x@127.0.0.1:5433/foa",

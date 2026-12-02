@@ -116,7 +116,7 @@ export type FilesConfig = {
   publicBaseUrl: string | null;
 };
 
-// Which SMS adapter an environment uses: shared with the VPS worker,
+// Which SMS adapter an environment uses: shared with the Worker,
 // which sends messages the same way (#69).
 export { smsSenderFor, storageFor };
 export {

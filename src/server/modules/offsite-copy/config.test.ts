@@ -8,7 +8,7 @@ import { readOffsiteSettings, readRestoreSettings } from "./config";
 
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
 
-/** What worker-prod's environment holds once B2 and R2 exist. */
+/** What the Worker's environment holds once B2 and R2 exist. */
 const PRODUCTION = {
   APP_ENV: "production",
   OFFSITE_SOURCE_BUCKETS: "foa-files-prod, foa-media-prod",

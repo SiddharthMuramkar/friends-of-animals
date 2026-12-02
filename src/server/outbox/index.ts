@@ -1,5 +1,5 @@
 // The outbox module: use cases save events with `emit`, and the relay
-// delivers them (the VPS worker, the preview drain route, `h.drain()`).
+// delivers them (the Vercel Queue Worker, the local drain route, `h.drain()`).
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 

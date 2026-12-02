@@ -1,5 +1,5 @@
 // Which email adapter an environment uses. Shared by the app
-// (src/server/deps.ts) and the VPS worker (src/worker), so both send the
+// (src/server/deps.ts) and the Worker (src/worker), so both send the
 // same way.
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
