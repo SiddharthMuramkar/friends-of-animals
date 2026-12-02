@@ -29,9 +29,9 @@ const log: WorkerLog = (entry) => {
 };
 
 /**
- * The Worker's postgres.js connections. On the VPS they are direct; on Neon
- * WORKER_DATABASE_URL is the pooled endpoint (transaction mode), which keeps
- * no prepared statements between transactions, so none are used.
+ * The local Worker's postgres.js connections: the local database, or a
+ * pooled endpoint (transaction mode), which keeps no prepared statements
+ * between transactions, so none are used.
  */
 function client(url: string, max: number) {
   return postgres(url, {
