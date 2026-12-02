@@ -581,6 +581,18 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         });
       });
     }
+    // When each POST (a Server Action) left, in ms after the step began: a
+    // confirm step's first POST is the fallback's test checkout, standing in
+    // for the gateway's own checkout (third-party time), and its second is
+    // the app's confirmation.
+    page.on("request", (req) => {
+      if (
+        current &&
+        req.method() === "POST" &&
+        new URL(req.url()).origin === target.baseURL
+      )
+        current.postStarts.push(Math.round(performance.now() - current.start));
+    });
     page.on("requestfailed", (req) => {
       if (
         current &&
@@ -602,10 +614,12 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         failures: 0,
         requests: [],
         debug: [],
+        postStarts: [],
         epoch: Date.now(),
+        start: performance.now(),
       };
       const startedAt = iso();
-      const start = performance.now();
+      const { start } = current;
       let problem;
       try {
         await fn();
@@ -614,7 +628,8 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         await debugCapture(cfg, page, id + "-" + name, err);
       }
       const elapsedMs = Math.round(performance.now() - start);
-      const { statuses, regions, failures, requests, debug } = current;
+      const { statuses, regions, failures, requests, debug, postStarts } =
+        current;
       if (cfg.debugDir)
         appendFileSync(
           join(cfg.debugDir, "requests.jsonl"),
@@ -642,6 +657,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
           a.localeCompare(b)
         ),
         requests,
+        postStarts,
         status: problem ? "failed" : "passed",
         ...problem,
       });
