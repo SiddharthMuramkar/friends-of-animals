@@ -95,9 +95,10 @@ export function notLocal(
  * `pnpm db:seed` with a deployed DIRECT_URL must not plant the seed
  * accounts in that database.
  */
-export function seedTarget(
-  env: { APP_ENV?: string | undefined; DIRECT_URL: string }
-): SeedTarget {
+export function seedTarget(env: {
+  APP_ENV?: string | undefined;
+  DIRECT_URL: string;
+}): SeedTarget {
   const appEnv = env.APP_ENV ?? "local";
   if (appEnv !== "local") {
     return {
