@@ -1852,12 +1852,36 @@ Next.js reads `.env` and `.env.local`. The scripts (`db:*`, `admin:*`, the worke
 
 The root `docker-compose.yml` has three services: `db` (Postgres 18.7, volume `pgdata18`, `127.0.0.1:5432`), `migrate` (runs `pnpm db:migrate` once) and `app` (the production build with `APP_ENV=local` on `127.0.0.1:3000`). `docker compose up -d --build --wait` runs all three, but does not seed or set `CAPTURE_MAILBOX_TOKEN`. Day to day, start only `db` and use `pnpm dev`.
 
+### Developing on a laptop
+
+Development runs on the owner's laptop, not on the VPS (#311). The VPS is going away (#315), and nothing in day-to-day work needs it.
+
+- **Workspace:** a normal clone of `SiddharthMuramkar/friends-of-animals` on the laptop, branches and PRs as in [How to work a ticket](#how-to-work-a-ticket). Herdr uses the laptop's own core; agents run there and stop when the laptop sleeps. Claude Code on the web and Codespaces are optional later, not part of the move.
+- **Tools:** Node 26, pnpm 12.21.0 (`npm install --global pnpm@12.21.0`), Docker for Postgres 18. See [Prerequisites](#prerequisites).
+- **Databases:** the root Compose `db` service for `pnpm dev`, seeding, `pnpm test:pg` and Playwright; Vitest makes its own PGlite database in memory. The seed, `test:pg` and Playwright fixtures refuse a database that isn't on localhost.
+- **Providers:** the capture mailbox for email and SMS, the test checkout for payments, the disk store for files. See [What works locally and what needs real keys](#what-works-locally-and-what-needs-real-keys).
+- **No production anything:** no production Neon branch, connection address, field key, auth secret or provider key on the laptop, in agent shells or in CI. An integration test against a real service uses dedicated test credentials on purpose. `.env.local` holds local values only.
+- **Full checks:** GitHub CI. Add the `full-ci` label to every PR before merging ([The CI workflow](#the-ci-workflow)); it runs real Postgres and the browser journeys.
+- **Heavy commands one at a time.** Agents and the owner share one laptop. Wrap `pnpm check`, `pnpm build && pnpm check:build`, `pnpm test:pg` and `pnpm test:e2e` in one shared lock so they queue instead of running together:
+
+```sh
+# macOS (lockf ships with the system)
+lockf -k /tmp/heavy.lock pnpm check
+lockf -k /tmp/heavy.lock sh -c 'pnpm build && pnpm check:build'
+# Linux (util-linux)
+flock /tmp/heavy.lock pnpm check
+```
+
+First run on a new laptop, after the [First run](#first-run) steps: sign in with a seed account through the capture mailbox at `http://localhost:3000`, run `pnpm check` under the lock, and open a PR to see CI go green. The owner's checklist for leaving the VPS, with what to save first, is [`docs/vps-exit/preservation-checklist.md`](docs/vps-exit/preservation-checklist.md).
+
 ### Signing in locally
 
 There is no password. You sign in with a one-time **sign-in code**. Outside production the code is written straight to the `captured_message` table. Read it either way:
 
 ```sh
-# 1. Through the app: put CAPTURE_MAILBOX_TOKEN=$(openssl rand -hex 32) in .env.local and restart pnpm dev.
+# 1. Through the app: set a local token before starting pnpm dev, e.g.
+# export CAPTURE_MAILBOX_TOKEN=$(openssl rand -hex 32)
+# Keep it in the shell used for pnpm dev and for the request below.
 curl -s http://localhost:3000/api/capture-mailbox \
   -H "x-capture-mailbox-token: $CAPTURE_MAILBOX_TOKEN" -H "x-capture-mailbox-to: $ADDRESS"
 # 2. Straight from the database:
@@ -1865,7 +1889,7 @@ docker compose exec db psql -U foa -d foa -c \
   "select to_address, body_text, created_at from captured_message order by created_at desc limit 5"
 ```
 
-The API returns the last 5 messages to that address or phone, answers 404 without a token, and is always 404 in production.
+The API returns the last 5 messages to that address or phone. It answers 404 if no token is configured or in production, and 401 if a token is configured but the request omits it or sends the wrong one.
 
 **Seed accounts** (`src/server/seed/accounts.ts`), all on the `example.test` domain, all signing in by email code:
 
@@ -2298,16 +2322,44 @@ Names only; never commit values.
 
 - **The app:** the Vercel project's Production environment. It has `APP_ENV`, `APP_URL`, `BETTER_AUTH_SECRET`, `DATABASE_URL`, `DIRECT_URL`, `FIELD_ENCRYPTION_KEYS`, `FIELD_HMAC_KEY` and `NEXT_PUBLIC_SENTRY_DSN`. It has none of `SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*` or `UMAMI_*` yet.
 - **Migrations at deploy time:** the GitHub `production` environment secret `PROD_DIRECT_URL`.
-- **The VPS** (the source of truth if Vercel values ever need re-copying; never generate new field keys):
+  This is today's layout, until the [#323 cutover](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323). The layout after it is [Production environment split after the move](#production-environment-split-after-the-move).
+
+- **The VPS** (the source of truth if today's Vercel values ever need re-copying; save its field keys before it goes, [`docs/vps-exit/preservation-checklist.md`](docs/vps-exit/preservation-checklist.md)):
   - `/etc/foa/secrets/`: database passwords (Compose secrets), `worker_sentry.env`.
   - `/etc/foa/secrets/app/`: the app's field keys (`field_encryption_keys`, `field_hmac_key`).
   - `/etc/foa/vercel-urls.env`: the `..._DATABASE_URL` and `..._DIRECT_URL` values for Vercel.
   - `/etc/foa/secrets/owner/ses.env`: AWS keys, not used by the app yet.
   - Optional worker env files named in `docker/workers.yml`: `worker_prod_r2.env`, `worker_media_r2.env`, `worker_prod_field_keys.env`. **None exists today.**
 
+### Production environment split after the move
+
+Decided in #310 for the fresh Neon production (#315). Names only. The owner's password manager holds the recoverable copy of every secret here; Vercel and GitHub never show a sensitive value again.
+
+| Where                                           | Variable                                                                                          | Kind         | Notes                                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| Vercel Production (app runtime)                 | `DATABASE_URL`                                                                                    | sensitive    | Neon **pooled** address, role `foa_app`                                                                     |
+| Vercel Production (Worker runtime)              | `WORKER_DATABASE_URL`                                                                             | sensitive    | Neon **pooled** address, role `foa_worker`                                                                  |
+| Vercel Production (app and Worker)              | `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS`, `FIELD_HMAC_KEY`                                   | sensitive    | New values made at cutover. App and Worker read the **same** field keys                                     |
+| Vercel Production (build and runtime)           | `APP_ENV=production`, `APP_URL`                                                                   | plain        | `APP_URL` is baked into prerendered pages                                                                   |
+| Vercel Production (build and runtime)           | `NEXT_PUBLIC_SENTRY_DSN`                                                                          | public       | App Sentry DSN (#308, #319). Production refuses to start without it; the browser reads it at build time     |
+| Vercel Production (Worker)                      | `SENTRY_DSN`                                                                                      | not a secret | Worker Sentry DSN: an ingestion address, not an account key                                                 |
+| GitHub environment `production` (main only)     | `PROD_DIRECT_URL`                                                                                 | secret       | Neon **direct** address, role `foa_migrator`. Only the deploy's migration and migration-count steps read it |
+| GitHub environment `production`                 | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`                                                 | secret       | Deploy, and the candidate smoke check before promotion                                                      |
+| GitHub repository variables                     | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                              | plain        | Which Vercel project the deploy targets                                                                     |
+| Not set until a separate, authorized activation | `SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`, `PUBLIC_ASSET_BASE_URL`                                 | sensitive    | Live providers stay off during the move (#315)                                                              |
+| Never in Vercel                                 | `DIRECT_URL`, `PROD_DIRECT_URL`                                                                   |              | No migrator address in any runtime                                                                          |
+| Never in production                             | `CAPTURE_MAILBOX_TOKEN`                                                                           |              | Opens the capture mailbox and the local drain                                                               |
+| Laptop and CI                                   | `DATABASE_URL`, `DIRECT_URL` (local or CI Postgres), `CAPTURE_MAILBOX_TOKEN`, generated test keys | local values | No production value in development, agent shells or ordinary CI jobs                                        |
+
+Settings for scheduled-work and queue authentication, the log archive and any Sentry source-map upload are added by the tickets that build them (#317, #319, #320) and go in this table when they land. Hosted staging and preview settings go away (#305, #322). Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
+
+At cutover, compare these names, never values, in Vercel **Settings → Environment Variables** and GitHub **Settings → Environments → production**.
+
 ### The field-key rule
 
 `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` must be **identical** in the Vercel app and in worker-prod (`/etc/foa/secrets/worker_prod_field_keys.env`). With different keys the worker can't read what the app stored. **Keep an offline copy of both.** A lost encryption key loses every value encrypted under it. A changed HMAC key breaks every lookup until all blind indexes are recomputed. To rotate: add version 2 to the ring, re-encrypt, then drop version 1; update the app and worker-prod together.
+
+The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed. Once real data exists, only the rotation above changes them.
 
 ## Owner-only blockers and the HR register
 
