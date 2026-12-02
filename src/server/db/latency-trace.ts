@@ -6,9 +6,16 @@
 // sent as bind parameters and never reach these lines. Off by default; a
 // production deployment never turns it on.
 
+import { AsyncResource } from "node:async_hooks";
 import { channel, tracingChannel } from "node:diagnostics_channel";
 
-type QueryTrace = {
+// A query completes in its socket's async context, which belongs to whichever
+// request opened the connection. Each event is logged through a function
+// bound when the query or connection started, so the platform files the
+// line under the request that ran it.
+type Bound = { traceLog?: (line: string) => void };
+
+type QueryTrace = Bound & {
   query: string | null;
   connection: number | null;
   command: string | null;
@@ -19,7 +26,7 @@ type QueryTrace = {
   error?: unknown;
 };
 
-type ConnectTrace = {
+type ConnectTrace = Bound & {
   host: string | null;
   sslnegotiation: string;
   start?: number;
@@ -63,31 +70,36 @@ export function installLatencyTrace(
     })
   );
 
+  const bind = (message: object) => {
+    (message as Bound).traceLog = AsyncResource.bind(log);
+  };
+  const emit = (message: Bound, line: object) =>
+    (message.traceLog ?? log)(JSON.stringify(line));
+
   tracingChannel<object, QueryTrace>("postgres:query").subscribe({
-    start() {},
+    start: bind,
     end() {},
     asyncStart() {},
     asyncEnd(message) {
       const context = message as QueryTrace;
-      log(
-        JSON.stringify({
-          e: "trace.query",
-          conn: context.connection,
-          cmd: context.command,
-          q: shape(context.query),
-          queued: ms(context.queued),
-          sent: ms(context.sent),
-          firstByte: ms(context.firstByte),
-          complete: ms(context.complete),
-          failed: context.error === undefined ? undefined : true,
-        })
-      );
+      emit(context, {
+        e: "trace.query",
+        conn: context.connection,
+        cmd: context.command,
+        q: shape(context.query),
+        queued: ms(context.queued),
+        sent: ms(context.sent),
+        firstByte: ms(context.firstByte),
+        complete: ms(context.complete),
+        failed: context.error === undefined ? undefined : true,
+      });
     },
     error() {},
   });
 
   tracingChannel<object, ConnectTrace>("postgres:connect").subscribe({
     start(message) {
+      bind(message);
       (message as ConnectTrace).start = performance.now();
     },
     end() {},
@@ -95,16 +107,14 @@ export function installLatencyTrace(
     asyncEnd(message) {
       const context = message as ConnectTrace;
       const end = performance.now();
-      log(
-        JSON.stringify({
-          e: "trace.connect",
-          neg: context.sslnegotiation,
-          start: ms(context.start ?? null),
-          end: ms(end),
-          durationMs: ms(end - (context.start ?? end)),
-          failed: context.error === undefined ? undefined : true,
-        })
-      );
+      emit(context, {
+        e: "trace.connect",
+        neg: context.sslnegotiation,
+        start: ms(context.start ?? null),
+        end: ms(end),
+        durationMs: ms(end - (context.start ?? end)),
+        failed: context.error === undefined ? undefined : true,
+      });
     },
     error() {},
   });
