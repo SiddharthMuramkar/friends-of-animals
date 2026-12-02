@@ -8,12 +8,14 @@ import {
   startedDonation,
 } from "@/server/modules/donations/testing";
 import { scheduledDeliveryPolicy } from "./nightly-policy";
+import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { settleDelivery } from "./retry-policy";
 import { emitUserSignedUp } from "./testing";
-import { drainOutbox } from "./relay";
+import { consumeOutboxWake, drainOutbox, drainUntilIdle } from "./relay";
 import {
   NIGHTLY_SCHEDULE_DISPOSITION,
   nightlyStatus,
+  nightlyRunId,
   runNightly,
 } from "./nightly";
 import { SCHEDULES } from "./schedules";
@@ -92,7 +94,8 @@ describe("the nightly worker", () => {
       });
 
     await runNightly(h.deps, slot, async () => {});
-    const report = await h.drain();
+    const monitor = vi.fn();
+    const report = await drainUntilIdle(h.deps, { monitor, errors: h.errors });
     expect(report.failed).toBe(1);
     expect(
       fetch.mock.calls.filter(([order]) => order === firstOrder)
@@ -100,6 +103,21 @@ describe("the nightly worker", () => {
     expect((await donationRow(h, first.donationId)).status).toBe("pending");
     expect((await donationRow(h, second.donationId)).status).toBe("expired");
     expect(await nightlyStatus(h.deps, slot)).toBe("failed");
+    expect(monitor.mock.calls).toEqual([
+      [nightlyRunId(slot), "in_progress"],
+      [nightlyRunId(slot), "error"],
+    ]);
+    expect(h.errors.reported).toContainEqual(
+      expect.objectContaining({
+        message: "Outbox delivery exhausted retries",
+        tags: {
+          where: "outbox.delivery",
+          handler: "nightly.donations_expire",
+          reason: "handler_failed",
+        },
+        extra: { attempts: 3, deliveryId: expect.any(String) },
+      })
+    );
   });
 
   it("repairs lost wake-ups (including future ones), and duplicate schedule signals never restart the run", async () => {
@@ -132,6 +150,56 @@ describe("the nightly worker", () => {
     expect(h.email.lastTo(member.email)?.subject).toBe(
       "Welcome to Friends of Animals"
     );
+  });
+
+  it("checks in only when actual jobs start, and once all seven have settled", async () => {
+    const h = await createHarness({ now: SLOT });
+    const wake = vi.fn(async (_at: Date) => {});
+    const monitor = vi.fn();
+    const runId = nightlyRunId(SLOT);
+    await runNightly(h.deps, SLOT, wake);
+    expect(monitor).not.toHaveBeenCalled();
+    await consumeOutboxWake(h.deps, wake, { maxPasses: 1, monitor });
+    expect(monitor.mock.calls).toEqual([[runId, "in_progress"]]);
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("running");
+    await runNightly(h.deps, SLOT, wake);
+    for (
+      let i = 0;
+      i < 50 && (await nightlyStatus(h.deps, SLOT)) === "running";
+      i++
+    ) {
+      await consumeOutboxWake(h.deps, wake, { maxPasses: 1, monitor });
+    }
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
+    await consumeOutboxWake(h.deps, wake, { monitor });
+    expect(monitor.mock.calls).toEqual([
+      [runId, "in_progress"],
+      [runId, "ok"],
+    ]);
+  });
+
+  it("does not check in for reminder replans or make work fail if the monitor throws", async () => {
+    const h = await createHarness({ now: SLOT });
+    const runId = scheduledId(SLOT, "synthetic replan");
+    await emitNightlyStep(
+      h.deps,
+      h.db,
+      "nightly.reminders_sync",
+      scheduledId(SLOT, "step"),
+      { occurrence: SLOT, runId, phase: 0 }
+    );
+    const monitor = vi.fn(() => {
+      throw new Error("collector unavailable");
+    });
+    await drainUntilIdle(h.deps, { monitor });
+    expect(monitor).not.toHaveBeenCalled();
+    await runNightly(h.deps, SLOT, async () => {});
+    await drainUntilIdle(h.deps, { monitor });
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
+    expect(monitor.mock.calls).toEqual([
+      [nightlyRunId(SLOT), "in_progress"],
+      [nightlyRunId(SLOT), "ok"],
+    ]);
   });
 
   it("leaves an early wake pending until the scheduled slot", async () => {

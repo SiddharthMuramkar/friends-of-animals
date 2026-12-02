@@ -58,7 +58,7 @@ it("resignals a retry before acknowledging, then exhausts only once with a sanit
     {
       message: "Outbox delivery exhausted retries",
       tags: { handler: "notifications.dispatch", reason: "handler_failed" },
-      extra: { attempts: 5 },
+      extra: { attempts: 5, deliveryId: expect.any(String) },
     },
   ]);
   expect(h.email.sent).toHaveLength(0);

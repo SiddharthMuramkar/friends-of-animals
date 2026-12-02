@@ -1191,6 +1191,13 @@
       "when": 1795610709815,
       "tag": "0169_133_capture_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1796209425631,
+      "tag": "0170_319_retire_worker_heartbeat",
+      "breakpoints": true
     }
   ]
 }

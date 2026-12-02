@@ -10,9 +10,12 @@ import {
 } from "@/server/outbox/vercel-worker";
 
 export const maxDuration = 180;
-export const POST = privateQueueCallback("nightly", async (message) => {
-  const occurrence = nightlyOccurrence(message);
-  if (!occurrence) return invalidQueueSignal("nightly");
-  const deps = productionWorkerDeps();
-  await runNightly(deps, occurrence, productionWakeup(deps.clock));
-});
+export const POST = privateQueueCallback(
+  "nightly",
+  async (message, monitoring) => {
+    const occurrence = nightlyOccurrence(message);
+    if (!occurrence) return invalidQueueSignal("nightly", monitoring.errors);
+    const deps = productionWorkerDeps(monitoring.errors);
+    await runNightly(deps, occurrence, productionWakeup(deps.clock));
+  }
+);

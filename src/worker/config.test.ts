@@ -27,7 +27,6 @@ describe("workerConfig", () => {
       pollMs: 5_000,
       discoveryMs: 60_000,
       connectionsPerDatabase: 1,
-      heartbeatFile: "/tmp/foa-worker-heartbeat",
       passwordFile: undefined,
       queue: { name: "default" },
       r2: undefined,
@@ -44,7 +43,6 @@ describe("workerConfig", () => {
         WORKER_POLL_SECONDS: "10",
         WORKER_DISCOVERY_SECONDS: "30",
         WORKER_CONNECTIONS_PER_DATABASE: "2",
-        WORKER_HEARTBEAT_FILE: "/run/worker/heartbeat",
         WORKER_VERSION: "9af49ce",
         WORKER_PASSWORD_FILE: "/run/secrets/db_password",
       })
@@ -60,7 +58,6 @@ describe("workerConfig", () => {
       pollMs: 10_000,
       discoveryMs: 30_000,
       connectionsPerDatabase: 2,
-      heartbeatFile: "/run/worker/heartbeat",
       passwordFile: "/run/secrets/db_password",
       queue: { name: "default" },
       r2: undefined,

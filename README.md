@@ -433,7 +433,7 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 - **Queues.** The `media` queue (`files.process_image`, `files.process_video`, `files.process_pdf`) is drained only by worker-media. `files.process_video` gets a 20-minute lease (`HANDLER_LEASE_MS` in `outbox/queues.ts`) instead of the default 5. Every other handler runs in the default worker (`outbox/queues.ts`).
 - **Schedules.** The #317 Worker uses Vercel Schedules and Queues, with the seven routine jobs consolidated nightly in Asia/Kolkata time (ADR 0008); see [Worker jobs and schedules](#worker-jobs-and-schedules).
 - **Worker processes.** `src/worker/main.ts` (`pnpm worker`, Docker target `worker`) drains every 5 s. `single` mode serves one database; `preview` mode (dormant) serves every preview database. `src/worker-media/main.ts` (Docker target `worker-media`) makes image derivatives in a child process with a hard timeout (`MEDIA_TIMEOUT_SECONDS`, default 60). `docker/workers.yml` defines `worker-prod`, `worker-staging`, `worker-preview` and `worker-media`; **only `worker-prod` runs** ([The VPS](#the-vps)).
-- **Health.** The worker writes a `worker_heartbeat` row and touches `/tmp/foa-worker-heartbeat` after each poll. Docker's health check reads the file. `GET /api/health/worker` reads the row and answers 503 once it is older than 120 s.
+- **Health.** The on-demand Worker has no heartbeat or independent poll. #319 removes the former `worker_heartbeat` row and `/api/health/worker` endpoint; monitoring follows actual nightly runs and exhausted Delivery retries.
 
 ### Files pipeline
 
@@ -470,9 +470,10 @@ The `payment-gateway` port has a Razorpay adapter (`ports/razorpay/`) and a fall
 
 ### Observability
 
-- **Errors.** The Sentry SDK sends to GlitchTip at `errors.friendsofanimals.dev`. The server reports through `src/instrumentation.ts` (`onRequestError`). The browser loads the SDK only on the first error and posts to the same-origin tunnel `POST /monitoring`. The worker uses `@sentry/node` with `SENTRY_DSN`. `src/lib/observability/scrub.ts` removes emails, phones, names, bodies, cookies and query strings everywhere.
+- **Errors.** After coordinated cutover (#308, #319, #323), hosted Sentry Developer Free (EU/Frankfurt) replaces the VPS collector. Keep the required app `NEXT_PUBLIC_SENTRY_DSN` at build and runtime and the separate Worker `SENTRY_DSN` at runtime. Server reports through `src/instrumentation.ts`; browser lazily posts to same-origin `POST /monitoring`. Worker reports exhausted Delivery retries and actual nightly run failures. All SDKs use the existing scrubber, with no tracing, replay or extra data collection; a collector outage never blocks work.
+- **Availability.** One owner-email Sentry uptime monitor checks the dynamic, DB-free `/verify` page behind the proxy every five minutes. The GitHub backup probe requires exact HTTP 200. `/api/health` checks the database and organisation facts only for deployments, CI and manual diagnosis, not routine polling. One Sentry cron monitor observes actual nightly Delivery work starting and ending, with missed-run and failure alerts. See [owner setup and verification](docs/vps-exit/sentry-monitoring.md).
 - **CSP reports** go to `POST /api/csp-report`. Each becomes one categorical log line without report URLs or bodies; the app stores no report data. Staging and production send the CSP **Report-Only**; local runs enforce it.
-- **Analytics.** Umami is cookieless. Only staging and production send page views, never from signed-in, sign-in, sign-up or token pages. `next.config.ts` rewrites `/stats/script.js` and `/stats/api/send` to `UMAMI_ORIGIN` only when it is set at build time.
+- **Visitor statistics.** None. Umami's tracker, settings and proxy are retired, with no replacement; domain records and reports are unchanged.
 - **Logs.** Vercel keeps logs for one day. The **Log archive** keeps production's for 365 days, as the privacy policy promises: a Vercel Log drain posts each batch to a Lambda receiver in Mumbai, which checks the raw-body signature, project and reported environment, stores only allowlisted technical fields, known route templates and recognized operational summaries, and writes it to a private, encrypted S3 bucket in `ap-south-1` that expires objects after 365 days. Code, template and owner runbook (deploy, retrieve, checks, alarms, cost, gaps): [`infra/log-archive/README.md`](infra/log-archive/README.md) (#320). Legal scope stays open (#299). App code logs an error's class and Postgres code only (`errorSummaryForLogs`), never its message, and paths with link tokens as route templates (`stripQuery`). Until the cutover (#323) the VPS's containers still log to journald, kept one year.
 
 ### Internationalisation
@@ -496,7 +497,7 @@ next-intl runs without locale routing. One locale, `en-IN`, time zone `Asia/Kolk
 | Paper consent forms (`consent_form` file purpose) | on                    | on           | on           | off                                      |
 | `/account/files` demo, test upload purposes       | on                    | on           | on           | 404 / refused                            |
 | Sample content placeholders                       | shown                 | shown        | shown        | hidden                                   |
-| Umami, off-site copy                              | off                   | off          | Umami only   | both                                     |
+| Visitor statistics                                | off                   | off          | off          | off                                      |
 
 ## Domain modules
 
@@ -1535,7 +1536,7 @@ Not a worker job: `pnpm files:purge-preview` (dormant preview cleanup, [Dormant 
 ├── docker-compose.yml         local stack: Postgres, migrate, app
 ├── Dockerfile                 targets: build, migrate, worker, worker-media, runner
 ├── .github/                   actions/setup, workflows/ (ci.yml, deploy-production.yml, e2e.yml, uptime.yml)
-├── next.config.ts             headers, CSP, Umami rewrites, next-intl plugin
+├── next.config.ts             headers, CSP, next-intl plugin
 ├── vercel.json                region bom1, Git deployments off
 └── vitest*.config.ts, playwright.config.ts, drizzle.config.ts, .oxlintrc.json, .oxfmtrc.json
 ```
@@ -1946,8 +1947,8 @@ pnpm admin:bootstrap-super-admin --email <address> [--name "<name>"] [--target <
 | PDFs (Gotenberg)       | Nothing                                                            | Runs on the VPS; no code calls it yet                                                            |
 | Image derivatives      | Not produced                                                       | worker-media on the VPS; needs R2 and refuses to start without it                                |
 | Passkeys               | Work on `http://localhost` (the relying party is `APP_URL`'s host) | Same code on the site's domain                                                                   |
-| Error tracking         | Off                                                                | GlitchTip through the Sentry SDK                                                                 |
-| Analytics              | Off                                                                | Umami, staging and production builds only                                                        |
+| Error tracking         | Off                                                                | Hosted Sentry through the Sentry SDK                                                             |
+| Visitor statistics     | Off                                                                | Off                                                                                              |
 | Off-site copy of files | Off                                                                | worker-prod, production only                                                                     |
 
 The full check is in [Testing and CI](#testing-and-ci).
@@ -2133,7 +2134,7 @@ The CI job "Test integrity" fails if any test file (`tests/`, `src/test/`, `*.te
 ### Other workflows
 
 - **`e2e.yml` "Production smoke"**, manual: `gh workflow run e2e.yml -f url=https://friendsofanimals.dev`. Read-only: every public page answers 200 and passes axe in light and dark, `/api/health`, `robots.txt` and `sitemap.xml`, no `noindex`, a CSP header, the 404 page, `www` → apex with 308, no analytics cookie. The deploy workflow does not run it.
-- **`uptime.yml`**, scheduled every 5 minutes: `/api/health`, `/verify` (a page behind the proxy, #291), TCP `db.friendsofanimals.dev:6432`, `/api/health/worker`. GitHub runs it far less often (5 runs from 22 to 24 November). Don't rely on it as the only alarm.
+- **`uptime.yml`**, scheduled every 5 minutes: exact HTTP 200 on `/verify` (DB-free page behind the proxy, #291). GitHub may run it less often; the Sentry uptime monitor is primary.
 
 ## Deploy and infrastructure
 
@@ -2256,7 +2257,7 @@ cd /srv/foa/docker
 WORKER_VERSION=$(git -C /srv/foa rev-parse --short HEAD) \
   docker compose -f workers.yml up -d --build --wait worker-prod
 docker compose -f workers.yml ps worker-prod
-curl -s https://friendsofanimals.dev/api/health/worker   # "ageSeconds" stays small
+curl -s https://friendsofanimals.dev/verify   # DB-free uptime
 ```
 
 **Always name `worker-prod`.** `worker-staging` and `worker-preview` have no profile, so a bare `docker compose -f workers.yml up -d` would build and start them too. Logs: `docker compose -f workers.yml logs -f --tail=200 worker-prod`. Starting worker-media is in [Uploads and media](#uploads-and-media).
@@ -2300,8 +2301,7 @@ The source of truth is `src/env.schema.ts`. The server validates its variables a
 | Payments      | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                                                         | all three or none        | [Payment gateway](#payment-gateway)                                                                                                                                                                                                |
 | Storage       | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`                                                    | all four or none         | Private uploads in R2. Unset: a deployment refuses uploads, a local run uses disk                                                                                                                                                  |
 | Storage       | `PUBLIC_ASSET_BASE_URL`                                                                                                     | no                       | https origin of the public bucket; unset hides uploaded post images                                                                                                                                                                |
-| Observability | `NEXT_PUBLIC_SENTRY_DSN`                                                                                                    | P (build and runtime)    | The app's GlitchTip DSN                                                                                                                                                                                                            |
-| Analytics     | `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_ORIGIN`                                                                              | no                       | Umami; only staging and production builds with both set send anything. The VPS serves `https://stats.friendsofanimals.dev`                                                                                                         |
+| Observability | `NEXT_PUBLIC_SENTRY_DSN`                                                                                                    | P (build and runtime)    | The app's hosted Sentry DSN, EU region                                                                                                                                                                                             |
 | Scanner       | `CLAMD_HOST`, `CLAMD_PORT` (3310)                                                                                           | no                       | clamd. Never set on Vercel                                                                                                                                                                                                         |
 | Set by Vercel | `VERCEL`, `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_GIT_PULL_REQUEST_ID`, `VERCEL_GIT_COMMIT_REF` | automatic                | Platform values; don't set them                                                                                                                                                                                                    |
 
@@ -2381,7 +2381,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 
 ### Go-live
 
-1. **Fix production settings on the Vercel project** (ACME team, project `friends-of-animals`). Set `APP_URL` to `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use. Add `UMAMI_ORIGIN=https://stats.friendsofanimals.dev` and `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (from Umami) to turn analytics on (HR-52). All three are plain variables. Then deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green.
+1. **Fix production settings on the Vercel project** (ACME team, project `friends-of-animals`). Set `APP_URL` to `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use. Do not turn on visitor analytics (#308, #319). Then deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green.
 2. **Remove leftovers on the same project:** the custom environment `staging` and the domains `shipped-it.dev` and `www.shipped-it.dev` ([Old names and leftover accounts](#old-names-and-leftover-accounts)).
 3. **Name FOA's staff** (HR-17): super admins, two finance approvers, the safeguarding lead and a deputy, a grievance officer, two results approvers. Each enrols a second factor.
 4. **Bootstrap the first super admin** (HR-18) once email sign-in works. On the VPS, in a checkout of `main` after `pnpm install`:
@@ -2439,7 +2439,7 @@ Guardian setup, new minor participation and consent links run only when `APP_ENV
 3. **Off-box database backups:** add pgBackRest `repo2` (HR-25; no open issue).
 4. **Alerting:** nothing alerts when `foa-pgbackrest-*`, `foa-restore-drill`, `foa-cert-renew` or WAL archiving fails. Confirm that a failed Uptime run emails you (HR-23; `docker/README.md`, "Monitoring and alerts"). Deploy the log archive and add the Vercel log drain before the VPS log store goes ([`infra/log-archive/README.md`](infra/log-archive/README.md), HR-24, #320).
 5. **Firewall:** PgBouncer is open on `0.0.0.0:6432` with no allowlist (`/etc/foa/firewall.env` does not exist); TLS, SCRAM and CrowdSec protect it. An allowlist needs paid Vercel Static IPs for functions, plus a way for the GitHub Actions deploy job (which runs the migrations) to reach 6432, or the migration step must move to the VPS. If the Hostinger panel firewall is ever turned on, allow 22 first, then 80, 443 and 6432.
-6. **Accounts:** change the GlitchTip admin password (no mail reset; `/etc/foa/secrets/glitchtip_admin.env`); turn on Umami two-factor (`/etc/foa/secrets/umami_admin_password`). HR-29: run `vercel logout` on the VPS (still signed in), rotate the database passwords agent sessions handled, settle Hostinger disk encryption and Static IPs.
+6. **Accounts:** change the GlitchTip admin password (no mail reset; `/etc/foa/secrets/glitchtip_admin.env`); do not enable Umami; retire it and its DNS at coordinated cutover. HR-29: run `vercel logout` on the VPS (still signed in), rotate the database passwords agent sessions handled, settle Hostinger disk encryption and Static IPs.
 7. **Later:** real-device checks before big UI releases (HR-28); the pilot prerequisites, including written acceptance of the VPS-loss risk (HR-54).
 
 ### Defaults and decisions
@@ -2639,7 +2639,7 @@ Candidates: delete the preview code paths (keep the drain route, renamed), drop 
 
 ### Old names and leftover accounts
 
-- **`shipped-it.dev`**, the old domain: still in `docker/caddy/Caddyfile` (`http://db.shipped-it.dev`), `docker/edge.test.ts`, `docker/README.md`, the sample Umami origin in `.env.example`, `src/env.schema.ts` and `src/lib/analytics/umami.ts` plus their tests (`src/env.schema.test.ts`, `src/lib/analytics/umami.test.ts`, `src/lib/analytics/tracker-island.test.ts`), and `src/lib/seo.test.ts`, and on the PgBouncer certificate. On Vercel, `shipped-it.dev` and `www.shipped-it.dev` are still attached and serve an old build whose `/api/health` reports a database error.
+- **`shipped-it.dev`**, the old domain: still in `docker/caddy/Caddyfile` (`http://db.shipped-it.dev`), `docker/edge.test.ts`, `docker/README.md`, and `src/lib/seo.test.ts`, and on the PgBouncer certificate. On Vercel, `shipped-it.dev` and `www.shipped-it.dev` are still attached and serve an old build whose `/api/health` reports a database error.
 - **GitHub environments** left from Vercel's GitHub integration: `Preview`, `Preview – friends-of-animals`, `Production – friends-of-animals`. They hold no secrets and nothing uses them. Delete them.
 - **Repository secrets and variables:** `CAPTURE_MAILBOX_TOKEN` (no workflow reads it), and repo-level copies of `VERCEL_AUTOMATION_BYPASS_SECRET`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` that the `production` environment overrides.
 - **Vercel custom environment `staging`** on the production project (ADR 0001 says there is no staging), with its own variables (including `APP_URL=https://shipped-it.dev`).

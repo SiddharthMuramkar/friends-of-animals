@@ -29,6 +29,7 @@ import type { AppDb } from "../db/app-db";
 import { outbox, type OutboxRow } from "../db/schema";
 import type { ErrorReporter } from "../ports/errors";
 import type { Wakeup } from "./wake";
+import { observeNightly, type NightlyCheckIn } from "./nightly-monitor";
 import {
   scheduledDeliveryPolicy,
   SCHEDULED_DELIVERY_POLICIES,
@@ -80,6 +81,7 @@ export type DrainOptions = {
   queue?: QueueName;
   /** Observes a committed terminal failure without exposing its payload. */
   errors?: ErrorReporter;
+  monitor?: NightlyCheckIn;
 };
 
 /**
@@ -118,12 +120,14 @@ function due(now: Date) {
  * again every lease, forever, and never show as failed.
  */
 async function failLostClaims(
-  db: AppDb,
+  deps: OutboxDeps,
   now: Date,
   handlers: string[],
   limit: number,
-  errors: ErrorReporter | undefined
+  errors: ErrorReporter | undefined,
+  monitor: NightlyCheckIn | undefined
 ): Promise<number> {
+  const { db } = deps;
   const ids = db
     .select({ id: outbox.id })
     .from(outbox)
@@ -146,8 +150,17 @@ async function failLostClaims(
       lastError: sql`'No result after ' || ${outbox.attempts} || ' attempts: the lease ran out'`,
     })
     .where(inArray(outbox.id, ids))
-    .returning({ handler: outbox.handler, attempts: outbox.attempts });
-  for (const row of failed) reportFailure(errors, row, "lease_expired");
+    .returning({
+      id: outbox.id,
+      handler: outbox.handler,
+      attempts: outbox.attempts,
+      aggregateId: outbox.aggregateId,
+      aggregateType: outbox.aggregateType,
+    });
+  for (const row of failed) {
+    reportFailure(errors, row, "lease_expired");
+    await observeNightly(deps, row, monitor, "end");
+  }
   return failed.length;
 }
 
@@ -293,11 +306,23 @@ async function run(deps: OutboxDeps, row: OutboxRow): Promise<DeliveryOutcome> {
  */
 export async function drainOutbox(
   deps: OutboxDeps,
-  { limit = DEFAULT_DRAIN_LIMIT, queue = "default", errors }: DrainOptions = {}
+  {
+    limit = DEFAULT_DRAIN_LIMIT,
+    queue = "default",
+    errors,
+    monitor,
+  }: DrainOptions = {}
 ): Promise<DrainReport> {
   const now = deps.clock.now();
   const handlers = handlersInQueue(queue, KNOWN_HANDLERS);
-  const lost = await failLostClaims(deps.db, now, handlers, limit, errors);
+  const lost = await failLostClaims(
+    deps,
+    now,
+    handlers,
+    limit,
+    errors,
+    monitor
+  );
   const claimed = await claim(deps.db, now, limit, handlers);
   const report: DrainReport = {
     dispatched: 0,
@@ -309,6 +334,7 @@ export async function drainOutbox(
     // An earlier handler in this pass took so long that this claim's lease
     // ran out: another relay may have it now, so don't start it here.
     if (row.lockedUntil && deps.clock.now() >= row.lockedUntil) continue;
+    await observeNightly(deps, row, monitor, "start");
     const outcome = await run(deps, row);
     const settlement = settleDelivery(
       row,
@@ -331,6 +357,8 @@ export async function drainOutbox(
     if (settled.length === 0) continue;
     if (settlement.status === "failed")
       reportFailure(errors, row, "handler_failed");
+    if (settlement.status !== "pending")
+      await observeNightly(deps, row, monitor, "end");
     report[settlement.status === "pending" ? "retried" : settlement.status] +=
       1;
   }
@@ -339,13 +367,13 @@ export async function drainOutbox(
 
 function reportFailure(
   errors: ErrorReporter | undefined,
-  row: Pick<OutboxRow, "handler" | "attempts">,
+  row: Pick<OutboxRow, "id" | "handler" | "attempts">,
   reason: string
 ): void {
   errors?.report(new Error("Outbox delivery exhausted retries"), {
     where: "outbox.delivery",
     tags: { handler: row.handler, reason },
-    extra: { attempts: row.attempts },
+    extra: { attempts: row.attempts, deliveryId: row.id },
   });
 }
 
@@ -390,7 +418,13 @@ export async function consumeOutboxWake(
     maxPasses = 8,
     claimBudgetMs = 45_000,
     errors,
-  }: { maxPasses?: number; claimBudgetMs?: number; errors?: ErrorReporter } = {}
+    monitor,
+  }: {
+    maxPasses?: number;
+    claimBudgetMs?: number;
+    errors?: ErrorReporter;
+    monitor?: NightlyCheckIn;
+  } = {}
 ): Promise<void> {
   const start = performance.now();
   for (
@@ -398,7 +432,7 @@ export async function consumeOutboxWake(
     i < maxPasses && performance.now() - start < claimBudgetMs;
     i++
   ) {
-    const report = await drainOutbox(deps, { limit: 1, errors });
+    const report = await drainOutbox(deps, { limit: 1, errors, monitor });
     if (report.skipped > 0)
       errors?.report(new Error("Outbox contains unknown due handlers"), {
         where: "outbox.delivery",

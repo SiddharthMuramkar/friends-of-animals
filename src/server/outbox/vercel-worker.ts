@@ -10,7 +10,8 @@ import { workerStorage } from "@/worker/storage";
 import { directTls, isNeonPooledHost } from "../db/database-url";
 import * as schema from "../db/schema";
 import { hostInDoubt } from "../seed/target";
-import { serverErrorReporter } from "../observability/server-reporter";
+import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
+import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { malwareScannerFor } from "../ports/malware-scanner-clamav";
 import type { OutboxDeps } from "./handlers";
@@ -36,7 +37,7 @@ export function validateWorkerDatabaseUrl(url: string): void {
 }
 
 /** No lazy fallback to the app's database, migration role or direct URL. */
-export function productionWorkerDeps(): OutboxDeps {
+export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
   if (deps) return deps;
   const config = workerConfig({
     ...process.env,
@@ -58,7 +59,7 @@ export function productionWorkerDeps(): OutboxDeps {
   });
   deps = workerOutboxDeps(drizzle(sql, { schema }), config, {
     clock: systemClock,
-    errors: serverErrorReporter,
+    errors,
     storage: workerStorage(config),
     scanner: malwareScannerFor(config.clamd),
   });
@@ -69,19 +70,22 @@ export function productionWorkerDeps(): OutboxDeps {
  * SDK manages ack, visibility and retry; local/test HTTP cannot run jobs. */
 export function privateQueueCallback(
   kind: "outbox" | "nightly",
-  run: (message: unknown) => Promise<void>
+  run: (message: unknown, monitoring: QueueMonitoring) => Promise<void>
 ): (request: Request) => Promise<Response> {
   const handle = handleCallback<unknown>(
     async (message) => {
+      let monitoring: QueueMonitoring = { errors: silentErrorReporter };
       try {
-        await run(message);
+        monitoring = await productionMonitoring();
+        await run(message, monitoring);
+        await monitoring.errors.flush();
         console.info(JSON.stringify({ event: `worker.${kind}_handled` }));
       } catch {
         // Queue SDK errors can be printed in function logs. Never pass raw
         // query parameters, message payloads or provider errors on retry.
         const failure = new Error("Worker queue callback failed");
-        serverErrorReporter.report(failure, { where: `queue.${kind}` });
-        await serverErrorReporter.flush();
+        monitoring.errors.report(failure, { where: `queue.${kind}` });
+        await monitoring.errors.flush();
         console.error(JSON.stringify({ event: `worker.${kind}_failed` }));
         throw failure;
       }
@@ -94,10 +98,26 @@ export function privateQueueCallback(
 
 /** Unexpected/invalid signals are poison, not infinitely retriable jobs. */
 export async function invalidQueueSignal(
-  kind: "outbox" | "nightly"
+  kind: "outbox" | "nightly",
+  errors: ErrorReporter
 ): Promise<void> {
-  serverErrorReporter.report(new Error("Unrecognized queue signal"), {
+  errors.report(new Error("Unrecognized queue signal"), {
     where: `queue.${kind}`,
   });
-  await serverErrorReporter.flush();
+  await errors.flush();
+}
+
+let monitoring: Promise<QueueMonitoring> | undefined;
+function productionMonitoring(): Promise<QueueMonitoring> {
+  return (monitoring ??= process.env.SENTRY_DSN?.trim()
+    ? import("../observability/queue-monitoring")
+        .then(({ queueMonitoring }) =>
+          queueMonitoring(
+            process.env.SENTRY_DSN,
+            process.env.APP_ENV,
+            process.env.VERCEL_GIT_COMMIT_SHA
+          )
+        )
+        .catch(() => ({ errors: silentErrorReporter }))
+    : Promise.resolve({ errors: silentErrorReporter }));
 }

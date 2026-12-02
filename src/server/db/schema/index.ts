@@ -22,7 +22,6 @@ export * from "./files";
 export * from "./consent-forms";
 export * from "./media";
 export * from "./offsite-copy";
-export * from "./worker";
 export * from "./competitions";
 export * from "./competition-terms";
 export * from "./competition-transitions";

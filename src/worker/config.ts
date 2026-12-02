@@ -9,7 +9,6 @@
 //
 // The old preview-related options remain in the parser for existing adapter
 // fixture configurations only; neither runtime discovers preview databases.
-// WORKER_HEARTBEAT_FILE is no longer written.
 //   WORKER_VERSION                   dev: the commit the image was built from
 //   WORKER_PASSWORD_FILE             a file holding the role's password (a
 //                                    Compose secret), for a URL without one
@@ -83,7 +82,6 @@ type Common = {
   discoveryMs: number;
   /** The pool size of each database's client. */
   connectionsPerDatabase: number;
-  heartbeatFile: string;
   /** Read at start and put into the URL with `withPassword`. */
   passwordFile: string | undefined;
   /** Where errors go; unset, nowhere. */
@@ -172,7 +170,6 @@ const schema = z
       .min(1)
       .max(2, { error: "at most 2: pg-nonprod is shared by every preview" })
       .default(1),
-    WORKER_HEARTBEAT_FILE: z.string().default("/tmp/foa-worker-heartbeat"),
     WORKER_VERSION: z.string().default("dev"),
     WORKER_PASSWORD_FILE: z.string().optional(),
     WORKER_QUEUE: z.enum(["default", "media"]).default("default"),
@@ -252,7 +249,6 @@ export function workerConfig(
     pollMs: env.WORKER_POLL_SECONDS * 1000,
     discoveryMs: env.WORKER_DISCOVERY_SECONDS * 1000,
     connectionsPerDatabase: env.WORKER_CONNECTIONS_PER_DATABASE,
-    heartbeatFile: env.WORKER_HEARTBEAT_FILE,
     passwordFile: env.WORKER_PASSWORD_FILE,
     sentryDsn: env.SENTRY_DSN,
     queue: media
