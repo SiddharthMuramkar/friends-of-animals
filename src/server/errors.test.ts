@@ -28,6 +28,12 @@ describe("errorSummaryForLogs", () => {
     );
   });
 
+  it("does not emit an error's mutable name", () => {
+    const error = new Error("a private message");
+    error.name = "synthetic@example.test";
+    expect(errorSummaryForLogs(error)).toBe("Error");
+  });
+
   it("says what was thrown when it isn't an error", () => {
     expect(errorSummaryForLogs("asha@example.test")).toBe("a thrown string");
     expect(errorSummaryForLogs(undefined)).toBe("a thrown undefined");

@@ -29,6 +29,7 @@ import { parseLotCode } from "@/server/modules/auctions/domain/lot-code";
 import { ADOPTION_SLUG_PATTERN } from "@/server/modules/adoption/domain/slug";
 import { EVENT_SLUG_PATTERN } from "@/server/modules/events/domain/slug";
 import { isListingSlug } from "@/server/modules/directory/domain/slug";
+import { errorSummaryForLogs } from "@/server/errors";
 
 // What src/proxy.ts runs on each request it matches. It's built from its
 // outside dependencies, the published-competition and public-post checks,
@@ -137,8 +138,7 @@ export function createProxy({
       return await isListedCompetitionSlug(raw, isPublishedCompetitionSlug);
     } catch (error) {
       console.error(
-        "Proxy: could not check a competition slug against the database.",
-        error instanceof Error ? error.message : error
+        `Proxy: could not check a competition slug against the database: ${errorSummaryForLogs(error)}`
       );
       return true;
     }
@@ -156,8 +156,7 @@ export function createProxy({
       return await isPublicPostSlug(slug);
     } catch (error) {
       console.error(
-        "Proxy: could not check a post slug against the database.",
-        error instanceof Error ? error.message : error
+        `Proxy: could not check a post slug against the database: ${errorSummaryForLogs(error)}`
       );
       return true;
     }
@@ -176,8 +175,7 @@ export function createProxy({
       return await isPublicListingSlug(slug);
     } catch (error) {
       console.error(
-        "Proxy: could not check a listing slug against the database.",
-        error instanceof Error ? error.message : error
+        `Proxy: could not check a listing slug against the database: ${errorSummaryForLogs(error)}`
       );
       return true;
     }
@@ -198,8 +196,7 @@ export function createProxy({
       return await isAdoptableSlug(slug);
     } catch (error) {
       console.error(
-        "Proxy: could not check an adoption slug against the database.",
-        error instanceof Error ? error.message : error
+        `Proxy: could not check an adoption slug against the database: ${errorSummaryForLogs(error)}`
       );
       return true;
     }

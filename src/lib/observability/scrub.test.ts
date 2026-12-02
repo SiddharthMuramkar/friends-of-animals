@@ -1,3 +1,6 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { redactText, scrubBreadcrumb, scrubEvent, stripQuery } from "./scrub";
@@ -177,25 +180,49 @@ describe("stripQuery", () => {
     expect(stripQuery("/plain")).toBe("/plain");
   });
 
-  it("redacts a consent link path and keeps the route name", () => {
+  it("replaces a consent link's token with its route template", () => {
     expect(redactText("GET /consent/synthetic-token?done=1")).toBe(
-      "GET /consent/[redacted]"
+      "GET /consent/[token]"
     );
   });
 
-  it("redacts an entry page's Entry ID and keeps the new-entry form (#85)", () => {
+  it("replaces an entry page's Entry ID and keeps the new-entry form (#85)", () => {
     expect(
       stripQuery(
         "https://friendsofanimals.dev/participant/entries/NEIGH27-E-7K3QZ9"
       )
-    ).toBe("https://friendsofanimals.dev/participant/entries/[redacted]");
+    ).toBe("https://friendsofanimals.dev/participant/entries/[code]");
     expect(redactText("GET /participant/entries/NEIGH27-E-7K3QZ9 failed")).toBe(
-      "GET /participant/entries/[redacted] failed"
+      "GET /participant/entries/[code] failed"
     );
     expect(stripQuery("/participant/entries/new?registration=x")).toBe(
       "/participant/entries/new"
     );
     expect(stripQuery("/participant/entries")).toBe("/participant/entries");
+  });
+
+  it("replaces every link token and certificate number with its route template (#320)", () => {
+    const token = "Zm9vYmFyLXN5bnRoZXRpYy10b2tlbi0xMjM0NTY3ODkw";
+    expect(stripQuery(`/receipts/${token}`)).toBe("/receipts/[token]");
+    expect(stripQuery(`/invitations/${token}`)).toBe("/invitations/[token]");
+    expect(stripQuery(`/judge/invitations/${token}`)).toBe(
+      "/judge/invitations/[token]"
+    );
+    expect(stripQuery(`/withdraw/${token}`)).toBe("/withdraw/[token]");
+    expect(stripQuery(`/feedback/${token}?rating=5`)).toBe("/feedback/[token]");
+    expect(
+      stripQuery("https://friendsofanimals.dev/verify/FOA-27-000123")
+    ).toBe("https://friendsofanimals.dev/verify/[number]");
+    expect(redactText(`Rendering /receipts/${token}/ failed`)).toBe(
+      "Rendering /receipts/[token]/ failed"
+    );
+  });
+
+  it("keeps the static pages beside token routes (#320)", () => {
+    expect(stripQuery("/receipts/request")).toBe("/receipts/request");
+    expect(stripQuery("/verify/lookup?number=x")).toBe("/verify/lookup");
+    expect(stripQuery("/verify")).toBe("/verify");
+    expect(stripQuery("/dashboard/invitations")).toBe("/dashboard/invitations");
   });
 });
 
@@ -466,5 +493,23 @@ describe("scrubBreadcrumb", () => {
       url: "https://api.example.test/v1/lookup",
       status_code: 200,
     });
+  });
+});
+
+describe("SENSITIVE_PATH_TEMPLATES", () => {
+  it("covers every [token] page in src/app (#320)", () => {
+    const appDir = fileURLToPath(new URL("../../app", import.meta.url));
+    const tokenPages = readdirSync(appDir, { recursive: true })
+      .map(String)
+      .filter((file) => /(^|\/)\[token\]\/page\.tsx$/.test(file))
+      // Route groups like (auth) are not in the URL.
+      .map((file) =>
+        `/${file}`.replace(/\/\([^/]+\)/g, "").replace(/\/page\.tsx$/, "")
+      );
+    expect(tokenPages.length).toBeGreaterThan(5);
+    for (const page of tokenPages) {
+      const real = page.replace("[token]", "c3ludGhldGljLXRva2VuLTk4NzY1");
+      expect(stripQuery(real), page).toBe(page);
+    }
   });
 });

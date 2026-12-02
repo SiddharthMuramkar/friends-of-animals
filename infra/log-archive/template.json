@@ -1,0 +1,332 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Friends of Animals: private 365-day archive of Vercel production logs in Mumbai (#320). See infra/log-archive/README.md.",
+  "Parameters": {
+    "VercelProjectId": {
+      "Type": "String",
+      "Description": "The Vercel project id (prj_...) whose logs are accepted.",
+      "AllowedPattern": "^(prj_)?[A-Za-z0-9]{1,128}$"
+    },
+    "DrainSecret": {
+      "Type": "String",
+      "NoEcho": true,
+      "MinLength": 32,
+      "Description": "The drain's signature verification secret, as set on the Vercel drain."
+    },
+    "ReaderPrincipalArn": {
+      "Type": "String",
+      "Description": "ARN of the owner's IAM user or role, the only principal allowed to read archived logs.",
+      "AllowedPattern": "^arn:aws:iam::[0-9]{12}:(user|role)/.+$"
+    },
+    "AlertEmail": {
+      "Type": "String",
+      "Description": "Address that receives the archive's alarms (confirm the SNS email after the first deploy)."
+    }
+  },
+  "Rules": {
+    "MumbaiOnly": {
+      "Assertions": [
+        {
+          "Assert": { "Fn::Equals": [{ "Ref": "AWS::Region" }, "ap-south-1"] },
+          "AssertDescription": "The log archive lives in Mumbai (ap-south-1) only."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "ArchiveBucket": {
+      "Type": "AWS::S3::Bucket",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "BucketName": { "Fn::Sub": "foa-log-archive-${AWS::AccountId}" },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "OwnershipControls": {
+          "Rules": [{ "ObjectOwnership": "BucketOwnerEnforced" }]
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": { "SSEAlgorithm": "AES256" }
+            }
+          ]
+        },
+        "LifecycleConfiguration": {
+          "Rules": [
+            {
+              "Id": "expire-after-365-days",
+              "Status": "Enabled",
+              "ExpirationInDays": 365,
+              "AbortIncompleteMultipartUpload": { "DaysAfterInitiation": 1 }
+            }
+          ]
+        },
+        "Tags": [{ "Key": "project", "Value": "friends-of-animals" }]
+      }
+    },
+    "ArchiveBucketPolicy": {
+      "Type": "AWS::S3::BucketPolicy",
+      "Properties": {
+        "Bucket": { "Ref": "ArchiveBucket" },
+        "PolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "HttpsOnly",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:*",
+              "Resource": [
+                { "Fn::GetAtt": ["ArchiveBucket", "Arn"] },
+                { "Fn::Sub": "${ArchiveBucket.Arn}/*" }
+              ],
+              "Condition": { "Bool": { "aws:SecureTransport": "false" } }
+            },
+            {
+              "Sid": "OwnerReadsObjects",
+              "Effect": "Allow",
+              "Principal": { "AWS": { "Ref": "ReaderPrincipalArn" } },
+              "Action": "s3:GetObject",
+              "Resource": { "Fn::Sub": "${ArchiveBucket.Arn}/vercel/*" }
+            },
+            {
+              "Sid": "OwnerListsArchive",
+              "Effect": "Allow",
+              "Principal": { "AWS": { "Ref": "ReaderPrincipalArn" } },
+              "Action": "s3:ListBucket",
+              "Resource": { "Fn::GetAtt": ["ArchiveBucket", "Arn"] }
+            },
+            {
+              "Sid": "OnlyTheOwnerReads",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:GetObject",
+              "Resource": { "Fn::Sub": "${ArchiveBucket.Arn}/*" },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": { "Ref": "ReaderPrincipalArn" }
+                }
+              }
+            },
+            {
+              "Sid": "OnlyTheReceiverWrites",
+              "Effect": "Deny",
+              "Principal": "*",
+              "Action": "s3:PutObject",
+              "Resource": { "Fn::Sub": "${ArchiveBucket.Arn}/*" },
+              "Condition": {
+                "ArnNotEquals": {
+                  "aws:PrincipalArn": { "Fn::GetAtt": ["ReceiverRole", "Arn"] }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "ReceiverLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": "/aws/lambda/foa-log-archive-receiver",
+        "RetentionInDays": 30
+      }
+    },
+    "ReceiverRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": { "Service": "lambda.amazonaws.com" },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "write-archive-and-own-logs",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": "s3:PutObject",
+                  "Resource": { "Fn::Sub": "${ArchiveBucket.Arn}/vercel/*" }
+                },
+                {
+                  "Effect": "Allow",
+                  "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+                  "Resource": { "Fn::Sub": "${ReceiverLogGroup.Arn}" }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ReceiverFunction": {
+      "Type": "AWS::Lambda::Function",
+      "Properties": {
+        "FunctionName": "foa-log-archive-receiver",
+        "Description": "Receives FOA's Vercel log drain, checks its signature and project, writes sanitized batches to S3 (#320).",
+        "Runtime": "nodejs24.x",
+        "Architectures": ["arm64"],
+        "Handler": "index.handler",
+        "MemorySize": 256,
+        "Timeout": 15,
+        "Role": { "Fn::GetAtt": ["ReceiverRole", "Arn"] },
+        "LoggingConfig": { "LogGroup": { "Ref": "ReceiverLogGroup" } },
+        "Environment": {
+          "Variables": {
+            "DRAIN_SECRET": { "Ref": "DrainSecret" },
+            "VERCEL_PROJECT_ID": { "Ref": "VercelProjectId" },
+            "ARCHIVE_BUCKET": { "Ref": "ArchiveBucket" },
+            "ARCHIVE_PREFIX": "vercel/"
+          }
+        },
+        "Code": {
+          "ZipFile": "exports.handler = async () => ({ statusCode: 503, body: '{\"code\":\"not_deployed\"}' });"
+        }
+      }
+    },
+    "ReceiverUrl": {
+      "Type": "AWS::Lambda::Url",
+      "Properties": {
+        "TargetFunctionArn": { "Fn::GetAtt": ["ReceiverFunction", "Arn"] },
+        "AuthType": "NONE",
+        "InvokeMode": "BUFFERED"
+      }
+    },
+    "ReceiverUrlPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": { "Ref": "ReceiverFunction" },
+        "Action": "lambda:InvokeFunctionUrl",
+        "Principal": "*",
+        "FunctionUrlAuthType": "NONE"
+      }
+    },
+    "ReceiverUrlInvokePermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "FunctionName": { "Ref": "ReceiverFunction" },
+        "Action": "lambda:InvokeFunction",
+        "Principal": "*",
+        "InvokedViaFunctionUrl": true
+      }
+    },
+    "AlertTopic": {
+      "Type": "AWS::SNS::Topic",
+      "Properties": { "TopicName": "foa-log-archive-alerts" }
+    },
+    "AlertSubscription": {
+      "Type": "AWS::SNS::Subscription",
+      "Properties": {
+        "TopicArn": { "Ref": "AlertTopic" },
+        "Protocol": "email",
+        "Endpoint": { "Ref": "AlertEmail" }
+      }
+    },
+    "WriteFailuresAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "The receiver answered 5xx: a batch could not be archived. See infra/log-archive/README.md.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Url5xxCount",
+        "Dimensions": [
+          { "Name": "FunctionName", "Value": { "Ref": "ReceiverFunction" } }
+        ],
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [{ "Ref": "AlertTopic" }]
+      }
+    },
+    "RefusalsAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "Many deliveries refused (bad signature or wrong project): the drain's secret or project no longer matches, or someone is probing the URL.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Url4xxCount",
+        "Dimensions": [
+          { "Name": "FunctionName", "Value": { "Ref": "ReceiverFunction" } }
+        ],
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "Threshold": 20,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [{ "Ref": "AlertTopic" }]
+      }
+    },
+    "CrashesAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "The receiver crashed or timed out.",
+        "Namespace": "AWS/Lambda",
+        "MetricName": "Errors",
+        "Dimensions": [
+          { "Name": "FunctionName", "Value": { "Ref": "ReceiverFunction" } }
+        ],
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 1,
+        "Threshold": 1,
+        "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+        "TreatMissingData": "notBreaching",
+        "AlarmActions": [{ "Ref": "AlertTopic" }]
+      }
+    },
+    "StoredBatchesMetric": {
+      "Type": "AWS::Logs::MetricFilter",
+      "Properties": {
+        "LogGroupName": { "Ref": "ReceiverLogGroup" },
+        "FilterPattern": "\"log-archive: stored\"",
+        "MetricTransformations": [
+          {
+            "MetricNamespace": "FOA/LogArchive",
+            "MetricName": "ArchivedBatchCount",
+            "MetricValue": "1"
+          }
+        ]
+      }
+    },
+    "SilenceAlarm": {
+      "Type": "AWS::CloudWatch::Alarm",
+      "Properties": {
+        "AlarmDescription": "No successfully stored delivery for 24 hours: the drain is off, disabled or pointing elsewhere. Production traffic (including uptime probes) logs every few minutes.",
+        "Namespace": "FOA/LogArchive",
+        "MetricName": "ArchivedBatchCount",
+        "Statistic": "Sum",
+        "Period": 3600,
+        "EvaluationPeriods": 24,
+        "DatapointsToAlarm": 24,
+        "Threshold": 1,
+        "ComparisonOperator": "LessThanThreshold",
+        "TreatMissingData": "breaching",
+        "AlarmActions": [{ "Ref": "AlertTopic" }]
+      }
+    }
+  },
+  "Outputs": {
+    "ReceiverUrl": {
+      "Description": "The drain's endpoint URL.",
+      "Value": { "Fn::GetAtt": ["ReceiverUrl", "FunctionUrl"] }
+    },
+    "ArchiveBucketName": {
+      "Description": "Where archived batches are kept for 365 days.",
+      "Value": { "Ref": "ArchiveBucket" }
+    }
+  }
+}

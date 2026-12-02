@@ -1,3 +1,4 @@
+import { errorSummaryForLogs } from "@/server/errors";
 import { sql } from "drizzle-orm";
 
 import { appEnv } from "@/lib/site";
@@ -28,7 +29,9 @@ async function factsReadiness(
     const missing = missingOrgFacts(await orgFacts());
     return { facts: missing.length > 0 ? "incomplete" : "complete" };
   } catch (error) {
-    console.error("Health check: the organisation facts read failed.", error);
+    console.error(
+      `Health check: the organisation facts read failed: ${errorSummaryForLogs(error)}`
+    );
     return { facts: "unknown" };
   }
 }
@@ -49,8 +52,10 @@ export async function healthResponse({
   try {
     await db.execute(sql`select 1`);
   } catch (error) {
-    // The details stay in the server logs; the response doesn't leak them.
-    console.error("Health check: the database query failed.", error);
+    // Neither the response nor the logs carry the message (#320).
+    console.error(
+      `Health check: the database query failed: ${errorSummaryForLogs(error)}`
+    );
     return Response.json(
       { status: "error", db: { ok: false } },
       { status: 503, headers }
