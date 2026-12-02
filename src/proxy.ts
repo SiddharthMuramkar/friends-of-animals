@@ -1,22 +1,51 @@
 import type { NextRequest, NextResponse } from "next/server";
 
-import { publicEventSlugLookup } from "@/app/(public)/events/_lib/public-reads";
-import { publicAuctionLot } from "@/app/(public)/auctions/_lib/public-lot";
-import { adoptableSlugLookup } from "@/app/(public)/adopt/_lib/public-slugs";
-import { publicPostSlugLookup } from "@/app/(public)/blog/_lib/public-slugs";
-import { publishedSlugLookup } from "@/app/(public)/competitions/_lib/public-reader";
-import { publicListingSlugLookup } from "@/app/(public)/ngos/_lib/public-slugs";
+import type { SlugLookup } from "@/app/(public)/competitions/_lib/slug-lookup";
 import { createProxy } from "@/request-proxy";
 
 // The logic lives in src/request-proxy.ts; this file wires it to the
 // database and tells Next which paths it runs on.
+//
+// Each lookup loads the database and the application layer on first use,
+// not when the proxy starts: most matched paths (the signed-in tree, the
+// donation checkout) only read the session cookie, and on Vercel the proxy
+// is its own function, so every module loaded here lengthens its cold start
+// (#324). The memo inside each lookup module still lives for the instance.
+const lazy =
+  (load: () => Promise<SlugLookup>): SlugLookup =>
+  async (slug) =>
+    (await load())(slug);
+
 const handle = createProxy({
-  isPublishedCompetitionSlug: publishedSlugLookup,
-  isPublicPostSlug: publicPostSlugLookup,
-  isPublicListingSlug: publicListingSlugLookup,
-  isAdoptableSlug: adoptableSlugLookup,
-  isPublicAuctionLot: publicAuctionLot,
-  isPublicEventSlug: publicEventSlugLookup,
+  isPublishedCompetitionSlug: lazy(
+    async () =>
+      (await import("@/app/(public)/competitions/_lib/public-reader"))
+        .publishedSlugLookup
+  ),
+  isPublicPostSlug: lazy(
+    async () =>
+      (await import("@/app/(public)/blog/_lib/public-slugs"))
+        .publicPostSlugLookup
+  ),
+  isPublicListingSlug: lazy(
+    async () =>
+      (await import("@/app/(public)/ngos/_lib/public-slugs"))
+        .publicListingSlugLookup
+  ),
+  isAdoptableSlug: lazy(
+    async () =>
+      (await import("@/app/(public)/adopt/_lib/public-slugs"))
+        .adoptableSlugLookup
+  ),
+  isPublicAuctionLot: lazy(
+    async () =>
+      (await import("@/app/(public)/auctions/_lib/public-lot")).publicAuctionLot
+  ),
+  isPublicEventSlug: lazy(
+    async () =>
+      (await import("@/app/(public)/events/_lib/public-reads"))
+        .publicEventSlugLookup
+  ),
   isPublicGalleryItem: async (itemId) => {
     const { as } = await import("@/server/app");
     const { PUBLIC_READER } =

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { freshAfterIdle } from "./fresh-after-idle";
 
@@ -46,5 +46,41 @@ describe("freshAfterIdle", () => {
     expect(first.ended).toBe(true);
     expect(second.ended).toBe(false);
     expect(made).toHaveLength(2);
+  });
+});
+
+describe("freshAfterIdle's default clock", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Next.js counts Date.now() in a prerender as request data and fails the
+  // shell's revalidation (#324 round 2), so the default is performance.now(),
+  // which also keeps running while a Vercel instance is frozen.
+  it("never reads Date.now()", () => {
+    const dateNow = vi.spyOn(Date, "now");
+    const current = freshAfterIdle({
+      create: () => ({}),
+      end: () => {},
+      idleMs: 20_000,
+    });
+    current();
+    current();
+    expect(dateNow).not.toHaveBeenCalled();
+  });
+
+  it("measures idleness with performance.now()", () => {
+    let now = 5_000;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    let made = 0;
+    const current = freshAfterIdle({
+      create: () => ({ id: ++made }),
+      end: () => {},
+      idleMs: 20_000,
+    });
+    const first = current();
+    now += 20_001;
+    expect(current()).not.toBe(first);
+    expect(made).toBe(2);
   });
 });

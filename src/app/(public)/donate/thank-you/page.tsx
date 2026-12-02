@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Suspense } from "react";
 
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
@@ -29,13 +28,16 @@ const HUE = ROUTES.donate.hue;
 
 type Props = PageProps<"/donate/thank-you">;
 
+// Renders in one piece, with no Suspense fallback: React shows streamed
+// content no sooner than 300 ms after a fallback, which held back the
+// receipt number after confirming a payment by up to that long (#324
+// round 2). The page is per-request anyway (its query string).
+export const instant = false;
+
 export default async function Page({ searchParams }: Props) {
-  const t = await getTranslations("donationCheckout");
   return (
     <Section hue={HUE} tone="tint" width="prose" className="pt-10 sm:pt-14">
-      <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
-        <Outcome searchParams={searchParams} />
-      </Suspense>
+      <Outcome searchParams={searchParams} />
     </Section>
   );
 }

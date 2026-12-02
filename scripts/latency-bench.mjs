@@ -199,18 +199,77 @@ async function readCode(context, cfg, address) {
   throw new BenchFailure("otp_not_captured");
 }
 
-// A page is usable once React has hydrated its submit button (React marks
-// each hydrated element with a __reactProps$ key). A visitor needs seconds
-// to fill a form, so a click before hydration is not a real visit.
-async function hydrated(locator) {
-  await expect(locator).toBeVisible();
-  await expect
-    .poll(() =>
-      locator.evaluate((el) =>
-        Object.keys(el).some((k) => k.startsWith("__reactProps"))
-      )
+// When a step's result is on screen, checked on every animation frame.
+// Playwright's own waits (expect(...).toBeVisible(), locator.waitFor(),
+// expect.poll) retry on a backoff of about 100, 250 and 500 ms, so they
+// notice a page up to ~500 ms after it rendered: in round 1 a thank-you page
+// that rendered ~0.4 s after the click was timed at ~0.85 s (#324 round 2,
+// docs/vps-exit/latency.md). Each step waits for this first, then runs its
+// Playwright assertions, which then pass on their first, immediate check.
+//
+// `want` (all optional, all must hold): `url`, a RegExp source tested on
+// the path and query; `h1`, the exact text of a visible h1; `text`, a
+// RegExp source tested on the page's visible text; `button`, the exact
+// text of a visible button React has hydrated (it marks each hydrated
+// element with a __reactProps$ key).
+function onScreen(want) {
+  const visible = (el) => el.getClientRects().length > 0;
+  const label = (el) => el.textContent.replace(/\s+/g, " ").trim();
+  if (
+    want.url &&
+    !new RegExp(want.url).test(location.pathname + location.search)
+  )
+    return false;
+  if (
+    want.h1 &&
+    ![...document.querySelectorAll("h1")].some(
+      (h) => visible(h) && label(h) === want.h1
     )
-    .toBe(true);
+  )
+    return false;
+  if (want.text && !new RegExp(want.text).test(document.body?.innerText ?? ""))
+    return false;
+  if (
+    want.button &&
+    ![...document.querySelectorAll("button")].some(
+      (b) =>
+        visible(b) &&
+        label(b) === want.button &&
+        Object.keys(b).some((k) => k.startsWith("__reactProps"))
+    )
+  )
+    return false;
+  return true;
+}
+
+async function seen(page, want) {
+  const end = performance.now() + 60_000;
+  for (;;) {
+    try {
+      await page.waitForFunction(onScreen, want, {
+        polling: "raf",
+        timeout: Math.max(1, Math.round(end - performance.now())),
+      });
+      return;
+    } catch (err) {
+      // A full page load replaces the document mid-wait: wait in the new one.
+      if (
+        performance.now() < end &&
+        /context was destroyed|navigation|Target closed/i.test(
+          String(err?.message)
+        )
+      )
+        continue;
+      throw err;
+    }
+  }
+}
+
+// A page is usable once React has hydrated its submit button. A visitor
+// needs seconds to fill a form, so a click before hydration is not a real
+// visit.
+async function hydrated(page, name) {
+  await seen(page, { button: name });
 }
 
 async function visit(page, path) {
@@ -224,10 +283,10 @@ const JOURNEYS = {
   donation: {
     async open(page) {
       await visit(page, "/donate");
+      await hydrated(page, "Continue to payment");
       await expect(
         page.getByRole("heading", { level: 2, name: "Give once" })
       ).toBeVisible();
-      await hydrated(page.getByRole("button", { name: "Continue to payment" }));
     },
     async fill(page, { address }) {
       await page.getByRole("radio", { name: "₹500" }).check();
@@ -249,6 +308,10 @@ const JOURNEYS = {
     async act(page, { step }) {
       await step("start_donation", async () => {
         await page.getByRole("button", { name: "Continue to payment" }).click();
+        await seen(page, {
+          url: "^/donate/checkout/[0-9a-f-]{36}\\?t=",
+          h1: "Pay ₹500.00",
+        });
         await expect(page).toHaveURL(/\/donate\/checkout\/[0-9a-f-]{36}\?t=/);
         await expect(
           page.getByRole("heading", { level: 1, name: "Pay ₹500.00" })
@@ -256,6 +319,7 @@ const JOURNEYS = {
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹500.00" }).click();
+        await seen(page, { button: "Pay (test)" });
         await expect(
           page.getByRole("region", { name: "Test checkout" })
         ).toBeVisible();
@@ -265,6 +329,11 @@ const JOURNEYS = {
           .getByRole("region", { name: "Test checkout" })
           .getByRole("button", { name: "Pay (test)" })
           .click();
+        await seen(page, {
+          url: "^/donate/thank-you\\?d=",
+          h1: "Thank you for giving ₹500.00",
+          text: "FOA-RCPT-\\d{4}-\\d{6}",
+        });
         await expect(page).toHaveURL(/\/donate\/thank-you\?d=/);
         await expect(
           page.getByRole("heading", {
@@ -279,7 +348,10 @@ const JOURNEYS = {
   signup: {
     async open(page) {
       await visit(page, "/sign-up");
-      await hydrated(page.getByRole("button", { name: "Email me a code" }));
+      await hydrated(page, "Email me a code");
+      await expect(
+        page.getByRole("button", { name: "Email me a code" })
+      ).toBeVisible();
     },
     async fill(page, { address }) {
       await page.getByRole("textbox", { name: "Your name" }).fill(E2E_NAME);
@@ -310,15 +382,13 @@ const JOURNEYS = {
     },
     async open(page) {
       await visit(page, "/participant/register/" + OPEN.slug);
+      await seen(page, { h1: "Register for " + OPEN.name, button: "Register" });
       await expect(
         page.getByRole("heading", {
           level: 1,
           name: "Register for " + OPEN.name,
         })
       ).toBeVisible();
-      await hydrated(
-        page.getByRole("button", { name: "Register", exact: true })
-      );
     },
     async fill(page) {
       const fill = (name, value) =>
@@ -340,6 +410,11 @@ const JOURNEYS = {
         await page
           .getByRole("button", { name: "Register", exact: true })
           .click();
+        await seen(page, {
+          url: "^/participant/registrations/[^/]+/pay$",
+          h1: "Pay for " + OPEN.name,
+          text: "Fee: ₹100\\.00",
+        });
         await expect(page).toHaveURL(
           /\/participant\/registrations\/[^/]+\/pay$/
         );
@@ -352,6 +427,7 @@ const JOURNEYS = {
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹100.00" }).click();
+        await seen(page, { button: "Pay (test)" });
         await expect(
           page.getByRole("region", { name: "Test checkout" })
         ).toBeVisible();
@@ -361,6 +437,9 @@ const JOURNEYS = {
           .getByRole("region", { name: "Test checkout" })
           .getByRole("button", { name: "Pay (test)" })
           .click();
+        await seen(page, {
+          text: "You're registered\\. Your registration number is NEIGH27-R-",
+        });
         await expect(
           page
             .getByText(
@@ -375,6 +454,7 @@ const JOURNEYS = {
 
 async function requestCode(page, address) {
   await page.getByRole("button", { name: "Email me a code" }).click();
+  await seen(page, { text: "We've sent a code to" });
   await expect(page.getByRole("status")).toContainText(
     `We've sent a code to ${address}.`
   );
@@ -383,6 +463,7 @@ async function requestCode(page, address) {
 async function enterSignupCode(page) {
   await page.getByRole("button", { name: "Create account" }).click();
   // Signed in: the member dashboard (tests/e2e/57-email-otp.spec.ts).
+  await seen(page, { url: "^/dashboard$", h1: "Your dashboard" });
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Your dashboard" })
@@ -500,6 +581,18 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         });
       });
     }
+    // When each POST (a Server Action) left, in ms after the step began: a
+    // confirm step's first POST is the fallback's test checkout, standing in
+    // for the gateway's own checkout (third-party time), and its second is
+    // the app's confirmation.
+    page.on("request", (req) => {
+      if (
+        current &&
+        req.method() === "POST" &&
+        new URL(req.url()).origin === target.baseURL
+      )
+        current.postStarts.push(Math.round(performance.now() - current.start));
+    });
     page.on("requestfailed", (req) => {
       if (
         current &&
@@ -521,10 +614,12 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         failures: 0,
         requests: [],
         debug: [],
+        postStarts: [],
         epoch: Date.now(),
+        start: performance.now(),
       };
       const startedAt = iso();
-      const start = performance.now();
+      const { start } = current;
       let problem;
       try {
         await fn();
@@ -533,7 +628,8 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         await debugCapture(cfg, page, id + "-" + name, err);
       }
       const elapsedMs = Math.round(performance.now() - start);
-      const { statuses, regions, failures, requests, debug } = current;
+      const { statuses, regions, failures, requests, debug, postStarts } =
+        current;
       if (cfg.debugDir)
         appendFileSync(
           join(cfg.debugDir, "requests.jsonl"),
@@ -561,6 +657,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
           a.localeCompare(b)
         ),
         requests,
+        postStarts,
         status: problem ? "failed" : "passed",
         ...problem,
       });

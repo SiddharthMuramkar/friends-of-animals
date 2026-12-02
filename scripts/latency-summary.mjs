@@ -33,12 +33,26 @@ function group(scenario, step, mode) {
 }
 
 const samples = rows.filter((r) => r.event === "sample");
+// A confirm step's first POST is the fallback's test checkout, standing in
+// for the gateway's own checkout (third-party time); the app's part starts
+// with its second POST, the confirmation (scripts/latency-bench.mjs).
+const APP_PART = " (app part, after the test gateway)";
 for (const row of rows.filter((r) => r.event === "step")) {
   const g = group(row.scenario, row.step, row.mode);
-  if (row.status !== "passed") g.failed++;
-  else {
+  const split =
+    row.step === "confirm_test_payment" && row.postStarts?.length >= 2
+      ? group(row.scenario, row.step + APP_PART, row.mode)
+      : null;
+  if (row.status !== "passed") {
+    g.failed++;
+    if (split) split.failed++;
+  } else {
     g.values.push(row.elapsedMs);
     if (row.idleVerified === "control_plane_idle") g.idle++;
+    if (split) {
+      split.values.push(row.elapsedMs - row.postStarts[1]);
+      if (row.idleVerified === "control_plane_idle") split.idle++;
+    }
   }
 }
 for (const row of samples) {
