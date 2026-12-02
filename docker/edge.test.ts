@@ -4,7 +4,6 @@
 // read edge.yml and caddy/Caddyfile.
 
 import { describe, expect, it } from "vitest";
-import { umamiRewrites } from "../src/lib/analytics/umami";
 import { parseDsn } from "../src/lib/observability/config";
 import { envelopeUrl } from "../src/lib/observability/envelope";
 import {
@@ -389,15 +388,14 @@ describe("Caddy's access logs", () => {
   const METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
   const PROBE = "?x=%24%7Bjndi:ldap://a/b%7D";
 
-  it("skips every request the site's /stats rewrites proxy, whatever the method", () => {
+  it("skips legacy tracker endpoints until coordinated VPS retirement, whatever the method", () => {
     // Every visitor's page view, from Vercel's shared egress: never kept,
     // and never counted towards a CrowdSec ban (which would cut Vercel off
     // from PgBouncer too). A method or query a visitor picks mustn't make
     // Caddy log one of them with Vercel's address.
-    const proxied = umamiRewrites(`https://${STATS}`).map(
-      (rewrite) => new URL(rewrite.destination).pathname
-    );
-    expect(proxied).toEqual(["/script.js", "/api/send"]);
+    // The app no longer proxies these paths; the legacy edge keeps the
+    // same privacy rules until #323 retires its DNS and service.
+    const proxied = ["/script.js", "/api/send"];
     for (const path of proxied) {
       for (const method of METHODS) {
         expect(skipped(STATS, method, path), `${method} ${path}`).toBe(true);

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { UmamiAnalytics } from "@/components/analytics/umami-analytics";
 import { HistoryScrollGuard } from "@/components/site/history-scroll-guard";
 import { JsonLd } from "@/components/site/json-ld";
 import { siteUrl } from "@/env";
@@ -83,7 +82,6 @@ export default async function RootLayout({ children, exit }: LayoutProps<"/">) {
         <div className="contents">{children}</div>
         <HistoryScrollGuard />
         <JsonLd data={organizationJsonLd(siteUrl(), t("tagline"))} />
-        <UmamiAnalytics />
       </body>
     </html>
   );

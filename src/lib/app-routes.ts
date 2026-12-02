@@ -803,8 +803,7 @@ export const APP_ROUTE_TEMPLATES = [
 
 /**
  * Where coordinator (#74) and teen-login (#81) invitations' pages live.
- * Each path carries its link token, the bearer credential, so analytics
- * leaves the whole prefix out (src/lib/analytics/umami.ts).
+ * Each path carries its link token, the bearer credential.
  */
 export const INVITATIONS_PREFIX = "/invitations";
 
@@ -819,8 +818,7 @@ export function invitationPath(token: string): string {
 
 /**
  * Where a campaign message's withdrawal link opens (#126). The path carries
- * its token, the bearer credential, so analytics leaves the prefix out
- * (src/lib/analytics/umami.ts). Anyone holding the link can open it.
+ * its token, the bearer credential. Anyone holding the link can open it.
  */
 export const WITHDRAWAL_PREFIX = "/withdraw";
 

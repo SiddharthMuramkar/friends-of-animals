@@ -4,11 +4,12 @@
 // a future delayed one. A retry of the scheduler does not restart jobs.
 import { and, eq, sql } from "drizzle-orm";
 
-import { auditLog, outbox } from "../db/schema";
+import { auditLog } from "../db/schema";
 import { recordAudit } from "../audit/record";
 import type { OutboxDeps } from "./handlers";
 import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { NIGHTLY_JOBS } from "./nightly-policy";
+import { nightlyRunStatus } from "./nightly-monitor";
 import { signalNextDelivery } from "./relay";
 import type { Wakeup } from "./wake";
 
@@ -104,19 +105,5 @@ export async function nightlyStatus(
   deps: Pick<OutboxDeps, "db">,
   occurrence: string
 ): Promise<"missing" | "running" | "failed" | "complete"> {
-  const rows = await deps.db
-    .select({
-      status: outbox.status,
-      handler: outbox.handler,
-    })
-    .from(outbox)
-    .where(eq(outbox.aggregateId, nightlyRunId(occurrence)));
-  if (rows.length === 0) return "missing";
-  if (rows.some(({ status }) => status === "pending")) return "running";
-  if (rows.some(({ status }) => status === "failed")) return "failed";
-  return NIGHTLY_JOBS.every((job) =>
-    rows.some(({ handler }) => handler === job)
-  )
-    ? "complete"
-    : "missing";
+  return nightlyRunStatus(deps, nightlyRunId(occurrence));
 }

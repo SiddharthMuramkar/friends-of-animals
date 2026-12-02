@@ -8,9 +8,8 @@ import {
   type OrgFacts,
 } from "@/server/modules/cms/domain/org-facts";
 
-// The answer GET /api/health gives uptime monitors: the app and its
-// database. The worker has its own check, GET /api/health/worker, so a
-// stalled worker never pages as "the app is down".
+// GET /api/health checks deployment readiness and manual diagnosis.
+// The routine uptime monitor uses the DB-free /verify page.
 //
 // In production it also says whether FOA's organisation facts are all
 // entered (#111), without naming the missing ones: this answer is public,

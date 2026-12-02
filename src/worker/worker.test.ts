@@ -62,7 +62,6 @@ const ADMIN_URL = "postgres://nonprod_worker:pw@10.112.12.11:5432/postgres";
 const COMMON = {
   pollMs: 5_000,
   discoveryMs: 60_000,
-  heartbeatFile: "/tmp/foa-worker-heartbeat",
   passwordFile: undefined,
   sentryDsn: undefined,
   r2: undefined,

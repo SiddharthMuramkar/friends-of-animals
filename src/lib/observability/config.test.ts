@@ -24,6 +24,8 @@ describe("parseDsn", () => {
 
   it("refuses anything that is not a DSN", () => {
     for (const value of [
+      "https://invalid-key@o1.ingest.eu.sentry.io/123",
+      "https://abc123:secret@o1.ingest.eu.sentry.io/123",
       "",
       "not a url",
       "https://o1.ingest.sentry.io/4507",
