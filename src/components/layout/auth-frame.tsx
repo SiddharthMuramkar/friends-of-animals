@@ -55,14 +55,14 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
       </PageMain>
       <footer className="border-t border-border bg-background">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-ink-muted sm:px-6">
-          <p>{tc("siteName")}</p>
+          <p className="text-ink-muted">{tc("siteName")}</p>
           <nav aria-label={t("supportLinks")}>
             <ul className="flex flex-wrap gap-x-5">
               {(["privacy", "terms", "contact"] as const).map((id) => (
                 <li key={id}>
                   <SiteLink
                     href={ROUTES[id].path}
-                    className="inline-flex min-h-11 items-center underline-offset-4 hover:text-ink hover:underline"
+                    className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
                   >
                     {tn(`links.${id}`)}
                   </SiteLink>

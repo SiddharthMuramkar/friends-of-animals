@@ -10,7 +10,7 @@ const fields = [
   "impressions",
   "engagements",
 ] as const;
-const cell = "px-3 py-3 text-right tabular-nums whitespace-nowrap";
+const cell = "px-3 py-3 text-right text-ink tabular-nums whitespace-nowrap";
 export async function SocialTable({
   snapshots,
 }: {
@@ -30,7 +30,7 @@ export async function SocialTable({
         <p className="mt-4">{t("socialEmpty")}</p>
       ) : (
         <TableScroller captionId="social-report-caption" className="mt-4">
-          <table className="w-full border-separate border-spacing-0 text-left">
+          <table className="w-full border-separate border-spacing-0 text-left text-ink">
             <caption id="social-report-caption" className="sr-only">
               {t("categories.social")}
             </caption>
@@ -57,12 +57,14 @@ export async function SocialTable({
                 >
                   <th
                     scope="row"
-                    className="sticky left-0 border-t border-border bg-surface px-3 py-3 text-left"
+                    className="sticky left-0 border-t border-border bg-surface px-3 py-3 text-left text-ink"
                   >
                     {t(`channels.${row.channel}`)}
                   </th>
-                  <td className="border-t border-border px-3 py-3 whitespace-nowrap">
-                    <time dateTime={row.recordedFor}>{row.recordedFor}</time>
+                  <td className="border-t border-border px-3 py-3 text-ink whitespace-nowrap">
+                    <time dateTime={row.recordedFor} className="text-ink">
+                      {row.recordedFor}
+                    </time>
                   </td>
                   {fields.map((field) => (
                     <td

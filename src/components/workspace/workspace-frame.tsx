@@ -38,7 +38,7 @@ export async function WorkspaceFrame({
   return (
     <div
       data-workspace-frame
-      className="order-2 flex min-w-0 flex-1 flex-col bg-background"
+      className="order-2 flex min-w-0 flex-1 flex-col bg-background text-ink"
     >
       <header
         className="sticky top-0 z-40 border-b border-border bg-surface"

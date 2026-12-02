@@ -42,18 +42,22 @@ export function ThemeToggle({
       type="button"
       onClick={() => setTheme(!isDark())}
       className={clsx(
-        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink",
+        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold text-ink-muted hover:bg-surface-muted",
         className
       )}
     >
       <span className="inline-flex items-center gap-2 dark:hidden">
         <Moon aria-hidden="true" className="size-5" />
-        <span aria-hidden="true">{labels.dark}</span>
+        <span aria-hidden="true" className="text-ink-muted">
+          {labels.dark}
+        </span>
         <span className="sr-only">{labels.toDark}</span>
       </span>
       <span className="hidden items-center gap-2 dark:inline-flex">
         <Sun aria-hidden="true" className="size-5" />
-        <span aria-hidden="true">{labels.light}</span>
+        <span aria-hidden="true" className="text-ink-muted">
+          {labels.light}
+        </span>
         <span className="sr-only">{labels.toLight}</span>
       </span>
     </button>

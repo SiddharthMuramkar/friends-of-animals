@@ -17,7 +17,7 @@ export function PageMain({
     <main
       id={id}
       tabIndex={-1}
-      className={clsx("min-w-0 flex-1 focus:outline-none", className)}
+      className={clsx("min-w-0 flex-1 text-ink focus:outline-none", className)}
     >
       <ViewTransition default={PAGE_TRANSITION_CLASS}>
         {children}

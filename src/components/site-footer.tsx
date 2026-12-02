@@ -52,9 +52,9 @@ export async function SiteFooter() {
                 <li>
                   <a
                     href="tel:112"
-                    className="flex min-h-11 flex-col rounded-2xl px-3 py-2 hover:bg-surface-muted"
+                    className="flex min-h-11 flex-col rounded-2xl px-3 py-2 text-ink hover:bg-surface-muted"
                   >
-                    <span className="font-display text-h4 font-bold">
+                    <span className="font-display text-h4 font-bold text-ink">
                       {t("helplines.emergencyNumber")}
                     </span>
                     <span className="text-sm text-ink-muted">
@@ -65,9 +65,9 @@ export async function SiteFooter() {
                 <li>
                   <a
                     href="tel:1098"
-                    className="flex min-h-11 flex-col rounded-2xl px-3 py-2 hover:bg-surface-muted"
+                    className="flex min-h-11 flex-col rounded-2xl px-3 py-2 text-ink hover:bg-surface-muted"
                   >
-                    <span className="font-display text-h4 font-bold">
+                    <span className="font-display text-h4 font-bold text-ink">
                       {t("helplines.childlineNumber")}
                     </span>
                     <span className="text-sm text-ink-muted">
@@ -78,7 +78,7 @@ export async function SiteFooter() {
                 <li className="flex flex-col rounded-2xl px-3 py-2">
                   <a
                     href="tel:1930"
-                    className="font-display text-h4 font-bold hover:underline"
+                    className="font-display text-h4 font-bold text-ink hover:underline"
                   >
                     {t("helplines.cyberNumber")}
                   </a>
@@ -147,11 +147,13 @@ export async function SiteFooter() {
 
         <div className="mt-6 flex flex-col gap-2 text-sm text-ink-muted sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
-            <p>{t("copyright", { year })}</p>
-            <p>{t("artNote")}</p>
+            <p className="text-ink-muted">{t("copyright", { year })}</p>
+            <p className="text-ink-muted">{t("artNote")}</p>
           </div>
           {isSampleContentEnabled() ? (
-            <p className="max-w-xl sm:text-right">{t("sampleNote")}</p>
+            <p className="max-w-xl text-ink-muted sm:text-right">
+              {t("sampleNote")}
+            </p>
           ) : null}
         </div>
       </div>

@@ -63,7 +63,7 @@ export function Section({
       id={id}
       aria-labelledby={labelledBy}
       className={cn(
-        "py-10 sm:py-14",
+        "py-10 text-ink sm:py-14",
         tone === "tint" ? TINT[hue] : HEADING_ONLY[hue],
         className
       )}

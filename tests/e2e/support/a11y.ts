@@ -20,7 +20,10 @@ export async function expectAccessible(page: Page, label: string) {
     violations.map(({ id, help, nodes }) => ({
       id,
       help,
-      targets: nodes.map((node) => node.target.join(" ")),
+      targets: nodes.map((node) => ({
+        target: node.target.join(" "),
+        detail: node.failureSummary,
+      })),
     })),
     `axe violations on ${label}`
   ).toEqual([]);
@@ -35,7 +38,16 @@ export async function expectRendersAccessibly(page: Page, path: string) {
 
 /** The same checks with the dark theme on (`.dark` on <html>). */
 export async function expectAccessibleInDark(page: Page, label: string) {
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  // Measure the displayed theme, not a frame in the middle of a CSS
+  // variable/paint update immediately after changing the root class.
+  const setDark = (dark: boolean) =>
+    page.evaluate(async (enabled) => {
+      document.documentElement.classList.toggle("dark", enabled);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+    }, dark);
+  await setDark(true);
   await expectAccessible(page, `${label} (dark)`);
-  await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  await setDark(false);
 }
