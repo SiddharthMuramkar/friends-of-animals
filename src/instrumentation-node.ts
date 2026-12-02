@@ -4,6 +4,7 @@ import {
   startErrorTracking,
 } from "./server/observability/request-error";
 import { useServerErrorReporter } from "./server/observability/server-reporter";
+import { deferredErrorReporter } from "./server/ports/errors-deferred";
 import type { ErrorReporter } from "./server/ports/errors";
 
 /**
@@ -24,8 +25,8 @@ let reporter: Promise<ErrorReporter> | undefined;
 
 /**
  * The server's error reporter. `register` starts it after validating the
- * environment; without NEXT_PUBLIC_SENTRY_DSN it is silent and
- * `@sentry/nextjs` is never loaded.
+ * environment, without waiting for it; without NEXT_PUBLIC_SENTRY_DSN it is
+ * silent and `@sentry/nextjs` is never loaded.
  */
 export function errorReporter(): Promise<ErrorReporter> {
   if (reporter === undefined) {
@@ -35,11 +36,10 @@ export function errorReporter(): Promise<ErrorReporter> {
       appEnv: config.APP_ENV,
       release: config.VERCEL_GIT_COMMIT_SHA,
       loadSdk: () => import("@sentry/nextjs"),
-    }).then((started) => {
-      // `deps.errors` in route handlers and server actions reports here.
-      useServerErrorReporter(started);
-      return started;
     });
+    // `deps.errors` in route handlers and server actions reports here. What
+    // it reports while the SDK is still starting is sent once it has.
+    useServerErrorReporter(deferredErrorReporter(reporter));
   }
   return reporter;
 }
