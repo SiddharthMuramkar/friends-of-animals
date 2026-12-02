@@ -11,6 +11,7 @@ import { afterCommitWake, withPostCommitWake } from "../outbox/wake";
 import { productionWakeup, queuesEnabled } from "../outbox/vercel-wake";
 
 import { directTls, resolveDatabaseUrl } from "./database-url";
+import { freshAfterIdle } from "./fresh-after-idle";
 import * as schema from "./schema";
 
 // The connection opens lazily, on first use, so importing this module needs
@@ -48,12 +49,18 @@ function createDb() {
 
 export type Db = ReturnType<typeof createDb>;
 
-let instance: Db | undefined;
+// The pool's idle_timeout, in ms: after that long unused, start a new pool
+// rather than trust connections a frozen instance left behind (#324).
+const IDLE_MS = 20_000;
 
-function getDb() {
-  instance ??= createDb();
-  return instance;
-}
+const getDb = freshAfterIdle<Db>({
+  create: createDb,
+  end: (old) => {
+    void old.$client.end({ timeout: 30 }).catch(() => {});
+  },
+  now: Date.now,
+  idleMs: IDLE_MS,
+});
 
 /** The app's Drizzle client. Connects on first use. */
 const lazyDb = new Proxy({} as Db, {
