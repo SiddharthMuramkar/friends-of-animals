@@ -10,10 +10,12 @@ import { readFileSync } from "node:fs";
 import postgres from "postgres";
 
 import {
+  DATABASE_LOGINS,
   directTls,
   isNeonHost,
   isNeonPooledHost,
   MIGRATION_LOCK_KEY,
+  verifiesFullTls,
 } from "../database-url";
 import { DATABASE_LOCALE } from "./bootstrap";
 
@@ -44,7 +46,7 @@ const EXPECTED_LIMITS = {
   migrator: { statement: "0", lock: "30s" },
 } as const;
 
-const ROLE = { app: "foa_app", worker: "foa_worker", migrator: "foa_migrator" };
+const ROLE = DATABASE_LOGINS;
 
 /**
  * Table privileges each login must have (true) or lack (false). DELETE on
@@ -97,7 +99,7 @@ export async function verifyDatabase(urls: VerifyUrls): Promise<Check[]> {
     const sslmode = url.searchParams.get("sslmode");
     check(
       `${login} TLS`,
-      sslmode === "verify-full",
+      verifiesFullTls(url.href),
       `sslmode=${sslmode ?? "unset"}`
     );
   }

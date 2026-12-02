@@ -22,9 +22,19 @@ import { readFileSync } from "node:fs";
 
 import postgres from "postgres";
 
-import { directTls, isNeonHost, isNeonPooledHost } from "../database-url";
+import {
+  DATABASE_LOGINS,
+  directTls,
+  isNeonHost,
+  isNeonPooledHost,
+  verifiesFullTls,
+} from "../database-url";
 
-export const FOA_ROLES = ["foa_migrator", "foa_app", "foa_worker"] as const;
+export const FOA_ROLES = [
+  DATABASE_LOGINS.migrator,
+  DATABASE_LOGINS.app,
+  DATABASE_LOGINS.worker,
+] as const;
 export type FoaRole = (typeof FOA_ROLES)[number];
 
 /** The database's collation: ICU, US English (#307). */
@@ -76,7 +86,7 @@ export async function bootstrapDatabase(
   if (isNeonPooledHost(ownerUrl)) {
     throw new Error("Bootstrap needs the owner's direct endpoint.");
   }
-  if (neon && new URL(ownerUrl).searchParams.get("sslmode") !== "verify-full") {
+  if (neon && !verifiesFullTls(ownerUrl)) {
     throw new Error("The Neon owner URL must use sslmode=verify-full.");
   }
   if (neon && Object.values(passwords).some(Boolean)) {

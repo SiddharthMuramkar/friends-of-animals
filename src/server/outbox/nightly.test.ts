@@ -14,11 +14,17 @@ import { emitUserSignedUp } from "./testing";
 import { consumeOutboxWake, drainOutbox, drainUntilIdle } from "./relay";
 import {
   NIGHTLY_SCHEDULE_DISPOSITION,
-  nightlyStatus,
   nightlyRunId,
   runNightly,
 } from "./nightly";
+import { nightlyRunStatus } from "./nightly-monitor";
 import { SCHEDULES } from "./schedules";
+import type { OutboxDeps } from "./handlers";
+
+/** Status of the actual durable maintenance jobs, not merely acceptance
+ * of the schedule wake-up. */
+const nightlyStatus = (deps: Pick<OutboxDeps, "db">, occurrence: string) =>
+  nightlyRunStatus(deps, nightlyRunId(occurrence));
 
 const SLOT = "2027-01-14T22:00:00.000Z"; // 03:30 IST, 15 January.
 

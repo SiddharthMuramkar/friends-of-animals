@@ -308,8 +308,6 @@ async function backfill(
 
 export const reconcileLedgerSchedule: ScheduleDefinition = {
   name: RECONCILE_JOB,
-  cron: "0 3 * * *",
-  tz: "Asia/Kolkata",
   async run(deps) {
     await backfillLedgerFromPayments({ ...deps, actor: ledgerWorker });
   },

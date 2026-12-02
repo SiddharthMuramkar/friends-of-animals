@@ -12,7 +12,7 @@ it("does not run jobs over ordinary local or CI HTTP", async () => {
   vi.stubEnv("VERCEL", undefined);
   try {
     const response = await route(
-      new Request("http://localhost/api/queues/outbox", { method: "POST" }),
+      new Request("http://localhost/api/queues/outbox", { method: "POST" })
     );
     expect(response.status).toBe(404);
     expect(run).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ it("requires the separate worker role, pooled Neon hostname and verified TLS", (
     url.replace(".neon.tech/", ".neon.tech,other.neon.tech/"),
   ]) {
     expect(() => validateWorkerDatabaseUrl(unsafe)).toThrow(
-      "WORKER_DATABASE_URL must use the restricted foa_worker role",
+      "WORKER_DATABASE_URL must use the Worker's database login (foa_worker)"
     );
   }
 });
@@ -58,7 +58,7 @@ it("opens a new pool for the first Queue callback after a quiet spell, like the 
         },
       };
     },
-    () => now,
+    () => now
   );
 
   expect(db.poolId()).toBe(1);

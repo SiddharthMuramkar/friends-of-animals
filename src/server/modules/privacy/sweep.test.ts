@@ -307,14 +307,6 @@ describe("previewRetentionSweep", () => {
 });
 
 describe("the privacy.retention_sweep schedule", () => {
-  it("runs every day at 02:15 IST in the worker", () => {
-    expect(retentionSchedule()).toMatchObject({
-      name: "privacy.retention_sweep",
-      cron: "15 2 * * *",
-      tz: "Asia/Kolkata",
-    });
-  });
-
   it("deletes expired rows and clears expired links, leaving fresh ones, then finds nothing more", async () => {
     const h = await createHarness();
     await enforce(h);

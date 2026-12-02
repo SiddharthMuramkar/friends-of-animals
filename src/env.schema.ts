@@ -524,10 +524,10 @@ function requireFieldKeys(
 const always = { when: () => true };
 
 /**
- * Fills in APP_ENV and APP_URL and drops VERCEL, which nothing else reads.
+ * Fills in APP_ENV and APP_URL. VERCEL stays: the Queue gate reads it
+ * (`queuesEnabled`).
  */
 function withDefaults<T extends DeploymentVariables>({
-  VERCEL: _vercel,
   APP_ENV,
   APP_URL,
   ...rest
@@ -551,6 +551,17 @@ export const buildEnvSchema = z
   .transform(withDefaults);
 
 /**
+ * Opt-in diagnostics. FOA_LATENCY_TRACE=1 logs the app's database timing for
+ * the latency gate (#324, src/server/db/latency-trace.ts); production
+ * ignores it.
+ */
+const diagnosticVariables = {
+  FOA_LATENCY_TRACE: z
+    .literal("1", { error: "must be 1 to turn the trace on, or unset" })
+    .optional(),
+};
+
+/**
  * The app server's config, validated when the server starts
  * (src/instrumentation.ts). A missing required variable fails the start.
  */
@@ -571,6 +582,7 @@ export const envSchema = z
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
+    ...diagnosticVariables,
   })
   .superRefine(requireAppEnvOnVercel, always)
   .superRefine(requireAppUrl, always)

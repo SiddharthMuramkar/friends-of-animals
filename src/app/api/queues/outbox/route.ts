@@ -14,9 +14,6 @@ export const POST = privateQueueCallback(
     if (!isOutboxSignal(message))
       return invalidQueueSignal("outbox", monitoring.errors);
     const deps = productionWorkerDeps(monitoring.errors);
-    await consumeOutboxWake(deps, productionWakeup(deps.clock), {
-      errors: monitoring.errors,
-      ...(monitoring.monitor ? { monitor: monitoring.monitor } : {}),
-    });
+    await consumeOutboxWake(deps, productionWakeup(deps.clock), monitoring);
   }
 );

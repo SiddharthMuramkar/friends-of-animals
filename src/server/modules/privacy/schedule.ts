@@ -1,12 +1,12 @@
 // Manual retention sweep (#114). Production runs the sweep's bounded
-// durable Outbox pages nightly; the historical metadata stays here for
-// manual runs and the disposition test.
+// durable Outbox pages nightly; this definition stays for manual runs and
+// the disposition test.
 
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 
 import type { Actor } from "../../actor";
 import type { ScheduleDefinition } from "../../outbox/schedules";
-import { runRetentionSweep, SWEEP_EXPIRY_SECONDS } from "./sweep";
+import { runRetentionSweep } from "./sweep";
 
 export const RETENTION_SWEEP_JOB = "privacy.retention_sweep";
 
@@ -14,12 +14,6 @@ const WORKER: Actor = { kind: "system", process: "worker" };
 
 export const retentionSweepSchedule: ScheduleDefinition = {
   name: RETENTION_SWEEP_JOB,
-  cron: "15 2 * * *",
-  tz: "Asia/Kolkata",
-  retryLimit: 2,
-  retryDelay: 15 * 60,
-  retryBackoff: true,
-  expireInSeconds: SWEEP_EXPIRY_SECONDS,
   async run(deps, job) {
     try {
       await runRetentionSweep({
