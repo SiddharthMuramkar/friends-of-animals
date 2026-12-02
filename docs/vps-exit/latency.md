@@ -1,6 +1,7 @@
 # Latency gate on sleeping Singapore Neon (#324)
 
-**2 December 2026 — synthetic data only. The budgets are NOT met; do not
+**2 December 2026 — synthetic data only. The budgets are NOT met (the
+warm one is, on medians, since round 2; the cold one is not); do not
 certify "no noticeable delay".** Starting point: the #313 benchmark
 (`research/neon-singapore-timings`).
 
@@ -140,7 +141,154 @@ ms; "cold added" is the median over the same step warm.
 | signup      | whole journey (actions) | cold      |   3 |      0 |             3 |      2405 |   3067 |   3067 |                 907 |
 | signup      | whole journey (actions) | cold-open |   3 |      0 |             3 |      1894 |   2008 |   2008 |                 396 |
 
+## Round 2 (#324, branch `ticket/324-latency-2`)
+
+Same disposable setup (Neon project and three Vercel projects, all
+deleted afterwards), now deployed from the round-1 head plus the changes
+below, merged with `spec/315-no-vps` (including #322). Host load 4–7
+during the runs (shared host); browser in this host's region, functions
+in `sin1`.
+
+### What changed
+
+1. **Every function carried the whole repository.** One `readFileSync`
+   of an operator-supplied path (`src/server/modules/offsite-copy/config.ts`)
+   made Turbopack trace the whole project into every function: 114–128 MB
+   each instead of 13–24 MB. Marked `/* turbopackIgnore: true */`; the
+   deploy (`scripts/check-vercel-output.ts`) now refuses any function
+   that carries the README, `docs/` or `drizzle/meta/`. Effect on the
+   instance start was small: uptime before `register` stayed about
+   340–490 ms.
+2. **Sentry no longer holds up a new instance.** Starting the SDK took
+   about 220–275 ms of every new instance's first request, in the proxy
+   and in the page function. `register` now starts it without waiting;
+   reports made meanwhile are queued and sent once it has started
+   (`src/server/ports/errors-deferred.ts`), and a flush waits for the
+   start within its own timeout. Nothing is dropped below 100 queued
+   reports.
+3. **The proxy loads its database lookups on first use**, not at start.
+4. **Runtime shells were failing to revalidate.** Round 1's idle clock
+   read `Date.now()`, which Next.js refuses while prerendering, so every
+   revalidation of a page that touched the database failed. It now uses
+   `performance.now()`.
+5. **React's 300 ms reveal throttle.** The donation checkout, thank-you
+   and registration pay pages rendered their content inside a Suspense
+   boundary; React shows streamed content no sooner than 300 ms after a
+   fallback, in the browser and in server-rendered HTML alike. These
+   pages are per request anyway, so they now block (`instant = false`)
+   and render in one piece. Locally the confirm step went from
+   420–450 ms to 120–220 ms.
+6. **The bench measured Playwright's polling, not the page.** Its
+   `expect().toBeVisible()` waits retry on a back-off, which rounded
+   timings up by as much as ~500 ms (one step: 840 ms measured, 415 ms
+   real). Every step now waits with `requestAnimationFrame` polling in
+   the page first. Round-1 numbers are therefore not directly
+   comparable: they include that overstatement.
+7. **The confirm step is split.** Its first POST is the fallback's test
+   checkout, standing in for the gateway (third-party time in
+   production); the summary also reports the app's part, from the
+   confirmation POST to the thank-you page.
+
+Not changed, and why: the confirmation's Server Action `redirect()`
+makes Next.js fetch the thank-you page from the same deployment
+(`createRedirectRenderResult`), so a confirmation pays for two renders
+(about 375–650 ms warm, of which 60–150 ms is database work). Replacing
+it with a client navigation would change the error and back-button
+behaviour of a payment step; left for a ticket of its own. New Fluid
+instances are started often during bursts, and a route's first request
+on a new instance costs about 1 s of CPU (module evaluation); measured,
+not changed.
+
+### Neon wake, measured separately
+
+A cold first submit is almost entirely Neon waking: in the request
+traces its first new connection took 0.6–2.6 s (warm 15–55 ms), and the
+rest of the request was as fast as warm. The function cold start adds
+well under 0.5 s. Opening a page while the database sleeps wakes it
+during the page load (the cold-open rows), after which the first submit
+is within ~0.3 s of warm.
+
+The competition compute slept later than the others: after each
+registration it was woken once more about 6–6.5 min later with no
+request to the app in the deployment's logs (16:31:00, 16:45:07,
+16:58:07 UTC), which pushed its sleep to about 11–12 min after the last
+visitor. Not attributed in this round; probably delayed outbox work
+delivered through the Queue, or a connection left open in a frozen
+instance being closed when the instance is reaped (the pool's 20 s idle
+timeout cannot fire while Vercel has the instance frozen;
+`attachDatabasePool` from `@vercel/functions` exists for this).
+
+### Round 2 final run
+
+Merge commit `a9f3108d` (round 2 merged with `spec/315-no-vps`, which
+includes #322), deployed to all three projects at 15:53 UTC; run
+15:57–17:06 UTC, host load 0–9.4 (mostly 4–7). All 48 journeys passed
+(30 warm, 9 cold, 9 cold-open); all 18 sleeping samples were confirmed
+`idle` by the control plane before they started (the log of each check
+is in the #324 round-2 report). Times in ms, measured with the
+in-page timing above, so lower than round 1 for the same server work.
+
+| Journey     | Step                                                    | Mode      |   n | Failed | Idle verified | Median ms | p90 ms | Max ms | Cold added (median) |
+| ----------- | ------------------------------------------------------- | --------- | --: | -----: | ------------: | --------: | -----: | -----: | ------------------: |
+| competition | open_page                                               | warm      |  10 |      0 |               |     698.5 |   3171 |   5395 |                     |
+| competition | open_page                                               | cold-open |   3 |      0 |             3 |      3639 |   4118 |   4118 |                2941 |
+| competition | register_competition                                    | warm      |  10 |      0 |               |     819.5 |    994 |   1769 |                     |
+| competition | register_competition                                    | cold      |   3 |      0 |             3 |      2970 |   3972 |   3972 |                2151 |
+| competition | register_competition                                    | cold-open |   3 |      0 |             3 |      1066 |   3459 |   3459 |                 247 |
+| competition | open_test_checkout                                      | warm      |  10 |      0 |               |       469 |    498 |   1672 |                     |
+| competition | open_test_checkout                                      | cold      |   3 |      0 |             3 |      2245 |   2566 |   2566 |                1776 |
+| competition | open_test_checkout                                      | cold-open |   3 |      0 |             3 |       685 |   2375 |   2375 |                 216 |
+| competition | confirm_test_payment                                    | warm      |  10 |      0 |               |     887.5 |   1301 |   2202 |                     |
+| competition | confirm_test_payment                                    | cold      |   3 |      0 |             3 |       998 |   1113 |   1113 |                 111 |
+| competition | confirm_test_payment                                    | cold-open |   3 |      0 |             3 |      1101 |   1514 |   1514 |                 214 |
+| competition | confirm_test_payment (app part, after the test gateway) | warm      |  10 |      0 |               |     547.5 |    999 |   1640 |                     |
+| competition | confirm_test_payment (app part, after the test gateway) | cold      |   3 |      0 |             3 |       670 |    803 |    803 |                 123 |
+| competition | confirm_test_payment (app part, after the test gateway) | cold-open |   3 |      0 |             3 |       771 |   1186 |   1186 |                 224 |
+| competition | whole journey (actions)                                 | warm      |  10 |      0 |               |      2182 |   2760 |   5643 |                     |
+| competition | whole journey (actions)                                 | cold      |   3 |      0 |             3 |      6328 |   7536 |   7536 |                4146 |
+| competition | whole journey (actions)                                 | cold-open |   3 |      0 |             3 |      4542 |   5242 |   5242 |                2360 |
+| donation    | open_page                                               | warm      |  10 |      0 |               |       531 |    645 |   2744 |                     |
+| donation    | open_page                                               | cold-open |   3 |      0 |             3 |      1650 |   2362 |   2362 |                1119 |
+| donation    | start_donation                                          | warm      |  10 |      0 |               |       611 |   1104 |   1279 |                     |
+| donation    | start_donation                                          | cold      |   3 |      0 |             3 |      2824 |   3700 |   3700 |                2213 |
+| donation    | start_donation                                          | cold-open |   3 |      0 |             3 |       944 |   1016 |   1016 |                 333 |
+| donation    | open_test_checkout                                      | warm      |  10 |      0 |               |       407 |    469 |    550 |                     |
+| donation    | open_test_checkout                                      | cold      |   3 |      0 |             3 |       538 |    559 |    559 |                 131 |
+| donation    | open_test_checkout                                      | cold-open |   3 |      0 |             3 |       406 |    435 |    435 |                  -1 |
+| donation    | confirm_test_payment                                    | warm      |  10 |      0 |               |       944 |   1128 |   2196 |                     |
+| donation    | confirm_test_payment                                    | cold      |   3 |      0 |             3 |      1262 |   1489 |   1489 |                 318 |
+| donation    | confirm_test_payment                                    | cold-open |   3 |      0 |             3 |       964 |   1270 |   1270 |                  20 |
+| donation    | confirm_test_payment (app part, after the test gateway) | warm      |  10 |      0 |               |     656.5 |    848 |   1778 |                     |
+| donation    | confirm_test_payment (app part, after the test gateway) | cold      |   3 |      0 |             3 |       737 |    786 |    786 |                  81 |
+| donation    | confirm_test_payment (app part, after the test gateway) | cold-open |   3 |      0 |             3 |       673 |    680 |    680 |                  17 |
+| donation    | whole journey (actions)                                 | warm      |  10 |      0 |               |      1919 |   2848 |   3769 |                     |
+| donation    | whole journey (actions)                                 | cold      |   3 |      0 |             3 |      4872 |   5053 |   5053 |                2953 |
+| donation    | whole journey (actions)                                 | cold-open |   3 |      0 |             3 |      2386 |   2465 |   2465 |                 467 |
+| signup      | open_page                                               | warm      |  10 |      0 |               |     492.5 |    560 |   3036 |                     |
+| signup      | open_page                                               | cold-open |   3 |      0 |             3 |      2019 |   2296 |   2296 |                1527 |
+| signup      | request_email_code                                      | warm      |  10 |      0 |               |     257.5 |    307 |    398 |                     |
+| signup      | request_email_code                                      | cold      |   3 |      0 |             3 |      1884 |   2400 |   2400 |                1627 |
+| signup      | request_email_code                                      | cold-open |   3 |      0 |             3 |       316 |    408 |    408 |                  59 |
+| signup      | create_account                                          | warm      |  10 |      0 |               |       912 |   1260 |   2392 |                     |
+| signup      | create_account                                          | cold      |   3 |      0 |             3 |       633 |    903 |    903 |                -279 |
+| signup      | create_account                                          | cold-open |   3 |      0 |             3 |       597 |    824 |    824 |                -315 |
+| signup      | whole journey (actions)                                 | warm      |  10 |      0 |               |      1167 |   1485 |   2652 |                     |
+| signup      | whole journey (actions)                                 | cold      |   3 |      0 |             3 |      2787 |   3033 |   3033 |                1620 |
+| signup      | whole journey (actions)                                 | cold-open |   3 |      0 |             3 |       913 |   1232 |   1232 |                -254 |
+
 ## Budgets
+
+Round 2 final run (above). Round 1's results follow it.
+
+| Budget                                                      | Result (round 2)                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Warm: ≤ 1 s median per interactive submit (no VPS baseline) | **Met on medians**: start donation 611, open checkout 407 / 469, confirm payment 944 / 888 (of which the app's part 657 / 548), registration 820, request code 258, create account 912. p90s still reach 1.1–1.3 s, and single samples 1.3–2.4 s on new instances. |
+| Cold: ≤ 1 s added median over the same action warm          | **Not met.** First submit after sleep: +2,213 (donation), +1,627 (sign-up code), +2,151 (registration); the competition checkout after it +1,776. Almost all of it is Neon waking (0.6–2.6 s to connect), not the function.                                        |
+| Zero errors and timeouts                                    | **Met** (0 of 48).                                                                                                                                                                                                                                                 |
+| Five-minute sleep between visits                            | **Met for donation and sign-up.** The competition compute slept, but about 11–12 min after the last visitor: one unexplained wake about 6 min after each registration (above).                                                                                     |
+| Visitor-driven wake (measured separately)                   | Opening the page after sleep takes +1.1 s (donation), +1.7 s (sign-up), +2.9 s (competition); the first submit after it is then +333, +105 and +247 over warm.                                                                                                     |
+
+Round 1 (commit `13646e2a`, Playwright-polled timings):
 
 | Budget                                                      | Result                                                                                                                                                                                                 |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -151,6 +299,17 @@ ms; "cold added" is the median over the same step warm.
 | Visitor-driven wake (measured separately)                   | Opening the page after sleep takes +0.8 to +1.5 s, and the first submit after it is then within ~0.3 s of warm.                                                                                        |
 
 Baseline (before the fixes, commit `3d71e7e7`) warm medians for comparison: start donation 1,183, confirm 1,485 / 1,238, request code 392, create account 1,205, registration 1,195. Cold first submits: +1,137 (donation), +1,012 (code). The warm improvement is mostly run-to-run noise on a loaded host; the fixes target errors and sleep, not speed.
+
+### What would close the cold budget
+
+The code can't: the time is Neon's wake. Options, for the owner:
+
+- Let the visitor wake it: start a cheap database touch when a flow's
+  page opens (the cold-open rows show the first submit then stays within
+  ~0.3 s of warm), accepting the slower page open.
+- A longer suspend timeout on the production compute (costs compute
+  hours; still a wait after the longer quiet spell).
+- Accept about 2 s on the first submit after a quiet spell, and say so.
 
 ## Queue wake and five-minute sleep
 
@@ -173,9 +332,9 @@ above.
   (the fallback gateway and capture mailbox stand in), so provider time
   isn't measured. Both are needed before real donations and sign-ups.
 - A VPS baseline (none safe exists).
-- A profile of the warm render time (finding 4) and of function cold
-  starts (finding 5): the remaining warm and cold budget misses are
-  there, not in the database.
+- Round 2 profiled both (above). Left: the confirmation's second render
+  through the Server Action redirect, and what wakes the competition
+  compute about 6 min after a registration.
 - No keep-warm, pings, pre-warming or sleep-policy change was used or is
   proposed. A visitor-driven wake (the cold-open rows) wakes the
   database while the page loads, so the first submit after it is warm.

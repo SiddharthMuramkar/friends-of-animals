@@ -14,9 +14,17 @@ export async function register() {
       await import("./instrumentation-node");
     validateEnvOrExit();
     const { env } = await import("./env");
-    const { installLatencyTrace } = await import("./server/db/latency-trace");
+    const { installLatencyTrace, logInstanceReady } =
+      await import("./server/db/latency-trace");
     installLatencyTrace(env());
-    await errorReporter();
+    // Starting the Sentry SDK takes about 230 ms of a Vercel cold start
+    // (#324 round 2), so the first request doesn't wait for it: reports
+    // made meanwhile are kept and sent once it has started, and
+    // onRequestError waits for it before it reports.
+    const reporterStart = performance.now();
+    void errorReporter().then(() =>
+      logInstanceReady(performance.now() - reporterStart)
+    );
   }
 }
 

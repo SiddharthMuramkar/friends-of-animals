@@ -56,7 +56,6 @@ const getDb = freshAfterIdle<Db>({
   end: (old) => {
     void old.$client.end({ timeout: 30 }).catch(() => {});
   },
-  now: Date.now,
   idleMs: IDLE_MS,
 });
 

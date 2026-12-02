@@ -117,7 +117,13 @@ class EnvReader {
     const file = this.env[`${name}_FILE`]?.trim() || undefined;
     if (value !== undefined || file === undefined) return value;
     try {
-      return readFileSync(file, "utf8").trim() || undefined;
+      // The path comes from the environment at run time. Without the
+      // ignore comment, Turbopack traces the whole repository into every
+      // Vercel Function (about 115 MB each), which slows each cold start.
+      return (
+        readFileSync(/* turbopackIgnore: true */ file, "utf8").trim() ||
+        undefined
+      );
     } catch {
       this.problems.push(`${name}_FILE names a file that can't be read`);
       return undefined;

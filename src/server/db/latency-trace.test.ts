@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { tracingChannel } from "node:diagnostics_channel";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { installLatencyTrace, latencyTraceEnabled } from "./latency-trace";
 
@@ -76,5 +76,68 @@ describe("installLatencyTrace", () => {
     expect(lines.join("\n")).not.toContain("asha@example.test");
     // Filed under the request that ran the query.
     expect(owners.at(-1)).toBe("request-a");
+  });
+});
+
+describe("logInstanceReady", () => {
+  it("says nothing when the trace is off", async () => {
+    vi.resetModules();
+    const fresh = await import("./latency-trace");
+    const lines: string[] = [];
+    fresh.installLatencyTrace({ APP_ENV: "ci" }, (line) => lines.push(line));
+    fresh.logInstanceReady(12.34, (line) => lines.push(line));
+    expect(lines).toEqual([]);
+  });
+
+  it("logs how long the error reporter took to start, and the uptime", async () => {
+    vi.resetModules();
+    const fresh = await import("./latency-trace");
+    const lines: string[] = [];
+    fresh.installLatencyTrace(
+      { FOA_LATENCY_TRACE: "1", APP_ENV: "ci" },
+      () => {}
+    );
+    fresh.logInstanceReady(12.34, (line) => lines.push(line));
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0]!)).toEqual({
+      e: "trace.ready",
+      errorReporterMs: 12.3,
+      uptimeMs: expect.any(Number),
+    });
+  });
+});
+
+describe("installLatencyTrace's request timing", () => {
+  it("logs each request's method, duration and CPU time, never its URL", async () => {
+    vi.resetModules();
+    const fresh = await import("./latency-trace");
+    const { channel } = await import("node:diagnostics_channel");
+    const { EventEmitter } = await import("node:events");
+    const lines: string[] = [];
+    fresh.installLatencyTrace(
+      { FOA_LATENCY_TRACE: "1", APP_ENV: "ci" },
+      (line) => lines.push(line)
+    );
+    const response = new EventEmitter();
+    channel("http.server.request.start").publish({
+      request: { method: "POST", url: "/donate/checkout/secret?t=token" },
+      response,
+    });
+    response.emit("finish");
+    const http = lines
+      .map((l) => JSON.parse(l))
+      .filter((l) => l.e === "trace.http");
+    expect(http).toEqual([
+      {
+        e: "trace.http",
+        method: "POST",
+        start: expect.any(Number),
+        end: expect.any(Number),
+        durationMs: expect.any(Number),
+        cpuMs: expect.any(Number),
+        loopBusy: expect.any(Number),
+      },
+    ]);
+    expect(lines.join("\n")).not.toContain("secret");
   });
 });

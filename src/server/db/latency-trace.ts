@@ -8,6 +8,7 @@
 
 import { AsyncResource } from "node:async_hooks";
 import { channel, tracingChannel } from "node:diagnostics_channel";
+import { performance as nodePerformance } from "node:perf_hooks";
 
 // A query completes in its socket's async context, which belongs to whichever
 // request opened the connection. Each event is logged through a function
@@ -119,6 +120,38 @@ export function installLatencyTrace(
     error() {},
   });
 
+  // Each HTTP request the instance serves: when it arrived and finished, by
+  // the same clock as the queries, with how busy the event loop was in
+  // between (1 = CPU-bound the whole time), to split a slow response into
+  // waiting and computing. No URL: only the method.
+  channel("http.server.request.start").subscribe((message) => {
+    const { request, response } = message as {
+      request: { method?: string };
+      response: { once(event: "finish", listener: () => void): unknown };
+    };
+    const start = performance.now();
+    const loop = nodePerformance.eventLoopUtilization();
+    const cpu = process.cpuUsage();
+    response.once("finish", () => {
+      const end = performance.now();
+      const used = process.cpuUsage(cpu);
+      log(
+        JSON.stringify({
+          e: "trace.http",
+          method: request.method ?? null,
+          start: ms(start),
+          end: ms(end),
+          durationMs: ms(end - start),
+          cpuMs: ms((used.user + used.system) / 1000),
+          loopBusy:
+            Math.round(
+              nodePerformance.eventLoopUtilization(loop).utilization * 100
+            ) / 100,
+        })
+      );
+    });
+  });
+
   channel("postgres:pool").subscribe((message) => {
     const event = message as { event?: string; connection?: number | null };
     if (event.event === "wait" || event.event === "open")
@@ -132,4 +165,23 @@ export function installLatencyTrace(
       );
   });
   return true;
+}
+
+/**
+ * With the trace on, logs that this instance has finished `register`:
+ * how long starting the error reporter took, and the process uptime, which
+ * splits a cold start into the platform's part and the app's.
+ */
+export function logInstanceReady(
+  errorReporterMs: number,
+  log: (line: string) => void = (line) => console.info(line)
+): void {
+  if (!installed) return;
+  log(
+    JSON.stringify({
+      e: "trace.ready",
+      errorReporterMs: ms(errorReporterMs),
+      uptimeMs: Math.round(process.uptime() * 1000),
+    })
+  );
 }

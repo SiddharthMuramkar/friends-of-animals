@@ -15,6 +15,7 @@ import {
   governingPackage,
   PROXY_ENTRY,
   PROXY_FUNCTION,
+  wholeProjectTraces,
 } from "./vercel-output";
 
 const roots: string[] = [];
@@ -174,5 +175,50 @@ describe("ensureProxyLoadsAsCommonJs", () => {
       /\.next\/server\/package\.json/
     );
     expect(readFileSync(configPath, "utf8")).toBe(before);
+  });
+});
+
+describe("wholeProjectTraces", () => {
+  function withFunction(root: string, name: string, files: string[]) {
+    const dir = path.join(root, ".vercel/output/functions", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(
+      path.join(dir, ".vc-config.json"),
+      JSON.stringify({
+        handler: "___next_launcher.cjs",
+        filePathMap: Object.fromEntries(files.map((f) => [f, f])),
+      })
+    );
+  }
+
+  it("passes functions that carry only their own code", () => {
+    const { root } = buildOutput();
+    withFunction(root, "index.func", [
+      ".next/server/app/page.js",
+      "node_modules/next/package.json",
+      "src/server/db/types/encrypted-text.ts",
+    ]);
+    expect(wholeProjectTraces(root)).toEqual([]);
+  });
+
+  it("names each function the build traced the whole repository into", () => {
+    // A dynamic fs path in server code (#324 round 2) made every function
+    // carry the README, the docs and the migration snapshots: ~115 MB each.
+    const { root } = buildOutput({
+      filePathMap: {
+        "package.json": "package.json",
+        [PROXY_ENTRY]: PROXY_ENTRY,
+        "README.md": "README.md",
+      },
+    });
+    withFunction(root, "index.func", [
+      ".next/server/app/page.js",
+      "docs/adr/0001-ci-e2e-and-prebuilt-deploys.md",
+    ]);
+    withFunction(root, "api/ok.func", [".next/server/app/api/ok.js"]);
+    expect(wholeProjectTraces(root).toSorted()).toEqual([
+      "_middleware.func",
+      "index.func",
+    ]);
   });
 });
