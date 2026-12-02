@@ -3,7 +3,6 @@ import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 
 import { Checkout } from "@/components/payments/checkout";
 import { checkoutLabels } from "@/components/payments/checkout-labels";
@@ -31,7 +30,10 @@ import {
 // or sent as a referrer (src/lib/security-headers.ts).
 
 // The bearer page uses the per-request nonce: no static shell, whose
-// build-time scripts couldn't carry it.
+// build-time scripts couldn't carry it. It renders in one piece, with no
+// Suspense fallback: React shows streamed content no sooner than 300 ms
+// after a fallback, which held back the amount after "Continue to payment"
+// by up to that long (#324 round 2).
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -45,12 +47,9 @@ type Props = PageProps<"/donate/checkout/[donationId]">;
 
 export default async function Page({ params, searchParams }: Props) {
   await connection();
-  const t = await getTranslations("donationCheckout");
   return (
     <Section hue={HUE} tone="tint" width="prose" className="pt-10 sm:pt-14">
-      <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
-        <Pay params={params} searchParams={searchParams} />
-      </Suspense>
+      <Pay params={params} searchParams={searchParams} />
     </Section>
   );
 }
