@@ -73,7 +73,7 @@ try {
     db,
     clock: systemClock,
     ...fieldCryptoFor({
-      APP_ENV: "staging",
+      APP_ENV: "production",
       FIELD_ENCRYPTION_KEYS: process.env.FIELD_ENCRYPTION_KEYS,
       FIELD_HMAC_KEY: process.env.FIELD_HMAC_KEY,
     }),

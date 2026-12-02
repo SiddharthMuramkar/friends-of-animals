@@ -21,6 +21,11 @@ certify "no noticeable delay".** Starting point: the #313 benchmark
   provider), with `FOA_LATENCY_TRACE=1` and a non-routable Sentry DSN so
   the Sentry SDK loads at cold start as in production. The fourth ran
   `APP_ENV=production` with Vercel Queues on, for the Queue wake check.
+  Since #322 there is no `staging`: a hosted deployment is `production`,
+  which refuses payments without live Razorpay keys. Rerunning the
+  donation and competition journeys on Vercel needs `APP_ENV=ci` on the
+  throwaway (#322 says `ci` is never hosted) or another way to reach the
+  fallback test checkout; decide that before the next run.
 - Browser: Playwright Chromium on the VPS (near `bom1`, about 7 ms from
   Vercel's edge), every non-target host blocked, browser cache on as for
   a returning visitor. The VPS was shared with other agents' builds and
