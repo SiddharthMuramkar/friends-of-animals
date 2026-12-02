@@ -38,11 +38,17 @@ ALTER ROLE foa_worker WITH LOGIN NOCREATEDB NOCREATEROLE INHERIT;
 -- 60 s. A worker batch may run 60 s but waits at most 10 s for a lock.
 -- Migrations may run as long as they need but give up after 30 s waiting
 -- for a lock, rather than queue the website behind them.
+-- A website transaction ends within a minute, a worker's within three
+-- (its function's longest run): a Vercel Function frozen halfway through
+-- sending a query leaves its session waiting for the rest, which neither
+-- timeout above ends, and that session kept Neon from sleeping (#324).
 ALTER ROLE foa_app SET statement_timeout = '15s';
 ALTER ROLE foa_app SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE foa_app SET transaction_timeout = '60s';
 ALTER ROLE foa_worker SET statement_timeout = '60s';
 ALTER ROLE foa_worker SET lock_timeout = '10s';
 ALTER ROLE foa_worker SET idle_in_transaction_session_timeout = '60s';
+ALTER ROLE foa_worker SET transaction_timeout = '180s';
 ALTER ROLE foa_migrator SET statement_timeout = 0;
 ALTER ROLE foa_migrator SET lock_timeout = '30s';
 

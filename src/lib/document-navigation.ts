@@ -23,6 +23,16 @@ export function crossesDirectoryBoundary(from: string, to: string): boolean {
  * document instead of restoring a cached App Router payload. */
 export const isGalleryPath = (path: string) =>
   /^\/gallery(?:\/|\?|$)|^\/gallery-report(?:\/|\?|$)/.test(path);
+/**
+ * Links SiteLink never prefetches: galleries (above), and published
+ * document versions. An open form's document links are prefetched again
+ * whenever the prefetch goes stale; that prefetch reached the database,
+ * so a tab left open on a registration form kept it from sleeping (#324).
+ * Documents are read rarely, and their page is a plain read.
+ */
+export const neverPrefetched = (href: string) =>
+  isGalleryPath(href) || href.startsWith("/documents/");
+
 export function requiresDocumentNavigation(from: string, to: string): boolean {
   const inAdmin = from === "/admin" || from.startsWith("/admin/");
   return (

@@ -13,6 +13,11 @@ export async function register() {
     const { validateEnvOrExit, errorReporter } =
       await import("./instrumentation-node");
     validateEnvOrExit();
+    const { installLatencyTrace } = await import("./server/db/latency-trace");
+    installLatencyTrace({
+      FOA_LATENCY_TRACE: process.env.FOA_LATENCY_TRACE,
+      APP_ENV: process.env.APP_ENV,
+    });
     await errorReporter();
   }
 }
