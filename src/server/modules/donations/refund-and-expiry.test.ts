@@ -1,5 +1,5 @@
 import { asc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   ledgerAccount,
@@ -9,6 +9,8 @@ import {
   receipt,
 } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { unconfiguredGateway } from "@/server/ports/payment-gateway";
+import { expirePendingDonations } from "./expire";
 import { createHarness, type Harness } from "@/test/harness";
 
 import {
@@ -215,6 +217,46 @@ describe("expirePendingDonations", () => {
       await h.as({ kind: "system", process: "worker" }).expirePendingDonations()
     ).toEqual({ ok: true, expired: 0 });
     expect((await donationRow(h, started.donationId)).status).toBe("captured");
+  });
+
+  it("does not expire an outstanding order when its gateway cannot reconcile it", async () => {
+    const h = await createHarness();
+    await openDonations(h);
+    const started = await startedDonation(h);
+    await openedOrder(h, started);
+    h.clock.advance({ hours: 25 });
+
+    expect(
+      await expirePendingDonations({
+        ...h.deps,
+        actor: { kind: "system", process: "worker" },
+        payments: unconfiguredGateway(),
+      })
+    ).toEqual({ ok: true, expired: 0 });
+    expect((await donationRow(h, started.donationId)).status).toBe("pending");
+    expect((await batchOf(h, started.donationId)).status).toBe("order_created");
+  });
+
+  it("leaves an authorised but not yet captured payment alone", async () => {
+    const h = await createHarness();
+    await openDonations(h);
+    const started = await startedDonation(h);
+    const orderId = await openedOrder(h, started);
+    vi.spyOn(h.gateway, "fetchOrderPayments").mockResolvedValue([
+      {
+        id: "payment_authorized",
+        orderId,
+        status: "authorized",
+        amountMinor: 50_000n,
+        currency: "INR",
+        international: false,
+      },
+    ]);
+    h.clock.advance({ hours: 25 });
+    expect(
+      await h.as({ kind: "system", process: "worker" }).expirePendingDonations()
+    ).toEqual({ ok: true, expired: 0 });
+    expect((await donationRow(h, started.donationId)).status).toBe("pending");
   });
 
   it("runs only as the platform: a finance user is refused", async () => {

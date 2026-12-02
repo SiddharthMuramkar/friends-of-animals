@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { setup } from "./testing";
 import { donation, receipt, refund, ledgerPosting } from "@/server/db/schema";
 
@@ -50,6 +50,28 @@ describe("recurring cancellation", () => {
     expect(await h.db.select().from(refund)).toHaveLength(1);
     expect(h.gateway.cancelCalls).toEqual([subscriptionId]);
   });
+  it("does not cancel an abandoned mandate that becomes active during reconciliation", async () => {
+    const { h, actor, id, subscriptionId, send } = await setup();
+    h.clock.advance({ days: 2 });
+    const originalFetch = h.gateway.fetchSubscription.bind(h.gateway);
+    vi.spyOn(h.gateway, "fetchSubscription").mockImplementationOnce(
+      async (id) => {
+        const old = await originalFetch(id);
+        h.gateway.authoriseSubscription(subscriptionId);
+        await send("subscription.authenticated");
+        return old;
+      }
+    );
+    await h
+      .as({ kind: "system", process: "worker" })
+      .expireAbandonedRecurringDonations();
+    expect(await h.as(actor).getMyRecurringDonation({ id })).toMatchObject({
+      ok: true,
+      recurring: { status: "active" },
+    });
+    expect(h.gateway.cancelCalls).toEqual([]);
+  });
+
   it("expires unauthorised mandates as a worker only", async () => {
     const { h, actor, id } = await setup();
     await expect(

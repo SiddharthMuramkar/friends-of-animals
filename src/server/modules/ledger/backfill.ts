@@ -30,19 +30,24 @@ import {
 const RECONCILE_JOB = "ledger.reconcile_payments";
 const PAGE_SIZE = 100;
 
+type Source =
+  | "payment_batch"
+  | "refund"
+  | "donation"
+  | "foreign_donation"
+  | "auction_sale"
+  | "auction_review";
+
+type Page = { phase: number; after?: string; limit: number };
+
 async function postMissing(
   errors: ErrorReporter,
-  sourceType:
-    | "payment_batch"
-    | "refund"
-    | "donation"
-    | "foreign_donation"
-    | "auction_sale"
-    | "auction_review",
+  sourceType: Source,
   nextPage: (after: string | undefined) => PromiseLike<{ id: string }[]>,
-  post: (id: string) => Promise<{ outcome: string }>
-): Promise<number> {
-  let after: string | undefined;
+  post: (id: string) => Promise<{ outcome: string }>,
+  page?: Page
+): Promise<{ count: number; after?: string }> {
+  let after = page?.after;
   let count = 0;
   while (true) {
     const rows = await nextPage(after);
@@ -58,8 +63,9 @@ async function postMissing(
         });
       }
     }
-    if (rows.length < PAGE_SIZE) return count;
-    after = rows[rows.length - 1]!.id;
+    if (rows.length < (page?.limit ?? PAGE_SIZE)) return { count };
+    after = rows.at(-1)!.id;
+    if (page) return { count, after };
   }
 }
 
@@ -67,10 +73,44 @@ async function postMissing(
 export async function backfillLedgerFromPayments(
   ctx: PolicyContext & { errors: ErrorReporter }
 ) {
+  return (await backfill(ctx)).counts;
+}
+
+/** One bounded page; reconcile all donation sources before refund sources. */
+export async function backfillLedgerPage(
+  ctx: PolicyContext & { errors: ErrorReporter },
+  page: Page
+) {
+  return backfill(ctx, page);
+}
+
+async function backfill(
+  ctx: PolicyContext & { errors: ErrorReporter },
+  page?: Page
+) {
   await authorize(ctx, "ledger.post_payment");
   const { db, errors } = ctx;
-  const capturesPosted = await postMissing(
-    errors,
+  const batchSize = page?.limit ?? PAGE_SIZE;
+  let phase = 0;
+  let next: { phase: number; after?: string } | undefined;
+  const source = async (
+    sourceType: Source,
+    read: (after: string | undefined) => PromiseLike<{ id: string }[]>,
+    post: (id: string) => Promise<{ outcome: string }>
+  ) => {
+    const current = phase++;
+    if (page && page.phase !== current) return 0;
+    const result = await postMissing(errors, sourceType, read, post, page);
+    if (page) {
+      next = result.after
+        ? { phase: current, after: result.after }
+        : current < 5
+          ? { phase: current + 1 }
+          : undefined;
+    }
+    return result.count;
+  };
+  const capturesPosted = await source(
     "payment_batch",
     (after) =>
       db
@@ -95,12 +135,11 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(paymentBatch.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     (batchId) => postPaymentCapture(ctx, { batchId })
   );
   // Donations (#106) before refunds, which reverse their postings.
-  const donationsPosted = await postMissing(
-    errors,
+  const donationsPosted = await source(
     "donation",
     (after) =>
       db
@@ -124,11 +163,10 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(donation.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     (donationId) => postDonation(ctx, { donationId })
   );
-  const foreignPosted = await postMissing(
-    errors,
+  const foreignPosted = await source(
     "foreign_donation",
     (after) =>
       db
@@ -152,11 +190,10 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(refund.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     (refundId) => postForeignDonation(ctx, { refundId })
   );
-  const auctionSalesPosted = await postMissing(
-    errors,
+  const auctionSalesPosted = await source(
     "auction_sale",
     (after) =>
       db
@@ -180,11 +217,10 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(auctionOffer.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     (offerId) => db.transaction((tx) => postAuctionSale(tx, ctx, offerId))
   );
-  const auctionReviewsPosted = await postMissing(
-    errors,
+  const auctionReviewsPosted = await source(
     "auction_review",
     (after) =>
       db
@@ -215,7 +251,7 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(paymentReviewCase.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     async (caseId) => {
       const [row] = await db
         .select({
@@ -230,8 +266,7 @@ export async function backfillLedgerFromPayments(
       );
     }
   );
-  const refundsPosted = await postMissing(
-    errors,
+  const refundsPosted = await source(
     "refund",
     (after) =>
       db
@@ -256,14 +291,18 @@ export async function backfillLedgerFromPayments(
           )
         )
         .orderBy(refund.id)
-        .limit(PAGE_SIZE),
+        .limit(batchSize),
     (refundId) => postRefund(ctx, { refundId })
   );
   return {
-    capturesPosted: capturesPosted + auctionSalesPosted + auctionReviewsPosted,
-    donationsPosted,
-    foreignPosted,
-    refundsPosted,
+    counts: {
+      capturesPosted:
+        capturesPosted + auctionSalesPosted + auctionReviewsPosted,
+      donationsPosted,
+      foreignPosted,
+      refundsPosted,
+    },
+    next,
   };
 }
 

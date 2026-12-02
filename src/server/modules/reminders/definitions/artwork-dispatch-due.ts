@@ -24,7 +24,7 @@ export const artworkDispatchDue: ReminderDefinition = {
       ? { kind: "open", at: row.work.dispatchDeadline }
       : { kind: "none" };
   },
-  async subjectsToSync(db, now) {
+  async subjectsToSync(db, now, page) {
     return (
       await db
         .select({ id: physicalArtwork.id })
@@ -37,9 +37,12 @@ export const artworkDispatchDue: ReminderDefinition = {
           and(
             eq(physicalArtwork.status, "requested"),
             gt(physicalArtwork.dispatchDeadline, now),
-            ne(competition.status, "cancelled")
+            ne(competition.status, "cancelled"),
+            page?.after ? gt(physicalArtwork.id, page.after) : undefined
           )
         )
+        .orderBy(physicalArtwork.id)
+        .limit(page?.limit ?? Number.MAX_SAFE_INTEGER)
     ).map((r) => r.id);
   },
   async owes(db, { subjectId }) {

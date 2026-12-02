@@ -27,6 +27,12 @@ import {
 
 import type { AppDb } from "../db/app-db";
 import { outbox, type OutboxRow } from "../db/schema";
+import type { ErrorReporter } from "../ports/errors";
+import type { Wakeup } from "./wake";
+import {
+  scheduledDeliveryPolicy,
+  SCHEDULED_DELIVERY_POLICIES,
+} from "./nightly-policy";
 import { parseStoredEventPayload, SUBSCRIBERS, type EventType } from "./events";
 import { describeFailure } from "./failure";
 import {
@@ -72,6 +78,8 @@ export type DrainOptions = {
    * dedicated queues' handlers to their own workers.
    */
   queue?: QueueName;
+  /** Observes a committed terminal failure without exposing its payload. */
+  errors?: ErrorReporter;
 };
 
 /**
@@ -84,6 +92,14 @@ export const DEFAULT_DRAIN_LIMIT = 25;
 const KNOWN_HANDLERS = Object.keys(HANDLERS);
 
 const POLICY = DEFAULT_RETRY_POLICY;
+
+function attemptLimit() {
+  const cases = Object.entries(SCHEDULED_DELIVERY_POLICIES).map(
+    ([handler, policy]) =>
+      sql`WHEN ${handler} THEN ${policy.maxAttempts}::integer`
+  );
+  return sql`CASE ${outbox.handler} ${sql.join(cases, sql` `)} ELSE ${POLICY.maxAttempts}::integer END`;
+}
 
 /** Pending, due by `now`, and not held by a live claim. */
 function due(now: Date) {
@@ -104,8 +120,23 @@ function due(now: Date) {
 async function failLostClaims(
   db: AppDb,
   now: Date,
-  handlers: string[]
+  handlers: string[],
+  limit: number,
+  errors: ErrorReporter | undefined
 ): Promise<number> {
+  const ids = db
+    .select({ id: outbox.id })
+    .from(outbox)
+    .where(
+      and(
+        eq(outbox.status, "pending"),
+        lte(outbox.lockedUntil, now),
+        gte(outbox.attempts, attemptLimit()),
+        inArray(outbox.handler, handlers)
+      )
+    )
+    .limit(limit)
+    .for("update", { skipLocked: true });
   const failed = await db
     .update(outbox)
     .set({
@@ -114,15 +145,9 @@ async function failLostClaims(
       lockedUntil: null,
       lastError: sql`'No result after ' || ${outbox.attempts} || ' attempts: the lease ran out'`,
     })
-    .where(
-      and(
-        eq(outbox.status, "pending"),
-        lte(outbox.lockedUntil, now),
-        gte(outbox.attempts, POLICY.maxAttempts),
-        inArray(outbox.handler, handlers)
-      )
-    )
-    .returning({ id: outbox.id });
+    .where(inArray(outbox.id, ids))
+    .returning({ handler: outbox.handler, attempts: outbox.attempts });
+  for (const row of failed) reportFailure(errors, row, "lease_expired");
   return failed.length;
 }
 
@@ -132,7 +157,16 @@ async function failLostClaims(
  */
 function leaseUntil(now: Date) {
   const at = (until: Date) => sql`${until.toISOString()}::timestamptz`;
-  const longer = Object.entries(HANDLER_LEASE_MS).map(
+  const leaseDurations = {
+    ...Object.fromEntries(
+      Object.entries(SCHEDULED_DELIVERY_POLICIES).map(([handler, policy]) => [
+        handler,
+        policy.leaseMs,
+      ])
+    ),
+    ...HANDLER_LEASE_MS,
+  };
+  const longer = Object.entries(leaseDurations).map(
     ([handler, ms]) =>
       sql`WHEN ${handler} THEN ${at(new Date(now.getTime() + (ms ?? 0)))}`
   );
@@ -157,7 +191,7 @@ async function claim(
     .where(
       and(
         due(now),
-        lt(outbox.attempts, POLICY.maxAttempts),
+        lt(outbox.attempts, attemptLimit()),
         inArray(outbox.handler, handlers)
       )
     )
@@ -259,11 +293,11 @@ async function run(deps: OutboxDeps, row: OutboxRow): Promise<DeliveryOutcome> {
  */
 export async function drainOutbox(
   deps: OutboxDeps,
-  { limit = DEFAULT_DRAIN_LIMIT, queue = "default" }: DrainOptions = {}
+  { limit = DEFAULT_DRAIN_LIMIT, queue = "default", errors }: DrainOptions = {}
 ): Promise<DrainReport> {
   const now = deps.clock.now();
   const handlers = handlersInQueue(queue, KNOWN_HANDLERS);
-  const lost = await failLostClaims(deps.db, now, handlers);
+  const lost = await failLostClaims(deps.db, now, handlers, limit, errors);
   const claimed = await claim(deps.db, now, limit, handlers);
   const report: DrainReport = {
     dispatched: 0,
@@ -276,7 +310,12 @@ export async function drainOutbox(
     // ran out: another relay may have it now, so don't start it here.
     if (row.lockedUntil && deps.clock.now() >= row.lockedUntil) continue;
     const outcome = await run(deps, row);
-    const settlement = settleDelivery(row, outcome, deps.clock.now(), POLICY);
+    const settlement = settleDelivery(
+      row,
+      outcome,
+      deps.clock.now(),
+      scheduledDeliveryPolicy(row.handler) ?? POLICY
+    );
     // Still ours only if no other relay claimed it after our lease ran out.
     const settled = await deps.db
       .update(outbox)
@@ -290,10 +329,85 @@ export async function drainOutbox(
       )
       .returning({ id: outbox.id });
     if (settled.length === 0) continue;
+    if (settlement.status === "failed")
+      reportFailure(errors, row, "handler_failed");
     report[settlement.status === "pending" ? "retried" : settlement.status] +=
       1;
   }
   return report;
+}
+
+function reportFailure(
+  errors: ErrorReporter | undefined,
+  row: Pick<OutboxRow, "handler" | "attempts">,
+  reason: string
+): void {
+  errors?.report(new Error("Outbox delivery exhausted retries"), {
+    where: "outbox.delivery",
+    tags: { handler: row.handler, reason },
+    extra: { attempts: row.attempts },
+  });
+}
+
+/** Find the next pending time, including live claims (a crashed claim
+ * becomes due again when its lease expires) and future deliveries. Do not
+ * repeatedly wake for media or unknown handlers that this Worker can't run. */
+export async function signalNextDelivery(
+  deps: Pick<OutboxDeps, "db" | "clock">,
+  wake: Wakeup
+): Promise<void> {
+  const handlers = handlersInQueue("default", KNOWN_HANDLERS);
+  const [next] = await deps.db
+    .select({
+      availableAt: outbox.availableAt,
+      lockedUntil: outbox.lockedUntil,
+    })
+    .from(outbox)
+    .where(and(eq(outbox.status, "pending"), inArray(outbox.handler, handlers)))
+    .orderBy(
+      sql`GREATEST(${outbox.availableAt}, ${outbox.lockedUntil})`,
+      asc(outbox.id)
+    )
+    .limit(1);
+  if (next)
+    await wake(
+      new Date(
+        Math.max(next.availableAt.getTime(), next.lockedUntil?.getTime() ?? 0)
+      )
+    );
+}
+
+/** A single invocation claims a small number of deliveries and reserves
+ * time for settlement/resignalling. The Queue acknowledgement follows a
+ * successful successor signal: if anything throws, the original wake is
+ * retried. No poll sleeps. Hard function timeout < DB lease; a killed
+ * invocation cannot acknowledge the signal and its abandoned claim is
+ * resumed after its lease. */
+export async function consumeOutboxWake(
+  deps: OutboxDeps,
+  wake: Wakeup,
+  {
+    maxPasses = 8,
+    claimBudgetMs = 45_000,
+    errors,
+  }: { maxPasses?: number; claimBudgetMs?: number; errors?: ErrorReporter } = {}
+): Promise<void> {
+  const start = performance.now();
+  for (
+    let i = 0;
+    i < maxPasses && performance.now() - start < claimBudgetMs;
+    i++
+  ) {
+    const report = await drainOutbox(deps, { limit: 1, errors });
+    if (report.skipped > 0)
+      errors?.report(new Error("Outbox contains unknown due handlers"), {
+        where: "outbox.delivery",
+        extra: { count: report.skipped },
+      });
+    if (report.dispatched + report.retried + report.failed === 0) break;
+  }
+  await signalNextDelivery(deps, wake);
+  if (errors) await errors.flush();
 }
 
 /** Thrown when draining never runs out of due deliveries. */

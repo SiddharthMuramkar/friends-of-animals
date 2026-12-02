@@ -13,8 +13,8 @@
 //   });
 //
 // The outbox carries work that follows one change; when that work must
-// wait, pass `availableAt` and the relay leaves it until then. Reminders,
-// status flips and other recurring sweeps are SCHEDULES (./schedules.ts).
+// wait, pass `availableAt` and the relay leaves it until then. Routine
+// repair runs are seeded by the single nightly schedule (./nightly.ts).
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
@@ -22,6 +22,8 @@ import type { AppDb } from "../db/app-db";
 import { outbox } from "../db/schema";
 import { uuidv7 } from "../ids";
 import type { Clock } from "../ports/clock";
+import { handlersInQueue } from "./queues";
+import { recordWake } from "./wake";
 import { EVENT_PAYLOADS, SUBSCRIBERS, type DomainEvent } from "./events";
 
 export async function emit(
@@ -33,6 +35,21 @@ export async function emit(
   await emitBatch(tx, clock, [event], options);
 }
 
+/**
+ * Saves an internal scheduled step once. A stable event ID may be replayed
+ * by the scheduler or an interrupted parent step; the unique event/handler
+ * constraint keeps already-recorded work from being recorded again.
+ */
+export async function emitOnce(
+  tx: AppDb,
+  clock: Clock,
+  event: DomainEvent,
+  eventId: string,
+  options: { availableAt?: Date } = {}
+): Promise<void> {
+  await saveDeliveries(tx, clock, [event], options, eventId);
+}
+
 /** Saves a bounded batch of events and their subscribers in one write. */
 export async function emitBatch(
   tx: AppDb,
@@ -40,10 +57,20 @@ export async function emitBatch(
   events: readonly DomainEvent[],
   options: { availableAt?: Date } = {}
 ): Promise<void> {
+  await saveDeliveries(tx, clock, events, options);
+}
+
+async function saveDeliveries(
+  tx: AppDb,
+  clock: Clock,
+  events: readonly DomainEvent[],
+  options: { availableAt?: Date },
+  stableEventId?: string
+): Promise<void> {
   const now = clock.now();
   const deliveries = events.flatMap((event) => {
     const payload = EVENT_PAYLOADS[event.type].parse(event.payload);
-    const eventId = uuidv7(now);
+    const eventId = stableEventId ?? uuidv7(now);
     // Auction cancellation is needed only for auction-purpose withdrawals;
     // unrelated consent changes retain their existing notification delivery.
     const handlers: readonly string[] = SUBSCRIBERS[event.type].filter(
@@ -72,5 +99,22 @@ export async function emitBatch(
       availableAt: options.availableAt ?? now,
     }));
   });
-  if (deliveries.length > 0) await tx.insert(outbox).values(deliveries);
+  if (deliveries.length > 0) {
+    const insert = tx.insert(outbox).values(deliveries);
+    if (stableEventId) {
+      await insert.onConflictDoNothing({
+        target: [outbox.eventId, outbox.handler],
+      });
+    } else {
+      await insert;
+    }
+    if (
+      handlersInQueue(
+        "default",
+        deliveries.map((row) => row.handler)
+      ).length > 0
+    ) {
+      recordWake(tx, options.availableAt ?? now);
+    }
+  }
 }

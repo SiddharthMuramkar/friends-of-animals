@@ -6,6 +6,7 @@ import { isSettingKey, SETTINGS } from "@/server/modules/settings/catalogue";
 import { createHarness } from "@/test/harness";
 
 import { REMINDERS } from "./registry";
+import { REMINDER_OFFSET_SETTINGS } from "./offset-settings";
 
 // #84 84b: what each reminder in the registry needs, so a later one (#90,
 // #93, #125) that forgets a part fails here: a unique name the table
@@ -31,6 +32,14 @@ describe("the reminder registry", () => {
         });
       }
     }
+  });
+
+  it("includes every reminder offset in the immediate setting-change replan trigger", () => {
+    expect([...REMINDER_OFFSET_SETTINGS].sort()).toEqual(
+      [
+        ...new Set(REMINDERS.flatMap((reminder) => reminder.offsetSettings)),
+      ].sort()
+    );
   });
 
   it("has the migrated template and both routes of every reminder", async () => {

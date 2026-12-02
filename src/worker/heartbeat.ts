@@ -4,7 +4,7 @@
 
 import type { AppDb } from "../server/db/app-db";
 import { workerHeartbeat } from "../server/db/schema";
-import type { WorkerIdentity } from "./tenant";
+import type { WorkerIdentity } from "./config";
 
 /** Upserts `identity`'s row: last seen at `at`, running its version. */
 export async function recordHeartbeat(

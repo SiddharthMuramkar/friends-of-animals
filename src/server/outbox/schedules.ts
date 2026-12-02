@@ -1,11 +1,10 @@
 import { recurringExpirySchedule } from "../modules/donations/recurring/cancel";
-// Scheduled jobs: status flips, reminders, retention, nightly copies (#55).
-// The VPS worker registers each one as a pg-boss schedule in
-// single-database mode (#61's worker runtime); previews run none, and a
-// Seam 1 test calls `run(h.deps)` itself after moving the clock. Work that
-// follows one change goes through the outbox instead (./emit.ts), with
-// `availableAt` when it must wait.
-//
+// Legacy schedule registry: retains the independently callable jobs for
+// manual runs and Seam 1 tests. Production no longer registers these
+// crons or polls a schedule queue. nightly.ts records the enabled jobs as
+// bounded durable Outbox steps, on a single managed nightly schedule;
+// compare its disposition to this registry when changing either.
+
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
 import { essayPdfBackfillSchedule } from "../modules/files/backfill-essay-pdfs";
@@ -22,21 +21,21 @@ import type { OutboxDeps } from "./handlers";
 /** What a scheduled run gets: the relay's deps plus error reporting. */
 export type ScheduleDeps = OutboxDeps & { errors: ErrorReporter };
 
-/** What pg-boss says about this attempt at a run. */
+/** What a manual or test caller says about this attempt at a run. */
 export type ScheduleJob = {
   /** No retry follows if this attempt fails: report the failure now. */
   finalAttempt: boolean;
 };
 
 export type ScheduleDefinition = {
-  /** Also the pg-boss queue name: lower case, digits, "_" and "." only. */
+  /** Former schedule name: lower case, digits, "_" and "." only. */
   name: string;
   /** Five fields: minute, hour, day of month, month, day of week. */
   cron: string;
   /** The zone `cron` is read in. */
   tz: "Asia/Kolkata" | "UTC";
-  // How pg-boss retries a run that throws, under pg-boss's own option
-  // names, so the worker passes them on unchanged. Unset: pg-boss's default.
+  // Historical retry and expiry metadata. The on-demand worker uses
+  // explicit per-page policies in nightly-policy.ts instead.
   /** Attempts after the first. */
   retryLimit?: number;
   /** Seconds before the first retry. */
@@ -63,7 +62,7 @@ export const SCHEDULES: readonly ScheduleDefinition[] = [
 
 const NAME = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 
-/** What would stop the worker registering `schedules`; empty when fine. */
+/** Legacy registry validation; empty when fine. */
 export function scheduleProblems(
   schedules: readonly ScheduleDefinition[]
 ): string[] {

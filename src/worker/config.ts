@@ -1,20 +1,15 @@
-// The worker's configuration, from its environment (docker/workers.yml sets
-// it per service; `pnpm worker:dev` reads .env like the other scripts).
+// Shared adapter configuration for the on-demand Vercel Worker and the
+// optional local-only worker. Production callbacks use a restricted pooled
+// WORKER_DATABASE_URL; localWorkerConfig additionally guards the CLI.
 //
-//   WORKER_MODE                      single (default) | preview
-//   APP_ENV                          local | preview | staging | production
-//   WORKER_DATABASE_URL              single: the one database, connected to
-//                                    directly (not through PgBouncer). A local
-//                                    run falls back to DIRECT_URL.
-//   WORKER_ADMIN_URL                 preview: pg-nonprod's `postgres`
-//                                    database, where previews are listed; each
-//                                    preview is reached by swapping the path
-//   WORKER_POLL_SECONDS              5: how often each database is drained
-//   WORKER_DISCOVERY_SECONDS         60: how often previews are listed
-//   WORKER_CONNECTIONS_PER_DATABASE  1 (at most 2): pg-nonprod is shared by
-//                                    every preview (docker/README.md)
-//   WORKER_HEARTBEAT_FILE            /tmp/foa-worker-heartbeat: touched while
-//                                    healthy; the Compose health check reads it
+//   APP_ENV, WORKER_DATABASE_URL     deployed/localhost adapter configuration
+//   DIRECT_URL                      local database fallback only
+//   WORKER_POLL_SECONDS             local drain interval (5 seconds)
+//   WORKER_CONNECTIONS_PER_DATABASE local pool size (1, at most 2)
+//
+// The old preview-related options remain in the parser for existing adapter
+// fixture configurations only; neither runtime discovers preview databases.
+// WORKER_HEARTBEAT_FILE is no longer written.
 //   WORKER_VERSION                   dev: the commit the image was built from
 //   WORKER_PASSWORD_FILE             a file holding the role's password (a
 //                                    Compose secret), for a URL without one
@@ -67,12 +62,17 @@ import {
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
+import { notLocal } from "../server/seed/target";
 import type { SesVariables } from "../server/ports/email-sender-for";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { parseBlindIndexKey } from "../server/crypto/blind-index";
 import { parseKeyRing } from "../server/crypto/field-cipher";
-import type { WorkerIdentity } from "./tenant";
+export type WorkerIdentity = {
+  worker: string;
+  environment: "local" | "preview" | "staging" | "production";
+  version: string;
+};
 
 type Common = {
   appEnv: WorkerIdentity["environment"];
@@ -352,4 +352,30 @@ export function withPassword(
   return config.mode === "single"
     ? { ...config, databaseUrl: urlWithPassword(config.databaseUrl, secret) }
     : { ...config, adminUrl: urlWithPassword(config.adminUrl, secret) };
+}
+
+/** Only this local command can start a polling loop. Production queue
+ * consumers validate their own restricted connection without the loop. */
+export function localWorkerConfig(
+  source: Record<string, string | undefined>
+): WorkerConfig {
+  if (
+    source.APP_ENV !== "local" ||
+    (source.WORKER_MODE && source.WORKER_MODE !== "single")
+  ) {
+    throw new Error(
+      "Invalid environment: the polling worker runs only locally"
+    );
+  }
+  const config = workerConfig(source);
+  if (
+    config.mode !== "single" ||
+    !new URL(config.databaseUrl).username ||
+    notLocal(config.databaseUrl, "the local worker")
+  ) {
+    throw new Error(
+      "Invalid environment: the local worker requires a local development database"
+    );
+  }
+  return config;
 }

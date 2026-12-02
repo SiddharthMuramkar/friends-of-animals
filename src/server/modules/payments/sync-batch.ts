@@ -54,6 +54,23 @@ export async function syncBatch(
   batchId: string,
   actorRole: Role | null
 ): Promise<SyncOutcome> {
+  return (await syncBatchWithObservation(ctx, batchId, actorRole)).outcome;
+}
+
+/** Evidence used by expiry: only a successful read of the same live order
+ * with no outstanding or captured money permits its expiry. */
+export async function syncBatchWithObservation(
+  ctx: SyncContext,
+  batchId: string,
+  actorRole: Role | null
+): Promise<{
+  outcome: SyncOutcome;
+  observation?: {
+    orderId: string;
+    gateway: string;
+    outstanding: boolean;
+  };
+}> {
   const [found] = await ctx.db
     .select({
       status: paymentBatch.status,
@@ -62,20 +79,29 @@ export async function syncBatch(
     })
     .from(paymentBatch)
     .where(eq(paymentBatch.id, batchId));
-  if (!found) return "awaiting_payment";
+  if (!found) return { outcome: "awaiting_payment" };
   // Only the gateway that made the order can say whether it was paid.
   if (!found.orderId || found.gateway !== ctx.payments.name) {
-    if (found.status === "captured") return "already_captured";
-    return found.status === "needs_review"
-      ? "needs_review"
-      : "awaiting_payment";
+    return {
+      outcome:
+        found.status === "captured"
+          ? "already_captured"
+          : found.status === "needs_review"
+            ? "needs_review"
+            : "awaiting_payment",
+    };
   }
   const payments = await ctx.payments.fetchOrderPayments(found.orderId);
   const observedAt = ctx.clock.now();
 
-  return ctx.db.transaction(async (tx): Promise<SyncOutcome> => {
+  const outcome = await ctx.db.transaction(async (tx): Promise<SyncOutcome> => {
     const batch = await lockBatchAndParticipation(tx, batchId);
-    if (!batch) return "awaiting_payment";
+    if (
+      !batch ||
+      batch.gatewayOrderId !== found.orderId ||
+      batch.gateway !== found.gateway
+    )
+      return "awaiting_payment";
     // A donation's batch (#106): its module decides what the money does.
     if (batch.purpose !== "registration_fee") {
       return purposeHandler(batch.purpose).sync(
@@ -249,4 +275,12 @@ export async function syncBatch(
     }
     return "captured";
   });
+  return {
+    outcome,
+    observation: {
+      orderId: found.orderId,
+      gateway: found.gateway,
+      outstanding: payments.some((payment) => payment.status !== "failed"),
+    },
+  };
 }

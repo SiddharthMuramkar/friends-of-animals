@@ -44,7 +44,7 @@ export const schoolRoundShortlistDue: ReminderDefinition = {
       ? { kind: "open", at: row.at }
       : { kind: "none" };
   },
-  async subjectsToSync(db, now) {
+  async subjectsToSync(db, now, page) {
     const rows = await db
       .select({ id: competition.id })
       .from(competition)
@@ -64,9 +64,12 @@ export const schoolRoundShortlistDue: ReminderDefinition = {
             "registration_closed",
             "school_judging",
           ]),
-          gt(competitionKeyDate.at, now)
+          gt(competitionKeyDate.at, now),
+          page?.after ? gt(competition.id, page.after) : undefined
         )
-      );
+      )
+      .orderBy(competition.id)
+      .limit(page?.limit ?? Number.MAX_SAFE_INTEGER);
     return rows.map((row) => row.id);
   },
   async owes(db, { subjectId }) {

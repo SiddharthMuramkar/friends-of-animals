@@ -20,12 +20,10 @@ import {
   messageTemplate,
   outbox,
   user,
-  workerHeartbeat,
 } from "@/server/db/schema";
 import { storedPhone } from "@/server/identity/stored-phone";
 import { uuidv7 } from "@/server/ids";
 import { confirmedAdult, PHOTO } from "@/server/modules/entries/testing";
-import { OffsiteCopyNotConfiguredError } from "@/server/modules/offsite-copy/errors";
 import {
   adultForm,
   openToIndividuals,
@@ -53,9 +51,9 @@ import { seedInstitution } from "@/test/institutions";
 import { workerConfig, type WorkerConfig } from "./config";
 import { FakeSes } from "@/test/fakes/ses";
 import type { WorkerLogEntry } from "./log";
-import type { ListedDatabase } from "./preview-databases";
-import { workerStorage } from "./runtime";
-import type { ScheduleBossJob } from "./schedules";
+import { workerOutboxDeps } from "./deps";
+type ListedDatabase = { datname: string; comment: string | null };
+import { workerStorage } from "./storage";
 import { createWorker, type WorkerIo } from "./worker";
 
 const DB_URL = "postgres://foa_worker:pw@10.112.12.10:5432/foa";
@@ -131,7 +129,7 @@ async function brokenDb(): Promise<AppDb> {
  */
 function fakeIo(
   databases: Record<string, AppDb>,
-  catalog: ListedDatabase[] = [],
+  _catalog: ListedDatabase[] = [],
   ports: {
     clock?: Clock;
     storage?: ObjectStorage;
@@ -144,15 +142,6 @@ function fakeIo(
   const record = {
     opened: [] as { url: string; connections: number }[],
     ended: [] as string[],
-    bossStartedOn: [] as string[],
-    bossCalls: [] as string[],
-    bossHandlers: new Map<
-      string,
-      (jobs: ScheduleBossJob[]) => Promise<unknown>
-    >(),
-    bossStopped: 0,
-    catalogEnded: 0,
-    beats: [] as Date[],
     log: [] as WorkerLogEntry[],
     errors: [] as { error: unknown; tenant: string }[],
     mediaMade: [] as { timeoutSeconds: number }[],
@@ -179,37 +168,6 @@ function fakeIo(
           record.ended.push(name);
         },
       };
-    },
-    openCatalog(url) {
-      expect(url).toBe(ADMIN_URL);
-      return {
-        list: async () => catalog,
-        end: async () => {
-          record.catalogEnded += 1;
-        },
-      };
-    },
-    async startBoss(url) {
-      record.bossStartedOn.push(url);
-      return {
-        getSchedules: async () => {
-          record.bossCalls.push("getSchedules");
-          return [];
-        },
-        unschedule: async () => {},
-        createQueue: async () => {},
-        schedule: async () => {},
-        work: async (name, _options, handler) => {
-          record.bossHandlers.set(name, handler);
-          return "";
-        },
-        stop: async () => {
-          record.bossStopped += 1;
-        },
-      };
-    },
-    async beat(at) {
-      record.beats.push(at);
     },
   };
   return { io, record };
@@ -249,7 +207,7 @@ describe("a single-database worker", () => {
     ).toEqual([{ status: "clean" }]);
   });
 
-  it("drains its database, captures the email and beats", async () => {
+  it("drains its database and captures the email", async () => {
     const h = await createHarness();
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
@@ -263,11 +221,7 @@ describe("a single-database worker", () => {
     expect(captured.map((m) => [m.toAddress, m.subject])).toEqual([
       [member.email, "Welcome to Friends of Animals"],
     ]);
-    expect(await h.db.select().from(workerHeartbeat)).toEqual([
-      expect.objectContaining({ worker: "worker-local", environment: "local" }),
-    ]);
     expect(record.opened).toEqual([{ url: DB_URL, connections: 1 }]);
-    expect(record.beats).toEqual([io.clock.now()]);
   });
 
   it.each(["local", "staging", "production"] as const)(
@@ -373,45 +327,13 @@ describe("a single-database worker", () => {
     ]);
   });
 
-  it("registers the schedules with pg-boss on its database", async () => {
+  it("closes its database without starting any periodic jobs", async () => {
     const h = await createHarness();
     const { io, record } = fakeIo({ foa: h.db });
-
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig(), io);
     await worker.start();
     await worker.stop();
-
-    expect(record.bossStartedOn).toEqual([DB_URL]);
-    expect(record.bossCalls).toEqual(["getSchedules"]);
-    expect(record.bossStopped).toBe(1);
-    expect(record.ended.length).toBeGreaterThan(0);
-  });
-
-  it("reports a scheduled run's final failure through its error reporter", async () => {
-    vi.stubEnv("APP_ENV", "production");
-    try {
-      const h = await createHarness();
-      const errors = new FakeErrorReporter();
-      const { io, record } = fakeIo({ foa: h.db }, [], { errors });
-
-      const worker = createWorker(singleConfig("production"), io);
-      await worker.start();
-      // The off-site copy has no buckets set here, so its run fails.
-      const run = record.bossHandlers.get("offsite_copy");
-      await expect(run?.([{ retryCount: 3, retryLimit: 3 }])).rejects.toThrow(
-        OffsiteCopyNotConfiguredError
-      );
-      await worker.stop();
-
-      expect(errors.reported).toEqual([
-        expect.objectContaining({
-          type: "OffsiteCopyNotConfiguredError",
-          tags: expect.objectContaining({ job: "offsite_copy" }),
-        }),
-      ]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(record.ended).toEqual(["foa"]);
   });
 
   it("refuses to send in production while no provider is set up", async () => {
@@ -578,73 +500,16 @@ describe("a worker's failed ticks", () => {
     ]);
   });
 
-  it("are reported for the one broken preview only", async () => {
-    const pr1 = await createHarness();
-    const { io, record } = fakeIo(
-      { foa_pr_1_0a1b2c3d: pr1.db, foa_pr_2_0a1b2c3d: await brokenDb() },
-      [
-        { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-        { datname: "foa_pr_2_0a1b2c3d", comment: "foa-preview pr=2" },
-      ]
+  it("refuses preview discovery before opening a connection", async () => {
+    const { io, record } = fakeIo({});
+    await expect(createWorker(PREVIEW_CONFIG, io).start()).rejects.toThrow(
+      "Preview database discovery is retired"
     );
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-
-    expect(record.errors).toEqual([
-      { error: expect.any(Error), tenant: "foa_pr_2_0a1b2c3d" },
-    ]);
+    expect(record.opened).toEqual([]);
   });
 });
 
-describe("the shared preview worker", () => {
-  const catalog: ListedDatabase[] = [
-    { datname: "postgres", comment: null },
-    { datname: "foa_seed", comment: null },
-    { datname: "foa_staging", comment: null },
-    { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-    { datname: "foa_pr_2_0a1b2c3d", comment: "foa-preview pr=2" },
-  ];
-
-  it("serves each preview from its own database", async () => {
-    const pr1 = await createHarness();
-    const pr2 = await createHarness();
-    const member = await pr1.seed.member();
-    await emitUserSignedUp(pr1, member.id);
-    const { io, record } = fakeIo(
-      { foa_pr_1_0a1b2c3d: pr1.db, foa_pr_2_0a1b2c3d: pr2.db },
-      catalog
-    );
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-
-    expect(record.opened).toEqual([
-      {
-        url: "postgres://nonprod_worker:pw@10.112.12.11:5432/foa_pr_1_0a1b2c3d",
-        connections: 2,
-      },
-      {
-        url: "postgres://nonprod_worker:pw@10.112.12.11:5432/foa_pr_2_0a1b2c3d",
-        connections: 2,
-      },
-    ]);
-    const captured = await pr1.db.select().from(capturedMessage);
-    expect(captured.map((m) => m.toAddress)).toEqual([member.email]);
-    expect(await pr2.db.select().from(capturedMessage)).toEqual([]);
-    for (const preview of [pr1, pr2]) {
-      expect(await preview.db.select().from(workerHeartbeat)).toEqual([
-        expect.objectContaining({
-          worker: "worker-preview",
-          environment: "preview",
-          version: "9af49ce",
-        }),
-      ]);
-    }
-  });
-
+describe("manual drain storage namespace isolation for preview data", () => {
   it.each([
     {
       database: "foa_pr_1_0a1b2c3d",
@@ -686,7 +551,8 @@ describe("the shared preview worker", () => {
         [{ datname: database, comment }],
         { clock: h.clock, storage: h.storage }
       );
-      const worker = createWorker(
+      const deps = workerOutboxDeps(
+        h.db,
         {
           ...PREVIEW_CONFIG,
           r2: {
@@ -696,21 +562,18 @@ describe("the shared preview worker", () => {
             bucket: staged.bucket,
           },
         },
-        io
+        io,
+        undefined,
+        database
       );
-      await worker.start();
-      try {
-        await worker.tick();
-        expect(await h.storage.head(staged)).toBeNull();
-        expect(await h.storage.head(other)).toMatchObject({
-          sizeBytes: body.length,
-        });
-        expect(await h.storage.head(otherBucket)).toMatchObject({
-          sizeBytes: body.length,
-        });
-      } finally {
-        await worker.stop();
-      }
+      await drainUntilIdle(deps);
+      expect(await h.storage.head(staged)).toBeNull();
+      expect(await h.storage.head(other)).toMatchObject({
+        sizeBytes: body.length,
+      });
+      expect(await h.storage.head(otherBucket)).toMatchObject({
+        sizeBytes: body.length,
+      });
     }
   );
 
@@ -730,7 +593,8 @@ describe("the shared preview worker", () => {
       [{ datname: database, comment: "foa-preview pr=1" }],
       { clock: h.clock, storage: h.storage }
     );
-    const worker = createWorker(
+    const deps = workerOutboxDeps(
+      h.db,
       {
         ...PREVIEW_CONFIG,
         r2: {
@@ -740,25 +604,22 @@ describe("the shared preview worker", () => {
           bucket,
         },
       },
-      io
+      io,
+      undefined,
+      database
     );
-    await worker.start();
-    try {
-      await worker.tick();
-      expect(deleteObject).not.toHaveBeenCalled();
-      const [sweep] = await h.db
-        .select()
-        .from(outbox)
-        .where(eq(outbox.aggregateId, fileId));
-      expect(sweep).toMatchObject({
-        handler: "entries.sweep_staged_upload",
-        status: "pending",
-        attempts: 1,
-        lastError: "Error: The database has no entry staging prefix",
-      });
-    } finally {
-      await worker.stop();
-    }
+    await drainUntilIdle(deps);
+    expect(deleteObject).not.toHaveBeenCalled();
+    const [sweep] = await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.aggregateId, fileId));
+    expect(sweep).toMatchObject({
+      handler: "entries.sweep_staged_upload",
+      status: "pending",
+      attempts: 1,
+      lastError: "Error: The database has no entry staging prefix",
+    });
   });
 
   it.each(["staging key", "original key", "bucket", "unknown prefix"])(
@@ -819,7 +680,8 @@ describe("the shared preview worker", () => {
         [{ datname: database, comment: "foa-preview pr=1" }],
         { clock: h.clock, storage: h.storage }
       );
-      const worker = createWorker(
+      const deps = workerOutboxDeps(
+        h.db,
         {
           ...PREVIEW_CONFIG,
           r2: {
@@ -829,60 +691,41 @@ describe("the shared preview worker", () => {
             bucket,
           },
         },
-        io
+        io,
+        undefined,
+        database
       );
       h.clock.set(grant.expiresAt);
-      await worker.start();
-      try {
-        await worker.tick();
-        expect(await h.storage.head(staged)).toMatchObject({
-          sizeBytes: PHOTO.length,
-        });
-        expect(await h.storage.head(original)).toMatchObject({
-          sizeBytes: PHOTO.length,
-        });
-        const [expiry] = await h.db
-          .select({
-            status: outbox.status,
-            attempts: outbox.attempts,
-            lastError: outbox.lastError,
-          })
-          .from(outbox)
-          .where(
-            and(
-              eq(outbox.handler, "entries.expire_upload_grant"),
-              eq(outbox.aggregateId, grant.fileId)
-            )
-          );
-        expect(expiry).toMatchObject({
-          status: "pending",
-          attempts: 1,
-          lastError:
-            mismatch === "unknown prefix"
-              ? "Error: The database has no entry staging prefix"
-              : "Error: Entry upload does not match the worker storage namespace",
-        });
-      } finally {
-        await worker.stop();
-      }
+      await drainUntilIdle(deps);
+      expect(await h.storage.head(staged)).toMatchObject({
+        sizeBytes: PHOTO.length,
+      });
+      expect(await h.storage.head(original)).toMatchObject({
+        sizeBytes: PHOTO.length,
+      });
+      const [expiry] = await h.db
+        .select({
+          status: outbox.status,
+          attempts: outbox.attempts,
+          lastError: outbox.lastError,
+        })
+        .from(outbox)
+        .where(
+          and(
+            eq(outbox.handler, "entries.expire_upload_grant"),
+            eq(outbox.aggregateId, grant.fileId)
+          )
+        );
+      expect(expiry).toMatchObject({
+        status: "pending",
+        attempts: 1,
+        lastError:
+          mismatch === "unknown prefix"
+            ? "Error: The database has no entry staging prefix"
+            : "Error: Entry upload does not match the worker storage namespace",
+      });
     }
   );
-
-  it("never starts pg-boss", async () => {
-    const pr1 = await createHarness();
-    const { io, record } = fakeIo({ foa_pr_1_0a1b2c3d: pr1.db }, [
-      { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-    ]);
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-    await worker.stop();
-
-    expect(record.bossStartedOn).toEqual([]);
-    expect(record.ended).toEqual(["foa_pr_1_0a1b2c3d"]);
-    expect(record.catalogEnded).toBe(1);
-  });
 });
 
 const JPEG = readMediaFixture("gpsJpeg");
@@ -1010,31 +853,10 @@ describe("worker-media", () => {
     expect(await h.db.select().from(capturedMessage)).toEqual([]);
   });
 
-  it("runs no schedules and writes no heartbeat row, but stays healthy", async () => {
-    const h = await createHarness();
-    const { io, record } = fakeIo({ foa: h.db });
-
-    const worker = createWorker(MEDIA_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-    await worker.stop();
-
-    // Schedules are the default worker's, on pg-boss.
-    expect(record.bossStartedOn).toEqual([]);
-    // /api/health/worker judges production's default worker by its row; a
-    // media worker's row would hide a stalled worker-prod.
-    expect(await h.db.select().from(workerHeartbeat)).toEqual([]);
-    // The container's health check reads the heartbeat file.
-    expect(record.beats).toEqual([io.clock.now()]);
-  });
-
-  it("makes one image per poll, so it beats between images", async () => {
-    // One job may take up to its deadline; a poll that drained a backlog
-    // would go minutes without touching the heartbeat file the container's
-    // health check reads (120 s).
+  it("makes one image per tick", async () => {
     const h = await createHarness();
     await cleanImages(h, 2);
-    const { io, record } = fakeIo({ foa: h.db }, [], {
+    const { io } = fakeIo({ foa: h.db }, [], {
       storage: h.storage,
       media: h.media,
     });
@@ -1051,11 +873,9 @@ describe("worker-media", () => {
     await worker.start();
     await worker.tick();
     expect(await statuses()).toEqual(["done", "queued"]);
-    expect(record.beats).toHaveLength(1);
 
     await worker.tick();
     expect(await statuses()).toEqual(["done", "done"]);
-    expect(record.beats).toHaveLength(2);
     await worker.stop();
   });
 });
