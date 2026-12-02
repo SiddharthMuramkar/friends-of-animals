@@ -3,7 +3,7 @@
 import { SiteLink } from "@/components/site/site-link";
 import { useEffect } from "react";
 
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import { reportBoundaryError } from "@/lib/observability/boundary";
 
 // Client component: strings come from the message file directly (no next-intl
@@ -33,7 +33,11 @@ export default function ErrorPage({
       : undefined;
 
   return (
-    <section className="bg-section-red py-16 [--section-heading:var(--section-red-heading)] sm:py-24">
+    <main
+      id="error-main"
+      tabIndex={-1}
+      className="flex-1 bg-section-red py-16 [--section-heading:var(--section-red-heading)] sm:py-24"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
         <h1 className="text-(--section-heading)">{m.title}</h1>
         <p className="mt-5 max-w-prose text-lead text-ink-muted">{m.body}</p>
@@ -55,6 +59,6 @@ export default function ErrorPage({
           </SiteLink>
         </div>
       </div>
-    </section>
+    </main>
   );
 }

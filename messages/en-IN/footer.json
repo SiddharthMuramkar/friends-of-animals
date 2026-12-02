@@ -4,7 +4,11 @@
     "navLabel": "Footer",
     "groups": {
       "takePart": "Take part",
+      "explore": "Explore",
+      "animalHelp": "Animal help",
       "organisation": "About FOA",
+      "give": "Support us",
+      "support": "Help and support",
       "policies": "Policies"
     },
     "helplines": {

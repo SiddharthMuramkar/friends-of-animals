@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { adminConsentFormPath } from "@/lib/app-routes";
 import { as, currentActor, type UseCases } from "@/server/app";
 import { DomainError } from "@/server/errors";

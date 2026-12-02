@@ -44,7 +44,7 @@ async function signUp(page: Page, request: APIRequestContext, email: string) {
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 test("a visitor is sent to sign in", async ({ page }) => {

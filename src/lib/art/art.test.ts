@@ -24,7 +24,10 @@ function sourceText(): string {
       .filter((f) => /\.tsx?$/.test(f) && !f.endsWith(".test.ts"))
       .filter((f) => !f.split(path.sep).join("/").startsWith("lib/art/"))
       // The style guide shows art; it doesn't count as a place on the site.
-      .filter((f) => !f.split(path.sep).join("/").startsWith("app/styleguide/"))
+      .filter(
+        (f) =>
+          !f.split(path.sep).join("/").startsWith("app/(public)/styleguide/")
+      )
       .map((f) => readFileSync(path.join(src, f), "utf8"))
       .join("\n")
   );

@@ -1,11 +1,12 @@
 import { OctagonAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
-/** Inputs are rounded-2xl with a 2 px border and a 44 px minimum height. */
-export const inputStyles =
-  "block min-h-11 w-full rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 text-body text-ink placeholder:text-ink-faint aria-invalid:border-danger";
+/** Inputs share a visible border, 16px+ text and a 48px minimum height. */
+export const inputBaseStyles =
+  "block min-h-12 w-full rounded-xl border border-border-strong bg-surface ps-3.5 py-2 text-body text-ink placeholder:text-ink-faint aria-invalid:border-danger";
+export const inputStyles = `${inputBaseStyles} pe-3.5`;
 
 /** The error prop, not aria-invalid, marks the input invalid. */
 type TextFieldProps = Omit<
@@ -44,7 +45,7 @@ export function TextField({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={clsx("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="font-semibold text-ink">
         {label}
       </label>

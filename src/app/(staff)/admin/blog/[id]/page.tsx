@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { ArticleBodyView } from "@/app/blog/[slug]/_components/article-body";
+import { ArticleBodyView } from "@/app/(public)/blog/[slug]/_components/article-body";
 import { SubmitButton, TextField } from "@/components/form";
 import { ButtonLink } from "@/components/site/button-link";
 import { Callout } from "@/components/site/callout";

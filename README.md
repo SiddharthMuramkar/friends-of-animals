@@ -351,6 +351,8 @@ Foundations live in `src/server/`:
 
 Domain modules live in `src/server/modules/<name>/`. Each usually has `index.ts` (its use cases), `policy.ts` (who may call them), a pure `domain/` folder, a `testing.ts` of test helpers, and tests beside the code. They are listed in [Domain modules](#domain-modules).
 
+The App Router separates shared presentation into `(public)`, `(auth)`, `(workspace)` and `(staff)` route groups without changing URLs. Public navigation comes from `src/lib/routes.ts`; member and staff navigation comes from the existing access grants and module policies. Presentation is not an authorization boundary: the staff gate and each use case still enforce access.
+
 ### Composition root
 
 Every read or write that runs domain logic goes through one call: `as(actor).someUseCase(input)`.
@@ -841,7 +843,7 @@ An **Entry** is the work one confirmed individual registration submits for a com
 
 - **Tables** (`entries.ts`): `entry`, `entry_file` (kind `image`, `video`, `document` or `text`; a typed essay's `essay_body` and `word_count`, #86), `entry_upload_grant`, `entry_transition`.
 - **Use cases:** `startEntryUpload`, `completeEntryUpload`, `submitEssayText` (#86), `listMyEntries`, `getEntry`, `getEntryUploadOptions`, `listCompetitionEntries`. The worker applies scan and derivative results in `apply-file-outcome.ts`.
-- **Pages:** `/participant/entries`, `/participant/entries/new`, `/participant/entries/[code]`, and links on `/participant` (PR #268). The upload flow is grant → PUT → complete and recovers when a grant's answer is lost (`src/app/participant/entries/_lib/upload-flow.ts`). No page calls `listCompetitionEntries` yet.
+- **Pages:** `/participant/entries`, `/participant/entries/new`, `/participant/entries/[code]`, and links on `/participant` (PR #268). The upload flow is grant → PUT → complete and recovers when a grant's answer is lost (`src/app/(workspace)/participant/entries/_lib/upload-flow.ts`). No page calls `listCompetitionEntries` yet.
 
 **Who may act:**
 
@@ -923,7 +925,7 @@ A replacement that goes live emits `entry.replacement_live` for the verification
 
 **Upload grants** (`upload-grants.ts`): at most 3 unfinished uploads per uploader, 6 grants per uploader in the window (30 for a coordinator uploading for a class, #87), one unfinished grant per registration. Pass `replacesFileId` or `restartPendingUpload: true` to retire the current grant and take its slot. Each grant schedules its own expiry and a sweep of the staged object an hour later.
 
-- **Tests:** `domain/status.test.ts`, `domain/submission.test.ts`, `domain/upload-rules.test.ts`, `domain/essay-text.test.ts`, `use-cases/submit-entry.test.ts`, `use-cases/entry-outcomes.test.ts`, `use-cases/replace-entry-file.test.ts`, `use-cases/entry-authz.test.ts`, `use-cases/video-entry.test.ts`, `use-cases/essay-entry.test.ts`, `use-cases/complete-entry-upload.pg.test.ts`, `use-cases/submit-essay-text.pg.test.ts`, `src/server/rich-text/essay.test.ts`, `src/app/participant/entries/_lib/upload-flow.test.ts`; E2E `85-entries.spec.ts`, `86-video-essay.spec.ts`.
+- **Tests:** `domain/status.test.ts`, `domain/submission.test.ts`, `domain/upload-rules.test.ts`, `domain/essay-text.test.ts`, `use-cases/submit-entry.test.ts`, `use-cases/entry-outcomes.test.ts`, `use-cases/replace-entry-file.test.ts`, `use-cases/entry-authz.test.ts`, `use-cases/video-entry.test.ts`, `use-cases/essay-entry.test.ts`, `use-cases/complete-entry-upload.pg.test.ts`, `use-cases/submit-essay-text.pg.test.ts`, `src/server/rich-text/essay.test.ts`, `src/app/(workspace)/participant/entries/_lib/upload-flow.test.ts`; E2E `85-entries.spec.ts`, `86-video-essay.spec.ts`.
 
 ### files
 
@@ -2060,7 +2062,7 @@ flowchart LR
 
 ### Production deploys
 
-`vercel.json` pins functions to `bom1` and turns off Git deployments. Vercel never builds a push or a PR, and there are no previews. The only way to production is `.github/workflows/deploy-production.yml`, run by hand (ADR 0001). The Vercel project lives in the ACME team (moved there on 2026-11-24).
+`vercel.json` pins functions to `bom1` and turns off Git deployments. Vercel never builds a push or a PR automatically. A requested one-off visual review may use a protected, prebuilt preview with an isolated PR database and capture providers (ADR 0001); this does not change CI or production. The only way to production is `.github/workflows/deploy-production.yml`, run by hand. The Vercel project lives in the ACME team (moved there on 2026-11-24).
 
 ```sh
 gh workflow run "Deploy production" --ref main          # the tip of main
@@ -2492,7 +2494,7 @@ Refs #<n> (Unit <id>) or Closes #<n>
 The old design gave each PR a Vercel preview with its own database on pg-nonprod, copied from `foa_seed`. ADR 0001 dropped previews, but the code remains:
 
 - `scripts/preview-database.ts` (called by `scripts/migrate.ts` when `APP_ENV=preview`), `src/server/db/database-url.ts` preview naming, `src/worker/preview-databases.ts` and `WORKER_MODE=preview`, `docker/scripts/sweep-preview-dbs.sh`, `docker/scripts/preview-dropped.d/50-purge-files.sh`, `scripts/purge-preview-files.ts` (`pnpm files:purge-preview`), `src/app/api/preview/drain/` (still used by E2E as the drain route), `tests/e2e/vercel-bypass.ts` (inert without its secret), and `worker-staging`/`worker-preview` in `docker/workers.yml`.
-- None of it runs. Vercel makes no previews; the sweep timer is not installed (only `foa-preview-sweep.service` is linked); `worker-preview` has no image. `docker/scripts/install-systemd.sh` would re-enable the sweep timer if run again.
+- None of it runs automatically. A one-off prebuilt preview can reuse the database creation and seed scripts; the sweep timer is not installed (only `foa-preview-sweep.service` is linked); `worker-preview` has no image. `docker/scripts/install-systemd.sh` would re-enable the sweep timer if run again.
 - pg-nonprod still holds 21 `foa_br_*` preview databases, `foa_staging` (never migrated) and the unused `staging_*` and `nonprod_*` roles.
 
 Candidates: delete the preview code paths (keep the drain route, renamed), drop the `foa_br_*` databases, and decide whether `APP_ENV=preview` and `staging` stay.

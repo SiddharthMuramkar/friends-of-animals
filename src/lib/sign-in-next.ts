@@ -1,6 +1,7 @@
 import { DASHBOARD_INVITATIONS } from "./app-routes";
 import { judgeInvitationNext } from "./judge-invitation-next";
 import { safeNext } from "./second-factor-routes";
+import { ROUTES } from "./routes";
 
 /** The sign-in flow only returns to recognised exact local routes. */
 export function signInNext(raw: unknown): string | null {
@@ -15,4 +16,22 @@ export function signInNext(raw: unknown): string | null {
       ? next
       : null)
   );
+}
+
+/** Build a method or intent switch without propagating an unapproved next. */
+export function authIntentPath(
+  intent: "sign-in" | "sign-up",
+  channel: "email" | "phone",
+  rawNext?: unknown
+): string {
+  const path =
+    intent === "sign-in"
+      ? channel === "phone"
+        ? ROUTES.signInPhone.path
+        : ROUTES.signIn.path
+      : channel === "phone"
+        ? ROUTES.signUpPhone.path
+        : ROUTES.signUp.path;
+  const next = signInNext(rawNext);
+  return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }

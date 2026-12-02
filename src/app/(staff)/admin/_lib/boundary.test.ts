@@ -5,7 +5,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 import { createHarness } from "@/test/harness";
 
 import { adminCall } from "./boundary";
-import { showLedgerNavigation } from "./ledger-navigation";
+import { readWorkspaceAccess } from "@/components/workspace/access";
 
 /** What Next's logger would print for a thrown error. */
 async function failureOf(call: Promise<unknown>): Promise<string> {
@@ -18,18 +18,20 @@ async function failureOf(call: Promise<unknown>): Promise<string> {
 }
 
 describe("the admin boundary", () => {
-  it("keeps the staff ID and bound parameters out of a failed ledger navigation lookup", async () => {
+  it("keeps the staff ID and bound parameters out of a failed workspace access lookup", async () => {
     const h = await createHarness();
     const staff = await h.seed.member();
     await h.seed.grant(staff, { role: "finance", scope: { type: "global" } });
     const actor = await h.signIn(staff);
     const { myAccess } = h.as(actor);
-    await expect(showLedgerNavigation(myAccess)).resolves.toBe(true);
+    await expect(readWorkspaceAccess(myAccess)).resolves.toMatchObject({
+      grants: [{ role: "finance" }],
+    });
     await h.db.$client.exec(
       `ALTER TABLE "user_role" RENAME TO "test_user_role"`
     );
 
-    const logged = await failureOf(showLedgerNavigation(myAccess));
+    const logged = await failureOf(readWorkspaceAccess(myAccess));
 
     expect(logged.includes(staff.id)).toBe(false);
     expect(logged.includes("params:")).toBe(false);

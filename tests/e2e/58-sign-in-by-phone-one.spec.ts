@@ -35,9 +35,7 @@ test("a visitor signs up by phone code, signs out and signs back in by phone", a
   const phone = freshPhone();
 
   await expectRendersAccessibly(page, "/sign-up");
-  await page
-    .getByRole("link", { name: /Create an account with a code by text/ })
-    .click();
+  await page.getByRole("link", { name: "Phone", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-up\/phone$/);
   await expectRendersAccessibly(page, "/sign-up/phone");
   await expectAccessibleInDark(page, "/sign-up/phone");
@@ -49,7 +47,8 @@ test("a visitor signs up by phone code, signs out and signs back in by phone", a
   const signUpCode = await readCode(request, phone);
   await enterCode(page, signUpCode, "Create account");
 
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account/sessions");
   await expect(
     page.getByText(`You're signed in as Asha Rao (${phone}).`)
   ).toBeVisible();
@@ -62,11 +61,11 @@ test("a visitor signs up by phone code, signs out and signs back in by phone", a
     .click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
-  await page.getByRole("link", { name: /Sign in with a code by text/ }).click();
+  await page.getByRole("link", { name: "Phone", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in\/phone$/);
   await askForCode(page, phone);
   await enterCode(page, await readCode(request, phone, signUpCode), "Sign in");
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test("the phone sign-in page renders accessibly, light and dark", async ({

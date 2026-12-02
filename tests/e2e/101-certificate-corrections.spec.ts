@@ -198,8 +198,8 @@ test("publish an approved release, verify its certificate publicly, revoke and s
             .getByRole("textbox", { name: "6-digit code" })
             .fill(await readCode(request, email));
           await screen.getByRole("button", { name: "Sign in" }).click();
-          await expect(screen).toHaveURL(/\/account\/sessions$/);
-          await expectAccessible(screen, "staff account sessions");
+          await expect(screen).toHaveURL(/\/dashboard$/);
+          await expectAccessible(screen, "staff dashboard");
           await screen.goto(path);
           await expect(screen).toHaveURL(/\/auth\/second-factor\?next=/);
           await expectAccessible(screen, "staff second factor");

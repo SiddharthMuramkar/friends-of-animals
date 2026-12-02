@@ -31,7 +31,7 @@ async function clickWhileHydrating(page: Page, from: string, selector: string) {
         Object.keys(element).some((key) => key.startsWith("__reactProps"));
       const tryClick = () => {
         const link = document.querySelector<HTMLElement>(selector);
-        if (link && hydrated(document.querySelector("body > header"))) {
+        if (link && hydrated(document.querySelector("[data-site-header]"))) {
           link.click();
         } else {
           setTimeout(tryClick, 0);
@@ -66,10 +66,10 @@ test("a link clicked while the page is still hydrating opens the next page in fu
     await page.goto("/competitions");
     await expect(page).toHaveURL(new RegExp(`/competitions/${slug}$`));
     await expect(
-      page.locator("body > header"),
+      page.getByRole("banner"),
       `header, load ${load}`
     ).toBeVisible();
-    await expect(page.locator("main"), `main, load ${load}`).toBeVisible();
+    await expect(page.getByRole("main"), `main, load ${load}`).toBeVisible();
     await expect(
       page.getByRole("heading", { level: 1, name: "Neighbours on My Street" })
     ).toBeVisible();

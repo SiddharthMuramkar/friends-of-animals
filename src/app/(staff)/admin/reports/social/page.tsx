@@ -159,7 +159,9 @@ export default async function Page({
             </p>
           ) : (
             <>
-              <p className="mt-4 font-semibold">{t("range", period)}</p>
+              <p className="mt-4 font-semibold text-ink">
+                {t("range", period)}
+              </p>
               <ButtonLink
                 href={periodUrl(`${ADMIN_SOCIAL_METRICS}/export.csv`, period)}
                 className="mt-4"

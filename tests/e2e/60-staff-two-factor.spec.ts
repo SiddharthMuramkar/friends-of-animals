@@ -55,7 +55,7 @@ async function signIn(
   await page
     .getByRole("button", { name: /^(Create account|Sign in)$/ })
     .click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 test("a member adds an authenticator app, then steps up to remove it", async ({

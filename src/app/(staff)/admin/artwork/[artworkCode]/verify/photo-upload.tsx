@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import {
   requestPhotoAction,
   completePhotoAction,

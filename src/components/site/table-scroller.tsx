@@ -23,7 +23,7 @@ export function TableScroller({
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1)
       tabIndex={0}
       className={cn(
-        "overflow-x-auto rounded-3xl border-2 border-border bg-surface",
+        "min-w-0 overflow-x-auto rounded-2xl border border-border bg-surface text-ink",
         className
       )}
     >

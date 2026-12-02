@@ -4,9 +4,9 @@ Status: accepted
 
 # CI runs the E2E journeys on `next start`; production deploys are prebuilt
 
-Vercel builds nothing. Git deployments are off (`vercel.json`
+Vercel builds nothing automatically. Git deployments are off (`vercel.json`
 `git.deploymentEnabled: false`, plus the project's `createDeployments:
-disabled`), so there are no preview deployments and no staging environment on
+disabled`), so there are no automatic previews and no staging environment on
 Vercel. GitHub Actions does all the checking: `.github/workflows/ci.yml` runs
 lint, typecheck, format, Vitest, a test-integrity scan, a build with no
 database, the migration checks, and the Playwright journeys with axe against
@@ -21,6 +21,11 @@ and `vercel promote`. We chose this over E2E against each PR's Vercel preview
 and a deployment from the plan's small budget, needs its own database, and
 makes CI wait on Vercel. A runner-local server gives the same journeys at no
 Vercel cost, with no bypass secret.
+
+For a requested visual review, a single protected preview can be uploaded
+manually from a Linux prebuilt build, using that PR's disposable nonproduction
+database, preview-only secrets and fake/capture providers. It neither gates
+CI nor enables Git deployments, and it is never promoted to production.
 
 ## Considered Options
 

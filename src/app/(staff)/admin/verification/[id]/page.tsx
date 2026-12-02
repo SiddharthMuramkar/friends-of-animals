@@ -13,7 +13,7 @@ import {
   SEND_BACK_REASON_CODES,
   SEND_BACK_REASON_TEXT_MAX,
 } from "@/server/modules/verification/domain/decide";
-import { EssayText } from "@/app/participant/entries/_components/essay-text";
+import { EssayText } from "@/app/(workspace)/participant/entries/_components/essay-text";
 import { adminCall } from "../../_lib/boundary";
 import { AdminDenied } from "../../_components/admin-denied";
 import { decideVerification } from "../actions";

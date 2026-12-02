@@ -63,7 +63,7 @@ async function signInAsContentManager(
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, asha.email));
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   // A content manager is staff: the gate asks for her authenticator's code
   // (the seeded one), then sends her on to the page.
@@ -107,6 +107,16 @@ test.describe("a content manager edits the site", () => {
     await expect(
       shownText(page, "Some of FOA's details are still missing")
     ).toBeVisible();
+    const missing = page
+      .getByRole("complementary", {
+        name: "Some of FOA's details are still missing",
+      })
+      .locator("details");
+    await expect(missing).toHaveJSProperty("open", false);
+    await missing.getByText("View missing details", { exact: true }).click();
+    await expect(missing).toHaveJSProperty("open", true);
+    await missing.getByText("View missing details", { exact: true }).click();
+    await expect(missing).toHaveJSProperty("open", false);
     await expectAccessible(page, "/admin/cms");
     await expectAccessibleInDark(page, "/admin/cms");
     const terms = page.getByRole("row", { name: /^Terms of use/ });
@@ -269,7 +279,7 @@ test("a member without the role is refused on the site content pages", async ({
     .getByRole("textbox", { name: "6-digit code" })
     .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   // Holding no staff role, the staff gate lets her through; the page and
   // every editor action refuse her.

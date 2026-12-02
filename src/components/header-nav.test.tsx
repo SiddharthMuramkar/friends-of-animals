@@ -1,55 +1,65 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DesktopNavView, MenuLinksView } from "./header-nav";
+import {
+  currentDestination,
+  DesktopNavView,
+  MenuLinksView,
+} from "./header-nav";
 
-const items = [{ href: "/about", label: "About" }];
-const dashboard = { href: "/dashboard", label: "Dashboard" };
+const groups = [
+  {
+    id: "organisation",
+    label: "About FOA",
+    items: [{ href: "/about", label: "About" }],
+  },
+  {
+    id: "animalHelp",
+    label: "Animal help",
+    items: [
+      { href: "/adopt", label: "Adopt an animal" },
+      { href: "/adopt/stories", label: "Adoption stories" },
+    ],
+  },
+];
 
 const desktop = (pathname: string | null) =>
   renderToStaticMarkup(
-    <DesktopNavView
-      items={items}
-      dashboard={dashboard}
-      label="Main"
-      pathname={pathname}
-    />
+    <DesktopNavView groups={groups} label="Main" pathname={pathname} />
   );
-
-// The phone menu's links, the only part of it that reads the pathname.
 const menu = (pathname: string | null) =>
   renderToStaticMarkup(
     <MenuLinksView
-      items={items}
-      dashboard={dashboard}
+      groups={groups}
       donateHref="/donate"
       pathname={pathname}
       close={() => {}}
     />
   );
 
-describe("the header's Dashboard link", () => {
-  it("shows on pages behind sign-in, where the visitor is signed in", () => {
-    for (const pathname of [
-      "/dashboard",
-      "/admin/roles",
-      "/account/sessions",
-    ]) {
-      expect(desktop(pathname), pathname).toContain('href="/dashboard"');
-      expect(menu(pathname), pathname).toContain('href="/dashboard"');
+describe("grouped header navigation", () => {
+  it("renders the same public destinations in desktop and mobile navigation", () => {
+    for (const item of groups.flatMap((group) => group.items)) {
+      expect(desktop(null)).toContain(`href="${item.href}"`);
+      expect(menu(null)).toContain(`href="${item.href}"`);
     }
   });
 
-  it("marks itself current on the dashboard", () => {
-    expect(desktop("/dashboard")).toMatch(
-      /<a[^>]*aria-current="page"[^>]*href="\/dashboard"|<a[^>]*href="\/dashboard"[^>]*aria-current="page"/
-    );
+  it("marks the most specific matching destination, including descendants", () => {
+    const items = groups.flatMap((group) => group.items);
+    expect(currentDestination(items, "/adopt/stories")).toBe("/adopt/stories");
+    expect(currentDestination(items, "/adopt/some-animal")).toBe("/adopt");
+    expect(currentDestination(items, "/adoption")).toBeUndefined();
+    for (const markup of [desktop("/adopt/stories"), menu("/adopt/stories")]) {
+      expect(markup.match(/aria-current="page"/g)).toHaveLength(1);
+    }
   });
 
-  it("stays off public pages, which never read the session", () => {
-    for (const pathname of ["/", "/about", "/sign-in", null]) {
-      expect(desktop(pathname), String(pathname)).not.toContain("/dashboard");
-      expect(menu(pathname), String(pathname)).not.toContain("/dashboard");
-    }
+  it("identifies the owning desktop disclosure without treating the button as a page", () => {
+    const markup = desktop("/about");
+    expect(markup).toMatch(/<button[^>]*data-active="true"[^>]*>About FOA/);
+    expect(markup).not.toMatch(/<button[^>]*aria-current/);
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).toContain("aria-controls=");
   });
 });

@@ -6,7 +6,10 @@ import { expect, type Page } from "@playwright/test";
  * no axe violations under every default rule. `label` names it in failures.
  */
 export async function expectAccessible(page: Page, label: string) {
-  await expect(page.locator("main")).toBeVisible();
+  // The router may keep previous route groups in hidden Activity trees.
+  // Only one current, accessible main landmark may exist.
+  await expect(page.getByRole("main")).toHaveCount(1);
+  await expect(page.getByRole("main")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   // A client navigation or action can show the new content while Next
   // replaces its streamed metadata. Wait for the title before auditing.
@@ -17,7 +20,10 @@ export async function expectAccessible(page: Page, label: string) {
     violations.map(({ id, help, nodes }) => ({
       id,
       help,
-      targets: nodes.map((node) => node.target.join(" ")),
+      targets: nodes.map((node) => ({
+        target: node.target.join(" "),
+        detail: node.failureSummary,
+      })),
     })),
     `axe violations on ${label}`
   ).toEqual([]);
@@ -32,7 +38,16 @@ export async function expectRendersAccessibly(page: Page, path: string) {
 
 /** The same checks with the dark theme on (`.dark` on <html>). */
 export async function expectAccessibleInDark(page: Page, label: string) {
-  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  // Measure the displayed theme, not a frame in the middle of a CSS
+  // variable/paint update immediately after changing the root class.
+  const setDark = (dark: boolean) =>
+    page.evaluate(async (enabled) => {
+      document.documentElement.classList.toggle("dark", enabled);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+    }, dark);
+  await setDark(true);
   await expectAccessible(page, `${label} (dark)`);
-  await page.evaluate(() => document.documentElement.classList.remove("dark"));
+  await setDark(false);
 }

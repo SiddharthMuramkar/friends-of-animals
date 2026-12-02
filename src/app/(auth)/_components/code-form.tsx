@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 
 import { FormAlert, SubmitButton, TextField } from "@/components/form";
 import { inlineLink } from "@/components/site/link-styles";
@@ -17,6 +17,7 @@ export type CodeFormLabels = {
   /** The email address or mobile number field. */
   contact: { label: string; hint: string };
   code: { label: string };
+  progress: { contact: string; code: string };
   sendCode: string;
   sending: string;
   verify: string;
@@ -69,6 +70,30 @@ export function CodeForm({
 }) {
   const [view, formAction] = useActionState(action, START_VIEW);
   const { text } = view;
+  const formRef = useRef<HTMLFormElement>(null);
+  const previousView = useRef(view);
+
+  // A server response either reveals the next input or reports a problem.
+  // Move focus to its first invalid field or alert; never steal focus on
+  // the initial page render.
+  useEffect(() => {
+    const previous = previousView.current;
+    if (previous === view) return;
+    previousView.current = view;
+    const form = formRef.current;
+    if (!form) return;
+    const problem =
+      form.querySelector<HTMLElement>('[aria-invalid="true"]') ??
+      form.querySelector<HTMLElement>('[role="alert"]');
+    if (problem) {
+      problem.focus();
+      return;
+    }
+    if (previous.step === view.step && !view.sent) return;
+    const field =
+      view.step === "code" ? "code" : intent === "sign-up" ? "name" : channel;
+    form.querySelector<HTMLInputElement>(`#${field}`)?.focus();
+  }, [view, channel, intent]);
   const toEmail =
     emailPath && labels.useEmail
       ? { href: emailPath, text: labels.useEmail }
@@ -77,13 +102,22 @@ export function CodeForm({
     view.alert === "unsupported_country" || view.alert === "sms_disabled";
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-6">
+    <form
+      ref={formRef}
+      action={formAction}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" name="intent" value={intent} />
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <input type="hidden" name="from" value={view.step} />
 
+      <p className="text-sm font-semibold text-ink-muted">
+        {labels.progress[view.step]}
+      </p>
+
       {text.alert ? (
-        <FormAlert tone="danger" label={labels.problem}>
+        <FormAlert tone="danger" label={labels.problem} tabIndex={-1}>
           <p>{text.alert}</p>
           {view.alert === "no_account" ? (
             <p>
@@ -112,6 +146,7 @@ export function CodeForm({
               id="name"
               name="name"
               autoComplete="name"
+              enterKeyHint="next"
               required
               maxLength={100}
               defaultValue={view.name}
@@ -125,6 +160,9 @@ export function CodeForm({
             name={channel}
             {...CONTACT_INPUT[channel]}
             spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="next"
             required
             defaultValue={view.contact}
             label={labels.contact.label}
@@ -137,6 +175,7 @@ export function CodeForm({
               name="step"
               value="contact"
               pendingLabel={labels.sending}
+              className="w-full"
             >
               {labels.sendCode}
             </SubmitButton>
@@ -156,9 +195,14 @@ export function CodeForm({
           <TextField
             id="code"
             name="code"
+            type="text"
             inputMode="numeric"
+            enterKeyHint="done"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
             autoComplete="one-time-code"
-            pattern="[0-9]*"
+            pattern="[0-9]{6}"
             maxLength={6}
             required
             label={labels.code.label}
@@ -167,30 +211,33 @@ export function CodeForm({
               text.errors.code ?? (view.name ? undefined : text.errors.name)
             }
           />
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col gap-3">
             <SubmitButton
               name="step"
               value="code"
               pendingLabel={labels.checking}
+              className="w-full"
             >
               {labels.verify}
             </SubmitButton>
-            <SubmitButton
-              name="step"
-              value="contact"
-              variant="secondary"
-              pendingLabel={labels.sending}
-            >
-              {labels.resend}
-            </SubmitButton>
-            <SubmitButton
-              name="step"
-              value="restart"
-              variant="quiet"
-              pendingLabel={labels.changeContact}
-            >
-              {labels.changeContact}
-            </SubmitButton>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <SubmitButton
+                name="step"
+                value="contact"
+                variant="quiet"
+                pendingLabel={labels.sending}
+              >
+                {labels.resend}
+              </SubmitButton>
+              <SubmitButton
+                name="step"
+                value="restart"
+                variant="quiet"
+                pendingLabel={labels.changeContact}
+              >
+                {labels.changeContact}
+              </SubmitButton>
+            </div>
           </div>
         </>
       )}

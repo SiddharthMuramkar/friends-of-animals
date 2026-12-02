@@ -13,7 +13,7 @@ import {
 export type CalloutTone = "info" | "success" | "warning" | "danger";
 
 /** The box around a callout; add the tone's `box` classes. */
-export const calloutBox = "rounded-3xl border-2 p-5 text-ink sm:p-6";
+export const calloutBox = "rounded-2xl border p-4 text-ink sm:p-5";
 
 /** Each tone's icon, box colours and the colour of its word. */
 export const CALLOUT_TONE: Record<

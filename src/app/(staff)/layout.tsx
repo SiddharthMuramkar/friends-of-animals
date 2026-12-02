@@ -2,8 +2,6 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
-import { Section } from "@/components/site/section";
-
 import { StaffGate } from "./_components/staff-gate";
 
 // Staff pages are signed-in pages, so they carry a per-request CSP nonce
@@ -29,9 +27,9 @@ export default async function StaffLayout({
   return (
     <Suspense
       fallback={
-        <Section width="prose" className="pt-10 sm:pt-14">
-          <p className="text-ink-muted">{t("checking")}</p>
-        </Section>
+        <output className="mx-auto flex min-h-dvh max-w-2xl items-center px-6 text-ink-muted">
+          {t("checking")}
+        </output>
       }
     >
       <StaffGate>{children}</StaffGate>

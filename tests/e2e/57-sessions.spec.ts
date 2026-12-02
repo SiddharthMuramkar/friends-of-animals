@@ -46,7 +46,8 @@ async function signInWithCode(
   await page
     .getByRole("button", { name: /^(Create account|Sign in)$/ })
     .click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account/sessions");
   return code;
 }
 
@@ -99,8 +100,8 @@ test("a member signs out of another device, then everywhere", async ({
   // It says so once. Leaving and coming Back shows the page Next.js kept,
   // without the notice; so do a reload and a link that claims a sign-out.
   await page
-    .getByRole("banner")
-    .getByRole("link", { name: "Friends of Animals home page" })
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Visit website" })
     .click();
   await expect(page).toHaveURL((url) => url.pathname === "/");
   await page.goBack();
@@ -147,4 +148,56 @@ test("a long address doesn't push the sessions page sideways at 320 px", async (
   expect(scrollWidth, "page width at 320 px").toBeLessThanOrEqual(clientWidth);
 
   await narrow.context().close();
+});
+
+test("workspace sign-out ends only the current browser session", async ({
+  browser,
+  page,
+  request,
+}, testInfo) => {
+  const email = freshEmail(testInfo.project.name);
+  const otherDevice = await newDevice(browser, testInfo);
+  await otherDevice.goto("/sign-up");
+  await otherDevice
+    .getByRole("textbox", { name: "Your name" })
+    .fill("Asha Rao");
+  const previous = await signInWithCode(otherDevice, request, email);
+
+  await page.goto("/sign-in");
+  await signInWithCode(page, request, email, previous);
+  await page.goto("/dashboard");
+
+  // The same current-session action is reachable in both workspace layouts.
+  const banner = page.getByRole("banner");
+  const navigation = banner.getByRole("button", {
+    name: "Navigation",
+    exact: true,
+  });
+  if (await navigation.isVisible()) {
+    await navigation.click();
+    await page
+      .getByRole("dialog", { name: "Navigation" })
+      .getByRole("button", { name: "Sign out", exact: true })
+      .click();
+  } else {
+    await banner.getByRole("button", { name: "Sign out", exact: true }).click();
+  }
+  await expect(page).toHaveURL("/sign-in");
+  // The sign-in page must already be interactive; a hidden modal retained by
+  // the previous route group must not leave the new document inert.
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  const emailField = page.getByRole("textbox", { name: "Email address" });
+  await emailField.click();
+  await expect(emailField).toBeFocused();
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL("/sign-in");
+
+  await otherDevice.reload();
+  await expect(otherDevice).toHaveURL("/account/sessions");
+  const sessions = otherDevice
+    .getByRole("region", { name: "Signed in on" })
+    .getByRole("listitem");
+  await expect(sessions).toHaveCount(1);
+  await expect(sessions.filter({ hasText: "This device" })).toHaveCount(1);
+  await otherDevice.context().close();
 });

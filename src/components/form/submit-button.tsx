@@ -4,14 +4,14 @@ import type { VariantProps } from "class-variance-authority";
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
-import { buttonStyles } from "@/components/site/button-link";
-import { cn } from "@/lib/utils";
+import { buttonStyles } from "@/components/site/button-styles";
+import { clsx } from "clsx";
 
 /**
  * A submit button of a form whose action is a Server Function. While the
  * action runs, every button in the form is disabled, so a second click
  * can't send it twice, and the one that was pressed shows `pendingLabel`.
- * `name` and `value` tell the action which button that was. 44 px tall at
+ * `name` and `value` tell the action which button that was. 48 px tall at
  * least (buttonStyles).
  *
  * A form that sends from `onSubmit` instead (an island that does work in
@@ -33,6 +33,7 @@ export function SubmitButton({
   name?: string;
   value?: string;
   pending?: boolean;
+  /** Additive layout classes such as spacing or width. */
   className?: string;
 } & VariantProps<typeof buttonStyles>) {
   const status = useFormStatus();
@@ -46,7 +47,7 @@ export function SubmitButton({
       value={value}
       disabled={pending}
       aria-busy={pressed || undefined}
-      className={cn(buttonStyles({ variant, size }), className)}
+      className={clsx(buttonStyles({ variant, size }), className)}
     >
       {pressed ? pendingLabel : children}
     </button>

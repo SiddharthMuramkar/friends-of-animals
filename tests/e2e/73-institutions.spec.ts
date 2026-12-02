@@ -16,6 +16,10 @@ import { freshEmail } from "./support/mailbox";
 import type { SeedAccount } from "./support/seed-account";
 import { test } from "./support/seed-institution";
 import { signInByCode } from "./support/sign-in";
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 
 // #73: an authorised person registers an institution and sees it pending;
 // an FOA staff admin opens the queue and verifies it, which gives it an
@@ -36,9 +40,10 @@ async function checkBothThemes(page: Page, label: string) {
   await expectAccessibleInDark(page, label);
 }
 
-/** The banner's link to the signed-in person's institution. */
-function myInstitutionLink(page: Page) {
-  return page.getByRole("banner").getByRole("link", { name: "My institution" });
+/** The role-scoped link in the workspace navigation. */
+async function myInstitutionLink(page: Page) {
+  const nav = await openWorkspaceNavigation(page, "Workspace");
+  return nav.getByRole("link", { name: "My institution", exact: true });
 }
 
 /**
@@ -163,7 +168,8 @@ test("an authorised person fixes a refused PIN code, registers the institution a
   await expect(page.getByText("Waiting for FOA to check")).toBeVisible();
   await checkBothThemes(page, "/institution pending");
   // Not an institution admin until FOA verifies it.
-  await expect(myInstitutionLink(page)).toHaveCount(0);
+  await expect(await myInstitutionLink(page)).toHaveCount(0);
+  await closeWorkspaceNavigation(page);
   expect(violations).toEqual([]);
 });
 
@@ -205,7 +211,8 @@ test("verifying needs a reason and gives an Institution ID, which the authorised
   // The authorised person signs in while it is still pending.
   const violations = await recordCspViolations(page);
   await signInByCode(page, request, school.applicantEmail);
-  await expect(myInstitutionLink(page)).toHaveCount(0);
+  await expect(await myInstitutionLink(page)).toHaveCount(0);
+  await closeWorkspaceNavigation(page);
 
   // FOA's staff admin, on another browser, opens it.
   const staffContext = await newDevice(browser, testInfo);
@@ -235,8 +242,8 @@ test("verifying needs a reason and gives an Institution ID, which the authorised
   await checkBothThemes(staff, "/admin/institutions/[id] verified");
 
   // The role is visible to the authorised person in their existing session.
-  await page.goto("/");
-  await myInstitutionLink(page).click();
+  await page.goto("/dashboard");
+  await (await myInstitutionLink(page)).click();
   await expect(page).toHaveURL(/\/institution$/);
   await expect(page.getByText("Verified", { exact: true })).toBeVisible();
   await expect(page.getByText(/^FOA-I-[0-9A-Z]{5}$/)).toHaveText(

@@ -14,7 +14,7 @@ import {
   cancelAuctionLot,
   moveAuctionDelivery,
 } from "../../_lib/actions";
-import { formatPaise } from "@/app/auctions/_lot-details";
+import { formatPaise } from "@/app/(public)/auctions/_lot-details";
 
 export const instant = false;
 export async function generateMetadata(): Promise<Metadata> {

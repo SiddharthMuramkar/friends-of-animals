@@ -8,6 +8,10 @@ const phoneLabels: CodeFormLabels = {
   name: { label: "Your name", hint: "The name your account shows." },
   contact: { label: "Mobile number", hint: "We'll text a 6-digit code." },
   code: { label: "6-digit code" },
+  progress: {
+    contact: "Step 1 of 2 · Your details",
+    code: "Step 2 of 2 · Verification code",
+  },
   sendCode: "Text me a code",
   sending: "Sending…",
   verify: "Create account",

@@ -3,7 +3,7 @@
 import { useId, useRef } from "react";
 
 import { SubmitButton } from "@/components/form";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 
 import { sendAnnouncementAction } from "../_lib/actions";
 

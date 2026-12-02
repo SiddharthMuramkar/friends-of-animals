@@ -1,6 +1,6 @@
 import "server-only";
 
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 
 import { isRefusal } from "./refusal";
 

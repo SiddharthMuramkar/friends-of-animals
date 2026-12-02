@@ -5,7 +5,7 @@ import { modifyRouteRegex } from "next/dist/lib/redirect-status";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 
-import { individualLink } from "../app/participate/_lib/individual-link";
+import { individualLink } from "../app/(public)/participate/_lib/individual-link";
 import { SIGNED_IN_PREFIXES } from "./app-routes";
 import {
   createNonce,

@@ -832,7 +832,7 @@ export function withdrawalPath(token: string): string {
  * Path prefixes that need a signed-in user. src/proxy.ts sends visitors
  * without a session cookie to sign in; #65's CSP gives these a nonce.
  * Each tree also needs the proxy's matcher to list it, and a layout that
- * waits for the request (src/app/account/layout.tsx), so it has no static
+ * waits for the request (src/app/(workspace)/account/layout.tsx), so it has no static
  * shell.
  */
 export const SIGNED_IN_PREFIXES = [

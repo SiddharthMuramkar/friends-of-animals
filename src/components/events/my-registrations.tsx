@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { SectionHeading } from "@/components/site/heading";
 import { slugHref } from "@/lib/routes";
-import { cancel, register } from "@/app/dashboard/events/actions";
+import { cancel, register } from "@/app/(workspace)/dashboard/events/actions";
 import type { listMyEventRegistrations } from "@/server/modules/events/registrations";
 import type { PublicEvent } from "./event-info";
 import { EventInfo } from "./event-info";

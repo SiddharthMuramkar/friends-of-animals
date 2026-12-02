@@ -76,6 +76,16 @@
         "slipper": "Four pups and a slipper",
         "running": "Here I come"
       }
+    },
+    "quickLinks": {
+      "title": "Find your next step",
+      "lead": "Explore the ways you can take part, help animals and see the work of our community.",
+      "competitions": "Explore creative competitions and see how to enter.",
+      "schools": "Bring animal kindness activities to your school.",
+      "events": "Discover upcoming activities and events.",
+      "gallery": "Browse artwork shared by our community.",
+      "ngos": "Find verified organisations and local animal help.",
+      "adopt": "Meet animals looking for a home."
     }
   }
 }

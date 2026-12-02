@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { as, currentActor } from "@/server/app";
 import { MY_ARTWORK, INSTITUTION_ARTWORK } from "@/lib/app-routes";
-import { orSecondFactor } from "@/app/auth/_lib/refusal";
+import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 export async function dispatchArtwork(
   route: "individual" | "institution",
   artworkId: string,

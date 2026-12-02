@@ -114,6 +114,7 @@ import showcase from "../../messages/en-IN/showcase.json";
 import stories from "../../messages/en-IN/stories.json";
 import styleguide from "../../messages/en-IN/styleguide.json";
 import studentImport from "../../messages/en-IN/studentImport.json";
+import workspace from "../../messages/en-IN/workspace.json";
 
 export const NAMESPACES = [
   "a11y",
@@ -228,6 +229,7 @@ export const NAMESPACES = [
   "stories",
   "styleguide",
   "studentImport",
+  "workspace",
 ] as const;
 
 export type Namespace = (typeof NAMESPACES)[number];
@@ -346,6 +348,7 @@ export const messages = {
   ...stories,
   ...styleguide,
   ...studentImport,
+  ...workspace,
 };
 
 export type Messages = typeof messages;

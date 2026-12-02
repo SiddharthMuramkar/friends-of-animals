@@ -27,7 +27,10 @@ test("a member joins, edits, leaves and rejoins with only one private milestone"
   const email = await seedAccount({ name, grants: [] });
   await signInByCode(page, request, email);
   await page.goto("/dashboard");
-  await page.getByRole("link", { name: "Your community", exact: true }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Community profile", exact: true })
+    .click();
   await expect(page.getByText("Not a member", { exact: true })).toBeVisible();
   await check(page, "community join");
   await page.getByLabel("Display name (required)").fill(name);
@@ -90,7 +93,10 @@ test("published results appear in adult and linked child timelines", async ({
     await guardian.goto(
       `/guardian/children/${SEED_GUARDIANS.children.teen.profileId}`
     );
-    await guardian.getByRole("link", { name: "Engagement timeline" }).click();
+    await guardian
+      .getByRole("main")
+      .getByRole("link", { name: "Engagement timeline", exact: true })
+      .click();
     await expect(
       guardian.getByRole("heading", {
         name: "Rohan Desai’s engagement timeline",

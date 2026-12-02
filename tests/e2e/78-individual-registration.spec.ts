@@ -1,3 +1,7 @@
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 import { expect, type Page } from "@playwright/test";
 
 import {
@@ -190,8 +194,11 @@ test("an adult registers for a competition on their own and sees it on their das
   // The header now leads back to the dashboard, on every page they open.
   await page.reload();
   await expect(
-    page.getByRole("banner").getByRole("link", { name: "My competitions" })
+    (await openWorkspaceNavigation(page, "Workspace")).getByRole("link", {
+      name: "My competitions",
+    })
   ).toBeVisible();
+  await closeWorkspaceNavigation(page);
 });
 
 test("a member who hasn't registered sees an empty dashboard", async ({

@@ -1,3 +1,7 @@
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 import { expect, type Page } from "@playwright/test";
 
 import { formatIsoDate } from "../../src/server/modules/registration/domain/calendar-date";
@@ -113,8 +117,11 @@ test("a member registers as a guardian and confirms it with an emailed code", as
   // The header now leads to their children, on every page they open.
   await page.reload();
   await expect(
-    page.getByRole("banner").getByRole("link", { name: "My children" })
+    (await openWorkspaceNavigation(page, "Workspace")).getByRole("link", {
+      name: "My children",
+    })
   ).toBeVisible();
+  await closeWorkspaceNavigation(page);
 });
 
 test("a member who isn't a guardian is pointed to registering", async ({

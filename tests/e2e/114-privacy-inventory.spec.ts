@@ -10,6 +10,10 @@ import {
 } from "./support/a11y";
 import { test } from "./support/seed-account";
 import { signInByCode } from "./support/sign-in";
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 
 const PRIVACY = "/admin/privacy";
 
@@ -44,9 +48,11 @@ test("a staff admin reads the data inventory after signing in and passing their 
     "content",
     "The personal-data fields FOA keeps and their purposes and retention periods."
   );
+  const nav = await openWorkspaceNavigation(page, "Admin");
   await expect(
-    page.getByRole("link", { name: "Data inventory" })
+    nav.getByRole("link", { name: "Data inventory", exact: true })
   ).toHaveAttribute("aria-current", "page");
+  await closeWorkspaceNavigation(page);
 
   const notes = page.locator("details").filter({
     has: page.locator("summary").getByText("contact_note", { exact: true }),

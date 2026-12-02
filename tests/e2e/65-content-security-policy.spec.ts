@@ -64,7 +64,8 @@ test("a new member signs up into a signed-in page under a nonce policy, with no 
   const code = await readCode(request, email);
   await page.getByRole("textbox", { name: "6-digit code" }).fill(code);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto("/account/sessions");
   await expect(
     page.getByRole("region", { name: "Signed in on" })
   ).toBeVisible();

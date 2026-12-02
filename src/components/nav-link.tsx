@@ -4,7 +4,7 @@ import { useLinkStatus } from "next/link";
 import type { ComponentProps } from "react";
 
 import { SiteLink } from "@/components/site/site-link";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 /**
  * Fixed-size dot that fades in while the link's route loads. Render it
@@ -15,7 +15,7 @@ export function PendingDot({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={cn(
+      className={clsx(
         "size-1.5 shrink-0 rounded-full bg-current transition-opacity",
         pending ? "opacity-100 delay-100" : "opacity-0",
         className
@@ -31,7 +31,8 @@ export function isCurrent(href: string, pathname: string | null): boolean {
     : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** A nav link with aria-current and a pending indicator. */
+/** A nav link with aria-current and a pending indicator. Callers supplying
+ * classes choose flex/inline-flex themselves; the defaults are additive. */
 export function NavLink({
   href,
   pathname,
@@ -46,7 +47,7 @@ export function NavLink({
     <SiteLink
       href={href}
       aria-current={isCurrent(href, pathname) ? "page" : undefined}
-      className={cn("inline-flex items-center gap-2", className)}
+      className={clsx("items-center gap-2", className ?? "inline-flex")}
       {...props}
     >
       {children}

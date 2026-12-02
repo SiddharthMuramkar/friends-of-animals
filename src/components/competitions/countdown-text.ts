@@ -2,7 +2,7 @@
 // next, as an absolute time in IST and how far off that is. Once the
 // instant has passed but the status shown has not moved yet (the worker
 // makes the move within seconds, and a public page's cached read refreshes
-// from a minute after the instant, see src/app/competitions/_lib/
+// from a minute after the instant, see src/app/(public)/competitions/_lib/
 // cache-life.ts), it says the move is happening shortly instead of
 // counting below zero.
 //

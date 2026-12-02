@@ -75,7 +75,7 @@ test("sign-up asks for consent to news and updates, unticked, and records it", a
   await page.getByRole("textbox", { name: "Your name" }).fill("Kabir Singh");
   await box.check();
   await finishWithCode(page, request, email);
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/account/consents");
   await expect(page.getByText("You get news and updates")).toBeVisible();
@@ -96,7 +96,7 @@ test("a member gives and withdraws consent in their settings", async ({
   await page.goto("/sign-up");
   await page.getByRole("textbox", { name: "Your name" }).fill("Fatima Shaikh");
   await finishWithCode(page, request, email);
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await expectRendersAccessibly(page, "/account/consents");
   await expectAccessibleInDark(page, "/account/consents");
@@ -150,7 +150,7 @@ test("the consent screens link the messages consent to the privacy policy's curr
 
   await page.getByRole("textbox", { name: "Your name" }).fill("Meera Iyer");
   await finishWithCode(page, request, freshEmail(testInfo.project.name));
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/account/consents");
   const policy = page
@@ -178,7 +178,7 @@ test("a staff admin publishes a new version of the messages consent", async ({
 
   await page.goto("/sign-in");
   await finishWithCode(page, request, admin.email);
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await page.goto("/admin/consent-documents");
   await expect(page).toHaveURL(
@@ -249,7 +249,7 @@ test("a member is refused on the consent documents page", async ({
   await page.goto("/sign-up");
   await page.getByRole("textbox", { name: "Your name" }).fill("Rohan Das");
   await finishWithCode(page, request, freshEmail(testInfo.project.name));
-  await expect(page).toHaveURL(/\/account\/sessions$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
 
   await expectRendersAccessibly(page, "/admin/consent-documents");
   await expect(

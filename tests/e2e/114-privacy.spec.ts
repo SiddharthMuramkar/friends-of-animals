@@ -11,6 +11,10 @@ import {
 } from "./support/a11y";
 import { test } from "./support/seed-account";
 import { signInByCode } from "./support/sign-in";
+import {
+  closeWorkspaceNavigation,
+  openWorkspaceNavigation,
+} from "./support/workspace-navigation";
 
 const PRIVACY = "/admin/privacy";
 const SETTINGS = "/admin/settings";
@@ -39,9 +43,11 @@ test("a super admin reads the privacy inventory and places and releases a legal 
 
   await expectRendersAccessibly(page, PRIVACY);
   await expect(page).toHaveTitle(/^Data inventory\b/);
+  const nav = await openWorkspaceNavigation(page, "Admin");
   await expect(
-    page.getByRole("link", { name: "Data inventory" })
+    nav.getByRole("link", { name: "Data inventory", exact: true })
   ).toHaveAttribute("aria-current", "page");
+  await closeWorkspaceNavigation(page);
   await expect(
     page.getByRole("link", { name: "Change the periods in the settings" })
   ).toHaveAttribute("href", SETTINGS);

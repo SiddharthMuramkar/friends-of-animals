@@ -6,7 +6,7 @@ import { createProxy } from "@/request-proxy";
 
 /**
  * The proxy over a stand-in for the adoptable animals' slugs (the
- * adoption module through a memo, src/app/adopt/_lib/public-slugs.ts).
+ * adoption module through a memo, src/app/(public)/adopt/_lib/public-slugs.ts).
  */
 function proxyOverAnimals() {
   const animals = {

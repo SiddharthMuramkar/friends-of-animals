@@ -178,7 +178,10 @@ test("a teen applies, their guardian approves, and a community manager declines 
   const guardian = await newDevice(browser, testInfo);
   await signInByCode(guardian, request, email);
   await visit(guardian, `/guardian/children/${childIds[0]}`);
-  await guardian.getByRole("link", { name: "Volunteering" }).click();
+  await guardian
+    .getByRole("main")
+    .getByRole("link", { name: "Volunteering", exact: true })
+    .click();
   const childPage = `/guardian/children/${childIds[0]}/volunteer`;
   await expect(guardian).toHaveURL(new RegExp(`${childPage}$`));
   await expect(

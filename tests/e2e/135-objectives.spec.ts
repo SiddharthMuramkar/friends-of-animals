@@ -1,3 +1,4 @@
+import { openWorkspaceNavigation } from "./support/workspace-navigation";
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/seed-account";
 import { signInByCode, expectNoSidewaysScrollAt320 } from "./support/sign-in";
@@ -36,7 +37,7 @@ test("leadership can inspect all objective categories over chosen dates and down
   await signInByCode(page, request, email);
   await page.goto("/admin/reports");
   await passStaffGate(page, secret);
-  const main = page.locator("main");
+  const main = page.getByRole("main");
   await main.getByRole("link", { name: "View objective reports" }).click();
   await expect(
     main.getByRole("heading", { level: 1, name: "Objective reports" })
@@ -124,11 +125,12 @@ test("content manager records an aggregate channel observation without leadershi
   await signInByCode(page, request, email);
   await page.goto("/admin");
   await passStaffGate(page, secret);
-  await page
-    .getByRole("navigation", { name: "Admin", exact: true })
+  await (
+    await openWorkspaceNavigation(page, "Admin")
+  )
     .getByRole("link", { name: "Social metrics", exact: true })
     .click();
-  const main = page.locator("main");
+  const main = page.getByRole("main");
   await expect(
     main.getByRole("heading", { level: 1, name: "Social metrics" })
   ).toBeVisible();

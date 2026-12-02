@@ -1,7 +1,7 @@
 import { OctagonAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 import { inputStyles } from "./text-field";
 
@@ -35,7 +35,7 @@ export function TextAreaField({
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ");
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
+    <div className={clsx("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="font-semibold text-ink">
         {label}
       </label>

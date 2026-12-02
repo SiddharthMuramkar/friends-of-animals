@@ -4,7 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { setTheme, syncThemeColor } from "@/lib/theme";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 // The `dark` class on <html> is the source of truth. The inline script in
 // the root layout sets it before first paint; these controls flip it.
@@ -41,19 +41,23 @@ export function ThemeToggle({
     <button
       type="button"
       onClick={() => setTheme(!isDark())}
-      className={cn(
-        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink",
+      className={clsx(
+        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold text-ink-muted hover:bg-surface-muted",
         className
       )}
     >
       <span className="inline-flex items-center gap-2 dark:hidden">
         <Moon aria-hidden="true" className="size-5" />
-        <span aria-hidden="true">{labels.dark}</span>
+        <span aria-hidden="true" className="text-ink-muted">
+          {labels.dark}
+        </span>
         <span className="sr-only">{labels.toDark}</span>
       </span>
       <span className="hidden items-center gap-2 dark:inline-flex">
         <Sun aria-hidden="true" className="size-5" />
-        <span aria-hidden="true">{labels.light}</span>
+        <span aria-hidden="true" className="text-ink-muted">
+          {labels.light}
+        </span>
         <span className="sr-only">{labels.toLight}</span>
       </span>
     </button>
@@ -80,7 +84,7 @@ export function ThemeSwitch({
       role="switch"
       aria-checked={dark}
       onClick={() => setTheme(!dark)}
-      className={cn(
+      className={clsx(
         "flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 text-lead font-semibold hover:bg-surface-muted",
         className
       )}

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { FormAlert, inputStyles, TextField } from "@/components/form";
-import { buttonStyles } from "@/components/site/button-link";
+import { buttonStyles } from "@/components/site/button-styles";
 import {
   completeDonationProofAction,
   recordOfflineDonationAction,
