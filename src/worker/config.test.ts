@@ -77,6 +77,7 @@ describe("workerConfig", () => {
       SES_SECRET_ACCESS_KEY: providers.SES_SECRET_ACCESS_KEY,
       SES_FROM: providers.SES_FROM,
       SES_CONFIGURATION_SET: providers.SES_CONFIGURATION_SET,
+      SES_PRODUCTION_ACCESS: true,
     });
     expect(config.msg91).toEqual({
       authKey: providers.MSG91_AUTH_KEY,
@@ -85,6 +86,14 @@ describe("workerConfig", () => {
         providers.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID,
     });
     expect(workerConfig({ ...base, ...providers }).ses).toBeUndefined();
+    expect(
+      workerConfig({
+        ...base,
+        ...providers,
+        SES_CONFIGURATION_SET: undefined,
+        SES_PRODUCTION_ACCESS: "true",
+      }).ses
+    ).toBeUndefined();
     expect(workerConfig(base).ses).toBeUndefined();
     expect(workerConfig(base).msg91).toBeUndefined();
     expect(() =>
