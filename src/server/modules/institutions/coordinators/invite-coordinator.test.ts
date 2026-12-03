@@ -86,47 +86,32 @@ describe("inviteCoordinator", () => {
     expect(JSON.stringify(outbox.rows)).not.toContain(token);
   });
 
-  it("invites by phone with an SMS when SMS is on", async () => {
-    const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
-    const { institution, admin } = await seedInstitution(h, {
-      name: "Hill View School",
-    });
-    const actor = await h.signIn(admin);
-
-    const result = await h.as(actor).inviteCoordinator({
-      institutionId: institution.id,
-      identifier: TEACHER_PHONE,
-    });
-
-    expect(result).toMatchObject({ ok: true });
-    await h.drain();
-    const sms = h.sms.lastTo("+919876543210");
-    expect(sms?.text).toMatch(INVITATION_LINK);
-    expect(sms?.text).toContain("Hill View School");
-    expect(sms?.template).toBe("coordinator-invitation");
-    const [row] = await invitationsOf(h, institution.id);
-    expect(row?.channel).toBe("phone");
-  });
-
-  it("refuses a phone invitation while SMS is off, but email still works", async () => {
-    const h = await createHarness();
-    const { institution, admin } = await seedInstitution(h);
-    const actor = await h.signIn(admin);
-
-    const byPhone = await h.as(actor).inviteCoordinator({
-      institutionId: institution.id,
-      identifier: TEACHER_PHONE,
-    });
-    const byEmail = await h.as(actor).inviteCoordinator({
-      institutionId: institution.id,
-      identifier: TEACHER,
-    });
-
-    expect(byPhone).toEqual({ ok: false, error: "sms_disabled" });
-    expect(byEmail).toMatchObject({ ok: true });
-    expect(await invitationsOf(h, institution.id)).toHaveLength(1);
-  });
+  it.each([true, false])(
+    "refuses phone invitations without effects when SMS enabled=%s",
+    async (smsEnabled) => {
+      const h = await createHarness();
+      await h.settings.set("sms.enabled", smsEnabled);
+      const { institution, admin } = await seedInstitution(h);
+      const actor = await h.signIn(admin);
+      const beforeAudit = await h.db.$count(auditLog);
+      const sentEmails = h.email.sent.length;
+      const sentTexts = h.sms.sent.length;
+      const result = await h.as(actor).inviteCoordinator({
+        institutionId: institution.id,
+        identifier: TEACHER_PHONE,
+      });
+      expect(result).toEqual({
+        ok: false,
+        error: "invalid_input",
+        fields: ["identifier"],
+      });
+      await h.drain();
+      expect(await invitationsOf(h, institution.id)).toHaveLength(0);
+      expect(await h.db.$count(auditLog)).toBe(beforeAudit);
+      expect(h.sms.sent).toHaveLength(sentTexts);
+      expect(h.email.sent).toHaveLength(sentEmails);
+    }
+  );
 
   it.each(["pending_verification", "rejected", "suspended"] as const)(
     "refuses while the institution is %s: no row, no message",

@@ -42,7 +42,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | `/api/health`                                                 | Works; health says `"facts":"incomplete"`      | FOA's real facts are not entered (HR-21)                                                                                 |
 | Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon" | AWS has not approved SES production access (HR-12)                                                                       |
 | Staff area (`/admin/*`)                                       | Nobody can use it                              | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                 |
-| Phone (SMS) sign-in                                           | Off                                            | DLT registration through MSG91 (HR-14), then the `sms.enabled` setting                                                   |
+| Phone (SMS) sign-in                                           | Removed (#333)                                 | `sms.enabled` remains for unrelated notifications                                                                        |
 | Payments, refunds                                             | Every payment refused                          | No live Razorpay keys (HR-15)                                                                                            |
 | Uploads, entries                                              | Refused                                        | No Cloudflare R2 account (HR-13); managed scan/derivatives remain deferred (HR-35)                                       |
 | Guardian, minor, consent-link and paper-consent flows         | Off in code (PR #279)                          | Safeguarding sign-off and legal copy (HR-32, HR-33)                                                                      |
@@ -98,7 +98,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 | ------------------------------------------------------------------------ | --------------------------------------------------- | ------ | --------------------------------------------------- | --------------------------------------------------- |
 | [#56](https://github.com/SiddharthMuramkar/friends-of-animals/issues/56) | CI on every PR                                      | closed | done (`.github/workflows/ci.yml`)                   | -                                                   |
 | [#57](https://github.com/SiddharthMuramkar/friends-of-animals/issues/57) | Sign up and sign in by email one-time code          | closed | done, 57a-57c (`src/server/identity/email-code.ts`) | Production email waits on HR-12                     |
-| [#58](https://github.com/SiddharthMuramkar/friends-of-animals/issues/58) | Sign in by phone one-time code                      | closed | done                                                | Production SMS waits on HR-14                       |
+| [#58](https://github.com/SiddharthMuramkar/friends-of-animals/issues/58) | Sign in by phone one-time code (historical)         | closed | superseded by #333                                  | Phone is contact data only                          |
 | [#59](https://github.com/SiddharthMuramkar/friends-of-animals/issues/59) | Scoped roles, `can()` policy, audit log             | closed | done, 59a-59b                                       | -                                                   |
 | [#60](https://github.com/SiddharthMuramkar/friends-of-animals/issues/60) | Staff two-factor gate and step-up                   | closed | done ([`second-factor`](#second-factor))            | -                                                   |
 | [#61](https://github.com/SiddharthMuramkar/friends-of-animals/issues/61) | Outbox and background worker                        | closed | done, 61a-61b (`src/server/outbox/`, `src/worker/`) | -                                                   |
@@ -322,7 +322,7 @@ All versions are pinned exactly in `package.json`.
 | [0003](docs/adr/0003-labelled-ai-illustrations.md)            | AI illustrations are labelled                                                                                                   |
 | [0004](docs/adr/0004-entry-status-values-up-front.md)         | The entry status enum holds every value from the start (see [Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it)) |
 | [0005](docs/adr/0005-better-auth-behind-identity.md)          | Better Auth sits behind `identity/`                                                                                             |
-| [0006](docs/adr/0006-encrypted-phones-and-foa-phone-codes.md) | Phones are encrypted; phone codes are FOA's own                                                                                 |
+| [0006](docs/adr/0006-encrypted-phones-and-foa-phone-codes.md) | Phones are encrypted contacts, identity is email-only                                                                           |
 | [0007](docs/adr/0007-append-only-audit-log.md)                | The audit log is append-only                                                                                                    |
 | [0008](docs/adr/0008-outbox-is-the-delivery-queue.md)         | The outbox is the delivery queue; Vercel wakes the Worker                                                                       |
 | [0009](docs/adr/0009-consent-is-an-event-log.md)              | Consent is an event log                                                                                                         |
@@ -335,7 +335,7 @@ Foundations live in `src/server/`:
 
 | Folder           | What it owns                                                                                   |
 | ---------------- | ---------------------------------------------------------------------------------------------- |
-| `identity/`      | Accounts, sign-in codes (email and phone), sessions. The only code that imports Better Auth.   |
+| `identity/`      | Accounts, sign-in codes (email), sessions. The only code that imports Better Auth.             |
 | `access/`        | Roles, grants, `can()`/`authorize()`, the platform policy, the super admin bootstrap.          |
 | `audit/`         | `recordAudit()` and the audit log search.                                                      |
 | `outbox/`        | Domain events, `emit()`, the relay, retry policy and on-demand wake/schedule adapters.         |
@@ -407,10 +407,10 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 
 - **Better Auth sits behind `identity/`** (ADR 0005). No `/api/auth/*` route is mounted. Better Auth makes, hashes, expires and counts email codes and owns database sessions. FOA owns the rate limits (in Postgres), sends codes itself through the email port, and creates accounts itself.
 - **Email codes:** 6 digits, valid 10 minutes, 5 wrong guesses (`identity/settings.ts`). Limits: 5 per address per 15 minutes, 20 per IP network per 15 minutes, 20 per address per day. Local runs allow 200 per IP. Codes are sent straight from the app, not through the outbox.
-- **Phone codes are FOA's own** (ADR 0006). Phones are stored encrypted, so Better Auth's phone plugin can't be used. A verified phone starts its session through a server-only Better Auth endpoint.
+- **Email-only identity** (#333, ADR 0006): every User must have an email. Optional phones remain encrypted contact data with their blind index. Phone sign-up, sign-in and related limits are removed. General SMS delivery is separate. FOA-owned guardian confirmation codes remain 6 digits, 10 minutes, five wrong guesses, with their existing request allowances and the same stored hashes and secret.
 - **Sessions** last 30 days and are never extended by activity. Staff sessions are capped by the `auth.staffSessionHours` setting (12 by default).
 - **Second factor:** staff roles must enrol a TOTP app or a passkey and pass it once per session ([`second-factor`](#second-factor)). **Step-up** means passing it again within the last 10 minutes. Actions marked `stepUp(...)` in a policy need it: granting and revoking roles, changing settings, resetting a second factor, setting fees, deciding refunds.
-- **Switches:** the settings `auth.emailSignIn` (on by default) and `sms.enabled` (off until DLT). In production email sign-in is also forced off until SES is configured and `SES_PRODUCTION_ACCESS=true` (`emailSignInReady()` in `deps.ts`). That is why `/sign-in` shows "Sign-in opens soon" today.
+- **Switches:** the sign-in setting `auth.emailSignIn` (on by default); `sms.enabled` affects only unrelated SMS notifications (off until DLT). In production email sign-in is also forced off until SES is configured and `SES_PRODUCTION_ACCESS=true` (`emailSignInReady()` in `deps.ts`). That is why `/sign-in` shows "Sign-in opens soon" today.
 
 ### Roles and permissions
 
@@ -974,7 +974,7 @@ An authorised person registers an institution; FOA staff verify it; the authoris
 - **Tables:** `institution` (`institutions.ts`; `pending_verification`, `verified`, `rejected`, `suspended`); `institution_invitation` (`institution-invitations.ts`; channel `email` or `phone`).
 - **Use cases:** `registerInstitution`, `getMyInstitution`, `listInstitutions`, `getInstitutionForReview`, `decideInstitution`; coordinators: `inviteCoordinator`, `viewInvitation`, `acceptInvitation`, `listCoordinators`, `removeCoordinator`, `revokeInvitation`.
 - **States** (`domain/status.ts`): `pending_verification` → `verified` or `rejected`; `verified` → `suspended`; `suspended` → `verified` (reinstated, keeps its ID); `rejected` final. Every decision needs a reason (up to 1,000 characters).
-- **Rules:** one open registration per person. The first verification assigns the Institution ID and makes the authorised person `institution_admin`. An invitation lasts 7 days; re-inviting withdraws the earlier link; accepting needs an account whose verified email or phone was invited. `institution.created_by` (the authorised person) is `NOT NULL` with no `ON DELETE`, so that user row can't be deleted while the institution exists.
+- **Rules:** one open registration per person. The first verification assigns the Institution ID and makes the authorised person `institution_admin`. An invitation lasts 7 days; re-inviting withdraws the earlier link; accepting needs an account whose verified email was invited. `institution.created_by` (the authorised person) is `NOT NULL` with no `ON DELETE`, so that user row can't be deleted while the institution exists.
 - **Who may call:** register, view own: signed in. List, review, decide: staff admin, super admin. Manage coordinators: `institution_admin`. `institution.coordinate` (used by registration, payments, consent): coordinator or admin at that institution.
 - **Pages:** `/institutions/register`, `/institution`, `/institution/coordinators`, `/invitations/[token]`; staff `/admin/institutions`, `/admin/institutions/[id]`.
 - **Events:** `institution.verified`, `.rejected`, `.suspended`, `.reinstated`, `institution.coordinator_invited`.
@@ -1366,29 +1366,28 @@ Runtime settings a super admin changes without a deploy.
 - **Page:** `/admin/settings`.
 - **Catalogue** (`catalogue.ts`):
 
-  | Key                                                                          | Default                    | Note                                                  |
-  | ---------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------- |
-  | `auth.staffSessionHours`                                                     | 12                         | 1 to 24                                               |
-  | `auth.emailSignIn`                                                           | true                       | production also needs SES ready                       |
-  | `sms.enabled`                                                                | false                      | waits for HR-14                                       |
-  | `sms.maxPerHour`, `sms.maxPerDay`                                            | from `CODE_REQUEST_LIMITS` | sign-in text ceilings                                 |
-  | `org.has80G`, `org.fcraEnabled`                                              | false                      | HR-16                                                 |
-  | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty                      | HR-21                                                 |
-  | `safeguarding.reportsPerIpPerHour`                                           | 10                         | HR-48                                                 |
-  | `breach.authorityEmail`                                                      | empty                      | HR-49                                                 |
-  | `ledger.manualEntryApprovalThresholdRupees`                                  | 50000                      | manual entries above it wait for a second approver    |
-  | `ledger.approvalExpiryDays`                                                  | 7                          | 1 to 90                                               |
-  | `ledger.accountantExport`                                                    | false                      | HR-47; seeded on                                      |
-  | `reminders.entrySubmissionDueFirstHours`, `...SecondHours`                   | 72, 24                     | hours before submissions close; 0 for none (HR-37)    |
-  | `retention.enforce`                                                          | false                      | the sweep only counts until a super admin turns it on |
-  | `retention.<policy>Days`                                                     | per policy                 | one per retention policy                              |
-  | `privacy.requestDueDays`, `privacy.erasureDueDays`                           | 30                         | days to answer a rights request; HR-30                |
-  | `privacy.exportLinkHours`                                                    | 72                         | a data export's link, then the export is deleted      |
-  | `privacy.erasureEnabled`                                                     | false                      | carrying out erasures waits for HR-30                 |
-  | `privacy.erasureKeepsPayerAccount`                                           | true                       | keep a payer's account under the financial floor      |
-  | `volunteers.applicationsOpen`                                                | false                      | HR-55, HR-38; seeded on for local runs                |
-  | `volunteers.minAgeYears`, `volunteers.guardianApprovalBelowAgeYears`         | 14, 18                     | 13 to 18 and 18 to 21 years (HR-57)                   |
-  | `adoption.minAdopterAgeYears`                                                | 18                         | 18 to 25 years (HR-62)                                |
+  | Key                                                                          | Default    | Note                                                  |
+  | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
+  | `auth.staffSessionHours`                                                     | 12         | 1 to 24                                               |
+  | `auth.emailSignIn`                                                           | true       | production also needs SES ready                       |
+  | `sms.enabled`                                                                | false      | waits for HR-14                                       |
+  | `org.has80G`, `org.fcraEnabled`                                              | false      | HR-16                                                 |
+  | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty      | HR-21                                                 |
+  | `safeguarding.reportsPerIpPerHour`                                           | 10         | HR-48                                                 |
+  | `breach.authorityEmail`                                                      | empty      | HR-49                                                 |
+  | `ledger.manualEntryApprovalThresholdRupees`                                  | 50000      | manual entries above it wait for a second approver    |
+  | `ledger.approvalExpiryDays`                                                  | 7          | 1 to 90                                               |
+  | `ledger.accountantExport`                                                    | false      | HR-47; seeded on                                      |
+  | `reminders.entrySubmissionDueFirstHours`, `...SecondHours`                   | 72, 24     | hours before submissions close; 0 for none (HR-37)    |
+  | `retention.enforce`                                                          | false      | the sweep only counts until a super admin turns it on |
+  | `retention.<policy>Days`                                                     | per policy | one per retention policy                              |
+  | `privacy.requestDueDays`, `privacy.erasureDueDays`                           | 30         | days to answer a rights request; HR-30                |
+  | `privacy.exportLinkHours`                                                    | 72         | a data export's link, then the export is deleted      |
+  | `privacy.erasureEnabled`                                                     | false      | carrying out erasures waits for HR-30                 |
+  | `privacy.erasureKeepsPayerAccount`                                           | true       | keep a payer's account under the financial floor      |
+  | `volunteers.applicationsOpen`                                                | false      | HR-55, HR-38; seeded on for local runs                |
+  | `volunteers.minAgeYears`, `volunteers.guardianApprovalBelowAgeYears`         | 14, 18     | 13 to 18 and 18 to 21 years (HR-57)                   |
+  | `adoption.minAdopterAgeYears`                                                | 18         | 18 to 25 years (HR-62)                                |
 
 - **Tests:** `settings.test.ts`, `catalogue.test.ts`, `values.test.ts`; E2E `62-settings.spec.ts`.
 
@@ -1720,6 +1719,20 @@ done
 
 Check each hit. It is safe only if the enum type is created in the same batch, or the match isn't enum use. Otherwise **split the deploy**: deploy a `main` commit that has the `ADD VALUE` but not its first use (`gh workflow run deploy-production.yml -f ref=<sha>`), then deploy `main`. **The next production deploy** applies `0068`-`0078` in one transaction. Two of them add enum values: `0068_84_pre_enum_message_delivery` (`message_delivery_status` gains `sending`) and `0073_80_pre_cancel_enum_values` (`competition_status` and `registration_status` gain `cancelled`). No other migration in `0068`-`0078` names `sending` or `cancelled` (the helper with `n=68` prints nothing), and only app code uses them, after the run commits. So one deploy of `main` is safe; no split is needed. Run the check again if anything lands after `0078`.
 
+### #333: local phone-only account migration
+
+The new migration makes `user.email` NOT NULL and removes the old
+email-or-phone check. It deliberately **fails** if phone-only rows still
+exist; it neither invents email addresses nor deletes existing accounts.
+Preflight on an isolated database: `SELECT count(*) FROM "user" WHERE email IS NULL;`.
+If a disposable **synthetic local** database contains old phone-only test
+accounts, reset/recreate that database using the local setup below, then
+run all migrations and the email-only seed. Do not run a reset or invent
+addresses for real accounts; investigate any unexpected records with the
+owner before migrating. Existing email accounts and optional encrypted phone
+contacts remain unchanged. Legacy phone invitation/link rows are retained
+but cannot be accepted or sent, and remain subject to existing retention.
+
 ### Never edit an applied migration
 
 The migrator records a hash of each file but never compares it. It applies a journal entry only when its `when` is newer than the newest applied. So:
@@ -1882,12 +1895,12 @@ The API returns the last 5 messages to that address or phone. It answers 404 if 
 
 **Seed accounts** (`src/server/seed/accounts.ts`), all on the `example.test` domain, all signing in by email code:
 
-| Local part    | Who                                                       |
-| ------------- | --------------------------------------------------------- |
-| `super-admin` | Global super admin                                        |
-| `member1`     | Member with several roles; also has a phone for SMS codes |
-| `member2`     | Staff admin                                               |
-| `member3`     | No roles                                                  |
+| Local part    | Who                                                           |
+| ------------- | ------------------------------------------------------------- |
+| `super-admin` | Global super admin                                            |
+| `member1`     | Member with several roles; also has an optional contact phone |
+| `member2`     | Staff admin                                                   |
+| `member3`     | No roles                                                      |
 
 Staff need a second factor before any staff page. Every seeded staff account already has an authenticator whose secret is the public constant in `src/server/seed/second-factor.ts`; add it to any authenticator app.
 

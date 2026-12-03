@@ -24,14 +24,17 @@ import { recordAudit } from "../../audit/record";
 import { guardian, user } from "../../db/schema";
 import { signedInUser } from "../../identity/account";
 import { takeCodeAllowance } from "../../identity/rate-limit";
-import { SIGN_IN_CODE } from "../../identity/settings";
 import type { EmailMessage } from "../../ports/email";
 import type { UseCaseContext } from "../../use-cases";
 import { maskIdentifier } from "../institutions/domain/mask-identifier";
 import { verifiedEmailOf } from "./account-contact";
 import { guardianFlowsActive } from "./availability";
 import { guardianOfUser } from "./guardian-record";
-import { checkGuardianCode, issueGuardianCode } from "./verification-code";
+import {
+  checkGuardianCode,
+  issueGuardianCode,
+  GUARDIAN_CODE,
+} from "./verification-code";
 
 type NotReady = {
   ok: false;
@@ -69,7 +72,7 @@ function codeEmail(to: string, code: string): EmailMessage {
   return {
     to,
     subject: t("subject"),
-    text: t("text", { code, minutes: SIGN_IN_CODE.lifetimeMinutes }),
+    text: t("text", { code, minutes: GUARDIAN_CODE.lifetimeMinutes }),
   };
 }
 
@@ -84,7 +87,6 @@ export async function startGuardianVerification(
   const record = await guardianOfUser(ctx.db, actor.userId);
   if (!record) return { ok: false, error: "not_registered" };
   if (record.verifiedAt) return { ok: false, error: "already_verified" };
-  // Phone codes for guardians wait for their own DLT template (HR-14).
   const email = await verifiedEmailOf(ctx.db, actor.userId);
   if (email === null) return { ok: false, error: "no_verified_email" };
 

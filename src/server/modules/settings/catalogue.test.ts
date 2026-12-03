@@ -26,8 +26,6 @@ describe("the settings catalogue", () => {
       "auth.staffSessionHours": 12,
       "auth.emailSignIn": true,
       "sms.enabled": false,
-      "sms.maxPerHour": 200,
-      "sms.maxPerDay": 1000,
       "org.has80G": false,
       "org.fcraEnabled": false,
       "org.legalName": "",

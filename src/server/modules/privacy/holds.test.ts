@@ -9,6 +9,7 @@ import {
   session,
   setting,
   verification,
+  user,
 } from "@/server/db/schema";
 import {
   batchRow,
@@ -23,6 +24,7 @@ import {
   capturedBatch,
   refundRow,
 } from "@/server/modules/payments/refunds/testing";
+import { uuidv7 } from "@/server/ids";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { retentionRunAuditSchema } from "./domain/retention-plan";
@@ -47,7 +49,19 @@ async function requestVerifications(h: Harness, phone: string) {
   expect(await visitor.requestEmailCode({ email: member.email })).toEqual({
     ok: true,
   });
-  expect(await visitor.requestPhoneCode({ phone })).toEqual({ ok: true });
+  const [contact] = await h.db
+    .select({ phoneHash: user.phoneHash })
+    .from(user)
+    .where(eq(user.id, member.id));
+  const now = h.clock.now();
+  await h.db.insert(verification).values({
+    id: uuidv7(now),
+    identifier: `sms-sign-in:${contact?.phoneHash}`,
+    value: "legacy-digest:0",
+    expiresAt: new Date(now.getTime() + 10 * 60_000),
+    createdAt: now,
+    updatedAt: now,
+  });
   expect(
     await signedIn.registerAsGuardian({
       fullName: "Asha Rao",

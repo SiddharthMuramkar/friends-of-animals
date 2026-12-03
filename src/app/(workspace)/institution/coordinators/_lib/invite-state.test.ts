@@ -27,8 +27,12 @@ describe("inviteFormState", () => {
       })
     ).toEqual({ identifier: "12345", problem: "invalid_input" });
     expect(
-      inviteFormState("98765 43210", { ok: false, error: "sms_disabled" })
-    ).toEqual({ identifier: "98765 43210", problem: "sms_disabled" });
+      inviteFormState("98765 43210", {
+        ok: false,
+        error: "invalid_input",
+        fields: ["identifier"],
+      })
+    ).toEqual({ identifier: "98765 43210", problem: "invalid_input" });
   });
 });
 
