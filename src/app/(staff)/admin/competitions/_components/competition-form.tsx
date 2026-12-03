@@ -153,10 +153,14 @@ function Fields({
   view,
   labels,
   vocabulary,
+  videoEnabled,
+  keepLegacyVideo,
 }: {
   view: CompetitionFormView;
   labels: Labels;
   vocabulary: Vocabulary;
+  videoEnabled: boolean;
+  keepLegacyVideo: boolean;
 }) {
   const { values } = view;
   const error = (field: FieldName) => view.errors[field];
@@ -167,7 +171,13 @@ function Fields({
   const fieldId = (field: string) => `${scope}${field}`;
 
   const [disciplines, setDisciplines] = useState<ReadonlySet<Discipline>>(
-    () => new Set(values.disciplines)
+    () =>
+      new Set(
+        values.disciplines.filter(
+          (discipline) =>
+            discipline !== "videography" || videoEnabled || keepLegacyVideo
+        )
+      )
   );
   const [rows, setRows] = useState<Row[]>(() =>
     values.ageGroups.map((group, key) => ({
@@ -274,7 +284,12 @@ function Fields({
           legend={labels.disciplines}
           error={error("disciplines")}
         >
-          {DISCIPLINES.map((discipline) => (
+          {DISCIPLINES.filter(
+            (discipline) =>
+              discipline !== "videography" ||
+              videoEnabled ||
+              (keepLegacyVideo && disciplines.has(discipline))
+          ).map((discipline) => (
             <label key={discipline} className={CHOICE}>
               <input
                 type="checkbox"
@@ -592,6 +607,7 @@ export function CompetitionForm({
   vocabulary,
   problemLabel,
   submit,
+  videoEnabled,
 }: {
   action: (
     state: CompetitionFormView,
@@ -603,6 +619,7 @@ export function CompetitionForm({
   /** common.callout.danger: meaning never by colour alone. */
   problemLabel: string;
   submit: { label: string; pending: string };
+  videoEnabled: boolean;
 }) {
   const [view, formAction] = useActionState(action, initial);
   return (
@@ -618,6 +635,8 @@ export function CompetitionForm({
         view={view}
         labels={labels}
         vocabulary={vocabulary}
+        videoEnabled={videoEnabled}
+        keepLegacyVideo={initial.values.disciplines.includes("videography")}
       />
       <div>
         <SubmitButton size="lg" pendingLabel={submit.pending}>
