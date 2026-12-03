@@ -1,6 +1,8 @@
-import { mkdtemp, readdir, readlink, rm } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir, readlink, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
+import { promisify } from "node:util";
 
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -21,16 +23,28 @@ afterEach(async () => {
   );
 });
 
-/**
- * The files under `root` this process holds open, from /proc/self/fd
- * (Linux, as CI). Other tests in the process open their own files.
- */
+const execFileAsync = promisify(execFile);
+
+/** Inspect this process on Darwin and Linux without counting other tests' files. */
 async function openFilesUnder(root: string): Promise<string[]> {
+  const prefix = (await realpath(root)) + sep;
+  if (process.platform === "darwin") {
+    const { stdout } = await execFileAsync("lsof", [
+      "-a",
+      "-p",
+      String(process.pid),
+      "-Fn",
+    ]);
+    return stdout
+      .split("\n")
+      .filter((field) => field.startsWith(`n${prefix}`))
+      .map((field) => field.slice(1));
+  }
   const fds = await readdir("/proc/self/fd");
   const targets = await Promise.all(
     fds.map((fd) => readlink(`/proc/self/fd/${fd}`).catch(() => ""))
   );
-  return targets.filter((target) => target.startsWith(root));
+  return targets.filter((target) => target.startsWith(prefix));
 }
 
 async function newRoot(): Promise<string> {
