@@ -27,6 +27,7 @@ import {
   type LinkedSession,
   registerLinkedWorkOSAccount,
 } from "./workos-session";
+import { reserveWorkOSAuthentication } from "./workos-retention-guard";
 import { saveWorkosSessionCookie } from "./workos-session-cookie";
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
@@ -142,6 +143,18 @@ export async function requestEmailCode(
     };
   }
 
+  const reserved = await reserveWorkOSAuthentication(
+    ctx.db,
+    ctx.blindIndex,
+    data.email,
+    ctx.clock.now()
+  );
+  if (reserved !== "reserved") {
+    await allowance.refund();
+    if (reserved === "cleanup_pending") return { ok: true };
+    reportUnavailable(ctx, "identity.retention_guard");
+    return PROVIDER_UNAVAILABLE;
+  }
   if (data.intent === "sign-up" && data.invitationToken) {
     const invitation = await provider
       .acceptsInvitation(data.email, data.invitationToken)
@@ -203,6 +216,18 @@ export async function verifyEmailCode(
   const { data } = parsed;
   if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
     return { ok: false, error: "code_invalid" };
+  }
+  const reserved = await reserveWorkOSAuthentication(
+    ctx.db,
+    ctx.blindIndex,
+    data.email,
+    ctx.clock.now()
+  );
+  if (reserved === "cleanup_pending")
+    return { ok: false, error: "code_invalid" };
+  if (reserved !== "reserved") {
+    reportUnavailable(ctx, "identity.retention_guard");
+    return PROVIDER_UNAVAILABLE;
   }
   const verified = await provider.authenticateCode({
     email: data.email,

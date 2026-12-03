@@ -2,14 +2,50 @@ import { eq } from "drizzle-orm";
 import { physicalArtwork } from "../db/schema";
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
-import { SEED_JUDGING } from "./judging-rounds";
-import { SEED_COMPETITION_MANAGER } from "./competitions";
-import { SEED_SCORING } from "./scoring";
+import { SEED_JUDGING, seedJudgingRounds } from "./judging-rounds";
+import { SEED_COMPETITION_MANAGER, seedCompetitions } from "./competitions";
+import { seedScoring, SEED_SCORING } from "./scoring";
+
+import { seedFunctions } from "./builders";
+import { seedIdentity } from "./identity";
+import { seedJudging } from "./judging";
+import { seedConsent } from "./consent";
+import { seedSettings } from "./settings";
+import { seedCompetitionTerms } from "./competition-terms";
+import { seedInstitutions } from "./institutions";
+import { seedRegistrations } from "./registration";
+import { seedPayments } from "./payments";
+import { seedParticipants } from "./participants";
+import { seedGuardians } from "./guardians";
+import { seedPhysicalArtwork } from "./physical-artwork";
+
+const scoringSeeds = [
+  seedIdentity,
+  seedCompetitions,
+  seedJudging,
+  seedConsent,
+  seedSettings,
+];
+const { seedPreview: seedDigitalScoring } = seedFunctions([
+  ...scoringSeeds,
+  seedScoring,
+]);
+const { seedPreview: seedPhysicalFinal } = seedFunctions([
+  ...scoringSeeds,
+  seedCompetitionTerms,
+  seedInstitutions,
+  seedRegistrations,
+  seedPayments,
+  seedParticipants,
+  seedGuardians,
+  seedPhysicalArtwork,
+  seedJudgingRounds,
+]);
 
 describe("blind scoring preview", () => {
   it("shows three types of work at different scoring stages and never resets saved work on reseed", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedDigitalScoring(h.deps);
     const app = h.as(await h.signIn(SEED_SCORING.judges[0]));
     const roundId = SEED_SCORING.roundId;
     const staff = h.as(await h.signIn(SEED_COMPETITION_MANAGER));
@@ -61,7 +97,7 @@ describe("blind scoring preview", () => {
         comment: "Reread tomorrow",
       })
     ).toMatchObject({ ok: true });
-    await h.seed.preview();
+    await seedDigitalScoring(h.deps);
     expect(
       await app.getBlindEntry({ roundId, entryCode: "JURY27-E-5EED01" })
     ).toMatchObject({
@@ -71,7 +107,7 @@ describe("blind scoring preview", () => {
   });
   it("shows only the physically ready original artwork in the seeded physical final", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedPhysicalFinal(h.deps);
     const judge = h.as(await h.signIn(SEED_JUDGING.onboardedJudge));
     const roundId = SEED_JUDGING.openRoundId;
     const list = await judge.listMyAssignments({ roundId });

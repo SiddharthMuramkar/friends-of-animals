@@ -105,6 +105,7 @@ describe("the settings seed", () => {
       { key: "retention.releasedLegalHoldsDays", value: 365 },
       { key: "retention.surveyResponsesDays", value: 365 },
       { key: "retention.volunteerApplicationsDays", value: 365 },
+      { key: "retention.workosUnusedIdentityHours", value: 24 },
       { key: "safeguarding.publicEmail", value: "" },
       { key: "safeguarding.reportFormApproved", value: false },
       { key: "safeguarding.reportsPerIpPerHour", value: 10 },

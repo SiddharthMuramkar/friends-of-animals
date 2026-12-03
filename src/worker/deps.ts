@@ -17,7 +17,10 @@ import { emailSenderFor } from "../server/ports/email-sender-for";
 import { unconfiguredMedia, type MediaProcessor } from "../server/ports/media";
 import { paymentGatewayFor } from "../server/ports/payment-gateway-select";
 import { smsSenderFor } from "../server/ports/sms-sender-for";
-import { workosIdentityMaintenance } from "../server/ports/identity-provider-workos";
+import {
+  workosIdentityDirectory,
+  workosIdentityMaintenance,
+} from "../server/ports/identity-provider-workos";
 import type { WorkerConfig } from "./config";
 import type { WorkerIo } from "./worker";
 
@@ -71,6 +74,14 @@ export function workerOutboxDeps(
       ? {
           deleteWorkOSIdentity: (id: string, formerUserId: string) =>
             workos.deleteIdentity(id, formerUserId),
+        }
+      : {}),
+    ...(config.workosApiKey && !isMedia
+      ? {
+          workosIdentityDirectory: workosIdentityDirectory(
+            config.workosApiKey,
+            config.workosExclusiveWriter === true
+          ),
         }
       : {}),
     email: emailSenderFor(config.appEnv, { db, clock: io.clock }),

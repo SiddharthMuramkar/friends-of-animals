@@ -338,6 +338,12 @@ export const SETTINGS = {
   // them (a dry run, still audited). Every period waits for counsel
   // (HR-31); src/server/modules/privacy/domain/periods.ts holds them.
   "retention.enforce": booleanSetting({ default: false }),
+  "retention.workosUnusedIdentityHours": integerSetting({
+    default: 24,
+    min: 1,
+    max: MAX_RETENTION_DAYS * 24,
+    unit: "hours",
+  }),
   "retention.expiredVerificationsDays": retentionDays(
     RETENTION_PERIODS.expiredVerifications
   ),
