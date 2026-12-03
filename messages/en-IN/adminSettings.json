@@ -282,6 +282,10 @@
           "label": "Delete expired records",
           "description": "Lets the daily retention run at 02:15 delete and anonymise records past their retention period. While it is off, the run only counts them and records the counts in the audit log. Turn it on once FOA's counsel has confirmed the periods below."
         },
+        "workosUnusedIdentityHours": {
+          "label": "Keep unused WorkOS identities",
+          "description": "Hours since creation or last sign-in before the dedicated WorkOS cleanup can remove an unused identity. It keeps identities linked to a Friends of Animals account or a current invitation."
+        },
         "expiredVerificationsDays": {
           "label": "Keep expired sign-in codes",
           "description": "Days a sign-in code or link is kept after it expires, then the daily run deletes it."

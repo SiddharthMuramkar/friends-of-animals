@@ -11,6 +11,8 @@ import { sql } from "drizzle-orm";
 import type { Actor } from "../actor";
 import type { DbWithClock } from "../db/app-db";
 import { userRole } from "../db/schema";
+import { lockSignupPolicy } from "../identity/signup-eligibility";
+import { workOSRetentionDeletionPending } from "../identity/workos-retention-guard";
 import { ensureVerifiedAccount } from "../identity/verified-account";
 import { globalSuperAdminRows } from "./grants";
 import { grantRole } from "./manage-roles";
@@ -41,6 +43,10 @@ export async function bootstrapSuperAdmin(
       .limit(1);
     if (existing) return { ok: false, error: "super_admin_exists" } as const;
 
+    await lockSignupPolicy(tx, "change");
+    if (await workOSRetentionDeletionPending(tx)) {
+      throw new Error("WorkOS retention has a pending identity deletion");
+    }
     const { id: userId } = await ensureVerifiedAccount(
       { db: tx, clock },
       account

@@ -630,6 +630,16 @@ describe("listSettings", () => {
         updatedBy: null,
       },
       {
+        key: "retention.workosUnusedIdentityHours",
+        value: 24,
+        defaultValue: 24,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "integer", min: 1, max: 175320, unit: "hours" },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
         key: "retention.expiredVerificationsDays",
         value: 1,
         defaultValue: 1,

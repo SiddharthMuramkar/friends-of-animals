@@ -17,6 +17,13 @@
 import type { NonPersonalColumns } from "./domain/coverage";
 
 export const NON_PERSONAL: NonPersonalColumns = {
+  workos_retention_control: ["singleton", "key_proof"],
+  workos_retention_guard: [
+    "auth_until",
+    "claim_token",
+    "claim_until",
+    "delete_started",
+  ],
   social_snapshot: [
     "id",
     "channel",

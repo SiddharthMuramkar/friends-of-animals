@@ -7,6 +7,19 @@
     "title": "Data inventory",
     "lead": "Review how long FOA keeps personal data, the legal holds in force, and each personal-data field by its database table. Retention periods are pending confirmation with counsel.",
     "loading": "Loading the data inventory…",
+    "workos": {
+      "title": "WorkOS identity processor",
+      "locationLabel": "Processing location",
+      "location": "United States",
+      "dataLabel": "Data processed",
+      "data": "Email address, opaque Friends of Animals account ID, and authentication sessions.",
+      "purposeLabel": "Purpose",
+      "purpose": "Send sign-in codes and invitations, verify identity, and manage sessions.",
+      "retentionLabel": "Retention",
+      "retention": "Unused identities become eligible after {hours, plural, one {# hour} other {# hours}}. Linked identities follow the account lifecycle or an approved erasure. Sessions last up to 30 days.",
+      "basisLabel": "Legal basis",
+      "basis": "Proposed basis is processing needed to provide secure sign-in. Counsel review for legal basis and cross-border processing is pending."
+    },
     "inventory": {
       "title": "Personal data fields",
       "lead": "Every column of personal data, with why FOA keeps it and for how long by default.",
@@ -80,6 +93,7 @@
         "readInboxItems": "365 days after the person reads it. Unread messages stay while the account is open",
         "dispatchedOutbox": "30 days after the job ran. A job that failed stays until staff resolve it",
         "rateLimitWindows": "Until its window ends (at most a day). The next request removes it",
+        "workosRetentionCoordination": "The next scheduled scan removes expired sign-in markers and replaces the cursor. Pending deletions are kept until WorkOS confirms the outcome.",
         "consentRecords": {
           "general": "Kept as the proof of each consent given or withdrawn, while the person takes part and as long as FOA may need to show it",
           "competition": "While the consent applies, then 3 years"
@@ -443,6 +457,13 @@
           "proof_file_asset_id": "The scan or photo of the cheque, transfer advice or cash receipt; a cheque shows the payer's account number and signature. Only finance and staff admins open it",
           "recorded_by_user_id": "Who in finance recorded the offline payment, so FOA can answer for it",
           "reference": "The cheque number, bank transfer reference or FOA cash receipt finance recorded a payment with, so the money can be traced to the payer's bank"
+        },
+        "workos_retention_control": {
+          "cursor": "Resume the bounded WorkOS identity scan"
+        },
+        "workos_retention_guard": {
+          "email_hash": "Match sign-in attempts to an identity cleanup without storing the email address",
+          "provider_user_id": "Retry a pending cleanup for the same provider identity"
         },
         "otp_rate_limit": {
           "key_hash": "A keyed hash of the email or network requesting codes, with legacy SMS counters retained until expiry; never the actual value"
@@ -1038,6 +1059,10 @@
         "paymentProofs": {
           "name": "Payment proofs",
           "rule": "Kept with the payment record, including a proof the scanner quarantined."
+        },
+        "workosRetentionCoordination": {
+          "name": "WorkOS retention coordination",
+          "rule": "The WorkOS scan clears expired sign-in markers and updates its cursor. An uncertain deletion remains protected until its outcome is verified."
         },
         "rateLimitWindows": {
           "name": "Rate limits",

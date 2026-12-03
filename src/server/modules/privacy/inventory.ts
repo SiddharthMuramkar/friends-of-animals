@@ -354,6 +354,20 @@ const RATE_LIMIT_WINDOW = {
   toConfirm: true,
 } as const;
 
+const WORKOS_RETENTION_COORDINATION = {
+  policy: "workosRetentionCoordination",
+  periodKey: "workosRetentionCoordination",
+  basis:
+    "Prevents deletion during sign-in and resolves interrupted WorkOS cleanup",
+  toConfirm: true,
+} as const;
+
+const workosRetentionGuard = rowsOf("workos_retention_guard", {
+  subject: { kind: "visitor", via: "email_hash" },
+  retention: WORKOS_RETENTION_COORDINATION,
+  onExpiry: "delete_row",
+});
+
 const CONSENT_RECORD = {
   policy: "consentRecords",
   periodKey: "consentRecords.general",
@@ -1105,6 +1119,13 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: RATE_LIMIT_WINDOW,
     onExpiry: "delete_row",
   })("key_hash", "technical"),
+  workosRetentionGuard("email_hash", "technical"),
+  workosRetentionGuard("provider_user_id", "technical"),
+  rowsOf("workos_retention_control", {
+    subject: { kind: "visitor", via: "cursor" },
+    retention: WORKOS_RETENTION_COORDINATION,
+    onExpiry: "set_null",
+  })("cursor", "technical"),
   // Roles and the audit log (#59)
   accountRows("user_role")("user_id", "identity"),
   actorColumn("user_role", "granted_by_user_id", STAFF_RECORD),
