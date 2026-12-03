@@ -312,9 +312,14 @@ it("never delivers a partial ZIP if the stored PDF no longer matches its generat
   const c = await certificateFor(h, school.registrationIds[0]!);
   await h.drain();
   const [file] = await h.db
-    .select()
-    .from(fileAsset)
-    .where(eq(fileAsset.id, c.id));
+    .select({
+      id: fileAsset.id,
+      bucket: fileAsset.bucket,
+      storageKey: fileAsset.storageKey,
+    })
+    .from(certificate)
+    .innerJoin(fileAsset, eq(fileAsset.id, certificate.pdfFileId))
+    .where(eq(certificate.id, c.id));
   if (!file) throw Error("Missing generated PDF");
   const ref = {
     institutionId: school.institutionId,
