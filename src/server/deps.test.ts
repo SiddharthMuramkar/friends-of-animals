@@ -543,3 +543,23 @@ describe("settingsFor", () => {
     expect(await switchedOff.get("auth.emailSignIn")).toBe(false);
   });
 });
+
+it("signs private storage URLs with website credentials only after explicit storage activation", async () => {
+  const env = {
+    APP_ENV: "production",
+    APP_URL: "https://friendsofanimals.example",
+    ...R2,
+    R2_PRIVATE_STORAGE_ENABLED: true,
+  } as const;
+  expect(filesConfigFor(env)).toMatchObject({
+    bucket: R2.R2_BUCKET,
+    publicBaseUrl: null,
+  });
+  const { url } = await storageFor(env).presignPut({
+    bucket: R2.R2_BUCKET,
+    ...UPLOAD,
+  });
+  expect(new URL(url).searchParams.get("X-Amz-Credential")?.split("/")[0]).toBe(
+    R2.R2_ACCESS_KEY_ID
+  );
+});

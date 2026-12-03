@@ -230,13 +230,13 @@ describe("the nightly worker", () => {
     expect(h.email.lastTo(member.email)).toBeUndefined();
 
     await runNightly(h.deps, SLOT, wake);
-    expect(wake).toHaveBeenLastCalledWith(new Date(SLOT));
+    expect(wake).toHaveBeenLastCalledWith(new Date(SLOT), "default");
     await h.drain();
     expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
 
     await runNightly(h.deps, "2027-01-14T22:00:45.000Z", wake);
     expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
-    expect(wake).toHaveBeenLastCalledWith(tomorrow);
+    expect(wake).toHaveBeenLastCalledWith(tomorrow, "default");
     expect(await drainOutbox(h.deps)).toMatchObject({ dispatched: 0 });
 
     h.clock.set(tomorrow);
@@ -301,7 +301,7 @@ describe("the nightly worker", () => {
     const h = await createHarness({ now: "2027-01-14T21:59:00.000Z" });
     const wake = vi.fn(async (_at: Date) => {});
     await runNightly(h.deps, SLOT, wake);
-    expect(wake).toHaveBeenLastCalledWith(new Date(SLOT));
+    expect(wake).toHaveBeenLastCalledWith(new Date(SLOT), "default");
     expect(await drainOutbox(h.deps)).toMatchObject({ dispatched: 0 });
     h.clock.set(SLOT);
     await h.drain();

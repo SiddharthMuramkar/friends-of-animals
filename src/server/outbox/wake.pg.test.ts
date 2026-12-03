@@ -7,11 +7,11 @@ import { createPgWorld } from "@/test/pg";
 
 import { emit } from "./emit";
 import { userSignedUp } from "./testing";
-import { withPostCommitWake } from "./wake";
+import { withPostCommitWake, type WakeSignal } from "./wake";
 
 it("isolates the post-commit signals of concurrent real Postgres transactions", async () => {
   const world = createPgWorld();
-  const times: Date[] = [];
+  const times: WakeSignal[] = [];
   const db = withPostCommitWake(world.db, (dates) => times.push(...dates));
   const now = world.clock.now();
   const committedAt = new Date(now.getTime() + 10000);
@@ -42,7 +42,7 @@ it("isolates the post-commit signals of concurrent real Postgres transactions", 
         availableAt: committedAt,
       })
     );
-    expect(times).toEqual([committedAt]);
+    expect(times).toEqual([{ queue: "default", at: committedAt }]);
     const rows = await world.db
       .select()
       .from(outbox)
@@ -59,5 +59,5 @@ it("isolates the post-commit signals of concurrent real Postgres transactions", 
       await world.close();
     }
   }
-  expect(times).toEqual([committedAt]);
+  expect(times).toEqual([{ queue: "default", at: committedAt }]);
 });

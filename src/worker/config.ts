@@ -30,9 +30,8 @@
 //                                    fails until they are set. The Vercel
 //                                    Worker shares the app's production keys
 //
-//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, the bucket the malware scan reads uploads
-//   R2_SECRET_ACCESS_KEY, R2_BUCKET  from (#63): all four or none; without
-//                                    them every scan fails and files wait
+//   WORKER_R2_* / MEDIA_R2_*         separate storage credential scopes and bucket
+//   R2_PRIVATE_STORAGE_ENABLED      hosted private storage activation (default off)
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait
 //   SES_* and MSG91_*                approved production notification providers,
@@ -53,7 +52,8 @@ import {
   notificationJobEnvSchema,
   parseEnv,
   refundJobEnvSchema,
-  scanJobEnvSchema,
+  workerStorageEnvSchema,
+  localScannerEnvSchema,
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
@@ -199,14 +199,59 @@ export function workerConfig(
 ): WorkerConfig {
   const env = parseEnv(
     z.intersection(
-      z.intersection(schema, scanJobEnvSchema),
+      z.intersection(schema, localScannerEnvSchema),
       z.intersection(refundJobEnvSchema, notificationJobEnvSchema)
     ),
     source
   );
   const media = env.WORKER_QUEUE === "media";
-  // #318: the production worker remains independent of file providers.
-  // Supplying legacy credentials must not turn on this pipeline.
+  // Only the selected service's credentials are read. A missing or
+  // incomplete hosted scope cannot stall unrelated notification jobs.
+  const scoped = Object.fromEntries(
+    (
+      ["ACCOUNT_ID", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY", "BUCKET"] as const
+    ).map((suffix) => [
+      `R2_${suffix}`,
+      source[`${media ? "MEDIA" : "WORKER"}_R2_${suffix}`],
+    ])
+  );
+  const selected = {
+    ...scoped,
+    R2_PRIVATE_STORAGE_ENABLED: source.R2_PRIVATE_STORAGE_ENABLED,
+  };
+  const ownPrefix = media ? "MEDIA_R2_" : "WORKER_R2_";
+  const otherPrefixes = ["R2_", media ? "WORKER_R2_" : "MEDIA_R2_"];
+  const bucketMismatch =
+    env.APP_ENV === "production" &&
+    (["ACCOUNT_ID", "BUCKET"] as const).some((suffix) =>
+      Boolean(
+        source["R2_" + suffix] &&
+        source[ownPrefix + suffix] !== source["R2_" + suffix]
+      )
+    );
+  const credentialsReused =
+    env.APP_ENV === "production" &&
+    otherPrefixes.some((prefix) =>
+      (["ACCESS_KEY_ID", "SECRET_ACCESS_KEY"] as const).some((name) =>
+        Boolean(
+          source[ownPrefix + name] &&
+          source[ownPrefix + name] === source[prefix + name]
+        )
+      )
+    );
+  const storage =
+    env.APP_ENV === "production"
+      ? credentialsReused || bucketMismatch
+        ? undefined
+        : workerStorageEnvSchema.safeParse(
+            Object.fromEntries(
+              Object.entries(selected).filter(
+                ([, value]) => value !== undefined && value !== ""
+              )
+            )
+          ).data
+      : parseEnv(workerStorageEnvSchema, selected);
+  // Hosted roles never reach local clamd or Gotenberg. Sandbox adapters follow in #354/#358.
   const mediaAllowed = env.APP_ENV !== "production";
   const common: Common = {
     appEnv: env.APP_ENV,
@@ -224,16 +269,17 @@ export function workerConfig(
       : { name: "default" },
     // The schema takes all four R2 variables or none.
     r2:
-      mediaAllowed &&
-      env.R2_ACCOUNT_ID &&
-      env.R2_ACCESS_KEY_ID &&
-      env.R2_SECRET_ACCESS_KEY &&
-      env.R2_BUCKET
+      storage &&
+      (mediaAllowed || storage.R2_PRIVATE_STORAGE_ENABLED) &&
+      storage.R2_ACCOUNT_ID &&
+      storage.R2_ACCESS_KEY_ID &&
+      storage.R2_SECRET_ACCESS_KEY &&
+      storage.R2_BUCKET
         ? {
-            accountId: env.R2_ACCOUNT_ID,
-            accessKeyId: env.R2_ACCESS_KEY_ID,
-            secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-            bucket: env.R2_BUCKET,
+            accountId: storage.R2_ACCOUNT_ID,
+            accessKeyId: storage.R2_ACCESS_KEY_ID,
+            secretAccessKey: storage.R2_SECRET_ACCESS_KEY,
+            bucket: storage.R2_BUCKET,
           }
         : undefined,
     clamd: {

@@ -6,11 +6,11 @@ import { createHarness } from "@/test/harness";
 
 import { emit } from "./emit";
 import { userSignedUp } from "./testing";
-import { afterCommitWake, withPostCommitWake } from "./wake";
+import { afterCommitWake, withPostCommitWake, type WakeSignal } from "./wake";
 
-it("rings once after each committed due time, never for a rolled-back savepoint or transaction", async () => {
+it("rings the earliest committed due time per queue, never for a rolled-back savepoint or transaction", async () => {
   const h = await createHarness();
-  const signals: Date[] = [];
+  const signals: WakeSignal[] = [];
   const reads: Promise<unknown[]>[] = [];
   const db = withPostCommitWake(h.db, (times) => {
     signals.push(...times);
@@ -45,7 +45,7 @@ it("rings once after each committed due time, never for a rolled-back savepoint 
     });
     expect(signals).toEqual([]);
   });
-  expect(signals).toEqual([now, later]);
+  expect(signals).toEqual([{ queue: "default", at: now }]);
   expect(await reads[0]).toHaveLength(3);
 });
 
