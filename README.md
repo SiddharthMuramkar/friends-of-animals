@@ -79,7 +79,7 @@ The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`
 
 ## Launch plan
 
-Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS sign-in. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
+Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS as the sole deployed identity and upstream session provider. WorkOS sends the authentication codes and invitations; the app uses a separate transactional sender. Direct AWS operations are excluded from the launch. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
 
 - [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): the spec. Its sub-issues are the agents' build tickets.
 - [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330): **the owner's only checklist**. Each step is a sub-issue of #330; GitHub's "blocked by" links set the order.
@@ -89,13 +89,13 @@ The [HR register](#owner-only-blockers-and-the-hr-register) is historical. Code 
 
 ### The owner's route
 
-| When                             | Owner steps (sub-issues of #330)                                                                                                                |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start now, in parallel           | #388 choose the email provider · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account · #396 protect production access |
-| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                   |
-| After the build and #323 cutover | #418 connect WorkOS and email, become the first super admin                                                                                     |
-| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                 |
-| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up               |
+| When                             | Owner steps (sub-issues of #330)                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start now, in parallel           | #388 choose the email provider · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account (complete) · #396 protect production access |
+| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                              |
+| After the build and #323 cutover | #418 connect WorkOS and email, become the first super admin                                                                                                |
+| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                            |
+| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up                          |
 
 Agents build the #327 tickets at the same time; the FOA and counsel questions don't wait for code. Each build ticket documents its own workflow or service next to its code, not here.
 
@@ -118,39 +118,26 @@ Every staff member enrols FOA's own second factor. Police checks are whatever FO
 
 ### Monthly costs
 
-An estimate for the owner's review. **Nothing is bought or upgraded until the owner approves it** (#388 for email, #431 for hosting, storage and Sandbox). List prices in US dollars before tax, read on 2026-12-03 from each provider's own pricing page.
+Amounts are in USD before tax. List prices checked 2026-12-03. Approve the general mail service in #388, the archive in #453, and hosting and processing costs in #431 before enabling paid services.
 
-Volume assumed for one pilot month at its busiest: up to 2,000 people sign in; under 200 emails a day (about 6,000 a month, sign-in codes included; the same limit #388 gives AWS); 1,000 picture uploads of up to 10 MB each plus their derivatives (about 15 GB stored); 2,000 certificate PDFs. Each upload is scanned once and each certificate rendered once in a Sandbox (2 vCPU, 4 GB, about a minute each): about 3,000 Sandbox-minutes. Essays are typed text in the database.
+Plan for up to 2,000 monthly active users, under 200 messages per day across auth and general mail, 50–125 Neon compute-unit hours, about 15 GB of private files, 1,000 image scans, and 2,000 certificate renders. Measure actual sending and processing usage during rehearsal.
 
-| Service                                                 | Price (provider's page, 2026-12-03)                                                                                                                                                                       | Pilot estimate per month                                       |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Sign-in**: WorkOS                                     | First 1 million monthly active users free; staging is not billed ([pricing](https://workos.com/pricing))                                                                                                  | $0                                                             |
-| **Email**: AWS SES, if approved (#388)                  | $0.10 per 1,000 emails à la carte; $0.16 on the Essentials plan that new accounts start on ([pricing](https://aws.amazon.com/ses/pricing/))                                                               | about $1                                                       |
-| WorkOS's own emails                                     | Sent through FOA's provider as WorkOS's "custom email provider" ([docs](https://workos.com/docs/authkit/custom-email-providers)); the pricing page lists no charge for it                                 | $0                                                             |
-| **Storage**: Cloudflare R2, production and test buckets | 10 GB-month, 1M writes and 10M reads free each month, then $0.015 per GB-month; no egress fee ([pricing](https://developers.cloudflare.com/r2/pricing/))                                                  | under $1                                                       |
-| **Hosting and compute**: Vercel Pro                     | $20 a month with one deploying seat and $20 of usage credit; Functions, Queues and Sandbox use the credit first ([Pro plan](https://vercel.com/docs/plans/pro-plan))                                      | $20; more only past the credit                                 |
-| Vercel Sandbox (scan and render), in the Vercel bill    | $0.128 per active-CPU hour, $0.0212 per GB-hour of memory, $0.60 per million creations, at the default `iad1` rates; `bom1` and `sin1` rates differ ([pricing](https://vercel.com/docs/sandbox/pricing))  | about $5–20, until #354 and #358 record measured time and cost |
-| **Database**: Neon Launch                               | $0.106 per CU-hour, $0.35 per GB-month, $0.20 per GB-month of restore history; no minimum ([plans](https://neon.com/docs/introduction/plans)). The 7-day restore history needs Launch; Free keeps 6 hours | about $5–15 with scale to zero                                 |
-| **Monitoring**: Sentry Developer                        | Free for one user: 5,000 errors, one uptime and one cron monitor a month ([pricing](https://sentry.io/pricing/))                                                                                          | $0                                                             |
-| Log archive (AWS S3, Lambda, alarms; Vercel drain)      | [infra/log-archive/README.md](infra/log-archive/README.md)                                                                                                                                                | about $1–2                                                     |
-| **Total**                                               |                                                                                                                                                                                                           | **about $30–60**                                               |
+| Service                            | Monthly estimate and source                                                                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WorkOS sign-in and invitations     | $0 at pilot volume using the included sender. A WorkOS custom domain, if approved, is $99. [Pricing](https://workos.com/pricing) · [Email delivery](https://workos.com/docs/email)                                                                    |
+| General app email                  | Select one separate provider and verify its quota, sender, and cost in #388. #428 implements that choice.                                                                                                                                             |
+| Vercel Pro and processing          | $20 base for one deploying seat, plus metered usage above included credit. Measure Queues, Sandbox, and log-drain traffic in rehearsal. [Pro plan](https://vercel.com/docs/plans/pro-plan) · [Sandbox rates](https://vercel.com/docs/sandbox/pricing) |
+| Neon Launch                        | Roughly $6–15 for the assumed compute and small database, plus any metered restore storage or transfer. [Pricing](https://neon.com/pricing)                                                                                                           |
+| Cloudflare R2 Standard             | Under $1 for 15 GB-month with light operations and the free allowance available. [Pricing](https://developers.cloudflare.com/r2/pricing/)                                                                                                             |
+| Monitoring and private log archive | Review the current [Sentry plan limits](https://sentry.io/pricing/) and quote the signed drain, approved storage region, retention, and verification in #453. [Vercel drains](https://vercel.com/docs/drains)                                         |
 
-This assumes the Vercel team is on Pro (log drains and Sandbox past the Hobby quota need it); the owner confirms the plan. Domain renewals are yearly; whether to keep `friendsofanimals.tech` is decided in #389.
-
-Paid options, each only with the owner's approval:
-
-- **Fallback email**, only if SES isn't approved by #388's deadline (#428): Resend Pro, $20 a month for 50,000 emails ([pricing](https://resend.com/pricing)), or Postmark Basic, $15 a month for 10,000 ([pricing](https://postmarkapp.com/pricing)). Resend's free plan stops at 100 emails a day, below the pilot's volume.
-- **WorkOS custom domain**, $99 a month ([pricing](https://workos.com/pricing)). Not planned: FOA keeps its own sign-in pages, and WorkOS's emails go through FOA's provider.
-- **Sentry Team**, $26 a month billed yearly or $29 monthly, only if a second person needs Sentry ([pricing](https://sentry.io/pricing/)).
-- **Extra Vercel seats**, $20 a month each. Staff use the website, not Vercel, so none are planned.
-
-After the first month, compare against the real bills: Vercel's usage page, Neon billing, AWS Cost Explorer and the Cloudflare dashboard.
+The known hosting, database, and file storage base is roughly $26–36 a month. Add the chosen mail and archive plans, metered processing, tax, and any VPS overlap. Domain renewals are annual; #389 covers the legacy domain.
 
 ### Gates before public sign-up
 
 Sign-up stays invitation-only until every gate passes. #439 opens it, and goes back to invitation-only if a gate fails later.
 
-1. #327's build tickets are merged and CI is green. #323's cutover is verified and #324's latency gate has passed.
+1. #327's build tickets are merged and CI is green. #323's cutover and #453's archive are verified and #324's latency gate has passed.
 2. WorkOS and the general email sender work on the real domain, and the private WorkOS timings pass (#418).
 3. Counsel's written decisions and wording are in (#392). Only reviewed versions of the privacy notice, terms, competition terms and judge documents are published (#424).
 4. File processing passes its live checks: storage, malware scan (a harmless EICAR file quarantined), images, certificate PDF with Hindi text, QR and school ZIP. The owner accepts in writing that the pilot has no off-site file copy (#431).
