@@ -108,12 +108,15 @@ const msg91Variables = {
   MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: z.string().optional(),
 };
 
-const secretVariables = {
-  /**
-   * Signs session cookies and keys the sign-in rate limits (Better Auth).
-   * Required on ci and production; a local run without it uses a fixed development secret (src/server/deps.ts).
-   */
+const foaAuthSecretVariables = {
+  /** FOA's existing HMAC and authenticator-sealing secret. */
+  FOA_AUTH_SECRET: secret(),
+  /** Backward-compatible input name; never a second or rotated key. */
   BETTER_AUTH_SECRET: secret(),
+};
+
+const secretVariables = {
+  ...foaAuthSecretVariables,
   // The website selects WorkOS only when all three are present and the
   // cookie password is long enough. A partial setup leaves sign-in closed.
   WORKOS_API_KEY: z.string().optional(),
@@ -440,27 +443,55 @@ function requireAppUrl(
   }
 }
 
-/** CI and production sign sessions with their own secret. */
+type FoaAuthSecretVariables = {
+  FOA_AUTH_SECRET?: string | undefined;
+  BETTER_AUTH_SECRET?: string | undefined;
+};
+
+function consistentFoaAuthSecret(
+  values: FoaAuthSecretVariables,
+  ctx: z.RefinementCtx<FoaAuthSecretVariables>
+) {
+  if (
+    values.FOA_AUTH_SECRET !== undefined &&
+    values.BETTER_AUTH_SECRET !== undefined &&
+    values.FOA_AUTH_SECRET !== values.BETTER_AUTH_SECRET
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["FOA_AUTH_SECRET"],
+      message:
+        "FOA_AUTH_SECRET and the legacy BETTER_AUTH_SECRET must match while both are set.",
+    });
+  }
+}
+
+function withFoaAuthSecret<T extends FoaAuthSecretVariables>({
+  FOA_AUTH_SECRET,
+  BETTER_AUTH_SECRET,
+  ...rest
+}: T) {
+  return { ...rest, FOA_AUTH_SECRET: FOA_AUTH_SECRET ?? BETTER_AUTH_SECRET };
+}
+
+/** CI and production need FOA's existing HMAC and authenticator key. */
 function requireAuthSecret(
-  values: {
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  },
-  ctx: z.RefinementCtx<{
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  }>
+  values: FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined },
+  ctx: z.RefinementCtx<
+    FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined }
+  >
 ) {
   if (
     (values.APP_ENV === "ci" || values.APP_ENV === "production") &&
+    values.FOA_AUTH_SECRET === undefined &&
     values.BETTER_AUTH_SECRET === undefined
   ) {
     ctx.issues.push({
       code: "custom",
-      path: ["BETTER_AUTH_SECRET"],
-      input: values.BETTER_AUTH_SECRET,
+      path: ["FOA_AUTH_SECRET"],
+      input: values.FOA_AUTH_SECRET,
       message:
-        `BETTER_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
+        `FOA_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
         "own random secret of 32 characters or more (openssl rand -hex 32).",
     });
   }
@@ -533,6 +564,16 @@ function requireFieldKeys(
  */
 const always = { when: () => true };
 
+const foaAuthSecretEnvSchema = z
+  .object(foaAuthSecretVariables)
+  .superRefine(consistentFoaAuthSecret, always)
+  .transform(withFoaAuthSecret);
+
+/** Seeds and scripts resolve the same key as the app, without a runtime DB config. */
+export function readFoaAuthSecret(source: Record<string, string | undefined>) {
+  return parseEnv(foaAuthSecretEnvSchema, source).FOA_AUTH_SECRET;
+}
+
 /**
  * Fills in APP_ENV and APP_URL. VERCEL stays: the Queue gate reads it
  * (`queuesEnabled`).
@@ -596,13 +637,15 @@ export const envSchema = z
   })
   .superRefine(requireAppEnvOnVercel, always)
   .superRefine(requireAppUrl, always)
+  .superRefine(consistentFoaAuthSecret, always)
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
   .superRefine(requireWholeStorageConfig, always)
   .superRefine(requireWholeSesConfig, always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
-  .transform(withDefaults);
+  .transform(withDefaults)
+  .transform(withFoaAuthSecret);
 
 export type Env = z.output<typeof envSchema>;
 

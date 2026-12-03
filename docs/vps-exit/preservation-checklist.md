@@ -88,7 +88,7 @@ Generated fresh for the new empty Neon database, stored in the password manager 
 | ------------------------------------------------- | -------------------------------------------------------------- | ---------------------------- | ------------- |
 | `FIELD_ENCRYPTION_KEYS` (new, version 1)          | Vercel Production (app and Worker share one value)             |                              |               |
 | `FIELD_HMAC_KEY` (new)                            | Vercel Production (app and Worker share one value)             |                              |               |
-| `BETTER_AUTH_SECRET` (new)                        | Vercel Production                                              |                              |               |
+| `FOA_AUTH_SECRET` (new)                           | Vercel Production                                              |                              |               |
 | `foa_app` role password                           | inside `DATABASE_URL`, Vercel Production                       |                              |               |
 | `foa_worker` role password                        | inside `WORKER_DATABASE_URL`, Vercel Production                |                              |               |
 | `foa_migrator` role password                      | inside `PROD_DIRECT_URL`, GitHub `production` environment only |                              |               |

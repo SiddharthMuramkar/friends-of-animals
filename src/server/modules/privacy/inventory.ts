@@ -533,7 +533,6 @@ const accountRows = (table: string, via = "user_id") =>
     onExpiry: "delete_row",
   });
 
-const account = accountRows("account");
 const secondFactor = accountRows("second_factor");
 
 const session = rowsOf("session", {
@@ -1089,12 +1088,6 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   user("phone_ciphertext", "contact"),
   user("phone_hash", "technical"),
   user("image", "identity"),
-  account("user_id", "identity"),
-  account("account_id", "identity"),
-  account("access_token", "technical"),
-  account("refresh_token", "technical"),
-  account("id_token", "technical"),
-  account("password", "technical"),
   session("user_id", "identity"),
   session("token", "technical"),
   session("workos_session_id", "technical"),

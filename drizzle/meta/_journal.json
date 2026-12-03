@@ -1219,6 +1219,13 @@
       "when": 1796287628568,
       "tag": "0173_343_signup_allowlist",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796288235650,
+      "tag": "0174_337_retire_legacy_auth_state",
+      "breakpoints": true
     }
   ]
 }

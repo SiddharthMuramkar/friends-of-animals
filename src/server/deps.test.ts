@@ -260,7 +260,7 @@ describe("localDiskStorageFor", () => {
     try {
       const envs: Record<string, string>[] = [
         {},
-        { BETTER_AUTH_SECRET: DEVELOPMENT_AUTH_SECRET },
+        { FOA_AUTH_SECRET: DEVELOPMENT_AUTH_SECRET },
       ];
       for (const env of envs) {
         const forger = diskStorage(

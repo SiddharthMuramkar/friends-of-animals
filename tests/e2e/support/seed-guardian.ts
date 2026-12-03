@@ -2,7 +2,11 @@ import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-import { fieldKeyEnvSchema, parseEnv } from "../../../src/env.schema";
+import {
+  fieldKeyEnvSchema,
+  parseEnv,
+  readFoaAuthSecret,
+} from "../../../src/env.schema";
 import { invitationPath } from "../../../src/lib/app-routes";
 import { fieldCryptoFor } from "../../../src/server/crypto/keys";
 import { createLinkToken } from "../../../src/server/crypto/link-token";
@@ -158,7 +162,7 @@ export const test = base.extend<{
     const url = localSeedUrl(baseURL);
     const crypto = fieldCryptoFor(parseEnv(fieldKeyEnvSchema, process.env));
     const auth = {
-      secret: process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET,
+      secret: readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET,
     };
     const client = postgres(url, {
       ...directTls(url),

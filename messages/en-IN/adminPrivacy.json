@@ -137,14 +137,6 @@
           "decided_by_user_id": "Identify the person who made the club decision.",
           "reason_ciphertext": "Private decision explanation for the applicant and community team."
         },
-        "account": {
-          "access_token": "A sign-in provider's access token for the person, when one is used",
-          "account_id": "The person's id at the sign-in provider (their own account id for email codes)",
-          "id_token": "A sign-in provider's identity token, which carries the person's name and email",
-          "password": "A password hash, if a password sign-in is ever turned on (none today)",
-          "refresh_token": "A sign-in provider's refresh token for the person, when one is used",
-          "user_id": "Links a sign-in method to the person's account"
-        },
         "announcement": {
           "help_contacts_ciphertext": "Provides the help contacts named in a competition's announcement",
           "created_by": "Records which competition manager wrote the announcement",

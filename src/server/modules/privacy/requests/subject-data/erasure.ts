@@ -34,7 +34,6 @@ import type { BlindIndex } from "../../../../crypto/blind-index";
 import type { AppDb } from "../../../../db/app-db";
 import { signupAllowlistHashesForAccounts } from "../../../../identity/signup-eligibility";
 import {
-  account,
   certificate,
   surveyInvitation,
   competitionInvitation,
@@ -519,12 +518,6 @@ export async function gatherErasure(
           .select({ n: count() })
           .from(session)
           .where(within(session.userId, users))
-      )) +
-      (await n(
-        db
-          .select({ n: count() })
-          .from(account)
-          .where(within(account.userId, users))
       )) +
       (await n(
         db
@@ -1110,7 +1103,6 @@ async function eraseRecords(
     return;
   }
   // The account stays with its name and contact only.
-  await tx.delete(account).where(within(account.userId, users));
   await tx.delete(secondFactor).where(within(secondFactor.userId, users));
   await tx
     .delete(secondFactorLockout)

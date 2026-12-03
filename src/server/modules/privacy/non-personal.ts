@@ -123,15 +123,6 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "expires_at",
   ],
   certificate_ready_notice: ["release_id", "created_at"],
-  account: [
-    "access_token_expires_at",
-    "created_at",
-    "id",
-    "provider_id",
-    "refresh_token_expires_at",
-    "scope",
-    "updated_at",
-  ],
   announcement: [
     "competition_id",
     "confirmed_theme",

@@ -33,7 +33,6 @@ import { getTableConfig, PgTable, type PgColumn } from "drizzle-orm/pg-core";
 
 import * as schema from "../../../../db/schema";
 import {
-  account,
   communityMember,
   surveyInvitation,
   competitionInvitation,
@@ -283,12 +282,6 @@ export const SECTIONS: readonly Section[] = [
     owners: ["id"],
     decrypt: { phone_ciphertext: USER_PHONE },
     withhold: ["phone_hash"],
-  },
-  {
-    table: account,
-    where: (scope) => within(account.userId, users(scope)),
-    owners: ["user_id"],
-    withhold: ["access_token", "refresh_token", "id_token", "password"],
   },
   {
     table: session,

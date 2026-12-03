@@ -33,7 +33,7 @@ export type CodeRequestLimits = {
 export const SESSION_LIFETIME_DAYS = 30;
 
 /**
- * A local run without BETTER_AUTH_SECRET signs with this. It is public, so
+ * A local run without FOA_AUTH_SECRET signs with this. It is public, so
  * it protects nothing; ci and production must set their own
  * (src/env.schema.ts refuses to start without it). Here rather than in
  * deps.ts so the seed script, which can't load "server-only", reads it too.

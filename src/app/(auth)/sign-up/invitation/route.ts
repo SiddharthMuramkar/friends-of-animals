@@ -12,6 +12,6 @@ export async function GET(request: NextRequest) {
     appEnv: config.APP_ENV,
     siteUrl: config.APP_URL,
     now: new Date(),
-    secret: config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
+    secret: config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET,
   });
 }

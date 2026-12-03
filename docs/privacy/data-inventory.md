@@ -4,6 +4,11 @@ FOA keeps a list of every database column that holds personal data, with
 what it is kept for and for how long. Staff admins and super admins can
 read the catalogue at `/admin/privacy` after passing their second factor.
 
+WorkOS handles sign-in codes. FOA still stores guardian-code hashes and
+retains historical verification rows until lawful expiry. Migration 0174
+removes only the empty legacy provider-credential table. Local Sessions,
+staff factors and audit keep their existing retention rules.
+
 The list lives in
 [`inventory.ts`](../../src/server/modules/privacy/inventory.ts), which
 includes the [contact inbox entries](../../src/server/modules/contact/inventory.ts).
