@@ -269,20 +269,32 @@ describe(LIVE, () => {
       )
     );
 
-  it("requests the health route and a page behind the proxy", async () => {
+  it("requests the homepage, health route and a page behind the proxy", async () => {
     const script = runScript(LIVE);
     expect(script.match(/https?:\/\/[^\s"'\\)]+/g)).toEqual([
+      "https://friendsofanimals.dev/",
       "https://friendsofanimals.dev/api/health",
       `https://friendsofanimals.dev${PROXIED_PAGE}`,
     ]);
     await withDeployment({}, async (origin, seen) => {
       expect(await live(origin)).toBe(0);
       expect(seen.map(({ path }) => path)).toEqual([
+        "/",
         "/api/health",
         PROXIED_PAGE,
       ]);
     });
   });
+
+  it.each([204, 307, 404, 500])(
+    "goes red when the live homepage answers HTTP %i instead of 200",
+    async (status) => {
+      await withDeployment({ "/": status }, async (origin, seen) => {
+        expect(await live(origin)).toBe(1);
+        expect(seen.some(({ path }) => path === "/")).toBe(true);
+      });
+    }
+  );
 
   it("goes red when the page behind the proxy answers HTTP 500", async () => {
     await withDeployment({ [PROXIED_PAGE]: 500 }, async (origin) => {

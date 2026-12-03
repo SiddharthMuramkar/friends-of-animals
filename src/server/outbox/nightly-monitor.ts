@@ -1,7 +1,7 @@
 // Only the real scheduled run has a durable nightly.started audit marker.
 // Observations happen as a consequence of normal Delivery work, never from
 // an independent health poll. Operational notifications cannot fail work.
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { recordAudit } from "../audit/record";
 import type { DbWithClock } from "../db/app-db";
@@ -18,15 +18,19 @@ export async function nightlyRunStatus(
   deps: Pick<DbWithClock, "db">,
   runId: string
 ): Promise<"missing" | "running" | "failed" | "complete"> {
+  // Group in Postgres instead of fetching one row for each bounded page
+  // on every settlement. Seven jobs × three statuses is at most 21 rows.
   const rows = await deps.db
     .select({ status: outbox.status, handler: outbox.handler })
     .from(outbox)
     .where(
       and(
         eq(outbox.aggregateType, "nightly_run"),
-        eq(outbox.aggregateId, runId)
+        eq(outbox.aggregateId, runId),
+        inArray(outbox.handler, NIGHTLY_JOBS)
       )
-    );
+    )
+    .groupBy(outbox.status, outbox.handler);
   if (!NIGHTLY_JOBS.every((job) => rows.some(({ handler }) => handler === job)))
     return "missing";
   if (rows.some(({ status }) => status === "pending")) return "running";

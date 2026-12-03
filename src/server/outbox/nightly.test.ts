@@ -1,6 +1,13 @@
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { createHarness } from "@/test/harness";
+import { reminderJob } from "@/server/db/schema";
+import {
+  reminderCompetition,
+  reminderRows,
+  WORKER,
+} from "@/server/modules/reminders/testing";
 import {
   donationRow,
   openDonations,
@@ -126,6 +133,87 @@ describe("the nightly worker", () => {
     );
   });
 
+  it("repairs later subjects and definitions despite an exhausted reminder page", async () => {
+    const h = await createHarness({ now: SLOT });
+    const first = await reminderCompetition(h);
+    h.clock.advance({ seconds: 1 });
+    const second = await reminderCompetition(h, { name: "Whiskers and Wings" });
+    await h.db.execute(
+      sql`CREATE TABLE reminder_test_blocker (subject_id uuid PRIMARY KEY)`
+    );
+    await h.db.execute(
+      sql`INSERT INTO reminder_test_blocker VALUES (${first.id})`
+    );
+    await h.db.execute(sql`CREATE FUNCTION reject_reminder() RETURNS trigger
+      LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.reminder_name = 'entry_submission_due' AND EXISTS (
+        SELECT 1 FROM reminder_test_blocker WHERE subject_id = NEW.subject_id
+      ) THEN RAISE EXCEPTION 'Planner unavailable'; END IF; RETURN NEW; END; $$`);
+    await h.db
+      .execute(sql`CREATE TRIGGER reject_reminder BEFORE INSERT ON reminder_job
+      FOR EACH ROW EXECUTE FUNCTION reject_reminder()`);
+
+    const monitor = vi.fn();
+    await runNightly(h.deps, SLOT, async () => {});
+    await drainUntilIdle(h.deps, { monitor });
+    expect(await reminderRows(h, first.id)).toEqual([]);
+    expect(await reminderRows(h, second.id)).toHaveLength(2);
+    expect(
+      await h.db.$count(
+        reminderJob,
+        and(
+          eq(reminderJob.reminderName, "school_round_shortlist_due"),
+          eq(reminderJob.subjectId, first.id)
+        )
+      )
+    ).toBe(2);
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("running");
+    h.clock.advance({ minutes: 5 });
+    await drainUntilIdle(h.deps, { monitor });
+    h.clock.advance({ minutes: 5 });
+    const settled = await drainUntilIdle(h.deps, { monitor });
+    expect(settled.failed).toBe(1);
+    expect(await reminderRows(h, second.id)).toHaveLength(2);
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("failed");
+    expect(monitor.mock.calls).toEqual([
+      [nightlyRunId(SLOT), "in_progress"],
+      [nightlyRunId(SLOT), "error"],
+    ]);
+  });
+
+  it("reports an abandoned retention run as failed after its delayed step exhausts retries", async () => {
+    const h = await createHarness({ now: SLOT });
+    await h.settings.set("retention.enforce", true);
+    await h.db
+      .execute(sql`INSERT INTO captured_message (id, channel, to_address, subject, body_text, created_at)
+      VALUES (gen_random_uuid(), 'email', 'test@example.test', 'subject', 'body', '2026-10-01T00:00:00Z')`);
+    await h.db.execute(sql`CREATE TABLE retention_test_blocker (
+      message_id uuid REFERENCES captured_message(id))`);
+    await h.db.execute(
+      sql`INSERT INTO retention_test_blocker SELECT id FROM captured_message`
+    );
+
+    const monitor = vi.fn();
+    await runNightly(h.deps, SLOT, async () => {});
+    await drainUntilIdle(h.deps, { monitor });
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("running");
+
+    // Recover stale committed counts without resuming the interrupted page.
+    h.clock.advance({ hours: 3 });
+    await h.db.execute(sql`DROP TABLE retention_test_blocker`);
+    await h.as(WORKER).runRetentionSweep();
+    await drainUntilIdle(h.deps, { monitor });
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("running");
+    h.clock.advance({ minutes: 30 });
+    const report = await drainUntilIdle(h.deps, { monitor });
+    expect(report.failed).toBe(1);
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("failed");
+    expect(monitor.mock.calls).toEqual([
+      [nightlyRunId(SLOT), "in_progress"],
+      [nightlyRunId(SLOT), "error"],
+    ]);
+  });
+
   it("repairs lost wake-ups (including future ones), and duplicate schedule signals never restart the run", async () => {
     const h = await createHarness();
     const wake = vi.fn(async (_at: Date) => {});
@@ -163,6 +251,7 @@ describe("the nightly worker", () => {
     const wake = vi.fn(async (_at: Date) => {});
     const monitor = vi.fn();
     const runId = nightlyRunId(SLOT);
+    expect(await nightlyStatus(h.deps, SLOT)).toBe("missing");
     await runNightly(h.deps, SLOT, wake);
     expect(monitor).not.toHaveBeenCalled();
     await consumeOutboxWake(h.deps, wake, { maxPasses: 1, monitor });

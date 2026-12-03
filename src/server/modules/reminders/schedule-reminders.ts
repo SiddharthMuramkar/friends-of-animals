@@ -244,15 +244,16 @@ export async function syncRemindersPage(
     after?: string;
     offsetKey?: ReminderOffsetSetting;
     limit: number;
-  }
-): Promise<{ next?: { phase: number; after?: string } }> {
+  },
+  saveNext: (next: { phase: number; after?: string }) => Promise<void>
+): Promise<void> {
   await authorize(ctx, "reminder.schedule");
   const definitions = REMINDERS.filter(
     (definition) =>
       !page.offsetKey || definition.offsetSettings.includes(page.offsetKey)
   );
   const definition = definitions[page.phase];
-  if (!definition) return {};
+  if (!definition) return;
   const pending = await ctx.db
     .selectDistinct({ subjectId: reminderJob.subjectId })
     .from(reminderJob)
@@ -273,10 +274,22 @@ export async function syncRemindersPage(
   ]
     .toSorted()
     .slice(0, page.limit);
-  for (const subjectId of ids) await planReminder(ctx, definition, subjectId);
-  if (ids.length === page.limit)
-    return { next: { phase: page.phase, after: ids.at(-1)! } };
-  return page.phase + 1 < definitions.length
-    ? { next: { phase: page.phase + 1 } }
-    : {};
+  // Save the successor before planning. A persistent failure in this page
+  // must not strand later pages or definitions when its retries run out.
+  if (ids.length === page.limit) {
+    await saveNext({ phase: page.phase, after: ids.at(-1)! });
+  } else if (page.phase + 1 < definitions.length) {
+    await saveNext({ phase: page.phase + 1 });
+  }
+  const failures: unknown[] = [];
+  for (const subjectId of ids) {
+    try {
+      await planReminder(ctx, definition, subjectId);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  // Each subject commits independently. Retry this page through the
+  // regular Delivery budget, without undoing successful plans.
+  if (failures.length > 0) throw failures[0];
 }

@@ -22,11 +22,23 @@ certify "no noticeable delay".** Starting point: the #313 benchmark
   provider), with `FOA_LATENCY_TRACE=1` and a non-routable Sentry DSN so
   the Sentry SDK loads at cold start as in production. The fourth ran
   `APP_ENV=production` with Vercel Queues on, for the Queue wake check.
-  Since #322 there is no `staging`: a hosted deployment is `production`,
-  which refuses payments without live Razorpay keys. Rerunning the
-  donation and competition journeys on Vercel needs `APP_ENV=ci` on the
-  throwaway (#322 says `ci` is never hosted) or another way to reach the
-  fallback test checkout; decide that before the next run.
+  Since #322 there is no `staging`: the checked-in environment schema
+  refuses hosted `APP_ENV=ci`, AND production refuses simulated payments
+  and captures. The journey scripts therefore cannot be rerun against a
+  hosted build of unmodified main. For the next run, use a separate scratch
+  checkout of the chosen candidate and explicitly adapt its test harness
+  to run the CI fakes on a protected, disposable Vercel project only.
+  One approach is a scratch-only adaptation permitting `APP_ENV=ci` there,
+  using the existing fallback gateway and capture mailbox. Keep that
+  adaptation out of main and all real production builds. Record the
+  adaptation and commit in the report. Use only new disposable Neon
+  projects, synthetic data and independent keys; no live provider
+  credentials, production environment variables, domains or data.
+  Run a separate production-shaped disposable deployment with real
+  Queue triggers for Worker/due-time/sleep checks (CI mode does not publish
+  Queues), and disclose which timings were taken in which mode. Delete
+  the disposable resources after verification. Never relax the real
+  production guards or recreate a persistent hosted staging environment.
 - Browser: Playwright Chromium on the VPS (near `bom1`, about 7 ms from
   Vercel's edge), every non-target host blocked, browser cache on as for
   a returning visitor. The VPS was shared with other agents' builds and
@@ -302,14 +314,20 @@ Baseline (before the fixes, commit `3d71e7e7`) warm medians for comparison: star
 
 ### What would close the cold budget
 
-The code can't: the time is Neon's wake. Options, for the owner:
+Most of the remaining time is Neon's wake. The gate remains **open**:
+do not approve cutover on these measurements. Investigate the competition
+wake and retest the final configuration, retaining five-minute suspend.
 
-- Let the visitor wake it: start a cheap database touch when a flow's
-  page opens (the cold-open rows show the first submit then stays within
-  ~0.3 s of warm), accepting the slower page open.
-- A longer suspend timeout on the production compute (costs compute
-  hours; still a wait after the longer quiet spell).
-- Accept about 2 s on the first submit after a quiet spell, and say so.
+- Measure a visitor-driven wake when the visitor actively opens a flow:
+  the cold-open rows show that the first submit then stays within ~0.3 s
+  of warm, but the page itself opens more slowly. This may help, but does
+  not establish that the complete experience meets the budget.
+- If the budget remains unattainable, the owner must explicitly decide
+  whether to amend the spec before cutover. Accepting about 2 s on the
+  first submit after a quiet spell would be such an amendment, not a
+  passing result. A longer suspend timeout is outside #315's scope and
+  would also require an explicit amendment; leave the five-minute policy
+  unchanged. No background pre-warming or routine database probes.
 
 ## Queue wake and five-minute sleep
 
