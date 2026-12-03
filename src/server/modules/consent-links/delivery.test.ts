@@ -82,6 +82,7 @@ it.each(["ci", "production"] as const)(
     expect(await deployed.viewConsentLink({ token })).toMatchObject({
       status: "sent",
       allowsGiving: false,
+      canSendCode: false,
     });
     expect(await deployed.sendConsentLinkCode({ token })).toEqual({
       ok: false,
@@ -90,6 +91,10 @@ it.each(["ci", "production"] as const)(
     expect(await local.sendConsentLinkCode({ token })).toEqual({ ok: true });
     const code = h.email.codeFor(GUARDIAN_EMAIL);
     if (!code) throw new Error("No synthetic code arrived");
+    expect(await deployed.viewConsentLink({ token })).toMatchObject({
+      status: "opened",
+      canSendCode: false,
+    });
     const verified = await deployed.verifyConsentLinkCode({ token, code });
     if (!verified.ok) throw new Error("Could not verify the synthetic code");
     const { sessionToken } = verified;
