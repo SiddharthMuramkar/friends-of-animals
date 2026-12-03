@@ -17,6 +17,7 @@ export const UPLOAD = {
 export async function formWorld() {
   const h = await createHarness();
   const school = await registeredSchool(h, {
+    declareParticipation: false,
     competition: {
       publicDisplay: true,
       auctionPermitted: true,
@@ -45,6 +46,7 @@ export async function formWorld() {
   const formScope = {
     institutionId: school.institutionId,
     registrationId: school.registrationId,
+    documentId: school.declarationDocumentId,
   };
   const target = {
     ...formScope,

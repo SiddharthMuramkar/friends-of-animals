@@ -280,7 +280,7 @@ export async function getPaymentReviewCase(
     !item.resolution &&
     details.batchRoute === "individual" &&
     outcomes.includes("confirm") &&
-    !guardianFlowsActive(ctx.appEnv)
+    !(await guardianFlowsActive(ctx.db, ctx.appEnv))
   ) {
     // Review can take back released items before confirming, so check them too.
     const items = await ctx.db

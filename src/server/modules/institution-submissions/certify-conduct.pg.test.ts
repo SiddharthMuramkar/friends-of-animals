@@ -14,6 +14,7 @@ import {
 } from "@/server/db/schema";
 import { validRegistration } from "@/server/modules/institutions/testing";
 import {
+  acceptSyntheticSchoolDeclaration,
   AANYA,
   STUDENT_AGE_CUTOFF,
   STUDENT_AGE_GROUPS,
@@ -95,6 +96,10 @@ async function confirmedSchool() {
   const ids = { institutionId, reference: forCompetition.reference };
   const enrolled = await coordinator.enrolStudent({ ...ids, student: AANYA });
   if (!enrolled.ok) throw new Error(enrolled.error);
+  await acceptSyntheticSchoolDeclaration(world, coordinator, {
+    institutionId,
+    registrationId: forCompetition.registrationId,
+  });
   const paid = await coordinator.payInstitutionFees(ids);
   if (!paid.ok) throw new Error(JSON.stringify(paid));
   return {

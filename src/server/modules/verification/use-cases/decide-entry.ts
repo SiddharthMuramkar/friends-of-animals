@@ -29,6 +29,7 @@ import {
 import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox/emit";
 import type { UseCaseContext } from "../../../use-cases";
+import { withdrawnEntryIds } from "../../consent/participation-withdrawal";
 import { lockEntry } from "../../entries/store";
 import { applyVerificationMove } from "../../entries/verification-move";
 import {
@@ -66,6 +67,7 @@ export type DecideEntryResult =
         | "not_found"
         | "upload_in_progress"
         | "registration_not_confirmed"
+        | "participation_withdrawn"
         | VerificationRefusal;
     };
 
@@ -121,6 +123,8 @@ async function decideOn(
       .for("share");
     if (registered?.status !== "confirmed")
       return { ok: false, error: "registration_not_confirmed" };
+    if ((await withdrawnEntryIds(tx, [entryId])).size > 0)
+      return { ok: false, error: "participation_withdrawn" };
     const locked = await lockEntry(tx, entryId);
     if (!locked) return { ok: false, error: "not_found" };
     if (

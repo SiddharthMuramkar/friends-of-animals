@@ -1,6 +1,10 @@
 import { getMessages, getTranslations } from "next-intl/server";
 
 import { Disclosure } from "@/components/site/disclosure";
+import {
+  LegalSectionsText,
+  LegalShortList,
+} from "@/components/legal/legal-text";
 import { SectionHeading } from "@/components/site/heading";
 import type { SignedFormsForRegistration } from "@/server/modules/consent-forms/dashboard";
 import type { UseCases } from "@/server/app";
@@ -12,26 +16,44 @@ type SchoolScope = Parameters<UseCases["listSignedFormsForRegistration"]>[0];
 
 export async function ParticipationDeclaration({
   scope,
-  declaredAt,
+  state,
 }: {
   scope: SchoolScope;
-  declaredAt: Date | null;
+  state: Extract<
+    Awaited<ReturnType<UseCases["schoolDeclaration"]>>,
+    { ok: true }
+  >;
 }) {
   const { adminConsentForms: words, common } = await getMessages();
+  const t = await getTranslations("adminConsentForms");
   const { declaration, declared, declareHint, declare } = words.coordinator;
+  const { active, document, declaredAt } = state;
   return (
     <section
       aria-labelledby="participation-declaration"
       className="grid gap-3 rounded-3xl border-2 border-border bg-surface p-5"
     >
       <SectionHeading id="participation-declaration" title={declaration} />
-      {declaredAt ? (
+      {!document ? (
+        <p>{words.errors.declaration_unpublished}</p>
+      ) : !active ? (
+        <p>{words.coordinator.declarationPaused}</p>
+      ) : declaredAt ? (
         <p>{declared}</p>
       ) : (
         <>
           <p>{declareHint}</p>
+          <Disclosure
+            summary={t("version", {
+              title: document.title,
+              version: document.version,
+            })}
+          >
+            <LegalShortList points={document.body.short} />
+            <LegalSectionsText level="h3" sections={document.body.sections} />
+          </Disclosure>
           <SignedFormCommand
-            command={{ kind: "declare", ...scope }}
+            command={{ kind: "declare", ...scope, documentId: document.id }}
             label={declare}
             pendingLabel={words.submitting}
             feedback={{ errors: words.errors, problem: common.callout.danger }}

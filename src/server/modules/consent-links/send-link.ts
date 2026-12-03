@@ -76,7 +76,7 @@ export async function sendConsentLink(
   const key = { id: registrationId, institutionId };
   const initial = await schoolRegistration(ctx.db, key);
   if (!initial) return { ok: false, error: "not_found" } as const;
-  if (!consentLinksActive(ctx.appEnv))
+  if (!ctx.emailReady || !(await consentLinksActive(ctx.db, ctx.appEnv)))
     return { ok: false, error: "unavailable" } as const;
   if (channel !== "email") {
     return { ok: false, error: "invalid_input", fields: ["channel"] } as const;
@@ -87,6 +87,8 @@ export async function sendConsentLink(
     return { ok: false, error: "invalid_input", fields: ["address"] } as const;
 
   return ctx.db.transaction(async (tx) => {
+    if (!(await consentLinksActive(tx, ctx.appEnv, "share")))
+      return { ok: false, error: "unavailable" } as const;
     // Competition and profile locks follow the order used by #82. The
     // profile lock also serialises replacing pending links for this child.
     await tx
@@ -202,8 +204,6 @@ export async function revokeConsentLink(
   const parsed = revokeInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { institutionId, registrationId, linkId } = parsed.data;
-  if (!consentLinksActive(ctx.appEnv))
-    return { ok: false, error: "unavailable" } as const;
   return ctx.db.transaction(async (tx) => {
     const { role } = await authorize(
       { ...ctx, db: tx },

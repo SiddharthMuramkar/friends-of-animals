@@ -27,6 +27,7 @@ import {
 import {
   activeLinkTarget,
   CLOSED_LINK_SECRETS,
+  consentLinksActive,
   findLink,
   lockInstitutionForRegistration,
 } from "./repository";
@@ -53,7 +54,7 @@ export async function answerConsentLink(
   input: AnswerConsentLinkInput
 ) {
   await authorize(ctx, "consent_link.answer");
-  const hash = tokenHash(ctx, input?.token);
+  const hash = tokenHash(input?.token);
   const actor = ctx.actor;
   if (!hash || actor.kind === "system")
     return { ok: false, error: "not_found" } as const;
@@ -110,16 +111,19 @@ async function saveAnswers(
     const decision = answerDecision(ctx, link, input);
     if (!decision.ok) return { ok: false, error: decision.reason } as const;
 
-    const offers = await offeredPublicUses(tx, target.school.competition);
-    if (!samePublicUses(link.offeredUses, offers))
-      return { ok: false, error: "stale_request" } as const;
-
     const answers = input.answers;
     if (!answers || typeof answers !== "object" || Array.isArray(answers)) {
       return { ok: false, error: "invalid_answer" } as const;
     }
     const checked = checkAnswers(link.offeredUses, answers);
     if (!checked.ok) return { ok: false, error: checked.reason } as const;
+    if (await consentLinksActive(tx, ctx.appEnv, "share")) {
+      const offers = await offeredPublicUses(tx, target.school.competition);
+      if (!samePublicUses(link.offeredUses, offers))
+        return { ok: false, error: "stale_request" } as const;
+    } else if (checked.answers.some(({ answer }) => answer === "give")) {
+      return { ok: false, error: "giving_paused" } as const;
+    }
 
     // The verified contact is the giver even when that browser has a session.
     const evidenceContext = {

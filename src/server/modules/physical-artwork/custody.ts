@@ -27,6 +27,7 @@ import { monotonicUuidv7, uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
+import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import type { OutboxDeps } from "../../outbox";
 import { moduleDerivativeUrl } from "../files/use-cases/derivative-url";
 import { presignUpload } from "../files/use-cases/upload";
@@ -323,6 +324,8 @@ async function verifyArtwork(
       work ? resource(work.competitionId) : {}
     );
     if (!work) return { ok: false, error: "not_found" } as const;
+    if ((await withdrawnEntryIds(tx, [work.entryId])).size > 0)
+      return { ok: false, error: "participation_withdrawn" } as const;
     if (await isHeldForAuction(tx, work.id))
       return { ok: false, error: "auction_reserved" };
     const state = await stateOf(tx, work);

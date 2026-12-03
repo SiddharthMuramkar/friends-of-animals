@@ -113,8 +113,12 @@ async function ConsentLink({ params, searchParams }: Props) {
               answerBy: format.dateTime(link.answerBy, "longDateTime"),
             })}
           </p>
+          {link.allowsGiving ? null : (
+            <p className="text-ink-muted">{t("givingPaused")}</p>
+          )}
           <AnswersForm
             token={token}
+            allowsGiving={link.allowsGiving}
             labels={{
               submit: t("answer"),
               pending: t("saving"),

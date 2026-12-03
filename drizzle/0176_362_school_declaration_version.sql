@@ -1,0 +1,3 @@
+ALTER TABLE "institution_registration" ADD COLUMN "participation_declaration_document_id" uuid;--> statement-breakpoint
+ALTER TABLE "institution_registration" ADD CONSTRAINT "institution_registration_declaration_document_fk" FOREIGN KEY ("participation_declaration_document_id") REFERENCES "public"."consent_document"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "institution_registration" ADD CONSTRAINT "institution_registration_declaration_version_requires_date" CHECK ("institution_registration"."participation_declaration_document_id" is null or "institution_registration"."participation_declared_at" is not null);

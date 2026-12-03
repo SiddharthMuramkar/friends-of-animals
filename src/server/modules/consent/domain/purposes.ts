@@ -49,6 +49,7 @@ export const CONSENT_PURPOSES = [
   ...ADOPTION_PURPOSES,
   "judge_conduct",
   "judge_confidentiality",
+  "school_participation_declaration",
 ] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 

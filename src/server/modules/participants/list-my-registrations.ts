@@ -156,7 +156,7 @@ export async function listMyRegistrations(
   const nowAdult =
     ownsHeld &&
     (await ownProfileOf(ctx.db, ctx, userId, ctx.clock.now())) === "adult";
-  const guardianHold = guardianFlowsActive(ctx.appEnv)
+  const guardianHold = (await guardianFlowsActive(ctx.db, ctx.appEnv))
     ? "guardian"
     : "unavailable";
   const refusals = await participationRefusals(

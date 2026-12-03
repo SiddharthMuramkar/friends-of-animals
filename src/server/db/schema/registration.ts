@@ -22,6 +22,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  foreignKey,
   index,
   pgEnum,
   pgTable,
@@ -41,6 +42,7 @@ import { REGISTRATION_STATUSES } from "../../modules/registration/domain/registr
 import { GUARDIAN_RELATIONSHIPS } from "../../modules/registration/domain/student-details";
 import { encryptedText } from "../types/encrypted-text";
 import { competition, competitionAgeGroup } from "./competitions";
+import { consentDocument } from "./consent";
 import { user } from "./identity";
 import { institution } from "./institutions";
 
@@ -86,6 +88,9 @@ export const institutionRegistration = pgTable(
     }),
     /** The institution's declaration for participation and judging (#83). */
     participationDeclaredAt: timestamptz("participation_declared_at"),
+    participationDeclarationDocumentId: uuid(
+      "participation_declaration_document_id"
+    ),
     participationDeclaredByUserId: uuid(
       "participation_declared_by_user_id"
     ).references(() => user.id, {
@@ -114,6 +119,15 @@ export const institutionRegistration = pgTable(
     index("institution_registration_participation_declared_by_user_id_idx").on(
       table.participationDeclaredByUserId
     ),
+    check(
+      "institution_registration_declaration_version_requires_date",
+      sql`${table.participationDeclarationDocumentId} is null or ${table.participationDeclaredAt} is not null`
+    ),
+    foreignKey({
+      name: "institution_registration_declaration_document_fk",
+      columns: [table.participationDeclarationDocumentId],
+      foreignColumns: [consentDocument.id],
+    }),
   ]
 );
 

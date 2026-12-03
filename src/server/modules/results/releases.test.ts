@@ -3,11 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { createHarness, type Harness } from "@/test/harness";
 import {
   auditLog,
+  certificate,
   outbox,
   resultAward,
   artworkResultsWindow,
 } from "../../db/schema";
-import { scoringWorld } from "../judging/blind-testing";
+import { scoringWorld, withdrawJudgedEntry } from "../judging/blind-testing";
 import { managerOf, signedInWith } from "../judging/testing";
 import { collectSubjectData } from "../privacy/requests/subject-data/collect";
 import { entry } from "../../db/schema";
@@ -56,6 +57,86 @@ async function lockedWorld(h: Harness) {
   return { w, manager, api, prepare, comp };
 }
 describe("results publication", () => {
+  it("refuses a prepared release after withdrawal and omits that entry when prepared again", async () => {
+    const h = await createHarness();
+    const { w, api, prepare } = await lockedWorld(h);
+    const { competitionId } = prepare;
+    const reviewer = h.as(await signedInWith(h, managerOf(competitionId)));
+    const initial = await api.prepareResultsRelease(prepare);
+    if (!initial.ok) throw new Error(initial.error);
+    await withdrawJudgedEntry(h, w.entryId);
+    const input = { competitionId, releaseId: initial.releaseId };
+
+    expect(await reviewer.approveResultsRelease(input)).toEqual({
+      ok: false,
+      error: "release_changed",
+    });
+    expect(await reviewer.rejectResultsRelease(input)).toMatchObject({
+      ok: true,
+    });
+    expect(await api.prepareResultsRelease(prepare)).toMatchObject({
+      ok: true,
+    });
+    expect(await api.getResultsRelease({ competitionId })).toMatchObject({
+      ok: true,
+      awards: [{ entryCode: w.otherCode }],
+    });
+  });
+
+  it("rejects scheduled publication if participation is withdrawn after approval", async () => {
+    const h = await createHarness();
+    const { w, api, prepare } = await lockedWorld(h);
+    const { competitionId } = prepare;
+    const reviewer = h.as(await signedInWith(h, managerOf(competitionId)));
+    const prepared = await api.prepareResultsRelease(prepare);
+    if (!prepared.ok) throw new Error(prepared.error);
+    const input = { competitionId, releaseId: prepared.releaseId };
+    expect(await reviewer.approveResultsRelease(input)).toMatchObject({
+      ok: true,
+    });
+    await withdrawJudgedEntry(h, w.entryId);
+    h.clock.set(new Date(prepare.publishAt));
+
+    expect(await h.as(worker).publishResultsRelease(input)).toEqual({
+      ok: true,
+      outcome: "rejected",
+    });
+    expect(await publishedResults(h.db, competitionId)).toBeNull();
+  });
+
+  it("preserves published outcomes and excludes a withdrawn entrant from delayed certificate issuance", async () => {
+    const h = await createHarness();
+    const { w, api, prepare } = await lockedWorld(h);
+    const { competitionId, publishAt } = prepare;
+    const reviewer = h.as(await signedInWith(h, managerOf(competitionId)));
+    const prepared = await api.prepareResultsRelease(prepare);
+    if (!prepared.ok) throw new Error(prepared.error);
+    const input = { competitionId, releaseId: prepared.releaseId };
+    expect(await reviewer.approveResultsRelease(input)).toMatchObject({
+      ok: true,
+    });
+    h.clock.set(new Date(publishAt));
+    expect(await h.as(worker).publishResultsRelease(input)).toMatchObject({
+      ok: true,
+      outcome: "published",
+    });
+    const beforeWithdrawal = await publishedResults(h.db, competitionId);
+    const registrationId = await withdrawJudgedEntry(h, w.entryId);
+
+    expect(
+      await h.as(worker).issueCertificates({ ...input, publishedAt: publishAt })
+    ).toMatchObject({ issued: expect.any(Number) });
+    expect(await publishedResults(h.db, competitionId)).toEqual(
+      beforeWithdrawal
+    );
+    const issued = await h.db
+      .select({ registrationId: certificate.registrationId })
+      .from(certificate)
+      .where(eq(certificate.sourceReleaseId, prepared.releaseId));
+    expect(issued.length).toBeGreaterThan(0);
+    expect(issued).not.toContainEqual({ registrationId });
+  });
+
   it("freezes the selected locked round, requires another stepped-up staff member and publishes once at the scheduled instant", async () => {
     const h = await createHarness();
     const { w, manager, api, prepare, comp } = await lockedWorld(h);

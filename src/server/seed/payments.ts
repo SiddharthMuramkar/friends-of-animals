@@ -47,6 +47,7 @@ import { seedFilesLocation, type SeedFilesLocation } from "./files";
 import { SEED_INSTITUTIONS } from "./institutions";
 import { SEED_REGISTRATIONS, SEED_STUDENTS } from "./registration";
 import type { SeedDeps } from "./types";
+import { seedSchoolDeclaration } from "./consent";
 
 /** A sample fee of ₹1,000 a student, in paise. */
 const SAMPLE_FEE = 100_000n;
@@ -315,6 +316,7 @@ async function seedPaidBatch(deps: SeedDeps): Promise<void> {
     .from(institutionRegistration)
     .where(eq(institutionRegistration.id, seed.institutionRegistrationId));
   if (!registered) return;
+  await seedSchoolDeclaration(deps, registered.id);
 
   for (const student of seed.students) {
     const birth = parseIsoDate(student.dateOfBirth);
