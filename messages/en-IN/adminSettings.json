@@ -1,5 +1,11 @@
 {
   "adminSettings": {
+    "safeguardingStatus": {
+      "open": "Online safeguarding reports are available in this environment.",
+      "approval_required": "Online safeguarding reports are closed pending sign-off.",
+      "email_unavailable": "Online safeguarding reports are closed because alert email is unavailable.",
+      "lead_unavailable": "Online safeguarding reports are closed because no authorized lead has a verified email and a confirmed second factor."
+    },
     "meta": {
       "title": "Settings",
       "description": "Change how the site works without waiting for a release."
@@ -168,6 +174,14 @@
         }
       },
       "safeguarding": {
+        "reportFormApproved": {
+          "label": "Approve public safeguarding reports",
+          "description": "Enable only after the safeguarding lead has signed off in writing. Production also needs working alert email and an active safeguarding lead with a confirmed second factor."
+        },
+        "publicEmail": {
+          "label": "Confirmed public safeguarding email",
+          "description": "Publish only the address that the safeguarding team has confirmed and monitors. Leave blank if there is no verified address."
+        },
         "reportsPerIpPerHour": {
           "label": "Safeguarding reports per hour from one connection",
           "description": "The most concerns the report form takes from one internet connection in an hour. Past it, the form shows Childline 1098, 112 and FOA's safeguarding email instead, so nobody is left without help."

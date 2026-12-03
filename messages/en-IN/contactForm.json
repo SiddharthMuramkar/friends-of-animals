@@ -2,6 +2,10 @@
   "contactForm": {
     "title": "Send us a message",
     "lead": "Your message goes straight to the team for its topic. We reply by email.",
+    "closed": {
+      "title": "Online contact form",
+      "body": "The online form is closed. Use the contact details on this page when available."
+    },
     "detailsLegend": "Message details",
     "topic": {
       "legend": "What is it about?",
@@ -42,6 +46,7 @@
     "sent": "Thank you. Your message is with our team. Your reference is {reference}, and we have emailed it to you.",
     "sendAnother": "Send another message",
     "alerts": {
+      "form_closed": "Your message wasn’t sent. The online contact form is closed.",
       "human_check_failed": "We couldn't confirm that a person sent this. Please press Send again.",
       "rate_limited": "You've sent several messages in a short time. Please try again in {minutes, plural, one {# minute} other {# minutes}}, or email us.",
       "rate_limited_hours": "You've sent several messages today. Please try again in {hours, plural, one {# hour} other {# hours}}, or email us.",

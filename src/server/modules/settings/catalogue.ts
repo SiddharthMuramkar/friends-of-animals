@@ -9,6 +9,8 @@
 // Loads under plain Node (the seed script): no "server-only", no "@/"
 // imports.
 
+import { z } from "zod";
+
 import {
   DEFAULT_MEMBERSHIP_DAYS,
   ADULT_AGE_FLOOR,
@@ -79,9 +81,7 @@ export const SETTINGS = {
     max: 24,
     unit: "hours",
   }),
-  // Sign-in by emailed code (#57). On by default, but production also
-  // needs SES configured and out of its sandbox (src/server/deps.ts,
-  // DECISIONS R-27); until then sign-in says it opens soon.
+  // Sign-in by emailed code (#57). Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
   [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
@@ -151,6 +151,15 @@ export const SETTINGS = {
     max: 100,
     unit: "reports",
   }),
+  "safeguarding.reportFormApproved": booleanSetting({ default: false }),
+  "safeguarding.publicEmail": {
+    ...textSetting({ default: "", maxLength: 254 }),
+    schema: z
+      .string()
+      .trim()
+      .max(254)
+      .pipe(z.union([z.literal(""), z.email()])),
+  },
   // Breaches (#116): where a breach notice to the authority is emailed.
   // Empty until FOA's counsel names the channel (HR-49); staff then file
   // the notice by hand and record the authority's reference.

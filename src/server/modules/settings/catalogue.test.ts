@@ -8,7 +8,7 @@ describe("the settings catalogue", () => {
   it("holds the first settings with their documented defaults", () => {
     // #62 and HR-19: SMS off, 80G off, FCRA off, staff sessions 12 hours,
     // and #58's ceiling on sign-in texts: 200 an hour, 1,000 a day. #57:
-    // email sign-in on (production also waits for SES, R-27). #116: 10
+    // email sign-in on (production also waits for WorkOS). #116: 10
     // safeguarding reports an hour from one IP. #114: retention off until
     // a super admin turns it on, and each policy's period in days (the
     // financial records' is their 8-year floor). #84: submission reminders
@@ -42,6 +42,8 @@ describe("the settings catalogue", () => {
       "donations.maxAmountRupees": 100_000,
       "donations.pendingExpiryHours": 24,
       "safeguarding.reportsPerIpPerHour": 10,
+      "safeguarding.reportFormApproved": false,
+      "safeguarding.publicEmail": "",
       "breach.authorityEmail": "",
       "ledger.manualEntryApprovalThresholdRupees": 50_000,
       "ledger.approvalExpiryDays": 7,
