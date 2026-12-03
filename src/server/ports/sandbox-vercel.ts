@@ -88,6 +88,9 @@ function session(sandbox: Sandbox): ProviderSession {
     },
     async stop() {
       await sandbox.stop();
+      // A job's Sandbox is never reused: remove it so stopped ones don't
+      // pile up. It is already stopped, so a failure here is only clutter.
+      await sandbox.delete().catch(() => {});
     },
   };
 }
