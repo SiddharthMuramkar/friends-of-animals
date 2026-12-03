@@ -784,6 +784,11 @@ A unique random `FOA-C-{YY}-{10}` code, dated by India's calendar at issue time.
 Anyone may check its validity; a PDF download needs the participant's or a
 verified linked guardian's own session.
 
+**Certificate signatory**:
+The name and title printed on every Certificate, published in the site facts.
+While either is empty, production Certificate PDFs wait instead of printing a
+sample signatory.
+
 **Certificate correction**:
 A Competition manager's reasoned revocation or reissue. Reissue corrects the
 printed recipient name while preserving the earned recognition; it creates
@@ -945,6 +950,29 @@ _Avoid_: Blocked, infected, deleted
 The folder a non-production App environment keeps its Files under, `local/` or
 `ci/`; production has its own storage and none.
 _Avoid_: Bucket, namespace, path
+
+**File capability**:
+What a deployment can do with Files: take uploads (stored and scanned), make
+pictures' Derivatives, and, outside production, videos, essay PDFs, paper
+consent uploads and Stamped copies. One check decides it, so nothing is
+accepted that the deployment can't then process. Production switches on each
+step (`scan`, then `images`) only after its staging check.
+_Avoid_: Feature flag, media mode
+
+**Sandbox runner**:
+How the media consumer runs a Scan or renders a Certificate's PDF in a
+throwaway Vercel Sandbox: in an approved region only, with no credentials, no
+network unless the job names it, a time limit, and the Sandbox always stopped.
+A Signatures snapshot refresh runs separately, outside it.
+_Avoid_: Sandbox worker, container job
+
+**Signatures snapshot**:
+The one approved, immutable Sandbox snapshot holding ClamAV and its checked
+virus signatures; every Scan starts from it. It is refreshed by hand: a refresh
+builds and proves a candidate in its own Sandbox, and only an explicitly
+approved candidate's ID replaces the configured one. Nothing refreshes it on a
+schedule, and signatures over two days old fail every Scan.
+_Avoid_: Signature mirror, virus DB
 
 ## Running the platform
 
