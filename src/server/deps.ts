@@ -10,6 +10,7 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
+import { productionSiteOrigin } from "@/lib/canonical-site";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -162,16 +163,21 @@ export function scannerFor(
 
 /**
  * Whether sign-in by emailed code can work here. Every environment but
- * production captures email, so it can. Until identity moves to WorkOS,
- * sign-in follows the same readiness rule as all other email.
+ * production captures email. Until identity moves to WorkOS, production
+ * sign-in needs the canonical HTTPS origin and general email readiness.
  */
 export function emailSignInReady(
   env: SesVariables & {
     APP_ENV: Env["APP_ENV"];
+    APP_URL?: string | undefined;
     SES_PRODUCTION_ACCESS: boolean;
   }
 ): boolean {
-  return emailSenderReady(env.APP_ENV, env);
+  return (
+    (env.APP_ENV !== "production" ||
+      productionSiteOrigin(env.APP_URL) !== null) &&
+    emailSenderReady(env.APP_ENV, env)
+  );
 }
 
 /**
@@ -252,7 +258,7 @@ export function productionDeps(): Deps {
       // The settings table, read on every call (#62), with email sign-in
       // held off until SES can send it (R-27).
       settings: settingsFor(databaseSettings(db), {
-        emailSignInReady: emailReady,
+        emailSignInReady: emailSignInReady(config),
       }),
       humanCheck: proofOfWorkHumanCheck({
         secret,

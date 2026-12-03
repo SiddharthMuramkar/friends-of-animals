@@ -186,6 +186,7 @@ export const seedVolunteerWork: Seeder = async (deps) => {
       {
         ...deps,
         actor,
+        appEnv: "local",
         auth: { baseUrl: process.env.APP_URL },
         files: seedFilesLocation(),
         storage: deps.storage,

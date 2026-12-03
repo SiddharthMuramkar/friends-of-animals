@@ -8,6 +8,7 @@ import {
   DONATION_CHECKOUT_PREFIX,
   SIGNED_IN_PREFIXES,
 } from "./src/lib/app-routes";
+import { productionSiteOrigin } from "./src/lib/canonical-site";
 import { cspHeaderRules } from "./src/lib/csp";
 import { cspContext } from "./src/lib/csp-sources";
 import { robotsHeaders } from "./src/lib/indexing";
@@ -41,6 +42,20 @@ const nextConfig: NextConfig = {
     // AVIF first, WebP fallback; next/image picks per the Accept header.
     formats: ["image/avif", "image/webp"],
     qualities: [75, 85],
+  },
+  redirects() {
+    if (process.env.APP_ENV !== "production") return [];
+    const origin = productionSiteOrigin(process.env.APP_URL);
+    if (!origin) return [];
+    return [
+      {
+        source: "/:path*",
+        destination: `${origin}/:path*`,
+        permanent: true,
+        // Next treats host values as regular expressions.
+        has: [{ type: "host", value: "friends-of-animals\\.vercel\\.app" }],
+      },
+    ];
   },
   // The security headers on every route, HTML and static assets alike,
   // with the pay page's two overrides after them (#77); the public CSP
