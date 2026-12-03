@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fakeSandboxProvider } from "@/test/fakes/sandbox";
 
+import { sandboxProviderContract } from "./sandbox-runner.contract";
+
 import {
   boundedSandboxRunner,
   unconfiguredSandboxRunner,
@@ -30,6 +32,30 @@ function scripted(overrides: Partial<ProviderSession> = {}) {
   const create = vi.fn<SandboxProvider["create"]>(async () => session);
   return { session, stop, create, runner: boundedSandboxRunner({ create }) };
 }
+
+sandboxProviderContract("Fake Sandbox provider", () => {
+  const provider = fakeSandboxProvider({
+    commands: {
+      cat: (args, files) => ({
+        exitCode: 0,
+        stdout: new TextDecoder().decode(files.get(args[0] ?? "")),
+        stderr: "",
+      }),
+    },
+  });
+  return {
+    provider,
+    running: () => provider.running,
+    // The fake is given no env at all: there is nothing to pass.
+    starts: () =>
+      provider.started.map(({ region, network }) => ({
+        region,
+        network,
+        env: {},
+      })),
+    failNextStart: () => provider.failNextStart(),
+  };
+});
 
 describe("bounded Sandbox runner", () => {
   it("starts one region-locked, offline, credential-free Sandbox and stops it", async () => {

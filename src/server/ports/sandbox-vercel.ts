@@ -19,6 +19,7 @@ import {
   type ProviderCreate,
   type ProviderSession,
   type SandboxProvider,
+  type SandboxNetwork,
   type SandboxRegion,
 } from "./sandbox-runner";
 
@@ -30,6 +31,45 @@ export type VercelSandboxOptions = {
   credentials?: Credentials;
 };
 
+/**
+ * The settings that bound every FOA Sandbox (#354, #358): one approved
+ * region and no failover, nothing kept between sessions, no ports, no
+ * env, and the given network. Shared by the job provider, the ClamAV
+ * signatures build and scripts/certificate-pdf-snapshot.ts.
+ */
+export function boundedSandboxConfig({
+  region,
+  vcpus,
+  timeoutMs,
+  network,
+  purpose,
+}: {
+  region: SandboxRegion;
+  vcpus: number;
+  timeoutMs: number;
+  network: SandboxNetwork;
+  /** A build's fixed label, tagged on its Sandbox. */
+  purpose?: string;
+}) {
+  const tags: Record<string, string> = purpose
+    ? { app: "foa", purpose }
+    : { app: "foa" };
+  return {
+    region,
+    failoverRegions: [],
+    persistent: false,
+    ports: [],
+    env: {},
+    resources: { vcpus },
+    timeout: timeoutMs,
+    networkPolicy:
+      network === "deny-all"
+        ? ("deny-all" as const)
+        : { allow: [...network.allow] },
+    tags,
+  };
+}
+
 export function vercelSandboxProvider(
   options: VercelSandboxOptions = {}
 ): SandboxProvider {
@@ -37,18 +77,7 @@ export function vercelSandboxProvider(
     async create(params: ProviderCreate, signal: AbortSignal) {
       const common = {
         ...options.credentials,
-        region: params.region,
-        failoverRegions: [],
-        persistent: false,
-        ports: [],
-        env: {},
-        resources: { vcpus: params.vcpus },
-        timeout: params.timeoutMs,
-        networkPolicy:
-          params.network === "deny-all"
-            ? ("deny-all" as const)
-            : { allow: [...params.network.allow] },
-        tags: { app: "foa" },
+        ...boundedSandboxConfig(params),
         signal,
       };
       const sandbox =
@@ -146,16 +175,14 @@ export function vercelSignaturesBuilder(
   return {
     async open() {
       const config = {
-        region,
-        failoverRegions: [],
-        persistent: false,
-        ports: [],
-        env: {},
-        resources: { vcpus: 2 },
-        timeout: timeoutMs + PROVIDER_BACKSTOP_MS,
-        networkPolicy: { allow: [...allow] },
+        ...boundedSandboxConfig({
+          region,
+          vcpus: 2,
+          timeoutMs: timeoutMs + PROVIDER_BACKSTOP_MS,
+          network: { allow },
+          purpose: "clamav-signatures",
+        }),
         snapshotExpiration: expirationMs,
-        tags: { app: "foa", purpose: "clamav-signatures" },
       };
       const fresh = () =>
         Sandbox.create({

@@ -9,6 +9,7 @@ import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
 import { isNeonPooledHost } from "./server/db/database-url";
+import { SANDBOX_REGIONS } from "./server/ports/sandbox-runner";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -411,7 +412,7 @@ const sandboxScanVariables = {
    * Unset, the media consumer has no scanner and every Scan waits.
    */
   SANDBOX_REGION: z
-    .enum(["sin1", "bom1"], { error: "must be sin1 or bom1" })
+    .enum(SANDBOX_REGIONS, { error: "must be sin1 or bom1" })
     .optional(),
   /** The Sandbox whose snapshots hold the validated ClamAV signatures. */
   SANDBOX_CLAMAV_NAME: z.string().min(1).default("foa-clamav"),
@@ -613,11 +614,6 @@ export const buildEnvSchema = z
   .transform(withDefaults);
 
 /**
- * Opt-in diagnostics. FOA_LATENCY_TRACE=1 logs the app's database timing for
- * the latency gate (#324, src/server/db/latency-trace.ts); production
- * ignores it.
- */
-/**
  * File processing production has switched on (#353): a comma-separated list
  * of FILE_PROCESSING_STEPS. Each goes on only after its staging check
  * passes (docs/media-activation.md). Local and ci runs ignore it: their
@@ -649,6 +645,11 @@ const fileProcessingVariables = {
     }),
 };
 
+/**
+ * Opt-in diagnostics. FOA_LATENCY_TRACE=1 logs the app's database timing for
+ * the latency gate (#324, src/server/db/latency-trace.ts); production
+ * ignores it.
+ */
 const diagnosticVariables = {
   FOA_LATENCY_TRACE: z
     .literal("1", { error: "must be 1 to turn the trace on, or unset" })

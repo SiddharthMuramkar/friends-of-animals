@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
+import { FakeErrorReporter } from "@/test/fakes/errors";
 import { fakeSandboxProvider } from "@/test/fakes/sandbox";
+import { PdfNotReadyError } from "./pdf";
 import { fakeRasterPdf } from "@/test/pdf-fixtures";
 import { boundedSandboxRunner } from "./sandbox-runner";
 import { contractPdfJob, pdfRendererContract } from "./pdf.contract";
@@ -90,4 +92,32 @@ it("refuses output that is not a complete PDF", async () => {
     name: "PdfRenderError",
   });
   expect(provider.running).toBe(0);
+});
+
+it("says processing isn't ready when there is no unexpired snapshot, and alerts once until one is back", async () => {
+  const { provider } = printingSandbox();
+  const errors = new FakeErrorReporter();
+  let snapshot: string | null = null;
+  const renderer = sandboxPdfRenderer({
+    runner: boundedSandboxRunner(provider),
+    snapshot: async () => snapshot,
+    region: "sin1",
+    errors,
+  });
+  for (let i = 0; i < 2; i++)
+    await expect(renderer.render(contractPdfJob)).rejects.toBeInstanceOf(
+      PdfNotReadyError
+    );
+  expect(provider.started).toEqual([]);
+  expect(errors.reported.map((r) => r.message)).toEqual([
+    "No certificate PDF snapshot",
+  ]);
+
+  snapshot = "snap_test";
+  await renderer.render(contractPdfJob);
+  snapshot = null;
+  await expect(renderer.render(contractPdfJob)).rejects.toBeInstanceOf(
+    PdfNotReadyError
+  );
+  expect(errors.reported).toHaveLength(2);
 });

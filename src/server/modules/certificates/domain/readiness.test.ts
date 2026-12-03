@@ -26,6 +26,7 @@ describe("certificate readiness", () => {
     ["address", { baseUrl: "" }],
     ["signatory", { signatory: unsigned }],
     ["signatory", { signatory: { name: "A. Signatory", title: " " } }],
+    ["processing", { processing: false }],
   ] as const)("waits for the %s in production", (waitingFor, change) => {
     expect(certificateReadiness({ ...production, ...change })).toEqual({
       ready: false,

@@ -133,13 +133,17 @@ async function reviewInForce(
 export async function isLegalPageReviewed(
   ctx: CmsContext,
   input: { page: LegalReviewPage }
-): Promise<boolean> {
+): Promise<{ ok: true; reviewed: boolean } | InvalidInput> {
   await authorize(ctx, "cms.read_published");
-  const { page } = pageInput.parse(input);
+  const valid = pageInput.safeParse(input);
+  if (!valid.success) return invalidInput(valid.error);
+  const { page } = valid.data;
   const shown = await shownTextOf(ctx.db, page);
-  return (
-    shown !== null && (await reviewInForce(ctx.db, page, shown.ref)) !== null
-  );
+  return {
+    ok: true,
+    reviewed:
+      shown !== null && (await reviewInForce(ctx.db, page, shown.ref)) !== null,
+  };
 }
 
 /** Every page, with the text it shows and that text's review. */
