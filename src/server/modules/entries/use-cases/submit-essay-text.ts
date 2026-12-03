@@ -32,7 +32,8 @@ import { essayBodyFromText, essayBodyText } from "../../../rich-text/essay";
 import type { UseCaseContext } from "../../../use-cases";
 import {
   lockParticipationPins,
-  participationRefusals,
+  submissionParticipationRefusal,
+  type SchoolParticipationRefusal,
 } from "../../consent/participation-gate";
 import { ENTRY_TEXT_LIMITS } from "../domain/entry-text";
 import {
@@ -82,6 +83,7 @@ export type EssayTextRefusal =
   | "shortlist_only"
   | "registration_not_confirmed"
   | "participation_consent_required"
+  | SchoolParticipationRefusal
   | "discipline_not_offered"
   | "discipline_required"
   | "empty"
@@ -141,11 +143,14 @@ async function record(
     { ...ctx, db: tx },
     request.registrationId
   );
-  if (
-    (await participationRefusals(tx, ctx, [request.registrationId])).size > 0
-  ) {
-    return { ok: false, error: "participation_consent_required" };
-  }
+
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
+
   const facts = await submissionFacts(tx, request.registrationId);
   if (!facts) throw new Error("unreachable: locked registration has no facts");
   const current = await lockEntryOfRegistration(tx, request.registrationId);

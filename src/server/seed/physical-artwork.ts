@@ -31,6 +31,7 @@ import { ensureVerifiedAccount } from "../identity/verified-account";
 import { ensureGrant } from "./access";
 import { ensureSeedAuthenticator } from "./second-factor";
 import type { Seeder } from "./types";
+import { seedSchoolDeclaration } from "./consent";
 
 const ID = (n: number) =>
   `01938a00-0000-7000-8000-000000093${String(n).padStart(3, "0")}`;
@@ -75,6 +76,7 @@ export const seedPhysicalArtwork: Seeder = async (deps) => {
       updatedAt: days(-60),
     })
     .onConflictDoNothing();
+  await seedSchoolDeclaration(deps, SEED_ARTWORK.schoolRegistrationId);
   const examples = [
     {
       profileId: SEED_PAYMENTS.paid.students[0]!.profileOf,

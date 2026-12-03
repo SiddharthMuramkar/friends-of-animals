@@ -267,6 +267,15 @@ export const NON_PERSONAL: NonPersonalColumns = {
   breach_unreachable: ["breach_id", "reason", "recorded_at", "subject_type"],
   captured_message: ["channel", "created_at", "id"],
   cms_document: ["created_at", "id", "key", "kind"],
+  // A link to where counsel's approval is recorded (#392), not a person.
+  legal_review: [
+    "approved_at",
+    "id",
+    "page",
+    "reference",
+    "version_ref",
+    "withdrawn_at",
+  ],
   cms_post: [
     "archived_at",
     "audience",
@@ -718,6 +727,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "id",
     "institution_id",
     "participation_declared_at",
+    "participation_declaration_document_id",
     "reference",
     "status",
     "updated_at",

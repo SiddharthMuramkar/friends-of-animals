@@ -129,6 +129,7 @@ describe("signed-form queue and dashboard", () => {
     const { h, school, formScope, target } = await formWorld();
     const app = createApp({
       ...h.deps,
+      appEnv: "production",
       files: { ...h.deps.files, appEnv: "production" },
     });
     const coordinator = app.as(school.coordinator.actor);

@@ -18,7 +18,8 @@ import { authorize } from "../../../access/can";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
 import {
-  participationRefusals,
+  submissionParticipationRefusal,
+  type SchoolParticipationRefusal,
   lockParticipationPins,
 } from "../../consent/participation-gate";
 import type { EntryFilePurpose } from "../../files/domain/purposes";
@@ -60,6 +61,7 @@ export type EntryUploadRefusal =
   | "shortlist_only"
   | "registration_not_confirmed"
   | "participation_consent_required"
+  | SchoolParticipationRefusal
   | "discipline_not_offered"
   | "discipline_required"
   | "empty"
@@ -132,9 +134,14 @@ export async function startEntryUpload(
       return { ok: false, error: "registration_not_confirmed" };
     }
     await authorizeEntrySubmission({ ...ctx, db: tx }, registrationId);
-    if ((await participationRefusals(tx, ctx, [registrationId])).size > 0) {
-      return { ok: false, error: "participation_consent_required" };
-    }
+
+    const refusal = await submissionParticipationRefusal(
+      tx,
+      ctx,
+      registrationId
+    );
+    if (refusal) return { ok: false, error: refusal };
+
     const facts = await submissionFacts(tx, registrationId);
     if (!facts)
       throw new Error("unreachable: locked registration has no facts");

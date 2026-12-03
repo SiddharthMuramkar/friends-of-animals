@@ -40,6 +40,10 @@ import {
 import { RESUBMISSION_DAYS } from "../verification/domain/decide";
 import { SIGNUP_MODE_KEY, SIGNUP_MODES } from "../../identity/signup-mode";
 import {
+  INDIVIDUAL_CHILD_ROUTE,
+  SCHOOL_CHILD_ROUTE,
+} from "../consent/domain/child-route-settings";
+import {
   booleanSetting,
   choiceSetting,
   integerSetting,
@@ -84,6 +88,8 @@ export const SETTINGS = {
   // Sign-in by emailed code (#57). Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
   [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
+  [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({ default: false }),
+  [SCHOOL_CHILD_ROUTE]: booleanSetting({ default: false }),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),

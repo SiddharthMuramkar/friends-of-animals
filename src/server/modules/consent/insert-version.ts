@@ -12,6 +12,10 @@ import { uuidv7 } from "../../ids";
 import type { ConsentDocumentBody } from "./domain/document-body";
 import type { ConsentPurpose } from "./domain/purposes";
 import { latestDocument, type DocumentRow } from "./repository";
+import {
+  lockSchoolDeclarationVersion,
+  SCHOOL_DECLARATION_PURPOSE,
+} from "./school-declaration-version";
 
 /** The title a purpose's first version gets when the caller names none. */
 const FIRST_TITLES: Record<ConsentPurpose, string> = {
@@ -29,6 +33,7 @@ const FIRST_TITLES: Record<ConsentPurpose, string> = {
   volunteer_safeguarding_declaration: "Volunteer safeguarding declaration",
   judge_conduct: "Judge code of conduct",
   judge_confidentiality: "Judge confidentiality terms",
+  school_participation_declaration: "School participation declaration",
   volunteer_code_of_conduct: "Volunteer code of conduct",
   adoption_contact_sharing:
     "Sharing your contact details with the animal's organisation",
@@ -54,6 +59,9 @@ export async function insertConsentDocumentVersion(
   { now, publishedByUserId }: { now: Date; publishedByUserId: string | null },
   input: ConsentVersionInput
 ): Promise<{ id: string; version: number; previous: DocumentRow | null }> {
+  if (input.purpose === SCHOOL_DECLARATION_PURPOSE) {
+    await lockSchoolDeclarationVersion(tx, "publish");
+  }
   const previous = await latestDocument(tx, input.purpose);
   const id = uuidv7(now);
   const version = (previous?.version ?? 0) + 1;

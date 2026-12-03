@@ -10,6 +10,7 @@ import { env } from "@/env";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
 
 import { GuardianSetupUnavailable } from "../_components/setup-unavailable";
@@ -67,7 +68,7 @@ const PROBLEMS: readonly DeclareProblem[] = [
 async function Register({ searchParams }: Pick<Props, "searchParams">) {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  if (!guardianFlowsActive(env().APP_ENV)) {
+  if (!(await guardianFlowsActive(productionDeps().db, env().APP_ENV))) {
     return <GuardianSetupUnavailable />;
   }
   const [t, callout, profile, query] = await Promise.all([

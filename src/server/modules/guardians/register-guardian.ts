@@ -115,7 +115,7 @@ export async function registerAsGuardian(
   input: RegisterAsGuardianInput
 ): Promise<RegisterAsGuardianResult> {
   const { role: actorRole } = await authorize(ctx, "guardian.register");
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   const { userId } = signedInUser(ctx);
@@ -134,6 +134,9 @@ export async function registerAsGuardian(
       .from(user)
       .where(eq(user.id, userId))
       .for("no key update");
+    if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+      return { ok: false, error: "unavailable" };
+    }
     const [linked] = await tx
       .select({ id: participantProfile.id })
       .from(participantProfile)

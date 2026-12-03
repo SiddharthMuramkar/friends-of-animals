@@ -18,7 +18,7 @@
 //
 // Loads under plain Node (the worker): relative imports only.
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize } from "../../access/can";
@@ -27,6 +27,7 @@ import type { AppDb } from "../../db/app-db";
 import { competition, entry, registration } from "../../db/schema";
 import { invalidInput, type InvalidInput } from "../../input";
 import type { Clock } from "../../ports/clock";
+import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import { submissionWindows } from "../entries/registration-facts";
 import { applyVerificationMove } from "../entries/verification-move";
 import { decide } from "./domain/decide";
@@ -65,7 +66,7 @@ export async function forwardIndividualEntries(
     if (!held || held.status === "cancelled" || !window) {
       return { ok: true, forwarded: 0 } as const;
     }
-    const candidates = await tx
+    const candidateIds = await tx
       .select({ id: entry.id, status: entry.status })
       .from(entry)
       .innerJoin(registration, eq(registration.id, entry.registrationId))
@@ -77,8 +78,21 @@ export async function forwardIndividualEntries(
           ...(entryId ? [eq(entry.id, entryId)] : [])
         )
       )
+      .orderBy(asc(entry.id));
+    const withdrawn = await withdrawnEntryIds(
+      tx,
+      candidateIds.map(({ id }) => id)
+    );
+    const eligible = candidateIds
+      .map(({ id }) => id)
+      .filter((id) => !withdrawn.has(id));
+    if (eligible.length === 0) return { ok: true, forwarded: 0 } as const;
+    const candidates = await tx
+      .select({ id: entry.id, status: entry.status })
+      .from(entry)
+      .where(and(inArray(entry.id, eligible), eq(entry.status, "submitted")))
       .orderBy(asc(entry.id))
-      .for("update", { of: entry });
+      .for("update");
     let forwarded = 0;
     for (const candidate of candidates) {
       const decision = decide(

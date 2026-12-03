@@ -123,9 +123,28 @@ async function publishPrivacyPage(
     },
   });
   if (!saved.ok) throw new Error(JSON.stringify(saved));
-  const published = await h
-    .as(manager)
+  // Review and publish through the same path staff use.
+  const publisher = await h.signIn(await h.seed.superAdmin());
+  const review = (await h.as(publisher).listLegalReviews()).find(
+    (entry) => entry.page === "privacy"
+  )?.draft;
+  if (!review) throw new Error("Missing privacy notice draft");
+  const approved = await h.as(publisher).recordLegalReview({
+    page: "privacy",
+    versionRef: review.text.ref,
+    reference: "Synthetic counsel approval",
+  });
+  if (!approved.ok) throw new Error(JSON.stringify(approved));
+  const first = await h
+    .as(publisher)
     .publishRevision({ revisionId: saved.revisionId });
+  const published =
+    !first.ok && first.error === "confirmation_required"
+      ? await h.as(publisher).publishRevision({
+          revisionId: saved.revisionId,
+          confirmVersion: first.version,
+        })
+      : first;
   if (!published.ok) throw new Error(JSON.stringify(published));
   const notice = await h
     .as(h.visitor())

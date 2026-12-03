@@ -80,7 +80,7 @@ export async function startGuardianVerification(
   ctx: UseCaseContext
 ): Promise<StartGuardianVerificationResult> {
   await authorize(ctx, "guardian.register");
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   const actor = signedInUser(ctx);
@@ -117,7 +117,7 @@ export async function confirmGuardianVerification(
   input: { code: string }
 ): Promise<ConfirmGuardianVerificationResult> {
   const { role: actorRole } = await authorize(ctx, "guardian.register");
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   const { userId } = signedInUser(ctx);
@@ -131,6 +131,9 @@ export async function confirmGuardianVerification(
         .from(user)
         .where(eq(user.id, userId))
         .for("no key update");
+      if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+        return { ok: false, error: "unavailable" };
+      }
       const record = await guardianOfUser(tx, userId);
       if (!record) return { ok: false, error: "not_registered" };
       if (record.verifiedAt) return { ok: false, error: "already_verified" };

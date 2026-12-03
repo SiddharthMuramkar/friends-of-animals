@@ -44,6 +44,7 @@
       "range": "A whole number from {min} to {max}.",
       "signOff": "Sign-off issue",
       "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
+      "childRouteSignOffHint": "Before enabling this route, enter the GitHub issue recording approval from both counsel and the safeguarding lead for this route.",
       "save": "Save",
       "saving": "Saving…",
       "length": "Up to {maxLength} characters. Leave it empty while FOA hasn't confirmed it."
@@ -59,6 +60,8 @@
       "invalid_sign_off": "Enter a valid GitHub issue number.",
       "sign_off_required": "Record an owner sign-off issue before opening sign-ups.",
       "signup_documents_unpublished": "Publish the privacy notice and terms before opening sign-ups.",
+      "child_route_sign_off_required": "Record counsel and safeguarding sign-off before enabling this route.",
+      "child_route_documents_unpublished": "Publish the required consent documents before enabling this route.",
       "too_small": "Enter {min} or more.",
       "too_big": "Enter {max} or less.",
       "unknown_setting": "This setting no longer exists. Reload the page to see the current list.",
@@ -109,6 +112,16 @@
         "signupMode": {
           "label": "Account sign-ups",
           "description": "Choose who may create an FOA account. Sign-in for existing accounts is separate."
+        }
+      },
+      "children": {
+        "individualEnabled": {
+          "label": "Individual participation for children",
+          "description": "Allow guardian setup, minor registration, and new consent for individual entries. Requires published participation and public-display consent."
+        },
+        "schoolConsentEnabled": {
+          "label": "School-route consent",
+          "description": "Allow schools to collect new consent. Requires a published school participation declaration. Existing consent links can still be declined when paused."
         }
       },
       "sms": {

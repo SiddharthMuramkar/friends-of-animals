@@ -34,6 +34,7 @@ import {
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import { participationWithdrawn } from "../../consent/participation-withdrawal";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 
 export const VERIFICATION_ROUTES = ["school", "individual"] as const;
@@ -129,6 +130,7 @@ export async function listVerificationQueue(
         eq(entry.status, "submitted_to_foa"),
         ne(competition.status, "cancelled"),
         eq(registration.status, "confirmed"),
+        sql`not ${participationWithdrawn(registration.participantProfileId, registration.competitionId)}`,
         notExists(
           ctx.db
             .select({ id: entryFile.id })

@@ -493,7 +493,6 @@ describe("who may edit the CMS", () => {
     { who: "a member", roles: [] },
     { who: "a staff admin", roles: ["staff_admin"] },
     { who: "a competition manager", roles: ["competition_manager"] },
-    { who: "a super admin", roles: ["super_admin"] },
   ];
 
   async function draftToPublish(h: Harness) {
@@ -540,6 +539,22 @@ describe("who may edit the CMS", () => {
       ]);
     });
   }
+
+  it("lets a super admin read, but not save or publish (#370)", async () => {
+    const h = await createHarness();
+    const revisionId = await draftToPublish(h);
+    const actor = await holding(h, "super_admin");
+    const before = await rowCounts(h);
+    const { saveDraft, publishRevision, listRevisions, listCmsDocuments } =
+      attempts(h, actor, revisionId);
+
+    expect(await listCmsDocuments()).toHaveLength(8);
+    expect(await listRevisions()).toMatchObject({ ok: true });
+    for (const attempt of [saveDraft, publishRevision]) {
+      await expect(attempt()).rejects.toMatchObject({ code: "forbidden" });
+    }
+    expect(await rowCounts(h)).toEqual(before);
+  });
 
   it("refuses a visitor everything", async () => {
     const h = await createHarness();

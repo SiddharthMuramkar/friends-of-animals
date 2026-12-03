@@ -6,6 +6,7 @@ import { recordAudit } from "../../../audit/record";
 import { invalidInput } from "../../../input";
 import { can } from "../../../access/can";
 import type { UseCaseContext } from "../../../use-cases";
+import { withdrawnEntryIds } from "../../consent/participation-withdrawal";
 import { loadJudgeReadiness } from "../judges";
 import { loadRound } from "../rounds";
 import { decideScoringAccess } from "./domain/scoring-access";
@@ -168,6 +169,7 @@ async function saveScoreSheet(ctx: UseCaseContext, input: SaveScoreSheetInput) {
     );
     if (!decision.ok) return { ok: false, error: decision.code } as const;
     if (!item) return notFound;
+    if ((await withdrawnEntryIds(tx, [item.entryId])).size > 0) return notFound;
     const parsed = saveInput.safeParse(input);
     if (!parsed.success) return invalidInput(parsed.error);
     const criteria = await pinnedCriteria(tx, round.id, item.discipline);

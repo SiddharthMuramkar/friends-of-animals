@@ -5,11 +5,12 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { authorize } from "../../access/can";
 import { recordAudit } from "../../audit/record";
-import { certificate, competition, user } from "../../db/schema";
+import { certificate, competition, registration, user } from "../../db/schema";
 import { DomainError } from "../../errors";
 import { invalidInput } from "../../input";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
+import { participationWithdrawn } from "../consent/participation-withdrawal";
 import { lockSubject } from "../privacy/requests/submit";
 import { lockLiveSession } from "../second-factor/session-factor";
 import { assertCertificateTransition } from "./domain/status";
@@ -113,6 +114,24 @@ async function correct(
     if (!row || row.competitionId !== hint.competitionId) throw denied();
     if (row.status !== "issued")
       return { ok: false, error: "not_issued" } as const;
+    if (input.recipientName !== undefined && row.registrationId) {
+      await tx
+        .select({ id: registration.id })
+        .from(registration)
+        .where(eq(registration.id, row.registrationId))
+        .for("share");
+      const [entrant] = await tx
+        .select({
+          withdrawn: participationWithdrawn(
+            registration.participantProfileId,
+            registration.competitionId
+          ),
+        })
+        .from(registration)
+        .where(eq(registration.id, row.registrationId));
+      if (entrant?.withdrawn)
+        return { ok: false, error: "participation_withdrawn" } as const;
+    }
     const status = input.recipientName === undefined ? "revoked" : "superseded";
     assertCertificateTransition(row.status, status);
     await tx

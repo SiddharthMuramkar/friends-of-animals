@@ -38,7 +38,7 @@ import type { UseCaseContext } from "../../../use-cases";
 import { withUniqueCode } from "../../codes/codes";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 import {
-  participationRefusals,
+  submissionParticipationRefusal,
   lockParticipationPins,
 } from "../../consent/participation-gate";
 import {
@@ -137,6 +137,14 @@ export async function completeEntryUpload(
   if (registered?.status !== "confirmed") {
     return { ok: false, error: "registration_not_confirmed" };
   }
+  if (!(await entryFileOf(ctx.db, request.fileId))) {
+    const refusal = await submissionParticipationRefusal(
+      ctx.db,
+      ctx,
+      request.registrationId
+    );
+    if (refusal) return { ok: false, error: refusal };
+  }
 
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
   const ownerId = ctx.actor.userId;
@@ -206,11 +214,14 @@ async function record(
       ? { ok: true, entryCode: current.row.code, status: current.row.status }
       : { ok: false, error: "file_not_found" };
   }
-  if (
-    (await participationRefusals(tx, ctx, [request.registrationId])).size > 0
-  ) {
-    return { ok: false, error: "participation_consent_required" };
-  }
+
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
+
   const facts = await submissionFacts(tx, request.registrationId);
   if (!facts) throw new Error("unreachable: locked registration has no facts");
   const now = ctx.clock.now();

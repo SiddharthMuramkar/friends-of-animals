@@ -13,6 +13,7 @@ import { as, currentActor } from "@/server/app";
 import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { SIGNUP_MODE_KEY } from "@/server/identity/signup-mode";
+import { isChildRouteSetting } from "@/server/modules/consent/domain/child-route-settings";
 import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import type { SettingView } from "@/server/modules/settings";
 
@@ -145,7 +146,9 @@ async function Settings() {
     signOff:
       setting.key === SIGNUP_MODE_KEY
         ? { label: t("form.signOff"), hint: t("form.signOffHint") }
-        : undefined,
+        : isChildRouteSetting(setting.key)
+          ? { label: t("form.signOff"), hint: t("form.childRouteSignOffHint") }
+          : undefined,
     save: t("form.save"),
     saving: t("form.saving"),
     done: t("result.done"),

@@ -1,8 +1,9 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { entryFile, fileAsset, fileDerivative } from "../../../db/schema";
 import { essayBodyText, sanitizeEssayBody } from "../../../rich-text/essay";
 import type { UseCaseContext } from "../../../use-cases";
 import { DOWNLOAD_URL_TTL_SECONDS } from "../../files/use-cases/delivery";
+import { entryParticipationActive } from "../participation";
 import type { BlindMedia } from "./domain/blind-entry-view";
 import {
   blindMediaFilename,
@@ -68,7 +69,13 @@ export async function blindWorkMedia(
       essayBody: entryFile.essayBody,
     })
     .from(entryFile)
-    .where(and(eq(entryFile.entryId, entryId), eq(entryFile.status, "live")));
+    .where(
+      and(
+        eq(entryFile.entryId, entryId),
+        eq(entryFile.status, "live"),
+        entryParticipationActive(ctx.db, entryFile.entryId)
+      )
+    );
   if (!live) return [{ kind: "unavailable" }];
   if (live.kind === "text") {
     return [
@@ -83,7 +90,13 @@ export async function blindWorkMedia(
     .select(fields)
     .from(fileDerivative)
     .innerJoin(fileAsset, eq(fileAsset.id, fileDerivative.fileAssetId))
-    .where(and(eq(fileAsset.id, live.fileId), eq(fileAsset.status, "clean")));
+    .where(
+      and(
+        eq(fileAsset.id, live.fileId),
+        eq(fileAsset.status, "clean"),
+        entryParticipationActive(ctx.db, sql`${entryId}`)
+      )
+    );
   const plan = planJudgingMedia({
     kind: live.kind,
     derivatives: derivatives.filter((d) => isDerived(d, live.fileId!)),
@@ -134,6 +147,7 @@ export async function blindThumbnails(ctx: UseCaseContext, entryIds: string[]) {
         inArray(entryFile.entryId, entryIds),
         eq(entryFile.status, "live"),
         eq(fileAsset.status, "clean"),
+        entryParticipationActive(ctx.db, entryFile.entryId),
         inArray(fileDerivative.kind, ["thumb_320", "video_poster"])
       )
     );

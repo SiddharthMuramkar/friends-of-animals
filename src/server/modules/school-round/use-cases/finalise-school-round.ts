@@ -28,6 +28,7 @@ import { schoolRound } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox/emit";
 import type { UseCaseContext } from "../../../use-cases";
+import type { SchoolParticipationRefusal } from "../../consent/participation-gate";
 import { isConductCertified } from "../../institution-submissions/conduct";
 import type { FinaliseBlocker } from "../domain/finalise";
 import { applyFinalOutcomes } from "../apply-final-outcomes";
@@ -51,6 +52,7 @@ export type FinaliseSchoolRoundResult =
   | InvalidInput
   | RoundRefusal
   | { ok: false; error: "shortlist_only" }
+  | { ok: false; error: SchoolParticipationRefusal }
   | { ok: false; error: "finalise_blocked"; blockers: FinaliseBlocker[] };
 
 export async function finaliseSchoolRound(

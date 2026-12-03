@@ -53,10 +53,8 @@ const codeExpiryFormat = new Intl.DateTimeFormat(LOCALE, {
   second: "2-digit",
 });
 
-export function tokenHash(ctx: UseCaseContext, token: unknown): string | null {
-  return consentLinksActive(ctx.appEnv) &&
-    typeof token === "string" &&
-    isWellFormedLinkToken(token)
+export function tokenHash(token: unknown): string | null {
+  return typeof token === "string" && isWellFormedLinkToken(token)
     ? hashLinkToken(token)
     : null;
 }
@@ -104,6 +102,7 @@ export type ConsentLinkView =
       institutionName: string;
       maskedContact: string;
       uses: OfferedPublicUse[];
+      allowsGiving: boolean;
     });
 
 export async function viewConsentLink(
@@ -111,7 +110,7 @@ export async function viewConsentLink(
   input: ViewConsentLinkInput
 ): Promise<ConsentLinkView> {
   await authorize(ctx, "consent_link.view");
-  const hash = tokenHash(ctx, input?.token);
+  const hash = tokenHash(input?.token);
   const link = hash && (await findLink(ctx.db, hash));
   if (!link || !(await linkMatchesActor(ctx, ctx.db, link)))
     return { status: "not_found" } as const;
@@ -142,6 +141,7 @@ export async function viewConsentLink(
       ctx.cipher.decrypt(LINK_CONTACT, link.contactCiphertext)
     ),
     uses: link.offeredUses,
+    allowsGiving: await consentLinksActive(ctx.db, ctx.appEnv),
   } as const;
 }
 
@@ -150,7 +150,7 @@ export async function sendConsentLinkCode(
   input: LinkInput
 ) {
   await authorize(ctx, "consent_link.code");
-  const hash = tokenHash(ctx, input?.token);
+  const hash = tokenHash(input?.token);
   if (!hash || ctx.actor.kind === "system")
     return { ok: false, error: "not_found" } as const;
   const { ip } = ctx.actor.meta;
@@ -234,7 +234,7 @@ export async function verifyConsentLinkCode(
   input: VerifyConsentLinkCodeInput
 ) {
   await authorize(ctx, "consent_link.verify");
-  const hash = tokenHash(ctx, input?.token);
+  const hash = tokenHash(input?.token);
   if (!hash) return { ok: false, error: "not_found" } as const;
 
   return ctx.db.transaction(async (tx) => {

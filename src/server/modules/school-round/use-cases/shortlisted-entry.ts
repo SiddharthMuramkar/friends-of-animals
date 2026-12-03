@@ -35,6 +35,10 @@ import {
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import {
+  submissionParticipationRefusal,
+  type SchoolParticipationRefusal,
+} from "../../consent/participation-gate";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 import { ENTRY_TEXT_LIMITS } from "../../entries/domain/entry-text";
 import { checkUpload } from "../../entries/domain/upload-rules";
@@ -76,6 +80,8 @@ import { limitsOf, roundEditable, roundInput } from "./get-school-round";
 
 /** Why a shortlisted entry can't be made or uploaded now. */
 export type ShortlistedEntryRefusal =
+  | SchoolParticipationRefusal
+  | "participation_consent_required"
   /** No such registration at this institution. */
   | "not_found"
   /** The competition takes every participant's work, not the shortlist's. */
@@ -308,6 +314,12 @@ export async function startShortlistedEntry(
         registrationId
       );
       if ("ok" in open) return open;
+      const refusal = await submissionParticipationRefusal(
+        tx,
+        ctx,
+        registrationId
+      );
+      if (refusal) return { ok: false, error: refusal };
       const facts = await submissionFacts(tx, registrationId);
       if (!facts) throw new Error("unreachable: locked registration is gone");
       const chosen = chooseDiscipline({
@@ -353,6 +365,27 @@ export async function completeShortlistedEntry(
   const userId = ctx.actor.userId;
   // Take and check the bytes without holding the round's lock during
   // storage I/O. The file stays pending and expires unless accepted.
+  const scope = await loadRegistrationScope(ctx.db, request);
+  const [student] = scope
+    ? await ctx.db
+        .select({ id: registration.id })
+        .from(registration)
+        .where(
+          and(
+            eq(registration.id, request.registrationId),
+            eq(registration.institutionRegistrationId, scope.id)
+          )
+        )
+    : [];
+  if (!student) return { ok: false, error: "file_not_found" };
+  if (!(await entryFileOf(ctx.db, request.fileId))) {
+    const refusal = await submissionParticipationRefusal(
+      ctx.db,
+      ctx,
+      student.id
+    );
+    if (refusal) return { ok: false, error: refusal };
+  }
   const found = await ctx.db.transaction((tx) =>
     prepareEntryUpload(tx, ctx, request, userId)
   );
@@ -383,6 +416,12 @@ async function record(
         }
       : { ok: false, error: "file_not_found" };
   }
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
   const now = ctx.clock.now();
   const grant = validUploadGrant(upload.grant, request.registrationId, now);
   if (!grant) return { ok: false, error: "file_not_found" };

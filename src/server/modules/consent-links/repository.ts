@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
+import type { AppEnv } from "../../../lib/site";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
@@ -10,13 +11,18 @@ import {
   registration,
   type ConsentLink,
 } from "../../db/schema";
+import { childRouteActive } from "../consent/child-route-settings";
+import { SCHOOL_CHILD_ROUTE } from "../consent/domain/child-route-settings";
 
 export const LINK_CONTACT = "consent_link.contact";
 export const LINK_TOKEN = "consent_link.token";
 
-export function consentLinksActive(appEnv: string): boolean {
-  // HR-32/33: only local runs can use the flow pending approval.
-  return appEnv === "local";
+export function consentLinksActive(
+  db: AppDb,
+  appEnv: AppEnv,
+  lock?: "share"
+): Promise<boolean> {
+  return childRouteActive(db, appEnv, SCHOOL_CHILD_ROUTE, lock);
 }
 
 export async function lockInstitutionForRegistration(

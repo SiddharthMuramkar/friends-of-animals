@@ -7,13 +7,12 @@
 //
 // Loads under plain Node (the worker): relative imports only.
 
-import type { AppDb } from "../../db/app-db";
-import type { Clock } from "../../ports/clock";
+import type { OutboxDeps } from "../../outbox";
 import { promoteShortlistedEntry } from "../school-round/promote-shortlisted-entry";
 import { entryFileOf, lockEntry, settleEntryFile } from "./store";
 
 export async function applyEntryFileOutcome(
-  deps: { db: AppDb; clock: Clock },
+  deps: Pick<OutboxDeps, "db" | "clock" | "appEnv" | "cipher">,
   { fileId }: { fileId: string }
 ): Promise<void> {
   const found = await entryFileOf(deps.db, fileId);

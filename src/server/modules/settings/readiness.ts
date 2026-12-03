@@ -2,11 +2,15 @@ import type { AppEnv } from "../../../lib/site";
 import type { AppDb } from "../../db/app-db";
 import { hasPublishedSignupDocuments } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY, signupMode } from "../../identity/signup-mode";
+import { childRouteDocumentsPublished } from "../consent/child-route-settings";
+import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 
 export type SettingReadinessProblem =
   | "invalid_sign_off"
   | "sign_off_required"
-  | "signup_documents_unpublished";
+  | "signup_documents_unpublished"
+  | "child_route_sign_off_required"
+  | "child_route_documents_unpublished";
 
 type ReadinessResult =
   | { ok: true; signOffIssue: number | null }
@@ -52,6 +56,8 @@ export async function checkSettingReadiness(
   const before = signupMode(previous, appEnv);
   const after = signupMode(next, appEnv);
   const signup = key === SIGNUP_MODE_KEY;
+  const childRoute = isChildRouteSetting(key);
+  if (childRoute && next !== true) return { ok: true, signOffIssue: null };
   if (signup && after === "closed") return { ok: true, signOffIssue: null };
   if (signup && SIGNUP_ACCESS[after] < SIGNUP_ACCESS[before]) {
     return { ok: true, signOffIssue: previousIssue };
@@ -61,6 +67,23 @@ export async function checkSettingReadiness(
   const issue = provided ? issueReference(suppliedIssue) : null;
   if (provided && issue === null) {
     return { ok: false, error: "not_ready", reason: "invalid_sign_off" };
+  }
+  if (childRoute) {
+    const signOffIssue = issue ?? (previous === true ? previousIssue : null);
+    if (signOffIssue === null)
+      return {
+        ok: false,
+        error: "not_ready",
+        reason: "child_route_sign_off_required",
+      };
+    if (!(await childRouteDocumentsPublished(tx, key))) {
+      return {
+        ok: false,
+        error: "not_ready",
+        reason: "child_route_documents_unpublished",
+      };
+    }
+    return { ok: true, signOffIssue };
   }
   if (
     signup &&

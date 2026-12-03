@@ -53,7 +53,7 @@ export async function sendTeenInvitation(
   deps: TeenInvitationMessageDeps,
   payload: { invitationId: string }
 ): Promise<void> {
-  if (!guardianFlowsActive(deps.appEnv)) return;
+  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   const [row] = await deps.db
     .select({
       channel: guardianInvitation.channel,
