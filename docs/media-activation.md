@@ -6,8 +6,10 @@ app refuses uploads and signed downloads even if R2 credentials were accidentall
 supplied; public asset URLs stay unset. The default Worker never claims Scan or
 media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
 work whose processing is set up: with its own storage key that is just the
-Institution certificate ZIP; Scan, Derivatives and certificate renders wait,
-unclaimed and unsignalled, for #354, #353 and #358. Logical Certificate issuance, audit and validity
+Institution certificate ZIP. Scan, Derivatives and certificate renders stay
+unclaimed pending #354, #353 and #358. A commit or nightly repair can publish
+one wake for deferred work. The consumer acknowledges it without opening the
+database or scheduling a retry. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
@@ -91,7 +93,11 @@ fixtures. None of these local tools enables production media.
 [R2 authentication](https://developers.cloudflare.com/r2/api/tokens/) and
 [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/).
 
-## Future activation checklist (all required before removing the production gates)
+## Future media activation checklist
+
+The current pilot plans picture uploads and typed essays only. Video, uploaded
+PDF essays and certificate processing are wider media capabilities. Complete
+only the applicable checks before enabling each separately approved capability.
 
 - [ ] HR-13: FOA-owned private production R2 bucket and a distinct public
       bucket for approved public post-image derivatives only. Configure scoped
