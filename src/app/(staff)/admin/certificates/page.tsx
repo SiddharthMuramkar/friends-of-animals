@@ -104,12 +104,9 @@ export default async function Page({
             </output>
           )}
           {waitingFor && (
-            <p
-              role="status"
-              className="rounded-2xl border-2 border-border-strong p-4"
-            >
+            <output className="block rounded-2xl border-2 border-border-strong p-4">
               {t(`waiting.${waitingFor}`)}
-            </p>
+            </output>
           )}
           {comps.value.length > 0 && (
             <search>
