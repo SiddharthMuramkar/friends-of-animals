@@ -6,15 +6,11 @@ import { FormAlert, SubmitButton, TextField } from "@/components/form";
 import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 
-import {
-  START_VIEW,
-  type CodeChannel,
-  type CodeFormView,
-} from "../_lib/code-form-state";
+import { START_VIEW, type CodeFormView } from "../_lib/code-form-state";
 
 export type CodeFormLabels = {
   name: { label: string; hint: string };
-  /** The email address or mobile number field. */
+  /** The email address field. */
   contact: { label: string; hint: string };
   code: { label: string };
   progress: { contact: string; code: string };
@@ -25,22 +21,14 @@ export type CodeFormLabels = {
   resend: string;
   changeContact: string;
   signUpInstead: string;
-  /** By phone: the way to email, for numbers we can't text. */
-  useEmail?: string | undefined;
   /** common.callout words: meaning never by colour alone. */
   problem: string;
   done: string;
 };
 
-/** The contact field's input, by channel. */
-const CONTACT_INPUT = {
-  email: { type: "email", autoComplete: "email", maxLength: 254 },
-  phone: { type: "tel", autoComplete: "tel", maxLength: 20 },
-} as const;
-
 /**
  * Sign up or sign in by a code, in two steps on one form: the email
- * address or mobile number (and, to sign up, a name), then the code we
+ * address (and, to sign up, a name), then the code we
  * send. Every message comes translated from `action`; static words come
  * in `labels`. To sign up by email, `consentField` (the optional messages
  * consent box, from the server) shows on the first step, and the code
@@ -48,22 +36,17 @@ const CONTACT_INPUT = {
  */
 export function CodeForm({
   action,
-  channel,
   intent,
   labels,
   signUpPath,
-  emailPath,
   consentField,
   next,
 }: {
   action: (previous: CodeFormView, formData: FormData) => Promise<CodeFormView>;
-  channel: CodeChannel;
   intent: "sign-up" | "sign-in";
   labels: CodeFormLabels;
   /** Where "Create an account instead" goes. */
   signUpPath: string;
-  /** By phone: the email form for this intent, for numbers we can't text. */
-  emailPath?: string;
   /** By email, to sign up: the optional messages consent box (#64). */
   consentField?: ReactNode;
   next?: string | undefined;
@@ -91,16 +74,9 @@ export function CodeForm({
     }
     if (previous.step === view.step && !view.sent) return;
     const field =
-      view.step === "code" ? "code" : intent === "sign-up" ? "name" : channel;
+      view.step === "code" ? "code" : intent === "sign-up" ? "name" : "email";
     form.querySelector<HTMLInputElement>(`#${field}`)?.focus();
-  }, [view, channel, intent]);
-  const toEmail =
-    emailPath && labels.useEmail
-      ? { href: emailPath, text: labels.useEmail }
-      : undefined;
-  const pointsToEmail =
-    view.alert === "unsupported_country" || view.alert === "sms_disabled";
-
+  }, [view, intent]);
   return (
     <form
       ref={formRef}
@@ -123,12 +99,6 @@ export function CodeForm({
             <p>
               <SiteLink href={signUpPath} className={inlineLink}>
                 {labels.signUpInstead}
-              </SiteLink>
-            </p>
-          ) : pointsToEmail && toEmail ? (
-            <p>
-              <SiteLink href={toEmail.href} className={inlineLink}>
-                {toEmail.text}
               </SiteLink>
             </p>
           ) : null}
@@ -156,9 +126,11 @@ export function CodeForm({
             />
           ) : null}
           <TextField
-            id={channel}
-            name={channel}
-            {...CONTACT_INPUT[channel]}
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            maxLength={254}
             spellCheck={false}
             autoCapitalize="none"
             autoCorrect="off"
@@ -183,7 +155,7 @@ export function CodeForm({
         </>
       ) : (
         <>
-          <input type="hidden" name={channel} value={view.contact} />
+          <input type="hidden" name="email" value={view.contact} />
           <input type="hidden" name="name" value={view.name} />
           {view.messagesConsent ? (
             <input

@@ -68,7 +68,10 @@ import {
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
-import type { SesVariables } from "../server/ports/email-sender-for";
+import {
+  emailSenderReady,
+  type SesVariables,
+} from "../server/ports/email-sender-for";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { r2ConfigFor } from "../server/ports/storage-for";
@@ -249,12 +252,8 @@ export function workerConfig(
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,
     fieldHmacKey: env.FIELD_HMAC_KEY,
-    // The worker must not send real email while SES is in the sandbox.
-    ...(env.APP_ENV === "production" &&
-    env.SES_PRODUCTION_ACCESS &&
-    env.SES_ACCESS_KEY_ID &&
-    env.SES_SECRET_ACCESS_KEY &&
-    env.SES_FROM
+    // The website and Worker use the same readiness rule.
+    ...(env.APP_ENV === "production" && emailSenderReady(env.APP_ENV, env)
       ? {
           ses: {
             SES_REGION: env.SES_REGION,
@@ -262,6 +261,7 @@ export function workerConfig(
             SES_SECRET_ACCESS_KEY: env.SES_SECRET_ACCESS_KEY,
             SES_FROM: env.SES_FROM,
             SES_CONFIGURATION_SET: env.SES_CONFIGURATION_SET,
+            SES_PRODUCTION_ACCESS: env.SES_PRODUCTION_ACCESS,
           },
         }
       : {}),

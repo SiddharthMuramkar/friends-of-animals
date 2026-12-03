@@ -82,16 +82,8 @@
       },
       "sms": {
         "enabled": {
-          "label": "Sign-in codes by text message",
-          "description": "Lets people get sign-in codes by SMS. Keep it off until FOA's messages are registered on the DLT platform."
-        },
-        "maxPerHour": {
-          "label": "Sign-in texts per hour",
-          "description": "The most sign-in codes sent by SMS in one hour, to everyone together. It caps FOA's SMS bill; once it is reached, people sign in by email until the hour ends."
-        },
-        "maxPerDay": {
-          "label": "Sign-in texts per day",
-          "description": "The most sign-in codes sent by SMS in one day (midnight to midnight UTC), to everyone together. It caps FOA's SMS bill; once it is reached, people sign in by email until the day ends."
+          "label": "SMS notifications",
+          "description": "Allows general notifications by SMS after FOA’s DLT approval. Sign-in, coordinator invitations and guardian consent links always use email."
         }
       },
       "donations": {

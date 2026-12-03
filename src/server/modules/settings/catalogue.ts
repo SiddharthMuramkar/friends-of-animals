@@ -15,7 +15,6 @@ import {
   DEFAULT_QUALIFICATION,
   qualificationSetting,
 } from "../community/ambassadors/domain/eligibility";
-import { CODE_REQUEST_LIMITS } from "../../identity/settings";
 import {
   DEFAULT_APPROVAL_EXPIRY_DAYS,
   DEFAULT_MANUAL_ENTRY_APPROVAL_THRESHOLD_RUPEES,
@@ -85,20 +84,6 @@ export const SETTINGS = {
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),
-  // Ceilings on sign-in texts to everyone together, so a pool of networks
-  // can't text thousands of numbers on FOA's bill (#58, HR-19).
-  "sms.maxPerHour": integerSetting({
-    default: CODE_REQUEST_LIMITS.smsPerHour,
-    min: 1,
-    max: 1000,
-    unit: "texts",
-  }),
-  "sms.maxPerDay": integerSetting({
-    default: CODE_REQUEST_LIMITS.smsPerDay,
-    min: 1,
-    max: 5000,
-    unit: "texts",
-  }),
   // Provisional FOA product thresholds (HR-57); no minor application flow.
   "ambassadors.minMembershipDays": integerSetting({
     default: DEFAULT_MEMBERSHIP_DAYS,

@@ -2,7 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "@/server/app";
-import { auditLog, guardian, userRole, verification } from "@/server/db/schema";
+import {
+  auditLog,
+  guardian,
+  otpRateLimit,
+  user,
+  userRole,
+  verification,
+} from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { createHarness, type Harness } from "@/test/harness";
 
@@ -169,6 +176,28 @@ describe("guardian verification by one-time code", () => {
     expect(await preview.confirmGuardianVerification({ code })).toEqual({
       ok: true,
     });
+  });
+
+  it("refuses to issue a code when the general email sender is unready", async () => {
+    const h = await createHarness();
+    const { actor } = await signedInMember(h);
+    await h.as(actor).registerAsGuardian(DECLARATION);
+    const unavailable = createApp({ ...h.deps, emailReady: false }).as(actor);
+    const allowancesBefore = await h.db.select().from(otpRateLimit);
+    const codesBefore = await h.db.select().from(verification);
+    const sentBefore = h.email.sent.length;
+
+    expect(await unavailable.startGuardianVerification()).toEqual({
+      ok: false,
+      error: "email_unavailable",
+    });
+    expect(h.email.sent).toHaveLength(sentBefore);
+    expect(await h.db.select().from(otpRateLimit)).toEqual(allowancesBefore);
+    expect(await h.db.select().from(verification)).toEqual(codesBefore);
+    expect(await h.as(actor).startGuardianVerification()).toMatchObject({
+      ok: true,
+    });
+    expect(h.email.sent).toHaveLength(sentBefore + 1);
   });
 
   it("sends one code to the member's own verified email, directly", async () => {
@@ -358,28 +387,17 @@ describe("guardian verification by one-time code", () => {
     });
   });
 
-  it("can't send a code to an account with no email yet", async () => {
+  it("can't send a code to an account without a verified email", async () => {
     const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
-    const phoneOnly = await h.as(h.visitor()).requestPhoneCode({
-      intent: "sign-up",
-      name: "Kiran Shah",
-      phone: "98765 11111",
-    });
-    expect(phoneOnly).toMatchObject({ ok: true });
-    const signedUp = await h.as(h.visitor()).verifyPhoneCode({
-      intent: "sign-up",
-      name: "Kiran Shah",
-      phone: "98765 11111",
-      code: h.sms.codeFor("98765 11111")!,
-    });
-    expect(signedUp).toMatchObject({ ok: true });
-    const actor = await h.currentActor();
-    await h.as(actor).registerAsGuardian({
-      fullName: "Kiran Shah",
-      adultDeclared: true,
-    });
-
+    const member = await h.seed.member({ phone: "98765 11111" });
+    const actor = await h.signIn(member);
+    await h.db
+      .update(user)
+      .set({ emailVerified: false })
+      .where(eq(user.id, member.id));
+    await h
+      .as(actor)
+      .registerAsGuardian({ fullName: "Kiran Shah", adultDeclared: true });
     expect(await h.as(actor).startGuardianVerification()).toEqual({
       ok: false,
       error: "no_verified_email",

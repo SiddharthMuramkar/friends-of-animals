@@ -3,7 +3,9 @@ import { drizzle } from "drizzle-orm/pglite";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
+import { parsePhoneNumber } from "@/lib/phone";
 import type { Actor } from "@/server/actor";
+import { createLinkToken } from "@/server/crypto/link-token";
 import {
   auditLog,
   capturedMessage,
@@ -25,6 +27,10 @@ import {
   bornYearsAgo,
   verifiedGuardian,
 } from "@/server/modules/guardians/testing";
+import {
+  INVITATION_TOKEN,
+  storedInvitee,
+} from "@/server/modules/institutions/coordinators/invitee";
 import { INVITATION_TTL_MS } from "@/server/modules/institutions/domain/invitation";
 import {
   adultForm,
@@ -602,12 +608,39 @@ describe("the sweep's carried cases", () => {
         email: "invitee@school.test",
         phone: "+919876543210",
       });
-      await h.settings.set("sms.enabled", true);
-      const invitation = await h.as(await h.signIn(sender)).inviteCoordinator({
-        institutionId: institution.id,
-        identifier: channel === "email" ? invitee.email : "+919876543210",
-      });
-      if (!invitation.ok) throw new Error(invitation.error);
+      let invitationId: string;
+      if (channel === "email") {
+        const invitation = await h
+          .as(await h.signIn(sender))
+          .inviteCoordinator({
+            institutionId: institution.id,
+            identifier: invitee.email,
+          });
+        if (!invitation.ok) throw new Error(invitation.error);
+        invitationId = invitation.invitationId;
+      } else {
+        // Pre-cutover rows still need legal-hold protection, even though
+        // the application can no longer send or accept SMS invitations.
+        const phone = parsePhoneNumber("+919876543210");
+        if (!phone.ok) throw new Error("Invalid historical phone fixture");
+        await h.db
+          .update(user)
+          .set({ phoneVerified: true })
+          .where(eq(user.id, invitee.id));
+        const now = h.clock.now();
+        const { token, tokenHash } = createLinkToken();
+        invitationId = uuidv7(now);
+        await h.db.insert(institutionInvitation).values({
+          id: invitationId,
+          institutionId: institution.id,
+          ...storedInvitee(h.deps, { channel: "phone", address: phone.e164 }),
+          tokenHash,
+          tokenCiphertext: h.deps.cipher.encrypt(INVITATION_TOKEN, token),
+          invitedByUserId: sender.id,
+          createdAt: now,
+          expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
+        });
+      }
       h.clock.advance({ days: 98 });
       const admin = h.as(await h.signIn(await h.seed.superAdmin()));
       const hold = await admin.placeLegalHold({
@@ -623,7 +656,7 @@ describe("the sweep's carried cases", () => {
       });
       expect(await h.db.select().from(institutionInvitation)).toMatchObject([
         {
-          id: invitation.invitationId,
+          id: invitationId,
           status: "pending",
           tokenCiphertext: expect.any(String),
         },

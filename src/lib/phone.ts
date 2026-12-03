@@ -1,11 +1,9 @@
 // Phone numbers as people type them, read into one canonical form (E.164) so
 // "+91 98765 43210", "098765 43210" and "9876543210" are one number: one
-// account, one blind index, one rate-limit bucket.
+// contact number and one blind index.
 //
-// Only Indian mobile numbers are accepted for now: sign-in codes go by SMS
-// through MSG91 under India's DLT rules, and only a mobile can receive one.
-// Numbers from other countries get their own reason, so the form can point
-// those people to email sign-in.
+// Only Indian mobile contact numbers are accepted for now; they do not
+// identify a User at sign-in.
 
 /** A phone number in E.164 form, e.g. "+919876543210". */
 export type E164Phone = string & { readonly __brand: "E164Phone" };

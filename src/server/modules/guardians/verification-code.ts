@@ -1,8 +1,7 @@
 // The one-time code that verifies a guardian (#81), sent to their own
-// verified email and entered on /guardian/register. Kept like FOA's phone
-// sign-in codes (src/server/identity/phone-code.ts), in Better Auth's
-// `verification` table and with the sign-in rules (SIGN_IN_CODE: 6 digits,
-// 10 minutes, 5 wrong guesses):
+// verified email and entered on /guardian/register. FOA owns these codes,
+// kept in the `verification` table using the existing auth secret. Their
+// rules are independent of sign-in: 6 digits, 10 minutes, 5 wrong guesses:
 //
 //   - a row's identifier is "guardian-verification:<guardian id>";
 //   - its value is "<code hash>:<wrong guesses>", the code as an HMAC keyed
@@ -16,9 +15,14 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 
 import { verification } from "../../db/schema";
-import { SIGN_IN_CODE } from "../../identity/settings";
 import { uuidv7 } from "../../ids";
 import type { UseCaseContext } from "../../use-cases";
+
+export const GUARDIAN_CODE = {
+  length: 6,
+  lifetimeMinutes: 10,
+  attempts: 5,
+} as const;
 
 const MINUTE_MS = 60 * 1000;
 
@@ -53,13 +57,13 @@ export async function issueGuardianCode(
   guardianId: string
 ): Promise<{ code: string; expiresAt: Date }> {
   const identifier = guardianVerificationIdentifier(guardianId);
-  const code = String(randomInt(10 ** SIGN_IN_CODE.length)).padStart(
-    SIGN_IN_CODE.length,
+  const code = String(randomInt(10 ** GUARDIAN_CODE.length)).padStart(
+    GUARDIAN_CODE.length,
     "0"
   );
   const now = clock.now();
   const expiresAt = new Date(
-    now.getTime() + SIGN_IN_CODE.lifetimeMinutes * MINUTE_MS
+    now.getTime() + GUARDIAN_CODE.lifetimeMinutes * MINUTE_MS
   );
   await db.transaction(async (tx) => {
     await tx
@@ -101,7 +105,7 @@ export async function checkGuardianCode(
   const colon = row.value.lastIndexOf(":");
   const stored = row.value.slice(0, colon);
   const wrongGuesses = Number(row.value.slice(colon + 1)) || 0;
-  if (wrongGuesses >= SIGN_IN_CODE.attempts) {
+  if (wrongGuesses >= GUARDIAN_CODE.attempts) {
     // Kept, so asking for a new code is the only way on.
     await db.insert(verification).values(row);
     return "too_many_attempts";

@@ -9,18 +9,12 @@ import {
 } from "./code-form-state";
 
 const asha = { contact: "asha@example.test", name: "Asha Rao" };
-const ashaByPhone = { contact: "98765 43210", name: "Asha Rao" };
 
 describe("afterRequest", () => {
   it("moves on to the code once it is sent", () => {
     expect(afterRequest("email", { ok: true }, asha)).toEqual({
       step: "code",
       ...asha,
-      sent: true,
-    });
-    expect(afterRequest("phone", { ok: true }, ashaByPhone)).toEqual({
-      step: "code",
-      ...ashaByPhone,
       sent: true,
     });
   });
@@ -33,20 +27,6 @@ describe("afterRequest", () => {
         asha
       )
     ).toEqual({ step: "contact", ...asha, fieldErrors: { contact: true } });
-  });
-
-  it("stays on the phone step and marks the fields that were wrong", () => {
-    expect(
-      afterRequest(
-        "phone",
-        { ok: false, error: "invalid_input", fields: ["phone", "name"] },
-        ashaByPhone
-      )
-    ).toEqual({
-      step: "contact",
-      ...ashaByPhone,
-      fieldErrors: { contact: true, name: true },
-    });
   });
 
   it("says how many minutes to wait when rate limited, rounded up", () => {
@@ -63,15 +43,6 @@ describe("afterRequest", () => {
       retryAfterMinutes: 2,
     });
   });
-
-  it.each(["unsupported_country", "sms_disabled"] as const)(
-    "points %s to email from the phone step",
-    (error) => {
-      expect(
-        afterRequest("phone", { ok: false, error }, ashaByPhone, "code")
-      ).toEqual({ step: "contact", ...ashaByPhone, alert: error });
-    }
-  );
 });
 
 describe("afterRequest, while email sign-in is off", () => {
@@ -104,19 +75,6 @@ describe("afterRequest, for a new code asked for on the code step", () => {
       alert: "rate_limited",
       retryAfterMinutes: 10,
     });
-    expect(
-      afterRequest(
-        "phone",
-        { ok: false, error: "rate_limited", retryAfterSeconds: 61 },
-        ashaByPhone,
-        "code"
-      )
-    ).toEqual({
-      step: "code",
-      ...ashaByPhone,
-      alert: "rate_limited",
-      retryAfterMinutes: 2,
-    });
   });
 
   it("moves on to the code, as from the first step, once it is sent", () => {
@@ -145,15 +103,11 @@ describe("afterFailure", () => {
 
 describe("afterVerify", () => {
   const onCode = { step: "code" as const, ...asha, sent: true };
-  const onPhoneCode = { step: "code" as const, ...ashaByPhone, sent: true };
 
   it("marks a wrong code on the code field", () => {
     expect(
       afterVerify("email", { ok: false, error: "code_invalid" }, onCode)
     ).toEqual({ step: "code", ...asha, fieldErrors: { code: true } });
-    expect(
-      afterVerify("phone", { ok: false, error: "code_invalid" }, onPhoneCode)
-    ).toEqual({ step: "code", ...ashaByPhone, fieldErrors: { code: true } });
   });
 
   it.each(["code_expired", "too_many_attempts", "no_account"] as const)(
@@ -162,11 +116,6 @@ describe("afterVerify", () => {
       expect(afterVerify("email", { ok: false, error }, onCode)).toEqual({
         step: "code",
         ...asha,
-        alert: error,
-      });
-      expect(afterVerify("phone", { ok: false, error }, onPhoneCode)).toEqual({
-        step: "code",
-        ...ashaByPhone,
         alert: error,
       });
     }
@@ -184,12 +133,6 @@ describe("afterVerify", () => {
       ...asha,
       fieldErrors: { name: true, code: true },
     });
-  });
-
-  it("goes back to the phone step when SMS was switched off meanwhile", () => {
-    expect(
-      afterVerify("phone", { ok: false, error: "sms_disabled" }, onPhoneCode)
-    ).toEqual({ step: "contact", ...ashaByPhone, alert: "sms_disabled" });
   });
 
   it("goes back to the email step when email sign-in was switched off meanwhile", () => {
@@ -236,7 +179,7 @@ describe("waitFor", () => {
 });
 
 describe("START", () => {
-  it("asks for the email address or phone number first", () => {
+  it("asks for the email address first", () => {
     expect(START).toEqual({ step: "contact", contact: "", name: "" });
   });
 });
