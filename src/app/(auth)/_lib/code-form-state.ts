@@ -19,7 +19,7 @@ export type CodeFormField = "contact" | "name" | "code";
 
 export type CodeFormState = {
   step: "contact" | "code";
-  /** The email address or phone number, as typed. */
+  /** The email address, as typed. */
   contact: string;
   name: string;
   /**

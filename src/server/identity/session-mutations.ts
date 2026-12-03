@@ -17,10 +17,14 @@ export async function endSessions(tx: AppDb, selection: SessionSelection) {
   if (selection.userIds.length === 0) return [];
   return tx
     .delete(session)
-    .where(and(
-      inArray(session.userId, [...selection.userIds]),
-      selection.sessionId ? eq(session.id, selection.sessionId) : undefined,
-      selection.exceptSessionId ? ne(session.id, selection.exceptSessionId) : undefined
-    ))
+    .where(
+      and(
+        inArray(session.userId, [...selection.userIds]),
+        selection.sessionId ? eq(session.id, selection.sessionId) : undefined,
+        selection.exceptSessionId
+          ? ne(session.id, selection.exceptSessionId)
+          : undefined
+      )
+    )
     .returning({ id: session.id });
 }
