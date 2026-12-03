@@ -42,11 +42,10 @@ async function contentManager(h: Harness) {
 }
 
 /**
- * Publishes as the editor does: a fresh Step-up, then the Version the
- * first refusal names, confirmed.
+ * Publishes as the editor does: the Version the first refusal names,
+ * confirmed (the actor signed in within the Step-up window).
  */
 async function publishConfirmed(h: Harness, actor: Actor, revisionId: string) {
-  await h.passSecondFactor(actor);
   const first = await h.as(actor).publishRevision({ revisionId });
   if (first.ok || first.error !== "confirmation_required") return first;
   return h
@@ -88,8 +87,11 @@ describe("publishing a legal page", () => {
     const { account, actor } = await contentManager(h);
     const v1 = await publish(h, actor, "legal_privacy", legalBody("One."));
     h.clock.advance({ days: 2 });
+    // Two days on, she signs in again: Step-up lasts 10 minutes.
+    h.cookies.clear();
+    const later = await h.signIn(account);
 
-    const v2 = await publish(h, actor, "legal_privacy", legalBody("Two."));
+    const v2 = await publish(h, later, "legal_privacy", legalBody("Two."));
 
     expect(await consentVersions(h, "privacy_notice")).toEqual([
       expect.objectContaining({
