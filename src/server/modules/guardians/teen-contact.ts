@@ -1,5 +1,4 @@
-// Who a teen-login invitation is for (#81): an email address now (a phone
-// once its SMS template is registered, HR-14), and how its encrypted
+// Who a teen-login invitation is for (#81): an email address, and how its encrypted
 // fields are named for the field cipher and the blind index.
 //
 // Loads under plain Node (the worker, the seed script): relative imports

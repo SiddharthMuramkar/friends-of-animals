@@ -1,9 +1,5 @@
-// The one flow behind the sign-up and sign-in forms, by email or by SMS:
-// read the pressed step, send a code or check it, and turn the result into
-// what the form shows, in words from the channel's messages namespace
-// (both use the same keys and placeholders). Each channel's action, a
-// "use server" file beside this one, says which use cases to call.
-
+// The email sign-up and sign-in flow: send/check a code and turn the
+// result into the translated form state.
 import "server-only";
 
 import { getTranslations } from "next-intl/server";
@@ -16,9 +12,7 @@ import { currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import type {
   RequestEmailCodeResult,
-  RequestPhoneCodeResult,
   VerifyEmailCodeResult,
-  VerifyPhoneCodeResult,
 } from "@/server/identity";
 import { SIGN_IN_CODE } from "@/server/identity/settings";
 
@@ -48,18 +42,15 @@ export type Entered = {
 export type CodeFormChannel = {
   /** Also the name of the form's contact field. */
   channel: CodeChannel;
-  messages: "auth.form" | "authPhone.form";
+  messages: "auth.form";
   /** Names the form in the server log. */
   label: string;
-  request: (
-    actor: Actor,
-    entered: Entered
-  ) => Promise<RequestEmailCodeResult | RequestPhoneCodeResult>;
+  request: (actor: Actor, entered: Entered) => Promise<RequestEmailCodeResult>;
   verify: (
     actor: Actor,
     entered: Entered,
     code: string
-  ) => Promise<VerifyEmailCodeResult | VerifyPhoneCodeResult>;
+  ) => Promise<VerifyEmailCodeResult>;
   /** The contact as the form's messages show it. */
   shown: (contact: string) => string;
 };

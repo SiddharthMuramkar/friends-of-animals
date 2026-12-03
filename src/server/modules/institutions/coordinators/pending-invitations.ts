@@ -1,9 +1,5 @@
-// One person's invitations still waiting at one institution (#74). A
-// person may be invited by email and by phone at once: each address has
-// its own invitation, matched by its blind index. So when one of them is
-// accepted, or the person stops coordinating, the others are withdrawn
-// too. Otherwise a removed coordinator could accept a link still waiting
-// and be back without a new invitation.
+// Invitations still waiting at one institution (#74), matched by verified
+// email. A removed coordinator's pending email links are withdrawn.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -13,7 +9,6 @@ import type { Role } from "../../../access/domain/roles";
 import { recordAudit } from "../../../audit/record";
 import type { AppDb } from "../../../db/app-db";
 import { institutionInvitation, user } from "../../../db/schema";
-import { readStoredPhone } from "../../../identity/stored-phone";
 import type { UseCaseContext } from "../../../use-cases";
 import { inviteeHash } from "./invitee";
 
@@ -29,8 +24,6 @@ export type WithdrawalReason =
 export const verifiedInviteeFields = {
   email: user.email,
   emailVerified: user.emailVerified,
-  phoneCiphertext: user.phoneCiphertext,
-  phoneVerified: user.phoneVerified,
 };
 
 export function hashesOfVerifiedInvitee(
@@ -41,16 +34,11 @@ export function hashesOfVerifiedInvitee(
   if (account.emailVerified && account.email !== null) {
     hashes.push(inviteeHash(ctx, account.email));
   }
-  if (account.phoneVerified && account.phoneCiphertext !== null) {
-    hashes.push(
-      inviteeHash(ctx, readStoredPhone(ctx, account.phoneCiphertext))
-    );
-  }
   return hashes;
 }
 
 /**
- * The blind indexes of `userId`'s verified email and verified phone, as an
+ * The blind indexes of `userId`'s verified email, as an
  * invitation stores its address: what they can accept, and what is
  * waiting for them.
  */
@@ -96,6 +84,7 @@ export async function withdrawPendingInvitations(
         inArray(institutionInvitation.identifierHash, [
           ...change.identifierHashes,
         ]),
+        eq(institutionInvitation.channel, "email"),
         eq(institutionInvitation.status, "pending")
       )
     )

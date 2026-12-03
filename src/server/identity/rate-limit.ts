@@ -1,9 +1,5 @@
-// Postgres-backed limits on sign-in codes, per identifier (an email
-// address or a phone number) and per IP (#55: "Postgres-backed rate
-// limits apply per identifier and per IP"), and per identifier per day.
-// The IP counter is shared: email and phone codes from one IP count
-// together. Texts also count against a ceiling for everyone together, per
-// hour and per day, which caps FOA's SMS bill.
+// Postgres-backed limits on sign-in codes per email, per IP, and per
+// email per day.
 //
 // Fixed windows: each request adds one to each counter for its current
 // window with an atomic upsert; a request that would pass any limit is
@@ -49,21 +45,8 @@ function windowAt(now: Date, windowMs: number) {
   };
 }
 
-/** The most texts per hour and per day, to everyone together. */
-export type SmsCeiling = { perHour: number; perDay: number };
-
-/**
- * Who a code goes to: an email address, or a phone number in E.164 with
- * the ceiling its text counts against.
- */
-export type CodeRecipient =
-  | { channel: "email"; key: string }
-  | { channel: "phone"; key: string; smsCeiling: SmsCeiling };
-
-const DAY_SCOPE = { email: "email_day", phone: "phone_day" } as const;
-
-/** The key of the counters that count every text. */
-const EVERYONE = "everyone";
+/** The email address a code goes to. */
+export type CodeRecipient = { channel: "email"; key: string };
 
 type Counter = {
   scope: OtpRateLimitScope;
@@ -92,35 +75,18 @@ function countersFor(
       windowMs,
     },
     {
-      scope: DAY_SCOPE[to.channel],
+      scope: "email_day",
       key: to.key,
       limit: limits.perRecipientPerDay,
       windowMs: DAY_MS,
     },
   ];
-  if (to.channel === "phone") {
-    counters.push(
-      {
-        scope: "sms_hour",
-        key: EVERYONE,
-        limit: to.smsCeiling.perHour,
-        windowMs: HOUR_MS,
-      },
-      {
-        scope: "sms_day",
-        key: EVERYONE,
-        limit: to.smsCeiling.perDay,
-        windowMs: DAY_MS,
-      }
-    );
-  }
   return counters;
 }
 
 /**
  * Takes one code from the recipient's and the IP's allowance for this
- * window, from the recipient's allowance for the day, and for a text from
- * the ceiling for everyone this hour and today; or reports when the last
+ * window and from the recipient's allowance for the day; or reports when the last
  * of the full windows ends.
  */
 export async function takeCodeAllowance(
