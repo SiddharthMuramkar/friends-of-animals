@@ -21,6 +21,9 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
+import { sandboxScanner } from "../ports/malware-scanner-sandbox";
+import { boundedSandboxRunner } from "../ports/sandbox-runner";
+import { vercelSandboxProvider } from "../ports/sandbox-vercel";
 import { unconfiguredMedia, type ImageProcessor } from "../ports/media";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
@@ -116,11 +119,14 @@ export function productionMediaDeps(
 /** What the media consumer can run with `config`. Sandboxes never get a
  * storage key: only the consumer holds R2_MEDIA_*. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2">,
+  config: Pick<WorkerConfig, "r2" | "sandboxScan">,
   images?: ImageProcessor
 ): ReadonlySet<MediaCapability> {
   if (!config.r2) return new Set();
-  return new Set<MediaCapability>(images ? ["storage", "images"] : ["storage"]);
+  const capabilities = new Set<MediaCapability>(["storage"]);
+  if (images) capabilities.add("images");
+  if (config.sandboxScan) capabilities.add("scan");
+  return capabilities;
 }
 
 function workerDepsFor(
@@ -146,6 +152,16 @@ function workerDepsFor(
       { schema }
     )
   );
+  const scan =
+    config.queue.name === "media" && config.r2 ? config.sandboxScan : undefined;
+  const scanner = scan
+    ? sandboxScanner({
+        runner: boundedSandboxRunner(vercelSandboxProvider()),
+        region: scan.region,
+        snapshot: async () => scan.snapshotId,
+        errors,
+      })
+    : unconfiguredScanner;
   return workerOutboxDeps(
     db,
     config,
@@ -153,7 +169,7 @@ function workerDepsFor(
       clock: systemClock,
       errors,
       storage: workerStorage(config),
-      scanner: unconfiguredScanner,
+      scanner,
     },
     images ? { ...unconfiguredMedia, ...images } : unconfiguredMedia
   );

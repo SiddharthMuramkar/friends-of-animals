@@ -59,6 +59,7 @@ import {
   notificationJobEnvSchema,
   parseEnv,
   refundJobEnvSchema,
+  sandboxScanEnvSchema,
   scanJobEnvSchemaFor,
   type ScannerEnv,
 } from "../env.schema";
@@ -90,6 +91,7 @@ type Common = {
   r2: (R2Config & { bucket: string }) | undefined;
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
+  sandboxScan?: { region: "sin1" | "bom1"; snapshotId: string };
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -214,6 +216,8 @@ export function workerConfig(
   // #318: production never uses the old VPS-era clamd or Gotenberg; the
   // managed Sandbox runner replaces them (#354, #358).
   const mediaAllowed = env.APP_ENV !== "production";
+  const sandbox =
+    media && !mediaAllowed ? parseEnv(sandboxScanEnvSchema, source) : undefined;
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -237,6 +241,14 @@ export function workerConfig(
       CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
       CLAMD_PORT: env.CLAMD_PORT,
     },
+    ...(sandbox?.SANDBOX_REGION && sandbox.SANDBOX_CLAMAV_SNAPSHOT_ID
+      ? {
+          sandboxScan: {
+            region: sandbox.SANDBOX_REGION,
+            snapshotId: sandbox.SANDBOX_CLAMAV_SNAPSHOT_ID,
+          },
+        }
+      : {}),
     gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
     siteUrl:
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),

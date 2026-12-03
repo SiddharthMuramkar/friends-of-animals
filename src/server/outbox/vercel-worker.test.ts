@@ -97,4 +97,11 @@ it("requires media storage and a bundled image processor before accepting image 
   const images = { processImage: vi.fn() };
   expect([...mediaCapabilities({ r2 }, images)]).toEqual(["storage", "images"]);
   expect([...mediaCapabilities({ r2: undefined }, images)]).toEqual([]);
+  const sandboxScan = { region: "sin1", snapshotId: "snap_verified" } as const;
+  expect([...mediaCapabilities({ r2, sandboxScan }, images)]).toEqual([
+    "storage",
+    "images",
+    "scan",
+  ]);
+  expect([...mediaCapabilities({ r2: undefined, sandboxScan })]).toEqual([]);
 });

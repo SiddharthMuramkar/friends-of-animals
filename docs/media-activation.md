@@ -9,12 +9,14 @@ work whose processing is set up. Its own storage key allows Institution
 certificate ZIP work and, with the bundled processor, clean image Derivatives.
 HEIC decoding and all resizes share one 30-second subprocess deadline. The
 consumer stops the subprocess before retrying a timeout, without publishing
-partial images. Scans and certificate renders stay deferred. A commit or
+partial images. The managed Scan requires an approved signatures snapshot and
+verified region, in addition to the media key. Certificate renders stay deferred. A commit or
 nightly repair can publish one wake for deferred work. The consumer acknowledges it without opening the
 database or scheduling a retry. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
-`PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
+`PUBLIC_ASSET_BASE_URL`, `SANDBOX_REGION`, `SANDBOX_CLAMAV_SNAPSHOT_ID`,
+`CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
 ## Local testing (synthetic data only)
@@ -95,6 +97,33 @@ fixtures. None of these local tools enables production media.
 [R2 authentication](https://developers.cloudflare.com/r2/api/tokens/) and
 [R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/).
 
+## Managed ClamAV rehearsal (#354)
+
+Use `refreshClamavSignatures` with `vercelSignaturesBuilder` in an approved
+isolated environment to prepare a candidate. Each refresh creates a separate
+Sandbox, optionally from the last approved immutable snapshot. Only the ClamAV
+and Ubuntu mirrors are reachable. The refresh uses no uploads, service
+credentials or database. It runs `freshclam`, checks the daily signature age,
+and proves EICAR detection and a clean self-test before saving a snapshot.
+Execution and cleanup are bounded. A failed refresh never changes the runtime
+snapshot ID.
+
+Pass the verified ID in `SANDBOX_CLAMAV_SNAPSHOT_ID` with the approved
+`SANDBOX_REGION` (`sin1` or `bom1`) only to the isolated media worker.
+Scans use a new offline Sandbox in that exact region and receive only input
+bytes under a fixed scratch name, up to 25 MiB. The scanner checks daily
+freshness and loads official signatures. Stale, missing or invalid signatures,
+unreadable output, scan limits, Sandbox failures and unsuccessful cleanup fail
+closed.
+
+Test a clean image and harmless EICAR through the real isolated private queue.
+Record timing and cost, clean progression to derivatives, the quarantine audit
+and stale/missing snapshot refusal with a redacted alert. Verify cleanup,
+including any candidate snapshots. Keep hosted uploads and production
+credentials off until these checks, the R2 rehearsal and owner approval pass.
+Refresh and approved snapshot selection are explicit. No scheduled refresh is
+activated by this change.
+
 ## Future media activation checklist
 
 The current pilot plans picture uploads and typed essays only. Video, uploaded
@@ -122,10 +151,10 @@ only the applicable checks before enabling each separately approved capability.
       job, no general database credentials. Persist only intended results in
       private R2; stop the sandbox on completion or expiry, and clean scratch.
       Never log files, personal data, signed URLs, credentials, or object keys.
-- [ ] Maintain a private ClamAV signature mirror using a supported updater
-      (cvdupdate), refreshed at least daily without accessing Neon. Load current
-      valid signatures on each scan; stale, unavailable or invalid signatures
-      fail closed and alert. Do not repeatedly download the public signature database.
+- [ ] Rehearse the private ClamAV signature refresh above. Refresh at least
+      daily without accessing Neon. Add a private daily mirror only if the
+      official mirror rate-limits the refresh. Stale, unavailable or invalid
+      signatures fail closed and alert.
 - [ ] Keep durable Deliveries and event-triggered Queue wake-ups, including
       scan work now excluded from the on-demand Worker. Use measured per-file
       deadlines, lease durations, bounded retries, deadline handling and idempotent

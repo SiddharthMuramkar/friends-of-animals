@@ -331,6 +331,15 @@ const scannerVariables = {
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
+/** Optional media-worker-only activation with a verified immutable snapshot. */
+export const sandboxScanEnvSchema = z.object({
+  SANDBOX_REGION: z.enum(["sin1", "bom1"]).optional(),
+  SANDBOX_CLAMAV_SNAPSHOT_ID: z
+    .string()
+    .regex(/^snap_[a-zA-Z0-9_-]+$/)
+    .optional(),
+});
+
 export type ScannerEnv = z.output<typeof scannerEnvSchema>;
 
 type AppEnv = (typeof APP_ENVS)[number];

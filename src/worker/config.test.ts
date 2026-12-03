@@ -29,6 +29,36 @@ describe("workerConfig", () => {
     });
   });
 
+  it("leaves Sandbox Scan disabled without an approved snapshot and isolates it to media", () => {
+    const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
+    const scan = {
+      SANDBOX_REGION: "sin1",
+      SANDBOX_CLAMAV_SNAPSHOT_ID: "snap_verified",
+    };
+    expect(workerConfig({ ...base, ...scan }).sandboxScan).toBeUndefined();
+    expect(
+      workerConfig({ ...base, WORKER_QUEUE: "media", SANDBOX_REGION: "sin1" })
+        .sandboxScan
+    ).toBeUndefined();
+    expect(
+      workerConfig({ ...base, WORKER_QUEUE: "media", ...scan }).sandboxScan
+    ).toEqual({
+      region: "sin1",
+      snapshotId: "snap_verified",
+    });
+    expect(() =>
+      workerConfig({
+        ...base,
+        WORKER_QUEUE: "media",
+        ...scan,
+        SANDBOX_REGION: "iad1",
+      })
+    ).toThrow(/SANDBOX_REGION/);
+    expect(
+      workerConfig({ ...base, ...scan, SANDBOX_REGION: "iad1" }).sandboxScan
+    ).toBeUndefined();
+  });
+
   it("reads Razorpay's keys for refunds (#80), all three or none", () => {
     const base = {
       APP_ENV: "production",
