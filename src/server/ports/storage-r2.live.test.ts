@@ -2,8 +2,11 @@
 // `pnpm test`: it needs a non-production bucket and a token for it (owner
 // residue HR-06). Run it by hand with
 //
-//   R2_ACCOUNT_ID=… R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… R2_BUCKET=… \
-//     pnpm test:live
+//   R2_ACCOUNT_ID=… R2_MEDIA_ACCESS_KEY_ID=… R2_MEDIA_SECRET_ACCESS_KEY=… \
+//     R2_BUCKET=… pnpm test:live
+//
+// It uses the media consumer's key pair (#349): its token reads and writes
+// objects, which every verb of the contract needs.
 //
 // Each run works under a folder of its own and deletes it at the end.
 
@@ -29,8 +32,8 @@ const bucket = required("R2_BUCKET");
 const storage = r2Storage(
   {
     accountId: required("R2_ACCOUNT_ID"),
-    accessKeyId: required("R2_ACCESS_KEY_ID"),
-    secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
+    accessKeyId: required("R2_MEDIA_ACCESS_KEY_ID"),
+    secretAccessKey: required("R2_MEDIA_SECRET_ACCESS_KEY"),
   },
   systemClock
 );

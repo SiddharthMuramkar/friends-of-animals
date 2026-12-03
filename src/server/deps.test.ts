@@ -97,8 +97,8 @@ describe("smsSenderFor", () => {
 
 const R2 = {
   R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-  R2_ACCESS_KEY_ID: "test-access-key-id",
-  R2_SECRET_ACCESS_KEY: "test-secret-access-key",
+  R2_WEB_ACCESS_KEY_ID: "test-access-key-id",
+  R2_WEB_SECRET_ACCESS_KEY: "test-secret-access-key",
   R2_BUCKET: "foa-files-nonprod",
 };
 

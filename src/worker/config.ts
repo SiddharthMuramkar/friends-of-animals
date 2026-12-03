@@ -12,10 +12,11 @@
 //                                    password, for a URL without one
 //   SENTRY_DSN                       the workers' Sentry project (#66); unset
 //                                    turns error tracking off (./errors.ts)
-//   WORKER_QUEUE                     default | media: which outbox queue it
-//                                    drains (src/server/outbox/queues.ts).
-//                                    media is the local media worker (#85): image
-//                                    derivatives only, one delivery at a time
+//   WORKER_QUEUE                     default | media: which outbox queues it
+//                                    drains (src/server/outbox/queues.ts) and
+//                                    which R2 key it reads. media is the media
+//                                    consumer's part: the Scan and Media
+//                                    queues, one delivery at a time
 //   MEDIA_TIMEOUT_SECONDS            60 (at most 240): media only, the time one
 //                                    image's processing may take before the
 //                                    job fails as media_timeout
@@ -30,9 +31,12 @@
 //                                    fails until they are set. The Vercel
 //                                    Worker shares the app's production keys
 //
-//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, the bucket the malware scan reads uploads
-//   R2_SECRET_ACCESS_KEY, R2_BUCKET  from (#63): all four or none; without
-//                                    them every scan fails and files wait
+//   R2_ACCOUNT_ID, R2_BUCKET         the shared file bucket (#63), and each
+//   R2_WORKER_ACCESS_KEY_ID/_SECRET_ part's own key pair (#349): the default
+//   R2_MEDIA_ACCESS_KEY_ID/_SECRET_  Worker reads R2_WORKER_*, the media
+//   ACCESS_KEY                       consumer (WORKER_QUEUE=media) R2_MEDIA_*,
+//                                    never the other's or the website's;
+//                                    without its own pair it has no storage
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait
 //   SES_* and MSG91_*                approved production notification providers,
@@ -61,6 +65,7 @@ import { notLocal } from "../server/seed/target";
 import type { SesVariables } from "../server/ports/email-sender-for";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
+import { r2ConfigFor } from "../server/ports/storage-for";
 import { parseBlindIndexKey } from "../server/crypto/blind-index";
 import { parseKeyRing } from "../server/crypto/field-cipher";
 export type WorkerIdentity = {
@@ -80,7 +85,7 @@ type Common = {
   passwordFile: string | undefined;
   /** Where errors go; unset, nowhere. */
   sentryDsn: string | undefined;
-  /** R2, where the malware scan reads uploads; unset, every scan fails. */
+  /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
@@ -202,8 +207,8 @@ export function workerConfig(
     source
   );
   const media = env.WORKER_QUEUE === "media";
-  // #318: the production worker remains independent of file providers.
-  // Supplying legacy credentials must not turn on this pipeline.
+  // #318: production never uses the old VPS-era clamd or Gotenberg; the
+  // managed Sandbox runner replaces them (#354, #358).
   const mediaAllowed = env.APP_ENV !== "production";
   const common: Common = {
     appEnv: env.APP_ENV,
@@ -219,20 +224,11 @@ export function workerConfig(
     queue: media
       ? { name: "media", timeoutSeconds: env.MEDIA_TIMEOUT_SECONDS }
       : { name: "default" },
-    // The schema takes all four R2 variables or none.
-    r2:
-      mediaAllowed &&
-      env.R2_ACCOUNT_ID &&
-      env.R2_ACCESS_KEY_ID &&
-      env.R2_SECRET_ACCESS_KEY &&
-      env.R2_BUCKET
-        ? {
-            accountId: env.R2_ACCOUNT_ID,
-            accessKeyId: env.R2_ACCESS_KEY_ID,
-            secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-            bucket: env.R2_BUCKET,
-          }
-        : undefined,
+    // This part's own key pair only (#349); the schema checks it is whole.
+    r2: (() => {
+      const r2 = r2ConfigFor(media ? "media" : "worker", env);
+      return r2 && env.R2_BUCKET ? { ...r2, bucket: env.R2_BUCKET } : undefined;
+    })(),
     clamd: {
       CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
       CLAMD_PORT: env.CLAMD_PORT,

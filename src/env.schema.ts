@@ -131,20 +131,24 @@ const secretVariables = {
 };
 
 /**
- * Private file storage (#63): Cloudflare R2 through its S3 API. All four,
- * or none: without them deployments refuse storage calls. Production stays
- * closed even with credentials until #318's separate activation gate. Local
- * and ci runs use a non-production bucket, each under its own prefix.
+ * Private file storage (#63): Cloudflare R2 through its S3 API. The account
+ * and bucket are shared. Each part of the platform has its own key pair,
+ * scoped by its R2 token to only the access it needs, and reads only that
+ * pair (#349): the website (R2_WEB_*), the default Worker (R2_WORKER_*) and
+ * the media consumer (R2_MEDIA_*). A part whose pair is unset has no
+ * storage; it never borrows another part's. Every Function of one Vercel
+ * project can read every Production variable: the separation comes from
+ * the names and the token scopes, not from isolation. The website's
+ * production storage stays closed until media activation
+ * (docs/media-activation.md). Local and ci runs use a non-production
+ * bucket, each under its own prefix.
  */
-const storageVariables = {
+const sharedStorageVariables = {
   /** 32 hex characters; it names the endpoint's host. */
   R2_ACCOUNT_ID: z
     .string()
     .regex(/^[0-9a-f]{32}$/, { error: "must be 32 lower-case hex characters" })
     .optional(),
-  /** An R2 API token's key pair, scoped to R2_BUCKET. */
-  R2_ACCESS_KEY_ID: z.string().optional(),
-  R2_SECRET_ACCESS_KEY: z.string().optional(),
   R2_BUCKET: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, {
@@ -161,36 +165,70 @@ const storageVariables = {
     .optional(),
 };
 
-const STORAGE_VARIABLES = [
-  "R2_ACCOUNT_ID",
-  "R2_ACCESS_KEY_ID",
-  "R2_SECRET_ACCESS_KEY",
-  "R2_BUCKET",
-] as const;
+/** Each part's R2 key pair (an R2 API token scoped to R2_BUCKET). */
+export const STORAGE_KEYS = {
+  website: ["R2_WEB_ACCESS_KEY_ID", "R2_WEB_SECRET_ACCESS_KEY"],
+  worker: ["R2_WORKER_ACCESS_KEY_ID", "R2_WORKER_SECRET_ACCESS_KEY"],
+  media: ["R2_MEDIA_ACCESS_KEY_ID", "R2_MEDIA_SECRET_ACCESS_KEY"],
+} as const;
+
+export type StoragePart = keyof typeof STORAGE_KEYS;
+export type StorageKeyName = (typeof STORAGE_KEYS)[StoragePart][number];
+
+const keyVariables = (part: StoragePart) =>
+  Object.fromEntries(
+    STORAGE_KEYS[part].map((name) => [name, z.string().optional()])
+  ) as Record<
+    (typeof STORAGE_KEYS)[typeof part][number],
+    z.ZodOptional<z.ZodString>
+  >;
+
+const storageVariables = {
+  ...sharedStorageVariables,
+  ...keyVariables("website"),
+};
+
+const workerStorageVariables = {
+  ...sharedStorageVariables,
+  ...keyVariables("worker"),
+  ...keyVariables("media"),
+};
 
 type StorageVariables = Partial<
-  Record<(typeof STORAGE_VARIABLES)[number], string>
+  Record<"R2_ACCOUNT_ID" | "R2_BUCKET" | StorageKeyName, string>
 >;
 
-/** Storage is configured whole or not at all. */
-function requireWholeStorageConfig(
-  values: StorageVariables,
-  ctx: z.RefinementCtx<StorageVariables>
-) {
-  const missing = STORAGE_VARIABLES.filter(
-    (name) => values[name] === undefined
-  );
-  if (missing.length === 0 || missing.length === STORAGE_VARIABLES.length) {
-    return;
-  }
-  ctx.issues.push({
-    code: "custom",
-    path: [missing[0]!],
-    input: undefined,
-    message:
-      `R2 is half configured. Set ${missing.join(", ")} too, or unset ` +
-      "every R2_ variable to run without storage.",
-  });
+/**
+ * The account and bucket come together; a part's key pair comes whole and
+ * needs them. The account and bucket alone are fine: a part without its
+ * pair just has no storage.
+ */
+function requireWholeStorageConfig(parts: readonly StoragePart[]) {
+  return (values: StorageVariables, ctx: z.RefinementCtx<StorageVariables>) => {
+    const shared = ["R2_ACCOUNT_ID", "R2_BUCKET"] as const;
+    for (const group of [
+      shared,
+      ...parts.map((part) => [...STORAGE_KEYS[part], ...shared] as const),
+    ]) {
+      const [first, second] = group;
+      const used =
+        group === shared
+          ? group.some((name) => values[name] !== undefined)
+          : values[first] !== undefined || values[second] !== undefined;
+      const missing = group.filter((name) => values[name] === undefined);
+      if (!used || missing.length === 0) continue;
+      ctx.issues.push({
+        code: "custom",
+        path: [missing[0]!],
+        input: undefined,
+        message:
+          `R2 is half configured. Set ${missing.join(", ")} too, or unset ` +
+          `${group === shared ? "every R2_ variable" : `${first} and ${second}`} ` +
+          "to run without that storage.",
+      });
+      return;
+    }
+  };
 }
 
 /**
@@ -588,7 +626,7 @@ export const envSchema = z
   .superRefine(requireAppUrl, always)
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
-  .superRefine(requireWholeStorageConfig, always)
+  .superRefine(requireWholeStorageConfig(["website"]), always)
   .superRefine(requireWholeSesConfig, always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
@@ -655,13 +693,13 @@ export const fieldKeyEnvSchema = z
   }));
 
 /**
- * What the worker's scan job reads besides its database
- * (src/worker/config.ts): the R2 variables, all four or none, and where
- * clamd is. Without R2 or CLAMD_HOST every scan fails and uploads wait.
+ * What the Worker and the media consumer read for files besides their
+ * database (src/worker/config.ts): the shared R2 account and bucket, each
+ * one's own key pair (each reads only its own), and where a local clamd is.
  */
 export const scanJobEnvSchema = z
-  .object({ ...storageVariables, ...scannerVariables })
-  .superRefine(requireWholeStorageConfig);
+  .object({ ...workerStorageVariables, ...scannerVariables })
+  .superRefine(requireWholeStorageConfig(["worker", "media"]));
 
 export type ScanJobEnv = z.output<typeof scanJobEnvSchema>;
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { r2ConfigOf, storageFor } from "./server/ports/storage-for";
+
 import {
   buildEnvSchema,
   envSchema,
@@ -599,8 +601,8 @@ describe("envSchema storage", () => {
   const DSN = "https://abc123@o1.ingest.us.sentry.io/4507";
   const R2 = {
     R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-    R2_ACCESS_KEY_ID: "test-access-key-id",
-    R2_SECRET_ACCESS_KEY: "test-secret-access-key",
+    R2_WEB_ACCESS_KEY_ID: "test-access-key-id",
+    R2_WEB_SECRET_ACCESS_KEY: "test-secret-access-key",
     R2_BUCKET: "foa-files-nonprod",
   };
 
@@ -626,9 +628,49 @@ describe("envSchema storage", () => {
   it("refuses part of the R2 config, naming what is missing", () => {
     expect(() =>
       parseEnv(envSchema, { DATABASE_URL, R2_BUCKET: R2.R2_BUCKET })
+    ).toThrow(/R2 is half configured[\s\S]*R2_ACCOUNT_ID/);
+    expect(() =>
+      parseEnv(envSchema, {
+        DATABASE_URL,
+        R2_WEB_ACCESS_KEY_ID: R2.R2_WEB_ACCESS_KEY_ID,
+      })
     ).toThrow(
-      /R2 is half configured[\s\S]*R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY/
+      /R2 is half configured[\s\S]*R2_WEB_SECRET_ACCESS_KEY, R2_ACCOUNT_ID, R2_BUCKET/
     );
+  });
+
+  it("lets the website's key alone open its storage, never the Worker's or media consumer's (#349)", async () => {
+    const shared = { R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID, R2_BUCKET: R2.R2_BUCKET };
+    const parsed = (values: Record<string, string>) =>
+      parseEnv(envSchema, { DATABASE_URL, ...values });
+    // Its key present: R2 with that key.
+    expect(r2ConfigOf(parsed(R2))).toEqual({
+      accountId: R2.R2_ACCOUNT_ID,
+      accessKeyId: R2.R2_WEB_ACCESS_KEY_ID,
+      secretAccessKey: R2.R2_WEB_SECRET_ACCESS_KEY,
+    });
+    // Another part's key present while its own is missing: the schema
+    // accepts it (every Function sees every variable), and the website
+    // never borrows it.
+    const others = parsed({
+      ...shared,
+      R2_WORKER_ACCESS_KEY_ID: "worker-key",
+      R2_WORKER_SECRET_ACCESS_KEY: "worker-secret",
+      R2_MEDIA_ACCESS_KEY_ID: "media-key",
+      R2_MEDIA_SECRET_ACCESS_KEY: "media-secret",
+    });
+    expect(r2ConfigOf(others)).toBeNull();
+    // Its key missing: storage work is refused with a clear error.
+    for (const values of [shared, others]) {
+      const storage = storageFor({
+        ...values,
+        APP_ENV: "ci",
+        APP_URL: "https://ci.example.test",
+      });
+      await expect(storage.head({ bucket: "b", key: "k" })).rejects.toThrow(
+        /R2_WEB_ACCESS_KEY_ID/
+      );
+    }
   });
 
   it("refuses an account id or bucket name R2 wouldn't have", () => {
