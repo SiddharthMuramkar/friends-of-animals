@@ -105,13 +105,16 @@ describe("staff navigation mirrors list policy", () => {
         "/admin/competitions",
         "/admin/directory",
         "/admin/gallery",
+        // #370: a super admin publishes the privacy notice and terms, and
+        // records legal reviews, there; saving drafts stays the content
+        // manager's.
+        "/admin/cms",
       ])
     );
     for (const forbidden of [
       "/admin/ledger",
       "/admin/safeguarding",
       "/admin/privacy/requests",
-      "/admin/cms",
       "/admin/auctions",
       "/admin/consent-forms",
     ])

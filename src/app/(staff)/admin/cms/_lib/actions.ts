@@ -3,7 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { updateTag } from "next/cache";
 import { draftMode } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 
 import { adminCmsDocumentPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
@@ -16,6 +16,7 @@ import {
 import { parseConsentDocumentSource } from "@/server/modules/consent/domain/document-source";
 import { DomainError, errorSummaryForLogs } from "@/server/errors";
 
+import { adminCall } from "../../_lib/boundary";
 import {
   afterSave,
   type EditorState,
@@ -199,10 +200,18 @@ export async function saveFieldsDraftAction(
   redirect(editorPath(key, `saved=${token()}`));
 }
 
+/** The Version a confirmed publish names, or undefined when not ticked. */
+function confirmedVersion(formData: FormData): number | undefined {
+  const value = Number(field(formData, "confirmVersion"));
+  return Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
 /**
  * Publishes the draft, refreshes every cached read the publish changed
  * (the page, and the consent document it mirrors), and goes back to the
- * editor, which says so.
+ * editor, which says so. The privacy notice and terms need a super admin
+ * who passed Step-up (a stale one is sent to pass it, then back) and the
+ * ticked confirmation of the Version publishing creates (#370).
  */
 export async function publishRevisionAction(formData: FormData) {
   const actor = await signedInActor();
@@ -210,15 +219,25 @@ export async function publishRevisionAction(formData: FormData) {
   if (!isCmsDocumentKey(key)) redirect(ROUTES.home.path);
   let outcome: { version: number; tags: string[] } | RefusalReason;
   try {
-    const result = await as(actor).publishRevision({
-      revisionId: field(formData, "revisionId"),
-    });
-    outcome = result.ok
-      ? result
-      : result.error === "invalid_input"
-        ? "not_found"
-        : result.error;
+    const result = await adminCall(
+      () =>
+        as(actor).publishRevision({
+          revisionId: field(formData, "revisionId"),
+          confirmVersion: confirmedVersion(formData),
+        }),
+      adminCmsDocumentPath(key)
+    );
+    outcome = !result.ok
+      ? "forbidden"
+      : result.value.ok
+        ? result.value
+        : result.value.error === "invalid_input"
+          ? "not_found"
+          : result.value.error === "confirmation_required"
+            ? "unconfirmed"
+            : result.value.error;
   } catch (error) {
+    unstable_rethrow(error);
     console.error(
       `CMS editor: publishing failed: ${errorSummaryForLogs(error)}`
     );

@@ -59,6 +59,8 @@ describe("seedPreview", () => {
       "judging-ready@example.test",
       "ledger-approver@example.test",
       "ledger-finance@example.test",
+      "legal-publisher-desktop@example.test",
+      "legal-publisher-mobile@example.test",
       "member1@example.test",
       "member2@example.test",
       "member3@example.test",
