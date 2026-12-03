@@ -222,6 +222,26 @@ describe("WorkOS server boundary", () => {
     });
   });
 
+  it.each([
+    ["invalid_one_time_code", 400, "code_invalid"],
+    ["one_time_code_previously_used", 400, "code_invalid"],
+    ["invalid_one_time_code", 503, "provider_unavailable"],
+  ])(
+    "maps a plain %s response with status %i to %s",
+    async (providerCode, status, error) => {
+      const { identity } = setup({
+        alwaysRespond: () =>
+          Response.json(
+            { code: providerCode, message: "Private provider details" },
+            { status }
+          ),
+      });
+      await expect(
+        identity.authenticateCode({ email: "signer@example.test", code })
+      ).resolves.toEqual({ ok: false, error });
+    }
+  );
+
   it("honors provider rate limits without retrying sends", async () => {
     const { identity, requests } = setup({
       alwaysRespond: () =>
