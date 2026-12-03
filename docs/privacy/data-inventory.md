@@ -4,6 +4,27 @@ FOA keeps a list of every database column that holds personal data, with
 what it is kept for and for how long. Staff admins and super admins can
 read the catalogue at `/admin/privacy` after passing their second factor.
 
+WorkOS handles sign-in codes. FOA still stores guardian-code hashes and
+retains historical verification rows until lawful expiry. Migration 0174
+removes only the empty legacy provider-credential table. Local Sessions,
+staff factors and audit keep their existing retention rules.
+
+## WorkOS identity processor
+
+WorkOS AuthKit processes email, an opaque FOA identifier and provider Sessions
+in the US for identity verification. Its Session data can include network and
+browser metadata. FOA does not send its role grants, staff factors or private
+application records with that identity link. Counsel must confirm the legal
+basis, transfers and disclosure before real-data activation.
+[WorkOS data handling](https://workos.com/blog/workos-security-review).
+
+A verified rights export includes the subject's own FOA link. An approved
+erasure ends local Sessions and queues deletion by opaque provider ID, even
+when a legal financial record requires FOA to retain the account row. A hold
+blocks deletion. The retained row cannot be used to sign in again. FOA's
+closure record does not certify that the provider has completed deletion;
+Worker retries and the failure alert track that separately.
+
 The list lives in
 [`inventory.ts`](../../src/server/modules/privacy/inventory.ts), which
 includes the [contact inbox entries](../../src/server/modules/contact/inventory.ts).

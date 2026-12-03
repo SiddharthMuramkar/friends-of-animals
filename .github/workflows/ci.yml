@@ -300,7 +300,7 @@ jobs:
           done
           {
             printf 'CAPTURE_MAILBOX_TOKEN=%s\n' "$capture_token"
-            printf 'BETTER_AUTH_SECRET=%s\n' "$auth_secret"
+            printf 'FOA_AUTH_SECRET=%s\n' "$auth_secret"
             printf 'FIELD_ENCRYPTION_KEYS=%s\n' "$field_keys"
             printf 'FIELD_HMAC_KEY=%s\n' "$hmac_key"
           } >> "$GITHUB_ENV"

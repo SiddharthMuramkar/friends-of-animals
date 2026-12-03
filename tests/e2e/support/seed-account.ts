@@ -8,6 +8,7 @@ import {
   fieldKeyEnvSchema,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "../../../src/env.schema";
 import type { Grant } from "../../../src/server/access/domain/roles";
 import { fieldCryptoFor } from "../../../src/server/crypto/keys";
@@ -58,7 +59,7 @@ export const test = base.extend<{ seedAccount: SeedAccount }>({
       parseEnv(fieldKeyEnvSchema, process.env)
     );
     const auth = {
-      secret: process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET,
+      secret: readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET,
     };
     const client = postgres(url, {
       ...directTls(url),

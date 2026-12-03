@@ -67,6 +67,12 @@ export function workerOutboxDeps(
     ...(workos
       ? { revokeWorkOSSession: (id: string) => workos.revokeSession(id) }
       : {}),
+    ...(workos && config.appEnv === "production"
+      ? {
+          deleteWorkOSIdentity: (id: string, formerUserId: string) =>
+            workos.deleteIdentity(id, formerUserId),
+        }
+      : {}),
     email: emailSenderFor(config.appEnv, { db, clock: io.clock }),
     sms: smsSenderFor(
       config.appEnv,

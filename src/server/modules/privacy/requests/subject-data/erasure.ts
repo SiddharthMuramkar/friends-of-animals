@@ -33,8 +33,8 @@ import type { FieldCipher } from "../../../../crypto/field-cipher";
 import type { BlindIndex } from "../../../../crypto/blind-index";
 import type { AppDb } from "../../../../db/app-db";
 import { signupAllowlistHashesForAccounts } from "../../../../identity/signup-eligibility";
+import { workosUserId } from "../../../../identity/workos-identifiers";
 import {
-  account,
   certificate,
   surveyInvitation,
   competitionInvitation,
@@ -133,7 +133,7 @@ import { TOMBSTONE } from "../../domain/anonymise";
 import { FINANCIAL_FLOOR } from "../../domain/periods";
 import { floorLapsesAt } from "../../domain/retention-period";
 import { purgeArchivesForErasure } from "../../../certificates/archive";
-import { activeLegalHolds } from "../../holds";
+import { activeLegalHolds, lockRetentionHolds } from "../../holds";
 import { lastActivity } from "../../policies/financial";
 import { privacyRequestAuditSnapshot } from "../domain/audit";
 import { decideRequestTransition } from "../domain/request-status";
@@ -175,6 +175,7 @@ export type ErasureTargets = {
   facts: ErasureFacts;
   donations: Awaited<ReturnType<typeof donationErasureTargets>>;
   users: string[];
+  workosLinks: NonNullable<ErasureFacts["workosLinks"]>;
   consents: ConsentToWithdraw[];
   entryIds: string[];
   /** File assets the erasure deletes: entry uploads and own test uploads. */
@@ -328,12 +329,17 @@ export async function gatherErasure(
   now: Date
 ): Promise<ErasureTargets> {
   const scope = await subjectScope(db, request);
-  const users = (
-    await db
-      .select({ id: user.id })
-      .from(user)
-      .where(within(user.id, scope.userIds))
-  ).map((row) => row.id);
+  const accounts = await db
+    .select({ id: user.id, workosUserId: user.workosUserId })
+    .from(user)
+    .where(within(user.id, scope.userIds));
+  const users = accounts.map((row) => row.id);
+  const workosLinks = accounts.flatMap(({ id, workosUserId: providerId }) => {
+    if (providerId === null) return [];
+    const parsed = workosUserId.safeParse(providerId);
+    if (!parsed.success) throw new Error("Invalid stored WorkOS identity link");
+    return [{ formerUserId: id, providerUserId: parsed.data }];
+  });
   const profileIds = (
     await db
       .select({ id: participantProfile.id })
@@ -507,6 +513,7 @@ export async function gatherErasure(
   const donations = await donationErasureTargets(db, users);
   const facts: ErasureFacts = {
     onLegalHold,
+    workosLinks,
     donorRecognition: donations.donorIds.length,
     recurringMandates: donations.mandateIds.length,
     donationRecords: donations.records,
@@ -519,12 +526,6 @@ export async function gatherErasure(
           .select({ n: count() })
           .from(session)
           .where(within(session.userId, users))
-      )) +
-      (await n(
-        db
-          .select({ n: count() })
-          .from(account)
-          .where(within(account.userId, users))
       )) +
       (await n(
         db
@@ -780,6 +781,7 @@ export async function gatherErasure(
     facts,
     donations,
     users,
+    workosLinks,
     consents,
     entryIds,
     fileIds,
@@ -843,7 +845,8 @@ async function eraseRecords(
   },
   targets: ErasureTargets,
   plan: ErasurePlan,
-  approverUserId: string
+  approverUserId: string,
+  privacyRequestId: string
 ): Promise<void> {
   const ctx = { db: tx, clock: deps.clock, actor: WORKER };
   for (const userId of targets.scope.userIds) await lockUserSubject(tx, userId);
@@ -1105,12 +1108,32 @@ async function eraseRecords(
     (each) => each.key === "account" && each.action === "retain"
   );
   await endSessions(tx, deps.clock, { userIds: users });
+  for (const link of targets.workosLinks) {
+    const [unlinked] = await tx
+      .update(user)
+      .set({
+        workosUserId: null,
+        updatedAt: deps.clock.now(),
+      })
+      .where(
+        and(
+          eq(user.id, link.formerUserId),
+          eq(user.workosUserId, link.providerUserId)
+        )
+      )
+      .returning({ id: user.id });
+    if (!unlinked) throw new Error("WorkOS erasure link changed");
+    await emit(tx, deps.clock, {
+      type: "identity.workos_erasure_approved",
+      aggregate: { type: "privacy_request", id: privacyRequestId },
+      payload: { ...link, privacyRequestId },
+    });
+  }
   if (!keepAccount) {
     await tx.delete(user).where(within(user.id, users));
     return;
   }
   // The account stays with its name and contact only.
-  await tx.delete(account).where(within(account.userId, users));
   await tx.delete(secondFactor).where(within(secondFactor.userId, users));
   await tx
     .delete(secondFactorLockout)
@@ -1468,6 +1491,7 @@ export async function runExecuteErasure(
     await deleteObjects(deps.storage, first.objects);
 
   const outcome = await deps.db.transaction(async (tx) => {
+    await lockRetentionHolds(tx);
     const locked = await lockRequest(tx, row.id);
     if (
       !locked ||
@@ -1479,12 +1503,13 @@ export async function runExecuteErasure(
     for (const id of [...first.scope.userIds, ...first.scope.profileIds]) {
       await lockSubject(tx, id);
     }
+    for (const id of first.scope.userIds) await lockUserSubject(tx, id);
     const targets = await gatherErasure(tx, locked, deps.clock.now());
     const plan = planErasure(targets.facts);
     if (plan.fingerprint !== locked.erasureFingerprint)
       return "changed" as const;
 
-    await eraseRecords(tx, deps, targets, plan, approver);
+    await eraseRecords(tx, deps, targets, plan, approver, locked.id);
     const now = deps.clock.now();
     await tx.insert(erasureRecord).values({
       id: uuidv7(now),

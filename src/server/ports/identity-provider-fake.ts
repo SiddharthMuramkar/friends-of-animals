@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { normaliseEmailAddress } from "./email";
 import {
   IdentityUnavailableError,
+  type IdentityErasure,
   type IdentityProvider,
   type IdentitySession,
 } from "./identity-provider";
@@ -37,7 +38,7 @@ export function fakeIdentityProvider({
   newCode?: () => string;
   /** Local development runs without a shared provider behind its Proxy. */
   accessTokenLifetimeMs?: number;
-}): IdentityProvider {
+}): IdentityProvider & IdentityErasure {
   const users = new Map<string, User>();
   const codes = new Map<string, Code>();
   const requests = new Map<string, number[]>();
@@ -166,6 +167,18 @@ export function fakeIdentityProvider({
     async revokeSession(providerSessionId) {
       for (const [key, session] of sessions) {
         if (session.id === providerSessionId) sessions.delete(key);
+      }
+    },
+    async deleteIdentity(providerUserId, formerUserId) {
+      const user = [...users.values()].find(({ id }) => id === providerUserId);
+      if (!user) return;
+      if (user.externalId !== null && user.externalId !== formerUserId) {
+        throw new IdentityUnavailableError();
+      }
+      users.delete(user.email);
+      codes.delete(user.email);
+      for (const [key, session] of sessions) {
+        if (session.user.id === providerUserId) sessions.delete(key);
       }
     },
     async sendInvitation(address) {

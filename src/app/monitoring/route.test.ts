@@ -15,7 +15,7 @@ async function ciPost(dsn: string | undefined) {
   vi.stubEnv("DATABASE_URL", "postgres://localhost:5432/foa");
   // Staging refuses to start without a session secret of 32 characters,
   // or without its own field-encryption keys (32 bytes each, base64).
-  vi.stubEnv("BETTER_AUTH_SECRET", "x".repeat(32));
+  vi.stubEnv("FOA_AUTH_SECRET", "x".repeat(32));
   vi.stubEnv(
     "FIELD_ENCRYPTION_KEYS",
     "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="

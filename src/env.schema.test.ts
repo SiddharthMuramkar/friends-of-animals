@@ -6,6 +6,7 @@ import {
   envSchema,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "./env.schema";
 
 const DATABASE_URL = "postgres://foa:foa@localhost:5432/foa";
@@ -158,32 +159,57 @@ describe("envSchema", () => {
         DATABASE_URL,
         APP_ENV: "ci",
         APP_URL: SITE,
-        BETTER_AUTH_SECRET: SECRET,
+        FOA_AUTH_SECRET: SECRET,
         FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
       }).APP_ENV
     ).toBe("ci");
   });
 
-  it.each(["ci", "production"])(
-    "requires BETTER_AUTH_SECRET on %s",
-    (APP_ENV) => {
-      expect(() =>
-        parseEnv(envSchema, { DATABASE_URL, APP_ENV, APP_URL: SITE })
-      ).toThrow(/BETTER_AUTH_SECRET is not set[\s\S]*at BETTER_AUTH_SECRET/);
-    }
-  );
+  it.each(["ci", "production"])("requires FOA_AUTH_SECRET on %s", (APP_ENV) => {
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, APP_ENV, APP_URL: SITE })
+    ).toThrow(/FOA_AUTH_SECRET is not set[\s\S]*at FOA_AUTH_SECRET/);
+  });
 
-  it("lets a local run go without BETTER_AUTH_SECRET", () => {
-    expect(parseEnv(envSchema, { DATABASE_URL }).BETTER_AUTH_SECRET).toBe(
+  it("lets a local run go without FOA_AUTH_SECRET", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).FOA_AUTH_SECRET).toBe(
       undefined
     );
   });
 
-  it("refuses a BETTER_AUTH_SECRET shorter than 32 characters", () => {
+  it("refuses a FOA_AUTH_SECRET shorter than 32 characters", () => {
     expect(() =>
-      parseEnv(envSchema, { DATABASE_URL, BETTER_AUTH_SECRET: "short" })
-    ).toThrow(/at least 32 characters[\s\S]*at BETTER_AUTH_SECRET/);
+      parseEnv(envSchema, { DATABASE_URL, FOA_AUTH_SECRET: "short" })
+    ).toThrow(/at least 32 characters[\s\S]*at FOA_AUTH_SECRET/);
+  });
+
+  it("resolves the legacy key without changing its bytes or exposing a second config field", () => {
+    const config = parseEnv(envSchema, {
+      DATABASE_URL,
+      BETTER_AUTH_SECRET: SECRET,
+    });
+    expect(config.FOA_AUTH_SECRET).toBe(SECRET);
+    expect(config).not.toHaveProperty("BETTER_AUTH_SECRET");
+    expect(readFoaAuthSecret({ BETTER_AUTH_SECRET: SECRET })).toBe(
+      readFoaAuthSecret({ FOA_AUTH_SECRET: SECRET, BETTER_AUTH_SECRET: SECRET })
+    );
+  });
+
+  it("rejects ambiguous secret aliases without printing either value", () => {
+    const other = "different-synthetic-secret-32bytes";
+    const configured = {
+      DATABASE_URL,
+      FOA_AUTH_SECRET: other,
+      BETTER_AUTH_SECRET: SECRET,
+    };
+    const error = () => parseEnv(envSchema, configured);
+    expect(error).toThrow(
+      /FOA_AUTH_SECRET and the legacy BETTER_AUTH_SECRET must match/
+    );
+    expect(error).not.toThrow(SECRET);
+    expect(error).not.toThrow(other);
+    expect(() => readFoaAuthSecret(configured)).toThrow(/must match/);
   });
 
   it("reads CAPTURE_MAILBOX_TOKEN, which may be left out", () => {
@@ -206,7 +232,7 @@ describe("envSchema: field encryption keys", () => {
   const deployed = {
     DATABASE_URL,
     APP_URL: SITE,
-    BETTER_AUTH_SECRET: SECRET,
+    FOA_AUTH_SECRET: SECRET,
     // Production also needs error tracking (#66).
     NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
   };
@@ -266,7 +292,7 @@ describe("envSchema: error tracking", () => {
     DATABASE_URL,
     APP_ENV: "ci",
     APP_URL: SITE,
-    BETTER_AUTH_SECRET: SECRET,
+    FOA_AUTH_SECRET: SECRET,
     // ci and production also need field keys (#58).
     FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
@@ -394,7 +420,7 @@ describe("envSchema: Razorpay", () => {
         DATABASE_URL,
         APP_ENV: "production",
         APP_URL: SITE,
-        BETTER_AUTH_SECRET: SECRET,
+        FOA_AUTH_SECRET: SECRET,
         FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
         NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
@@ -542,7 +568,7 @@ describe("envSchema storage", () => {
       DATABASE_URL,
       APP_ENV: "production",
       APP_URL: SITE,
-      BETTER_AUTH_SECRET: SECRET,
+      FOA_AUTH_SECRET: SECRET,
       NEXT_PUBLIC_SENTRY_DSN: DSN,
       // Production also needs field keys (#58).
       FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",

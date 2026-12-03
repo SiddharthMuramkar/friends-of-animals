@@ -35,6 +35,11 @@ export interface IdentityMaintenance {
   revokeSession(providerSessionId: string): Promise<void>;
 }
 
+/** The worker deletes only the provider identity scoped to an approved FOA erasure. */
+export interface IdentityErasure {
+  deleteIdentity(providerUserId: string, formerUserId: string): Promise<void>;
+}
+
 export interface IdentityProvider extends IdentityMaintenance {
   /** Deliver a code. Never return the received code to the caller. */
   requestCode(email: string): Promise<IdentityResult<void>>;

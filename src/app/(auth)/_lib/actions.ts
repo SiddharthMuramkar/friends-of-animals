@@ -20,7 +20,7 @@ async function invitationFromRequest() {
   return readWorkosInvitation(
     cookie.get(workosInvitationCookieName(config.APP_ENV))?.value,
     new Date(),
-    config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET
+    config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET
   );
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { workosSessionId } from "../identity/workos-identifiers";
+import { workosSessionId, workosUserId } from "../identity/workos-identifiers";
 import { EVENT_PAYLOADS } from "./events";
 
 /**
@@ -28,6 +28,7 @@ function isIdLike(field: z.ZodType): boolean {
   }
   return (
     field === workosSessionId ||
+    field === workosUserId ||
     field instanceof z.ZodUUID ||
     field instanceof z.ZodEnum ||
     field instanceof z.ZodBoolean ||
@@ -86,6 +87,23 @@ describe("EVENT_PAYLOADS", () => {
       "amount",
       "details",
     ]);
+  });
+
+  it("allows only opaque identities and approval IDs in WorkOS erasure", () => {
+    const schema = EVENT_PAYLOADS["identity.workos_erasure_approved"];
+    const valid = {
+      providerUserId: "user_01H93ZY4F80QPBEZ1R5B2SHQG8",
+      formerUserId: "00000000-0000-4000-8000-000000000001",
+      privacyRequestId: "00000000-0000-4000-8000-000000000002",
+    };
+    expect(schema.safeParse(valid).success).toBe(true);
+    expect(
+      schema.safeParse({ ...valid, providerUserId: "asha@example.test" })
+        .success
+    ).toBe(false);
+    expect(
+      schema.safeParse({ ...valid, email: "asha@example.test" }).success
+    ).toBe(false);
   });
 
   it("would refuse a payload that keeps keys it doesn't declare", () => {

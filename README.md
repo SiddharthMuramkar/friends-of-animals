@@ -480,7 +480,23 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 - **Email-only identity** (#333, ADR 0006): every User must have an email. Optional phones remain encrypted contact data with their blind index. Phone sign-up, sign-in and related limits are removed. General SMS delivery is separate. FOA-owned guardian confirmation codes remain 6 digits, 10 minutes, five wrong guesses, with their existing request allowances and the same stored hashes and secret.
 - **Sessions** link each WorkOS session to one FOA session, capped at 30 days. Staff sessions use `auth.staffSessionHours` (12 by default). Refresh does not extend the FOA cap. Signing out or ending a device session deletes it locally and queues WorkOS revocation.
 - **Second factor:** staff roles must enrol a TOTP app or a passkey and pass it once per session ([`second-factor`](#second-factor)). **Step-up** means passing it again within the last 10 minutes. Actions marked `stepUp(...)` in a policy need it: granting and revoking roles, changing settings, resetting a second factor, setting fees, deciding refunds.
-- **Switches:** `auth.emailSignIn` can disable the configured WorkOS flow. Production requires its canonical HTTPS domain and all three WorkOS website values from one environment. The Worker uses only the WorkOS API key for revocation. Application email readiness is independent of WorkOS sign-in.
+- **Switches:** `auth.emailSignIn` can disable the configured WorkOS flow. Production requires its canonical HTTPS domain and all three WorkOS website values from one environment. The Worker uses only the WorkOS API key for revocation and approved identity erasure. Application email readiness is independent of WorkOS sign-in.
+
+**Identity cutover and rollback.** Old Better Auth cookies cannot sign in to
+the WorkOS runtime. A user signs in again with WorkOS; expired legacy Session
+rows stay subject to the existing retention sweep. Migration `0174` refuses
+if the old provider-credential table is nonempty, any unlinked legacy Session
+is still live on the target, or another object depends on the credentials
+table. It drops only the unused empty table. Local Users, linked Sessions,
+guardian verification, staff factors and Step-up, and audit stay in place.
+
+Configure the same `FOA_AUTH_SECRET` bytes for an existing database; the
+deprecated `BETTER_AUTH_SECRET` name still resolves to that one key, and
+conflicting values refuse startup. Keep the field encryption and blind-index
+keys unchanged. The WorkOS cookie password is separate. At the fresh cutover
+(#323), retain the old deployment, unchanged old database and credentials
+for rollback while no new real writes could be lost. The old runtime cannot
+roll back onto the migrated database.
 
 ### Roles and permissions
 
@@ -558,7 +574,7 @@ next-intl runs without locale routing. One locale, `en-IN`, time zone `Asia/Kolk
 | Capture mailbox and drain APIs                    | with token            | mailbox only | 404                                                |
 | CSP                                               | enforced              | Report-Only  | Report-Only                                        |
 | `noindex`                                         | yes                   | yes          | no (indexable, HSTS `includeSubDomains`)           |
-| Field keys, `BETTER_AUTH_SECRET`                  | dev defaults          | required     | required (and a Sentry DSN)                        |
+| Field keys, `FOA_AUTH_SECRET`                  | dev defaults          | required     | required (and a Sentry DSN)                        |
 | `pnpm db:seed`                                    | yes (local host only) | refused      | refused                                            |
 | Code and contact rate limits per IP               | loose                 | normal       | normal                                             |
 | Guardian flows, consent links                     | on                    | off          | off                                                |
@@ -2139,10 +2155,10 @@ Playwright never starts a server. It tests whatever `PLAYWRIGHT_BASE_URL` points
 - Server errors fail the job too. CI prints both `next start` logs after the journeys, and `pnpm check:server-log <log>...` (`scripts/server-log.ts`) fails on any error line in them except a use case's refusal (`DomainError`). A journey can pass while the server logs an error behind it, such as a failed background re-render of a cached page. A known Next.js bug that the installed version still has is shown as a warning, naming its issue and the fixing version, and counts as an error again once Next.js is upgraded past it.
 - Accessibility: `tests/e2e/support/a11y.ts` gives `expectAccessible(page, label)` (a `<main>`, one `h1`, a title, zero axe violations), `expectRendersAccessibly` and `expectAccessibleInDark`. Specs call these on every page they visit.
 - `tests/e2e/support/mailbox.ts` reads the capture mailbox (`readCode`, `readEmail`, `freshEmail`, `freshPhone`) and `drainOutbox()` calls `POST /api/preview/drain`, because CI runs no worker. Both need `CAPTURE_MAILBOX_TOKEN`.
-- `seed-*.ts` fixtures write straight into the app's database. They refuse unless the base URL is loopback and `APP_ENV=local`, and they need the same `BETTER_AUTH_SECRET` and field keys as the server (or none on both).
+- `seed-*.ts` fixtures write straight into the app's database. They refuse unless the base URL is loopback and `APP_ENV=local`, and they need the same `FOA_AUTH_SECRET` and field keys as the server (or none on both).
 - Name new specs `tests/e2e/<issue>-<slug>.spec.ts`.
 
-**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts two servers from one build: `pnpm start` on `:3000` with `APP_ENV=local`, and `APP_ENV=ci` on `127.0.0.1:3101`. The `ci` one serves `55-guardian-launch-pause.spec.ts` (via `PLAYWRIGHT_GUARDIAN_PAUSED_URL`), which checks the "coming soon" screens of the paused guardian flows. Then `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
+**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts two servers from one build: `pnpm start` on `:3000` with `APP_ENV=local`, and `APP_ENV=ci` on `127.0.0.1:3101`. The `ci` one serves `55-guardian-launch-pause.spec.ts` (via `PLAYWRIGHT_GUARDIAN_PAUSED_URL`), which checks the "coming soon" screens of the paused guardian flows. Then `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
 
 ### Run one journey locally
 
@@ -2157,7 +2173,7 @@ pnpm exec playwright install --with-deps chromium        # once
 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e --project=desktop tests/e2e/57-email-otp.spec.ts
 ```
 
-Add `--ui` to watch it. To mirror CI fully, export `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` (generated as in `ci.yml`) **before** `pnpm db:seed`, then start the second server:
+Add `--ui` to watch it. To mirror CI fully, export `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` (generated as in `ci.yml`) **before** `pnpm db:seed`, then start the second server:
 
 ```sh
 export PLAYWRIGHT_GUARDIAN_PAUSED_URL=http://127.0.0.1:3101
@@ -2313,7 +2329,7 @@ This is the one inventory. **Where** says where a value lives: **VP-s** = Vercel
 | `WORKER_DATABASE_URL`                                                                                                                            | VP-s, local                | Worker                                              | Worker in production                        | Production: Neon pooled endpoint as `foa_worker`, `sslmode=verify-full` (checked by `validateWorkerDatabaseUrl`). Local default: `DIRECT_URL`                   |
 | `DIRECT_URL`                                                                                                                                     | local; never VP            | `db:migrate`, `db:seed`, admin scripts, drizzle-kit | for migrations                              | Never falls back to `DATABASE_URL`. In production it exists only inside the deploy's migration steps, set from `PROD_DIRECT_URL`                                |
 | `PROD_DIRECT_URL`                                                                                                                                | GH (secret)                | deploy steps 7-8                                    | deploy                                      | Neon direct endpoint as `foa_migrator`. The deploy fails if Vercel holds it or `DIRECT_URL`                                                                     |
-| `BETTER_AUTH_SECRET`                                                                                                                             | VP-s, local                | app                                                 | P, C                                        | Legacy environment name for the existing FOA HMAC secret. Preserve it to keep authenticator factors and guardian-code hashes valid. 32+ characters.             |
+| `FOA_AUTH_SECRET`                                                                                                                             | VP-s, local                | app                                                 | P, C                                        | Legacy environment name for the existing FOA HMAC secret. Preserve it to keep authenticator factors and guardian-code hashes valid. 32+ characters.             |
 | `CAPTURE_MAILBOX_TOKEN`                                                                                                                          | local only                 | app                                                 | no                                          | Opens `/api/capture-mailbox` and (local) `/api/preview/drain`. 32+ characters. Never set in production                                                          |
 | `FIELD_ENCRYPTION_KEYS`                                                                                                                          | VP-s, local                | app, Worker                                         | P, C                                        | Key ring `"<version>:<base64 32 bytes>,..."`; the highest version encrypts. Unset: public development keys                                                      |
 | `FIELD_HMAC_KEY`                                                                                                                                 | VP-s, local                | app, Worker                                         | P, C                                        | Blind-index key (base64, 32 bytes)                                                                                                                              |
@@ -2338,13 +2354,13 @@ Never in Vercel: `DIRECT_URL`, `PROD_DIRECT_URL`, `CAPTURE_MAILBOX_TOKEN`. Remov
 
 ### Production environment split after the move
 
-Decided in #310 for the fresh Neon production (#315) and implemented by the table above. The app and Worker get **new** `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` values at cutover. Live providers (`WORKOS_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`) stay off during the move. Configure WorkOS separately for the isolated rehearsal (#415) and production activation (#418). Application email remains unavailable in production. Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
+Decided in #310 for the fresh Neon production (#315) and implemented by the table above. The app and Worker get **new** `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` values at cutover. Live providers (`WORKOS_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`) stay off during the move. Configure WorkOS separately for the isolated rehearsal (#415) and production activation (#418). Application email remains unavailable in production. Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
 
 ### The field-key rule
 
 `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` must be **identical** for the app and the Worker; both are Vercel Production variables of the same project. With different keys the Worker can't read what the app stored. **Keep an offline copy of both.** A lost encryption key loses every value encrypted under it. A changed HMAC key breaks every lookup until all blind indexes are recomputed. To rotate: add version 2 to the ring, re-encrypt, then drop version 1.
 
-The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed ([preservation checklist](docs/vps-exit/preservation-checklist.md)). Once real data exists, only the rotation above changes them.
+The fresh Neon production gets **new** field keys and a new `FOA_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed ([preservation checklist](docs/vps-exit/preservation-checklist.md)). Once real data exists, only the rotation above changes them.
 
 ## Owner-only blockers and the HR register
 
@@ -2520,7 +2536,7 @@ This historical register records 51 unresolved owner items. "Later" entries are 
 
 ### HR register: done and obsolete
 
-- **Done (8):** HR-01 `BETTER_AUTH_SECRET` per environment; HR-07 worker database roles and `workers.yml`; HR-08 ClamAV sidecar (its R2 part moved to HR-13); HR-11 production domain on Vercel; HR-22 error-tracking DSNs (GlitchTip); HR-26 restore-drill timer; HR-41 Gotenberg 9; HR-53 captcha choice (self-hosted proof of work).
+- **Done (8):** HR-01 `FOA_AUTH_SECRET` per environment; HR-07 worker database roles and `workers.yml`; HR-08 ClamAV sidecar (its R2 part moved to HR-13); HR-11 production domain on Vercel; HR-22 error-tracking DSNs (GlitchTip); HR-26 restore-drill timer; HR-41 Gotenberg 9; HR-53 captcha choice (self-hosted proof of work).
 - **Obsolete (7)**, tied to PR previews, the old staging site or milestone branches, none of which exist: HR-02 capture token in `e2e.yml`; HR-03 GitHub token for the preview sweeper; HR-04 Vercel "one build per branch"; HR-06 non-production R2 buckets; HR-09 Razorpay test mode for previews; HR-10 rebuild worker-preview per milestone; HR-27 per-milestone staging checks.
 - **Obsolete with the VPS (#315, #322):** HR-52 Umami (no visitor analytics, #308); the VPS parts of HR-07 (`workers.yml`), HR-08 (ClamAV sidecar), HR-22 (GlitchTip DSNs, replaced by Sentry), HR-26 (restore-drill timer, replaced by the Neon restore rehearsal) and HR-41 (Gotenberg on the VPS; media is deferred).
 
@@ -2640,7 +2656,7 @@ Refs #<n> (Unit <id>) or Closes #<n>
 - **GitHub environments** left from Vercel's GitHub integration: `Preview`, `Preview – friends-of-animals`, `Production – friends-of-animals`. They hold no secrets and nothing uses them. Delete them.
 - **Repository secrets and variables:** `CAPTURE_MAILBOX_TOKEN` (no workflow reads it), and repo-level copies of `VERCEL_AUTOMATION_BYPASS_SECRET`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` that the `production` environment overrides.
 - **Vercel custom environment `staging`** on the production project (ADR 0001 says there is no staging), with its own variables (including `APP_URL=https://shipped-it.dev`).
-- **Vercel Preview-target variables:** `APP_ENV`, `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET` and `CAPTURE_MAILBOX_TOKEN` (pointing at the VPS's non-production Postgres). Nothing builds previews, and the code no longer has a preview mode; delete them.
+- **Vercel Preview-target variables:** `APP_ENV`, `DATABASE_URL`, `DIRECT_URL`, `FOA_AUTH_SECRET` and `CAPTURE_MAILBOX_TOKEN` (pointing at the VPS's non-production Postgres). Nothing builds previews, and the code no longer has a preview mode; delete them.
 - **On the VPS until its retirement:** 21 `foa_br_*` preview databases, `foa_staging` and the unused `staging_*`/`nonprod_*` roles on its non-production Postgres. They go with the VPS (#323).
 - **The abandoned repo `siddhartxts/friends-of-animals`**: the project's first home, public, last pushed 2026-11-21, with 85 open issues that duplicate this repo's. Archive it (or make it private) so nobody works there by mistake.
 - **shadcn leftovers:** `components.json` still names `@/components/ui`, and `.oxlintrc.json` still exempts `src/components/ui/**` from the literal-string rule. Both can go. The `shadcn` devDependency stays for now: `src/app/globals.css` imports `shadcn/tailwind.css`, so removing the package breaks the CSS unless that import goes too.

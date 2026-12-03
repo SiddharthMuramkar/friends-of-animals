@@ -249,7 +249,7 @@ let production: Deps | undefined;
 export function productionDeps(): Deps {
   if (!production) {
     const config = env();
-    const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
+    const secret = config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
     const emailReady = emailSenderReady(config.APP_ENV);
     const identityProvider = emailSignInReady(config)
       ? identityProviderFor({
