@@ -8,7 +8,7 @@ import { checkReceiver } from "./check";
 import { receiveDrain } from "./receiver";
 
 // `pnpm log-archive:check` against a receiver served over local HTTP, the
-// way the owner runs it against the deployed Function URL.
+// way the owner runs it against an isolated deployed receiver.
 
 const SECRET = "synthetic-drain-secret-0123456789";
 const PROJECT = "prj_synthetic320";
@@ -67,6 +67,7 @@ describe("checkReceiver", () => {
       "ok   signed synthetic batch accepted (200)",
       "ok   forged signature refused (403)",
       "ok   other project refused (403)",
+      "ok   preview environment refused (403)",
     ]);
     expect(receiver.objects.size).toBe(1);
     const [stored] = receiver.objects.values();
