@@ -167,7 +167,7 @@ describe("policy pages in production", () => {
     const html = await render(PrivacyPage, "production");
     const text = visibleText(html);
     expect(text).toContain(
-      "Our grievance officer handles these requests. We aim to reply within 48 hours to every request, and resolve it within 30 days."
+      "Our grievance officer handles these requests. We aim to reply within 48 hours to every request, and aim to resolve it within 30 days."
     );
     expect(text).not.toContain("details below");
     // The officer's section held only unconfirmed facts: it goes, with its
