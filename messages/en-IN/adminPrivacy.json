@@ -210,6 +210,10 @@
           "created_by_user_id": "Records who wrote a page revision",
           "published_by_user_id": "Records who published a page revision"
         },
+        "legal_review": {
+          "approved_by_user_id": "Records which super admin recorded a lawyer's approval of a policy page",
+          "withdrawn_by_user_id": "Records which super admin withdrew a lawyer's approval of a policy page"
+        },
         "competition": {
           "created_by_user_id": "Records which competition manager created the competition"
         },
