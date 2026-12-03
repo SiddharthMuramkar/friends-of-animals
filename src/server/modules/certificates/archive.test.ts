@@ -14,6 +14,7 @@ import { signedInOfficer } from "../privacy/requests/testing";
 import { managerOf, signedInWith } from "../judging/testing";
 import { anotherSchool } from "../school-round/testing";
 import { insertCertificate } from "./issue";
+import { renderCertificate } from "./render";
 import { readZip } from "../privacy/requests/subject-data/read-zip";
 
 const worker = { kind: "system", process: "worker" } as const;
@@ -217,6 +218,11 @@ it("expires an archive without delivering it while a subject is on legal hold, t
   const requested = await coord.requestInstitutionCertificateArchive(ref);
   if (!requested.ok) throw Error("Archive unavailable");
   await h.drain();
+  const [archive] = await h.db
+    .select()
+    .from(certificateArchive)
+    .where(eq(certificateArchive.id, requested.archiveId));
+  if (!archive) throw Error("Generated archive missing");
   const adminAccount = await h.seed.superAdmin();
   const admin = h.as(await h.signIn(adminAccount));
   const hold = await admin.placeLegalHold({
@@ -232,9 +238,7 @@ it("expires an archive without delivering it while a subject is on legal hold, t
       archiveId: requested.archiveId,
     })
   ).toMatchObject({ ok: false });
-  expect(h.storage.keys(h.deps.files.bucket)).toContainEqual(
-    expect.stringContaining(requested.archiveId)
-  );
+  expect(h.storage.keys(h.deps.files.bucket)).toContain(archive.storageKey);
   expect(
     await h
       .as(await h.signIn(adminAccount))
@@ -242,9 +246,7 @@ it("expires an archive without delivering it while a subject is on legal hold, t
   ).toMatchObject({ ok: true });
   h.clock.advance({ days: 2 });
   await h.drain();
-  expect(h.storage.keys(h.deps.files.bucket)).not.toContainEqual(
-    expect.stringContaining(requested.archiveId)
-  );
+  expect(h.storage.keys(h.deps.files.bucket)).not.toContain(archive.storageKey);
 });
 
 it("erases a pupil's containing ZIP and never includes other pupils' PDFs in their own rights export", async () => {
@@ -325,10 +327,15 @@ it("never delivers a partial ZIP if the stored PDF no longer matches its generat
   const school = await confirmedSchool(h, { students: 1 });
   const c = await certificateFor(h, school.registrationIds[0]!);
   await h.drain();
+  const [rendered] = await h.db
+    .select({ fileId: certificate.pdfFileId })
+    .from(certificate)
+    .where(eq(certificate.id, c.id));
+  if (!rendered?.fileId) throw Error("Missing generated PDF link");
   const [file] = await h.db
     .select()
     .from(fileAsset)
-    .where(eq(fileAsset.id, c.id));
+    .where(eq(fileAsset.id, rendered.fileId));
   if (!file) throw Error("Missing generated PDF");
   const ref = {
     institutionId: school.institutionId,
@@ -374,4 +381,123 @@ it("never delivers a partial ZIP if the stored PDF no longer matches its generat
     archiveId: retry.archiveId,
   });
   expect(ready).toMatchObject({ ok: true });
+});
+
+it("revokes while external PDF work is in flight and sweeps a rejected output durably", async () => {
+  const h = await createHarness();
+  const school = await confirmedSchool(h, { students: 1 });
+  const c = await certificateFor(h, school.registrationIds[0]!);
+  const manager = h.as(await signedInWith(h, managerOf(school.competition.id)));
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const rendering = renderCertificate(
+    {
+      ...h.deps,
+      actor: worker,
+      pdf: {
+        async render(job) {
+          entered.resolve();
+          await finish.promise;
+          return h.deps.pdf.render(job);
+        },
+      },
+      storage: {
+        write: (object) => h.storage.write(object),
+        delete: async () => {
+          throw new Error("Temporary storage failure");
+        },
+      },
+    },
+    { certificateId: c.id }
+  );
+  await entered.promise;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const beforeRenderCompleted = await Promise.race([
+      manager.revokeCertificate({
+        certificateId: c.id,
+        reason: "Issued in error",
+      }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("Revocation waited on PDF I/O")),
+          2_000
+        );
+      }),
+    ]);
+    expect(beforeRenderCompleted).toMatchObject({ ok: true });
+  } finally {
+    clearTimeout(timeout);
+    finish.resolve();
+    await rendering;
+  }
+  const [row] = await h.db
+    .select()
+    .from(certificate)
+    .where(eq(certificate.id, c.id));
+  expect(row).toMatchObject({ status: "revoked", pdfFileId: null });
+  expect(
+    h.storage
+      .keys(h.deps.files.bucket)
+      .filter((key) => key.includes("/certificate_pdf/"))
+  ).toHaveLength(1);
+  h.clock.advance({ minutes: 16 });
+  await h.drain();
+  expect(
+    h.storage
+      .keys(h.deps.files.bucket)
+      .filter((key) => key.includes("/certificate_pdf/"))
+  ).toEqual([]);
+});
+
+it("recovers an expired PDF claim and sweeps the late output without touching the replacement", async () => {
+  const h = await createHarness();
+  const school = await confirmedSchool(h, { students: 1 });
+  const c = await certificateFor(h, school.registrationIds[0]!);
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const interrupted = renderCertificate(
+    {
+      ...h.deps,
+      actor: worker,
+      pdf: {
+        async render(job) {
+          entered.resolve();
+          await finish.promise;
+          return h.deps.pdf.render(job);
+        },
+      },
+      storage: { write: (object) => h.storage.write(object) },
+    },
+    { certificateId: c.id }
+  );
+  void interrupted.catch(() => {});
+  try {
+    await Promise.race([
+      entered.promise,
+      interrupted.then(() => {
+        throw new Error("renderer never started");
+      }),
+    ]);
+    h.clock.advance({ minutes: 5 });
+    await h.as(worker).renderCertificate({ certificateId: c.id });
+  } finally {
+    finish.resolve();
+    await interrupted;
+  }
+  const [replacement] = await h.db
+    .select({ key: fileAsset.storageKey, attempts: certificate.renderAttempts })
+    .from(certificate)
+    .innerJoin(fileAsset, eq(fileAsset.id, certificate.pdfFileId))
+    .where(eq(certificate.id, c.id));
+  expect(replacement?.attempts).toBe(1);
+  const pdfKeys = () =>
+    h.storage
+      .keys(h.deps.files.bucket)
+      .filter((key) => key.includes("/certificate_pdf/"));
+  expect(pdfKeys()).toHaveLength(2);
+
+  h.clock.advance({ minutes: 16 });
+  await h.drain();
+  expect(pdfKeys()).toEqual([replacement?.key]);
 });

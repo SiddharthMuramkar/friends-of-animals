@@ -37,7 +37,19 @@ export const DEFAULT_RETRY_POLICY: RetryPolicy = {
 export type ClaimedDelivery = { status: DeliveryStatus; attempts: number };
 
 /** How the handler went. `error` is already described (./failure.ts). */
-export type DeliveryOutcome = { ok: true } | { ok: false; error: string };
+export type DeliveryOutcome =
+  | { ok: true }
+  | { ok: false; error: string; deferredUntil?: Date };
+
+/** A missing prerequisite is different from a handler failure. */
+export class DeferredDelivery extends Error {
+  constructor(
+    message: string,
+    readonly until: Date
+  ) {
+    super(message);
+  }
+}
 
 /** The columns to write when settling. Every settlement releases the claim. */
 export type Settlement =
@@ -52,6 +64,7 @@ export type Settlement =
       availableAt: Date;
       lockedUntil: null;
       lastError: string;
+      attempts?: number;
     }
   | { status: "failed"; failedAt: Date; lockedUntil: null; lastError: string };
 
@@ -88,6 +101,15 @@ export function settleDelivery(
       dispatchedAt: now,
       lockedUntil: null,
       lastError: null,
+    };
+  }
+  if (outcome.deferredUntil) {
+    return {
+      status: "pending",
+      availableAt: outcome.deferredUntil,
+      lockedUntil: null,
+      lastError: outcome.error,
+      attempts: delivery.attempts - 1,
     };
   }
   if (delivery.attempts >= policy.maxAttempts) {

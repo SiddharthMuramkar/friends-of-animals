@@ -342,7 +342,7 @@ describe("an entry's file checks", () => {
     }
 
     const whileScanning = await downloadOutcome(asha.actor);
-    await drainUntilIdle(h.deps);
+    await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
     expect(h.media.processed).toHaveLength(0);
     const beforeProcessing = await downloadOutcome(admin);
     await h.drain();

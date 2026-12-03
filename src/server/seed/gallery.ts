@@ -229,7 +229,7 @@ export const seedGallery: Seeder = async (deps) => {
     for (const variant of ["gallery", "gallery_thumb"] as const) {
       if (await stampedImage(deps, { fileId, variant })) continue;
       const queued = await db.transaction((tx) =>
-        queueStamp(tx, clock, { fileId, variant })
+        queueStamp(tx, clock, "local", { fileId, variant })
       );
       if (queued === "unavailable") continue;
       await renderStamp(

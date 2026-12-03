@@ -27,6 +27,7 @@ describe("facts kind (site facts)", () => {
       address: "",
       socials: [],
       grievanceOfficer: { name: "", email: "" },
+      certificateSignatory: { name: "", title: "" },
     });
     expect(factsKind.parse(factsKind.seedBody()).ok).toBe(true);
   });

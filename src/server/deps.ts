@@ -17,6 +17,10 @@ import { fieldCryptoFor } from "./crypto/keys";
 import { db } from "./db";
 import type { DbWithClock } from "./db/app-db";
 import {
+  canProcess,
+  type FileProcessingConfig,
+} from "./modules/files/domain/capabilities";
+import {
   storageBucketFor,
   storagePrefixFor,
 } from "./modules/files/domain/storage-key";
@@ -44,7 +48,12 @@ import {
   SESSION_LIFETIME_DAYS,
 } from "./identity/settings";
 import type { ObjectStorage } from "./ports/storage";
-import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
+import {
+  r2ConfigOf,
+  storageFor,
+  websiteFileProcessing,
+  type StorageEnv,
+} from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
 import {
   unconfiguredScanner,
@@ -111,12 +120,10 @@ export interface Deps extends DbWithClock {
 
 export { DEVELOPMENT_AUTH_SECRET };
 /** Where the Files module keeps objects, and for which environment. */
-export type FilesConfig = {
+export type FilesConfig = FileProcessingConfig & {
   bucket: string;
   /** `storagePrefixFor(env)`: "" in production, else `local/` or `ci/`. */
   keyPrefix: string;
-  /** Some purposes (test uploads) are refused in production. */
-  appEnv: Env["APP_ENV"];
   /**
    * Where browsers load the public bucket's objects, ending in "/"; null
    * while it has no domain, so the public site shows no uploaded image.
@@ -138,12 +145,13 @@ export {
 export function filesConfigFor(
   env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): FilesConfig {
+  const processing = websiteFileProcessing(env);
   return {
+    ...processing,
     bucket: storageBucketFor(
-      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+      canProcess(processing, "uploads") ? env : { APP_ENV: env.APP_ENV }
     ),
     keyPrefix: storagePrefixFor(env),
-    appEnv: env.APP_ENV,
     publicBaseUrl:
       env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
         ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")

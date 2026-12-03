@@ -9,10 +9,14 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { HOSTED_IMAGE_JOB_PATH } from "../src/worker-media/process-media";
+
 import {
+  checkHostedImageJobBundle,
   COMMONJS_MARKER,
   ensureProxyLoadsAsCommonJs,
   governingPackage,
+  MEDIA_FUNCTION,
   PROXY_ENTRY,
   PROXY_FUNCTION,
   wholeProjectTraces,
@@ -69,6 +73,27 @@ function readConfig(configPath: string): {
 } {
   return JSON.parse(readFileSync(configPath, "utf8"));
 }
+
+describe("checkHostedImageJobBundle", () => {
+  it("requires the compiled image job in the media function's output", () => {
+    const { root } = buildOutput();
+    const dir = path.join(root, MEDIA_FUNCTION);
+    mkdirSync(dir, { recursive: true });
+    const config = path.join(dir, ".vc-config.json");
+    writeFileSync(config, JSON.stringify({ filePathMap: {} }));
+    expect(() => checkHostedImageJobBundle(root)).toThrow(
+      HOSTED_IMAGE_JOB_PATH
+    );
+
+    writeFileSync(
+      config,
+      JSON.stringify({
+        filePathMap: { [HOSTED_IMAGE_JOB_PATH]: HOSTED_IMAGE_JOB_PATH },
+      })
+    );
+    expect(() => checkHostedImageJobBundle(root)).not.toThrow();
+  });
+});
 
 describe("governingPackage", () => {
   it("is the nearest package.json at or above the file's folder", () => {

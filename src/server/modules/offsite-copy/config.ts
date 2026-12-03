@@ -9,6 +9,7 @@ import { readFileSync } from "node:fs";
 
 import { z } from "zod";
 
+import { R2_JURISDICTIONS, r2Origin } from "../../../lib/r2-origin";
 import type { S3BucketConfig } from "../../ports/copy-bucket-s3";
 import { BUCKET_NAME } from "./domain/keys";
 import type { RetentionWindow } from "./domain/plan";
@@ -165,11 +166,6 @@ class EnvReader {
   }
 }
 
-/** R2's S3 endpoint for a Cloudflare account. */
-function r2Endpoint(accountId: string): string {
-  return `https://${accountId}.r2.cloudflarestorage.com`;
-}
-
 function readR2(
   read: EnvReader,
   keyId: string,
@@ -178,9 +174,17 @@ function readR2(
   const accountId = read.required("R2_ACCOUNT_ID", schemas.accountId);
   const accessKeyId = read.required(keyId, schemas.text);
   const secretAccessKey = read.required(secret, schemas.text);
+  const jurisdiction = read.raw("R2_JURISDICTION");
   if (!accountId || !accessKeyId || !secretAccessKey) return undefined;
+  const endpoint = r2Origin(accountId, jurisdiction);
+  if (!endpoint) {
+    read.problems.push(
+      `R2_JURISDICTION must be one of ${R2_JURISDICTIONS.join(", ")}`
+    );
+    return undefined;
+  }
   return {
-    endpoint: r2Endpoint(accountId),
+    endpoint,
     region: "auto",
     accessKeyId,
     secretAccessKey,

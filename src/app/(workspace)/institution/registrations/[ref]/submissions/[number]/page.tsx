@@ -14,9 +14,11 @@ import {
 } from "@/lib/app-routes";
 import { uploadRuleFor } from "@/server/modules/entries/rules";
 import type { StudentSubmission } from "@/server/modules/institution-submissions";
+import { essayBodyText } from "@/server/rich-text/essay";
 
 import { EntryStatusChip } from "../../../../../participant/entries/_components/entry-status";
 import { EntryUpload } from "../../../../../participant/entries/_components/entry-upload";
+import { EssayText } from "../../../../../participant/entries/_components/essay-text";
 import { actingFor } from "../_lib/acting-institution";
 
 // Render the document on each request so its scripts carry the CSP nonce
@@ -153,7 +155,19 @@ async function StudentView({
                 </p>
               </div>
             ) : null}
-            {entry.picture ? (
+            {entry.essay ? (
+              <section aria-labelledby="student-essay-heading" className="mt-4">
+                <h3 id="student-essay-heading" className="text-h4">
+                  {entries("detail.essay")}
+                </h3>
+                <p className="text-sm text-ink-muted">
+                  {entries("detail.wordCount", {
+                    count: entry.essay.wordCount,
+                  })}
+                </p>
+                <EssayText body={entry.essay.body} className="mt-2" />
+              </section>
+            ) : entry.picture ? (
               // oxlint-disable-next-line nextjs/no-img-element -- The browser fetches the already-resized private derivative with its signed URL.
               <img
                 src={entry.picture.url}
@@ -165,7 +179,9 @@ async function StudentView({
               />
             ) : (
               <p className="mt-4 text-sm text-ink-muted">
-                {t("pictureUnavailable")}
+                {entry.discipline === "essay"
+                  ? entries("detail.essayUnavailable")
+                  : t("pictureUnavailable")}
               </p>
             )}
             {entry.submittedAt ? (
@@ -232,6 +248,9 @@ async function StudentView({
               rule: uploadRuleFor(value)!,
             }))}
             mode={upload.mode}
+            {...(entry?.essay
+              ? { essay: essayBodyText(entry.essay.body) }
+              : {})}
             {...(entry
               ? {
                   text: {

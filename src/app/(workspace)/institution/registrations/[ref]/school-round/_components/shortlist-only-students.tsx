@@ -4,6 +4,11 @@ import { studentSubmissionPath } from "@/lib/app-routes";
 import { SectionHeading } from "@/components/site/heading";
 import { EntryStatusChip } from "@/app/(workspace)/participant/entries/_components/entry-status";
 import { typeNameKeys } from "@/app/(workspace)/account/files/_lib/upload";
+import { productionDeps } from "@/server/deps";
+import {
+  ENTRY_UPLOAD_PURPOSES,
+  entryFileRefusal,
+} from "@/server/modules/entries/capabilities";
 import { uploadRuleFor } from "@/server/modules/entries/rules";
 import { SHORTLIST_ONLY_DECLARATIONS } from "@/server/modules/school-round/domain/shortlist-only";
 import type { SchoolRoundView } from "@/server/modules/school-round";
@@ -55,6 +60,7 @@ export async function ShortlistOnlyStudents({
     getTranslations("files.types"),
     getFormatter(),
   ]);
+  const capabilities = productionDeps();
   const labels: Omit<ShortlistedLabels, "heading" | "submit"> = {
     discipline: t("discipline"),
     choose: t("choose"),
@@ -95,7 +101,12 @@ export async function ShortlistOnlyStudents({
               round.competition.status === "foa_judging");
           const choices = student.disciplines.flatMap((value) => {
             const rule = uploadRuleFor(value);
-            if (!rule) return [];
+            if (
+              !rule ||
+              entryFileRefusal(capabilities, ENTRY_UPLOAD_PURPOSES[rule.kind])
+            ) {
+              return [];
+            }
             return [
               {
                 value,

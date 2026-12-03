@@ -21,6 +21,7 @@ import { sqlState } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
+import { disciplineOffered } from "../files/domain/capabilities";
 import { orderedKeyDates } from "./domain/key-dates";
 import { publishProblems, type PublishProblem } from "./domain/publish-rules";
 import { competitionSlugCandidates } from "./domain/slug";
@@ -150,7 +151,7 @@ function slugCandidates(values: CompetitionValues): string[] {
  * until publishing. The slug comes from the name and is kept from then on.
  */
 export async function createCompetition(
-  ctx: CompetitionsContext,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
   input: CompetitionInput
 ): Promise<CreateCompetitionResult> {
   const { role: actorRole } = await authorize(ctx, "competition.create");
@@ -162,6 +163,12 @@ export async function createCompetition(
   });
   if (!parsed.ok) return parsed;
   const { values } = parsed;
+  if (
+    values.disciplines.includes("videography") &&
+    !disciplineOffered(ctx, "videography")
+  ) {
+    return { ok: false, error: "invalid_input", fields: ["disciplines"] };
+  }
   if (await codeTaken(ctx.db, values.code)) {
     return { ok: false, error: "code_taken" };
   }
@@ -294,7 +301,7 @@ export type UpdateCompetitionResult =
  * the school-judging guard checks them.
  */
 export async function updateCompetition(
-  ctx: CompetitionsContext,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
   input: UpdateCompetitionInput
 ): Promise<UpdateCompetitionResult> {
   const { competitionId, ...given } = input;
@@ -321,6 +328,13 @@ export async function updateCompetition(
       const parsed = parseFields(merged);
       if (!parsed.ok) return parsed;
       const { values } = parsed;
+      if (
+        values.disciplines.includes("videography") &&
+        !stored.values.disciplines.includes("videography") &&
+        !disciplineOffered(ctx, "videography")
+      ) {
+        return { ok: false, error: "invalid_input", fields: ["disciplines"] };
+      }
       if (stored.row.status !== "draft") {
         if (values.code !== stored.values.code) {
           return { ok: false, error: "code_locked" } as const;

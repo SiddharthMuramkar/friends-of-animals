@@ -96,8 +96,8 @@ describe("smsSenderFor", () => {
 
 const R2 = {
   R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-  R2_ACCESS_KEY_ID: "test-access-key-id",
-  R2_SECRET_ACCESS_KEY: "test-secret-access-key",
+  R2_WEB_ACCESS_KEY_ID: "test-access-key-id",
+  R2_WEB_SECRET_ACCESS_KEY: "test-secret-access-key",
   R2_BUCKET: "foa-files-nonprod",
 };
 
@@ -126,7 +126,7 @@ describe("storageFor", () => {
     }
   );
 
-  it("refuses production upload and delivery even when the R2 variables are present", async () => {
+  it("refuses production upload and delivery before Scan is enabled, with configured R2", async () => {
     const storage = storageFor({
       APP_ENV: "production",
       APP_URL: "https://friendsofanimals.example",
@@ -145,6 +145,27 @@ describe("storageFor", () => {
         filename: "synthetic.png",
       })
     ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+  });
+
+  it("requires the website key and bucket before managing uploads with Scan enabled", async () => {
+    const config = {
+      APP_ENV: "production",
+      APP_URL: "https://friendsofanimals.example",
+      ...R2,
+      FILE_PROCESSING: ["scan"],
+    } as const;
+    const request = { bucket: R2.R2_BUCKET, ...UPLOAD };
+    const { url } = await storageFor(config).presignPut(request);
+    expect(new URL(url).hostname).toContain("r2.cloudflarestorage.com");
+    for (const missing of [
+      { R2_BUCKET: undefined },
+      { R2_WEB_SECRET_ACCESS_KEY: undefined },
+      { FILE_PROCESSING: ["images"] as const },
+    ]) {
+      await expect(
+        storageFor({ ...config, ...missing }).presignPut(request)
+      ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+    }
   });
 
   it("keeps a local run's files on this machine, through the app's own URLs", async () => {
@@ -412,6 +433,18 @@ describe("filesConfigFor", () => {
       appEnv: "production",
       bucket: "unconfigured",
       keyPrefix: "",
+      publicBaseUrl: null,
+      processing: { storage: true, steps: [] },
+    });
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan"],
+      })
+    ).toMatchObject({
+      bucket: R2.R2_BUCKET,
+      processing: { storage: true, steps: ["scan"] },
       publicBaseUrl: null,
     });
   });

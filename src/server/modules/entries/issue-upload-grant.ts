@@ -15,6 +15,7 @@ import type { UseCaseContext } from "../../use-cases";
 import type { EntryFilePurpose } from "../files/domain/purposes";
 import { uploadKeyFor } from "../files/domain/storage-key";
 import { presignUpload } from "../files/use-cases/upload";
+import { entryFileRefusal } from "./capabilities";
 import {
   canIssueUploadGrant,
   lockEntryUpload,
@@ -32,7 +33,10 @@ export type IssuedUploadGrant =
       headers: Record<string, string>;
       expiresAt: Date;
     }
-  | { ok: false; error: "upload_limit" };
+  | {
+      ok: false;
+      error: "upload_limit" | "discipline_not_offered" | "storage_unavailable";
+    };
 
 /** Serializes one uploader's grant requests, even across registrations. */
 export async function lockUploader(tx: AppDb, ownerId: string): Promise<void> {
@@ -59,6 +63,8 @@ export async function issueEntryUploadGrant(
   }
 ): Promise<IssuedUploadGrant> {
   const { ownerId, registrationId, purpose } = request;
+  const unavailable = entryFileRefusal(ctx, purpose);
+  if (unavailable) return { ok: false, error: unavailable };
   const now = ctx.clock.now();
   const previousFileId =
     request.replacesFileId ??

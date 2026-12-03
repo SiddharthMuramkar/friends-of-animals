@@ -11,7 +11,7 @@ import {
   authorizeEntrySubmission,
   submissionFacts,
 } from "../registration-facts";
-import { isEntryDiscipline } from "../rules";
+import { canSubmitDiscipline } from "../capabilities";
 
 const inputSchema = z.object({ registrationId: z.uuid() });
 
@@ -53,7 +53,9 @@ export async function getEntryUploadOptions(
     .where(eq(entry.registrationId, registrationId));
   if (existing)
     return { ok: false, error: "entry_exists", code: existing.code } as const;
-  const disciplines = facts.competition.disciplines.filter(isEntryDiscipline);
+  const disciplines = facts.competition.disciplines.filter((discipline) =>
+    canSubmitDiscipline(ctx, discipline)
+  );
   if (disciplines.length === 0) {
     return { ok: false, error: "discipline_not_offered" } as const;
   }

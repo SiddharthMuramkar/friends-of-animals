@@ -36,6 +36,7 @@ import { activeLegalHolds, lockRetentionHolds } from "../privacy/holds";
 import { lockSubject } from "../privacy/requests/submit";
 import { zipStore } from "../privacy/requests/subject-data/zip";
 import { lockLiveSession } from "../second-factor/session-factor";
+import { allocateCertificateOutput } from "./artifacts";
 
 const DAY = 86400000;
 const MAX_ARCHIVE_BYTES = 256 * 1024 * 1024;
@@ -359,66 +360,112 @@ async function setArchiveStatus(
   });
 }
 
+async function pendingArchive(ctx: JobsContext, hint: CertificateArchiveRow) {
+  // Erasure and correction use the same locks. I/O happens after releasing them.
+  for (const profileId of hint.profileIds) await lockSubject(ctx.db, profileId);
+  const school = await registrationOf(ctx.db, hint.institutionRegistrationId);
+  if (!school) return;
+  await lockCompetition(ctx.db, school.competitionId);
+  const row = await lockedArchive(ctx.db, hint.id);
+  if (!row || row.status !== "pending" || row.expiresAt <= ctx.clock.now())
+    return;
+  const pdfs = await currentPdfs(ctx.db, school);
+  if (!(await verified(ctx.db, school)) || !matches(row, pdfs)) {
+    await setArchiveStatus(ctx, row, "invalidated");
+    await queueExpiry(ctx, row.id, ctx.clock.now());
+    return;
+  }
+  return { row, pdfs };
+}
+
+function samePdfs(expected: Pdfs, current: Pdfs) {
+  return (
+    expected.length === current.length &&
+    expected.every((pdf, index) => {
+      const row = current[index];
+      return (
+        row?.id === pdf.id &&
+        row.fileId === pdf.fileId &&
+        row.sha256 === pdf.sha256
+      );
+    })
+  );
+}
+
 export async function buildInstitutionCertificateArchive(
-  ctx: JobsContext,
+  ctx: JobsContext & Pick<OutboxDeps, "files">,
   { archiveId }: JobInput
 ) {
   await authorize(ctx, "certificates.archive_jobs");
   const hint = await byId(ctx.db, archiveId);
-  if (!hint) return;
-  await ctx.db.transaction(async (tx) => {
-    // The subject lock is shared with erasure. A later erasure sees the
-    // committed ZIP, and an earlier erasure prevents stale bytes being built.
-    for (const profileId of hint.profileIds) await lockSubject(tx, profileId);
-    const school = await registrationOf(tx, hint.institutionRegistrationId);
-    if (!school) return;
-    await lockCompetition(tx, school.competitionId);
-    const row = await lockedArchive(tx, archiveId);
-    if (!row || row.status !== "pending" || row.expiresAt <= ctx.clock.now())
-      return;
-    const rows = await currentPdfs(tx, school);
-    if (!(await verified(tx, school)) || !matches(row, rows)) {
-      await setArchiveStatus({ ...ctx, db: tx }, row, "invalidated");
-      await queueExpiry({ ...ctx, db: tx }, row.id, ctx.clock.now());
-      return;
+  if (!hint || ctx.files.keyPrefix === null) return;
+  const planned = await ctx.db.transaction(async (tx) => {
+    const scope = { ...ctx, db: tx };
+    const ready = await pendingArchive(scope, hint);
+    if (!ready) return;
+    return {
+      pdfs: ready.pdfs,
+      output: await allocateCertificateOutput(scope, "archive"),
+    };
+  });
+  if (!planned) return;
+  const { pdfs, output } = planned;
+  try {
+    const parts = [];
+    let total = 0;
+    for (const pdf of pdfs) {
+      const bytes = await storedPdf(ctx.storage, pdf);
+      total += bytes.byteLength;
+      if (
+        total > MAX_ARCHIVE_BYTES ||
+        bytes.byteLength !== pdf.size ||
+        new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
+      )
+        throw new Error("Certificate PDF unavailable");
+      parts.push({ name: `${pdf.number}.pdf`, bytes });
     }
-    try {
-      const parts = [];
-      let total = 0;
-      for (const pdf of rows) {
-        const bytes = await storedPdf(ctx.storage, pdf);
-        total += bytes.byteLength;
-        if (
-          total > MAX_ARCHIVE_BYTES ||
-          bytes.byteLength !== pdf.size ||
-          new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
-        )
-          throw new Error("Certificate PDF unavailable");
-        parts.push({ name: `${pdf.number}.pdf`, bytes });
+    await ctx.storage.write({
+      ...output,
+      body: zipStore(parts, { modifiedAt: ctx.clock.now() }),
+      contentType: "application/zip",
+    });
+  } catch {
+    await ctx.db.transaction(async (tx) => {
+      const scope = { ...ctx, db: tx };
+      const current = await pendingArchive(scope, hint);
+      if (!current) return;
+      if (samePdfs(pdfs, current.pdfs)) {
+        await setArchiveStatus(scope, current.row, "failed");
+        return;
       }
-      const body = zipStore(parts, { modifiedAt: ctx.clock.now() });
-      await ctx.storage.write({
-        bucket: row.bucket,
-        key: row.storageKey,
-        body,
-        contentType: "application/zip",
-      });
-    } catch {
-      await setArchiveStatus({ ...ctx, db: tx }, row, "failed");
-      return;
+      await setArchiveStatus(scope, current.row, "invalidated");
+      await queueExpiry(scope, current.row.id, ctx.clock.now());
+    });
+    return;
+  }
+  const stored = await ctx.db.transaction(async (tx) => {
+    const scope = { ...ctx, db: tx };
+    const current = await pendingArchive(scope, hint);
+    if (!current) return false;
+    if (!samePdfs(pdfs, current.pdfs)) {
+      await setArchiveStatus(scope, current.row, "invalidated");
+      await queueExpiry(scope, current.row.id, ctx.clock.now());
+      return false;
     }
     await tx
       .update(certificateArchive)
-      .set({ status: "ready" })
-      .where(eq(certificateArchive.id, row.id));
+      .set({ status: "ready", bucket: output.bucket, storageKey: output.key })
+      .where(eq(certificateArchive.id, current.row.id));
     await recordAudit(tx, ctx, {
       action: "certificate.archive_built",
-      entity: { type: "certificate_archive", id: row.id },
+      entity: { type: "certificate_archive", id: current.row.id },
       before: { status: "pending" },
-      after: { status: "ready", count: rows.length },
+      after: { status: "ready", count: pdfs.length },
       actorRole: null,
     });
+    return true;
   });
+  if (!stored) await ctx.storage.delete(output).catch(() => {});
 }
 
 export async function getInstitutionCertificateArchiveLink(
