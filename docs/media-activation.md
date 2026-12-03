@@ -3,8 +3,9 @@
 The hosting cutover is **not** approval to turn on uploads or certificate rendering.
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
-supplied; public asset URLs stay unset. Scan and Media Deliveries have private queue routes but missing providers leave them dormant. Logical Certificate issuance, audit and validity
-are separate from PDF generation: pending Certificates are not downloadable or
+supplied; public asset URLs stay unset. Scan and Media Deliveries have private
+queue routes but missing providers leave them dormant. Logical Certificate
+issuance, audit and validity are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*`,
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
@@ -45,7 +46,8 @@ store. The optional local worker with R2 uses its own scoped variables too.
 Leave `R2_PRIVATE_STORAGE_ENABLED` unset (false) on live production. A
 private storage adapter activates only with this explicit switch and all
 of its own variables; a partial worker credential scope stays disabled
-without preventing email jobs. **Do not enable real uploads** until the
+without preventing email jobs. A worker also refuses reused credentials or
+a configured bucket/account that differs from the website. **Do not enable real uploads** until the
 scanning and upload capability gates (#354, #353) and owner checks pass.
 Certificate rendering remains disabled until #358. Legacy clamd/Gotenberg
 are never used by the hosted consumer. Video/PDF submissions, stamping,
