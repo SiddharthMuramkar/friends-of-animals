@@ -64,6 +64,7 @@ import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { parseBlindIndexKey } from "../server/crypto/blind-index";
 import { parseKeyRing } from "../server/crypto/field-cipher";
+import { workosApiKeyFor } from "../server/ports/workos-environment";
 export type WorkerIdentity = {
   worker: string;
   environment: "local" | "ci" | "production";
@@ -177,6 +178,8 @@ const schema = z
       .optional(),
     FIELD_ENCRYPTION_KEYS: fieldKey(parseKeyRing),
     FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
+    VERCEL: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
     WORKOS_API_KEY: z.string().optional(),
   })
   .superRefine((env, ctx) => {
@@ -208,6 +211,7 @@ export function workerConfig(
   // #318: the production worker remains independent of file providers.
   // Supplying legacy credentials must not turn on this pipeline.
   const mediaAllowed = env.APP_ENV !== "production";
+  const workosApiKey = workosApiKeyFor(env);
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -245,9 +249,7 @@ export function workerConfig(
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,
     fieldHmacKey: env.FIELD_HMAC_KEY,
-    ...(env.APP_ENV === "production" && env.WORKOS_API_KEY?.trim()
-      ? { workosApiKey: env.WORKOS_API_KEY.trim() }
-      : {}),
+    ...(workosApiKey ? { workosApiKey } : {}),
     ...(env.APP_ENV === "production" &&
     env.MSG91_AUTH_KEY &&
     env.MSG91_OTP_TEMPLATE_ID
