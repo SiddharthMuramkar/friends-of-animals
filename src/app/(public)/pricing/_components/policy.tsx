@@ -17,18 +17,22 @@ export function PolicyTop({
   updated,
   shortTitle,
   items,
+  status,
 }: {
   eyebrow: string;
   title: string;
   updated: string;
   shortTitle: string;
   items: readonly string[];
+  /** Under the "last updated" line, e.g. the legal review line (#370). */
+  status?: ReactNode;
 }) {
   return (
     <>
       <Section hue="neutral" tone="tint" className="pt-10 pb-12 sm:pt-14">
         <PageHeader eyebrow={eyebrow} tile="blue" title={title} />
         <p className="mt-5 text-sm font-semibold text-ink-muted">{updated}</p>
+        {status}
       </Section>
       <Section hue="neutral" className="pt-10 pb-0 sm:pt-12 sm:pb-0">
         <section

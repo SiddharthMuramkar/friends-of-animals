@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
 import { SEED_AUCTIONS } from "@/server/seed/auctions";
+import { seedResults } from "@/server/seed/results";
 import { SEED_ACCOUNTS } from "@/server/seed/accounts";
 import { SEED_AUCTION_COMPETITION } from "@/server/seed/competitions";
 import { SEED_GUARDIANS } from "@/server/seed/guardians";
@@ -10,7 +11,7 @@ import { readZip } from "../privacy/requests/subject-data/read-zip";
 describe("auction bidding", () => {
   it("accepts an adult's first bid at the base price and requires the next increment", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await h.seed.previewThrough(seedResults);
     const first = h.as(await h.signIn(SEED_ACCOUNTS.members[2]));
     const next = h.as(await h.signIn(SEED_GUARDIANS.guardian));
     const visitor = h.as(h.visitor());
@@ -89,7 +90,7 @@ describe("auction bidding", () => {
 
   it("rejects known teen accounts even if they declare adulthood, and rechecks consent and settings", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await h.seed.previewThrough(seedResults);
     const guardian = h.as(await h.signIn(SEED_GUARDIANS.guardian));
     const linked = h.as(await h.signIn(SEED_GUARDIANS.teen));
     const held = h.as(await h.signIn(SEED_GUARDIANS.heldTeen));
@@ -137,7 +138,7 @@ describe("auction bidding", () => {
 
   it("extends from the exact closing instant and settles only when the new deadline is due", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await h.seed.previewThrough(seedResults);
     const visitor = h.as(h.visitor());
     const manager = h.as(await h.signIn(SEED_AUCTIONS.manager));
     const worker = h.as({ kind: "system", process: "worker" });
@@ -208,7 +209,7 @@ describe("auction bidding", () => {
 
   it("tells only the previous leader, not a bidder who raises their own price", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await h.seed.previewThrough(seedResults);
     const first = h.as(await h.signIn(SEED_ACCOUNTS.members[2]));
     const second = h.as(await h.signIn(SEED_GUARDIANS.guardian));
     const code = {
@@ -258,7 +259,7 @@ describe("auction bidding", () => {
 
   it("exports only the bidder's own bid and erases the bidder link without lowering the public price", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await h.seed.previewThrough(seedResults);
     await h.settings.set("privacy.erasureEnabled", true);
     const member = await h.seed.member();
     const buyer = h.as(await h.signIn(member));

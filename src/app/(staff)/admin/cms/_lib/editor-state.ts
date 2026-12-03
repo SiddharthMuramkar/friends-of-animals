@@ -27,7 +27,14 @@ export function afterSave(
   return { source, alert: "failed" };
 }
 
-export type RefusalReason = "not_draft" | "not_found" | "failed";
+export type RefusalReason =
+  | "not_draft"
+  | "not_found"
+  | "failed"
+  /** The privacy notice or terms: the Version wasn't confirmed (#370). */
+  | "unconfirmed"
+  /** Refused by the policy: e.g. a content manager publishing the privacy notice. */
+  | "forbidden";
 
 export type EditorNotice =
   | { kind: "saved"; key: string }
@@ -40,6 +47,8 @@ const REFUSAL_REASONS: readonly RefusalReason[] = [
   "not_draft",
   "not_found",
   "failed",
+  "unconfirmed",
+  "forbidden",
 ];
 
 /**
