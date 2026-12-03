@@ -5,8 +5,8 @@ import { otpRateLimit, verification } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
 // Sign-up and sign-in by email while email sign-in is off: switched off on
-// the settings screen (`auth.emailSignIn`), or in production until SES can
-// send to anyone (DECISIONS R-27). The pages then say sign-in opens soon.
+// the settings screen (`auth.emailSignIn`), or until production WorkOS
+// sign-in is ready. The pages then say sign-in opens soon.
 
 const ASHA = "asha@example.test";
 

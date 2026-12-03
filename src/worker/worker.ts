@@ -4,7 +4,6 @@
 import type { AppDb } from "../server/db/app-db";
 import { drainOutbox, drainUntilIdle, type OutboxDeps } from "../server/outbox";
 import type { Clock } from "../server/ports/clock";
-import type { SesTransport } from "../server/ports/email-ses";
 import type { ErrorReporter } from "../server/ports/errors";
 import type { MalwareScanner } from "../server/ports/malware-scanner";
 import { unconfiguredMedia, type MediaProcessor } from "../server/ports/media";
@@ -19,7 +18,7 @@ export type WorkerIo = {
   log: WorkerLog;
   storage: ObjectStorage;
   scanner: MalwareScanner;
-  sesTransport?: SesTransport;
+  emailFetch?: typeof fetch;
   msg91Fetch?: typeof fetch;
   makeMediaProcessor: (options: {
     timeoutSeconds: number;

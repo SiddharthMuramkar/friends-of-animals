@@ -8,70 +8,32 @@ import type { Env } from "../../env.schema";
 import type { DbWithClock } from "../db/app-db";
 import { unconfiguredEmailSender, type EmailSender } from "./email";
 import { captureEmailSender } from "./email-capture";
-import { sesEmailSender, type SesConfig, type SesTransport } from "./email-ses";
-
-/** SES's variables (src/env.schema.ts), any of them unset. */
-export type SesVariables = {
-  SES_REGION?: string | undefined;
-  SES_ACCESS_KEY_ID?: string | undefined;
-  SES_SECRET_ACCESS_KEY?: string | undefined;
-  SES_FROM?: string | undefined;
-  SES_CONFIGURATION_SET?: string | undefined;
-  SES_PRODUCTION_ACCESS?: boolean | undefined;
-};
-
-/** FOA's SES region, as in the env schema's default. */
-const DEFAULT_SES_REGION = "ap-south-1";
-
-/**
- * The SES adapter's production config. All sends require the runtime
- * credentials, sender, event publishing configuration set and owner approval.
- */
-function sesConfigOf(env: SesVariables): SesConfig | null {
-  const {
-    SES_ACCESS_KEY_ID,
-    SES_SECRET_ACCESS_KEY,
-    SES_FROM,
-    SES_CONFIGURATION_SET,
-    SES_PRODUCTION_ACCESS,
-  } = env;
-  if (
-    !SES_ACCESS_KEY_ID ||
-    !SES_SECRET_ACCESS_KEY?.trim() ||
-    !SES_FROM ||
-    !SES_CONFIGURATION_SET ||
-    SES_PRODUCTION_ACCESS !== true
-  ) {
-    return null;
-  }
-  return {
-    region: env.SES_REGION ?? DEFAULT_SES_REGION,
-    accessKeyId: SES_ACCESS_KEY_ID,
-    secretAccessKey: SES_SECRET_ACCESS_KEY,
-    from: SES_FROM,
-    configurationSet: SES_CONFIGURATION_SET,
-  };
-}
+import {
+  resendConfigOf,
+  resendEmailSender,
+  type ResendConfig,
+  type ResendVariables,
+} from "./email-resend";
 
 type EmailSelection =
   | { kind: "capture" }
-  | { kind: "ses"; config: SesConfig }
+  | { kind: "resend"; config: ResendConfig }
   | { kind: "unconfigured" };
 
 /** One selection rule for both the website and the Worker. */
 function selectEmailSender(
   appEnv: Env["APP_ENV"],
-  env: SesVariables
+  env: ResendVariables
 ): EmailSelection {
   if (appEnv !== "production") return { kind: "capture" };
-  const config = sesConfigOf(env);
-  return config ? { kind: "ses", config } : { kind: "unconfigured" };
+  const config = resendConfigOf(env);
+  return config ? { kind: "resend", config } : { kind: "unconfigured" };
 }
 
 /** Whether email can be sent here, including Capture on local/CI runs. */
 export function emailSenderReady(
   appEnv: Env["APP_ENV"],
-  env: SesVariables
+  env: ResendVariables
 ): boolean {
   return selectEmailSender(appEnv, env).kind !== "unconfigured";
 }
@@ -82,15 +44,15 @@ export function emailSenderReady(
 export function emailSenderFor(
   appEnv: Env["APP_ENV"],
   deps: DbWithClock,
-  ses: SesVariables,
-  transport?: SesTransport
+  env: ResendVariables,
+  transport?: typeof fetch
 ): EmailSender {
-  const selected = selectEmailSender(appEnv, ses);
+  const selected = selectEmailSender(appEnv, env);
   switch (selected.kind) {
     case "capture":
       return captureEmailSender(deps);
-    case "ses":
-      return sesEmailSender(selected.config, transport);
+    case "resend":
+      return resendEmailSender(selected.config, transport);
     case "unconfigured":
       return unconfiguredEmailSender;
   }

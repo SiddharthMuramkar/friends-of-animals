@@ -3,7 +3,7 @@
 //   - capture (src/server/ports/email-capture.ts): stores each message in the
 //     capture mailbox; every environment except production.
 //   - the in-memory fake (src/test/fakes/email.ts): Seam 1 tests.
-//   - SES (src/server/ports/email-ses.ts): production, with complete approved SES config;
+//   - Resend: production, with a complete, approved sender configuration;
 //     until then production gets `unconfiguredEmailSender`.
 // Every adapter passes ./email.contract.ts.
 
@@ -70,15 +70,13 @@ export function oneLineSubject(subject: string): string {
 export class EmailNotConfiguredError extends EmailNotSentError {
   constructor() {
     super(
-      "Production email is not ready. SES needs its credentials, sender, " +
-        "configuration set and owner-approved production access; email is " +
-        "never captured in production."
+      "Production email needs an approved sender domain and configured Resend key."
     );
     this.name = "EmailNotConfiguredError";
   }
 }
 
-/** Production's sender while SES isn't configured: refuses every message. */
+/** Production's sender while general email is unconfigured. */
 export const unconfiguredEmailSender: EmailSender = {
   send: () => Promise.reject(new EmailNotConfiguredError()),
 };

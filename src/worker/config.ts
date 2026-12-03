@@ -35,7 +35,7 @@
 //                                    them every scan fails and files wait
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait
-//   SES_* and MSG91_*                approved production notification providers,
+//   RESEND_* and MSG91_*             approved production notification providers,
 //                                    absent: the worker refuses provider sends.
 //   WORKOS_API_KEY                   identity maintenance and session revocation;
 //                                    no browser credentials on the Worker.
@@ -60,10 +60,8 @@ import {
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
-import {
-  emailSenderReady,
-  type SesVariables,
-} from "../server/ports/email-sender-for";
+import { emailSenderReady } from "../server/ports/email-sender-for";
+import type { ResendVariables } from "../server/ports/email-resend";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { parseBlindIndexKey } from "../server/crypto/blind-index";
@@ -101,7 +99,7 @@ type Common = {
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Providers are configured for production only after owner approval. */
-  ses?: SesVariables;
+  resend?: ResendVariables;
   msg91?: Msg91Settings;
 };
 
@@ -256,13 +254,10 @@ export function workerConfig(
     // The website and Worker use the same readiness rule.
     ...(env.APP_ENV === "production" && emailSenderReady(env.APP_ENV, env)
       ? {
-          ses: {
-            SES_REGION: env.SES_REGION,
-            SES_ACCESS_KEY_ID: env.SES_ACCESS_KEY_ID,
-            SES_SECRET_ACCESS_KEY: env.SES_SECRET_ACCESS_KEY,
-            SES_FROM: env.SES_FROM,
-            SES_CONFIGURATION_SET: env.SES_CONFIGURATION_SET,
-            SES_PRODUCTION_ACCESS: env.SES_PRODUCTION_ACCESS,
+          resend: {
+            RESEND_API_KEY: env.RESEND_API_KEY,
+            RESEND_FROM: env.RESEND_FROM,
+            RESEND_PRODUCTION_ACCESS: env.RESEND_PRODUCTION_ACCESS,
           },
         }
       : {}),

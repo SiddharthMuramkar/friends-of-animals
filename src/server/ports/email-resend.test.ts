@@ -7,7 +7,7 @@ import {
   type ReceivedEmail,
 } from "./email";
 import { emailSenderContract } from "./email.contract";
-import { resendEmailSender } from "./email-resend";
+import { resendConfigOf, resendEmailSender } from "./email-resend";
 
 const apiKey = "re_synthetic_only";
 const from = "Friends of Animals <no-reply@friendsofanimals.dev>";
@@ -19,6 +19,42 @@ const message = {
   text: "नमस्ते, ₹100. Private code: 482913.",
   html: "<p>नमस्ते</p>",
 };
+
+describe("Resend production approval", () => {
+  const variables = {
+    RESEND_API_KEY: apiKey,
+    RESEND_FROM: from,
+    RESEND_PRODUCTION_ACCESS: true,
+  };
+  it.each([
+    {},
+    { ...variables, RESEND_API_KEY: undefined },
+    { ...variables, RESEND_API_KEY: "unrelated-provider-key" },
+    { ...variables, RESEND_FROM: undefined },
+    { ...variables, RESEND_FROM: "onboarding@resend.dev" },
+    { ...variables, RESEND_FROM: "Injected\r\n <sender@example.test>" },
+    { ...variables, RESEND_PRODUCTION_ACCESS: undefined },
+    { ...variables, RESEND_PRODUCTION_ACCESS: false },
+  ])(
+    "fails closed with incomplete, malformed, or unapproved configuration",
+    (env) => {
+      expect(resendConfigOf(env)).toBeNull();
+    }
+  );
+
+  it("accepts a verified owner-approved sender and scrubs surrounding whitespace", () => {
+    expect(resendConfigOf({ ...variables, RESEND_FROM: ` ${from} ` })).toEqual({
+      apiKey,
+      from,
+    });
+    expect(
+      resendConfigOf({
+        ...variables,
+        RESEND_FROM: "no-reply@friendsofanimals.dev",
+      })
+    ).toEqual({ apiKey, from: "no-reply@friendsofanimals.dev" });
+  });
+});
 
 emailSenderContract("Resend REST adapter", async () => {
   const clock = new FakeClock();

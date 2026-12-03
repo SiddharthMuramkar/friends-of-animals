@@ -49,7 +49,6 @@ import { readMediaFixture } from "@/test/media-fixtures";
 import { seedInstitution } from "@/test/institutions";
 
 import { workerConfig, type WorkerConfig } from "./config";
-import { FakeSes } from "@/test/fakes/ses";
 import type { WorkerLogEntry } from "./log";
 import { workerOutboxDeps } from "./deps";
 import { workerStorage } from "./storage";
@@ -335,8 +334,8 @@ describe("a single-database worker", () => {
     expect(delivery?.lastError).toContain("EmailNotConfiguredError");
   });
 
-  it.each(["approval", "configuration set"] as const)(
-    "does not call SES without its %s; exhausting retries reports once without secrets",
+  it.each(["approval", "sender"] as const)(
+    "does not call Resend without its %s. Exhausting retries reports once with redaction",
     async (missing) => {
       const h = await createHarness();
       const member = await h.seed.member({
@@ -347,18 +346,15 @@ describe("a single-database worker", () => {
         { foa: h.db },
         { clock: h.clock, errors: h.errors }
       );
-      const ses = new FakeSes(h.clock);
+      const emailFetch = vi.fn<typeof fetch>();
       const config = workerConfig({
         APP_ENV: "production",
         WORKER_DATABASE_URL: DB_URL,
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-        SES_SECRET_ACCESS_KEY: "private-synthetic-ses-secret",
-        SES_FROM: "sender@example.test",
-        SES_PRODUCTION_ACCESS: missing === "approval" ? "false" : "true",
-        SES_CONFIGURATION_SET:
-          missing === "configuration set" ? undefined : "foa-prod",
+        RESEND_API_KEY: "re_private-synthetic-resend-secret",
+        RESEND_FROM: missing === "sender" ? undefined : "sender@example.test",
+        RESEND_PRODUCTION_ACCESS: missing === "approval" ? "false" : "true",
       });
-      const worker = createWorker(config, { ...io, sesTransport: ses.handler });
+      const worker = createWorker(config, { ...io, emailFetch });
       await worker.start();
       try {
         await worker.tick();
@@ -372,7 +368,7 @@ describe("a single-database worker", () => {
           status: "failed",
           attempts: 5,
         });
-        expect(ses.requests).toEqual([]);
+        expect(emailFetch).not.toHaveBeenCalled();
         expect(await h.db.select().from(capturedMessage)).toEqual([]);
         expect(h.errors.reported).toMatchObject([
           {
@@ -387,8 +383,7 @@ describe("a single-database worker", () => {
         const reported = JSON.stringify(h.errors.reported);
         for (const value of [
           member.email,
-          "AKIAIOSFODNN7EXAMPLE",
-          "private-synthetic-ses-secret",
+          "re_private-synthetic-resend-secret",
           "sender@example.test",
           "Welcome to Friends of Animals",
         ])
@@ -441,7 +436,9 @@ describe("a worker's messages by SMS", () => {
       const h = await createHarness();
       const member = await welcomeBySms(h);
       const { io } = fakeIo({ foa: h.db });
-      const ses = new FakeSes(h.clock);
+      const emailFetch = vi.fn<typeof fetch>(async () =>
+        Response.json({ id: "550e8400-e29b-41d4-a716-446655440000" })
+      );
       const msg91 = vi.fn(
         async (_url: string | URL | Request, _options?: RequestInit) =>
           Response.json({ type: "success" })
@@ -450,17 +447,15 @@ describe("a worker's messages by SMS", () => {
         APP_ENV: appEnv,
         WORKER_DATABASE_URL: DB_URL,
         ...DEVELOPMENT_FIELD_KEYS,
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-        SES_SECRET_ACCESS_KEY: "synthetic-ses-secret",
-        SES_FROM: "FOA <sender@example.test>",
-        SES_CONFIGURATION_SET: "notifications-test",
-        SES_PRODUCTION_ACCESS: "true",
+        RESEND_API_KEY: "re_synthetic-resend-key",
+        RESEND_FROM: "FOA <sender@example.test>",
+        RESEND_PRODUCTION_ACCESS: "true",
         MSG91_AUTH_KEY: "synthetic-msg91-key",
         MSG91_OTP_TEMPLATE_ID: "otp-test",
       });
       const worker = createWorker(config, {
         ...io,
-        sesTransport: ses.handler,
+        emailFetch,
         msg91Fetch: msg91,
       });
       await worker.start();
@@ -468,9 +463,13 @@ describe("a worker's messages by SMS", () => {
         await worker.tick();
         const captured = await h.db.select().from(capturedMessage);
         if (appEnv === "production") {
-          expect(ses.inbox(member.email).map((m) => m.subject)).toEqual([
-            "Welcome to Friends of Animals",
-          ]);
+          expect(emailFetch).toHaveBeenCalledTimes(1);
+          const emailRequest = new Request(...emailFetch.mock.calls[0]!);
+          expect(emailRequest.url).toBe("https://api.resend.com/emails");
+          expect(await emailRequest.json()).toMatchObject({
+            to: [member.email],
+            subject: "Welcome to Friends of Animals",
+          });
           expect(msg91).toHaveBeenCalledTimes(1);
           const body = msg91.mock.calls[0]?.[1]?.body;
           if (typeof body !== "string") throw new Error("Expected JSON body");
@@ -480,7 +479,7 @@ describe("a worker's messages by SMS", () => {
           });
           expect(captured).toEqual([]);
         } else {
-          expect(ses.requests).toEqual([]);
+          expect(emailFetch).not.toHaveBeenCalled();
           expect(msg91).not.toHaveBeenCalled();
           expect(captured.map((m) => m.toAddress).sort()).toEqual(
             [member.email, PHONE].sort()

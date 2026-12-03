@@ -10,10 +10,39 @@ import {
 
 export type ResendConfig = { apiKey: string; from: string };
 
+export type ResendVariables = {
+  RESEND_API_KEY?: string | undefined;
+  RESEND_FROM?: string | undefined;
+  RESEND_PRODUCTION_ACCESS?: boolean | undefined;
+};
+
 const ENDPOINT = "https://api.resend.com/emails";
 const DEADLINE_MS = 10_000;
 const DEFINITE_REFUSALS = new Set([400, 401, 403, 404, 422, 429]);
 const RECEIPT = z.object({ id: z.uuid() });
+const EMAIL = z.email();
+
+/** Owner approval confirms the sender domain was verified with Resend. */
+export function resendConfigOf(env: ResendVariables): ResendConfig | null {
+  const apiKey = env.RESEND_API_KEY?.trim();
+  const from = env.RESEND_FROM?.trim();
+  if (
+    env.RESEND_PRODUCTION_ACCESS !== true ||
+    !apiKey ||
+    !/^re_[A-Za-z0-9_-]+$/.test(apiKey) ||
+    !from ||
+    subjectHasBreak(from)
+  )
+    return null;
+
+  const address = /^[^<>]+ <([^<>]+)>$/.exec(from)?.[1] ?? from;
+  if (
+    !EMAIL.safeParse(address).success ||
+    /@(?:[^@]+\.)?resend\.dev$/i.test(address)
+  )
+    return null;
+  return { apiKey, from };
+}
 
 /** One provider attempt, with idempotency and a reconciliation tag for tracked mail. */
 export function resendEmailSender(

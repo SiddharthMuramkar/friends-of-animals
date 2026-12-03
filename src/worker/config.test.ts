@@ -72,54 +72,61 @@ describe("workerConfig", () => {
       ).toBeUndefined();
   });
 
-  it("passes SES only after production access is approved and reads configured MSG91", () => {
+  it("loads Resend only when the verified sender and production approval are complete", () => {
     const base = {
       APP_ENV: "production",
       WORKER_DATABASE_URL: PROD_URL,
     };
-    const providers = {
-      SES_REGION: "ap-south-1",
-      SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-      SES_SECRET_ACCESS_KEY: "synthetic-secret",
-      SES_FROM: "FOA <sender@example.test>",
-      SES_CONFIGURATION_SET: "notifications-test",
+    const resend = {
+      RESEND_API_KEY: "re_private-synthetic",
+      RESEND_FROM: "FOA <sender@example.test>",
+    };
+    const msg91 = {
       MSG91_AUTH_KEY: "synthetic-msg91-key",
       MSG91_OTP_TEMPLATE_ID: "otp-test",
       MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: "coordinator-test",
     };
     const config = workerConfig({
       ...base,
-      ...providers,
-      SES_PRODUCTION_ACCESS: "true",
+      ...resend,
+      ...msg91,
+      RESEND_PRODUCTION_ACCESS: "true",
     });
-    expect(config.ses).toEqual({
-      SES_REGION: providers.SES_REGION,
-      SES_ACCESS_KEY_ID: providers.SES_ACCESS_KEY_ID,
-      SES_SECRET_ACCESS_KEY: providers.SES_SECRET_ACCESS_KEY,
-      SES_FROM: providers.SES_FROM,
-      SES_CONFIGURATION_SET: providers.SES_CONFIGURATION_SET,
-      SES_PRODUCTION_ACCESS: true,
+    expect(config.resend).toEqual({
+      ...resend,
+      RESEND_PRODUCTION_ACCESS: true,
     });
     expect(config.msg91).toEqual({
-      authKey: providers.MSG91_AUTH_KEY,
-      otpTemplateId: providers.MSG91_OTP_TEMPLATE_ID,
+      authKey: msg91.MSG91_AUTH_KEY,
+      otpTemplateId: msg91.MSG91_OTP_TEMPLATE_ID,
       coordinatorInvitationTemplateId:
-        providers.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID,
+        msg91.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID,
     });
-    expect(workerConfig({ ...base, ...providers }).ses).toBeUndefined();
-    expect(
-      workerConfig({
-        ...base,
-        ...providers,
-        SES_CONFIGURATION_SET: undefined,
-        SES_PRODUCTION_ACCESS: "true",
-      }).ses
-    ).toBeUndefined();
-    expect(workerConfig(base).ses).toBeUndefined();
+    for (const override of [
+      { RESEND_PRODUCTION_ACCESS: "false" },
+      { RESEND_API_KEY: undefined },
+      { RESEND_FROM: undefined },
+      { RESEND_FROM: "onboarding@resend.dev" },
+      { APP_ENV: "ci" },
+      { APP_ENV: "local" },
+    ]) {
+      expect(
+        workerConfig({
+          ...base,
+          ...resend,
+          RESEND_PRODUCTION_ACCESS: "true",
+          ...override,
+        }).resend
+      ).toBeUndefined();
+    }
+    const legacy = workerConfig({
+      ...base,
+      SES_ACCESS_KEY_ID: "synthetic-legacy",
+      SES_FROM: "sender@example.test",
+      SES_PRODUCTION_ACCESS: "true",
+    });
+    expect(legacy.resend).toBeUndefined();
     expect(workerConfig(base).msg91).toBeUndefined();
-    expect(() =>
-      workerConfig({ ...base, SES_ACCESS_KEY_ID: providers.SES_ACCESS_KEY_ID })
-    ).toThrow(/SES_SECRET_ACCESS_KEY/);
   });
 
   it("names the worker after its environment", () => {

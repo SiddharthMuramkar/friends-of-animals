@@ -8,7 +8,9 @@ development and CI read the Capture mailbox.
 
 1. Record the provider choice, budget, sending domain and approval in
    [the mail decision](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388).
-   Check peak days against the plan's limits and review the
+   Resend lists Free at 3,000 emails per month and 100 per day. Pro is
+   US$20 per month for 50,000 emails without a daily cap. Check forecast
+   peak days and review the
    [candidate processor inventory](privacy/data-inventory.md#candidate-transactional-email-processor).
    [Resend pricing](https://resend.com/pricing).
 2. Verify ownership of the chosen FOA sender domain in Resend. Follow its

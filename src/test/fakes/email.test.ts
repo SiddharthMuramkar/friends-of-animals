@@ -35,11 +35,11 @@ describe("FakeEmail", () => {
 
   it("fails the next sends when told to, then recovers", async () => {
     const email = new FakeEmail(new FakeClock());
-    email.failNext(2, new Error("SES is down"));
+    email.failNext(2, new Error("Email provider is down"));
 
     const message = { to: "a@example.test", subject: "S", text: "t" };
-    await expect(email.send(message)).rejects.toThrow("SES is down");
-    await expect(email.send(message)).rejects.toThrow("SES is down");
+    await expect(email.send(message)).rejects.toThrow("Email provider is down");
+    await expect(email.send(message)).rejects.toThrow("Email provider is down");
     await email.send(message);
 
     expect(email.sent).toHaveLength(1);

@@ -198,90 +198,16 @@ function requireWholeStorageConfig(
   });
 }
 
-/**
- * Amazon SES, production's email provider (#57, HR-12): the region, an IAM
- * key pair allowed to send, the sender, and an event publishing configuration
- * set. Key id, secret and sender come together or not at all. Production
- * also requires the configuration set and explicit owner approval before
- * any send (src/server/ports/email-sender-for.ts). Local/CI never call SES.
- * Validation messages never repeat a value, since the secret is among them.
- */
-const sesVariables = {
-  /** An AWS region name; FOA sends from Mumbai. */
-  SES_REGION: z
-    .string()
-    .regex(/^[a-z]{2}(-[a-z]+)+-\d$/, {
-      error: "must be an AWS region name, like ap-south-1",
-    })
-    .default("ap-south-1"),
-  SES_ACCESS_KEY_ID: z
-    .string()
-    .regex(/^[A-Z0-9]{16,128}$/, {
-      error: "must be an AWS access key id: 16 or more of A-Z and 0-9",
-    })
-    .optional(),
-  SES_SECRET_ACCESS_KEY: z
-    .string()
-    .refine((value) => value.trim().length > 0, {
-      error: "must not be blank",
-    })
-    .optional(),
-  /** "Friends of Animals <no-reply@friendsofanimals.dev>", or just the address. */
-  SES_FROM: z
-    .string()
-    .regex(
-      /^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
-      {
-        error:
-          "must be an email address, or a name and <address>, like " +
-          "Friends of Animals <no-reply@friendsofanimals.dev>",
-      }
-    )
-    .optional(),
-  /** SES's event publishing configuration set; required to send in production. */
-  SES_CONFIGURATION_SET: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{1,64}$/, {
-      error: "must be an SES configuration set name: 1-64 of A-Z, 0-9, _ and -",
-    })
-    .optional(),
-  /**
-   * "true" once AWS has moved FOA's SES account out of the sandbox, so it
-   * may send to any address, and the owner explicitly activates sends.
-   * Until then production sends no mail even with the keys set.
-   */
-  SES_PRODUCTION_ACCESS: z
+/** Transactional mail is enabled only by the shared sender readiness rule. */
+const resendVariables = {
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().optional(),
+  /** The owner sets this only after verifying the sender and approving access. */
+  RESEND_PRODUCTION_ACCESS: z
     .enum(["true", "false"], { error: 'must be "true" or "false"' })
     .default("false")
     .transform((value) => value === "true"),
 };
-
-const SES_VARIABLES = [
-  "SES_ACCESS_KEY_ID",
-  "SES_SECRET_ACCESS_KEY",
-  "SES_FROM",
-] as const;
-
-type SesKeyVariables = Partial<Record<(typeof SES_VARIABLES)[number], string>>;
-
-/** SES's key id, secret and sender come together or not at all. */
-function requireWholeSesConfig(
-  values: SesKeyVariables,
-  ctx: z.RefinementCtx<SesKeyVariables>
-) {
-  const missing = SES_VARIABLES.filter((name) => values[name] === undefined);
-  if (missing.length === 0 || missing.length === SES_VARIABLES.length) return;
-  for (const name of missing) {
-    ctx.issues.push({
-      code: "custom",
-      path: [name],
-      input: undefined,
-      message:
-        `${name} is not set. SES needs ${SES_VARIABLES.join(", ")}: ` +
-        "all three or none (none: production sends no email).",
-    });
-  }
-}
 
 /**
  * Razorpay (#77, HR-09, HR-15): the API key pair and the webhook secret.
@@ -588,7 +514,7 @@ export const envSchema = z
     ),
     ...secretVariables,
     ...storageVariables,
-    ...sesVariables,
+    ...resendVariables,
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
@@ -599,7 +525,6 @@ export const envSchema = z
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
   .superRefine(requireWholeStorageConfig, always)
-  .superRefine(requireWholeSesConfig, always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
   .transform(withDefaults);
@@ -688,9 +613,10 @@ export const refundJobEnvSchema = z
 
 /** The default worker dispatches through the same notification providers
  * as the app, after their owner-controlled production setup. */
-export const notificationJobEnvSchema = z
-  .object({ ...sesVariables, ...msg91Variables })
-  .superRefine(requireWholeSesConfig);
+export const notificationJobEnvSchema = z.object({
+  ...resendVariables,
+  ...msg91Variables,
+});
 
 /**
  * Parses an env-like object, usually process.env, against `schema`. Empty

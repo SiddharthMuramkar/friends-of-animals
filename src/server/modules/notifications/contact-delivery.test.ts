@@ -113,13 +113,13 @@ describe("sendToContact", () => {
   it("sends a failed email again on the retry, once", async () => {
     const h = await createHarness();
     const sent = await message(h);
-    h.email.failNext(1, new Error("SES is down"));
+    h.email.failNext(1, new Error("Email provider is down"));
 
     const failed = await sendToContact(h.deps, sent, false);
     const retried = await sendToContact(h.deps, sent, false);
     await sendToContact(h.deps, sent, false);
 
-    expect(failed).toEqual(new Error("SES is down"));
+    expect(failed).toEqual(new Error("Email provider is down"));
     expect(retried).toBeNull();
     expect(h.email.sent).toHaveLength(1);
     expect(await rows(h)).toContainEqual(

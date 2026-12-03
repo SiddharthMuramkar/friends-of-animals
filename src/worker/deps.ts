@@ -47,7 +47,7 @@ export function workerOutboxDeps(
   config: WorkerConfig,
   io: Pick<
     WorkerIo,
-    "clock" | "storage" | "scanner" | "errors" | "sesTransport" | "msg91Fetch"
+    "clock" | "storage" | "scanner" | "errors" | "emailFetch" | "msg91Fetch"
   >,
   media: MediaProcessor = unconfiguredMedia
 ): OutboxDeps {
@@ -73,8 +73,8 @@ export function workerOutboxDeps(
     email: emailSenderFor(
       config.appEnv,
       { db, clock: io.clock },
-      config.ses ?? {},
-      io.sesTransport
+      config.resend ?? {},
+      io.emailFetch
     ),
     sms: smsSenderFor(
       config.appEnv,

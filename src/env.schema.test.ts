@@ -365,95 +365,58 @@ describe("envSchema: latency trace", () => {
   });
 });
 
-describe("envSchema: SES email", () => {
-  const SES = {
-    SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-    SES_SECRET_ACCESS_KEY: "test-ses-secret-access-key",
-    SES_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
+describe("envSchema: transactional email", () => {
+  const RESEND = {
+    RESEND_API_KEY: "re_private-synthetic-only",
+    RESEND_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
   };
 
-  it("leaves SES unset by default, in ap-south-1 and the sandbox", () => {
+  it("defaults to unconfigured with production sends off", () => {
     const config = parseEnv(envSchema, { DATABASE_URL });
-    expect(config).toMatchObject({
-      SES_REGION: "ap-south-1",
-      SES_PRODUCTION_ACCESS: false,
-    });
-    expect(config.SES_ACCESS_KEY_ID).toBeUndefined();
-    expect(config.SES_SECRET_ACCESS_KEY).toBeUndefined();
-    expect(config.SES_FROM).toBeUndefined();
-    expect(config.SES_CONFIGURATION_SET).toBeUndefined();
+    expect(config.RESEND_API_KEY).toBeUndefined();
+    expect(config.RESEND_FROM).toBeUndefined();
+    expect(config.RESEND_PRODUCTION_ACCESS).toBe(false);
   });
 
-  it("reads the key, the sender and the configuration set", () => {
-    const config = parseEnv(envSchema, {
+  it("passes an optional key and sender to the shared readiness check", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL, ...RESEND })).toMatchObject({
+      ...RESEND,
+      RESEND_PRODUCTION_ACCESS: false,
+    });
+    const partial = parseEnv(envSchema, {
       DATABASE_URL,
-      ...SES,
-      SES_REGION: "eu-west-1",
-      SES_CONFIGURATION_SET: "foa-prod",
+      RESEND_API_KEY: RESEND.RESEND_API_KEY,
     });
-    expect(config).toMatchObject({
-      ...SES,
-      SES_REGION: "eu-west-1",
-      SES_CONFIGURATION_SET: "foa-prod",
-    });
+    expect(partial.RESEND_FROM).toBeUndefined();
   });
 
-  it("refuses part of SES's key and sender, naming what is missing", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        SES_ACCESS_KEY_ID: SES.SES_ACCESS_KEY_ID,
-      })
-    ).toThrow(
-      /SES_SECRET_ACCESS_KEY is not set[\s\S]*all three or none[\s\S]*SES_FROM is not set/
-    );
-  });
-
-  it("rejects a blank SES secret", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        ...SES,
-        SES_SECRET_ACCESS_KEY: "  ",
-      })
-    ).toThrow(/SES_SECRET_ACCESS_KEY/);
-  });
-
-  it("never echoes the secret in its error", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        SES_SECRET_ACCESS_KEY: SES.SES_SECRET_ACCESS_KEY,
-      })
-    ).toThrow(
-      expect.objectContaining({
-        message: expect.not.stringContaining("test-ses-secret-access-key"),
-      })
-    );
-  });
-
-  it('reads SES_PRODUCTION_ACCESS as "true" or "false", nothing else', () => {
+  it('reads RESEND_PRODUCTION_ACCESS as "true" or "false", nothing else', () => {
     const read = (value: string) =>
       parseEnv(envSchema, {
         DATABASE_URL,
-        ...SES,
-        SES_PRODUCTION_ACCESS: value,
-      }).SES_PRODUCTION_ACCESS;
+        ...RESEND,
+        RESEND_PRODUCTION_ACCESS: value,
+      }).RESEND_PRODUCTION_ACCESS;
     expect(read("true")).toBe(true);
     expect(read("false")).toBe(false);
-    expect(() => read("yes")).toThrow(/SES_PRODUCTION_ACCESS/);
+    expect(() => read("yes")).toThrow(/RESEND_PRODUCTION_ACCESS/);
+    expect(() => read("yes")).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining(RESEND.RESEND_API_KEY),
+      })
+    );
   });
 
-  it("refuses a sender without an address, a key id with a space and a made-up region", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        ...SES,
-        SES_FROM: "Friends of Animals",
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE ",
-        SES_REGION: "mumbai",
-      })
-    ).toThrow(/at SES_REGION[\s\S]*at SES_ACCESS_KEY_ID[\s\S]*at SES_FROM/);
+  it("ignores the former provider configuration", () => {
+    const env = parseEnv(envSchema, {
+      DATABASE_URL,
+      SES_ACCESS_KEY_ID: "legacy-synthetic",
+      SES_FROM: "sender@example.test",
+      SES_PRODUCTION_ACCESS: "true",
+    });
+    expect(env).not.toHaveProperty("SES_ACCESS_KEY_ID");
+    expect(env).not.toHaveProperty("SES_PRODUCTION_ACCESS");
+    expect(env.RESEND_PRODUCTION_ACCESS).toBe(false);
   });
 });
 

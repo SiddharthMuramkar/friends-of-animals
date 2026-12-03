@@ -1,5 +1,5 @@
 import { and, asc, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "@/server/app";
 import {
@@ -47,10 +47,9 @@ import {
 import { EVENT_PAYLOADS } from "@/server/outbox/events";
 import { HANDLERS } from "@/server/outbox/handlers";
 import { EmailNotConfiguredError } from "@/server/ports/email";
-import { sesEmailSender } from "@/server/ports/email-ses";
+import { resendEmailSender } from "@/server/ports/email-resend";
 import { razorpayGateway } from "@/server/ports/razorpay/gateway";
 import { fakeRazorpayApi } from "@/server/ports/razorpay/testing";
-import { FakeSes } from "@/test/fakes/ses";
 import { createHarness, type Harness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 
@@ -1299,19 +1298,25 @@ describe("cancelCompetition", () => {
       })
     ).toEqual({ ok: true, status: "cancelled" });
 
-    const ses = new FakeSes(h.clock);
-    const email = sesEmailSender(
+    const transport = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        id: "550e8400-e29b-41d4-a716-446655440000",
+      })
+    );
+    const email = resendEmailSender(
       {
-        region: "ap-south-1",
-        accessKeyId: "fixture-key-id",
-        secretAccessKey: "fixture-key",
+        apiKey: "re_synthetic-cancellation",
         from: "no-reply@example.test",
-        configurationSet: "fixture",
       },
-      ses.handler
+      transport
     );
     await drainUntilIdle({ ...h.deps, email }, { queue: "all" });
-    expect(ses.inbox(guardianEmail(1))).toMatchObject([
+    const sent = await Promise.all(
+      transport.mock.calls.map(async (args) => new Request(...args).json())
+    );
+    expect(
+      sent.filter((message) => message.to.includes(guardianEmail(1)))
+    ).toMatchObject([
       {
         subject:
           "Competition cancelled: The venue flooded. No replacement venue is available.",
