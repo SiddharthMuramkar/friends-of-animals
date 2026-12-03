@@ -13,6 +13,21 @@ explicit entry in [`non-personal.ts`](../../src/server/modules/privacy/non-perso
 The test also checks that each column built with `encryptedText()` is
 listed and named with the `_ciphertext` suffix.
 
+## Candidate transactional email processor
+
+Resend is the candidate for FOA confirmations, consent links and notices,
+pending the [owner decision](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388)
+and counsel review. For these deliveries it receives the recipient's email,
+message content and, for tracked sends, an opaque Delivery ID. WorkOS
+processes account authentication messages separately.
+
+Resend states that stored email content and delivery logs remain in the US
+regardless of the sending region. Its Free, Pro and Scale plans retain email
+and logs for 30 days. The owner and counsel must confirm the purpose, contract,
+transfers, retention and deletion process before handling real recipients.
+[Resend's data location and retention](https://resend.com/security/gdpr) ·
+[Resend DPA](https://resend.com/legal/dpa).
+
 ## Adding a column
 
 A ticket that adds a column holding personal data adds one entry to
