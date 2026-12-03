@@ -404,6 +404,19 @@ const scannerVariables = {
     .default(3310),
 };
 
+/** The media consumer's Sandbox scan (#354); only the Worker reads it. */
+const sandboxScanVariables = {
+  /**
+   * The Vercel Sandbox region for scans (#354): Singapore or Mumbai only.
+   * Unset, the media consumer has no scanner and every Scan waits.
+   */
+  SANDBOX_REGION: z
+    .enum(["sin1", "bom1"], { error: "must be sin1 or bom1" })
+    .optional(),
+  /** The Sandbox whose snapshots hold the validated ClamAV signatures. */
+  SANDBOX_CLAMAV_NAME: z.string().min(1).default("foa-clamav"),
+};
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
@@ -740,6 +753,7 @@ export const scanJobEnvSchema = z
     ...workerStorageVariables,
     ...scannerVariables,
     ...fileProcessingVariables,
+    ...sandboxScanVariables,
   })
   .superRefine(requireWholeStorageConfig(["worker", "media"]));
 

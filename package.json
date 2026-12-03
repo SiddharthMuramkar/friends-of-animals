@@ -46,6 +46,7 @@
     "@simplewebauthn/browser": "14.0.0",
     "@simplewebauthn/server": "14.1.0",
     "@vercel/queue": "0.11.1",
+    "@vercel/sandbox": "5.1.0",
     "@vercel/schedules": "0.0.3",
     "better-auth": "1.7.26",
     "class-variance-authority": "0.7.1",

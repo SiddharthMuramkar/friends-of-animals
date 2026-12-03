@@ -46,10 +46,12 @@ export const HANDLER_LEASE_MS: Readonly<Partial<Record<HandlerName, number>>> =
     // ffmpeg's deadline for a 3-minute clip is 13 minutes
     // (planVideoTranscode), plus a minute each for the probe and poster.
     "files.process_video": 20 * MINUTE,
-    // Placeholder until #354 measures a Sandbox Scan (cold start, signature
-    // load, the scan itself). It must stay above the media consumer's
-    // maxDuration (src/app/api/queues/media/route.ts).
-    "files.scan_file": 10 * MINUTE,
+    // Measured by #354 (sin1, bom1): a Sandbox Scan takes 16-18 s (start
+    // ~3 s, signature load ~9 s, stop), bounded at 2 minutes
+    // (SCAN_TIMEOUT_MS). The lease must stay above the media consumer's
+    // maxDuration (240 s, src/app/api/queues/media/route.ts), so a running
+    // Scan is never claimed twice.
+    "files.scan_file": 5 * MINUTE,
   };
 
 /** A queue a relay drains, several at once, or "all" (the Seam 1 harness). */

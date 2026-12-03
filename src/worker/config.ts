@@ -41,7 +41,13 @@
 //                                    their staging checks (scan, images);
 //                                    the media consumer runs only those
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
-//                                    a host every scan fails and files wait
+//                                    a host every scan fails and files wait.
+//                                    Never used in production
+//   SANDBOX_REGION                   sin1 | bom1 (#354): the region of the
+//                                    Vercel Sandbox that scans; unset, the
+//                                    media consumer can't scan
+//   SANDBOX_CLAMAV_NAME              foa-clamav: the Sandbox whose newest
+//                                    snapshot holds validated signatures
 //   SES_* and MSG91_*                approved production notification providers,
 //                                    absent: the worker refuses provider sends.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
@@ -98,6 +104,8 @@ type Common = {
   clamd: ScannerEnv;
   /** FILE_PROCESSING: what production has switched on (#353). */
   fileProcessing: readonly FileProcessingStep[];
+  /** The Sandbox scan (#354); unset, no Sandbox scanning. */
+  sandbox?: { region: "sin1" | "bom1"; clamavName: string } | undefined;
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -242,6 +250,9 @@ export function workerConfig(
       CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
       CLAMD_PORT: env.CLAMD_PORT,
     },
+    sandbox: env.SANDBOX_REGION
+      ? { region: env.SANDBOX_REGION, clamavName: env.SANDBOX_CLAMAV_NAME }
+      : undefined,
     gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
     fileProcessing: env.FILE_PROCESSING,
     siteUrl:

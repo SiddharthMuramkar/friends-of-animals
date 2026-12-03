@@ -1,10 +1,12 @@
 import { expect, it, vi } from "vitest";
+import { FakeErrorReporter } from "@/test/fakes/errors";
 
 import {
   freshWorkerDb,
   mediaCapabilities,
   mediaProcessorFor,
   privateQueueCallback,
+  refreshScanSignatures,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
 import { MediaNotConfiguredError } from "../ports/media";
@@ -124,4 +126,46 @@ it("runs images only once they are switched on, in a thread (#353)", async () =>
   await expect(
     media.processVideo({ source: new ReadableStream(), maxDurationMs: 1 })
   ).rejects.toBeInstanceOf(MediaNotConfiguredError);
+});
+
+it("can scan only with both its own storage key and a Sandbox region (#354)", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const sandbox = { region: "bom1", clamavName: "foa-clamav" } as const;
+  expect([...mediaCapabilities({ r2, sandbox, fileProcessing: [] })]).toEqual([
+    "storage",
+    "scan",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandbox, fileProcessing: [] }),
+  ]).toEqual([]);
+  expect([
+    ...mediaCapabilities({ r2, sandbox: undefined, fileProcessing: [] }),
+  ]).toEqual(["storage"]);
+});
+
+it("refreshes ClamAV signatures nightly only when scanning is set up, and reports a failure without throwing (#354)", async () => {
+  const errors = new FakeErrorReporter();
+  const refresh = vi.fn(async () => {
+    const failure = new Error("ClamAV signatures refresh failed: update");
+    failure.name = "RefreshError";
+    throw failure;
+  });
+
+  await refreshScanSignatures(errors, { sandbox: undefined }, refresh);
+  expect(refresh).not.toHaveBeenCalled();
+
+  await refreshScanSignatures(
+    errors,
+    { sandbox: { region: "sin1", clamavName: "foa-clamav" } },
+    refresh
+  );
+  expect(refresh).toHaveBeenCalledTimes(1);
+  expect(errors.reported.map((event) => event.message)).toEqual([
+    "ClamAV signatures refresh failed: update",
+  ]);
 });
