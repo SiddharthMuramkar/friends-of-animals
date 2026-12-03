@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serverLogProblems } from "./server-log";
+import { serverLogProblems, upstreamNextBugs } from "./server-log";
 
 // Lines as `next start` writes them in CI (.github/workflows/ci.yml).
 const START = [
@@ -44,5 +44,36 @@ describe("serverLogProblems", () => {
       "\n"
     );
     expect(serverLogProblems(log)).toEqual([thrown]);
+  });
+});
+
+describe("upstreamNextBugs", () => {
+  const log = [...START, ...CACHE_MISS].join("\n");
+
+  // vercel/next.js#100680: with Partial Prefetching, a Draft Mode (CMS
+  // preview) request logs a cache miss for every cached read on the
+  // prefetched routes. Fixed in Next.js 16.5.0.
+  it("names the cache misses a Draft Mode request logs before Next.js 16.5.0", () => {
+    expect(upstreamNextBugs(serverLogProblems(log), "16.4.6")).toEqual({
+      faults: [],
+      upstream: [
+        `${CACHE_MISS[0]} (vercel/next.js#100680, fixed in Next.js 16.5.0)`,
+      ],
+    });
+  });
+
+  it("counts them as faults from Next.js 16.5.0", () => {
+    expect(upstreamNextBugs(serverLogProblems(log), "16.5.0")).toEqual({
+      faults: [CACHE_MISS[0]],
+      upstream: [],
+    });
+  });
+
+  it("never sets aside another error", () => {
+    const thrown = "⨯ TypeError: x is not a function";
+    expect(upstreamNextBugs([thrown], "16.4.6")).toEqual({
+      faults: [thrown],
+      upstream: [],
+    });
   });
 });
