@@ -644,6 +644,25 @@ describe("envSchema storage", () => {
     ).toThrow(/at R2_BUCKET/);
   });
 
+  it("accepts a supported jurisdiction with complete storage settings", () => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, ...R2, R2_JURISDICTION: "eu" })
+        .R2_JURISDICTION
+    ).toBe("eu");
+    for (const jurisdiction of ["apac", "eu.evil.example"]) {
+      expect(() =>
+        parseEnv(envSchema, {
+          DATABASE_URL,
+          ...R2,
+          R2_JURISDICTION: jurisdiction,
+        })
+      ).toThrow(/at R2_JURISDICTION/);
+    }
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, R2_JURISDICTION: "us" })
+    ).toThrow(/R2 is half configured/);
+  });
+
   it("reads where the public bucket is served, on https only", () => {
     expect(
       parseEnv(envSchema, {

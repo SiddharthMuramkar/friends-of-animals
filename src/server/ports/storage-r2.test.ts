@@ -104,6 +104,26 @@ describe("r2Storage presigning", () => {
     expect(requests).toEqual([]);
   });
 
+  it("signs the jurisdiction-specific endpoint for a restricted bucket", async () => {
+    const clock = new FakeClock("2027-01-15T04:30:00.000Z");
+    const storage = r2Storage({ ...CONFIG, jurisdiction: "eu" }, clock);
+    const result = await storage.presignPut({
+      bucket: BUCKET,
+      key: "ci/synthetic.png",
+      contentType: "image/png",
+      contentLength: 10,
+      expiresInSeconds: 60,
+    });
+    const url = new URL(result.url);
+    expect(url.origin).toBe(
+      `https://${CONFIG.accountId}.eu.r2.cloudflarestorage.com`
+    );
+    expect(url.pathname).toBe(`/${BUCKET}/ci/synthetic.png`);
+    expect(() => r2Storage({ ...CONFIG, jurisdiction: "apac" }, clock)).toThrow(
+      /R2_JURISDICTION/
+    );
+  });
+
   it("presigns a GET that overrides the type, disposition and caching", async () => {
     const { storage, requests } = adapter(noNetwork);
 

@@ -50,6 +50,33 @@ describe("readOffsiteSettings", () => {
     });
   });
 
+  it("uses the same jurisdiction endpoint for R2 copy and restore", () => {
+    const restricted = { ...PRODUCTION, R2_JURISDICTION: "us" };
+    const r2 = {
+      endpoint: `https://${ACCOUNT}.us.r2.cloudflarestorage.com`,
+      region: "auto",
+    };
+    const b2 = { endpoint: PRODUCTION.B2_S3_ENDPOINT };
+    expect(readOffsiteSettings(restricted)).toMatchObject({
+      kind: "ready",
+      r2,
+      b2,
+    });
+    expect(
+      readRestoreSettings({
+        ...restricted,
+        OFFSITE_RESTORE_R2_ACCESS_KEY_ID: "r2-write-key",
+        OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY: "r2-write-secret",
+      })
+    ).toMatchObject({ ok: true, r2, b2 });
+    expect(
+      readOffsiteSettings({ ...restricted, R2_JURISDICTION: "apac" })
+    ).toEqual({
+      kind: "invalid",
+      problems: ["R2_JURISDICTION must be one of eu, us, fedramp"],
+    });
+  });
+
   it("keeps copies for OFFSITE_RETENTION_DAYS when it is set", () => {
     expect(
       readOffsiteSettings({ ...PRODUCTION, OFFSITE_RETENTION_DAYS: "45" })

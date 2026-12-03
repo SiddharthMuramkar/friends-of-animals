@@ -25,10 +25,15 @@ function required(name: string): string {
   return value;
 }
 
+if (process.env.APP_ENV === "production") {
+  throw new Error("The live R2 contract requires an isolated rehearsal bucket");
+}
+
 const bucket = required("R2_BUCKET");
 const storage = r2Storage(
   {
     accountId: required("R2_ACCOUNT_ID"),
+    jurisdiction: process.env.R2_JURISDICTION,
     accessKeyId: required("R2_ACCESS_KEY_ID"),
     secretAccessKey: required("R2_SECRET_ACCESS_KEY"),
   },

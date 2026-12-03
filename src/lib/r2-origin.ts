@@ -5,9 +5,18 @@
 
 const ACCOUNT_ID = /^[0-9a-f]{32}$/;
 
-/** `https://<account>.r2.cloudflarestorage.com`, or null for a bad id. */
-export function r2Origin(accountId: string): string | null {
-  return ACCOUNT_ID.test(accountId)
-    ? `https://${accountId}.r2.cloudflarestorage.com`
-    : null;
+export const R2_JURISDICTIONS = ["eu", "us", "fedramp"] as const;
+
+/** The S3 origin for a default or jurisdiction-restricted R2 bucket. */
+export function r2Origin(
+  accountId: string,
+  jurisdiction?: string
+): string | null {
+  if (!ACCOUNT_ID.test(accountId)) return null;
+  if (jurisdiction === undefined || jurisdiction === "") {
+    return `https://${accountId}.r2.cloudflarestorage.com`;
+  }
+  if (!R2_JURISDICTIONS.some((allowed) => allowed === jurisdiction))
+    return null;
+  return `https://${accountId}.${jurisdiction}.r2.cloudflarestorage.com`;
 }

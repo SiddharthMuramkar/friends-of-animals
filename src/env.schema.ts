@@ -8,6 +8,7 @@ import { z } from "zod";
 import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
+import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
@@ -142,6 +143,8 @@ const storageVariables = {
     .string()
     .regex(/^[0-9a-f]{32}$/, { error: "must be 32 lower-case hex characters" })
     .optional(),
+  /** Optional bucket jurisdiction. Location hints use the default endpoint. */
+  R2_JURISDICTION: z.enum(R2_JURISDICTIONS).optional(),
   /** An R2 API token's key pair, scoped to R2_BUCKET. */
   R2_ACCESS_KEY_ID: z.string().optional(),
   R2_SECRET_ACCESS_KEY: z.string().optional(),
@@ -169,7 +172,7 @@ const STORAGE_VARIABLES = [
 ] as const;
 
 type StorageVariables = Partial<
-  Record<(typeof STORAGE_VARIABLES)[number], string>
+  Record<(typeof STORAGE_VARIABLES)[number] | "R2_JURISDICTION", string>
 >;
 
 /** Storage is configured whole or not at all. */
@@ -180,7 +183,8 @@ function requireWholeStorageConfig(
   const missing = STORAGE_VARIABLES.filter(
     (name) => values[name] === undefined
   );
-  if (missing.length === 0 || missing.length === STORAGE_VARIABLES.length) {
+  if (missing.length === 0) return;
+  if (missing.length === STORAGE_VARIABLES.length && !values.R2_JURISDICTION) {
     return;
   }
   ctx.issues.push({

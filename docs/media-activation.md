@@ -41,6 +41,51 @@ this is optional for tests and is not a deployment instruction. Certificate
 and archive workflows remain covered by in-memory fake ports and synthetic
 fixtures. None of these local tools enables production media.
 
+## Private R2 rehearsal (#415, #431)
+
+1. In the approved Cloudflare account, use a private Standard bucket dedicated
+   to the rehearsal. Keep R2's public development URL and public custom
+   domains disabled. Upload invented data only. Set the bucket's CORS policy
+   to the exact isolated rehearsal origin, allowing `PUT`, `GET` and the
+   `Content-Type` header. For a local check use the exact loopback origin.
+   For the hosted rehearsal use its verified HTTPS origin. Leave wildcard
+   origins out. Use a separate, expiring **Object Read & Write** token scoped
+   to the rehearsal bucket.
+2. Load the rehearsal `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY` privately in the isolated local app and Worker.
+   Once #349, #353 and #415 enable hosted rehearsal media, attach those
+   values only to the isolated deployment and Worker. Keep token values
+   in protected runtime settings. The Next build and runtime both
+   need the same non-secret `R2_ACCOUNT_ID` and optional `R2_JURISDICTION` for
+   CSP. Region hints such as APAC leave `R2_JURISDICTION` unset. For a bucket
+   restricted to a Cloudflare jurisdiction, set it to `eu`, `us` or `fedramp`
+   to use the corresponding S3 hostname. Cloudflare location hints are
+   best effort. Obtain legal approval for production residency before choosing
+   its bucket location. A bucket's jurisdiction is fixed at creation.
+3. With the rehearsal variables loaded privately on the owner's machine, run
+   the real object storage contract. It uses a fresh prefix per run and removes
+   its objects on completion.
+
+   ```sh
+   lockf -k /tmp/heavy.lock pnpm test:live src/server/ports/storage-r2.live.test.ts
+   ```
+
+4. Upload and download one synthetic image from the isolated local app.
+   Confirm the `PUT` preflight and subsequent signed download succeed.
+   Repeat the preflight with a deliberately unlisted `Origin` and confirm
+   no allow-origin response for it. Request the same object without its
+   signature and confirm R2 denies access. Repeat these checks from the actual
+   protected deployment origin after hosted media is wired. Local results
+   alone do not verify hosted CORS or readiness. Keep signed URLs out of logs
+   and issue comments. Record pass/fail, date and deployment only.
+5. Keep the bucket for the #433 rehearsal. Afterwards, remove the rehearsal
+   secrets, revoke its token and remove the isolated bucket and synthetic
+   deployment. Verify production storage and access settings separately.
+
+[Cloudflare bucket locations](https://developers.cloudflare.com/r2/reference/data-location/),
+[R2 authentication](https://developers.cloudflare.com/r2/api/tokens/) and
+[R2 CORS](https://developers.cloudflare.com/r2/buckets/cors/).
+
 ## Future activation checklist (all required before removing the production gates)
 
 - [ ] HR-13: FOA-owned private production R2 bucket and a distinct public
@@ -117,16 +162,17 @@ hidden-version lifecycle, B2 key limited to this bucket with `listFiles`,
 approved production buckets. Restore gets a separate write-scoped R2 token
 held by the operator, never installed as a runtime credential. Required values:
 
-| Variable                                                                   | Purpose                                                       |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `APP_ENV`                                                                  | `production` for an approved copy; anything else never copies |
-| `OFFSITE_SOURCE_BUCKETS`                                                   | Comma-separated source production bucket names                |
-| `OFFSITE_RETENTION_DAYS`                                                   | 1–3650 days, default 30                                       |
-| `R2_ACCOUNT_ID`                                                            | R2 account ID                                                 |
-| `OFFSITE_R2_ACCESS_KEY_ID`, `OFFSITE_R2_SECRET_ACCESS_KEY`                 | Read-only source token                                        |
-| `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BUCKET`                                 | Private B2 destination                                        |
-| `B2_KEY_ID`, `B2_APPLICATION_KEY`                                          | Destination key                                               |
-| `OFFSITE_RESTORE_R2_ACCESS_KEY_ID`, `OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY` | Operator's temporary restore token                            |
+| Variable                                                                   | Purpose                                                                                            |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `APP_ENV`                                                                  | `production` for an approved copy; anything else never copies                                      |
+| `OFFSITE_SOURCE_BUCKETS`                                                   | Comma-separated source production bucket names                                                     |
+| `OFFSITE_RETENTION_DAYS`                                                   | 1–3650 days, default 30                                                                            |
+| `R2_ACCOUNT_ID`                                                            | R2 account ID                                                                                      |
+| `R2_JURISDICTION`                                                          | Optional jurisdiction shared by the R2 source and restore buckets that use this account's endpoint |
+| `OFFSITE_R2_ACCESS_KEY_ID`, `OFFSITE_R2_SECRET_ACCESS_KEY`                 | Read-only source token                                                                             |
+| `B2_S3_ENDPOINT`, `B2_REGION`, `B2_BUCKET`                                 | Private B2 destination                                                                             |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`                                          | Destination key                                                                                    |
+| `OFFSITE_RESTORE_R2_ACCESS_KEY_ID`, `OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY` | Operator's temporary restore token                                                                 |
 
 `<NAME>_FILE` is supported for these settings. Use a secure CLI environment or
 protected secret files, never commit credentials or paste them into issues.
