@@ -32,7 +32,7 @@ import {
   type WithdrawablePurpose,
 } from "../modules/consent/domain/purposes";
 import { FILE_PROCESSING_ERROR_CODES } from "../ports/media";
-import { workosSessionId } from "../identity/workos-identifiers";
+import { workosSessionId, workosUserId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
@@ -113,6 +113,15 @@ export type DomainEvent =
       type: "identity.session_ended";
       aggregate: { type: "session"; id: string };
       payload: { providerSessionId: string };
+    }
+  | {
+      type: "identity.workos_erasure_approved";
+      aggregate: { type: "privacy_request"; id: string };
+      payload: {
+        providerUserId: string;
+        formerUserId: string;
+        privacyRequestId: string;
+      };
     }
   | {
       /** An upload matched its declaration and awaits its malware scan. */
@@ -1117,6 +1126,11 @@ export const EVENT_PAYLOADS = {
   "identity.session_ended": z.strictObject({
     providerSessionId: workosSessionId,
   }),
+  "identity.workos_erasure_approved": z.strictObject({
+    providerUserId: workosUserId,
+    formerUserId: z.uuid(),
+    privacyRequestId: z.uuid(),
+  }),
   "files.file_uploaded": z.object({ fileId: z.uuid() }),
   "consent.withdrawn": z.object({
     consentEventId: z.uuid(),
@@ -1176,6 +1190,7 @@ export const EVENT_PAYLOADS = {
   "nightly.ledger_reconcile": nightlyPayload,
   "nightly.ledger_expire_approvals": nightlyPayload,
   "nightly.privacy_retention": nightlyPayload,
+  "nightly.workos_identity_retention": nightlyPayload,
   "nightly.donations_expire": nightlyPayload,
   "nightly.recurring_expire": nightlyPayload,
   "nightly.privacy_overdue": nightlyPayload,
@@ -1427,6 +1442,7 @@ export const SUBSCRIBERS = {
   "consent.form_reviewed": ["notifications.dispatch"],
   "identity.user_signed_up": ["notifications.dispatch"],
   "identity.session_ended": ["identity.revoke_workos_session"],
+  "identity.workos_erasure_approved": ["identity.erase_workos_user"],
   "files.file_uploaded": ["files.scan_file"],
   // The modules that act on a withdrawal (gallery, social, auctions,
   // campaigns: #119, #126, #131) add their handlers here.
@@ -1503,6 +1519,7 @@ export const SUBSCRIBERS = {
   "nightly.ledger_reconcile": ["nightly.ledger_reconcile"],
   "nightly.ledger_expire_approvals": ["nightly.ledger_expire_approvals"],
   "nightly.privacy_retention": ["nightly.privacy_retention"],
+  "nightly.workos_identity_retention": ["nightly.workos_identity_retention"],
   "nightly.donations_expire": ["nightly.donations_expire"],
   "nightly.recurring_expire": ["nightly.recurring_expire"],
   "nightly.privacy_overdue": ["nightly.privacy_overdue"],

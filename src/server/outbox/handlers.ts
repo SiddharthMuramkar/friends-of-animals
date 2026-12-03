@@ -91,6 +91,11 @@ import {
   runExpireExport,
 } from "../modules/privacy/requests/subject-data/export";
 import { runExecuteErasure } from "../modules/privacy/requests/subject-data/erasure";
+import { deleteApprovedWorkOSIdentity } from "../modules/privacy/workos-erasure";
+import type {
+  IdentityErasure,
+  WorkOSIdentityDirectory,
+} from "../ports/identity-provider";
 import { refillPlaces } from "../modules/events/registrations";
 import { settleEndedEvent } from "../modules/events/end";
 import { runReminderJob } from "../modules/reminders/run-reminder";
@@ -130,6 +135,8 @@ export type OutboxDeps = {
   clock: Clock;
   errors?: ErrorReporter;
   revokeWorkOSSession?: (providerSessionId: string) => Promise<void>;
+  deleteWorkOSIdentity?: IdentityErasure["deleteIdentity"];
+  workosIdentityDirectory?: WorkOSIdentityDirectory;
   email: EmailSender;
   sms: SmsSender;
   /** Runtime settings, such as whether messages may go by SMS. */
@@ -193,9 +200,19 @@ export const HANDLERS: Handlers = {
       throw new Error("WorkOS revocation failed");
     }
   },
+  "identity.erase_workos_user": async (deps, { payload }) => {
+    if (!deps.deleteWorkOSIdentity)
+      throw new Error("WorkOS erasure unavailable");
+    await deleteApprovedWorkOSIdentity(
+      deps.db,
+      deps.deleteWorkOSIdentity,
+      payload
+    );
+  },
   "nightly.ledger_reconcile": runNightlyStep,
   "nightly.ledger_expire_approvals": runNightlyStep,
   "nightly.privacy_retention": runNightlyStep,
+  "nightly.workos_identity_retention": runNightlyStep,
   "nightly.donations_expire": runNightlyStep,
   "nightly.recurring_expire": runNightlyStep,
   "nightly.privacy_overdue": runNightlyStep,

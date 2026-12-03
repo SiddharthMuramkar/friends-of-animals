@@ -100,6 +100,7 @@ async function Privacy({
         ) : null}
       </Callout>
       <Policies policies={inventory.policies} />
+      <WorkOSProcessor hours={inventory.workosUnusedHours} />
       <Holds
         page={holdPage}
         hasCursor={cursor !== undefined}
@@ -107,6 +108,37 @@ async function Privacy({
       />
       <Inventory entries={inventory.entries} />
     </div>
+  );
+}
+
+async function WorkOSProcessor({ hours }: { hours: number }) {
+  const t = await getTranslations("adminPrivacy.workos");
+  return (
+    <section>
+      <SectionHeading id="privacy-workos" title={t("title")} />
+      <dl className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div>
+          <dt className="font-semibold">{t("locationLabel")}</dt>
+          <dd>{t("location")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">{t("dataLabel")}</dt>
+          <dd>{t("data")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">{t("purposeLabel")}</dt>
+          <dd>{t("purpose")}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">{t("retentionLabel")}</dt>
+          <dd>{t("retention", { hours })}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold">{t("basisLabel")}</dt>
+          <dd>{t("basis")}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 

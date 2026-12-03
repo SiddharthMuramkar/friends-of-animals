@@ -83,6 +83,7 @@ describe("the settings catalogue", () => {
       "org.foaFacilityAddress": "",
       "entries.resubmissionDays": 7,
       "retention.enforce": false,
+      "retention.workosUnusedIdentityHours": 24,
       "retention.expiredVerificationsDays": 1,
       "retention.expiredSessionsDays": 30,
       "retention.capturedMessagesDays": 30,

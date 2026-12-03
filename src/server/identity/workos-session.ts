@@ -14,6 +14,11 @@ import type { UseCaseContext } from "../use-cases";
 import { createAccount, type NewAccount } from "./create-account";
 import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
 import { isSignupAllowed } from "./signup-eligibility";
+import {
+  erasedAccountIsRetained,
+  lockWorkOSIdentity,
+  workosDeletionRecorded,
+} from "./workos-erasure-lock";
 
 /** A WorkOS session the identity adapter has already authenticated. */
 export type VerifiedWorkOSSession = {
@@ -92,9 +97,10 @@ export async function openLinkedWorkOSSession(
 ): Promise<LinkedSession | null> {
   const address = normaliseEmailAddress(identity.email);
   if (address !== normaliseEmailAddress(requestedEmail)) return null;
-  return deps.db.transaction((tx) =>
-    linkWorkOSSession(tx, identity, address, deps.clock.now(), meta)
-  );
+  return deps.db.transaction(async (tx) => {
+    await lockWorkOSIdentity(tx, identity.providerUserId);
+    return linkWorkOSSession(tx, identity, address, deps.clock.now(), meta);
+  });
 }
 
 async function linkWorkOSSession(
@@ -118,6 +124,11 @@ async function linkWorkOSSession(
     return null;
   }
   if (!account.workosUserId) {
+    if (
+      (await workosDeletionRecorded(tx, identity.providerUserId)) ||
+      (await erasedAccountIsRetained(tx, account.id))
+    )
+      return null;
     const [alreadyLinked] = await tx
       .select({ id: user.id })
       .from(user)
@@ -176,6 +187,9 @@ export async function registerLinkedWorkOSAccount(
   if (address !== normaliseEmailAddress(input.email)) return null;
   try {
     return await ctx.db.transaction(async (tx) => {
+      await lockWorkOSIdentity(tx, identity.providerUserId);
+      if (await workosDeletionRecorded(tx, identity.providerUserId))
+        return null;
       const allowed = await isSignupAllowed(tx, address, {
         appEnv: ctx.appEnv,
         blindIndex: ctx.blindIndex,
