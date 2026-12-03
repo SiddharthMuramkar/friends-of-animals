@@ -16,7 +16,7 @@ import {
   readEmail,
 } from "./support/mailbox";
 import { STUDENT, test } from "./support/seed-consent-student";
-import { signInByCode } from "./support/sign-in";
+import { newDevice, signInByCode } from "./support/sign-in";
 
 async function bothThemes(page: Page, label: string) {
   await expectAccessible(page, label);
@@ -211,7 +211,7 @@ test("a coordinator rejects an invalid guardian destination and keeps the send d
   await address.fill("guardian@example");
   await dialog.getByRole("button", { name: "Send link", exact: true }).click();
 
-  const error = "Enter a valid address for the selected delivery method.";
+  const error = "Enter a valid guardian email address.";
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("alert")).toContainText(error);
   await expect(address).toHaveAccessibleDescription(error);
@@ -225,6 +225,7 @@ test("a coordinator rejects an invalid guardian destination and keeps the send d
 });
 
 test("a replacement withdraws the first link, and an expired replacement shows no child details", async ({
+  browser,
   page,
   request,
   consentStudent,
@@ -241,23 +242,39 @@ test("a replacement withdraws the first link, and an expired replacement shows n
   const replacement = await readLink(request, replacementAddress);
   expect(original.token === replacement.token).toBe(false);
 
-  await page.goto(original.path);
-  await expect(
-    page.getByRole("heading", { name: "This consent link was withdrawn" })
-  ).toBeVisible();
-  await expect(page.getByText(/Tara/)).toHaveCount(0);
-  await bothThemes(page, "withdrawn consent link");
-
-  await setLinkExpiry(replacement.token, new Date(Date.now() - 86_400_000));
+  // The signed-in coordinator cannot inspect a link sent to someone else's
+  // email. The guardian follows the link in a separate, signed-out browser.
   await page.goto(replacement.path);
   await expect(
-    page.getByRole("heading", { name: "This consent link has expired" })
+    page.getByRole("heading", { name: "Consent link unavailable" })
   ).toBeVisible();
   await expect(page.getByText(/Tara/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Send a code" })).toHaveCount(
     0
   );
-  await bothThemes(page, "expired consent link");
+
+  const guardian = await newDevice(browser, testInfo);
+  try {
+    await guardian.goto(original.path);
+    await expect(
+      guardian.getByRole("heading", { name: "This consent link was withdrawn" })
+    ).toBeVisible();
+    await expect(guardian.getByText(/Tara/)).toHaveCount(0);
+    await bothThemes(guardian, "withdrawn consent link");
+
+    await setLinkExpiry(replacement.token, new Date(Date.now() - 86_400_000));
+    await guardian.goto(replacement.path);
+    await expect(
+      guardian.getByRole("heading", { name: "This consent link has expired" })
+    ).toBeVisible();
+    await expect(guardian.getByText(/Tara/)).toHaveCount(0);
+    await expect(
+      guardian.getByRole("button", { name: "Send a code" })
+    ).toHaveCount(0);
+    await bothThemes(guardian, "expired consent link");
+  } finally {
+    await guardian.context().close();
+  }
 
   await page.goto(dashboard);
   const row = page.getByRole("row").filter({ hasText: STUDENT });
