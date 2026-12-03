@@ -91,6 +91,23 @@ describe("diskStorage", () => {
       expiresInSeconds: 60,
     });
 
+  // Node closes a file handle that is garbage-collected while open with an
+  // uncaught exception, which stops the server. A response body that is
+  // never read (its request went away) must not keep a file open.
+  it("keeps no file open for a body nobody reads, and closes it once read", async () => {
+    const { storage } = await world();
+    const ref = { bucket: BUCKET, key: "local/test_upload/read" };
+    await storage.write({ ...ref, body: PNG, contentType: "image/png" });
+    const before = await readdir("/dev/fd");
+
+    const body = await storage.read(ref);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await readdir("/dev/fd")).toHaveLength(before.length);
+
+    expect(new Uint8Array(await new Response(body).arrayBuffer())).toEqual(PNG);
+    expect(await readdir("/dev/fd")).toHaveLength(before.length);
+  });
+
   it("signs URLs on the app's own base URL, so the browser stays on the site's origin", async () => {
     const { storage } = await world();
 
