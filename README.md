@@ -4,19 +4,47 @@ The project reference for the Friends of Animals (FOA) platform: what it is, how
 
 ## Contents
 
-1. [What this is](#what-this-is): live URLs, [status at a glance](#status-at-a-glance), [landed this session](#landed-this-session)
-2. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
-3. [Architecture](#architecture)
-4. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
-5. [Codebase map](#codebase-map)
-6. [Database and migrations](#database-and-migrations)
-7. [Local setup](#local-setup)
-8. [Testing and CI](#testing-and-ci)
-9. [Deploy and infrastructure](#deploy-and-infrastructure)
-10. [Environment variables](#environment-variables)
-11. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
-12. [How to work a ticket](#how-to-work-a-ticket)
-13. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
+1. [First competition pilot](#first-competition-pilot): current owner checklist and budget
+2. [What this is](#what-this-is): live URLs, [status at a glance](#status-at-a-glance), [landed this session](#landed-this-session)
+3. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
+4. [Architecture](#architecture)
+5. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
+6. [Codebase map](#codebase-map)
+7. [Database and migrations](#database-and-migrations)
+8. [Local setup](#local-setup)
+9. [Testing and CI](#testing-and-ci)
+10. [Deploy and infrastructure](#deploy-and-infrastructure)
+11. [Environment variables](#environment-variables)
+12. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
+13. [How to work a ticket](#how-to-work-a-ticket)
+14. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
+
+## First competition pilot
+
+**Current launch plan (2026-12-03):** [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327); owner's sole checklist: [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330). Use the active issues and their service runbooks, not the historical handover or HR register below. Keep the old VPS until the owner completes [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) with the [#324](https://github.com/SiddharthMuramkar/friends-of-animals/issues/324) timing gate passed and the required preservation evidenced.
+
+One free digital competition: adult individual entries, pictures and typed essays; no payments, donations, SMS, video, PDF or paper submissions, physical collection or public gallery. Child routes start closed; open school and individual-minor routes independently with written counsel and safeguarding approval, or agree a smaller pilot with FOA. The web contact form stays closed; use verified published contacts.
+
+**In parallel with the build:** the owner starts the email provider decision [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388), VPS brief/domain [#389](https://github.com/SiddharthMuramkar/friends-of-animals/issues/389), WorkOS account [#390](https://github.com/SiddharthMuramkar/friends-of-animals/issues/390) and access controls [#396](https://github.com/SiddharthMuramkar/friends-of-animals/issues/396); seek written counsel [#392](https://github.com/SiddharthMuramkar/friends-of-animals/issues/392) using the [counsel questions](docs/privacy/pilot-counsel-checklist.md) and FOA decisions [#417](https://github.com/SiddharthMuramkar/friends-of-animals/issues/417). Agents handle the parallel build areas in [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327).
+
+**Before public sign-up:** keep sign-up invitation-only. After the build and cutover, login, general mail, first admin and WorkOS latency must pass ([#418](https://github.com/SiddharthMuramkar/friends-of-animals/issues/418)). FOA facts, lawyer-reviewed policies and staff MFA must be in place ([#424](https://github.com/SiddharthMuramkar/friends-of-animals/issues/424)); approve media costs and prove secure files, certificates/QR and school ZIPs ([#431](https://github.com/SiddharthMuramkar/friends-of-animals/issues/431)) using [#415](https://github.com/SiddharthMuramkar/friends-of-animals/issues/415). Rehearse with an independent helper on isolated invented data, without production credentials or records, then tear it down ([#433](https://github.com/SiddharthMuramkar/friends-of-animals/issues/433)). Staff and safeguarding, reviewed consent versions and the agreed pilot scope must pass; only the owner signs off and opens sign-up with Step-up ([#439](https://github.com/SiddharthMuramkar/friends-of-animals/issues/439)). Record outcomes in [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330)'s sub-issues, without private information. Only the owner approves real production changes and spend.
+
+**Minimum people / roles:** an owner (Super admin plus Content manager, Competition manager and FOA verifier roles; assign scoped duties as needed), a named Safeguarding lead and deputy, a grievance officer, a certificate signatory, actual judges and a second real person to approve results when the first prepares them. Staff must enrol MFA; Super admin alone cannot read safeguarding reports. FOA appoints people and agrees scoped roles and checks in [#417](https://github.com/SiddharthMuramkar/friends-of-animals/issues/417); do not record names here.
+
+### Monthly cost estimate (USD)
+
+Illustrative prices checked **2026-12-03**, not a quote or purchase authorisation. Assume 1,000 active users/month, 1,000 picture uploads averaging 5 MiB, 1,000 certificates, 6,000 emails total (sign-in + transactional), 1–2 GB PostgreSQL data plus up to 5 GB retained changes, 100–200 CU-hours/month, 10 GB retained R2 files incl. derivatives and certificates, 1 GB/month drained logs, modest traffic and one paid hosting seat. Costs vary by region, usage, existing account allowances and taxes.
+
+| Service                                  | Monthly planning estimate and source                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| WorkOS Magic Auth                        | $0 up to 1M active users. Optional hosted custom domain/email sender add-on $99/month; confirm that connecting FOA's own email provider suffices before paying. [Pricing](https://workos.com/pricing) · [Email delivery](https://workos.com/docs/email).                                                                                                                                                                                                                                                                                                                                                                             |
+| General email (if SES Mumbai approved)   | ~$0.60–$1 for 6,000 sends at $0.10–$0.16/1,000 before data/optional features; verify Mumbai rate. If SES fails, select and approve a WorkOS-compatible alternative in [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388). [AWS pricing](https://aws.amazon.com/ses/pricing/).                                                                                                                                                                                                                                                                                                                                |
+| Neon Launch (Singapore)                  | ~$12–$24, including compute at $0.106/CU-hour, storage at $0.35/GB-month and seven-day restore history at $0.20/GB-month of changes. Keep scale-to-zero. [Pricing](https://neon.com/pricing).                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Vercel Pro, Workers, Queues and Sandbox  | $20 base for one paid seat; reserve $5–$20 extra for usage and processing. 2,000 example Sandbox jobs (1,000 scans + 1,000 PDF renders; 4 GB, 30s elapsed, 10s active per 1–2 vCPUs) need at least ~133 GB-hours provisioned memory (1-minute billing minimum), ~6–11 vCPU-hours, plus snapshots/deliveries/retries. Pro usage applies against the included usage credit; meter actual app/Worker/Sandbox costs at the approved region in rehearsal. [Pricing](https://vercel.com/pricing) · [Singapore rates](https://vercel.com/docs/pricing/regional-pricing/sin1) · [Sandbox metering](https://vercel.com/docs/sandbox/pricing). |
+| Cloudflare R2 Standard (private)         | ~$0–$1 at 10 GB and modest operations, within monthly free allowance if available; base $0.015/GB-month, operations charged above allowance, no Internet egress fee. [Pricing](https://developers.cloudflare.com/r2/pricing/).                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Sentry + 365-day operational log archive | $0 Sentry Developer for one user and 5k errors/month, one uptime and one cron monitor; optional Team $29/month if more access is needed. Vercel drain $0.50/GB plus S3 Mumbai storage (up to ~12 GB retained after a year), requests and Lambda/operational logging: budget ~$1–$5/month combined for drain/archive. [Sentry](https://sentry.io/pricing/) · [Vercel drains](https://vercel.com/docs/drains) · [AWS S3](https://aws.amazon.com/s3/pricing/) · [Lambda](https://aws.amazon.com/lambda/pricing/).                                                                                                                       |
+
+**Working budget: ~$40–$75/month** before paid options, spikes, tax, foreign exchange, domain renewal and any existing VPS costs (until decommissioned). Rehearsal protection can use [free Vercel Authentication](https://vercel.com/changelog/protect-production-deployments-for-free-on-every-plan); optional [password protection](https://vercel.com/changelog/password-protection-now-costs-20-per-project-per-month-on-pro) adds $20/project/month. Additional Vercel paid seats add $20 each; separate rehearsal services add transient usage. No separate off-site file copy for the pilot without an owner/legal decision. Verify costs in provider dashboards, set spending alerts, approve the sender choice in [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388) and hosting/media costs in [#431](https://github.com/SiddharthMuramkar/friends-of-animals/issues/431) before spending.
 
 ## What this is
 
@@ -34,7 +62,7 @@ The Hostinger VPS still exists until the owner's cutover ([#323](https://github.
 
 ### Status at a glance
 
-The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-backed architecture. Spec #315 moves production to Vercel and a fresh Neon database at the owner's cutover (#323); until then the table below describes what the code does once deployed there. Revalidate live state and owner configuration at rollout. See [Live state](#live-state).
+**Historical snapshot, not the current launch checklist.** See [First competition pilot](#first-competition-pilot) before activating anything. The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-backed architecture. Spec #315 moves production to Vercel and a fresh Neon database at the owner's cutover (#323); until then the table below describes what the code does once deployed there. Revalidate live state and owner configuration at rollout. See [Live state](#live-state).
 
 | Area                                                          | In production today                            | Why, and what turns it on                                                                                                |
 | ------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -232,7 +260,7 @@ The early draft branches were deleted in the 2026-11-24 cleanup; their local arc
 
 ### Next tickets you can pick up
 
-The #55 task graph is complete in the platform completion PRs. New requests and bugs belong in their own tickets; owner-controlled rollout items remain in the register below. The old unit briefs remain available in git history before the cleanup, for example `git show 818cb442:docs/handoff/2026-11-21/units/84b/brief.md` (historical, not a working branch or migration source).
+The #55 task graph is complete in the platform completion PRs. For the current pilot, pick eligible open build tickets from [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327); owner tasks are in [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330). The legacy board and HR register are historical. The old unit briefs remain available in git history before the cleanup, for example `git show 818cb442:docs/handoff/2026-11-21/units/84b/brief.md` (historical, not a working branch or migration source).
 
 ### Still blocked by unfinished tickets
 
@@ -2225,6 +2253,8 @@ Checked 2026-11-24, before #315; production then still ran on the VPS database.
 
 ### Retiring the VPS
 
+Follow the owner-reviewed cutover [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) and the current owner checklist [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330); the old VPS runbook is historical, not a launch procedure.
+
 The Hostinger VPS ran Postgres, PgBouncer, the worker, ClamAV, Gotenberg, Caddy, CrowdSec, Umami, GlitchTip, pgBackRest backups and journald logs. #322 removed all of their configuration, scripts and runbook (`docker/`) from the repo; read them in history with `git show 55f2a34c:docker/README.md` (or `git ls-tree -r 55f2a34c docker`). The machine itself keeps running until the owner's cutover (#323): first save what the [preservation checklist](docs/vps-exit/preservation-checklist.md) lists, cut over to Neon and verify, keep required logs, then delete obsolete snapshots and backups and cancel the VPS as a separate owner action. Nothing in this repo deletes DNS records or the VPS.
 
 ## Environment variables
@@ -2275,6 +2305,8 @@ Decided in #310 for the fresh Neon production (#315) and implemented by the tabl
 The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed ([preservation checklist](docs/vps-exit/preservation-checklist.md)). Once real data exists, only the rotation above changes them.
 
 ## Owner-only blockers and the HR register
+
+> **Historical — do not follow (2026-12-03):** the steps and HR register below are retained for context, not current launch instructions. Use [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327) and the sole owner checklist [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330). The VPS cutover is [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323); use its current requirements rather than the old Go-live steps.
 
 Some work needs a person, not code: accounts, keys, KYC, DNS, legal text and FOA decisions. Agents gave each such item an ID from `HR-01` to `HR-67` ("human residue"). Code comments cite these IDs, and this section is now the only place that defines them.
 
