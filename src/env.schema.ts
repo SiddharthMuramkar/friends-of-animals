@@ -137,6 +137,11 @@ const secretVariables = {
  * and ci runs use a non-production bucket, each under its own prefix.
  */
 const storageVariables = {
+  /** Opt-in only after the separate pilot storage/processing gates. */
+  R2_PRIVATE_STORAGE_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   /** 32 hex characters; it names the endpoint's host. */
   R2_ACCOUNT_ID: z
     .string()
@@ -662,6 +667,12 @@ export const fieldKeyEnvSchema = z
 export const scanJobEnvSchema = z
   .object({ ...storageVariables, ...scannerVariables })
   .superRefine(requireWholeStorageConfig);
+
+export const workerStorageEnvSchema = z
+  .object(storageVariables)
+  .superRefine(requireWholeStorageConfig);
+
+export const localScannerEnvSchema = z.object(scannerVariables);
 
 export type ScanJobEnv = z.output<typeof scanJobEnvSchema>;
 

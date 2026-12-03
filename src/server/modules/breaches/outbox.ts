@@ -30,6 +30,6 @@ export async function retryBreachEvents(
       )
     )
     .returning({ id: outbox.id });
-  if (retried.length > 0) recordWake(tx, now);
+  if (retried.length > 0) recordWake(tx, now, "default");
   return retried.length;
 }

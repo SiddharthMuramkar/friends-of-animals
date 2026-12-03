@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { workerStorage } from "./storage";
 import { localWorkerConfig, withPassword, workerConfig } from "./config";
 
 const PROD_URL = "postgres://foa_worker:s3cret-pw@10.112.12.10:5432/foa";
@@ -343,7 +344,9 @@ describe("the worker's malware scan settings", () => {
     const config = workerConfig({
       ...production,
       APP_ENV: "local",
-      ...R2,
+      ...Object.fromEntries(
+        Object.entries(R2).map(([name, value]) => [`WORKER_${name}`, value])
+      ),
       CLAMD_HOST: "clamav",
       CLAMD_PORT: "3311",
     });
@@ -376,20 +379,14 @@ describe("the worker's malware scan settings", () => {
     expect(config.clamd.CLAMD_HOST).toBeUndefined();
   });
 
-  it("refuses half of R2, naming what is missing and never the secret", () => {
-    let message = "";
-    try {
+  it("disables a partial hosted storage profile without blocking normal jobs", () => {
+    expect(
       workerConfig({
         ...production,
-        R2_SECRET_ACCESS_KEY: R2.R2_SECRET_ACCESS_KEY,
-      });
-    } catch (error) {
-      message = String(error);
-    }
-
-    expect(message).toMatch(/^Error: Invalid environment/);
-    expect(message).toMatch(/R2_ACCOUNT_ID/);
-    expect(message).not.toContain(R2.R2_SECRET_ACCESS_KEY);
+        R2_PRIVATE_STORAGE_ENABLED: "true",
+        WORKER_R2_SECRET_ACCESS_KEY: R2.R2_SECRET_ACCESS_KEY,
+      }).r2
+    ).toBeUndefined();
   });
 
   it("names every problem at once, the worker's own included", () => {
@@ -430,4 +427,79 @@ it("refuses a deployed database even when APP_ENV has been changed to local", ()
       WORKER_DATABASE_URL: "postgres://foa_worker@localhost/foa",
     })
   ).toThrow("requires a local development database");
+});
+
+it("uses independent scoped private storage credentials in the hosted workers", async () => {
+  const base = {
+    APP_ENV: "production",
+    WORKER_DATABASE_URL: PROD_URL,
+    R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    R2_ACCESS_KEY_ID: "app-key",
+    R2_SECRET_ACCESS_KEY: "app-secret",
+    R2_BUCKET: "foa-files",
+    WORKER_R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    WORKER_R2_ACCESS_KEY_ID: "worker-key",
+    WORKER_R2_SECRET_ACCESS_KEY: "worker-secret",
+    WORKER_R2_BUCKET: "foa-files",
+    MEDIA_R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    MEDIA_R2_ACCESS_KEY_ID: "media-key",
+    MEDIA_R2_SECRET_ACCESS_KEY: "media-secret",
+    MEDIA_R2_BUCKET: "foa-files",
+    R2_PRIVATE_STORAGE_ENABLED: "true",
+  };
+  for (const [scope, accessKey] of [
+    ["default", "worker-key"],
+    ["media", "media-key"],
+  ] as const) {
+    const storage = workerStorage(
+      workerConfig({ ...base, WORKER_QUEUE: scope })
+    );
+    const { url } = await storage.presignPut({
+      bucket: base.R2_BUCKET,
+      key: "synthetic",
+      contentType: "image/jpeg",
+      contentLength: 3,
+      expiresInSeconds: 60,
+    });
+    expect(
+      new URL(url).searchParams.get("X-Amz-Credential")?.split("/")[0]
+    ).toBe(accessKey);
+  }
+  expect(
+    workerConfig({ ...base, WORKER_R2_BUCKET: "wrong-bucket" }).r2
+  ).toBeUndefined();
+  expect(workerConfig(base).r2).toMatchObject({
+    accessKeyId: "worker-key",
+    secretAccessKey: "worker-secret",
+  });
+  expect(workerConfig({ ...base, WORKER_QUEUE: "media" }).r2).toMatchObject({
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+  });
+  expect(
+    workerConfig({
+      ...base,
+      WORKER_QUEUE: "media",
+      MEDIA_R2_ACCOUNT_ID: undefined,
+      MEDIA_R2_BUCKET: undefined,
+      MEDIA_R2_ACCESS_KEY_ID: undefined,
+      MEDIA_R2_SECRET_ACCESS_KEY: undefined,
+    }).r2
+  ).toBeUndefined();
+  expect(
+    workerConfig({ ...base, R2_PRIVATE_STORAGE_ENABLED: undefined }).r2
+  ).toBeUndefined();
+  expect(
+    workerConfig({
+      ...base,
+      MEDIA_R2_ACCESS_KEY_ID: base.WORKER_R2_ACCESS_KEY_ID,
+    }).r2
+  ).toBeUndefined();
+  expect(
+    workerConfig({
+      ...base,
+      WORKER_QUEUE: "media",
+      MEDIA_R2_SECRET_ACCESS_KEY: base.R2_SECRET_ACCESS_KEY,
+    }).r2
+  ).toBeUndefined();
 });

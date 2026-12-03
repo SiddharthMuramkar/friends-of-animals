@@ -39,7 +39,12 @@ import {
   DEVELOPMENT_AUTH_SECRET,
 } from "./identity/settings";
 import type { ObjectStorage } from "./ports/storage";
-import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
+import {
+  privateStorageReady,
+  r2ConfigOf,
+  storageFor,
+  type StorageEnv,
+} from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
 import {
   unconfiguredScanner,
@@ -132,7 +137,9 @@ export function filesConfigFor(
 ): FilesConfig {
   return {
     bucket: storageBucketFor(
-      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+      env.APP_ENV === "production" && !privateStorageReady(env)
+        ? { APP_ENV: env.APP_ENV }
+        : env
     ),
     keyPrefix: storagePrefixFor(env),
     appEnv: env.APP_ENV,

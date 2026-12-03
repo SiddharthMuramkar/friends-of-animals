@@ -7,10 +7,17 @@ import { z } from "zod";
 import { buildEnv, type BuildEnv } from "@/env";
 import type { Clock } from "../ports/clock";
 import type { Wakeup } from "./wake";
+import type { HostedQueue } from "./queues";
 
 export const OUTBOX_TOPIC = "foa-outbox";
 export const NIGHTLY_TOPIC = "foa-nightly";
-const OUTBOX_NAMESPACE = "foa-outbox";
+export const SCAN_TOPIC = "foa-scan";
+export const MEDIA_TOPIC = "foa-media";
+export const QUEUE_TOPICS = {
+  default: OUTBOX_TOPIC,
+  scan: SCAN_TOPIC,
+  media: MEDIA_TOPIC,
+} as const satisfies Record<HostedQueue, string>;
 /** The static schedule's name in vercel.json. */
 export const NIGHTLY_SCHEDULE = "nightly-repair";
 const RETENTION_SECONDS = 7 * 24 * 60 * 60;
@@ -19,38 +26,46 @@ const DELAY_LIMIT = 6 * 24 * 60 * 60;
 
 export type WakeMessage = { kind: "wake"; dueAt: string };
 export type WakeTransport = {
-  send: (message: WakeMessage, delaySeconds: number) => Promise<void>;
-  schedule: (utcMinute: string) => Promise<void>;
+  send: (
+    message: WakeMessage,
+    delaySeconds: number,
+    queue: HostedQueue
+  ) => Promise<void>;
+  schedule: (utcMinute: string, queue: HostedQueue) => Promise<void>;
 };
 
 export function vercelWakeup(clock: Clock, transport: WakeTransport): Wakeup {
-  return async (at) => {
+  return async (at, queue) => {
     const delay = Math.max(
       0,
       Math.ceil((at.getTime() - clock.now().getTime()) / 1000)
     );
     if (delay <= DELAY_LIMIT) {
-      await transport.send({ kind: "wake", dueAt: at.toISOString() }, delay);
+      await transport.send(
+        { kind: "wake", dueAt: at.toISOString() },
+        delay,
+        queue
+      );
     } else {
       // Schedules has minute resolution. A wake before the exact due time
       // will recheck the Outbox and publish the remaining short delay.
-      await transport.schedule(at.toISOString().slice(0, 16));
+      await transport.schedule(at.toISOString().slice(0, 16), queue);
     }
   };
 }
 
 const transport: WakeTransport = {
-  async send(message, delaySeconds) {
+  async send(message, delaySeconds, queue) {
     // Do not deduplicate a whole minute of direct sends: an earlier signal
     // may already have been acknowledged *before* a later write commits.
-    await send(OUTBOX_TOPIC, message, {
+    await send(QUEUE_TOPICS[queue], message, {
       retentionSeconds: RETENTION_SECONDS,
       delaySeconds,
     });
   },
-  async schedule(utcMinute) {
+  async schedule(utcMinute, queue) {
     const name = `wake-${utcMinute.replace(/\D/g, "")}`;
-    const namespace = OUTBOX_NAMESPACE;
+    const namespace = QUEUE_TOPICS[queue];
     try {
       await Schedules.create({
         name,
@@ -58,7 +73,7 @@ const transport: WakeTransport = {
         expression: { type: "single", at: utcMinute },
         timezone: "UTC",
         jitter: 1,
-        target: { topic: OUTBOX_TOPIC },
+        target: { topic: namespace },
         payload: { kind: "wake", dueAt: `${utcMinute}:00.000Z` },
       });
     } catch (error) {
@@ -76,7 +91,7 @@ const transport: WakeTransport = {
         existing.timezone !== "UTC" ||
         existing.jitter !== 1 ||
         existing.target.type !== "queue" ||
-        existing.target.topic !== OUTBOX_TOPIC ||
+        existing.target.topic !== namespace ||
         existing.state !== "active"
       )
         throw error;
@@ -106,16 +121,7 @@ const isoTime = z
   .string()
   .refine((value) => Number.isFinite(Date.parse(value)));
 
-const wakeMessage = z.object({ kind: z.literal("wake"), dueAt: isoTime });
-
-const outboxSignal = z.union([
-  wakeMessage,
-  z.object({
-    namespace: z.literal(OUTBOX_NAMESPACE),
-    source: z.literal("dynamic"),
-    payload: wakeMessage,
-  }),
-]);
+const wakeMessage = z.strictObject({ kind: z.literal("wake"), dueAt: isoTime });
 
 const nightlyRun = z.object({
   name: z.literal(NIGHTLY_SCHEDULE),
@@ -123,8 +129,20 @@ const nightlyRun = z.object({
   scheduledAt: isoTime,
 });
 
-export function isOutboxSignal(message: unknown): boolean {
-  return outboxSignal.safeParse(message).success;
+export function isOutboxSignal(
+  message: unknown,
+  queue: HostedQueue = "default"
+): boolean {
+  return z
+    .union([
+      wakeMessage,
+      z.object({
+        namespace: z.literal(QUEUE_TOPICS[queue]),
+        source: z.literal("dynamic"),
+        payload: wakeMessage,
+      }),
+    ])
+    .safeParse(message).success;
 }
 
 /** The static schedule's nominal occurrence, stable across retries/jitter. */

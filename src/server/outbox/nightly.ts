@@ -9,7 +9,8 @@ import { recordAudit } from "../audit/record";
 import type { OutboxDeps } from "./handlers";
 import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { NIGHTLY_JOBS } from "./nightly-policy";
-import { signalNextDelivery } from "./relay";
+import { repairQueueWakes } from "./relay";
+import type { HandlerEnabled } from "./queues";
 import type { Wakeup } from "./wake";
 
 export const NIGHTLY_SCHEDULE_DISPOSITION = {
@@ -43,7 +44,8 @@ export function nightlyRunId(occurrence: string): string {
 export async function runNightly(
   deps: OutboxDeps,
   occurrence: string,
-  wake: Wakeup
+  wake: Wakeup,
+  handlerEnabled?: HandlerEnabled
 ): Promise<void> {
   const slot = occurrenceOf(occurrence);
   const stamp = slot.toISOString();
@@ -95,5 +97,5 @@ export async function runNightly(
       }
     );
   });
-  await signalNextDelivery(deps, wake);
+  await repairQueueWakes(deps, wake, handlerEnabled);
 }

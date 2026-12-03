@@ -3,10 +3,16 @@ import { expect, it, vi } from "vitest";
 import { outbox } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import { emit } from "./emit";
-import { withPostCommitWake } from "./wake";
+import { withPostCommitWake, type WakeSignal } from "./wake";
 import { createHarness } from "@/test/harness";
+import { readMediaFixture } from "@/test/media-fixtures";
 import { emitUserSignedUp } from "./testing";
-import { consumeOutboxWake, signalNextDelivery } from "./relay";
+import { hostedHandlerEnabled } from "./availability";
+import {
+  consumeOutboxWake,
+  repairQueueWakes,
+  signalNextDelivery,
+} from "./relay";
 
 it("repairs a lost future signal, avoids early sends, and wakes remaining due business work after a bounded pass", async () => {
   const h = await createHarness();
@@ -18,16 +24,16 @@ it("repairs a lost future signal, avoids early sends, and wakes remaining due bu
   const wake = vi.fn(async (_at: Date) => {});
   // Nightly looks at the entire pending queue, not just current due rows.
   await signalNextDelivery(h.deps, wake);
-  expect(wake.mock.calls).toEqual([[dueAt]]);
+  expect(wake.mock.calls).toEqual([[dueAt, "default"]]);
   wake.mockClear();
   await consumeOutboxWake(h.deps, wake, { maxPasses: 1 });
   expect(h.email.sent).toHaveLength(0);
-  expect(wake.mock.calls).toEqual([[dueAt]]);
+  expect(wake.mock.calls).toEqual([[dueAt, "default"]]);
   h.clock.advance({ minutes: 1 });
   wake.mockClear();
   await consumeOutboxWake(h.deps, wake, { maxPasses: 1 });
   expect(h.email.sent).toHaveLength(1);
-  expect(wake.mock.calls).toEqual([[dueAt]]);
+  expect(wake.mock.calls).toEqual([[dueAt, "default"]]);
   wake.mockClear();
   await consumeOutboxWake(h.deps, wake);
   await consumeOutboxWake(h.deps, wake);
@@ -47,7 +53,7 @@ it("resignals a retry before acknowledging, then exhausts only once with a sanit
     consumeOutboxWake(h.deps, failedWake, { errors: h.errors })
   ).rejects.toThrow("queue unavailable");
   expect(failedWake.mock.calls).toEqual([
-    [new Date(h.clock.now().getTime() + 30_000)],
+    [new Date(h.clock.now().getTime() + 30_000), "default"],
   ]);
   const wake = vi.fn(async (_at: Date) => {});
   // Retried queue callback is early; it doesn't count as a delivery try.
@@ -97,7 +103,7 @@ it("duplicate signals respect an active lease and schedule its expiry instead of
   await started;
   await consumeOutboxWake(h.deps, wake);
   expect(wake.mock.calls).toEqual([
-    [new Date(h.clock.now().getTime() + 300_000)],
+    [new Date(h.clock.now().getTime() + 300_000), "default"],
   ]);
   expect(h.email.sent).toHaveLength(0);
   release();
@@ -106,9 +112,9 @@ it("duplicate signals respect an active lease and schedule its expiry instead of
   expect(h.email.sent).toHaveLength(1);
 });
 
-it("leaves scans and certificate rendering durable without a standard Worker wake-up or claim", async () => {
+it("signals scan, media and default separately without the default Worker claiming file work", async () => {
   const h = await createHarness();
-  const signals: Date[] = [];
+  const signals: WakeSignal[] = [];
   const db = withPostCommitWake(h.db, (times) => signals.push(...times));
   const fileId = uuidv7(h.clock.now());
   await db.transaction(async (tx) => {
@@ -124,7 +130,10 @@ it("leaves scans and certificate rendering durable without a standard Worker wak
       payload: { certificateId },
     });
   });
-  expect(signals).toEqual([]);
+  expect(signals).toEqual([
+    { queue: "scan", at: h.clock.now() },
+    { queue: "media", at: h.clock.now() },
+  ]);
   const wake = vi.fn(async (_at: Date) => {});
   await consumeOutboxWake(h.deps, wake);
   expect(wake).not.toHaveBeenCalled();
@@ -144,4 +153,81 @@ it("leaves scans and certificate rendering durable without a standard Worker wak
       }),
     ])
   );
+});
+
+it("wakes the next lane after a scan and after media, while Default work stays responsive", async () => {
+  const h = await createHarness();
+  const owner = await h.signIn(await h.seed.member());
+  const jpeg = readMediaFixture("gpsJpeg");
+  const upload = await h.as(owner).requestUpload({
+    purpose: "test_upload",
+    contentType: "image/jpeg",
+    sizeBytes: jpeg.length,
+  });
+  if (!upload.ok) throw new Error(upload.error);
+  expect((await h.storage.put(upload.uploadUrl, jpeg, upload.headers)).ok).toBe(
+    true
+  );
+  const complete = await h.as(owner).completeUpload({ fileId: upload.fileId });
+  expect(complete.ok).toBe(true);
+  const member = await h.seed.member();
+  await emitUserSignedUp(h.deps, member.id);
+  const wake = vi.fn(async () => {});
+  await consumeOutboxWake(h.deps, wake);
+  expect(h.email.lastTo(member.email)).toBeDefined();
+  expect(wake).not.toHaveBeenCalled();
+  await consumeOutboxWake(h.deps, wake, { queue: "scan" });
+  expect(wake).toHaveBeenCalledWith(h.clock.now(), "media");
+  wake.mockClear();
+  await consumeOutboxWake(h.deps, wake, { queue: "media" });
+  expect(wake).toHaveBeenCalledWith(h.clock.now(), "default");
+});
+
+it("leaves unconfigured work dormant and repairs its expired claim when configured again", async () => {
+  const h = await createHarness();
+  const id = uuidv7(h.clock.now());
+  await emit(h.db, h.clock, {
+    type: "files.file_uploaded",
+    aggregate: { type: "file_asset", id },
+    payload: { fileId: id },
+  });
+  const wake = vi.fn(async () => {});
+  const disabled = hostedHandlerEnabled({
+    normalStorage: false,
+    mediaStorage: false,
+    scan: false,
+    image: false,
+    certificatePdf: false,
+  });
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "scan",
+    handlerEnabled: disabled,
+  });
+  await repairQueueWakes(h.deps, wake, disabled);
+  expect(wake).not.toHaveBeenCalled();
+  expect(await h.db.select().from(outbox)).toMatchObject([
+    { attempts: 0, status: "pending" },
+  ]);
+
+  const lease = new Date(h.clock.now().getTime() + 300_000);
+  await h.db.update(outbox).set({ lockedUntil: lease, attempts: 1 });
+  const configured = hostedHandlerEnabled({
+    normalStorage: true,
+    mediaStorage: true,
+    scan: true,
+    image: false,
+    certificatePdf: false,
+  });
+  await repairQueueWakes(h.deps, wake, configured);
+  expect(wake).toHaveBeenCalledWith(lease, "scan");
+  wake.mockClear();
+  h.clock.advance({ minutes: 5 });
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "scan",
+    handlerEnabled: configured,
+  });
+  expect(await h.db.select().from(outbox)).toMatchObject([
+    { attempts: 2, status: "dispatched" },
+  ]);
+  expect(wake).not.toHaveBeenCalled();
 });
