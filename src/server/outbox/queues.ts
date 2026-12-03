@@ -24,6 +24,7 @@ export const DEDICATED_QUEUES = {
     "files.process_pdf",
     "certificate.render",
     "certificates.build_archive",
+    "certificates.sweep_output",
     "stamping.render",
   ],
 } as const satisfies Record<string, readonly HandlerName[]>;
@@ -107,6 +108,7 @@ const NEEDS: Record<
   "certificate.render": ["storage", "certificates"],
   // Plain JavaScript in the consumer itself, no Sandbox (#352).
   "certificates.build_archive": ["storage"],
+  "certificates.sweep_output": ["storage"],
   "stamping.render": ["storage", "stamping"],
 };
 

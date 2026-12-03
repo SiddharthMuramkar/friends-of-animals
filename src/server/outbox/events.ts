@@ -551,6 +551,11 @@ export type DomainEvent =
       payload: { certificateId: string };
     }
   | {
+      type: "certificate.output_allocated";
+      aggregate: { type: "certificate_output"; id: string };
+      payload: { artifactId: string; kind: "pdf" | "archive" };
+    }
+  | {
       type: "certificate.archive_requested";
       aggregate: { type: "certificate_archive"; id: string };
       payload: { archiveId: string };
@@ -1274,6 +1279,10 @@ export const EVENT_PAYLOADS = {
     variant: z.enum(STAMP_VARIANTS),
   }),
   "certificate.render": z.object({ certificateId: z.uuid() }),
+  "certificate.output_allocated": z.object({
+    artifactId: z.uuid(),
+    kind: z.enum(["pdf", "archive"]),
+  }),
   "certificate.archive_requested": z.object({ archiveId: z.uuid() }),
   "certificate.archive_expired": z.object({ archiveId: z.uuid() }),
   "certificate.reissued": z.object({ certificateId: z.uuid() }),
@@ -1577,6 +1586,7 @@ export const SUBSCRIBERS = {
   "gallery.purge_requested": ["gallery.purge"],
   "stamping.requested": ["stamping.render"],
   "certificate.render": ["certificate.render"],
+  "certificate.output_allocated": ["certificates.sweep_output"],
   "certificate.archive_requested": ["certificates.build_archive"],
   "certificate.archive_expired": ["certificates.expire_archive"],
   "certificate.reissued": [
