@@ -54,7 +54,7 @@ async function invite(
   request: APIRequestContext,
   address: string
 ): Promise<string> {
-  await page.getByLabel("Email or mobile number").fill(address);
+  await page.getByLabel("Email address").fill(address);
   await page.getByRole("button", { name: "Send invitation" }).click();
   // An earlier remove's outcome may still show above the list.
   await expect(
@@ -97,10 +97,10 @@ test("the authorised person's coordinators page refuses an address that isn't on
   await openCoordinators(page, request);
   await checkBothThemes(page, "/institution/coordinators");
 
-  // Something that is neither an email nor a mobile number is refused.
-  await page.getByLabel("Email or mobile number").fill("not an address");
+  // A mobile number is refused even where generic SMS delivery is enabled.
+  await page.getByLabel("Email address").fill("98765 43210");
   await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page.getByLabel("Email or mobile number")).toHaveAttribute(
+  await expect(page.getByLabel("Email address")).toHaveAttribute(
     "aria-invalid",
     "true"
   );

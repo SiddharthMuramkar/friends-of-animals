@@ -114,6 +114,7 @@ export function createPgWorld({
     db,
     clock,
     email: new FakeEmail(clock),
+    emailReady: true,
     sms: new FakeSms(clock),
     cookies: new FakeCookieJar(clock),
     auth: TEST_AUTH,

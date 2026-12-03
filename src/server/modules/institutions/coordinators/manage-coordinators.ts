@@ -164,6 +164,7 @@ export async function listCoordinators(
     .where(
       and(
         eq(institutionInvitation.institutionId, institutionId),
+        eq(institutionInvitation.channel, "email"),
         eq(institutionInvitation.status, "pending")
       )
     )
@@ -246,7 +247,7 @@ export async function removeCoordinator(
       after: null,
       actorRole,
     });
-    // An invitation still waiting for their verified email or phone would
+    // An invitation still waiting for their verified email would
     // let them straight back in; inviting them again is a new decision.
     await withdrawPendingInvitations(tx, ctx, {
       institutionId,

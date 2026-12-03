@@ -14,7 +14,7 @@ export type AccountInput = {
   id?: string;
   name: string;
   email: string;
-  /** A verified phone, already stored (./stored-phone.ts). */
+  /** A contact phone, already stored (./stored-phone.ts). */
   phone?: { phoneCiphertext: Ciphertext; phoneHash: string } | undefined;
 };
 
@@ -25,7 +25,7 @@ export type VerifiedAccount = User & { email: string };
  * Creates a verified account, or returns the one that already has this
  * address untouched, so running again (or after someone signed up with the
  * address) changes nothing. If another account already holds the phone
- * (someone signed up with it), this one is made without it.
+ * this one is made without it.
  */
 export async function ensureVerifiedAccount(
   deps: DbWithClock,

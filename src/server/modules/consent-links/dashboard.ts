@@ -54,11 +54,10 @@ export async function listStudentConsents(
   }
 
   const now = ctx.clock.now();
-  const [students, links, offers, smsEnabled] = await Promise.all([
+  const [students, links, offers] = await Promise.all([
     schoolStudents(ctx.db, school),
     linksForRegistration(ctx.db, school.id),
     offeredPublicUses(ctx.db, school.competition),
-    ctx.settings.get("sms.enabled"),
   ]);
   const linkByEntry = new Map(
     links.map((link) => [link.studentRegistrationId, link])
@@ -81,13 +80,6 @@ export async function listStudentConsents(
               contact.guardianEmail
             )
           : null,
-        sms:
-          smsEnabled && contact.guardianPhone
-            ? ctx.cipher.decrypt(
-                PROFILE_PURPOSE.guardianPhone,
-                contact.guardianPhone
-              )
-            : null,
       }
     : null;
 
@@ -99,13 +91,16 @@ export async function listStudentConsents(
     institutionName: school.institutionName,
     competitionTitle: school.competition.name,
     hasOffers: offers.length > 0,
-    smsEnabled,
     suggestedContact,
     students: students.map(({ studentId, name, registrationId }) => {
       const latest = linkByEntry.get(registrationId);
       const active = byStudent.get(studentId) ?? [];
       const status = studentConsentStatus(
-        latest ? linkStatus(latest, now) : null,
+        latest?.channel === "sms" && latest.status === "pending"
+          ? "revoked"
+          : latest
+            ? linkStatus(latest, now)
+            : null,
         offers.map(({ purpose, documentId }) => {
           const consent = active.find(
             (given) =>

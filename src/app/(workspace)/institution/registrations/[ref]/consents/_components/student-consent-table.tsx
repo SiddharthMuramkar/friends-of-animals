@@ -22,9 +22,7 @@ export async function StudentConsentTable({ list }: { list: StudentConsents }) {
     cancel: t("cancel"),
     form: {
       title: t("sendTitle"),
-      channel: t("channel"),
-      methods: { email: t("email"), sms: t("sms") },
-      addresses: { email: t("emailAddress"), sms: t("phoneNumber") },
+      address: t("emailAddress"),
       submit: t("send"),
       pending: t("sending"),
       danger: callout("danger"),
@@ -88,7 +86,6 @@ export async function StudentConsentTable({ list }: { list: StudentConsents }) {
                     registrationId={list.registrationId}
                     studentId={student.studentId}
                     canSend={student.canSendLink}
-                    smsEnabled={list.smsEnabled}
                     revocableLinkId={student.revocableLinkId}
                     labels={{
                       ...controlLabels,

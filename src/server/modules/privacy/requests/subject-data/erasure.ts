@@ -1,3 +1,4 @@
+import { endSessions } from "../../../../identity/session-mutations";
 // Erasure (#115b).
 //
 //   previewErasure({ id })                  the grievance officer sees what
@@ -1088,12 +1089,12 @@ async function eraseRecords(
   const keepAccount = plan.categories.some(
     (each) => each.key === "account" && each.action === "retain"
   );
+  await endSessions(tx, { userIds: users });
   if (!keepAccount) {
     await tx.delete(user).where(within(user.id, users));
     return;
   }
   // The account stays with its name and contact only.
-  await tx.delete(session).where(within(session.userId, users));
   await tx.delete(account).where(within(account.userId, users));
   await tx.delete(secondFactor).where(within(secondFactor.userId, users));
   await tx

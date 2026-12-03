@@ -1,5 +1,5 @@
 // inviteCoordinator({ institutionId, identifier }) (#74): the authorised
-// person of a verified institution invites a teacher, by email or phone, to
+// person of a verified institution invites a teacher, by email, to
 // coordinate for it. The invitation and its outbox event commit together;
 // the message goes out when the outbox delivers the event
 // (./invitation-message.ts), so the link's token is never in the outbox.
@@ -22,7 +22,6 @@ import {
   user,
   userRole,
 } from "../../../db/schema";
-import { phoneHashOf } from "../../../identity/stored-phone";
 import { uuidv7 } from "../../../ids";
 import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox";
@@ -40,7 +39,7 @@ import { institutionResource } from "./policy";
 
 export type InviteCoordinatorInput = {
   institutionId: string;
-  /** An email address or an Indian mobile number, as typed. */
+  /** An email address, as typed. */
   identifier: string;
 };
 
@@ -51,7 +50,6 @@ export type InviteCoordinatorResult =
       ok: false;
       error:
         | "institution_not_verified"
-        | "sms_disabled"
         | "already_coordinator"
         | "cannot_invite_self";
     };
@@ -64,17 +62,12 @@ const inviteInput = z.object({
 /** The account the invitee would accept with, if one exists already. */
 async function existingAccount(
   tx: AppDb,
-  ctx: Pick<UseCaseContext, "blindIndex">,
   invitee: Invitee
 ): Promise<string | undefined> {
   const [found] = await tx
     .select({ id: user.id })
     .from(user)
-    .where(
-      invitee.channel === "email"
-        ? eq(user.email, invitee.address)
-        : eq(user.phoneHash, phoneHashOf(ctx, invitee.address))
-    );
+    .where(eq(user.email, invitee.address));
   return found?.id;
 }
 
@@ -112,9 +105,6 @@ export async function inviteCoordinator(
   if (!invitee) {
     return { ok: false, error: "invalid_input", fields: ["identifier"] };
   }
-  if (invitee.channel === "phone" && !(await ctx.settings.get("sms.enabled"))) {
-    return { ok: false, error: "sms_disabled" };
-  }
   const now = ctx.clock.now();
   const inviterId = actingUserId(ctx.actor);
 
@@ -136,7 +126,7 @@ export async function inviteCoordinator(
       return { ok: false, error: "institution_not_verified" } as const;
     }
 
-    const accountId = await existingAccount(tx, ctx, invitee);
+    const accountId = await existingAccount(tx, invitee);
     if (accountId !== undefined && accountId === inviterId) {
       return { ok: false, error: "cannot_invite_self" } as const;
     }

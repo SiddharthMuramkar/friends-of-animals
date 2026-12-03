@@ -10,10 +10,10 @@ import type { UseCaseContext } from "../use-cases";
 import { authFor } from "./auth";
 import { readStoredPhone } from "./stored-phone";
 
-/** An account has an email, a phone, or both. */
+/** An account has a required email and optional phone contact. */
 export type Account = {
   name: string;
-  email: string | null;
+  email: string;
   phone: E164Phone | null;
 };
 

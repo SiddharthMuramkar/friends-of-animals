@@ -19,7 +19,7 @@ const sendEnvelope = registrationScope.extend({
   form: z.instanceof(FormData),
 });
 const destination = z.object({
-  channel: z.enum(["email", "sms"]),
+  channel: z.literal("email"),
   address: z.string().max(320),
 });
 const revokeInput = registrationScope.extend({ linkId: z.uuid() });

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "@/server/app";
-import { consentLink, outbox } from "@/server/db/schema";
+import { consentLink, otpRateLimit, outbox } from "@/server/db/schema";
 import { createHarness } from "@/test/harness";
 
 import {
@@ -89,6 +89,33 @@ describe("a guardian opens and verifies a consent link", () => {
     ).toMatchObject({ status: "verified" });
   });
 
+  it("refuses to issue an email code while the sender is unready, without using allowances", async () => {
+    const h = await createHarness();
+    const world = await consentLinkWorld(h);
+    await world.coordinator.sendConsentLink(world.send);
+    await h.drain();
+    const token = deliveredToken(h);
+    const visitor = h.visitor();
+    const paused = createApp({ ...h.deps, emailReady: false }).as(visitor);
+    const before = await h.db.select().from(consentLink);
+    const allowancesBefore = await h.db.select().from(otpRateLimit);
+    const queuedBefore = await h.db.select().from(outbox);
+
+    expect(await paused.sendConsentLinkCode({ token })).toEqual({
+      ok: false,
+      error: "email_unavailable",
+    });
+    expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(1);
+    expect(await h.db.select().from(consentLink)).toEqual(before);
+    expect(await h.db.select().from(otpRateLimit)).toEqual(allowancesBefore);
+    expect(await h.db.select().from(outbox)).toEqual(queuedBefore);
+
+    expect(await h.as(visitor).sendConsentLinkCode({ token })).toEqual({
+      ok: true,
+    });
+    expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(2);
+  });
+
   it("locks the fifth wrong guess and expires a fresh code at ten minutes", async () => {
     const h = await createHarness();
     const world = await consentLinkWorld(h);
@@ -125,15 +152,13 @@ describe("a guardian opens and verifies a consent link", () => {
     );
   });
 
-  it.each(["email", "sms"] as const)(
+  it.each(["email"] as const)(
     "reports the link deadline in the %s code notice when less than a minute remains",
     async (channel) => {
       const h = await createHarness({ now: "2027-01-15T04:30:26.000Z" });
       const world = await consentLinkWorld(h);
-      const address = channel === "email" ? GUARDIAN_EMAIL : "+919000003083";
-      if (channel === "sms") await h.settings.set("sms.enabled", true);
-      const latestMessage = () =>
-        channel === "email" ? h.email.lastTo(address) : h.sms.lastTo(address);
+      const address = GUARDIAN_EMAIL;
+      const latestMessage = () => h.email.lastTo(address);
       const issued = await world.coordinator.sendConsentLink({
         ...world.send,
         channel,
@@ -265,39 +290,75 @@ describe("a guardian opens and verifies a consent link", () => {
   });
 });
 
-it("uses the captured SMS port when enabled and accepts a signed-in bearer", async () => {
+it("refuses legacy SMS bearer links without changes or sends", async () => {
   const h = await createHarness();
   const world = await consentLinkWorld(h);
-  const phone = "+919000003081";
   await h.settings.set("sms.enabled", true);
-  expect(
-    await world.coordinator.sendConsentLink({
-      ...world.send,
-      channel: "sms",
-      address: phone,
-    })
-  ).toMatchObject({ ok: true, status: "pending" });
+  const issued = await world.coordinator.sendConsentLink(world.send);
+  if (!issued.ok) throw new Error("Could not issue fixture link");
   await h.drain();
-  const token = /\/consent\/([\w-]{43})/.exec(
-    h.sms.lastTo(phone)?.text ?? ""
-  )?.[1];
-  if (!token) throw new Error("The synthetic text had no link");
-  const browser = h.as(await h.signIn(await h.seed.member()));
-  expect(await browser.viewConsentLink({ token })).toMatchObject({
-    maskedContact: "***3081",
+  const token = deliveredToken(h);
+  await h.db
+    .update(consentLink)
+    .set({ channel: "sms" })
+    .where(eq(consentLink.id, issued.linkId));
+  const [before] = await h.db
+    .select()
+    .from(consentLink)
+    .where(eq(consentLink.id, issued.linkId));
+  const visitor = h.as(h.visitor());
+  const refused = { ok: false, error: "not_found" };
+  expect(await visitor.viewConsentLink({ token })).toEqual({
+    status: "not_found",
   });
-  await h.settings.set("sms.enabled", false);
-  expect(await browser.sendConsentLinkCode({ token })).toEqual({
+  expect(await visitor.sendConsentLinkCode({ token })).toEqual(refused);
+  expect(
+    await visitor.verifyConsentLinkCode({ token, code: "123456" })
+  ).toEqual(refused);
+  expect(await visitor.answerConsentLink({ token, answers: {} })).toEqual(
+    refused
+  );
+  const [after] = await h.db
+    .select()
+    .from(consentLink)
+    .where(eq(consentLink.id, issued.linkId));
+  expect(after).toEqual(before);
+  expect(h.sms.sent).toHaveLength(0);
+});
+
+it("permits only a matching verified email when the visitor is signed in", async () => {
+  const h = await createHarness();
+  const world = await consentLinkWorld(h);
+  await world.coordinator.sendConsentLink(world.send);
+  await h.drain();
+  const token = deliveredToken(h);
+  const other = h.as(await h.signIn(await h.seed.member()));
+  expect(await other.viewConsentLink({ token })).toEqual({
+    status: "not_found",
+  });
+  expect(await other.sendConsentLinkCode({ token })).toEqual({
     ok: false,
-    error: "sms_disabled",
+    error: "not_found",
   });
-  await h.settings.set("sms.enabled", true);
-  expect(await browser.sendConsentLinkCode({ token })).toEqual({ ok: true });
-  const code = /\b\d{6}\b/.exec(h.sms.lastTo(phone)?.text ?? "")?.[0];
-  if (!code) throw new Error("The synthetic text had no code");
-  expect(await browser.verifyConsentLinkCode({ token, code })).toMatchObject({
-    ok: true,
+  const matching = h.as(
+    await h.signIn(await h.seed.member({ email: GUARDIAN_EMAIL }))
+  );
+  expect(await matching.sendConsentLinkCode({ token })).toEqual({ ok: true });
+  const code = h.email.codeFor(GUARDIAN_EMAIL)!;
+  expect(await other.verifyConsentLinkCode({ token, code })).toEqual({
+    ok: false,
+    error: "not_found",
   });
+  const verified = await matching.verifyConsentLinkCode({ token, code });
+  expect(verified.ok).toBe(true);
+  if (!verified.ok) throw new Error("Could not verify fixture link");
+  expect(
+    await other.answerConsentLink({
+      token,
+      sessionToken: verified.sessionToken,
+      answers: {},
+    })
+  ).toEqual({ ok: false, error: "not_found" });
 });
 
 it("denies service actors and handles unknown tokens alike for bearer operations", async () => {

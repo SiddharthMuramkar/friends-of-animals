@@ -1,39 +1,42 @@
 ---
-Status: accepted
+Status: accepted (updated by #333)
 ---
 
-# Phones are encrypted fields found by blind index, and FOA owns phone codes
+# Phones are encrypted contact fields; identity is email-only
 
-A User's phone is personal data, so the user table stores it only encrypted
-(AES-256-GCM, a fresh IV per value, the column bound in) and finds it through
-a blind index, an HMAC of the E.164 number. The keys are deps built once from
-`FIELD_ENCRYPTION_KEYS` (a versioned key ring) and `FIELD_HMAC_KEY`, not read
-by the column type itself, so the Seam 1 harness gives every test fresh keys
-and the column's value type admits only the cipher's output. Because of that,
-Better Auth's phoneNumber plugin can't be used: it wants a plain, queryable
-number and hands the raw number to its send hook. Phone codes are FOA's own,
-in Better Auth's `verification` table under the blind index with email's
-rules, and a verified phone starts its session through a server-only Better
-Auth endpoint that is never on the HTTP router.
+A User's optional phone is personal data, not an identity credential. The
+user table stores it only encrypted (AES-256-GCM, a fresh IV per value, the
+column bound in) and retains its blind index, an HMAC of the E.164 number.
+The keys are deps built once from `FIELD_ENCRYPTION_KEYS` (a versioned key
+ring) and `FIELD_HMAC_KEY`. The Seam 1 harness supplies fresh keys and the
+column value type admits only the cipher's output.
 
-## Considered options
+Every User has an email. Sign-up/sign-in, coordinator invitations and
+guardian consent links are email-only. Account-backed invitation acceptance
+matches the signed-in verified email. Public school consent links retain
+their existing FOA-owned email proof-of-control code (no account required);
+if the browser is signed in, that account's verified email must also match.
+Legacy phone links cannot be opened, accepted or delivered. The general
+SMS adapter and Setting remain for unrelated, deferred messages.
 
-- A Drizzle column type that encrypts itself with a key ring read at import:
-  hides the keys, but can't take the harness's keys, and `eq(column, value)`
-  silently never matches (random IV).
-- Better Auth's phoneNumber plugin with the blind index in its `phoneNumber`
-  column: needs a side channel for the raw number and fake emails for
-  phone-only users.
-- A custom Better Auth plugin for phone codes: the logic would sit behind
-  Better Auth endpoints, out of reach of `as(actor)` use cases.
+## Guardian confirmation
+
+FOA owns guardian verification codes independently of sign-in: 6 digits,
+10 minutes, five wrong guesses, and the existing Postgres request allowances.
+The guardian confirmation code remains in the `verification` table with
+its existing identifier format and HMAC secret. School consent-link codes
+retain their own existing limits, hashes and scoped answer window. No new
+phone code is written; legacy hashes and counters remain subject to retention.
 
 ## Consequences
 
-- Email is nullable: an account made by phone has none. A check keeps every
-  account reachable by an email or a phone.
+- The append-only email NOT NULL migration fails rather than fabricating an
+  email or silently deleting a phone-only account. See README for the
+  synthetic local-data reset.
+- Provider integration may replace sign-in without changing guardian
+  verification hashes or the secret (or permitting a phone sign-in).
 - A lost key loses every value stored under it (HR-05). Rotation adds a key
   version, re-encrypts, then drops the old one; a new HMAC key needs every
   blind index recomputed.
-- Later personal-data columns (date of birth, address, guardian contact, PAN)
-  reuse `encryptedText()`, the cipher and, when they must be searched, a blind
-  index with their own purpose.
+- Personal-data columns reuse `encryptedText()`, the cipher and, wherever
+  they must be searched, a blind index with their own purpose.

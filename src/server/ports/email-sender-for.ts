@@ -17,32 +17,67 @@ export type SesVariables = {
   SES_SECRET_ACCESS_KEY?: string | undefined;
   SES_FROM?: string | undefined;
   SES_CONFIGURATION_SET?: string | undefined;
+  SES_PRODUCTION_ACCESS?: boolean | undefined;
 };
 
 /** FOA's SES region, as in the env schema's default. */
 const DEFAULT_SES_REGION = "ap-south-1";
 
 /**
- * The SES adapter's config, or null while SES isn't configured: its key
- * id, secret and sender come together (the env schema allows all or none).
+ * The SES adapter's production config. All sends require the runtime
+ * credentials, sender, event publishing configuration set and owner approval.
  */
-export function sesConfigOf(env: SesVariables): SesConfig | null {
-  const { SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY, SES_FROM } = env;
-  if (!SES_ACCESS_KEY_ID || !SES_SECRET_ACCESS_KEY || !SES_FROM) return null;
+function sesConfigOf(env: SesVariables): SesConfig | null {
+  const {
+    SES_ACCESS_KEY_ID,
+    SES_SECRET_ACCESS_KEY,
+    SES_FROM,
+    SES_CONFIGURATION_SET,
+    SES_PRODUCTION_ACCESS,
+  } = env;
+  if (
+    !SES_ACCESS_KEY_ID ||
+    !SES_SECRET_ACCESS_KEY?.trim() ||
+    !SES_FROM ||
+    !SES_CONFIGURATION_SET ||
+    SES_PRODUCTION_ACCESS !== true
+  ) {
+    return null;
+  }
   return {
     region: env.SES_REGION ?? DEFAULT_SES_REGION,
     accessKeyId: SES_ACCESS_KEY_ID,
     secretAccessKey: SES_SECRET_ACCESS_KEY,
     from: SES_FROM,
-    configurationSet: env.SES_CONFIGURATION_SET,
+    configurationSet: SES_CONFIGURATION_SET,
   };
 }
 
-/**
- * Production sends real email through SES once its variables are set;
- * until then it refuses. Every other environment captures, so no real
- * email leaves staging, previews or a local run, codes stay readable, and
- * SES is never called there. `transport` is for tests (a fake SES).
+type EmailSelection =
+  | { kind: "capture" }
+  | { kind: "ses"; config: SesConfig }
+  | { kind: "unconfigured" };
+
+/** One selection rule for both the website and the Worker. */
+function selectEmailSender(
+  appEnv: Env["APP_ENV"],
+  env: SesVariables
+): EmailSelection {
+  if (appEnv !== "production") return { kind: "capture" };
+  const config = sesConfigOf(env);
+  return config ? { kind: "ses", config } : { kind: "unconfigured" };
+}
+
+/** Whether email can be sent here, including Capture on local/CI runs. */
+export function emailSenderReady(
+  appEnv: Env["APP_ENV"],
+  env: SesVariables
+): boolean {
+  return selectEmailSender(appEnv, env).kind !== "unconfigured";
+}
+
+/** Local/CI always captures; production never captures. Only a complete,
+ * owner-approved sender can send production email. The transport is for tests.
  */
 export function emailSenderFor(
   appEnv: Env["APP_ENV"],
@@ -50,8 +85,13 @@ export function emailSenderFor(
   ses: SesVariables,
   transport?: SesTransport
 ): EmailSender {
-  if (appEnv !== "production") return captureEmailSender(deps);
-  const config = sesConfigOf(ses);
-  if (!config) return unconfiguredEmailSender;
-  return sesEmailSender(config, transport);
+  const selected = selectEmailSender(appEnv, ses);
+  switch (selected.kind) {
+    case "capture":
+      return captureEmailSender(deps);
+    case "ses":
+      return sesEmailSender(selected.config, transport);
+    case "unconfigured":
+      return unconfiguredEmailSender;
+  }
 }

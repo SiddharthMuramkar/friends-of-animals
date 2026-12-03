@@ -3,7 +3,7 @@ import { createTranslator } from "next-intl";
 import { expect, it } from "vitest";
 
 import { createApp } from "@/server/app";
-import { outbox } from "@/server/db/schema";
+import { consentLink, outbox } from "@/server/db/schema";
 import { drainUntilIdle } from "@/server/outbox";
 import { createHarness } from "@/test/harness";
 
@@ -37,6 +37,21 @@ it("delivers the seeded guardian link and direct code using the message catalogu
   expect(codeMail?.subject).toBe(codeWords("subject"));
   const expiresAt = "15 January 2027 at 10:10:00 am IST";
   expect(codeMail?.text === codeWords("text", { code, expiresAt })).toBe(true);
+});
+
+it("skips queued historical SMS links regardless of the general SMS setting", async () => {
+  const h = await createHarness();
+  await h.settings.set("sms.enabled", true);
+  const world = await consentLinkWorld(h);
+  const queued = await world.coordinator.sendConsentLink(world.send);
+  if (!queued.ok) throw new Error("Could not queue fixture");
+  await h.db
+    .update(consentLink)
+    .set({ channel: "sms" })
+    .where(eq(consentLink.id, queued.linkId));
+  await h.drain();
+  expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(0);
+  expect(h.sms.sent).toEqual([]);
 });
 
 it.each(["ci", "production"] as const)(
