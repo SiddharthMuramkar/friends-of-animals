@@ -65,9 +65,9 @@ async function AuthMethod({
   return (
     <>
       {intent === "sign-in" && params?.expired === "1" && (
-        <p role="status" className="mb-4 text-ink-muted">
+        <output className="mb-4 block text-ink-muted">
           {t("sessionExpired")}
-        </p>
+        </output>
       )}
       <AuthMethodView
         intent={intent}

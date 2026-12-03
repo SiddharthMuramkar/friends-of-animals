@@ -96,7 +96,7 @@ describe("signInMethods, for email", () => {
   });
 });
 
-describe("production before SES can send to anyone", () => {
+describe("production before WorkOS is configured", () => {
   it("keeps email sign-in off even when switched on, and sends nothing", async () => {
     const h = await createHarness({
       appEnv: "production",
@@ -113,4 +113,12 @@ describe("production before SES can send to anyone", () => {
     expect(await rows(h, verification)).toBe(0);
     expect(await rows(h, otpRateLimit)).toBe(0);
   });
+});
+
+it("keeps WorkOS code delivery available when general mail is unconfigured", async () => {
+  const h = await createHarness({ appEnv: "production", emailReady: false });
+  const visitor = h.as(h.visitor());
+  expect((await visitor.signInMethods()).email).toBe(true);
+  expect(await visitor.requestEmailCode({ email: ASHA })).toEqual({ ok: true });
+  expect(h.email.codeFor(ASHA)).toMatch(/^\d{6}$/);
 });
