@@ -5,6 +5,7 @@ import { createApp } from "@/server/app";
 import { user } from "@/server/db/schema";
 import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
 import { createHarness } from "@/test/harness";
+import { publishSignupLegalPages } from "@/test/signup-legal-pages";
 
 import { codeEmail } from "./code-email";
 
@@ -17,34 +18,9 @@ const tokenByEmail = (map: Map<string, string>, address: string) => {
 
 async function readySignup() {
   const h = await createHarness({ appEnv: "production" });
-  const member = await h.seed.member();
-  await h.seed.grant(member, {
-    role: "content_manager",
-    scope: { type: "global" },
-  });
-  const manager = h.as(await h.signIn(member));
-  for (const key of ["legal_terms", "legal_privacy"] as const) {
-    const draft = await manager.saveDraft({
-      key,
-      body: {
-        short: [["Synthetic notice."]],
-        sections: [
-          {
-            id: "notice",
-            title: "Notice",
-            blocks: [{ p: ["Synthetic notice."] }],
-          },
-        ],
-      },
-    });
-    if (!draft.ok)
-      throw new Error("The synthetic legal draft could not be saved.");
-    expect(
-      await manager.publishRevision({ revisionId: draft.revisionId })
-    ).toMatchObject({ ok: true });
-  }
-
-  const admin = h.as(await h.signIn(await h.seed.superAdmin()));
+  const superAdmin = await h.signIn(await h.seed.superAdmin());
+  await publishSignupLegalPages(h, superAdmin);
+  const admin = h.as(superAdmin);
   expect(
     await admin.changeSetting({
       key: "auth.signupMode",
