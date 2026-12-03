@@ -11,6 +11,9 @@
 //   CAPTURE_MAILBOX_TOKEN, VERCEL_AUTOMATION_BYPASS_SECRET (optional)
 //   BENCH_SCENARIOS      donation,signup,competition (default all)
 //   BENCH_WARM=10 BENCH_COLD=3 BENCH_COLD_OPEN=3
+//   BENCH_THINK_MS       optional comma-separated think times, e.g. 3000,8000:
+//                        BENCH_COLD_OPEN samples are then run for each, as
+//                        mode "cold-open+3s" and so on (below)
 //   BENCH_IDLE_DIR       cold samples write "need-<id>" here after the idle
 //                        wait and continue only once "ok-<id>" appears: the
 //                        operator creates it after the Neon CONTROL PLANE
@@ -21,7 +24,10 @@
 // Modes: "warm" reads the capture mailbox (a database read) just before the
 // first timed step. "cold" (#313's method) opens and fills the form, waits
 // for idle, then times the first submit. "cold-open" waits for idle first,
-// then times opening the page and every step after it.
+// then times opening the page and every step after it. "cold-open+<n>s"
+// (#324 round 3, the visitor-driven wake) is cold-open with think time: the
+// first submit is clicked <n> s after the page became usable, as a visitor
+// who reads and fills the form; the fill and the wait are not timed.
 
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
@@ -75,7 +81,7 @@ function settingInt(name, fallback, min, max) {
   const value = env[name] === undefined ? fallback : Number(env[name]);
   check(
     Number.isInteger(value) && value >= min && value <= max,
-    "invalid_" + name.toLowerCase()
+    "invalid_" + name.toLowerCase(),
   );
   return value;
 }
@@ -102,7 +108,7 @@ function config() {
           !parsed.username &&
           !parsed.search &&
           !parsed.port,
-        "only_disposable_vercel_deployments"
+        "only_disposable_vercel_deployments",
       );
       return { label, baseURL: parsed.origin };
     });
@@ -111,7 +117,7 @@ function config() {
   const scenarios = (env.BENCH_SCENARIOS ?? SCENARIOS.join(",")).split(",");
   check(
     scenarios.every((x) => SCENARIOS.includes(x)),
-    "invalid_scenarios"
+    "invalid_scenarios",
   );
   return {
     targets,
@@ -121,6 +127,17 @@ function config() {
     warm: settingInt("BENCH_WARM", 10, 0, 100),
     cold: settingInt("BENCH_COLD", 3, 0, 20),
     coldOpen: settingInt("BENCH_COLD_OPEN", 3, 0, 20),
+    thinkMs: (env.BENCH_THINK_MS ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((value) => {
+        const ms = Number(value);
+        check(
+          Number.isInteger(ms) && ms >= 0 && ms % 1000 === 0 && ms <= 120_000,
+          "invalid_bench_think_ms",
+        );
+        return ms;
+      }),
     coldWait: settingInt("BENCH_COLD_WAIT_MS", 330_000, 301_000, 1_800_000),
     idleDir: env.BENCH_IDLE_DIR,
     debugDir: env.BENCH_DEBUG_DIR,
@@ -175,7 +192,7 @@ async function mailbox(context, cfg, address) {
     check(
       response.status() === 200,
       "capture_mailbox_denied",
-      response.status()
+      response.status(),
     );
     const result = await response.json().catch(() => {
       throw new BenchFailure("capture_mailbox_bad_json");
@@ -223,7 +240,7 @@ function onScreen(want) {
   if (
     want.h1 &&
     ![...document.querySelectorAll("h1")].some(
-      (h) => visible(h) && label(h) === want.h1
+      (h) => visible(h) && label(h) === want.h1,
     )
   )
     return false;
@@ -235,7 +252,7 @@ function onScreen(want) {
       (b) =>
         visible(b) &&
         label(b) === want.button &&
-        Object.keys(b).some((k) => k.startsWith("__reactProps"))
+        Object.keys(b).some((k) => k.startsWith("__reactProps")),
     )
   )
     return false;
@@ -256,7 +273,7 @@ async function seen(page, want) {
       if (
         performance.now() < end &&
         /context was destroyed|navigation|Target closed/i.test(
-          String(err?.message)
+          String(err?.message),
         )
       )
         continue;
@@ -272,8 +289,11 @@ async function hydrated(page, name) {
   await seen(page, { button: name });
 }
 
+// Waits only for the response to start: a streamed page's
+// DOMContentLoaded waits for its last streamed part, long after its form is
+// on screen and usable (round 3; earlier rounds waited for it).
 async function visit(page, path) {
-  const answer = await page.goto(path, { waitUntil: "domcontentloaded" });
+  const answer = await page.goto(path, { waitUntil: "commit" });
   check(answer?.ok(), "visit_failed", answer?.status());
 }
 
@@ -285,7 +305,7 @@ const JOURNEYS = {
       await visit(page, "/donate");
       await hydrated(page, "Continue to payment");
       await expect(
-        page.getByRole("heading", { level: 2, name: "Give once" })
+        page.getByRole("heading", { level: 2, name: "Give once" }),
       ).toBeVisible();
     },
     async fill(page, { address }) {
@@ -302,7 +322,7 @@ const JOURNEYS = {
         })
         .check();
       await expect(
-        page.getByRole("button", { name: "Continue to payment" })
+        page.getByRole("button", { name: "Continue to payment" }),
       ).toBeEnabled();
     },
     async act(page, { step }) {
@@ -314,14 +334,14 @@ const JOURNEYS = {
         });
         await expect(page).toHaveURL(/\/donate\/checkout\/[0-9a-f-]{36}\?t=/);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Pay ₹500.00" })
+          page.getByRole("heading", { level: 1, name: "Pay ₹500.00" }),
         ).toBeVisible();
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹500.00" }).click();
         await seen(page, { button: "Pay (test)" });
         await expect(
-          page.getByRole("region", { name: "Test checkout" })
+          page.getByRole("region", { name: "Test checkout" }),
         ).toBeVisible();
       });
       await step("confirm_test_payment", async () => {
@@ -339,7 +359,7 @@ const JOURNEYS = {
           page.getByRole("heading", {
             level: 1,
             name: "Thank you for giving ₹500.00",
-          })
+          }),
         ).toBeVisible();
         await expect(page.getByText(/FOA-RCPT-\d{4}-\d{6}/)).toBeVisible();
       });
@@ -350,14 +370,14 @@ const JOURNEYS = {
       await visit(page, "/sign-up");
       await hydrated(page, "Email me a code");
       await expect(
-        page.getByRole("button", { name: "Email me a code" })
+        page.getByRole("button", { name: "Email me a code" }),
       ).toBeVisible();
     },
     async fill(page, { address }) {
       await page.getByRole("textbox", { name: "Your name" }).fill(E2E_NAME);
       await page.getByRole("textbox", { name: "Email address" }).fill(address);
       await expect(
-        page.getByRole("button", { name: "Email me a code" })
+        page.getByRole("button", { name: "Email me a code" }),
       ).toBeEnabled();
     },
     async act(page, { step, context, cfg, address, untimed }) {
@@ -387,7 +407,7 @@ const JOURNEYS = {
         page.getByRole("heading", {
           level: 1,
           name: "Register for " + OPEN.name,
-        })
+        }),
       ).toBeVisible();
     },
     async fill(page) {
@@ -402,7 +422,7 @@ const JOURNEYS = {
       for (const box of await page.getByRole("checkbox").all())
         await box.check();
       await expect(
-        page.getByRole("button", { name: "Register", exact: true })
+        page.getByRole("button", { name: "Register", exact: true }),
       ).toBeEnabled();
     },
     async act(page, { step }) {
@@ -416,20 +436,20 @@ const JOURNEYS = {
           text: "Fee: ₹100\\.00",
         });
         await expect(page).toHaveURL(
-          /\/participant\/registrations\/[^/]+\/pay$/
+          /\/participant\/registrations\/[^/]+\/pay$/,
         );
         await expect(
-          page.getByRole("heading", { level: 1, name: "Pay for " + OPEN.name })
+          page.getByRole("heading", { level: 1, name: "Pay for " + OPEN.name }),
         ).toBeVisible();
         await expect(
-          page.getByText("Fee: ₹100.00").filter({ visible: true })
+          page.getByText("Fee: ₹100.00").filter({ visible: true }),
         ).toBeVisible();
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹100.00" }).click();
         await seen(page, { button: "Pay (test)" });
         await expect(
-          page.getByRole("region", { name: "Test checkout" })
+          page.getByRole("region", { name: "Test checkout" }),
         ).toBeVisible();
       });
       await step("confirm_test_payment", async () => {
@@ -443,9 +463,9 @@ const JOURNEYS = {
         await expect(
           page
             .getByText(
-              /^You're registered\. Your registration number is NEIGH27-R-[0-9A-HJKMNP-TV-Z]{6}\.$/
+              /^You're registered\. Your registration number is NEIGH27-R-[0-9A-HJKMNP-TV-Z]{6}\.$/,
             )
-            .filter({ visible: true })
+            .filter({ visible: true }),
         ).toBeVisible();
       });
     },
@@ -456,7 +476,7 @@ async function requestCode(page, address) {
   await page.getByRole("button", { name: "Email me a code" }).click();
   await seen(page, { text: "We've sent a code to" });
   await expect(page.getByRole("status")).toContainText(
-    `We've sent a code to ${address}.`
+    `We've sent a code to ${address}.`,
   );
 }
 
@@ -466,7 +486,7 @@ async function enterSignupCode(page) {
   await seen(page, { url: "^/dashboard$", h1: "Your dashboard" });
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your dashboard" })
+    page.getByRole("heading", { level: 1, name: "Your dashboard" }),
   ).toBeVisible();
 }
 
@@ -487,7 +507,7 @@ async function browserContext(browser, target, state, timeout, cache) {
     await context.route("**/*", (route) =>
       new URL(route.request().url()).origin === target.baseURL
         ? route.continue()
-        : route.abort()
+        : route.abort(),
     );
   return context;
 }
@@ -540,7 +560,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
       target,
       state,
       cfg.timeout,
-      cfg.browserCache
+      cfg.browserCache,
     );
     const page = await context.newPage();
     page.on("response", (response) => {
@@ -638,7 +658,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
             step: name,
             elapsedMs: Math.round(performance.now() - start),
             debug,
-          }) + "\n"
+          }) + "\n",
         );
       current = null;
       if (!problem && Object.keys(statuses).some((s) => Number(s) >= 500))
@@ -654,7 +674,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         httpStatuses: statuses,
         requestFailures: failures,
         vercelRoutingRegions: [...regions].toSorted((a, b) =>
-          a.localeCompare(b)
+          a.localeCompare(b),
         ),
         requests,
         postStarts,
@@ -672,11 +692,19 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
 
     stage = "scenario_prepare";
     if (journey.before) await journey.before(page, shared);
-    if (mode === "cold-open") {
+    if (mode.startsWith("cold-open")) {
       idleVerified = await waitForIdle(cfg, target, id);
       writeLine(cfg, { ...identity, event: "idle_confirmed", idleVerified });
       await step("open_page", () => journey.open(page));
+      const usable = performance.now();
       await untimed("fill_excluded", () => journey.fill(page, shared));
+      const think = /\+(\d+)s$/.exec(mode);
+      if (think)
+        await untimed("think_excluded", () =>
+          delay(
+            Math.max(0, usable + Number(think[1]) * 1000 - performance.now()),
+          ),
+        );
     } else {
       // Warm and cold samples still time opening the page, but warm.
       if (mode === "warm") {
@@ -740,10 +768,13 @@ async function runTarget(browser, cfg, target) {
   });
   let failed = 0;
   let count = 0;
+  const coldOpenModes = cfg.thinkMs.length
+    ? cfg.thinkMs.map((ms) => [`cold-open+${ms / 1000}s`, cfg.coldOpen])
+    : [["cold-open", cfg.coldOpen]];
   for (const [mode, n] of [
     ["warm", cfg.warm],
     ["cold", cfg.cold],
-    ["cold-open", cfg.coldOpen],
+    ...coldOpenModes,
   ])
     for (let sample = 1; sample <= n; sample++)
       for (const scenario of cfg.scenarios) {
@@ -770,7 +801,7 @@ async function main() {
   try {
     // Targets run side by side; each has its own database endpoint.
     results = await Promise.all(
-      cfg.targets.map((target) => runTarget(browser, cfg, target))
+      cfg.targets.map((target) => runTarget(browser, cfg, target)),
     );
   } finally {
     await browser.close();
@@ -787,7 +818,7 @@ async function main() {
 main().catch((err) => {
   process.stderr.write(
     JSON.stringify({ schema: 2, runId, event: "fatal", ...safeError(err) }) +
-      "\n"
+      "\n",
   );
   process.exitCode = 1;
 });
