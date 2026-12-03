@@ -24,7 +24,8 @@ for (const detail of DETAILS) {
   }) => {
     const response = await page.goto(detail.path);
     expect(response?.ok()).toBe(true);
-    const art = page.locator(`main img[src*="${detail.id}"]`);
+    const artSelector = `main img[src*="${detail.id}"]`;
+    const art = page.locator(artSelector);
     const heading = page.locator(detail.heading);
     await expect(art).toHaveCount(1);
     await expect(art).toHaveAttribute("alt", "");
@@ -43,19 +44,30 @@ for (const detail of DETAILS) {
       }
       await expect(heading).toBeVisible();
       await expect(art).toBeVisible();
-      const [artBox, headingBox] = await Promise.all([
-        art.boundingBox(),
-        heading.boundingBox(),
-      ]);
-      expect(artBox!.width).toBeLessThanOrEqual(detail.max);
-      expect(artBox!.x).toBeGreaterThanOrEqual(0);
-      expect(artBox!.x + artBox!.width).toBeLessThanOrEqual(
-        await page.evaluate(() => document.documentElement.clientWidth)
+      // Read both rectangles in the same layout after mobile text reflows.
+      const layout = await heading.evaluate(
+        async (headingElement, selector) => {
+          await document.fonts.ready;
+          const image = document.querySelector(selector);
+          if (!image) throw new Error("Decorative image disappeared");
+          const headingBox = headingElement.getBoundingClientRect();
+          const artBox = image.getBoundingClientRect();
+          return {
+            width: artBox.width,
+            left: artBox.left,
+            right: artBox.right,
+            viewportWidth: document.documentElement.clientWidth,
+            clearOfHeading:
+              headingBox.right <= artBox.left ||
+              headingBox.bottom <= artBox.top,
+          };
+        },
+        artSelector
       );
-      expect(
-        headingBox!.x + headingBox!.width <= artBox!.x ||
-          headingBox!.y + headingBox!.height <= artBox!.y
-      ).toBe(true);
+      expect(layout.width).toBeLessThanOrEqual(detail.max);
+      expect(layout.left).toBeGreaterThanOrEqual(0);
+      expect(layout.right).toBeLessThanOrEqual(layout.viewportWidth);
+      expect(layout.clearOfHeading).toBe(true);
     }
   });
 }
