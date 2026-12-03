@@ -16,12 +16,12 @@ import {
   legalHold,
   user,
 } from "../../../db/schema";
+import { readStoredPhone } from "../../../identity/stored-phone";
+import { inviteeHash } from "../../institutions/coordinators/invitee";
 import {
   hashesOfVerifiedInvitee,
   verifiedInviteeFields,
 } from "../../institutions/coordinators/pending-invitations";
-import { inviteeHash } from "../../institutions/coordinators/invitee";
-import { readStoredPhone } from "../../../identity/stored-phone";
 import type { SubjectRef } from "../domain/retention-plan";
 import { instant, rowPolicy, type SubjectColumn } from "./define";
 import type { RetentionPolicy } from "./types";
@@ -67,8 +67,8 @@ function withHeldInvitees(policy: RetentionPolicy): RetentionPolicy {
       const heldByHash = new Map<string, SubjectRef[]>();
       for (const account of accounts) {
         const hashes = hashesOfVerifiedInvitee(query, account);
-        // Email is the only live invitation channel. A hold still covers
-        // historical phone invitations previously linked to this account.
+        // Historical phone invitations can still belong to a held subject.
+        // This match is for retention only; login and acceptance are email-only.
         if (account.phoneVerified && account.phoneCiphertext !== null) {
           hashes.push(
             inviteeHash(query, readStoredPhone(query, account.phoneCiphertext))
