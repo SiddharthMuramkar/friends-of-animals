@@ -4,13 +4,31 @@ import { describe, expect, it } from "vitest";
 import { adoptionApplication, user } from "@/server/db/schema";
 import { createHarness } from "@/test/harness";
 
-import { SEED_ADOPTION } from "./adoption";
-import { SEED_ADOPTION_APPLICATIONS } from "./adoption-applications";
+import { SEED_ADOPTION, seedAdoption } from "./adoption";
+import {
+  seedAdoptionApplications,
+  SEED_ADOPTION_APPLICATIONS,
+} from "./adoption-applications";
+
+import { seedFunctions } from "./builders";
+import { seedConsent } from "./consent";
+import { seedDirectory } from "./directory";
+import { seedIdentity } from "./identity";
+import { seedSettings } from "./settings";
+
+const { seedPreview: seedAdoptionPreview } = seedFunctions([
+  seedIdentity,
+  seedConsent,
+  seedSettings,
+  seedDirectory,
+  seedAdoption,
+  seedAdoptionApplications,
+]);
 
 describe("the adoption applications' preview seed", () => {
   it("makes a submitted, an in-contact and an adopted application with a published story, the same the second time", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedAdoptionPreview(h.deps);
     const snapshot = () =>
       h.db
         .select({
@@ -22,7 +40,7 @@ describe("the adoption applications' preview seed", () => {
         .orderBy(asc(adoptionApplication.id));
     const first = await snapshot();
     h.clock.advance({ days: 1 });
-    await h.seed.preview();
+    await seedAdoptionPreview(h.deps);
 
     expect(first).toEqual([
       {
@@ -52,7 +70,7 @@ describe("the adoption applications' preview seed", () => {
 
   it("lets the seeded coordinator read the queue, oldest first, with the in-contact applicant's phone", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedAdoptionPreview(h.deps);
     const [coordinator] = await h.db
       .select()
       .from(user)
