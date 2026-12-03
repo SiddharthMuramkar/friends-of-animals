@@ -141,10 +141,11 @@ export class ObjectMissingError extends Error {
 
 /** Thrown while a deployment has no object storage configured. */
 export class StorageNotConfiguredError extends Error {
-  constructor() {
+  constructor(detail?: string) {
     super(
-      "Object storage is unavailable. Production uploads are deferred; " +
-        "see docs/media-activation.md for the go-live gate."
+      detail ??
+        "Object storage is unavailable. Production uploads are deferred; " +
+          "see docs/media-activation.md for the go-live gate."
     );
     this.name = "StorageNotConfiguredError";
   }

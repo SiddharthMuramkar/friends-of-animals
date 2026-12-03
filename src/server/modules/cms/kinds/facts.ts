@@ -46,6 +46,12 @@ const siteFactsSchema = z.strictObject({
     name: plainText(120, { allowEmpty: true }),
     email: email(),
   }),
+  certificateSignatory: z
+    .strictObject({
+      name: plainText(120, { allowEmpty: true }),
+      title: plainText(120, { allowEmpty: true }),
+    })
+    .optional(),
 });
 
 export type SiteFactsBody = z.output<typeof siteFactsSchema>;
@@ -57,6 +63,7 @@ const SITE_FACTS_SEED: SiteFactsBody = {
   address: "",
   socials: [],
   grievanceOfficer: { name: "", email: "" },
+  certificateSignatory: { name: "", title: "" },
 };
 
 export const factsKind = defineKind(siteFactsSchema, SITE_FACTS_SEED);

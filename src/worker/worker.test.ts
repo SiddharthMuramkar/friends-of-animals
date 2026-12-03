@@ -153,7 +153,7 @@ function fakeIo(
 }
 
 describe("a single-database worker", () => {
-  it("scans an upload in its database with its storage and scanner", async () => {
+  it("leaves Scans to the media worker, which scans with its storage and scanner (#349)", async () => {
     const h = await createHarness();
     const owner = await h.signIn(await h.seed.member());
     const png = new Uint8Array([
@@ -179,7 +179,11 @@ describe("a single-database worker", () => {
     const worker = createWorker(singleConfig("local"), io);
     await worker.start();
     await worker.tick();
+    expect(h.scanner.scans).toBe(0);
 
+    const media = createWorker(MEDIA_CONFIG, io);
+    await media.start();
+    await media.tick();
     expect(h.scanner.scans).toBe(1);
     expect(
       await h.db
@@ -770,8 +774,8 @@ it("expires entry uploads from the same local disk store as the app", async () =
 });
 
 /**
- * `count` JPEGs one member uploads, scanned clean by the default queue (as
- * the VPS worker would), so each has a media job waiting.
+ * `count` JPEGs one member uploads, scanned clean (the Scan queue, as the
+ * local drain route does), so each has a media job waiting.
  */
 async function cleanImages(h: Harness, count = 1): Promise<string[]> {
   const owner = await h.signIn(await h.seed.member());
@@ -795,7 +799,7 @@ async function cleanImages(h: Harness, count = 1): Promise<string[]> {
     if (!completed.ok) throw new Error(`not completed: ${completed.error}`);
     ids.push(requested.fileId);
   }
-  await drainUntilIdle(h.deps);
+  await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
   return ids;
 }
 

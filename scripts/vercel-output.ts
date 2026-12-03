@@ -13,6 +13,8 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { HOSTED_IMAGE_JOB_PATH } from "../src/worker-media/process-media";
+
 /** The proxy's function in the output of `vercel build`. */
 export const PROXY_FUNCTION = ".vercel/output/functions/_middleware.func";
 
@@ -99,6 +101,17 @@ export function ensureProxyLoadsAsCommonJs(root: string): { added: boolean } {
 
 /** Where `vercel build` writes one folder per function. */
 const FUNCTIONS_DIR = ".vercel/output/functions";
+
+export const MEDIA_FUNCTION = `${FUNCTIONS_DIR}/api/queues/media.func`;
+
+/** The private media function must carry the standalone image process. */
+export function checkHostedImageJobBundle(root: string): void {
+  const configPath = path.join(root, MEDIA_FUNCTION, ".vc-config.json");
+  const config = JSON.parse(readFileSync(configPath, "utf8")) as FunctionConfig;
+  if (!Object.hasOwn(config.filePathMap ?? {}, HOSTED_IMAGE_JOB_PATH)) {
+    throw new Error(`${MEDIA_FUNCTION} is missing ${HOSTED_IMAGE_JOB_PATH}`);
+  }
+}
 
 /**
  * Files only a trace of the whole repository puts in a function. Server

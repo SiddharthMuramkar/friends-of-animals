@@ -22,8 +22,8 @@ import {
   type SchoolParticipationRefusal,
   lockParticipationPins,
 } from "../../consent/participation-gate";
-import type { EntryFilePurpose } from "../../files/domain/purposes";
-import { checkUpload, type UploadKind } from "../domain/upload-rules";
+import { checkUpload } from "../domain/upload-rules";
+import { ENTRY_UPLOAD_PURPOSES } from "../capabilities";
 import { resubmissionDueAt } from "../../verification/store";
 import { decideUpload } from "../domain/submission";
 import { chooseDiscipline, uploadRuleFor } from "../rules";
@@ -72,6 +72,7 @@ export type EntryUploadRefusal =
   | "deadline_passed"
   | "resubmission_closed"
   | "entry_locked"
+  | "storage_unavailable"
   | "upload_limit";
 
 export type StartEntryUploadResult =
@@ -98,13 +99,6 @@ export const startEntryUploadInput = z.object({
     durationMs: z.number().min(0).max(Number.MAX_SAFE_INTEGER).nullish(),
   }),
 });
-
-/** The Files module's purpose for each kind of entry file. */
-export const ENTRY_UPLOAD_PURPOSES = {
-  image: "entry_image",
-  video: "entry_video",
-  document: "entry_document",
-} as const satisfies Record<UploadKind, EntryFilePurpose>;
 
 export async function startEntryUpload(
   ctx: UseCaseContext,

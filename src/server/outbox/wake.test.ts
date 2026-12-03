@@ -76,3 +76,76 @@ it("registers work after commit and preserves the delivery when publication fail
   await h.drain();
   expect(h.email.lastTo(member.email)).toBeDefined();
 });
+
+it("rings each queue that a commit adds Deliveries to, with its earliest due time", async () => {
+  const h = await createHarness();
+  const rung: [string, Date[]][] = [];
+  const db = withPostCommitWake(h.db, (times, queue) =>
+    rung.push([queue, [...times]])
+  );
+  const now = h.clock.now();
+  const later = new Date(now.getTime() + 60_000);
+  const fileId = uuidv7(now);
+  const certificateId = uuidv7(now);
+  await db.transaction(async (tx) => {
+    await emit(tx, h.clock, {
+      type: "files.file_uploaded",
+      aggregate: { type: "file_asset", id: fileId },
+      payload: { fileId },
+    });
+    await emit(
+      tx,
+      h.clock,
+      {
+        type: "certificate.render",
+        aggregate: { type: "certificate", id: certificateId },
+        payload: { certificateId },
+      },
+      { availableAt: later }
+    );
+    await emit(tx, h.clock, userSignedUp(uuidv7(now)));
+  });
+  expect(rung).toEqual([
+    ["default", [now]],
+    ["scan", [now]],
+    ["media", [later]],
+  ]);
+
+  rung.length = 0;
+  await db.transaction((tx) =>
+    emit(tx, h.clock, {
+      type: "files.file_uploaded",
+      aggregate: { type: "file_asset", id: fileId },
+      payload: { fileId },
+    })
+  );
+  expect(rung).toEqual([["scan", [now]]]);
+});
+
+it("publishes each rung queue's earliest time to that queue after commit", async () => {
+  const h = await createHarness();
+  const deferred: (() => Promise<void>)[] = [];
+  const published: unknown[][] = [];
+  const db = withPostCommitWake(
+    h.db,
+    afterCommitWake(
+      async (...args) => {
+        published.push(args);
+      },
+      (work) => deferred.push(work),
+      h.errors
+    )
+  );
+  const now = h.clock.now();
+  const fileId = uuidv7(now);
+  await db.transaction(async (tx) => {
+    await emit(tx, h.clock, userSignedUp(uuidv7(now)));
+    await emit(tx, h.clock, {
+      type: "files.file_uploaded",
+      aggregate: { type: "file_asset", id: fileId },
+      payload: { fileId },
+    });
+  });
+  for (const work of deferred) await work();
+  expect(published).toEqual([[now], [now, "scan"]]);
+});

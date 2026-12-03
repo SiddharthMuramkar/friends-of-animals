@@ -22,6 +22,7 @@ import { sendRecurringCancel } from "../modules/donations/recurring/cancel";
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
 import { recordPublishedEngagement } from "../modules/community/results";
+import { sweepCertificateOutput } from "../modules/certificates/artifacts";
 import { issueCertificates } from "../modules/certificates/issue";
 import {
   buildInstitutionCertificateArchive,
@@ -233,6 +234,8 @@ export const HANDLERS: Handlers = {
   "social_export.withdraw_consent": withdrawSocialExportConsent,
   "gallery.purge": (deps, { payload }) =>
     runGalleryPurge(deps, payload.purgeId),
+  "certificates.sweep_output": (deps, { payload }) =>
+    sweepCertificateOutput(deps, payload),
   "certificates.build_archive": (deps, delivery) =>
     buildInstitutionCertificateArchive(
       { ...deps, actor: { kind: "system", process: "worker" } },

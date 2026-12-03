@@ -225,6 +225,13 @@ const FORMS: Record<Exclude<CmsDocumentKind, "legal">, KindForm> = {
           text("grievanceOfficer.email", 254, true),
         ],
       },
+      {
+        name: "certificateSignatory",
+        fields: [
+          text("certificateSignatory.name", 120, true),
+          text("certificateSignatory.title", 120, true),
+        ],
+      },
     ],
   },
 };

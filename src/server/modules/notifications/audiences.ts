@@ -387,6 +387,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "ambassador.application_declined":
     case "community.member_joined":
     case "engagement.milestone_recorded":
+    case "certificate.output_allocated":
     case "certificate.archive_requested":
     case "certificate.archive_expired":
     case "certificate.reissued":
@@ -1124,6 +1125,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "community.member_joined": { names: [], load: async () => ({}) },
   "engagement.milestone_recorded": { names: [], load: async () => ({}) },
   "results.published": { names: [], load: async () => ({}) },
+  "certificate.output_allocated": { names: [], load: async () => ({}) },
   "certificate.archive_requested": { names: [], load: async () => ({}) },
   "certificate.archive_expired": { names: [], load: async () => ({}) },
   "certificate.reissued": { names: [], load: async () => ({}) },

@@ -40,6 +40,10 @@ import {
   type SchoolParticipationRefusal,
 } from "../../consent/participation-gate";
 import type { Discipline } from "../../competitions/domain/vocabulary";
+import {
+  ENTRY_UPLOAD_PURPOSES,
+  entryFileRefusal,
+} from "../../entries/capabilities";
 import { ENTRY_TEXT_LIMITS } from "../../entries/domain/entry-text";
 import { checkUpload } from "../../entries/domain/upload-rules";
 import {
@@ -58,10 +62,7 @@ import {
   type LockedEntry,
 } from "../../entries/store";
 import { lockEntryUpload, validUploadGrant } from "../../entries/upload-grants";
-import {
-  ENTRY_UPLOAD_PURPOSES,
-  startEntryUploadInput,
-} from "../../entries/use-cases/start-entry-upload";
+import { startEntryUploadInput } from "../../entries/use-cases/start-entry-upload";
 import { prepareEntryUpload } from "../../entries/use-cases/complete-entry-upload";
 import {
   loadRegistrationScope,
@@ -101,6 +102,7 @@ export type ShortlistedEntryRefusal =
   | "wrong_type"
   | "too_large"
   | "too_long"
+  | "storage_unavailable"
   | "upload_limit";
 
 export type ShortlistedEntryProblem =
@@ -386,10 +388,10 @@ export async function completeShortlistedEntry(
     );
     if (refusal) return { ok: false, error: refusal };
   }
-  const found = await ctx.db.transaction((tx) =>
+  const unavailable = await ctx.db.transaction((tx) =>
     prepareEntryUpload(tx, ctx, request, userId)
   );
-  if (!found) return { ok: false, error: "file_not_found" };
+  if (unavailable) return { ok: false, error: unavailable };
   return ctx.db.transaction((tx) => record(tx, ctx, request, userId, role));
 }
 
@@ -438,6 +440,8 @@ async function record(
   if (file.purpose !== ENTRY_UPLOAD_PURPOSES[rule.kind]) {
     return { ok: false, error: "file_not_found" };
   }
+  const unavailable = entryFileRefusal(ctx, file.purpose);
+  if (unavailable) return { ok: false, error: unavailable };
   const check = checkUpload(
     { name: "", type: file.contentType, size: file.sizeBytes },
     rule

@@ -9,13 +9,18 @@ const steps = pkg.scripts["vercel-build"]
 
 describe("vercel-build", () => {
   it("builds and checks the build, and nothing else", () => {
-    expect(steps).toEqual(["next build", "pnpm check:build"]);
+    expect(steps).toEqual(["pnpm build", "pnpm check:build"]);
+    expect(pkg.scripts.build).toBe(
+      "tsx scripts/build-image-job.ts && next build"
+    );
   });
 
   it("needs no database: it neither migrates nor seeds", () => {
     // The production deploy migrates in its own step, with the migrator's
     // address only there (deploy-production.yml), and production is never
     // seeded.
-    expect(steps.join(" ")).not.toMatch(/db:(migrate|seed)/);
+    expect([...steps, pkg.scripts.build].join(" ")).not.toMatch(
+      /db:(migrate|seed)/
+    );
   });
 });

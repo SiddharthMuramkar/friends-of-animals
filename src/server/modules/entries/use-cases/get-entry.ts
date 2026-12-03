@@ -41,6 +41,7 @@ import { decideUpload, type SubmissionWindow } from "../domain/submission";
 import type { UploadRule } from "../domain/upload-rules";
 import { submissionWindows } from "../registration-facts";
 import { formatOf, uploadRuleFor, type EntryFormat } from "../rules";
+import { canSubmitDiscipline } from "../capabilities";
 
 export type EntryDetail = {
   id: string;
@@ -286,7 +287,10 @@ export async function getEntry(
         row.newestStatus === "failed"
           ? ((row.newestProblem as FileProcessingErrorCode | null) ?? null)
           : null,
-      uploadRule: canUpload ? uploadRuleFor(row.discipline) : null,
+      uploadRule:
+        canUpload && canSubmitDiscipline(ctx, row.discipline)
+          ? uploadRuleFor(row.discipline)
+          : null,
     },
   };
 }

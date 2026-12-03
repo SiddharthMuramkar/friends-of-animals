@@ -12,18 +12,26 @@ export type MediaProcessReply =
   | { result: MediaResult }
   | { code: MediaErrorCode };
 
+/** The Node entry shipped only with the hosted media function. */
+export const HOSTED_IMAGE_JOB_PATH = ".foa-build/image-job.cjs";
+
 /** A hard deadline covers WASM decode and every derivative, including native sharp code. */
-export function processMediaInChild(timeoutSeconds: number): ImageProcessor {
+export function processMediaInChild(
+  timeoutSeconds: number,
+  bundledJob?: string
+): ImageProcessor {
   return {
     processImage(input) {
       return new Promise((resolve, reject) => {
+        const deadlineAt = performance.now() + timeoutSeconds * 1000;
         const child = fork(
-          fileURLToPath(new URL("./image-job.ts", import.meta.url)),
+          bundledJob ??
+            fileURLToPath(new URL("./image-job.ts", import.meta.url)),
           [],
           {
             // Decoding needs file bytes and libraries, with no service configuration.
             env: { NODE_ENV: "production" },
-            execArgv: ["--import", "tsx"],
+            execArgv: bundledJob ? [] : ["--import", "tsx"],
             serialization: "advanced",
             stdio: ["ignore", "ignore", "ignore", "ipc"],
           }
@@ -31,10 +39,13 @@ export function processMediaInChild(timeoutSeconds: number): ImageProcessor {
 
         let reply: MediaProcessReply | undefined;
         let failure: Error | undefined;
-        const deadline = setTimeout(() => {
-          failure = new MediaError("media_timeout");
-          child.kill("SIGKILL");
-        }, timeoutSeconds * 1000);
+        const deadline = setTimeout(
+          () => {
+            failure = new MediaError("media_timeout");
+            child.kill("SIGKILL");
+          },
+          Math.max(0, deadlineAt - performance.now())
+        );
 
         child.once("message", (message: MediaProcessReply) => {
           reply = message;
@@ -42,10 +53,12 @@ export function processMediaInChild(timeoutSeconds: number): ImageProcessor {
         child.once("error", (error) => {
           failure ??= error;
         });
-        child.once("close", () => {
+        child.once("close", (code) => {
           clearTimeout(deadline);
           if (failure) reject(failure);
-          else if (!reply)
+          else if (performance.now() >= deadlineAt)
+            reject(new MediaError("media_timeout"));
+          else if (code !== 0 || !reply)
             reject(new Error("The image process exited without a result"));
           else if ("code" in reply) reject(new MediaError(reply.code));
           else resolve(reply.result);

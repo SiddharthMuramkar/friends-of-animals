@@ -43,6 +43,7 @@ import {
   type FilePurpose,
   type UploadRefusal,
 } from "../domain/purposes";
+import { canUpload } from "../domain/capabilities";
 import {
   storageKeyFor,
   storagePrefixOf,
@@ -108,6 +109,9 @@ export async function presignUpload(
 ): Promise<RequestUploadResult> {
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
   const { purpose, sizeBytes } = request;
+  if (!canUpload(ctx.files, purpose)) {
+    return { ok: false, error: "purpose_unavailable" };
+  }
   const contentType = normaliseContentType(request.contentType);
   const check = checkUploadRequest(
     { purpose, contentType, sizeBytes },
@@ -157,6 +161,7 @@ export type CompleteUploadResult =
       ok: false;
       error:
         | "not_found"
+        | "purpose_unavailable"
         /** Nothing stored yet: the file stays pending; PUT, then retry. */
         | "upload_missing"
         /** The stored object didn't match its declaration; it was deleted. */
@@ -199,6 +204,9 @@ export async function completeUpload(
     const file = await lockFile(tx, fileId);
     if (!file) return { ok: false, error: "not_found" };
     if (file.status !== "pending_upload") return asItStands(file);
+    if (!canUpload(ctx.files, file.purpose)) {
+      return { ok: false, error: "purpose_unavailable" };
+    }
 
     const prepared = await preparePendingUpload(ctx, tx, file);
     if (!prepared.ok) return prepared;

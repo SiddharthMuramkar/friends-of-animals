@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
-import { fileAsset, fileDerivative } from "../../db/schema";
+import { fileAsset, fileDerivative, outbox } from "../../db/schema";
 import { confirmedAdult, submittedImage } from "../entries/testing";
 import { entryIdOf } from "../verification/testing";
 import { readAll } from "../files/process-image";
@@ -27,6 +27,20 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
         eq(fileDerivative.kind, "display_1600")
       )
     );
+  expect(
+    await h.db.transaction((tx) =>
+      queueStamp(tx, h.clock, "production", {
+        fileId,
+        variant: "gallery",
+      })
+    )
+  ).toBe("unavailable");
+  expect(
+    await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.eventType, "stamping.requested"))
+  ).toEqual([]);
   const originalRef = { bucket: original!.bucket, key: original!.storageKey };
   const displayRef = { bucket: display!.bucket, key: display!.storageKey };
   const originalBytes = await readAll(await h.storage.read(originalRef));
@@ -35,12 +49,16 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   for (const variant of ["gallery", "social"] as const) {
     const input = { fileId, variant };
     expect(await stampedImage(h, input)).toBeNull();
-    expect(await h.db.transaction((tx) => queueStamp(tx, h.clock, input))).toBe(
-      "queued"
-    );
-    expect(await h.db.transaction((tx) => queueStamp(tx, h.clock, input))).toBe(
-      "queued"
-    );
+    expect(
+      await h.db.transaction((tx) =>
+        queueStamp(tx, h.clock, h.deps.appEnv, input)
+      )
+    ).toBe("queued");
+    expect(
+      await h.db.transaction((tx) =>
+        queueStamp(tx, h.clock, h.deps.appEnv, input)
+      )
+    ).toBe("queued");
   }
   await h.drain();
   const gallery = await stampedImage(h, { fileId, variant: "gallery" });
@@ -64,7 +82,7 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   );
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, { fileId, variant: "gallery" })
+      queueStamp(tx, h.clock, h.deps.appEnv, { fileId, variant: "gallery" })
     )
   ).toBe("ready");
   await h.drain();
@@ -75,7 +93,10 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   expect(await readAll(await h.storage.read(displayRef))).toEqual(displayBytes);
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, { fileId, variant: "certificate_share" })
+      queueStamp(tx, h.clock, h.deps.appEnv, {
+        fileId,
+        variant: "certificate_share",
+      })
     )
   ).toBe("unavailable");
   await h.db

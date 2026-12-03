@@ -1,10 +1,12 @@
 import { count, eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "@/server/app";
 import { fileAsset, outbox } from "@/server/db/schema";
 import type { ObjectStorage } from "@/server/ports/storage";
 import { createHarness, type Harness } from "@/test/harness";
+
+import { presignUpload } from "./use-cases/upload";
 
 const MiB = 1024 * 1024;
 const PNG = new Uint8Array(1234).fill(7);
@@ -34,6 +36,47 @@ async function uploadedEvents(h: Harness) {
     .from(outbox)
     .where(eq(outbox.eventType, "files.file_uploaded"));
 }
+
+it("refuses uploads and leaves existing pending files untouched after processing is switched off", async () => {
+  const { h, actor } = await world();
+  const configured = {
+    ...h.deps,
+    actor,
+    files: {
+      ...h.deps.files,
+      appEnv: "production" as const,
+      processing: { storage: true, steps: ["scan", "images"] } as const,
+    },
+  };
+  const request = { ...pngUpload, purpose: "cms_image" as const };
+  const upload = await presignUpload(configured, h.db, request);
+  if (!upload.ok) throw new Error("Could not prepare the synthetic upload");
+  await h.storage.put(upload.uploadUrl, PNG, upload.headers);
+  const presign = vi.spyOn(h.storage, "presignPut");
+  const read = vi.spyOn(h.storage, "head");
+  const paused = {
+    ...configured,
+    appEnv: "production" as const,
+    files: {
+      ...configured.files,
+      processing: { storage: true, steps: ["scan"] } as const,
+    },
+  };
+
+  expect(await presignUpload(paused, h.db, request)).toEqual({
+    ok: false,
+    error: "purpose_unavailable",
+  });
+  expect(
+    await createApp(paused).as(actor).completeUpload({ fileId: upload.fileId })
+  ).toEqual({ ok: false, error: "purpose_unavailable" });
+  expect(presign).not.toHaveBeenCalled();
+  expect(read).not.toHaveBeenCalled();
+  expect(await fileRows(h)).toMatchObject([
+    { id: upload.fileId, status: "pending_upload" },
+  ]);
+  expect(await uploadedEvents(h)).toEqual([]);
+});
 
 describe("requestUpload", () => {
   it("presigns an upload for a member and records the file as pending", async () => {
