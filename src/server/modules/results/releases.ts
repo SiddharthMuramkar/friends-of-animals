@@ -3,6 +3,7 @@ import { and, asc, desc, eq, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, type PolicyContext } from "../../access/can";
 import { recordAudit } from "../../audit/record";
+import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
@@ -217,21 +218,27 @@ export async function prepareResultsRelease(
         )
       );
     const id = uuidv7(now);
-    const lines: ResultAward[] = recognition.map((line) => {
-      const awardBand =
-        line.awardPosition === null
-          ? null
-          : (AWARD_BANDS[round.awardScheme][line.awardPosition - 1] ?? null);
-      return {
-        ...line,
-        releaseId: id,
-        awardBand,
-        prize:
-          awardBand && plan?.scheme === round.awardScheme
-            ? (plan.prizes[awardBand] ?? null)
-            : null,
-      };
-    });
+    const withdrawn = await withdrawnEntryIds(
+      tx,
+      recognition.map(({ entryId }) => entryId)
+    );
+    const lines: ResultAward[] = recognition
+      .filter(({ entryId }) => !withdrawn.has(entryId))
+      .map((line) => {
+        const awardBand =
+          line.awardPosition === null
+            ? null
+            : (AWARD_BANDS[round.awardScheme][line.awardPosition - 1] ?? null);
+        return {
+          ...line,
+          releaseId: id,
+          awardBand,
+          prize:
+            awardBand && plan?.scheme === round.awardScheme
+              ? (plan.prizes[awardBand] ?? null)
+              : null,
+        };
+      });
     // No fake winners: an intentionally empty, reasoned lock can release no awards.
     const draft = {
       id,
@@ -374,9 +381,15 @@ export async function decideResultsRelease(
         return { ok: false, error: "publish_time_required" } as const;
       if (!(await loadFinalRound(tx, c.id, release.sourceRoundId)))
         return { ok: false, error: "final_round_required" } as const;
+      const lines = await awardRows(tx, release.id);
       if (
-        snapshotHash(release, await awardRows(tx, release.id)) !==
-        release.contentHash
+        snapshotHash(release, lines) !== release.contentHash ||
+        (
+          await withdrawnEntryIds(
+            tx,
+            lines.map(({ entryId }) => entryId)
+          )
+        ).size > 0
       )
         return { ok: false, error: "release_changed" } as const;
       await tx
@@ -449,7 +462,13 @@ export async function publishResultsRelease(
       canTransition(c.status, "results_published", "results") &&
       !!release.approvedAt &&
       !!(await loadFinalRound(tx, c.id, release.sourceRoundId)) &&
-      snapshotHash(release, lines) === release.contentHash;
+      snapshotHash(release, lines) === release.contentHash &&
+      (
+        await withdrawnEntryIds(
+          tx,
+          lines.map(({ entryId }) => entryId)
+        )
+      ).size === 0;
     if (!valid) {
       await tx
         .update(resultRelease)

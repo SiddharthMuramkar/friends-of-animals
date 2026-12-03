@@ -1,4 +1,4 @@
-import { and, eq, notExists, inArray, ne } from "drizzle-orm";
+import { and, eq, notExists, inArray, ne, not } from "drizzle-orm";
 import { z } from "zod";
 import { authorize } from "../../../access/can";
 import { alias } from "drizzle-orm/pg-core";
@@ -10,6 +10,7 @@ import {
 } from "../../../db/schema";
 import { invalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import { participationWithdrawn } from "../../consent/participation-withdrawal";
 import { moduleDerivativeUrl } from "../../files/use-cases/derivative-url";
 import { moduleFileUrl } from "../../files/use-cases/delivery";
 import { sanitizeEssayBody } from "../../../rich-text/essay";
@@ -49,6 +50,12 @@ export async function getVerificationEntry(
         eq(entry.status, "submitted_to_foa"),
         ne(competition.status, "cancelled"),
         eq(registration.status, "confirmed"),
+        not(
+          participationWithdrawn(
+            registration.participantProfileId,
+            registration.competitionId
+          )
+        ),
         notExists(
           ctx.db
             .select({ id: pending.id })

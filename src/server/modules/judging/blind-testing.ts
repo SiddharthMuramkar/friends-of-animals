@@ -9,8 +9,63 @@ import {
 } from "../../db/schema";
 import { PROFILE_PURPOSE } from "../registration/student-profile";
 import { insertConsentDocumentVersion } from "../consent/insert-version";
+import { appendConsentEvent } from "../consent/consents";
+import { currentConsent } from "../consent/domain/consent-state";
+import { lockProfileSubject, subjectEvents } from "../consent/repository";
+import { publishNextVersion } from "../consent/testing";
 import { schoolEntriesAtFoa, signedInVerifier } from "../verification/testing";
 import { managerOf, signedInWith } from "./testing";
+
+export async function recordParticipationWithdrawal(
+  h: Harness,
+  registrationId: string
+) {
+  const [entrant] = await h.db
+    .select({
+      profileId: registration.participantProfileId,
+      competitionId: registration.competitionId,
+    })
+    .from(registration)
+    .where(eq(registration.id, registrationId));
+  if (!entrant) throw new Error("Missing registration fixture");
+  const document = await publishNextVersion(h, "participation");
+  const staff = await h.seed.member();
+  const subject = {
+    type: "participant_profile",
+    id: entrant.profileId,
+  } as const;
+  await h.db.transaction(async (tx) => {
+    await lockProfileSubject(tx, subject.id);
+    const state = currentConsent(
+      await subjectEvents(tx, subject, "participation", entrant.competitionId),
+      "id"
+    );
+    await appendConsentEvent(
+      tx,
+      { db: tx, clock: h.clock, actor: h.visitor() },
+      state,
+      {
+        subject,
+        giverUserId: staff.id,
+        action: "withdrawn",
+        purpose: "participation",
+        documentId: document.id,
+        competitionId: entrant.competitionId,
+        method: "staff_recorded",
+      }
+    );
+  });
+}
+
+export async function withdrawJudgedEntry(h: Harness, entryId: string) {
+  const [entrant] = await h.db
+    .select({ registrationId: entry.registrationId })
+    .from(entry)
+    .where(eq(entry.id, entryId));
+  if (!entrant) throw new Error("Missing judged entry fixture");
+  await recordParticipationWithdrawal(h, entrant.registrationId);
+  return entrant.registrationId;
+}
 
 export async function scoringWorld(h: Harness) {
   const school = await schoolEntriesAtFoa(h);

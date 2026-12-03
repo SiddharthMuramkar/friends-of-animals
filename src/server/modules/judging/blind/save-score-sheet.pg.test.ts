@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createPgWorld, type PgWorld } from "@/test/pg";
 import { entry, scoreSheet } from "../../../db/schema";
+import { uuidv7 } from "../../../ids";
 import { SEED_SCORING_COMPETITION } from "../../../seed/competitions";
 import { SEED_SCORING } from "../../../seed/scoring";
 import { latestDocument } from "../../consent/repository";
@@ -32,7 +33,11 @@ it("serializes concurrent saves without losing disjoint fields or silently overw
   const roundId = created.roundId;
   const entryCode = SEED_SCORING.entryCodes[0];
   const [work] = await world.db
-    .select({ id: entry.id })
+    .select({
+      id: entry.id,
+      registrationId: entry.registrationId,
+      profileId: entry.participantProfileId,
+    })
     .from(entry)
     .where(eq(entry.code, entryCode));
   if (!work) throw new Error("Missing scoring preview work");
@@ -118,4 +123,39 @@ it("serializes concurrent saves without losing disjoint fields or silently overw
   ]);
   expect(collisions.every((r) => r.ok)).toBe(true);
   expect(collisions.flatMap((r) => (r.ok ? r.conflicts : []))).toHaveLength(1);
+
+  const document = await latestDocument(world.db, "participation");
+  if (!document) throw new Error("Missing participation document");
+  world.clock.advance({ seconds: 1 });
+  const now = world.clock.now();
+  const { save } = await world.sql.begin(async (blocker) => {
+    // Make the new choice while holding the same registration lock as a
+    // withdrawal. The judge still sees the earlier state on their connection
+    // until the withdrawal commits.
+    await blocker`select 1 from registration where id = ${work.registrationId} for update`;
+    await blocker`
+      insert into consent_event (
+        id, subject_type, subject_id, competition_id, purpose, document_id,
+        action, method, occurred_at
+      ) values (
+        ${uuidv7(now)}, 'participant_profile', ${work.profileId}, ${comp},
+        'participation', ${document.id}, 'withdrawn', 'staff_recorded', ${now}
+      )
+    `;
+    const save = judgeApp.saveScoreSheet({
+      ...input,
+      baseVersion: 3,
+      scores: { [first.id]: 9 },
+    });
+    save.catch(() => {});
+    await world.waitForLockWaiters(1);
+    return { save };
+  });
+  expect(await save).toEqual({ ok: false, error: "entry_not_found" });
+  expect(
+    await world.db
+      .select({ version: scoreSheet.version })
+      .from(scoreSheet)
+      .where(eq(scoreSheet.roundId, roundId))
+  ).toEqual([{ version: 3 }]);
 });

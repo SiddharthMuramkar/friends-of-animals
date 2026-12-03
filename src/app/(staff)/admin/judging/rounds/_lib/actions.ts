@@ -147,6 +147,10 @@ export async function roundAction(form: FormData) {
           verification: String(
             result.refused.filter((r) => r.reason === "not_foa_verified").length
           ),
+          withdrawn: String(
+            result.refused.filter((r) => r.reason === "participation_withdrawn")
+              .length
+          ),
         };
     } else if (operation === "assign") {
       target = `${base}/assignments`;
@@ -164,6 +168,7 @@ export async function roundAction(form: FormData) {
           count: String(result.assigned),
           conflicts: String(result.conflicted),
           duplicates: String(result.alreadyAssigned),
+          withdrawn: String(result.withdrawn ?? 0),
         };
     } else if (operation === "unassign") {
       target = `${base}/assignments`;

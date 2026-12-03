@@ -14,6 +14,7 @@ export type PoolAdmissionFacts = {
 
 export type PoolRefusal =
   | "not_foa_verified"
+  | "participation_withdrawn"
   | "not_physically_ready"
   | "not_source_finalist";
 

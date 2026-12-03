@@ -19,17 +19,20 @@ import {
   parseConsentDocumentBody,
   toConsentDocumentBody,
 } from "../modules/consent/domain/document-body";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import type { AppDb } from "../db/app-db";
 import type { GuardianPurpose } from "../modules/consent/domain/guardian-purposes";
 import type { ConsentPurpose } from "../modules/consent/domain/purposes";
 import { participationGiven } from "../modules/consent/participation-gate";
+import { latestDocument } from "../modules/consent/repository";
+import { SCHOOL_DECLARATION_PURPOSE } from "../modules/consent/school-declaration-version";
 import {
   competition,
   competitionConsentDocument,
   consentDocument,
   consentEvent,
+  institutionRegistration,
   participantProfile,
   registration,
 } from "../db/schema";
@@ -45,6 +48,9 @@ import { ensureGrant } from "./access";
 import { SEED_ACCOUNTS, SEED_CONSENT_PUBLISHERS } from "./accounts";
 import { ensureSeedAuthenticator } from "./second-factor";
 import type { SeedDeps } from "./types";
+
+const SCHOOL_DECLARATION_TITLE =
+  "School participation declaration (synthetic preview)";
 
 const SEED_DOCUMENTS: ReadonlyArray<{
   purpose: ConsentPurpose;
@@ -67,6 +73,22 @@ const SEED_DOCUMENTS: ReadonlyArray<{
     body: {
       short: MESSAGES_CONSENT_DRAFT.short,
       sections: MESSAGES_CONSENT_DRAFT.sections,
+    },
+  },
+  {
+    purpose: SCHOOL_DECLARATION_PURPOSE,
+    title: SCHOOL_DECLARATION_TITLE,
+    body: {
+      short: [],
+      sections: [
+        {
+          id: "preview",
+          title: "Synthetic rehearsal",
+          blocks: [
+            { p: ["This sample applies only to invented rehearsal records."] },
+          ],
+        },
+      ],
     },
   },
   // The documents a guardian consents to for a child (#82), drafts too
@@ -116,6 +138,28 @@ const SEED_DOCUMENTS: ReadonlyArray<{
     body: { short: draft.short, sections: draft.sections },
   })),
 ];
+
+/** Versioned acceptance for an already-progressed synthetic school fixture. */
+export async function seedSchoolDeclaration(
+  { db, clock }: SeedDeps,
+  registrationId: string
+): Promise<void> {
+  const document = await latestDocument(db, SCHOOL_DECLARATION_PURPOSE);
+  if (document?.title !== SCHOOL_DECLARATION_TITLE || document.version !== 1)
+    return;
+  await db
+    .update(institutionRegistration)
+    .set({
+      participationDeclarationDocumentId: document.id,
+      participationDeclaredAt: sql`coalesce(${institutionRegistration.participationDeclaredAt}, ${clock.now().toISOString()}::timestamptz)`,
+    })
+    .where(
+      and(
+        eq(institutionRegistration.id, registrationId),
+        isNull(institutionRegistration.participationDeclarationDocumentId)
+      )
+    );
+}
 
 /**
  * Version 1 of each seeded document and publishers for the consent

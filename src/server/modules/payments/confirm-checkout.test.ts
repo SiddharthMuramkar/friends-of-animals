@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import type { Actor } from "@/server/actor";
 import { outbox } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { SCHOOL_CHILD_ROUTE } from "@/server/modules/consent/domain/child-route-settings";
+import { SCHOOL_DECLARATION_PURPOSE } from "@/server/modules/consent/school-declaration-version";
+import { publishNextVersion } from "@/server/modules/consent/testing";
 import { REGISTRATION_NUMBER } from "@/server/modules/registration/domain/registration-number";
 import { createHarness, type Harness } from "@/test/harness";
 
@@ -43,6 +46,17 @@ describe("confirmCheckout", () => {
     "confirms the school's registrations with a genuine checkout signature in %s",
     async (appEnv) => {
       const h = await createHarness({ appEnv });
+      if (appEnv === "production") {
+        await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE);
+        const owner = h.as(await h.signIn(await h.seed.superAdmin()));
+        expect(
+          await owner.changeSetting({
+            key: SCHOOL_CHILD_ROUTE,
+            value: true,
+            signOffIssue: 362,
+          })
+        ).toEqual({ ok: true, changed: true });
+      }
       const school = await schoolWithStudents(h, { students: 2 });
       const { batchId, orderId } = await openOrder(school);
       const returned = h.gateway.capture(orderId);

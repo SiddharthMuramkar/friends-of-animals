@@ -183,7 +183,10 @@ async function Students({
     institutionId,
     registrationId: list.registrationId,
   };
-  const forms = await as(actor).listSignedFormsForRegistration(formScope);
+  const [forms, declaration] = await Promise.all([
+    as(actor).listSignedFormsForRegistration(formScope),
+    as(actor).schoolDeclaration(formScope),
+  ]);
   const formsByStudent = new Map(
     forms.ok
       ? forms.students.map((student) => [student.enrolmentId, student])
@@ -242,12 +245,8 @@ async function Students({
         summary={feeSummary(list.counts)}
         payHref={payFeesPath(list.reference, institutionId)}
       />
-      {forms.ok &&
-      (forms.canDeclareParticipation || forms.participationDeclaredAt) ? (
-        <ParticipationDeclaration
-          scope={formScope}
-          declaredAt={forms.participationDeclaredAt}
-        />
+      {declaration.ok ? (
+        <ParticipationDeclaration scope={formScope} state={declaration} />
       ) : null}
 
       {list.counts.confirmed > 0 ? (

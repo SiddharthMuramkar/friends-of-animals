@@ -718,6 +718,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "id",
     "institution_id",
     "participation_declared_at",
+    "participation_declaration_document_id",
     "reference",
     "status",
     "updated_at",

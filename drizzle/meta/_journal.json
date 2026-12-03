@@ -1233,6 +1233,13 @@
       "when": 1796291203437,
       "tag": "0175_361_school_participation_declaration",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796291691372,
+      "tag": "0176_362_school_declaration_version",
+      "breakpoints": true
     }
   ]
 }

@@ -399,22 +399,6 @@ export async function withdrawChildConsent(
       "consent.child.withdraw",
       await childResource(tx, ctx.actor, childId)
     );
-    if (purpose === "participation" && competitionId !== null) {
-      // Confirmation holds these rows while checking consent and updating
-      // status. Give and withdraw both lock the profile first.
-      await tx
-        .select({ id: registration.id })
-        .from(registration)
-        .where(
-          and(
-            eq(registration.participantProfileId, childId),
-            eq(registration.competitionId, competitionId),
-            eq(registration.route, "individual")
-          )
-        )
-        .orderBy(registration.id)
-        .for("update");
-    }
     const subject = subjectOf(childId);
     const state = currentConsent(
       await subjectEvents(tx, subject, purpose, competitionId),

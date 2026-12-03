@@ -67,6 +67,7 @@
     "admittedOutcome": "{count} admitted; {refused} refused.",
     "refusedPhysical": "{count} not physically ready",
     "refusedVerification": "{count} not FOA-verified",
+    "refusedWithdrawal": "{count, plural, one {# entry excluded after participation was withdrawn.} other {# entries excluded after participation was withdrawn.}}",
     "assignedOutcome": "{count} assigned; {conflicts} conflicts refused; {duplicates} already assigned.",
     "levels": {
       "city_district": "City or district",

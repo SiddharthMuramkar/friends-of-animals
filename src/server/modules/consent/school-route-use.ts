@@ -22,7 +22,8 @@ import {
   type PublicPurpose,
   type UseDecision,
 } from "./domain/public-use";
-import { subjectEvents } from "./repository";
+import { latestDocument, subjectEvents } from "./repository";
+import { SCHOOL_DECLARATION_PURPOSE } from "./school-declaration-version";
 
 type Target = { profileId: string; competitionId: string };
 
@@ -33,7 +34,10 @@ export async function schoolParticipationUse(
 ): Promise<UseDecision> {
   const { profileId, competitionId, use } = input;
   const [entry] = await db
-    .select({ declaredAt: institutionRegistration.participationDeclaredAt })
+    .select({
+      declaredAt: institutionRegistration.participationDeclaredAt,
+      declarationId: institutionRegistration.participationDeclarationDocumentId,
+    })
     .from(registration)
     .innerJoin(
       institutionRegistration,
@@ -59,17 +63,23 @@ export async function schoolParticipationUse(
       )
     );
   if (!entry) return { allowed: false, reason: "no_declaration" };
-  const [latest] = await subjectEvents(
-    db,
-    { type: "participant_profile", id: profileId },
-    "participation",
-    competitionId
-  );
+  const [[latest], document] = await Promise.all([
+    subjectEvents(
+      db,
+      { type: "participant_profile", id: profileId },
+      "participation",
+      competitionId
+    ),
+    latestDocument(db, SCHOOL_DECLARATION_PURPOSE),
+  ]);
   return decideSchoolRouteUse({
     use,
-    institutionDeclared: entry.declaredAt !== null,
+    institutionDeclared:
+      entry.declaredAt !== null &&
+      document !== null &&
+      entry.declarationId === document.id,
     consent:
-      latest?.method === "web_form"
+      latest?.action === "withdrawn" || latest?.method === "web_form"
         ? { status: latest.action, method: latest.method }
         : { status: "never" },
   });

@@ -25,7 +25,8 @@ import { DomainError } from "../../../errors";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
 import {
-  participationRefusals,
+  submissionParticipationRefusal,
+  type SchoolParticipationRefusal,
   lockParticipationPins,
 } from "../../consent/participation-gate";
 import { lockRegistrationStatus } from "../../entries/registration-facts";
@@ -72,7 +73,8 @@ export type ResubmitEntryResult =
           >
         | "upload_in_progress"
         | "registration_not_confirmed"
-        | "participation_consent_required";
+        | "participation_consent_required"
+        | SchoolParticipationRefusal;
     };
 
 export async function resubmitEntry(
@@ -101,8 +103,13 @@ export async function resubmitEntry(
       (await lockRegistrationStatus(tx, route.registrationId)) !== "confirmed"
     )
       return { ok: false, error: "registration_not_confirmed" };
-    if ((await participationRefusals(tx, ctx, [route.registrationId])).size)
-      return { ok: false, error: "participation_consent_required" };
+
+    const refusal = await submissionParticipationRefusal(
+      tx,
+      ctx,
+      route.registrationId
+    );
+    if (refusal) return { ok: false, error: refusal };
     await authorizeEntrySubmission({ ...ctx, db: tx }, route.registrationId);
     const locked = await lockEntry(tx, entryId);
     if (!locked) throw new Error("unreachable: entry vanished");

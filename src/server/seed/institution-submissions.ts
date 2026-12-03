@@ -42,6 +42,7 @@ import { seedEntryDerivatives } from "./entries";
 import { seedFilesLocation } from "./files";
 import { SEED_INSTITUTIONS } from "./institutions";
 import type { Seeder } from "./types";
+import { seedSchoolDeclaration } from "./consent";
 
 const ID = (n: string) => `01938a00-0000-7000-8000-0000000087${n}`;
 
@@ -165,6 +166,7 @@ export const seedInstitutionSubmissions: Seeder = async (deps) => {
     .from(institutionRegistration)
     .where(eq(institutionRegistration.id, seed.id));
   if (!registered) return;
+  await seedSchoolDeclaration(deps, registered.id);
 
   const context = {
     ageCutoffDate: target.ageCutoffDate,
