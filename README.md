@@ -1498,7 +1498,7 @@ Missing jobs: a payment reconciliation sweep.
 ├── GLOSSARY.md                domain dictionary: use these words in code, copy and PRs
 ├── docs/
 │   ├── adr/                   decisions 0001-0009
-│   └── privacy/               data-inventory.md
+│   └── privacy/               data-inventory.md, counsel-questions.md (pilot questions for counsel, #382)
 ├── src/
 │   ├── app/                   Next.js App Router: pages, layouts, Server Actions, route handlers
 │   │   ├── (auth)/            sign-in and sign-up
