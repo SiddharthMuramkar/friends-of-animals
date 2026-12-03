@@ -10,6 +10,7 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
+import { productionSiteOrigin } from "@/lib/canonical-site";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -30,7 +31,7 @@ import { databaseSettings } from "./modules/settings/read";
 import type { EmailSender } from "./ports/email";
 import {
   emailSenderFor,
-  sesConfigOf,
+  emailSenderReady,
   type SesVariables,
 } from "./ports/email-sender-for";
 import {
@@ -66,6 +67,8 @@ import {
 export interface Deps extends DbWithClock {
   appEnv: Env["APP_ENV"];
   email: EmailSender;
+  /** Can the configured email sender deliver here? (Capture counts locally.) */
+  emailReady: boolean;
   sms: SmsSender;
   /** The response's cookies (the session cookie). */
   cookies: CookieJar;
@@ -95,7 +98,7 @@ export interface Deps extends DbWithClock {
   humanCheck: HumanCheck;
   /** The contact form's limits per IP and per address. */
   contactLimits: ContactRateLimits;
-  /** The sign-in code limits per address or phone, and per IP. */
+  /** The sign-in code limits per address, and per IP. */
   codeRequestLimits: CodeRequestLimits;
   /** Takes fee payments: orders, Checkout and webhooks (#77). */
   payments: PaymentGateway;
@@ -160,19 +163,21 @@ export function scannerFor(
 
 /**
  * Whether sign-in by emailed code can work here. Every environment but
- * production captures email, so it can. Production needs SES configured
- * and out of its sandbox (SES_PRODUCTION_ACCESS, set by infra once AWS
- * approves): in the sandbox SES only sends to verified addresses, so a
- * new visitor's code would never arrive (DECISIONS R-27, HR-12).
+ * production captures email. Until identity moves to WorkOS, production
+ * sign-in needs the canonical HTTPS origin and general email readiness.
  */
 export function emailSignInReady(
   env: SesVariables & {
     APP_ENV: Env["APP_ENV"];
+    APP_URL?: string | undefined;
     SES_PRODUCTION_ACCESS: boolean;
   }
 ): boolean {
-  if (env.APP_ENV !== "production") return true;
-  return sesConfigOf(env) !== null && env.SES_PRODUCTION_ACCESS;
+  return (
+    (env.APP_ENV !== "production" ||
+      productionSiteOrigin(env.APP_URL) !== null) &&
+    emailSenderReady(env.APP_ENV, env)
+  );
 }
 
 /**
@@ -225,11 +230,13 @@ export function productionDeps(): Deps {
   if (!production) {
     const config = env();
     const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
+    const emailReady = emailSenderReady(config.APP_ENV, config);
     production = {
       appEnv: config.APP_ENV,
       db,
       clock: systemClock,
       email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }, config),
+      emailReady,
       sms: smsSenderFor(
         config.APP_ENV,
         { db, clock: systemClock },

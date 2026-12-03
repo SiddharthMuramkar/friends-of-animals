@@ -1,5 +1,5 @@
 {
-  "id": "c3125016-a3a3-46e1-a729-04a1b261e5c8",
+  "id": "b44106b6-f9b5-48e4-a0bf-7726ff57bdf9",
   "prevId": "85726990-9063-485f-a493-89614968cf85",
   "version": "7",
   "dialect": "postgresql",
@@ -1045,7 +1045,7 @@
           "name": "email",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "email_verified": {
           "name": "email_verified",
@@ -1116,10 +1116,6 @@
         "user_email_normalised": {
           "name": "user_email_normalised",
           "value": "\"user\".\"email\" = lower(\"user\".\"email\") AND \"user\".\"email\" !~ '[[:space:][:cntrl:]\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]'"
-        },
-        "user_email_or_phone": {
-          "name": "user_email_or_phone",
-          "value": "\"user\".\"email\" IS NOT NULL OR \"user\".\"phone_hash\" IS NOT NULL"
         },
         "user_phone_complete": {
           "name": "user_phone_complete",
@@ -4026,126 +4022,6 @@
         "cms_revision_version_positive": {
           "name": "cms_revision_version_positive",
           "value": "\"cms_revision\".\"version\" IS NULL OR \"cms_revision\".\"version\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.legal_review": {
-      "name": "legal_review",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "page": {
-          "name": "page",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_ref": {
-          "name": "version_ref",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "approved_by_user_id": {
-          "name": "approved_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "approved_at": {
-          "name": "approved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "withdrawn_by_user_id": {
-          "name": "withdrawn_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "withdrawn_at": {
-          "name": "withdrawn_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "legal_review_one_in_force": {
-          "name": "legal_review_one_in_force",
-          "columns": [
-            {
-              "expression": "page",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "version_ref",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"legal_review\".\"withdrawn_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "legal_review_approved_by_user_id_user_id_fk": {
-          "name": "legal_review_approved_by_user_id_user_id_fk",
-          "tableFrom": "legal_review",
-          "tableTo": "user",
-          "columnsFrom": [
-            "approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "legal_review_withdrawn_by_user_id_user_id_fk": {
-          "name": "legal_review_withdrawn_by_user_id_user_id_fk",
-          "tableFrom": "legal_review",
-          "tableTo": "user",
-          "columnsFrom": [
-            "withdrawn_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "legal_review_page_known": {
-          "name": "legal_review_page_known",
-          "value": "\"legal_review\".\"page\" IN ('privacy', 'terms', 'safeguarding', 'childProtection', 'refunds')"
-        },
-        "legal_review_reference_length": {
-          "name": "legal_review_reference_length",
-          "value": "char_length(\"legal_review\".\"reference\") BETWEEN 1 AND 300"
         }
       },
       "isRLSEnabled": false

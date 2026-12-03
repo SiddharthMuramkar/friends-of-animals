@@ -91,20 +91,16 @@ test("a visitor who opens the sessions page is sent to sign in", async ({
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test("sign-in and sign-up keep a recognised return path through method switches", async ({
+test("sign-in and sign-up keep a recognised return path through intent switches", async ({
   page,
   request,
 }, testInfo) => {
   const next = "/dashboard/invitations";
   const query = `?next=${encodeURIComponent(next)}`;
   await page.goto(`/sign-in${query}`);
-  await page.getByRole("link", { name: "Phone", exact: true }).click();
-  await expect(page).toHaveURL(`/sign-in/phone${query}`);
   await page
     .getByRole("link", { name: "Create an account", exact: true })
     .click();
-  await expect(page).toHaveURL(`/sign-up/phone${query}`);
-  await page.getByRole("link", { name: "Email", exact: true }).click();
   await expect(page).toHaveURL(`/sign-up${query}`);
   const email = freshEmail(testInfo.project.name);
   await page.getByRole("textbox", { name: "Your name" }).fill("Asha Rao");

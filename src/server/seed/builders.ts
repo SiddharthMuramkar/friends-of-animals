@@ -31,6 +31,12 @@ const MEMBER_NAMES = [
   "Kabir Singh",
 ];
 
+async function seedAll(list: readonly Seeder[], deps: SeedDeps) {
+  await deps.db.transaction(async (tx) => {
+    for (const seed of list) await seed({ ...deps, db: tx });
+  });
+}
+
 /** `seedPreview` and `createSeedBuilders` over `seeders`, run in order. */
 export function seedFunctions(seeders: readonly Seeder[]) {
   /**
@@ -39,9 +45,25 @@ export function seedFunctions(seeders: readonly Seeder[]) {
    * again.
    */
   async function seedPreview(deps: SeedDeps): Promise<void> {
-    await deps.db.transaction(async (tx) => {
-      for (const seed of seeders) await seed({ ...deps, db: tx });
-    });
+    await seedAll(seeders, deps);
+  }
+
+  /**
+   * The preview seed up to and including `last`, in the same order: what
+   * `last` depends on and what it adds, without the seeders listed after
+   * it. For a test that needs one module's preview data, not all of it.
+   */
+  async function seedPreviewThrough(
+    last: Seeder,
+    deps: SeedDeps
+  ): Promise<void> {
+    const end = seeders.indexOf(last);
+    if (end === -1) {
+      throw new Error(
+        `${last.name || "This seeder"} is not one of the preview's seeders.`
+      );
+    }
+    await seedAll(seeders.slice(0, end + 1), deps);
   }
 
   /** Builders for tests: each call makes a new record unless told otherwise. */
@@ -121,6 +143,11 @@ export function seedFunctions(seeders: readonly Seeder[]) {
       pincodeCentres: pincodeCentresBuilder(deps),
       /** Everything `pnpm db:seed` puts in a preview database. */
       preview: () => seedPreview(deps),
+      /**
+       * The preview seed through `last` (e.g. `seedAuctions`): everything
+       * listed before it in ./index.ts and `last` itself.
+       */
+      previewThrough: (last: Seeder) => seedPreviewThrough(last, deps),
     };
   }
 

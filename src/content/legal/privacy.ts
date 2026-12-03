@@ -139,7 +139,7 @@ export const privacy: LegalDoc = {
       blocks: [
         {
           p: [
-            "Under the Act, anyone under 18 is a child. We need the verifiable consent of a parent or lawful guardian before we use a child’s data. On the individual route the guardian confirms it from their own email. How consent works on the school route is pending legal review.",
+            "Under the Act, anyone under 18 is a child. We need the verifiable consent of a parent or lawful guardian before we use a child’s data. On the individual route the guardian confirms it from their own verified email. A school-route guardian receives consent links by email only. The rest of how consent works on the school route is pending legal review.",
           ],
         },
         {

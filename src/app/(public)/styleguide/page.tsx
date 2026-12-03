@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmailOffCallout } from "@/app/(auth)/_components/email-off-callout";
-import { SmsOffCallout } from "@/app/(auth)/_components/sms-off-callout";
 import { AiMark } from "@/components/art/ai-mark";
 import { ArtFigure } from "@/components/art/art-figure";
 import { Illustration } from "@/components/art/illustration";
@@ -451,9 +450,6 @@ export default async function Page() {
           </div>
         </Sub>
         <Sub title={t("primitives.calloutWithLink")}>
-          {/* What production shows on the phone pages until
-              DLT approval; here, axe checks it in every E2E run. */}
-          <SmsOffCallout intent="sign-in" className="max-w-xl" />
           {/* What production's sign-in pages show until SES can send to
               anyone (DECISIONS R-27). */}
           <EmailOffCallout intent="sign-in" className="mt-4 max-w-xl" />

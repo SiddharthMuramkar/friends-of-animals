@@ -1,7 +1,7 @@
 // The accounts every preview and local database is seeded with. All use the
 // reserved example.test domain, sign in by email code through the capture
 // mailbox, and keep fixed ids so links and journeys can name them. Member 1
-// also has a phone, so it signs in by SMS code too (#58); the number is in
+// also has an optional contact phone; the number is in
 // a block no real subscriber holds.
 //
 // Their roles come from the access seeder (./access.ts): the super admin is

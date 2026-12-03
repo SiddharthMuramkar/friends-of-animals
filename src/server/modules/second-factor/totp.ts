@@ -17,7 +17,6 @@ import { recordAudit } from "../../audit/record";
 import { secondFactor, user, type SecondFactorKind } from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
-import { accountName } from "./account-name";
 import { guardedAttempt, type Locked } from "./attempts";
 import { base32Encode } from "./domain/base32";
 import {
@@ -90,7 +89,7 @@ export async function startTotpEnrolment(
       createdAt: now,
     });
     const [account] = await tx
-      .select({ email: user.email, phoneCiphertext: user.phoneCiphertext })
+      .select({ email: user.email })
       .from(user)
       .where(eq(user.id, actor.userId));
     if (!account) throw new Error("The signed-in user has no account row");
@@ -100,7 +99,7 @@ export async function startTotpEnrolment(
       secret: base32Encode(secret),
       uri: otpauthUri({
         issuer: SECOND_FACTOR_SETTINGS.issuer,
-        account: accountName(ctx, account),
+        account: account.email,
         secret,
       }),
     } as const;

@@ -5,18 +5,19 @@ The project reference for the Friends of Animals (FOA) platform: what it is, how
 ## Contents
 
 1. [What this is](#what-this-is): live URLs, [status at a glance](#status-at-a-glance), [landed this session](#landed-this-session)
-2. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
-3. [Architecture](#architecture)
-4. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
-5. [Codebase map](#codebase-map)
-6. [Database and migrations](#database-and-migrations)
-7. [Local setup](#local-setup)
-8. [Testing and CI](#testing-and-ci)
-9. [Deploy and infrastructure](#deploy-and-infrastructure)
-10. [Environment variables](#environment-variables)
-11. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
-12. [How to work a ticket](#how-to-work-a-ticket)
-13. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
+2. [Launch plan](#launch-plan): the owner's checklist, people, monthly costs and the gates before public sign-up
+3. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
+4. [Architecture](#architecture)
+5. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
+6. [Codebase map](#codebase-map)
+7. [Database and migrations](#database-and-migrations)
+8. [Local setup](#local-setup)
+9. [Testing and CI](#testing-and-ci)
+10. [Deploy and infrastructure](#deploy-and-infrastructure)
+11. [Environment variables](#environment-variables)
+12. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
+13. [How to work a ticket](#how-to-work-a-ticket)
+14. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
 
 ## What this is
 
@@ -42,7 +43,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | `/api/health`                                                 | Works; health says `"facts":"incomplete"`      | FOA's real facts are not entered (HR-21)                                                                                 |
 | Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon" | AWS has not approved SES production access (HR-12)                                                                       |
 | Staff area (`/admin/*`)                                       | Nobody can use it                              | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                 |
-| Phone (SMS) sign-in                                           | Off                                            | DLT registration through MSG91 (HR-14), then the `sms.enabled` setting                                                   |
+| Phone (SMS) sign-in                                           | Removed (#333)                                 | `sms.enabled` remains for unrelated notifications                                                                        |
 | Payments, refunds                                             | Every payment refused                          | No live Razorpay keys (HR-15)                                                                                            |
 | Uploads, entries                                              | Refused                                        | No Cloudflare R2 account (HR-13); managed scan/derivatives remain deferred (HR-35)                                       |
 | Guardian, minor, consent-link and paper-consent flows         | Off in code (PR #279)                          | Safeguarding sign-off and legal copy (HR-32, HR-33)                                                                      |
@@ -50,7 +51,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | Error tracking                                                | Sentry, after owner setup                      | Owner creates the EU Sentry projects ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md)) at #323  |
 | Analytics                                                     | None, by decision                              | No visitor analytics (#308); Umami removed in #319                                                                       |
 | Content Security Policy                                       | Report-Only                                    | Enforcing it is HR-19 and a change in `src/lib/csp.ts`                                                                   |
-| Canonical URL, sitemap, `robots.txt`                          | Wrong host (`friends-of-animals.vercel.app`)   | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
+| Canonical URL, sitemap, `robots.txt`                          | Use the deployed `APP_URL`                     | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
 | Database backups                                              | Neon's 7-day history                           | Restore practice on an isolated branch ([Recovery on Neon](#recovery-on-neon))                                           |
 | Off-site copy of files                                        | Deferred with media (#309)                     | B2 bucket and keys (HR-25); restore capability kept (`pnpm offsite:restore`)                                             |
 | Worker                                                        | On-demand Vercel Queues/Schedules routes       | Deployed with the app; no separate rebuild ([Outbox, relay, schedules and workers](#outbox-relay-schedules-and-workers)) |
@@ -76,6 +77,75 @@ The platform completion work is tracked in [PR #285](https://github.com/Siddhart
 
 The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`, `docs/specs` (the issue-factory unit plan and the HR register), `docs/agents`, `docs/brand`, `.cursor`, `.claude/skills`, `skills-lock.json`, `src/components/ui`, a few unused files (`.github/scripts/redact-bypass-cookie.py`, `src/components/site/prose.tsx`, `src/components/site/stub-page.tsx`, `src/content/competitions/welfare.ts`), the `radix-ui` and `sonner` packages, and `experimental.optimizePackageImports` in `next.config.ts`. The pending ADRs became `docs/adr/0005`-`0009`. Everything still useful from those files is in this README. Every other branch on GitHub was deleted.
 
+## Launch plan
+
+Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS as the sole deployed identity and upstream session provider. WorkOS sends authentication codes and invitations. General app email is unavailable under the WorkOS-only decision. FOA and counsel must agree on scope and how required notices and guardian flows will work before the pilot opens (#388). Direct AWS operations are excluded from the launch. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
+
+- [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): the spec. Its sub-issues are the agents' build tickets.
+- [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330): **the owner's only checklist**. Each step is a sub-issue of #330; GitHub's "blocked by" links set the order.
+- [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323): the cutover from the VPS to Neon, with [#324](https://github.com/SiddharthMuramkar/friends-of-animals/issues/324) as its latency gate. Follow #323, not the VPS steps written elsewhere in this README.
+
+The [HR register](#owner-only-blockers-and-the-hr-register) is historical. Code comments still cite its IDs. Where an HR item is part of this pilot, the #330 step that covers it decides; the rest stay parked.
+
+### The owner's route
+
+| When                             | Owner steps (sub-issues of #330)                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start now, in parallel           | #388 agree on the scope of app notices · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account (complete) · #396 protect production access |
+| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                                      |
+| After the build and #323 cutover | #418 connect WorkOS, verify mail and become the first super admin                                                                                                  |
+| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                                    |
+| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up                                  |
+
+Agents build the #327 tickets at the same time; the FOA and counsel questions don't wait for code. Each build ticket documents its own workflow or service next to its code, not here.
+
+### People and Roles
+
+At least these real people, named by FOA in #417. Names stay off GitHub.
+
+| Who                            | What they do                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner                          | Accounts, configuration, approvals and spend. First super admin, plus content manager, competition manager and FOA verifier (#418). A super admin alone can't read safeguarding reports |
+| Safeguarding lead and a deputy | Sign off the child routes and read reports (#439). #417 asks whether the owner may be the lead                                                                                          |
+| Grievance officer              | Named in FOA's published facts (#424)                                                                                                                                                   |
+| Judges                         | Blind judging, with Roles for their round only (#439)                                                                                                                                   |
+| Results approver               | Approves results; must be a **different person** from whoever prepares them                                                                                                             |
+| Certificate signatory          | Name and title printed on certificates, entered by the owner as a site fact (#431). Needs no account                                                                                    |
+| Rehearsal helper               | Independent; runs the rehearsal with the owner (#433) and holds only this competition's Role                                                                                            |
+| FOA's lawyer                   | Written decisions and approved wording (#392)                                                                                                                                           |
+
+Every staff member enrols FOA's own second factor. Police checks are whatever FOA agrees in #417.
+
+### Monthly costs
+
+Amounts are in USD before tax. List prices checked 2026-12-03. Agree on the app-mail scope in #388. Approve the archive in #323 and hosting and processing costs in #431 before enabling paid services.
+
+Plan for up to 2,000 monthly active users, under 200 authentication emails per day at launch, 50–125 Neon compute-unit hours, about 15 GB of private files, 1,000 image scans, and 2,000 certificate renders. Check WorkOS sending limits and measure processing usage during rehearsal.
+
+| Service                            | Monthly estimate and source                                                                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WorkOS sign-in and invitations     | $0 at pilot volume using the included sender. A WorkOS custom domain, if approved, is $99. [Pricing](https://workos.com/pricing) · [Email delivery](https://workos.com/docs/email)                                                                    |
+| General app email                  | No separate service is approved. #428 removes SES. #388 records the decision on workflows that require app mail.                                                                                                                                      |
+| Vercel Pro and processing          | $20 base for one deploying seat, plus metered usage above included credit. Measure Queues, Sandbox, and log-drain traffic in rehearsal. [Pro plan](https://vercel.com/docs/plans/pro-plan) · [Sandbox rates](https://vercel.com/docs/sandbox/pricing) |
+| Neon Launch                        | Roughly $6–15 for the assumed compute and small database, plus any metered restore storage or transfer. [Pricing](https://neon.com/pricing)                                                                                                           |
+| Cloudflare R2 Standard             | Under $1 for 15 GB-month with light operations and the free allowance available. [Pricing](https://developers.cloudflare.com/r2/pricing/)                                                                                                             |
+| Monitoring and private log archive | Review the current [Sentry plan limits](https://sentry.io/pricing/) and quote the signed drain, approved storage region, retention, and verification in #323. [Vercel drains](https://vercel.com/docs/drains)                                         |
+
+The known hosting, database, and file storage base is roughly $26–36 a month. Add the approved archive plan, metered processing, tax, and any VPS overlap. Domain renewals are annual; #389 covers the legacy domain.
+
+### Gates before public sign-up
+
+Sign-up stays invitation-only until every gate passes. #439 opens it, and goes back to invitation-only if a gate fails later.
+
+1. #327's build tickets are merged and CI is green. #323's cutover and archive are verified and #324's latency gate has passed.
+2. WorkOS codes and invitations work on the real domain and meet the private timing targets (#418). FOA has agreed which app workflows can open given the decision on required notices and guardian flows (#388, #439).
+3. Counsel's written decisions and wording are in (#392). Only reviewed versions of the privacy notice, terms, competition terms and judge documents are published (#424).
+4. File processing passes its live checks: storage, malware scan (a harmless EICAR file quarantined), images, certificate PDF with Hindi text, QR and school ZIP. The owner accepts in writing that the pilot has no off-site file copy (#431).
+5. Staff are invited, enrol a second factor and hold only the Roles they need. Two different real people prepare and approve results (#424, #439).
+6. One full rehearsal on isolated services with invented data passes, and its teardown is confirmed (#433). Previews never hold production credentials or data.
+7. The safeguarding lead signs off in writing (#439). **Each child route opens on its own**, only with its legal and safeguarding approval. If one can't be approved, it stays off and the owner agrees a smaller pilot with FOA.
+8. The owner approves the launch.
+
 ## Ticket board
 
 The product is specified in issue [#55](https://github.com/SiddharthMuramkar/friends-of-animals/issues/55) (parent; closes with the completed platform PR) and split into tickets #56 to #135. Issues #1 to #52 are older research tasks and bug batches, all closed, and left out here.
@@ -98,7 +168,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 | ------------------------------------------------------------------------ | --------------------------------------------------- | ------ | --------------------------------------------------- | --------------------------------------------------- |
 | [#56](https://github.com/SiddharthMuramkar/friends-of-animals/issues/56) | CI on every PR                                      | closed | done (`.github/workflows/ci.yml`)                   | -                                                   |
 | [#57](https://github.com/SiddharthMuramkar/friends-of-animals/issues/57) | Sign up and sign in by email one-time code          | closed | done, 57a-57c (`src/server/identity/email-code.ts`) | Production email waits on HR-12                     |
-| [#58](https://github.com/SiddharthMuramkar/friends-of-animals/issues/58) | Sign in by phone one-time code                      | closed | done                                                | Production SMS waits on HR-14                       |
+| [#58](https://github.com/SiddharthMuramkar/friends-of-animals/issues/58) | Sign in by phone one-time code (historical)         | closed | superseded by #333                                  | Phone is contact data only                          |
 | [#59](https://github.com/SiddharthMuramkar/friends-of-animals/issues/59) | Scoped roles, `can()` policy, audit log             | closed | done, 59a-59b                                       | -                                                   |
 | [#60](https://github.com/SiddharthMuramkar/friends-of-animals/issues/60) | Staff two-factor gate and step-up                   | closed | done ([`second-factor`](#second-factor))            | -                                                   |
 | [#61](https://github.com/SiddharthMuramkar/friends-of-animals/issues/61) | Outbox and background worker                        | closed | done, 61a-61b (`src/server/outbox/`, `src/worker/`) | -                                                   |
@@ -322,7 +392,7 @@ All versions are pinned exactly in `package.json`.
 | [0003](docs/adr/0003-labelled-ai-illustrations.md)            | AI illustrations are labelled                                                                                                   |
 | [0004](docs/adr/0004-entry-status-values-up-front.md)         | The entry status enum holds every value from the start (see [Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it)) |
 | [0005](docs/adr/0005-better-auth-behind-identity.md)          | Better Auth sits behind `identity/`                                                                                             |
-| [0006](docs/adr/0006-encrypted-phones-and-foa-phone-codes.md) | Phones are encrypted; phone codes are FOA's own                                                                                 |
+| [0006](docs/adr/0006-encrypted-phones-and-foa-phone-codes.md) | Phones are encrypted contacts, identity is email-only                                                                           |
 | [0007](docs/adr/0007-append-only-audit-log.md)                | The audit log is append-only                                                                                                    |
 | [0008](docs/adr/0008-outbox-is-the-delivery-queue.md)         | The outbox is the delivery queue; Vercel wakes the Worker                                                                       |
 | [0009](docs/adr/0009-consent-is-an-event-log.md)              | Consent is an event log                                                                                                         |
@@ -335,7 +405,7 @@ Foundations live in `src/server/`:
 
 | Folder           | What it owns                                                                                   |
 | ---------------- | ---------------------------------------------------------------------------------------------- |
-| `identity/`      | Accounts, sign-in codes (email and phone), sessions. The only code that imports Better Auth.   |
+| `identity/`      | Accounts, sign-in codes (email), sessions. The only code that imports Better Auth.             |
 | `access/`        | Roles, grants, `can()`/`authorize()`, the platform policy, the super admin bootstrap.          |
 | `audit/`         | `recordAudit()` and the audit log search.                                                      |
 | `outbox/`        | Domain events, `emit()`, the relay, retry policy and on-demand wake/schedule adapters.         |
@@ -391,7 +461,7 @@ A **port** is an interface to an outside service; an **adapter** implements it. 
 
 | Port (`src/server/ports/`)            | Adapters                                                  | How one is picked                                                                                                                                                                         |
 | ------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| email                                 | SES, capture, unconfigured                                | `email-sender-for.ts`: outside production always capture. Production uses SES when `SES_*` are set, otherwise every send is refused.                                                      |
+| email                                 | SES, capture, unconfigured                                | `email-sender-for.ts`: local and CI always capture. Production sends only with SES credentials, sender, configuration set and owner approval; otherwise every send is refused.            |
 | sms                                   | MSG91, capture, unconfigured                              | `sms-sender-for.ts`: same rule with `MSG91_*`.                                                                                                                                            |
 | storage                               | R2, local disk                                            | `storage-for.ts`: R2 when `R2_*` are set. A local run without R2 uses disk, served by `/api/local-storage`.                                                                               |
 | malware-scanner                       | clamd, local, unconfigured                                | `scannerFor()` in `deps.ts`: clamd when `CLAMD_HOST` is set. A local run without R2 uses a stand-in that flags only the EICAR test file. Vercel never reaches clamd, so the worker scans. |
@@ -407,10 +477,10 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 
 - **Better Auth sits behind `identity/`** (ADR 0005). No `/api/auth/*` route is mounted. Better Auth makes, hashes, expires and counts email codes and owns database sessions. FOA owns the rate limits (in Postgres), sends codes itself through the email port, and creates accounts itself.
 - **Email codes:** 6 digits, valid 10 minutes, 5 wrong guesses (`identity/settings.ts`). Limits: 5 per address per 15 minutes, 20 per IP network per 15 minutes, 20 per address per day. Local runs allow 200 per IP. Codes are sent straight from the app, not through the outbox.
-- **Phone codes are FOA's own** (ADR 0006). Phones are stored encrypted, so Better Auth's phone plugin can't be used. A verified phone starts its session through a server-only Better Auth endpoint.
+- **Email-only identity** (#333, ADR 0006): every User must have an email. Optional phones remain encrypted contact data with their blind index. Phone sign-up, sign-in and related limits are removed. General SMS delivery is separate. FOA-owned guardian confirmation codes remain 6 digits, 10 minutes, five wrong guesses, with their existing request allowances and the same stored hashes and secret.
 - **Sessions** last 30 days and are never extended by activity. Staff sessions are capped by the `auth.staffSessionHours` setting (12 by default).
 - **Second factor:** staff roles must enrol a TOTP app or a passkey and pass it once per session ([`second-factor`](#second-factor)). **Step-up** means passing it again within the last 10 minutes. Actions marked `stepUp(...)` in a policy need it: granting and revoking roles, changing settings, resetting a second factor, setting fees, deciding refunds.
-- **Switches:** the settings `auth.emailSignIn` (on by default) and `sms.enabled` (off until DLT). In production email sign-in is also forced off until SES is configured and `SES_PRODUCTION_ACCESS=true` (`emailSignInReady()` in `deps.ts`). That is why `/sign-in` shows "Sign-in opens soon" today.
+- **Switches:** the sign-in setting `auth.emailSignIn` (on by default); `sms.enabled` controls unrelated SMS notifications. Until the WorkOS integration lands, production email sign-in also requires general email readiness (`emailSenderReady()` in `email-sender-for.ts`).
 
 ### Roles and permissions
 
@@ -977,7 +1047,7 @@ An authorised person registers an institution; FOA staff verify it; the authoris
 - **Tables:** `institution` (`institutions.ts`; `pending_verification`, `verified`, `rejected`, `suspended`); `institution_invitation` (`institution-invitations.ts`; channel `email` or `phone`).
 - **Use cases:** `registerInstitution`, `getMyInstitution`, `listInstitutions`, `getInstitutionForReview`, `decideInstitution`; coordinators: `inviteCoordinator`, `viewInvitation`, `acceptInvitation`, `listCoordinators`, `removeCoordinator`, `revokeInvitation`.
 - **States** (`domain/status.ts`): `pending_verification` → `verified` or `rejected`; `verified` → `suspended`; `suspended` → `verified` (reinstated, keeps its ID); `rejected` final. Every decision needs a reason (up to 1,000 characters).
-- **Rules:** one open registration per person. The first verification assigns the Institution ID and makes the authorised person `institution_admin`. An invitation lasts 7 days; re-inviting withdraws the earlier link; accepting needs an account whose verified email or phone was invited. `institution.created_by` (the authorised person) is `NOT NULL` with no `ON DELETE`, so that user row can't be deleted while the institution exists.
+- **Rules:** one open registration per person. The first verification assigns the Institution ID and makes the authorised person `institution_admin`. An invitation lasts 7 days; re-inviting withdraws the earlier link; accepting needs an account whose verified email was invited. `institution.created_by` (the authorised person) is `NOT NULL` with no `ON DELETE`, so that user row can't be deleted while the institution exists.
 - **Who may call:** register, view own: signed in. List, review, decide: staff admin, super admin. Manage coordinators: `institution_admin`. `institution.coordinate` (used by registration, payments, consent): coordinator or admin at that institution.
 - **Pages:** `/institutions/register`, `/institution`, `/institution/coordinators`, `/invitations/[token]`; staff `/admin/institutions`, `/admin/institutions/[id]`.
 - **Events:** `institution.verified`, `.rejected`, `.suspended`, `.reinstated`, `institution.coordinator_invited`.
@@ -1369,29 +1439,28 @@ Runtime settings a super admin changes without a deploy.
 - **Page:** `/admin/settings`.
 - **Catalogue** (`catalogue.ts`):
 
-  | Key                                                                          | Default                    | Note                                                  |
-  | ---------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------- |
-  | `auth.staffSessionHours`                                                     | 12                         | 1 to 24                                               |
-  | `auth.emailSignIn`                                                           | true                       | production also needs SES ready                       |
-  | `sms.enabled`                                                                | false                      | waits for HR-14                                       |
-  | `sms.maxPerHour`, `sms.maxPerDay`                                            | from `CODE_REQUEST_LIMITS` | sign-in text ceilings                                 |
-  | `org.has80G`, `org.fcraEnabled`                                              | false                      | HR-16                                                 |
-  | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty                      | HR-21                                                 |
-  | `safeguarding.reportsPerIpPerHour`                                           | 10                         | HR-48                                                 |
-  | `breach.authorityEmail`                                                      | empty                      | HR-49                                                 |
-  | `ledger.manualEntryApprovalThresholdRupees`                                  | 50000                      | manual entries above it wait for a second approver    |
-  | `ledger.approvalExpiryDays`                                                  | 7                          | 1 to 90                                               |
-  | `ledger.accountantExport`                                                    | false                      | HR-47; seeded on                                      |
-  | `reminders.entrySubmissionDueFirstHours`, `...SecondHours`                   | 72, 24                     | hours before submissions close; 0 for none (HR-37)    |
-  | `retention.enforce`                                                          | false                      | the sweep only counts until a super admin turns it on |
-  | `retention.<policy>Days`                                                     | per policy                 | one per retention policy                              |
-  | `privacy.requestDueDays`, `privacy.erasureDueDays`                           | 30                         | days to answer a rights request; HR-30                |
-  | `privacy.exportLinkHours`                                                    | 72                         | a data export's link, then the export is deleted      |
-  | `privacy.erasureEnabled`                                                     | false                      | carrying out erasures waits for HR-30                 |
-  | `privacy.erasureKeepsPayerAccount`                                           | true                       | keep a payer's account under the financial floor      |
-  | `volunteers.applicationsOpen`                                                | false                      | HR-55, HR-38; seeded on for local runs                |
-  | `volunteers.minAgeYears`, `volunteers.guardianApprovalBelowAgeYears`         | 14, 18                     | 13 to 18 and 18 to 21 years (HR-57)                   |
-  | `adoption.minAdopterAgeYears`                                                | 18                         | 18 to 25 years (HR-62)                                |
+  | Key                                                                          | Default    | Note                                                  |
+  | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
+  | `auth.staffSessionHours`                                                     | 12         | 1 to 24                                               |
+  | `auth.emailSignIn`                                                           | true       | production also needs SES ready                       |
+  | `sms.enabled`                                                                | false      | waits for HR-14                                       |
+  | `org.has80G`, `org.fcraEnabled`                                              | false      | HR-16                                                 |
+  | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty      | HR-21                                                 |
+  | `safeguarding.reportsPerIpPerHour`                                           | 10         | HR-48                                                 |
+  | `breach.authorityEmail`                                                      | empty      | HR-49                                                 |
+  | `ledger.manualEntryApprovalThresholdRupees`                                  | 50000      | manual entries above it wait for a second approver    |
+  | `ledger.approvalExpiryDays`                                                  | 7          | 1 to 90                                               |
+  | `ledger.accountantExport`                                                    | false      | HR-47; seeded on                                      |
+  | `reminders.entrySubmissionDueFirstHours`, `...SecondHours`                   | 72, 24     | hours before submissions close; 0 for none (HR-37)    |
+  | `retention.enforce`                                                          | false      | the sweep only counts until a super admin turns it on |
+  | `retention.<policy>Days`                                                     | per policy | one per retention policy                              |
+  | `privacy.requestDueDays`, `privacy.erasureDueDays`                           | 30         | days to answer a rights request; HR-30                |
+  | `privacy.exportLinkHours`                                                    | 72         | a data export's link, then the export is deleted      |
+  | `privacy.erasureEnabled`                                                     | false      | carrying out erasures waits for HR-30                 |
+  | `privacy.erasureKeepsPayerAccount`                                           | true       | keep a payer's account under the financial floor      |
+  | `volunteers.applicationsOpen`                                                | false      | HR-55, HR-38; seeded on for local runs                |
+  | `volunteers.minAgeYears`, `volunteers.guardianApprovalBelowAgeYears`         | 14, 18     | 13 to 18 and 18 to 21 years (HR-57)                   |
+  | `adoption.minAdopterAgeYears`                                                | 18         | 18 to 25 years (HR-62)                                |
 
 - **Tests:** `settings.test.ts`, `catalogue.test.ts`, `values.test.ts`; E2E `62-settings.spec.ts`.
 
@@ -1723,6 +1792,20 @@ done
 
 Check each hit. It is safe only if the enum type is created in the same batch, or the match isn't enum use. Otherwise **split the deploy**: deploy a `main` commit that has the `ADD VALUE` but not its first use (`gh workflow run deploy-production.yml -f ref=<sha>`), then deploy `main`. **The next production deploy** applies `0068`-`0078` in one transaction. Two of them add enum values: `0068_84_pre_enum_message_delivery` (`message_delivery_status` gains `sending`) and `0073_80_pre_cancel_enum_values` (`competition_status` and `registration_status` gain `cancelled`). No other migration in `0068`-`0078` names `sending` or `cancelled` (the helper with `n=68` prints nothing), and only app code uses them, after the run commits. So one deploy of `main` is safe; no split is needed. Run the check again if anything lands after `0078`.
 
+### #333: local phone-only account migration
+
+The new migration makes `user.email` NOT NULL and removes the old
+email-or-phone check. It deliberately **fails** if phone-only rows still
+exist; it neither invents email addresses nor deletes existing accounts.
+Preflight on an isolated database: `SELECT count(*) FROM "user" WHERE email IS NULL;`.
+If a disposable **synthetic local** database contains old phone-only test
+accounts, reset/recreate that database using the local setup below, then
+run all migrations and the email-only seed. Do not run a reset or invent
+addresses for real accounts; investigate any unexpected records with the
+owner before migrating. Existing email accounts and optional encrypted phone
+contacts remain unchanged. Legacy phone invitation/link rows are retained
+but cannot be accepted or sent, and remain subject to existing retention.
+
 ### Never edit an applied migration
 
 The migrator records a hash of each file but never compares it. It applies a journal entry only when its `when` is newer than the newest applied. So:
@@ -1885,12 +1968,12 @@ The API returns the last 5 messages to that address or phone. It answers 404 if 
 
 **Seed accounts** (`src/server/seed/accounts.ts`), all on the `example.test` domain, all signing in by email code:
 
-| Local part    | Who                                                       |
-| ------------- | --------------------------------------------------------- |
-| `super-admin` | Global super admin                                        |
-| `member1`     | Member with several roles; also has a phone for SMS codes |
-| `member2`     | Staff admin                                               |
-| `member3`     | No roles                                                  |
+| Local part    | Who                                                           |
+| ------------- | ------------------------------------------------------------- |
+| `super-admin` | Global super admin                                            |
+| `member1`     | Member with several roles; also has an optional contact phone |
+| `member2`     | Staff admin                                                   |
+| `member3`     | No roles                                                      |
 
 Staff need a second factor before any staff page. Every seeded staff account already has an authenticator whose secret is the public constant in `src/server/seed/second-factor.ts`; add it to any authenticator app.
 
@@ -1922,7 +2005,7 @@ pnpm admin:bootstrap-super-admin --email <address> [--name "<name>"] [--target <
 
 | Capability             | Locally (no keys)                                                  | Real service, where configured                                                               |
 | ---------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Email                  | Capture mailbox                                                    | Amazon SES, production only (`SES_*`); email sign-in also needs `SES_PRODUCTION_ACCESS=true` |
+| Email                  | Capture mailbox                                                    | Amazon SES, production only; needs credentials, sender, configuration set and owner approval |
 | SMS                    | Capture mailbox                                                    | MSG91, production only (`MSG91_*`); needs DLT templates                                      |
 | Payments               | Test checkout                                                      | Razorpay; `rzp_test_` outside production, `rzp_live_` only in production                     |
 | File storage           | Disk store                                                         | Deferred (HR-13); future private R2 and approved public post images                          |
@@ -1996,26 +2079,26 @@ describe("someUseCase", () => {
 });
 ```
 
-| Field                                          | What it is                                                                                                                                                                                                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `h.as(actor)`                                  | Every use case, acting as `actor` (`createApp(deps)`)                                                                                                                                                                                                        |
-| `h.visitor(meta?)`                             | A signed-out actor from IP `203.0.113.10`; pass `{ ip }` to vary it                                                                                                                                                                                          |
-| `h.signIn(user)`                               | Signs in through the real email-code flow from a fresh IP and returns the actor. Staff also pass their second factor; `signIn(user, meta, { secondFactor: false })` stops after the code                                                                     |
-| `h.passSecondFactor(actor)`, `h.totpCode(at?)` | Passes the second factor with the seed authenticator / that authenticator's code                                                                                                                                                                             |
-| `h.currentActor(meta?, cookie?)`               | Who the server sees on the browser's next request, from `h.cookies`                                                                                                                                                                                          |
-| `h.cookies`                                    | The browser's cookie store; `header()` saves one browser                                                                                                                                                                                                     |
-| `h.seed`                                       | Seed builders on this database and clock: `member()`, `pendingEmailAccount()`, `superAdmin()`, `grant()`, `authenticator()`, `competition()`, `institutionRegistration()`, `guardian({ children })`, `preview()` (all seed data)                             |
-| `h.clock`                                      | `FakeClock`: `now()`, `advance({ minutes: 10 })`, `set(instant)`. Starts at 2027-01-15 04:30 UTC unless `createHarness({ now })`                                                                                                                             |
-| `h.email`, `h.sms`                             | `sent`, `lastTo(to)`, `codeFor(to)`, `failNext(n, error)`                                                                                                                                                                                                    |
-| `h.settings`                                   | Settings over this database; every setting starts at its default. `await h.settings.set("sms.enabled", true)`. To test production holding email sign-in off: `createApp({ ...h.deps, settings: settingsFor(h.deps.settings, { emailSignInReady: false }) })` |
-| `h.errors`                                     | `reported`, each scrubbed as Sentry would get it                                                                                                                                                                                                             |
-| `h.drain()`                                    | Delivers every due outbox event in process with the real relay, on every queue, until nothing is due                                                                                                                                                         |
-| `h.storage`                                    | `put(url, bytes, headers)` and `get(url)` on presigned URLs, as a browser; `plant()` puts an object directly                                                                                                                                                 |
-| `h.scanner`                                    | Flags only EICAR (`src/test/eicar.ts`); `scans`, `failNext(n)`                                                                                                                                                                                               |
-| `h.media`                                      | Sizes derivatives from image headers; `processed`, `failNext(n, code)`                                                                                                                                                                                       |
-| `h.gateway`                                    | `orders`, `capture(orderId)`, `fail(orderId)`, `refuseNextOrder()`, `webhook(event, { signature })` (signed, badly signed, unsigned, replayed), refund helpers (`refunds`, `settleRefund`, `answerNextRefund`, `addDashboardRefund`, `failNextFetch`)        |
-| `h.db`                                         | This test's database; assert on rows (audit rows count as behaviour)                                                                                                                                                                                         |
-| `h.deps`                                       | The full `Deps`, with fakes and fresh keys. `createHarness({ appEnv })` changes `appEnv` (default `local`)                                                                                                                                                   |
+| Field                                          | What it is                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `h.as(actor)`                                  | Every use case, acting as `actor` (`createApp(deps)`)                                                                                                                                                                                                                                                                                          |
+| `h.visitor(meta?)`                             | A signed-out actor from IP `203.0.113.10`; pass `{ ip }` to vary it                                                                                                                                                                                                                                                                            |
+| `h.signIn(user)`                               | Signs in through the real email-code flow from a fresh IP and returns the actor. Staff also pass their second factor; `signIn(user, meta, { secondFactor: false })` stops after the code                                                                                                                                                       |
+| `h.passSecondFactor(actor)`, `h.totpCode(at?)` | Passes the second factor with the seed authenticator / that authenticator's code                                                                                                                                                                                                                                                               |
+| `h.currentActor(meta?, cookie?)`               | Who the server sees on the browser's next request, from `h.cookies`                                                                                                                                                                                                                                                                            |
+| `h.cookies`                                    | The browser's cookie store; `header()` saves one browser                                                                                                                                                                                                                                                                                       |
+| `h.seed`                                       | Seed builders on this database and clock: `member()`, `pendingEmailAccount()`, `superAdmin()`, `grant()`, `authenticator()`, `competition()`, `institutionRegistration()`, `guardian({ children })`, `preview()` (all seed data), `previewThrough(seeder)` (the seed up to and including one module's seeder, for a test that needs only that) |
+| `h.clock`                                      | `FakeClock`: `now()`, `advance({ minutes: 10 })`, `set(instant)`. Starts at 2027-01-15 04:30 UTC unless `createHarness({ now })`                                                                                                                                                                                                               |
+| `h.email`, `h.sms`                             | `sent`, `lastTo(to)`, `codeFor(to)`, `failNext(n, error)`                                                                                                                                                                                                                                                                                      |
+| `h.settings`                                   | Settings over this database; every setting starts at its default. `await h.settings.set("sms.enabled", true)`. To model an unavailable sender and hold email sign-in off: `createHarness({ emailReady: false })`; it refuses before sending or using limits.                                                                                   |
+| `h.errors`                                     | `reported`, each scrubbed as Sentry would get it                                                                                                                                                                                                                                                                                               |
+| `h.drain()`                                    | Delivers every due outbox event in process with the real relay, on every queue, until nothing is due                                                                                                                                                                                                                                           |
+| `h.storage`                                    | `put(url, bytes, headers)` and `get(url)` on presigned URLs, as a browser; `plant()` puts an object directly                                                                                                                                                                                                                                   |
+| `h.scanner`                                    | Flags only EICAR (`src/test/eicar.ts`); `scans`, `failNext(n)`                                                                                                                                                                                                                                                                                 |
+| `h.media`                                      | Sizes derivatives from image headers; `processed`, `failNext(n, code)`                                                                                                                                                                                                                                                                         |
+| `h.gateway`                                    | `orders`, `capture(orderId)`, `fail(orderId)`, `refuseNextOrder()`, `webhook(event, { signature })` (signed, badly signed, unsigned, replayed), refund helpers (`refunds`, `settleRefund`, `answerNextRefund`, `addDashboardRefund`, `failNextFetch`)                                                                                          |
+| `h.db`                                         | This test's database; assert on rows (audit rows count as behaviour)                                                                                                                                                                                                                                                                           |
+| `h.deps`                                       | The full `Deps`, with fakes and fresh keys. `createHarness({ appEnv })` changes `appEnv` (default `local`); `h.deps.emailReady` exposes general sender readiness                                                                                                                                                                               |
 
 `createHarness()` fakes `Date` (Better Auth reads `new Date()`), and the database closes when the test ends. So call it inside a test or `beforeEach`, never `beforeAll`.
 
@@ -2055,6 +2138,7 @@ Playwright never starts a server. It tests whatever `PLAYWRIGHT_BASE_URL` points
 
 - Projects: `desktop` and `mobile` (Pixel 7) run the regular journeys; `prod-smoke` runs only the read-only production smoke. `transparency-desktop` and `transparency-mobile` run just #110 against fresh, isolated databases because locking a period changes the whole ledger. All Chromium.
 - `retries: 0`: a check that fails only sometimes is still a failure. Traces and screenshots are kept on failure in `test-results/` (`pnpm exec playwright show-trace <path>/trace.zip`).
+- Server errors fail the job too. CI prints both `next start` logs after the journeys, and `pnpm check:server-log <log>...` (`scripts/server-log.ts`) fails on any error line in them except a use case's refusal (`DomainError`). A journey can pass while the server logs an error behind it, such as a failed background re-render of a cached page. A known Next.js bug that the installed version still has is shown as a warning, naming its issue and the fixing version, and counts as an error again once Next.js is upgraded past it.
 - Accessibility: `tests/e2e/support/a11y.ts` gives `expectAccessible(page, label)` (a `<main>`, one `h1`, a title, zero axe violations), `expectRendersAccessibly` and `expectAccessibleInDark`. Specs call these on every page they visit.
 - `tests/e2e/support/mailbox.ts` reads the capture mailbox (`readCode`, `readEmail`, `freshEmail`, `freshPhone`) and `drainOutbox()` calls `POST /api/preview/drain`, because CI runs no worker. Both need `CAPTURE_MAILBOX_TOKEN`.
 - `seed-*.ts` fixtures write straight into the app's database. They refuse unless the base URL is loopback and `APP_ENV=local`, and they need the same `BETTER_AUTH_SECRET` and field keys as the server (or none on both).
@@ -2213,6 +2297,8 @@ Checked 2026-11-24, before #315; production then still ran on the VPS database.
 
 ### Retiring the VPS
 
+Do this only as [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) describes; this section is background.
+
 The Hostinger VPS ran Postgres, PgBouncer, the worker, ClamAV, Gotenberg, Caddy, CrowdSec, Umami, GlitchTip, pgBackRest backups and journald logs. #322 removed all of their configuration, scripts and runbook (`docker/`) from the repo; read them in history with `git show 55f2a34c:docker/README.md` (or `git ls-tree -r 55f2a34c docker`). The machine itself keeps running until the owner's cutover (#323): first save what the [preservation checklist](docs/vps-exit/preservation-checklist.md) lists, cut over to Neon and verify, keep required logs, then delete obsolete snapshots and backups and cancel the VPS as a separate owner action. Nothing in this repo deletes DNS records or the VPS.
 
 ## Environment variables
@@ -2236,7 +2322,7 @@ This is the one inventory. **Where** says where a value lives: **VP-s** = Vercel
 | `NEXT_PUBLIC_SENTRY_DSN`                                                                                                                         | VP (public)      | app (build and runtime), browser                    | P                        | The app's hosted Sentry DSN, EU region                                                                                                                                                                                             |
 | `SENTRY_DSN`                                                                                                                                     | VP               | Worker                                              | no                       | The Worker's Sentry DSN (an ingestion address, not an account key)                                                                                                                                                                 |
 | `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `SES_FROM`                                                                                         | off              | app, Worker                                         | all three or none        | Production email; unset means production refuses to send                                                                                                                                                                           |
-| `SES_REGION`, `SES_CONFIGURATION_SET`, `SES_PRODUCTION_ACCESS`                                                                                   | off              | app, Worker                                         | no                       | Defaults `ap-south-1`, none, `false`. Email sign-in stays off until `SES_PRODUCTION_ACCESS=true`. Tracked sends (#262's cancellation email) are refused without `SES_CONFIGURATION_SET`, a configuration set with event publishing |
+| `SES_REGION`, `SES_CONFIGURATION_SET`, `SES_PRODUCTION_ACCESS`                                                                                   | off              | app, Worker                                         | no                       | Defaults `ap-south-1`, none, `false`. Production email stays off until the owner sets `SES_PRODUCTION_ACCESS=true` and `SES_CONFIGURATION_SET`, a configuration set with event publishing; website and Worker share the same rule. |
 | `MSG91_AUTH_KEY`, `MSG91_OTP_TEMPLATE_ID`, `MSG91_COORDINATOR_INVITATION_TEMPLATE_ID`                                                            | off              | app, Worker                                         | no                       | Production SMS; unset means production refuses                                                                                                                                                                                     |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`                                                                              | off              | app, Worker (refunds)                               | all three or none        | [Payment gateway](#payment-gateway)                                                                                                                                                                                                |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `PUBLIC_ASSET_BASE_URL`                                                | off              | app, local worker                                   | all four or none         | Private uploads in R2; production refuses uploads while media is deferred ([docs/media-activation.md](docs/media-activation.md)). Unset locally: the disk store                                                                    |
@@ -2254,7 +2340,7 @@ Never in Vercel: `DIRECT_URL`, `PROD_DIRECT_URL`, `CAPTURE_MAILBOX_TOKEN`. Remov
 
 ### Production environment split after the move
 
-Decided in #310 for the fresh Neon production (#315) and implemented by the table above. The app and Worker get **new** `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` values at cutover. Live providers (`SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`) stay off during the move. Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
+Decided in #310 for the fresh Neon production (#315) and implemented by the table above. The app and Worker get **new** `BETTER_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` values at cutover. Live providers (`SES_*`, `MSG91_*`, `RAZORPAY_*`, `R2_*`) stay off during the move. For general email, only the owner sets the shared website/Worker runtime values under Vercel Production; local/CI never need them, and test-rehearsal values must be isolated separately (#415). Any cloud login on the laptop stays the owner's own, scoped account; agents get no unrestricted production values.
 
 ### The field-key rule
 
@@ -2263,6 +2349,8 @@ Decided in #310 for the fresh Neon production (#315) and implemented by the tabl
 The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET` at cutover (#310), because no application data is copied. Store them in the password manager before setting them. Keep the old VPS pair in its own entry until the old database and rollback are no longer needed ([preservation checklist](docs/vps-exit/preservation-checklist.md)). Once real data exists, only the rotation above changes them.
 
 ## Owner-only blockers and the HR register
+
+> **Historical since 2026-12-03 (#327).** For the launch, follow the [Launch plan](#launch-plan): the owner's steps are the sub-issues of [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330), and the VPS-to-Neon steps below are done only as [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) describes. SES-based sign-in, SMS, payments and the other parked items below are not part of the pilot. This section stays as the definition of the HR IDs that code comments cite.
 
 Some work needs a person, not code: accounts, keys, KYC, DNS, legal text and FOA decisions. Agents gave each such item an ID from `HR-01` to `HR-67` ("human residue"). Code comments cite these IDs, and this section is now the only place that defines them.
 
@@ -2284,7 +2372,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 2. **Cut over to Neon** (#323), in this order:
    1. Bootstrap the Neon project ([A new production database on Neon](#a-new-production-database-on-neon)). If it was bootstrapped before `transaction_timeout` was added (#324), rerun `pnpm db:bootstrap` as `neondb_owner` (safe to rerun; it rotates no password), then `pnpm db:verify` must pass: it fails until both logins have their per-transaction limit.
    2. Remove `DIRECT_URL` (and `PROD_DIRECT_URL`, if present) from the Vercel project's Production variables (#322): the deploy workflow refuses to run while Vercel holds the migrator's address. Remove `UMAMI_*` at the same time.
-   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
+   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
    4. **Stop the old VPS Worker** (`foa-worker-prod`) and every old periodic database, TCP and heartbeat probe (VPS GlitchTip or other monitors of the worker heartbeat, `/api/health/worker`, Postgres or PgBouncer). Once the app writes to Neon the VPS Worker would keep running scheduled jobs against the old database, and the probes would page once it stops. Leave the containers and data in place until the final review.
    5. Deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green. Queues and Schedules need no switch: the candidate (`--prod --skip-domain`) receives no Schedule run and no other deployment's Queue messages, and the static `nightly-repair` schedule applies when the promoted deployment becomes current ([Worker jobs and schedules](#worker-jobs-and-schedules)). After promotion, `vercel schedules inspect nightly-repair` shows it active on production. Keep earlier production deployments for 7 days: Queue messages stay with the deployment that published them.
    6. Do not turn on visitor analytics (#308, #319).
@@ -2297,12 +2385,29 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
    Without `--target` it refuses and its message names the exact value. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
 
+### Canonical domain smoke
+
+Production sign-in and certificate rendering need a custom HTTPS origin in
+`APP_URL`. An HTTP or Vercel address can still boot the transitional site.
+After DNS and promotion, verify:
+
+- The canonical link and the NGO structured data on the homepage point to
+  `https://friendsofanimals.dev`. Check the sitemap link in `/robots.txt` and
+  the page URLs in `/sitemap.xml` for the same origin.
+- A request to the old Vercel alias responds with a 308 and preserves the path
+  and query. For example, check
+  `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' 'https://friends-of-animals.vercel.app/verify?smoke=canonical'`
+  for `308 https://friendsofanimals.dev/verify?smoke=canonical`.
+- The same request on the canonical host returns 200. Check the separate
+  owner-configured `www` redirect. An authorized request to the unaliased
+  candidate's `/verify` must stay on that candidate.
+
 ### Email sign-in
 
-1. **Reply to AWS Support case 179526224900669** (SES in `ap-south-1`; production access denied on 2026-11-21). Say the mail is transactional only (sign-in codes, receipts), under 200 a day at first, with the suppression list on. DKIM, SPF on `mail.friendsofanimals.dev` and DMARC are in DNS. Whether anyone has replied since is unverified.
-2. **After approval, narrow the key.** The `foa-ses` IAM user has `AmazonSESFullAccess`. Make a runtime key limited to `ses:SendEmail` and `ses:SendRawEmail` on the identity `friendsofanimals.dev`. In Vercel Production set `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` (sensitive), `SES_FROM` (a no-reply sender on `friendsofanimals.dev`) and `SES_PRODUCTION_ACCESS=true`, then redeploy (HR-12).
-3. For #262's cancellation email (a tracked send), also create an SES configuration set with event publishing and set `SES_CONFIGURATION_SET`; without it `email-ses.ts` refuses the send ("Tracked SES email requires a configuration set with event publishing").
-4. Sign-in codes go straight from the app, so step 2 is enough for sign-in. The Worker reads the same Vercel Production variables, so queued email works with the same settings.
+1. **Owner, reply to AWS Support case 179526224900669** (SES in `ap-south-1`; production access denied on 2026-11-21). Follow #388, stating only the true transactional use and volume, suppression, bounce and complaint handling. DKIM, SPF on `mail.friendsofanimals.dev` and DMARC are in DNS. Whether anyone has replied since is unverified.
+2. **After approval, narrow the key.** The `foa-ses` IAM user has `AmazonSESFullAccess`. Make a runtime key limited to `ses:SendEmail` and `ses:SendRawEmail` on the identity `friendsofanimals.dev`. Verify the sender and set up a configuration set with event publishing, including correlation for tracked sends (#262).
+3. In Vercel Production, set `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY` (sensitive), `SES_FROM` (a no-reply sender on `friendsofanimals.dev`) and `SES_CONFIGURATION_SET`. Keep `SES_PRODUCTION_ACCESS` unset or false until the owner approves activation (#388, #418); then set it to `true` and redeploy (HR-12). The website and Worker share this readiness rule. Missing configuration or approval refuses every production send, including codes; production never uses Capture.
+4. Local and CI use Capture. Guardian and consent codes stay in-request, refuse before spending their allowance when the sender is unready, and never queue a code. Existing email sign-in uses the same readiness until #336 moves sign-in to WorkOS. Queued sends retain existing retry limits and report exhausted deliveries through the redacted outbox Sentry alert.
 
 ### SMS
 

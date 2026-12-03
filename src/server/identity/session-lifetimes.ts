@@ -9,17 +9,17 @@
 
 import { eq, sql } from "drizzle-orm";
 
-import { isStaffRole, type Role } from "../../access/domain/roles";
-import { grantsOf } from "../../access/grants";
-import type { AppDb } from "../../db/app-db";
-import { session } from "../../db/schema";
-import { readSetting } from "../settings/read";
+import { isStaffRole, type Role } from "../access/domain/roles";
+import { grantsOf } from "../access/grants";
+import type { AppDb } from "../db/app-db";
+import { session } from "../db/schema";
+import { readSetting } from "../modules/settings/read";
 import {
   capSessionExpiry,
   isSessionLive,
   type SessionLifetimes,
-} from "./domain/session-lifetime";
-import { SECOND_FACTOR_SETTINGS } from "./settings";
+} from "../modules/second-factor/domain/session-lifetime";
+import { SECOND_FACTOR_SETTINGS } from "../modules/second-factor/settings";
 
 const HOUR_MS = 60 * 60 * 1000;
 

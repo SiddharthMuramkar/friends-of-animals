@@ -338,6 +338,7 @@ it("cannot mark a certificate rendered or notify its holder while the renderer a
   const app = createApp({
     ...h.deps,
     appEnv: "production",
+    auth: { ...h.deps.auth, baseUrl: "https://friendsofanimals.dev" },
     pdf: unconfiguredPdfRenderer,
     storage: unconfiguredStorage,
   });
@@ -364,4 +365,36 @@ it("cannot mark a certificate rendered or notify its holder while the renderer a
   ).toMatchObject({ ok: false, error: "not_ready" });
   expect(h.pdf.rendered).toEqual([]);
   expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
+});
+
+it("keeps a pending certificate from generating a production QR code for a temporary domain", async () => {
+  const h = await createHarness();
+  const { adult } = await seeded(h);
+  const [c] = await h.as(adult).listMyCertificates();
+  if (!c) throw Error("Missing certificate fixture");
+
+  const transitional = createApp({
+    ...h.deps,
+    appEnv: "production",
+    auth: { ...h.deps.auth, baseUrl: "https://foa.vercel.app" },
+  });
+  await expect(
+    transitional.as(worker).renderCertificate({ certificateId: c.id })
+  ).rejects.toThrow("PDF renderer");
+  expect(h.pdf.rendered).toEqual([]);
+  expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
+
+  const canonical = createApp({
+    ...h.deps,
+    appEnv: "production",
+    auth: { ...h.deps.auth, baseUrl: "https://friendsofanimals.dev" },
+  });
+  await canonical.as(worker).renderCertificate({ certificateId: c.id });
+  expect(h.pdf.rendered).toContainEqual(
+    expect.objectContaining({
+      data: expect.objectContaining({
+        verifyUrl: `https://friendsofanimals.dev/verify/${c.number}`,
+      }),
+    })
+  );
 });

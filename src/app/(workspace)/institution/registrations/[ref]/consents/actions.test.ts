@@ -12,7 +12,7 @@ it("rejects invalid coordinator action arguments before using the request", asyn
   const invalid = {
     ok: false,
     error: "invalid_input",
-    message: "Enter a valid address for the selected delivery method.",
+    message: "Enter a valid guardian email address.",
   };
   const form = new FormData();
   form.set("channel", "email");
@@ -29,4 +29,13 @@ it("rejects invalid coordinator action arguments before using the request", asyn
   await expect
     .soft(suggestContactAction(fixtureId, fixtureId, "invalid"))
     .resolves.toBeNull();
+});
+
+it("rejects a legacy SMS delivery request before looking up the actor", async () => {
+  const form = new FormData();
+  form.set("channel", "sms");
+  form.set("address", "+919876543210");
+  await expect(
+    sendLinkAction(fixtureId, fixtureId, fixtureId, null, form)
+  ).resolves.toMatchObject({ ok: false, error: "invalid_input" });
 });

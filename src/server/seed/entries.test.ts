@@ -57,7 +57,10 @@ describe("the entries seed", () => {
       },
     });
 
-    await h.seed.preview();
+    // Again through the entries seed: it and every seeder it depends on,
+    // without the later seeders, to stay inside Vitest's limit on CI
+    // runners.
+    await h.seed.previewThrough(seedEntries);
     expect(await asha.listMyEntries()).toEqual(entries);
   });
 

@@ -7,8 +7,8 @@ competitions, fundraising and its community in one place.
 ## Accounts and access
 
 **User**:
-A person with an account on the platform, identified by an email address, a
-phone number or both.
+A person with an account on the platform, identified by a required email
+address. An optional phone is contact data, not an identity credential.
 _Avoid_: Customer, login
 
 **Member**:
@@ -31,13 +31,13 @@ One signed-in device or browser of a User, which the User can see and end.
 _Avoid_: Login, token
 
 **Sign-in code**:
-A short-lived number emailed or texted to a User to prove they hold that
-address or phone; it is how people sign up and sign in, with no password.
+A short-lived number emailed to a User to prove they hold that address; it
+is how people sign up and sign in, with no password.
 _Avoid_: OTP (in copy), password, token
 
 **Sign-in method**:
-A way to receive sign-in codes: email, always on, or SMS, which stays off
-until FOA's SMS sender registration is approved.
+The way to receive sign-in codes: email only. General SMS delivery is
+separate and stays off until FOA's SMS sender registration is approved.
 _Avoid_: Login type, provider
 
 **Role**:
@@ -95,7 +95,7 @@ _Avoid_: Hashed field, masked field, secure column
 
 **Blind index**:
 A keyed fingerprint kept beside an Encrypted field, so the platform can find a
-record by that value (a User by phone at sign-in) without storing it readably.
+record by that value (a contact phone, for example) without storing it readably.
 _Avoid_: Phone hash, lookup hash
 
 **Rights request**:
@@ -147,7 +147,7 @@ _Avoid_: Case notes, report history
 
 **Setting**:
 A switch or value staff can change on a running site without a deploy, such
-as whether sign-in codes may go by SMS.
+as whether general messages may go by SMS.
 _Avoid_: Feature flag, config, environment variable
 
 ## Consent

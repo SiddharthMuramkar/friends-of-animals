@@ -396,7 +396,7 @@
         },
         "institution_invitation": {
           "accepted_by_user_id": "Records which account accepted the invitation",
-          "identifier_ciphertext": "The email or mobile number a coordinator invitation goes to (encrypted)",
+          "identifier_ciphertext": "The email a coordinator invitation goes to, or historical phone contact (encrypted)",
           "identifier_hash": "Matches the invitee's account, and a second invitation to the same person, without storing the address readably",
           "invited_by_user_id": "Records which authorised person sent the invitation",
           "revoked_by_user_id": "Records which authorised person withdrew the invitation",
@@ -452,7 +452,7 @@
           "reference": "The cheque number, bank transfer reference or FOA cash receipt finance recorded a payment with, so the money can be traced to the payer's bank"
         },
         "otp_rate_limit": {
-          "key_hash": "A keyed hash of the email, phone or network asking for sign-in codes, never the value"
+          "key_hash": "A keyed hash of the email or network requesting codes, with legacy SMS counters retained until expiry; never the actual value"
         },
         "outbox": {
           "aggregate_id": "The ids a background job works on, which can be a person's account or profile",
@@ -591,15 +591,15 @@
           "image": "A profile picture's address, when the sign-in provider gives one",
           "name": "Greets the person and names them to staff",
           "phone_ciphertext": "Signs the person in by SMS code (encrypted)",
-          "phone_hash": "A keyed hash of the person's phone, to find their account by it without reading it"
+          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in"
         },
         "user_role": {
           "granted_by_user_id": "Records which super admin granted the role",
           "user_id": "Says which account holds the role"
         },
         "verification": {
-          "identifier": "A hash of the email sign-in identifier or a namespaced keyed hash of the phone number finds the recipient's verification even before they have an account. A namespaced guardian record ID locates codes for guardian confirmation.",
-          "value": "The hashed email code, keyed SMS code digest or keyed guardian confirmation code digest, stored with the count of failed attempts"
+          "identifier": "A hash of the email sign-in identifier finds the recipient’s verification before they have an account; a namespaced keyed hash of the phone locates legacy SMS verifications. A namespaced guardian record ID locates codes for guardian confirmation.",
+          "value": "The hashed email code, keyed SMS code digest (legacy only) or keyed guardian confirmation code digest, stored with the count of failed attempts"
         },
         "legal_hold": {
           "subject_id": "Names the account, participant or institution whose records are held",

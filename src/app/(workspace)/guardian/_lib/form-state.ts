@@ -27,6 +27,7 @@ const DECLARE_PROBLEMS = [
   "linked_child",
   "registered_as_minor",
   "no_verified_email",
+  "email_unavailable",
   "rate_limited",
   "unexpected",
 ] as const;
@@ -164,6 +165,7 @@ const CODE_ERRORS = [
   "too_many_attempts",
   "rate_limited",
   "no_verified_email",
+  "email_unavailable",
   "not_registered",
   "unexpected",
 ] as const;

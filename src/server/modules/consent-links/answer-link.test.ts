@@ -42,7 +42,7 @@ describe("answerConsentLink", () => {
     const h = await createHarness();
     const world = await consentLinkWorld(h);
     const { linkId, code, ...credentials } = await verifiedLink(h, world);
-    const member = await h.seed.member();
+    const member = await h.seed.member({ email: GUARDIAN_EMAIL });
     const browser = h.as(await h.signIn(member));
     const shown = await browser.viewConsentLink(credentials);
     expect(shown).toMatchObject({

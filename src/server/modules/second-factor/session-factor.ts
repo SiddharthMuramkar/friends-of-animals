@@ -17,7 +17,7 @@ import { DomainError } from "../../errors";
 import type { Clock } from "../../ports/clock";
 import type { SecondFactorStatus } from "./domain/gate";
 import { NO_FAILURES, type LockoutState } from "./domain/lockout";
-import { isLiveSession } from "./session-lifetimes";
+import { isLiveSession } from "../../identity/session-lifetimes";
 
 export type SignedInUser = Extract<Actor, { kind: "user" }>;
 

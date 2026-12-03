@@ -145,8 +145,6 @@ describe("resolveAllSettings", () => {
       ["auth.staffSessionHours", 12, "default"],
       ["auth.emailSignIn", true, "default"],
       ["sms.enabled", false, "default"],
-      ["sms.maxPerHour", 200, "default"],
-      ["sms.maxPerDay", 1000, "default"],
       ["ambassadors.minMembershipDays", 90, "default"],
       ["ambassadors.minAgeYears", 18, "default"],
       ["ambassadors.qualifyingMilestones", "foa_finalist,volunteer", "default"],

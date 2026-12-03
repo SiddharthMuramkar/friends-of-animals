@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { cmsPost, cmsPostImage } from "@/server/db/schema";
 import { publicPostFilter } from "@/server/modules/cms/posts/public-filter";
 import { createHarness, type Harness } from "@/test/harness";
+import { seedFunctions } from "./builders";
+import { seedPosts } from "./posts";
+import { importRepoStories } from "./posts-import";
 
 const DAY = 24 * 60 * 60_000;
 
@@ -30,30 +33,36 @@ describe("the posts seed", () => {
     const h = await createHarness();
     const seededAt = h.clock.now();
     await h.seed.preview();
-    h.clock.advance({ minutes: 5 });
-    await h.seed.preview();
     const actor = await contentManager(h);
 
-    const posts = (await h.as(actor).listPosts()).filter(
-      (post) => post.kind === "blog"
-    );
+    async function expectSeededPosts() {
+      const posts = (await h.as(actor).listPosts()).filter(
+        (post) => post.kind === "blog"
+      );
 
-    expect(
-      posts
-        .map(({ status, kind, publishAt }) => ({ status, kind, publishAt }))
-        .sort((a, b) => a.status.localeCompare(b.status))
-    ).toEqual([
-      { status: "draft", kind: "blog", publishAt: null },
-      { status: "published", kind: "blog", publishAt: null },
-      {
-        status: "scheduled",
-        kind: "blog",
-        publishAt: new Date(seededAt.getTime() + 7 * DAY),
-      },
-    ]);
-    const [images] = await h.db.select({ n: count() }).from(cmsPostImage);
-    expect(images?.n).toBe(0);
-    expect(await publicSlugs(h)).toHaveLength(1);
+      expect(
+        posts
+          .map(({ status, kind, publishAt }) => ({ status, kind, publishAt }))
+          .sort((a, b) => a.status.localeCompare(b.status))
+      ).toEqual([
+        { status: "draft", kind: "blog", publishAt: null },
+        { status: "published", kind: "blog", publishAt: null },
+        {
+          status: "scheduled",
+          kind: "blog",
+          publishAt: new Date(seededAt.getTime() + 7 * DAY),
+        },
+      ]);
+      const [images] = await h.db.select({ n: count() }).from(cmsPostImage);
+      expect(images?.n).toBe(0);
+      expect(await publicSlugs(h)).toHaveLength(1);
+    }
+
+    // Verify the integrated preview before rerunning both of its post writers.
+    await expectSeededPosts();
+    h.clock.advance({ minutes: 5 });
+    await seedFunctions([seedPosts, importRepoStories]).seedPreview(h.deps);
+    await expectSeededPosts();
   });
 
   it("puts the scheduled post live a week after seeding", async () => {
