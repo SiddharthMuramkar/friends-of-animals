@@ -50,7 +50,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | Error tracking                                                | Sentry, after owner setup                      | Owner creates the EU Sentry projects ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md)) at #323  |
 | Analytics                                                     | None, by decision                              | No visitor analytics (#308); Umami removed in #319                                                                       |
 | Content Security Policy                                       | Report-Only                                    | Enforcing it is HR-19 and a change in `src/lib/csp.ts`                                                                   |
-| Canonical URL, sitemap, `robots.txt`                          | Wrong host (`friends-of-animals.vercel.app`)   | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
+| Canonical URL, sitemap, `robots.txt`                          | Use the deployed `APP_URL`                     | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
 | Database backups                                              | Neon's 7-day history                           | Restore practice on an isolated branch ([Recovery on Neon](#recovery-on-neon))                                           |
 | Off-site copy of files                                        | Deferred with media (#309)                     | B2 bucket and keys (HR-25); restore capability kept (`pnpm offsite:restore`)                                             |
 | Worker                                                        | On-demand Vercel Queues/Schedules routes       | Deployed with the app; no separate rebuild ([Outbox, relay, schedules and workers](#outbox-relay-schedules-and-workers)) |
@@ -2294,7 +2294,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 2. **Cut over to Neon** (#323), in this order:
    1. Bootstrap the Neon project ([A new production database on Neon](#a-new-production-database-on-neon)). If it was bootstrapped before `transaction_timeout` was added (#324), rerun `pnpm db:bootstrap` as `neondb_owner` (safe to rerun; it rotates no password), then `pnpm db:verify` must pass: it fails until both logins have their per-transaction limit.
    2. Remove `DIRECT_URL` (and `PROD_DIRECT_URL`, if present) from the Vercel project's Production variables (#322): the deploy workflow refuses to run while Vercel holds the migrator's address. Remove `UMAMI_*` at the same time.
-   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
+   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
    4. **Stop the old VPS Worker** (`foa-worker-prod`) and every old periodic database, TCP and heartbeat probe (VPS GlitchTip or other monitors of the worker heartbeat, `/api/health/worker`, Postgres or PgBouncer). Once the app writes to Neon the VPS Worker would keep running scheduled jobs against the old database, and the probes would page once it stops. Leave the containers and data in place until the final review.
    5. Deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green. Queues and Schedules need no switch: the candidate (`--prod --skip-domain`) receives no Schedule run and no other deployment's Queue messages, and the static `nightly-repair` schedule applies when the promoted deployment becomes current ([Worker jobs and schedules](#worker-jobs-and-schedules)). After promotion, `vercel schedules inspect nightly-repair` shows it active on production. Keep earlier production deployments for 7 days: Queue messages stay with the deployment that published them.
    6. Do not turn on visitor analytics (#308, #319).
@@ -2306,6 +2306,23 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
    ```
    Without `--target` it refuses and its message names the exact value. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
+
+### Canonical domain smoke
+
+Production sign-in and certificate rendering need a custom HTTPS origin in
+`APP_URL`. An HTTP or Vercel address can still boot the transitional site.
+After DNS and promotion, verify:
+
+- The canonical link and the NGO structured data on the homepage point to
+  `https://friendsofanimals.dev`. Check the sitemap link in `/robots.txt` and
+  the page URLs in `/sitemap.xml` for the same origin.
+- A request to the old Vercel alias responds with a 308 and preserves the path
+  and query. For example, check
+  `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' 'https://friends-of-animals.vercel.app/verify?smoke=canonical'`
+  for `308 https://friendsofanimals.dev/verify?smoke=canonical`.
+- The same request on the canonical host returns 200. Check the separate
+  owner-configured `www` redirect. An authorized request to the unaliased
+  candidate's `/verify` must stay on that candidate.
 
 ### Email sign-in
 
