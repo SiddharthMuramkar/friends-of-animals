@@ -25,6 +25,14 @@ blocks deletion. The retained row cannot be used to sign in again. FOA's
 closure record does not certify that the provider has completed deletion;
 Worker retries and the failure alert track that separately.
 
+The nightly WorkOS scan runs independently of the general retention switch.
+The audited period is 24 hours by default. It keeps identities with a WorkOS
+external ID, matching or linked FOA account, active FOA invitation, or recent
+authentication. The scan retains a private cursor and short-lived blind indexes
+for coordination. An interrupted deletion keeps its claim until the result can
+be confirmed. Nightly audit entries contain counts only. The staff data
+inventory shows WorkOS processing and the active retention period.
+
 The list lives in
 [`inventory.ts`](../../src/server/modules/privacy/inventory.ts), which
 includes the [contact inbox entries](../../src/server/modules/contact/inventory.ts).

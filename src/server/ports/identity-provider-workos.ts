@@ -17,6 +17,8 @@ import {
   type IdentityMaintenance,
   type IdentityProvider,
   type IdentitySession,
+  type WorkOSIdentityDirectory,
+  type WorkOSIdentityPresence,
 } from "./identity-provider";
 
 export type WorkosWebsiteConfig = {
@@ -160,6 +162,57 @@ export function workosIdentityMaintenance(
         throw new IdentityUnavailableError();
       }
     },
+  };
+}
+
+function presence(user: User): WorkOSIdentityPresence {
+  return {
+    providerUserId: user.id,
+    email: user.email,
+    createdAt: user.createdAt,
+    lastSignInAt: user.lastSignInAt,
+    hasExternalId: user.externalId !== null,
+  };
+}
+
+export function workosIdentityDirectory(
+  apiKey: string,
+  exclusiveWriter: boolean,
+  fetchFn?: typeof fetch
+): WorkOSIdentityDirectory {
+  const client = workosClient(apiKey, undefined, fetchFn);
+  return {
+    async list({ after, limit }) {
+      try {
+        const page = await client.listUsers({ after, limit, order: "asc" });
+        return {
+          identities: page.data.slice(0, limit).map(presence),
+          nextCursor: page.listMetadata.after ?? null,
+        };
+      } catch {
+        throw new IdentityUnavailableError();
+      }
+    },
+    async inspect(id) {
+      try {
+        return presence(await client.getUser(id));
+      } catch (error) {
+        if (error instanceof NotFoundException) return null;
+        throw new IdentityUnavailableError();
+      }
+    },
+    ...(exclusiveWriter
+      ? {
+          async removeUnused(id: string) {
+            try {
+              await client.deleteUser(id);
+            } catch (error) {
+              if (error instanceof NotFoundException) return;
+              throw new IdentityUnavailableError();
+            }
+          },
+        }
+      : {}),
   };
 }
 

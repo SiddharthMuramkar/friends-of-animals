@@ -40,6 +40,25 @@ export interface IdentityErasure {
   deleteIdentity(providerUserId: string, formerUserId: string): Promise<void>;
 }
 
+/** The minimal user projection kept in memory during the scheduled scan. */
+export type WorkOSIdentityPresence = {
+  providerUserId: string;
+  email: string;
+  createdAt: Date;
+  lastSignInAt: Date | null;
+  hasExternalId: boolean;
+};
+
+export interface WorkOSIdentityDirectory {
+  list(input: { after?: string | undefined; limit: number }): Promise<{
+    identities: WorkOSIdentityPresence[];
+    nextCursor: string | null;
+  }>;
+  inspect(providerUserId: string): Promise<WorkOSIdentityPresence | null>;
+  /** Only available when FOA controls every writer in this WorkOS environment. */
+  removeUnused?: (providerUserId: string) => Promise<void>;
+}
+
 export interface IdentityProvider extends IdentityMaintenance {
   /** Deliver a code. Never return the received code to the caller. */
   requestCode(email: string): Promise<IdentityResult<void>>;
