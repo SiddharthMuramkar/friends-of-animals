@@ -47,6 +47,18 @@ the database every five seconds. That arrangement keeps Neon awake.
   for routine maintenance. No production poll, preview discovery or worker
   heartbeat writes; retain the in-process relay for local development and CI.
 
+## Pilot file queues (#349)
+
+The Default, Scan and Media lanes have separate private Queue triggers and
+concurrency. Scan and Media callbacks claim only one Delivery at a time,
+with the same limited Worker database login and a hard function deadline
+shorter than the lease. A commit signals the earliest due time in each
+affected lane; a Drain queries its own remaining work and signals other
+lanes its committed handlers emitted into. The same nightly repair checks
+every enabled lane. Missing storage/processing capabilities leave affected
+file Deliveries pending, without spending retries or repeatedly waking.
+The Queue is still not the durable delivery source.
+
 ## Consequences
 
 - Later tickets code against `emit(tx, clock, event, { availableAt? })`
