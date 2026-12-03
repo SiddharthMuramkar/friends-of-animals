@@ -56,6 +56,10 @@ export type WithdrawLegalReviewResult =
 
 const pageInput = z.object({ page: z.enum(LEGAL_REVIEW_PAGES) });
 
+const reviewedInput = pageInput.extend({
+  version: z.number().int().positive().optional(),
+});
+
 const textInput = pageInput.extend({
   versionRef: z.string().min(1).max(200),
 });
@@ -173,22 +177,23 @@ async function reviewInForce(
 export async function isLegalPageReviewed(
   ctx: CmsContext,
   input: { page: LegalReviewPage; version?: number }
-): Promise<boolean> {
+): Promise<{ ok: true; reviewed: boolean } | InvalidInput> {
   await authorize(ctx, "cms.read_published");
-  const { page, version } = pageInput
-    .extend({
-      version: z.number().int().positive().optional(),
-    })
-    .parse(input);
+  const valid = reviewedInput.safeParse(input);
+  if (!valid.success) return invalidInput(valid.error);
+  const { page, version } = valid.data;
   const shown = await shownTextOf(ctx.db, page);
-  if (!shown) return false;
+  if (!shown) return { ok: true, reviewed: false };
   if (
     version !== undefined &&
     (!("version" in shown.label) || shown.label.version !== version)
   ) {
-    return false;
+    return { ok: true, reviewed: false };
   }
-  return (await reviewInForce(ctx.db, page, shown.ref)) !== null;
+  return {
+    ok: true,
+    reviewed: (await reviewInForce(ctx.db, page, shown.ref)) !== null,
+  };
 }
 
 async function displayReview(

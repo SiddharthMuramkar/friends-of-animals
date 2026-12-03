@@ -55,7 +55,9 @@ async function shownText(h: Harness, actor: Actor, page: LegalReviewPage) {
 }
 
 async function reviewed(h: Harness, page: LegalReviewPage) {
-  return h.as(h.visitor()).isLegalPageReviewed({ page });
+  const answer = await h.as(h.visitor()).isLegalPageReviewed({ page });
+  if (!answer.ok) throw new Error(JSON.stringify(answer));
+  return answer.reviewed;
 }
 
 async function superAdmin(h: Harness) {
@@ -264,5 +266,32 @@ describe("who may record a legal review", () => {
   it("lets anyone ask whether a page is reviewed", async () => {
     const h = await createHarness();
     expect(await reviewed(h, "terms")).toBe(false);
+  });
+
+  it("answers invalid_input for a page that has no review, instead of throwing", async () => {
+    const h = await createHarness();
+    expect(
+      await h
+        .as(h.visitor())
+        .isLegalPageReviewed({ page: "pricing" as LegalReviewPage })
+    ).toMatchObject({ ok: false, error: "invalid_input" });
+  });
+
+  it.each([
+    ["a staff admin", ["staff_admin"]],
+    ["a member", []],
+  ] as const)("refuses %s the review list", async (_who, roles) => {
+    const h = await createHarness();
+    const actor = await holding(h, ...roles);
+    await expect(h.as(actor).listLegalReviews()).rejects.toMatchObject({
+      code: "forbidden",
+    });
+  });
+
+  it("refuses a visitor the review list", async () => {
+    const h = await createHarness();
+    await expect(h.as(h.visitor()).listLegalReviews()).rejects.toMatchObject({
+      code: "forbidden",
+    });
   });
 });

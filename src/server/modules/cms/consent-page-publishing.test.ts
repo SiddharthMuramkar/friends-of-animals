@@ -96,8 +96,12 @@ describe.each([
     expect(result).toMatchObject({ ok: true, version: 1 });
     expect(await consentVersions(h, purpose)).toEqual([{ version: 1 }]);
     const visitor = h.as(h.visitor());
-    expect(await visitor.isLegalPageReviewed({ page, version: 1 })).toBe(true);
-    expect(await visitor.isLegalPageReviewed({ page, version: 2 })).toBe(false);
+    expect(
+      await visitor.isLegalPageReviewed({ page, version: 1 })
+    ).toMatchObject({ ok: true, reviewed: true });
+    expect(
+      await visitor.isLegalPageReviewed({ page, version: 2 })
+    ).toMatchObject({ ok: true, reviewed: false });
     const [revisionAudit] = await auditOf(h, "cms_revision.published");
     expect(revisionAudit).toMatchObject({
       actorRole: "super_admin",
