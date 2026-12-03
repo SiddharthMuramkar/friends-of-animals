@@ -121,6 +121,7 @@ export const test = base.extend<{ judgingSetup: JudgingSetup }>({
         ...fieldCrypto,
         auth: { secret, baseUrl: baseURL! },
         email: new FakeEmail(clock),
+        emailReady: true,
         sms: new FakeSms(clock),
         cookies: new FakeCookieJar(clock),
         settings: databaseSettings(db),
