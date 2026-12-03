@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createPgWorld, type PgWorld } from "@/test/pg";
-import { entry, scoreSheet } from "../../../db/schema";
+import { scoreSheet } from "../../../db/schema";
 import { uuidv7 } from "../../../ids";
 import { SEED_SCORING_COMPETITION } from "../../../seed/competitions";
-import { SEED_SCORING } from "../../../seed/scoring";
 import { latestDocument } from "../../consent/repository";
+import { isolatedScoringEntry } from "../blind-testing";
 let world: PgWorld;
 beforeAll(() => {
   world = createPgWorld();
@@ -14,6 +14,7 @@ beforeAll(() => {
 afterAll(async () => {
   await world.close();
 });
+
 it("serializes concurrent saves without losing disjoint fields or silently overwriting a same-field edit", async () => {
   await world.seed.preview();
   const comp = SEED_SCORING_COMPETITION.id;
@@ -31,16 +32,8 @@ it("serializes concurrent saves without losing disjoint fields or silently overw
   });
   if (!created.ok) throw new Error(created.error);
   const roundId = created.roundId;
-  const entryCode = SEED_SCORING.entryCodes[0];
-  const [work] = await world.db
-    .select({
-      id: entry.id,
-      registrationId: entry.registrationId,
-      profileId: entry.participantProfileId,
-    })
-    .from(entry)
-    .where(eq(entry.code, entryCode));
-  if (!work) throw new Error("Missing scoring preview work");
+  const work = await isolatedScoringEntry(world);
+  const entryCode = work.code;
   expect(
     await staff.admitToPool({ roundId, entryIds: [work.id] })
   ).toMatchObject({ ok: true, admitted: 1 });
