@@ -85,13 +85,19 @@ test("a new super admin adds a second factor, then changes a setting", async ({
   ).toBeVisible();
   for (const label of [
     "Staff session length",
-    "Sign-in codes by text message",
-    "Sign-in texts per hour",
-    "Sign-in texts per day",
+    "Sign-in codes by email",
+    "SMS notifications",
     "80G registration held",
     "Foreign donations (FCRA)",
   ]) {
     await expect(page.getByRole("article", { name: label })).toBeVisible();
+  }
+  for (const label of [
+    "Sign-in codes by text message",
+    "Sign-in texts per hour",
+    "Sign-in texts per day",
+  ]) {
+    await expect(page.getByRole("article", { name: label })).toHaveCount(0);
   }
   await expectAccessible(page, "/admin/settings");
   await expectAccessibleInDark(page, "/admin/settings");
