@@ -63,6 +63,7 @@ const COMMON = {
   sentryDsn: undefined,
   r2: undefined,
   clamd: { CLAMD_PORT: 3310 },
+  fileProcessing: [],
   siteUrl: undefined,
   fieldEncryptionKeys: undefined,
   fieldHmacKey: undefined,

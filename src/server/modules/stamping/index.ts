@@ -3,6 +3,10 @@
 // queueing or delivering. A stamp never changes an original or its safe
 // display derivative, and lives only in the original's private bucket.
 import { and, eq, sql } from "drizzle-orm";
+import {
+  canProcess,
+  type FileProcessingConfig,
+} from "../files/domain/capabilities";
 import type { AppDb } from "../../db/app-db";
 import {
   certificate,
@@ -138,8 +142,11 @@ export async function stampedImage(ctx: { db: AppDb }, input: StampInput) {
 export async function queueStamp(
   tx: AppDb,
   clock: Clock,
-  input: StampInput
+  input: StampInput,
+  /** Stamping is off in the pilot's production (#353): nothing is queued. */
+  files: FileProcessingConfig
 ): Promise<"ready" | "queued" | "unavailable"> {
+  if (!canProcess(files, "stamping")) return "unavailable";
   const [file] = await tx
     .select({ id: fileAsset.id })
     .from(fileAsset)

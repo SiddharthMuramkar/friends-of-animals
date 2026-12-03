@@ -46,6 +46,7 @@ import {
   lockRegistrationStatus,
   submissionFacts,
 } from "../../entries/registration-facts";
+import { canUpload } from "../../files/domain/capabilities";
 import { chooseDiscipline, uploadRuleFor } from "../../entries/rules";
 import { recordShortlistedUpload } from "../../entries/shortlisted-entry";
 import {
@@ -95,7 +96,9 @@ export type ShortlistedEntryRefusal =
   | "wrong_type"
   | "too_large"
   | "too_long"
-  | "upload_limit";
+  | "upload_limit"
+  /** This kind of entry file can't be processed here (#353). */
+  | "storage_unavailable";
 
 export type ShortlistedEntryProblem =
   | { ok: false; error: ShortlistedEntryRefusal }
@@ -317,6 +320,9 @@ export async function startShortlistedEntry(
       });
       if (!chosen.ok) return chosen;
       const rule = uploadRuleFor(chosen.discipline)!;
+      if (!canUpload(ctx.files, ENTRY_UPLOAD_PURPOSES[rule.kind])) {
+        return { ok: false, error: "storage_unavailable" };
+      }
       const check = checkUpload(file, rule);
       if (!check.ok) return { ok: false, error: check.reason };
       if (open.editable) {
@@ -372,6 +378,9 @@ async function record(
   const upload = await lockEntryUpload(tx, request.fileId, userId);
   if (!upload) return { ok: false, error: "file_not_found" };
   const { file } = upload;
+  if (!canUpload(ctx.files, file.purpose)) {
+    return { ok: false, error: "storage_unavailable" };
+  }
   // Completing again reports the entry as it stands.
   const attached = await entryFileOf(tx, file.id);
   if (attached) {

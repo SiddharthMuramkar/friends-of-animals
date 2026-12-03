@@ -593,6 +593,38 @@ export const buildEnvSchema = z
  * the latency gate (#324, src/server/db/latency-trace.ts); production
  * ignores it.
  */
+/**
+ * File processing production has switched on (#353): a comma-separated list
+ * of FILE_PROCESSING_STEPS. Each goes on only after its staging check
+ * passes (docs/media-activation.md). Local and ci runs ignore it: their
+ * fakes do everything. Unset or empty: nothing, so no upload starts.
+ */
+export const FILE_PROCESSING_STEPS = ["scan", "images"] as const;
+export type FileProcessingStep = (typeof FILE_PROCESSING_STEPS)[number];
+
+const fileProcessingVariables = {
+  FILE_PROCESSING: z
+    .string()
+    .optional()
+    .transform((value, ctx): FileProcessingStep[] => {
+      const steps = (value ?? "")
+        .split(",")
+        .map((step) => step.trim())
+        .filter((step) => step !== "");
+      const unknown = steps.filter(
+        (step) => !(FILE_PROCESSING_STEPS as readonly string[]).includes(step)
+      );
+      if (unknown.length > 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: `must list only ${FILE_PROCESSING_STEPS.join(", ")}, separated by commas`,
+        });
+        return z.NEVER;
+      }
+      return [...new Set(steps)] as FileProcessingStep[];
+    }),
+};
+
 const diagnosticVariables = {
   FOA_LATENCY_TRACE: z
     .literal("1", { error: "must be 1 to turn the trace on, or unset" })
@@ -620,6 +652,7 @@ export const envSchema = z
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
+    ...fileProcessingVariables,
     ...diagnosticVariables,
   })
   .superRefine(requireAppEnvOnVercel, always)
@@ -698,7 +731,11 @@ export const fieldKeyEnvSchema = z
  * one's own key pair (each reads only its own), and where a local clamd is.
  */
 export const scanJobEnvSchema = z
-  .object({ ...workerStorageVariables, ...scannerVariables })
+  .object({
+    ...workerStorageVariables,
+    ...scannerVariables,
+    ...fileProcessingVariables,
+  })
   .superRefine(requireWholeStorageConfig(["worker", "media"]));
 
 export type ScanJobEnv = z.output<typeof scanJobEnvSchema>;

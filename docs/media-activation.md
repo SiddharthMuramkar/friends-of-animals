@@ -13,6 +13,14 @@ shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WO
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
+Pilot switch (#353): production turns file processing on step by step with
+`FILE_PROCESSING` (`scan`, then `images`), and only after that step's staging
+check passes. Until `scan` is listed, with the website's own `R2_WEB_*` key,
+the website starts no upload and stays on `unconfiguredStorage`. `images` lets
+the media consumer make picture sizes in a thread with a 30-second limit per
+image. Videos, essay PDFs, paper consent uploads and stamping stay off in
+production whatever is listed.
+
 ## Local testing (synthetic data only)
 
 No VPS, live R2, paid service, or production database is needed. Node 26 and

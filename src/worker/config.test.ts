@@ -26,6 +26,7 @@ describe("workerConfig", () => {
       queue: { name: "default" },
       r2: undefined,
       clamd: { CLAMD_HOST: undefined, CLAMD_PORT: 3310 },
+      fileProcessing: [],
     });
   });
 

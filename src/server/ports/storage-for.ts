@@ -7,9 +7,11 @@ import { join } from "node:path";
 import {
   STORAGE_KEYS,
   type Env,
+  type FileProcessingStep,
   type StorageKeyName,
   type StoragePart,
 } from "../../env.schema";
+import { canProcess } from "../modules/files/domain/capabilities";
 import { systemClock } from "./clock";
 import {
   StorageNotConfiguredError,
@@ -93,12 +95,27 @@ export function r2ConfigOf(env: StorageEnv): R2Config | null {
   return r2ConfigFor("website", env);
 }
 
-/** The website's storage. Production stays closed until #309's media
- * activation gate is complete. Elsewhere use R2 when the website's key is
- * set, or the disk store on an offline local run. */
-export function storageFor(env: StorageEnv & LocalStorageEnv): ObjectStorage {
-  if (env.APP_ENV === "production") return unconfiguredStorage;
+/** The website's storage. Production's stays closed until uploads can be
+ * scanned (the shared capability check, #353), then uses the website's
+ * own key. Elsewhere use R2 when the website's key is set, or the disk
+ * store on an offline local run. */
+export function storageFor(
+  env: StorageEnv &
+    LocalStorageEnv & {
+      FILE_PROCESSING?: readonly FileProcessingStep[] | undefined;
+    }
+): ObjectStorage {
   const r2 = r2ConfigOf(env);
+  if (env.APP_ENV === "production") {
+    const uploads = canProcess(
+      {
+        appEnv: env.APP_ENV,
+        processing: { storage: r2 !== null, steps: env.FILE_PROCESSING ?? [] },
+      },
+      "uploads"
+    );
+    return uploads && r2 ? r2Storage(r2, systemClock) : unconfiguredStorage;
+  }
   if (r2) return r2Storage(r2, systemClock);
   return localDiskStorageFor(env) ?? unconfiguredStorageFor("website");
 }

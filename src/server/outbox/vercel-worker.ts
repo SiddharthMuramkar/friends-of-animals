@@ -21,6 +21,8 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
+import { unconfiguredMedia, type MediaProcessor } from "../ports/media";
+import { threadedImageProcessor } from "../ports/media-thread";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
 import { queuesEnabled } from "./vercel-wake";
@@ -110,11 +112,24 @@ export function productionMediaDeps(errors: ErrorReporter): {
 }
 
 /** What the media consumer can run with `config`. Sandboxes never get a
- * storage key: only the consumer holds R2_MEDIA_*. */
+ * storage key: only the consumer holds R2_MEDIA_*. Images run in the
+ * consumer itself, a thread per image (#353), once switched on. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2">
+  config: Pick<WorkerConfig, "r2" | "fileProcessing">
 ): ReadonlySet<MediaCapability> {
-  return new Set<MediaCapability>(config.r2 ? ["storage"] : []);
+  if (!config.r2) return new Set();
+  const capabilities = new Set<MediaCapability>(["storage"]);
+  if (config.fileProcessing.includes("images")) capabilities.add("images");
+  return capabilities;
+}
+
+/** The media consumer's processor: images in a thread with a hard
+ * 30-second limit each (#353); nothing else in the pilot. */
+export function mediaProcessorFor(
+  capabilities: ReadonlySet<MediaCapability>
+): MediaProcessor {
+  if (!capabilities.has("images")) return unconfiguredMedia;
+  return { ...unconfiguredMedia, ...threadedImageProcessor() };
 }
 
 function workerDepsFor(
@@ -139,12 +154,19 @@ function workerDepsFor(
       { schema }
     )
   );
-  return workerOutboxDeps(db, config, {
-    clock: systemClock,
-    errors,
-    storage: workerStorage(config),
-    scanner: unconfiguredScanner,
-  });
+  return workerOutboxDeps(
+    db,
+    config,
+    {
+      clock: systemClock,
+      errors,
+      storage: workerStorage(config),
+      scanner: unconfiguredScanner,
+    },
+    config.queue.name === "media"
+      ? mediaProcessorFor(mediaCapabilities(config))
+      : unconfiguredMedia
+  );
 }
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The

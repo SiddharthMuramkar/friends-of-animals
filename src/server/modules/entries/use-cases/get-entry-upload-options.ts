@@ -6,6 +6,7 @@ import { entry } from "../../../db/schema";
 import { invalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
 import { participationRefusals } from "../../consent/participation-gate";
+import { disciplineOffered } from "../../files/domain/capabilities";
 import { decideUpload } from "../domain/submission";
 import {
   authorizeEntrySubmission,
@@ -48,7 +49,9 @@ export async function getEntryUploadOptions(
     .where(eq(entry.registrationId, registrationId));
   if (existing)
     return { ok: false, error: "entry_exists", code: existing.code } as const;
-  const disciplines = facts.competition.disciplines.filter(isEntryDiscipline);
+  const disciplines = facts.competition.disciplines
+    .filter(isEntryDiscipline)
+    .filter((discipline) => disciplineOffered(ctx.files, discipline));
   if (disciplines.length === 0) {
     return { ok: false, error: "discipline_not_offered" } as const;
   }

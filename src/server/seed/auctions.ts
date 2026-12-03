@@ -43,6 +43,7 @@ import { storageKeyFor } from "../modules/files/domain/storage-key";
 import { queueStamp, renderStamp } from "../modules/stamping";
 import { stampProcessor } from "../ports/media-stamp";
 import { unconfiguredMedia } from "../ports/media";
+import { SEED_FILE_PROCESSING } from "../modules/files/domain/capabilities";
 
 async function seedLocalAuctionImage(
   deps: SeedDeps,
@@ -130,10 +131,12 @@ async function seedLocalAuctionImage(
       now,
     });
     return (
-      (await queueStamp(tx, clock, {
-        fileId: input.assetId,
-        variant: "gallery",
-      })) === "queued"
+      (await queueStamp(
+        tx,
+        clock,
+        { fileId: input.assetId, variant: "gallery" },
+        SEED_FILE_PROCESSING
+      )) === "queued"
     );
   });
   if (queued)

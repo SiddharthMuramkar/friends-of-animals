@@ -3,9 +3,11 @@ import { expect, it, vi } from "vitest";
 import {
   freshWorkerDb,
   mediaCapabilities,
+  mediaProcessorFor,
   privateQueueCallback,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
+import { MediaNotConfiguredError } from "../ports/media";
 
 it("does not run jobs over ordinary local or CI HTTP", async () => {
   const run = vi.fn(async () => {});
@@ -93,6 +95,33 @@ it("sets up the media consumer's processing only from its own storage key; Scan,
     secretAccessKey: "media-secret",
     bucket: "foa-files",
   };
-  expect([...mediaCapabilities({ r2 })]).toEqual(["storage"]);
-  expect([...mediaCapabilities({ r2: undefined })]).toEqual([]);
+  expect([...mediaCapabilities({ r2, fileProcessing: [] })]).toEqual([
+    "storage",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, fileProcessing: ["images"] }),
+  ]).toEqual([]);
+});
+
+it("runs images only once they are switched on, in a thread (#353)", async () => {
+  const r2 = {
+    accountId: "0".repeat(32),
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const on = mediaCapabilities({ r2, fileProcessing: ["scan", "images"] });
+  expect([...on]).toEqual(["storage", "images"]);
+
+  const off = mediaProcessorFor(mediaCapabilities({ r2, fileProcessing: [] }));
+  await expect(
+    off.processImage({ bytes: new Uint8Array(), kinds: [] })
+  ).rejects.toBeInstanceOf(MediaNotConfiguredError);
+  const media = mediaProcessorFor(on);
+  await expect(
+    media.processImage({ bytes: new Uint8Array([1]), kinds: [] })
+  ).rejects.toMatchObject({ code: "unsupported_type" });
+  await expect(
+    media.processVideo({ source: new ReadableStream(), maxDurationMs: 1 })
+  ).rejects.toBeInstanceOf(MediaNotConfiguredError);
 });

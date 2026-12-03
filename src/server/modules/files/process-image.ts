@@ -17,7 +17,9 @@
 //
 // A MediaError (a type it can't decode, corrupt pixels, too many pixels, a
 // clip too long) is final: the job is marked failed with its code and
-// emits files.file_processing_failed. Anything else (storage, the worker
+// emits files.file_processing_failed. An image's media_timeout (its
+// 30-second limit, #353) is retried like any other failure, and is final
+// only on the last try. Anything else (storage, the worker
 // itself) throws, so the relay retries with backoff; on the last try the
 // job is marked failed with processing_error before it throws.
 //
@@ -43,6 +45,7 @@ import type { Clock } from "../../ports/clock";
 import {
   MediaError,
   type FileProcessingErrorCode,
+  type MediaErrorCode,
   type MediaProcessor,
 } from "../../ports/media";
 import type { ObjectStorage } from "../../ports/storage";
@@ -101,19 +104,26 @@ export async function processImageAsset(
 ): Promise<void> {
   const file = await startJob(deps, payload.fileId);
   if (!file) return;
-  await settleMediaJob(deps, file, attempt, async () => {
-    const bytes = await readAll(
-      await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
-    );
-    const result = await deps.media.processImage({
-      bytes,
-      kinds: derivativeKindsFor(file),
-    });
-    return result.derivatives.map((derivative) => ({
-      ...derivative,
-      durationMs: null,
-    }));
-  });
+  await settleMediaJob(
+    deps,
+    file,
+    attempt,
+    async () => {
+      const bytes = await readAll(
+        await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
+      );
+      const result = await deps.media.processImage({
+        bytes,
+        kinds: derivativeKindsFor(file),
+      });
+      return result.derivatives.map((derivative) => ({
+        ...derivative,
+        durationMs: null,
+      }));
+      // A timed-out image is tried again; nothing of it is visible meanwhile.
+    },
+    ["media_timeout"]
+  );
 }
 
 /** One derived copy made, to store and record. */
@@ -135,18 +145,22 @@ export async function settleMediaJob(
   deps: MediaJobDeps,
   file: FileAssetRow,
   attempt: number,
-  make: () => Promise<MadeDerivative[]>
+  make: () => Promise<MadeDerivative[]>,
+  /** MediaError codes worth another try (an image's timeout, #353). */
+  retried: readonly MediaErrorCode[] = []
 ): Promise<void> {
   try {
     await storeDerivatives(deps, file, await make());
   } catch (error) {
+    const last = attempt >= DEFAULT_RETRY_POLICY.maxAttempts;
     if (error instanceof MediaError) {
-      await finishFailed(deps, file.id, error.code);
-      return;
+      if (!retried.includes(error.code) || last) {
+        await finishFailed(deps, file.id, error.code);
+        return;
+      }
+      throw error;
     }
-    if (attempt >= DEFAULT_RETRY_POLICY.maxAttempts) {
-      await finishFailed(deps, file.id, "processing_error");
-    }
+    if (last) await finishFailed(deps, file.id, "processing_error");
     throw error;
   }
 }

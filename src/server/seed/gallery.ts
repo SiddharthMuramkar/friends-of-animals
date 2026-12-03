@@ -33,6 +33,7 @@ import { SEED_AUCTION_COMPETITION } from "./competitions";
 import { SEED_GUARDIANS } from "./guardians";
 import type { Seeder } from "./types";
 import { SEED_GALLERY, gallerySeedId as id } from "./gallery-samples";
+import { SEED_FILE_PROCESSING } from "../modules/files/domain/capabilities";
 export { SEED_GALLERY } from "./gallery-samples";
 const examples = [
   {
@@ -229,7 +230,7 @@ export const seedGallery: Seeder = async (deps) => {
     for (const variant of ["gallery", "gallery_thumb"] as const) {
       if (await stampedImage(deps, { fileId, variant })) continue;
       const queued = await db.transaction((tx) =>
-        queueStamp(tx, clock, { fileId, variant })
+        queueStamp(tx, clock, { fileId, variant }, SEED_FILE_PROCESSING)
       );
       if (queued === "unavailable") continue;
       await renderStamp(
