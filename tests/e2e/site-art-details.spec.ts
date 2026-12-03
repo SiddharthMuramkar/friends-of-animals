@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 // The decorative animals should add a small detail without hiding content,
 // changing the page's accessible name, or causing overflow on a small phone.
