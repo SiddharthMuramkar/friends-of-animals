@@ -1,4 +1,3 @@
-import { test as base } from "@playwright/test";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -22,6 +21,7 @@ import { systemClock } from "../../../src/server/ports/clock";
 import { ensureGrant } from "../../../src/server/seed/access";
 import { SEED_FACTOR_LABEL } from "../../../src/server/seed/second-factor";
 import { seedTarget } from "../../../src/server/seed/target";
+import { test as base } from "./test";
 
 export type SeedAccount = (details: {
   name: string;

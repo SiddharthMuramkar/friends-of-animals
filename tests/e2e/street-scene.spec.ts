@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "./support/test";
 
 // "Spot the neighbour" on /awareness: each ring in the street picture links
 // to its neighbour's card. Its name shows on keyboard focus (and on hover

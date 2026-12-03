@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 test("phone sign-up and sign-in are unavailable, email remains the only identity", async ({
   page,

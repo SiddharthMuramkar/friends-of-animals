@@ -15,3 +15,7 @@ allowBuilds:
   # don't enable the extractor.
   "@swc/core": false
   "@parcel/watcher": false
+
+patchedDependencies:
+  # Backport React #38034 for Chrome View Transition skips. Next 16.5.0 includes the fix.
+  next@16.4.6: patches/next@16.4.6.patch
