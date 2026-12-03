@@ -4,6 +4,10 @@
 
 import { setting } from "../db/schema";
 import {
+  INDIVIDUAL_CHILD_ROUTE,
+  SCHOOL_CHILD_ROUTE,
+} from "../modules/consent/domain/child-route-settings";
+import {
   SETTING_KEYS,
   SETTINGS,
   type SettingKey,
@@ -21,6 +25,8 @@ import type { SeedDeps } from "./types";
  */
 const SEEDED: { [K in SettingKey]?: SettingValue<K> } = {
   "auth.signupMode": "open",
+  [INDIVIDUAL_CHILD_ROUTE]: true,
+  [SCHOOL_CHILD_ROUTE]: true,
   "sms.enabled": true,
   // The accountant's export waits for HR-47 in production (#109).
   "ledger.accountantExport": true,

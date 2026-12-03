@@ -42,6 +42,8 @@ describe("the settings seed", () => {
       { key: "auth.signupMode", value: "open" },
       { key: "auth.staffSessionHours", value: 12 },
       { key: "breach.authorityEmail", value: "" },
+      { key: "children.individualEnabled", value: true },
+      { key: "children.schoolConsentEnabled", value: true },
       { key: "clubs.enabled", value: true },
       { key: "clubs.maxPerInstitution", value: 1 },
       { key: "donations.allowGuest", value: true },
