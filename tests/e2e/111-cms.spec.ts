@@ -8,7 +8,10 @@ import {
 
 import { base32Decode } from "../../src/server/modules/second-factor/domain/base32";
 import { totpCode } from "../../src/server/modules/second-factor/domain/totp";
-import { SEED_ACCOUNTS } from "../../src/server/seed/accounts";
+import {
+  SEED_ACCOUNTS,
+  SEED_LEGAL_PUBLISHERS,
+} from "../../src/server/seed/accounts";
 import { SEED_TOTP_SECRET } from "../../src/server/seed/second-factor";
 import {
   expectAccessible,
@@ -28,6 +31,13 @@ import { freshEmail, readCode } from "./support/mailbox";
 // so it can run again on the same data. Then she opens the other pages'
 // form editors, previews a site facts draft on the contact page and
 // publishes a new home page heading (111b).
+//
+// #370: publishing the terms also publishes a Consent document Version
+// that can never change, so Asha can't: her editor says a super admin
+// does. A seeded legal publisher (a super admin) then publishes it,
+// ticking the confirmation that names the version. The new version says
+// it hasn't been reviewed by a lawyer until she records the approval in
+// the Legal review section of /admin/cms.
 //
 // The journey is three tests in order, on one page that stays signed in:
 // her authenticator code works once, so she signs in once.
@@ -49,19 +59,31 @@ async function shownVersion(page: Page): Promise<number> {
   return Number(/^Version (\d+)/.exec((await line.textContent()) ?? "")?.[1]);
 }
 
+const UNREVIEWED = "This page has not yet been reviewed by a lawyer.";
+
 /** Signs Asha in, then passes the staff gate's second factor on the way to `path`. */
 async function signInAsContentManager(
   page: Page,
   request: APIRequestContext,
   path: string
 ) {
+  await signInAsStaff(page, request, asha.email, path);
+}
+
+/** Signs a seeded staff member in, then passes the staff gate's second factor on the way to `path`. */
+async function signInAsStaff(
+  page: Page,
+  request: APIRequestContext,
+  email: string,
+  path: string
+) {
   await page.goto("/sign-in");
-  await page.getByRole("textbox", { name: "Email address" }).fill(asha.email);
+  await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("status")).toContainText(asha.email);
+  await expect(page.getByRole("status")).toContainText(email);
   await page
     .getByRole("textbox", { name: "6-digit code" })
-    .fill(await readCode(request, asha.email));
+    .fill(await readCode(request, email));
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
@@ -94,11 +116,17 @@ test.describe("a content manager edits the site", () => {
     await context.close();
   });
 
-  test("she publishes a policy page", async ({ request }) => {
+  // What Asha's draft adds, and the version before it: the super admin's
+  // test publishes that draft.
+  const ADDED = `This sentence was added in the content editor (${Date.now().toString(36)}), to check the preview.`;
+  let before = 0;
+
+  test("she drafts the terms, but a super admin publishes them", async ({
+    request,
+  }) => {
     // Not in the terms yet, so it shows only once added (and is new each run).
-    const ADDED = `This sentence was added in the content editor (${Date.now().toString(36)}), to check the preview.`;
     await page.goto("/terms");
-    const before = await shownVersion(page);
+    before = await shownVersion(page);
     await expect(shownText(page, ADDED)).toHaveCount(0);
 
     await signInAsContentManager(page, request, "/admin/cms");
@@ -153,24 +181,105 @@ test.describe("a content manager edits the site", () => {
     await expect(shownText(page, ADDED)).toHaveCount(0);
     expect(await shownVersion(page)).toBe(before);
 
-    // Publish: the page shows the new version at once.
+    // She can't publish the terms: a super admin does.
     await page.goto("/admin/cms/legal_terms");
-    await page
-      .getByRole("button", { name: `Publish as version ${before + 1}` })
-      .click();
+    const asDrafted = page.getByRole("region", {
+      name: "The draft",
+      exact: true,
+    });
     await expect(
-      page.getByRole("status").filter({
-        hasText: `Published version ${before + 1}. The page shows it now.`,
-      })
+      asDrafted.getByText(
+        `Publishing creates version ${before + 1} of the Terms of use, which can never change. A super admin publishes it.`
+      )
     ).toBeVisible();
     await expect(
-      page.getByRole("region", { name: "The draft", exact: true })
-    ).toContainText("There is no draft yet.");
-
-    await expectRendersAccessibly(page, "/terms");
-    expect(await shownVersion(page)).toBe(before + 1);
-    await expect(shownText(page, ADDED)).toBeVisible();
+      page.getByRole("button", { name: /^Publish as version/ })
+    ).toHaveCount(0);
     expect(violations).toEqual([]);
+  });
+
+  test("a super admin publishes the terms, then records the lawyer's review", async ({
+    browser,
+    request,
+  }, testInfo) => {
+    // She publishes Asha's draft, confirming the version it creates.
+    const publisher =
+      testInfo.project.name === "mobile"
+        ? SEED_LEGAL_PUBLISHERS.mobile
+        : SEED_LEGAL_PUBLISHERS.desktop;
+    const adminContext = await browser.newContext();
+    try {
+      const admin = await adminContext.newPage();
+      const adminViolations = await recordCspViolations(admin);
+      await signInAsStaff(
+        admin,
+        request,
+        publisher.email,
+        "/admin/cms/legal_terms"
+      );
+      await expect(
+        admin.getByRole("textbox", { name: "Text", exact: true })
+      ).toHaveCount(0);
+      const draft = admin.getByRole("region", {
+        name: "The draft",
+        exact: true,
+      });
+      await expect(draft).toContainText(ADDED);
+      await expectAccessible(admin, "/admin/cms/legal_terms, super admin");
+      await expectAccessibleInDark(
+        admin,
+        "/admin/cms/legal_terms, super admin"
+      );
+      await draft
+        .getByRole("checkbox", {
+          name: `I confirm: this publishes version ${before + 1} of the Terms of use, which can never change.`,
+        })
+        .check();
+      await draft
+        .getByRole("button", { name: `Publish as version ${before + 1}` })
+        .click();
+      await expect(
+        admin.getByRole("status").filter({
+          hasText: `Published version ${before + 1}. The page shows it now.`,
+        })
+      ).toBeVisible();
+
+      // The new version is not yet reviewed by a lawyer, and says so.
+      await expectRendersAccessibly(admin, "/terms");
+      expect(await shownVersion(admin)).toBe(before + 1);
+      await expect(shownText(admin, ADDED)).toBeVisible();
+      await expect(shownText(admin, UNREVIEWED)).toBeVisible();
+
+      // She records the lawyer's approval of that version.
+      await admin.goto("/admin/cms");
+      const review = admin.getByRole("region", { name: "Legal review" });
+      await expectAccessible(admin, "/admin/cms, legal review");
+      await expectAccessibleInDark(admin, "/admin/cms, legal review");
+      await review
+        .getByRole("textbox", {
+          name: "Where the lawyer's approval of the Terms of use is recorded",
+        })
+        .fill("https://github.com/example/issues/392#issuecomment-1");
+      await review
+        .getByRole("listitem")
+        .filter({ hasText: "Terms of use" })
+        .getByRole("button", { name: "Record the lawyer's approval" })
+        .click();
+      await expect(
+        admin.getByRole("status").filter({
+          hasText:
+            "Recorded. The Terms of use no longer says it hasn't been reviewed.",
+        })
+      ).toBeVisible();
+
+      await expectRendersAccessibly(admin, "/terms");
+      await expect(shownText(admin, UNREVIEWED)).toHaveCount(0);
+      await admin.goto("/privacy");
+      await expect(shownText(admin, UNREVIEWED)).toBeVisible();
+      expect(adminViolations).toEqual([]);
+    } finally {
+      await adminContext.close();
+    }
   });
 
   test("she opens the other pages' form editors", async () => {
@@ -287,7 +396,7 @@ test("a member without the role is refused on the site content pages", async ({
     await expectRendersAccessibly(page, path);
     await expect(
       page.getByRole("heading", {
-        name: "Only content managers can open this page",
+        name: "Only content managers and super admins can open this page",
       })
     ).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Text" })).toHaveCount(0);

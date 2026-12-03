@@ -13,7 +13,11 @@
       },
       "toc": "On this page",
       "fullText": "The full text",
-      "questions": "Questions about this page? Write to"
+      "questions": "Questions about this page? Write to",
+      "unreviewed": {
+        "label": "Draft",
+        "body": "This page has not yet been reviewed by a lawyer."
+      }
     },
     "privacy": {
       "meta": {

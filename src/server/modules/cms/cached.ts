@@ -17,6 +17,11 @@ import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import type { Actor } from "../../actor";
 import { as } from "../../app";
 import { cmsTag, type CmsDocumentKey } from "./domain/documents";
+import {
+  legalReviewDocument,
+  legalReviewTag,
+  type LegalReviewPage,
+} from "./domain/legal-review";
 import type { LegalVersion } from "./legal";
 import type { PublishedCmsDocument } from "./reading";
 
@@ -43,6 +48,22 @@ export async function loadPublishedDocument(
   cacheTag(cmsTag(key));
   cacheLife("hours");
   return as(PUBLIC_READER).getPublishedDocument({ key });
+}
+
+/**
+ * Whether FOA's lawyer has reviewed the text `page` shows now (#370).
+ * Cached under the review's tag and the page's own: a new version is new
+ * text, so publishing one refreshes this as well.
+ */
+export async function loadLegalPageReviewed(
+  page: LegalReviewPage
+): Promise<boolean> {
+  "use cache";
+  cacheTag(legalReviewTag(page));
+  const key = legalReviewDocument(page);
+  if (key) cacheTag(cmsTag(key));
+  cacheLife("hours");
+  return as(PUBLIC_READER).isLegalPageReviewed({ page });
 }
 
 /**

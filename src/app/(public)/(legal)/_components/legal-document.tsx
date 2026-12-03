@@ -8,6 +8,7 @@ import {
   LegalInlines,
   shownLegalDoc,
 } from "@/components/legal/legal-text";
+import { LegalReviewLine } from "@/components/legal/review-line";
 import { PageHeader } from "@/components/site/heading";
 import { InPageLink } from "@/components/site/in-page-link";
 import { Section } from "@/components/site/section";
@@ -53,7 +54,9 @@ type LegalText = Pick<LegalDoc<ShownInline>, "short" | "sections">;
  * The repo's text shows as this deployment shows it (shownLegalDoc: in
  * production, clauses about unconfirmed facts give way to their production
  * wording); a revision shows its words as published, with no clauses, as
- * #64's consent documents do.
+ * #64's consent documents do. Under the header, a line says the page has
+ * not yet been reviewed by a lawyer, until a super admin records that the
+ * lawyer approved the version shown (#370).
  */
 export async function LegalDocument({
   id,
@@ -117,6 +120,7 @@ export async function LegalDocument({
             )}
           </Shown>
         </Suspense>
+        <LegalReviewLine page={id} />
       </Section>
 
       <Suspense fallback={repoText}>
