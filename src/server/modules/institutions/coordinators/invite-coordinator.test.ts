@@ -118,12 +118,10 @@ describe("inviteCoordinator", () => {
     await h.settings.set("sms.enabled", true);
     const { institution, admin } = await seedInstitution(h);
     const actor = await h.signIn(admin);
-    const queued = await h
-      .as(actor)
-      .inviteCoordinator({
-        institutionId: institution.id,
-        identifier: TEACHER,
-      });
+    const queued = await h.as(actor).inviteCoordinator({
+      institutionId: institution.id,
+      identifier: TEACHER,
+    });
     if (!queued.ok) throw new Error("Could not queue fixture");
     await h.db
       .update(institutionInvitation)
