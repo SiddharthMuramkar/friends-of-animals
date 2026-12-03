@@ -269,6 +269,7 @@ describe("WorkOS server boundary", () => {
   it.each([
     ["invalid_one_time_code", 400, "code_invalid"],
     ["one_time_code_previously_used", 400, "code_invalid"],
+    ["one_time_code_too_many_attempts", 400, "too_many_attempts"],
     ["invalid_one_time_code", 503, "provider_unavailable"],
   ])(
     "maps a plain %s response with status %i to %s",
