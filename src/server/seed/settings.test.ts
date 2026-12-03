@@ -5,15 +5,17 @@ import { setting } from "@/server/db/schema";
 import { readSetting } from "@/server/modules/settings";
 import { createHarness } from "@/test/harness";
 
+import { seedSettings } from "./settings";
+
 describe("the settings seed", () => {
   it("stores every setting once, however often it runs: the defaults, with SMS, the ledger export and volunteer applications on", async () => {
     const h = await createHarness();
     const rows = () => h.db.select().from(setting).orderBy(asc(setting.key));
 
-    await h.seed.preview();
+    await seedSettings(h.deps);
     const first = await rows();
     h.clock.advance({ days: 1 });
-    await h.seed.preview();
+    await seedSettings(h.deps);
 
     expect(await rows()).toEqual(first);
     expect(first.map(({ key, value }) => ({ key, value }))).toEqual([
@@ -119,7 +121,7 @@ describe("the settings seed", () => {
     expect(await readSetting(h.db, "sms.enabled")).toBe(false);
     expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
 
-    await h.seed.preview();
+    await seedSettings(h.deps);
 
     expect(await readSetting(h.db, "sms.enabled")).toBe(true);
     expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
@@ -127,11 +129,11 @@ describe("the settings seed", () => {
 
   it("keeps a value someone changed on the preview", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedSettings(h.deps);
     const admin = await h.signIn(await h.seed.superAdmin());
     await h.as(admin).changeSetting({ key: "org.has80G", value: true });
 
-    await h.seed.preview();
+    await seedSettings(h.deps);
 
     expect(await readSetting(h.db, "org.has80G")).toBe(true);
   });
