@@ -113,6 +113,27 @@ describe("inviteCoordinator", () => {
     }
   );
 
+  it("does not deliver a queued legacy phone-channel invitation", async () => {
+    const h = await createHarness();
+    await h.settings.set("sms.enabled", true);
+    const { institution, admin } = await seedInstitution(h);
+    const actor = await h.signIn(admin);
+    const queued = await h
+      .as(actor)
+      .inviteCoordinator({
+        institutionId: institution.id,
+        identifier: TEACHER,
+      });
+    if (!queued.ok) throw new Error("Could not queue fixture");
+    await h.db
+      .update(institutionInvitation)
+      .set({ channel: "phone" })
+      .where(eq(institutionInvitation.id, queued.invitationId));
+    await h.drain();
+    expect(h.email.lastTo(TEACHER)).toBeUndefined();
+    expect(h.sms.sent).toEqual([]);
+  });
+
   it.each(["pending_verification", "rejected", "suspended"] as const)(
     "refuses while the institution is %s: no row, no message",
     async (status) => {

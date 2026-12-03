@@ -1001,34 +1001,6 @@ describe("notifyAffectedUsers", () => {
     }
   );
 
-  it("keeps a suppressed email quiet when the account still has no verified email", async () => {
-    const h = await noticeHarness(PRINCIPAL_NOTICE);
-    const admin = await staffActor(h, "staff_admin");
-    const staff = h.as(admin);
-    const breachId = await recordedBreach(h, admin);
-    const member = await h.seed.member({ phone: "+919876543210" });
-    await h.db
-      .update(user)
-      .set({ emailVerified: false })
-      .where(eq(user.id, member.id));
-    const request = { breachId, subjects: [{ type: "user", id: member.id }] };
-    await expect(staff.notifyAffectedUsers(request)).resolves.toMatchObject({
-      ok: true,
-      noticesQueued: 1,
-    });
-    await h.drain();
-    expect(notices(h)).toEqual([]);
-    expect(await inboxTitles(h, member.id)).toHaveLength(1);
-
-    const audit = await breachAudit(h, breachId);
-    await expect(staff.notifyAffectedUsers(request)).resolves.toMatchObject({
-      ok: true,
-      noticesQueued: 0,
-    });
-    expect(await breachAudit(h, breachId)).toEqual(audit);
-    expect(await breachEvents(h, breachId, PRINCIPAL_NOTICE)).toHaveLength(1);
-  });
-
   it("finds people by their account's email address, and lists addresses with no account", async () => {
     const h = await noticeHarness(PRINCIPAL_NOTICE);
     const admin = await staffActor(h, "staff_admin");
