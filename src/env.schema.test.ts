@@ -81,7 +81,7 @@ describe("buildEnvSchema", () => {
     ).toThrow(/APP_URL is not set/);
   });
 
-  it("requires APP_ENV=production on Vercel, which runs production only", () => {
+  it("requires the production-shaped APP_ENV on Vercel", () => {
     expect(() => parseEnv(buildEnvSchema, { VERCEL: "1" })).toThrow(
       /APP_ENV is not set[\s\S]*at APP_ENV/
     );
@@ -224,6 +224,46 @@ describe("envSchema", () => {
       parseEnv(envSchema, { DATABASE_URL, CAPTURE_MAILBOX_TOKEN: "short" })
     ).toThrow(/at least 32 characters[\s\S]*at CAPTURE_MAILBOX_TOKEN/);
   });
+});
+
+describe("envSchema: WorkOS rehearsal", () => {
+  const fixture = {
+    APP_ENV: "production",
+    APP_URL: "https://rehearsal.friendsofanimals.dev",
+    DATABASE_URL,
+    VERCEL: "1",
+    VERCEL_ENV: "preview",
+    BETTER_AUTH_SECRET: SECRET,
+    NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
+    FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+    WORKOS_STAGING_RECIPIENTS: "synthetic@example.test",
+  };
+
+  it("passes the server-only target and recipients for the rehearsal", () => {
+    expect(parseEnv(envSchema, fixture)).toMatchObject({
+      VERCEL_ENV: "preview",
+      WORKOS_STAGING_RECIPIENTS: fixture.WORKOS_STAGING_RECIPIENTS,
+    });
+    expect(parseEnv(buildEnvSchema, fixture)).not.toHaveProperty(
+      "WORKOS_STAGING_RECIPIENTS"
+    );
+  });
+
+  it.each([
+    { VERCEL_ENV: "production" },
+    { VERCEL_ENV: undefined },
+    { VERCEL: undefined },
+    { APP_ENV: "local", VERCEL: undefined },
+    { APP_ENV: "ci", VERCEL: undefined },
+  ])(
+    "rejects the rehearsal recipient list outside Preview without echoing it %#",
+    (overrides) => {
+      const parse = () => parseEnv(envSchema, { ...fixture, ...overrides });
+      expect(parse).toThrow(/WORKOS_STAGING_RECIPIENTS/);
+      expect(parse).not.toThrow(/synthetic@example\.test/);
+    }
+  );
 });
 
 describe("envSchema: field encryption keys", () => {

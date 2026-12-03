@@ -51,26 +51,50 @@ describe("workerConfig", () => {
     ).toThrow(/RAZORPAY_KEY_SECRET/);
   });
 
-  it("uses only the WorkOS API key for deployed identity maintenance", () => {
+  it.each([
+    { VERCEL_ENV: "production", WORKOS_API_KEY: "sk_live_synthetic" },
+    { VERCEL_ENV: "preview", WORKOS_API_KEY: "sk_test_synthetic" },
+  ])("gives identity maintenance only the API key for $VERCEL_ENV", (keys) => {
     const config = workerConfig({
       APP_ENV: "production",
+      VERCEL: "1",
       WORKER_DATABASE_URL: PROD_URL,
-      WORKOS_API_KEY: "sk_test_synthetic",
       WORKOS_CLIENT_ID: "client_unused",
       WORKOS_COOKIE_PASSWORD: "synthetic-unused",
+      ...keys,
     });
-    expect(config.workosApiKey).toBe("sk_test_synthetic");
+    expect(config.workosApiKey).toBe(keys.WORKOS_API_KEY);
     expect(config).not.toHaveProperty("workosClientId");
     expect(config).not.toHaveProperty("workosCookiePassword");
-    for (const APP_ENV of ["local", "ci"])
+  });
+
+  it.each([
+    {
+      APP_ENV: "local",
+      VERCEL_ENV: "preview",
+      WORKOS_API_KEY: "sk_test_synthetic",
+    },
+    {
+      APP_ENV: "ci",
+      VERCEL_ENV: "production",
+      WORKOS_API_KEY: "sk_live_synthetic",
+    },
+    { VERCEL_ENV: "production", WORKOS_API_KEY: "sk_test_synthetic" },
+    { VERCEL_ENV: "preview", WORKOS_API_KEY: "sk_live_synthetic" },
+    { WORKOS_API_KEY: "sk_live_synthetic" },
+  ])(
+    "keeps identity maintenance off for mismatched or unknown targets %#",
+    (keys) => {
       expect(
         workerConfig({
-          APP_ENV,
+          APP_ENV: "production",
+          VERCEL: "1",
           WORKER_DATABASE_URL: PROD_URL,
-          WORKOS_API_KEY: "sk_test_synthetic",
+          ...keys,
         }).workosApiKey
       ).toBeUndefined();
-  });
+    }
+  );
 
   it("reads legacy SMS configuration and ignores retired SES variables", () => {
     const base = {
