@@ -2155,13 +2155,13 @@ Playwright never starts a server. It tests whatever `PLAYWRIGHT_BASE_URL` points
 
 - Projects: `desktop` and `mobile` (Pixel 7) run the regular journeys; `prod-smoke` runs only the read-only production smoke. `transparency-desktop` and `transparency-mobile` run just #110 against fresh, isolated databases because locking a period changes the whole ledger. All Chromium.
 - `retries: 0`: a check that fails only sometimes is still a failure. Traces and screenshots are kept on failure in `test-results/` (`pnpm exec playwright show-trace <path>/trace.zip`).
-- Server errors fail the job too. CI prints both `next start` logs after the journeys, and `pnpm check:server-log <log>...` (`scripts/server-log.ts`) fails on any error line in them except a use case's refusal (`DomainError`). A journey can pass while the server logs an error behind it, such as a failed background re-render of a cached page. A known Next.js bug that the installed version still has is shown as a warning, naming its issue and the fixing version, and counts as an error again once Next.js is upgraded past it.
+- Server errors fail the job too. CI prints the `next start` log after the journeys, and `pnpm check:server-log <log>` (`scripts/server-log.ts`) fails on any error line in it except a use case's refusal (`DomainError`). A journey can pass while the server logs an error behind it, such as a failed background re-render of a cached page. A known Next.js bug that the installed version still has is shown as a warning, naming its issue and the fixing version, and counts as an error again once Next.js is upgraded past it.
 - Accessibility: `tests/e2e/support/a11y.ts` gives `expectAccessible(page, label)` (a `<main>`, one `h1`, a title, zero axe violations), `expectRendersAccessibly` and `expectAccessibleInDark`. Specs call these on every page they visit.
 - `tests/e2e/support/mailbox.ts` reads the capture mailbox (`readCode`, `readEmail`, `freshEmail`, `freshPhone`) and `drainOutbox()` calls `POST /api/preview/drain`, because CI runs no worker. Both need `CAPTURE_MAILBOX_TOKEN`.
 - `seed-*.ts` fixtures write straight into the app's database. They refuse unless the base URL is loopback and `APP_ENV=local`, and they need the same `FOA_AUTH_SECRET` and field keys as the server (or none on both).
 - Name new specs `tests/e2e/<issue>-<slug>.spec.ts`.
 
-**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts two servers from one build: `pnpm start` on `:3000` with `APP_ENV=local`, and `APP_ENV=ci` on `127.0.0.1:3101`. The `ci` one serves `55-guardian-launch-pause.spec.ts` (via `PLAYWRIGHT_GUARDIAN_PAUSED_URL`), which checks the "coming soon" screens of the paused guardian flows. Then `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
+**How CI runs them.** Each E2E job starts Postgres 18, generates random `CAPTURE_MAILBOX_TOKEN`, `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY`, runs `pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build`, then starts `pnpm start` on `:3000` with `APP_ENV=local`. The regular journeys run with `pnpm test:e2e --project=<desktop|mobile> --shard=<n>/3`. Shard 1 also runs `55-guardian-launch-pause.spec.ts` with `PLAYWRIGHT_CHILD_ROUTE_SETTINGS=paused` on the same isolated app and database. That suite restores the child-route Settings after the checks. Each dedicated transparency job runs `pnpm test:e2e --project=transparency-desktop --workers=1` (or `transparency-mobile`) on its own freshly migrated and seeded Postgres. For a local run, use a fresh disposable database and run only one of those projects: do not point it at a shared database because it locks the current month.
 
 ### Run one journey locally
 
@@ -2176,11 +2176,10 @@ pnpm exec playwright install --with-deps chromium        # once
 PLAYWRIGHT_BASE_URL=http://localhost:3000 pnpm test:e2e --project=desktop tests/e2e/57-email-otp.spec.ts
 ```
 
-Add `--ui` to watch it. To mirror CI fully, export `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` (generated as in `ci.yml`) **before** `pnpm db:seed`, then start the second server:
+Add `--ui` to watch it. To mirror CI, export `FOA_AUTH_SECRET`, `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` (generated as in `ci.yml`) **before** `pnpm db:seed`. Run the paused-child checks separately against the same isolated loopback server:
 
 ```sh
-export PLAYWRIGHT_GUARDIAN_PAUSED_URL=http://127.0.0.1:3101
-APP_ENV=ci APP_URL=$PLAYWRIGHT_GUARDIAN_PAUSED_URL pnpm start --hostname 127.0.0.1 --port 3101 &
+PLAYWRIGHT_BASE_URL=http://localhost:3000 PLAYWRIGHT_CHILD_ROUTE_SETTINGS=paused pnpm test:e2e --project=desktop --workers=1 tests/e2e/55-guardian-launch-pause.spec.ts
 ```
 
 ### Test integrity rules
@@ -2351,7 +2350,7 @@ This is the one inventory. **Where** says where a value lives: **VP-s** = Vercel
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                                                                             | GH (variables)             | deploy workflow                                     | deploy                                      | Which Vercel team and project                                                                                                                                                 |
 | `VERCEL`, `VERCEL_URL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA`                                                                                    | set by Vercel              | app                                                 | automatic                                   | Platform values; don't set them. Branch on `APP_ENV`, never `VERCEL_ENV`                                                                                                      |
 
-Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_GUARDIAN_PAUSED_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` in `tests/e2e/vercel-bypass.ts` (inert without it), `OFFSITE_CONTRACT*`. The standalone Log archive and Vercel log drain use separate settings from the app ([`infra/log-archive/README.md`](infra/log-archive/README.md)).
+Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_CHILD_ROUTE_SETTINGS`, `VERCEL_AUTOMATION_BYPASS_SECRET` in `tests/e2e/vercel-bypass.ts` (inert without it), `OFFSITE_CONTRACT*`. The standalone Log archive and Vercel log drain use separate settings from the app ([`infra/log-archive/README.md`](infra/log-archive/README.md)).
 
 Never in Vercel: `DIRECT_URL`, `PROD_DIRECT_URL`, `CAPTURE_MAILBOX_TOKEN`. Removed in #319 and #322: `UMAMI_ORIGIN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, the preview database variables (`VERCEL_BRANCH_URL`, `VERCEL_GIT_PULL_REQUEST_ID`, `VERCEL_GIT_COMMIT_REF` as database names) and the VPS's `/etc/foa` files. At cutover (#323), compare these names, never values, in Vercel **Settings → Environment Variables** and GitHub **Settings → Environments → production**, and delete anything else.
 
