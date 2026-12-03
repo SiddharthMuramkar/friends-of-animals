@@ -79,7 +79,7 @@ The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`
 
 ## Launch plan
 
-Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS as the sole deployed identity and upstream session provider. WorkOS sends the authentication codes and invitations; the app uses a separate transactional sender. Direct AWS operations are excluded from the launch. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
+Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS as the sole deployed identity and upstream session provider. WorkOS sends authentication codes and invitations. General app email is unavailable under the WorkOS-only decision. FOA and counsel must agree on scope and how required notices and guardian flows will work before the pilot opens (#388). Direct AWS operations are excluded from the launch. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
 
 - [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): the spec. Its sub-issues are the agents' build tickets.
 - [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330): **the owner's only checklist**. Each step is a sub-issue of #330; GitHub's "blocked by" links set the order.
@@ -89,13 +89,13 @@ The [HR register](#owner-only-blockers-and-the-hr-register) is historical. Code 
 
 ### The owner's route
 
-| When                             | Owner steps (sub-issues of #330)                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Start now, in parallel           | #388 choose the email provider · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account (complete) · #396 protect production access |
-| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                              |
-| After the build and #323 cutover | #418 connect WorkOS and email, become the first super admin                                                                                                |
-| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                            |
-| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up                          |
+| When                             | Owner steps (sub-issues of #330)                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start now, in parallel           | #388 agree on the scope of app notices · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account (complete) · #396 protect production access |
+| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                                      |
+| After the build and #323 cutover | #418 connect WorkOS, verify mail and become the first super admin                                                                                                  |
+| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                                    |
+| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up                                  |
 
 Agents build the #327 tickets at the same time; the FOA and counsel questions don't wait for code. Each build ticket documents its own workflow or service next to its code, not here.
 
@@ -118,27 +118,27 @@ Every staff member enrols FOA's own second factor. Police checks are whatever FO
 
 ### Monthly costs
 
-Amounts are in USD before tax. List prices checked 2026-12-03. Approve the general mail service in #388, the archive in #453, and hosting and processing costs in #431 before enabling paid services.
+Amounts are in USD before tax. List prices checked 2026-12-03. Agree on the app-mail scope in #388. Approve the archive in #323 and hosting and processing costs in #431 before enabling paid services.
 
-Plan for up to 2,000 monthly active users, under 200 messages per day across auth and general mail, 50–125 Neon compute-unit hours, about 15 GB of private files, 1,000 image scans, and 2,000 certificate renders. Measure actual sending and processing usage during rehearsal.
+Plan for up to 2,000 monthly active users, under 200 authentication emails per day at launch, 50–125 Neon compute-unit hours, about 15 GB of private files, 1,000 image scans, and 2,000 certificate renders. Check WorkOS sending limits and measure processing usage during rehearsal.
 
 | Service                            | Monthly estimate and source                                                                                                                                                                                                                           |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | WorkOS sign-in and invitations     | $0 at pilot volume using the included sender. A WorkOS custom domain, if approved, is $99. [Pricing](https://workos.com/pricing) · [Email delivery](https://workos.com/docs/email)                                                                    |
-| General app email                  | Select one separate provider and verify its quota, sender, and cost in #388. #428 implements that choice.                                                                                                                                             |
+| General app email                  | No separate service is approved. #428 removes SES. #388 records the decision on workflows that require app mail.                                                                                                                                      |
 | Vercel Pro and processing          | $20 base for one deploying seat, plus metered usage above included credit. Measure Queues, Sandbox, and log-drain traffic in rehearsal. [Pro plan](https://vercel.com/docs/plans/pro-plan) · [Sandbox rates](https://vercel.com/docs/sandbox/pricing) |
 | Neon Launch                        | Roughly $6–15 for the assumed compute and small database, plus any metered restore storage or transfer. [Pricing](https://neon.com/pricing)                                                                                                           |
 | Cloudflare R2 Standard             | Under $1 for 15 GB-month with light operations and the free allowance available. [Pricing](https://developers.cloudflare.com/r2/pricing/)                                                                                                             |
-| Monitoring and private log archive | Review the current [Sentry plan limits](https://sentry.io/pricing/) and quote the signed drain, approved storage region, retention, and verification in #453. [Vercel drains](https://vercel.com/docs/drains)                                         |
+| Monitoring and private log archive | Review the current [Sentry plan limits](https://sentry.io/pricing/) and quote the signed drain, approved storage region, retention, and verification in #323. [Vercel drains](https://vercel.com/docs/drains)                                         |
 
-The known hosting, database, and file storage base is roughly $26–36 a month. Add the chosen mail and archive plans, metered processing, tax, and any VPS overlap. Domain renewals are annual; #389 covers the legacy domain.
+The known hosting, database, and file storage base is roughly $26–36 a month. Add the approved archive plan, metered processing, tax, and any VPS overlap. Domain renewals are annual; #389 covers the legacy domain.
 
 ### Gates before public sign-up
 
 Sign-up stays invitation-only until every gate passes. #439 opens it, and goes back to invitation-only if a gate fails later.
 
-1. #327's build tickets are merged and CI is green. #323's cutover and #453's archive are verified and #324's latency gate has passed.
-2. WorkOS and the general email sender work on the real domain, and the private WorkOS timings pass (#418).
+1. #327's build tickets are merged and CI is green. #323's cutover and archive are verified and #324's latency gate has passed.
+2. WorkOS codes and invitations work on the real domain and meet the private timing targets (#418). FOA has agreed which app workflows can open given the decision on required notices and guardian flows (#388, #439).
 3. Counsel's written decisions and wording are in (#392). Only reviewed versions of the privacy notice, terms, competition terms and judge documents are published (#424).
 4. File processing passes its live checks: storage, malware scan (a harmless EICAR file quarantined), images, certificate PDF with Hindi text, QR and school ZIP. The owner accepts in writing that the pilot has no off-site file copy (#431).
 5. Staff are invited, enrol a second factor and hold only the Roles they need. Two different real people prepare and approve results (#424, #439).
