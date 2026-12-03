@@ -564,14 +564,14 @@ describe("factor recovery atomicity", () => {
           role: "finance",
           scope: { type: "global" },
         });
-      const actor = await h.signIn(member);
+      const actor = await h.signIn(member, undefined, { secondFactor: false });
       await h.passSecondFactor(actor);
       const verifiedBrowser = h.cookies.header();
       await h.as(actor).startPasskeyRegistration();
       const before = await h.as(actor).mySecondFactors();
       const factor = before.factors[0];
       if (!factor) throw new Error("No factor");
-      await h.signIn(member);
+      await h.signIn(member, undefined, { secondFactor: false });
       const primaryBrowser = h.cookies.header();
       await h.db.$client.exec(`
         ALTER TABLE "audit_log" ADD CONSTRAINT "test_refuse_factor_change"
@@ -580,12 +580,10 @@ describe("factor recovery atomicity", () => {
 
       const attempt =
         operation === "reset"
-          ? h
-              .as(admin)
-              .resetSecondFactors({
-                userId: member.id,
-                identityConfirmed: true,
-              })
+          ? h.as(admin).resetSecondFactors({
+              userId: member.id,
+              identityConfirmed: true,
+            })
           : h.as(actor).removeSecondFactor({ factorId: factor.id });
       expect(await attempt.then(() => undefined, sqlState)).toBe("23514");
 
