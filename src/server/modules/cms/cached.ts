@@ -64,7 +64,8 @@ export async function loadLegalPageReviewed(
   const key = legalReviewDocument(page);
   if (key) cacheTag(cmsTag(key));
   cacheLife("hours");
-  return as(PUBLIC_READER).isLegalPageReviewed({ page, version });
+  const answer = await as(PUBLIC_READER).isLegalPageReviewed({ page, version });
+  return answer.ok && answer.reviewed;
 }
 
 /**
