@@ -124,6 +124,7 @@ export const LIFECYCLE_POLICY_KEYS = [
   "ledgerCategories",
   /** Removed by the next request once the window ends. */
   "rateLimitWindows",
+  "workosRetentionCoordination",
   /** Competition entries (#85): the entries module's own cleanup. */
   "entries",
   "entryMedia",

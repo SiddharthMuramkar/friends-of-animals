@@ -64,6 +64,7 @@ describe("workerConfig", () => {
       ...keys,
     });
     expect(config.workosApiKey).toBe(keys.WORKOS_API_KEY);
+    expect(config.workosExclusiveWriter).toBe(false);
     expect(config).not.toHaveProperty("workosClientId");
     expect(config).not.toHaveProperty("workosCookiePassword");
   });
@@ -95,6 +96,24 @@ describe("workerConfig", () => {
       ).toBeUndefined();
     }
   );
+
+  it("requires an explicit exclusive-writer setting and a key for the hosted target", () => {
+    const target = {
+      APP_ENV: "production",
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      WORKER_DATABASE_URL: PROD_URL,
+      WORKOS_UNUSED_IDENTITY_CLEANUP: "exclusive",
+    };
+    expect(
+      workerConfig({ ...target, WORKOS_API_KEY: "sk_live_synthetic" })
+        .workosExclusiveWriter
+    ).toBe(true);
+    expect(
+      workerConfig({ ...target, WORKOS_API_KEY: "sk_test_synthetic" })
+        .workosExclusiveWriter
+    ).toBeUndefined();
+  });
 
   it("reads legacy SMS configuration and ignores retired SES variables", () => {
     const base = {
