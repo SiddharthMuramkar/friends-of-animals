@@ -116,14 +116,17 @@ test.describe("a content manager edits the site", () => {
     await context.close();
   });
 
-  test("she drafts the terms, and a super admin publishes and reviews them", async ({
-    browser,
+  // What Asha's draft adds, and the version before it: the super admin's
+  // test publishes that draft.
+  const ADDED = `This sentence was added in the content editor (${Date.now().toString(36)}), to check the preview.`;
+  let before = 0;
+
+  test("she drafts the terms, but a super admin publishes them", async ({
     request,
-  }, testInfo) => {
+  }) => {
     // Not in the terms yet, so it shows only once added (and is new each run).
-    const ADDED = `This sentence was added in the content editor (${Date.now().toString(36)}), to check the preview.`;
     await page.goto("/terms");
-    const before = await shownVersion(page);
+    before = await shownVersion(page);
     await expect(shownText(page, ADDED)).toHaveCount(0);
 
     await signInAsContentManager(page, request, "/admin/cms");
@@ -193,8 +196,13 @@ test.describe("a content manager edits the site", () => {
       page.getByRole("button", { name: /^Publish as version/ })
     ).toHaveCount(0);
     expect(violations).toEqual([]);
+  });
 
-    // A super admin publishes it, confirming the version it creates.
+  test("a super admin publishes the terms, then records the lawyer's review", async ({
+    browser,
+    request,
+  }, testInfo) => {
+    // She publishes Asha's draft, confirming the version it creates.
     const publisher =
       testInfo.project.name === "mobile"
         ? SEED_LEGAL_PUBLISHERS.mobile
