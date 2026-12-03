@@ -1,6 +1,7 @@
 // Kept free of Next imports for the API-key-only Worker.
 import {
   BadRequestException,
+  GenericServerException,
   NotFoundException,
   OauthException,
   RateLimitExceededException,
@@ -67,6 +68,15 @@ function expectedFailure(error: unknown): IdentityFailure {
         error.retryAfter && error.retryAfter > 0 ? error.retryAfter : 60,
     };
   }
+  // Magic Auth returns these refusals as a plain HTTP 400 response. The
+  // SDK wraps that response in GenericServerException.
+  if (
+    error instanceof GenericServerException &&
+    error.status === 400 &&
+    (error.code === "invalid_one_time_code" ||
+      error.code === "one_time_code_previously_used")
+  )
+    return INVALID;
   switch (structuredCode(error)) {
     case "code_expired":
     case "magic_auth_code_expired":
