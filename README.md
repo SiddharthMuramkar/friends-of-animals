@@ -5,18 +5,19 @@ The project reference for the Friends of Animals (FOA) platform: what it is, how
 ## Contents
 
 1. [What this is](#what-this-is): live URLs, [status at a glance](#status-at-a-glance), [landed this session](#landed-this-session)
-2. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
-3. [Architecture](#architecture)
-4. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
-5. [Codebase map](#codebase-map)
-6. [Database and migrations](#database-and-migrations)
-7. [Local setup](#local-setup)
-8. [Testing and CI](#testing-and-ci)
-9. [Deploy and infrastructure](#deploy-and-infrastructure)
-10. [Environment variables](#environment-variables)
-11. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
-12. [How to work a ticket](#how-to-work-a-ticket)
-13. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
+2. [Launch plan](#launch-plan): the owner's checklist, people, monthly costs and the gates before public sign-up
+3. [Ticket board](#ticket-board): per milestone, [next tickets you can pick up](#next-tickets-you-can-pick-up), [tickets blocked on owner items](#tickets-blocked-on-owner-items)
+4. [Architecture](#architecture)
+5. [Domain modules](#domain-modules) and [worker jobs](#worker-jobs-and-schedules)
+6. [Codebase map](#codebase-map)
+7. [Database and migrations](#database-and-migrations)
+8. [Local setup](#local-setup)
+9. [Testing and CI](#testing-and-ci)
+10. [Deploy and infrastructure](#deploy-and-infrastructure)
+11. [Environment variables](#environment-variables)
+12. [Owner-only blockers and the HR register](#owner-only-blockers-and-the-hr-register)
+13. [How to work a ticket](#how-to-work-a-ticket)
+14. [Known gaps and cleanup candidates](#known-gaps-and-cleanup-candidates)
 
 ## What this is
 
@@ -50,7 +51,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | Error tracking                                                | Sentry, after owner setup                      | Owner creates the EU Sentry projects ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md)) at #323  |
 | Analytics                                                     | None, by decision                              | No visitor analytics (#308); Umami removed in #319                                                                       |
 | Content Security Policy                                       | Report-Only                                    | Enforcing it is HR-19 and a change in `src/lib/csp.ts`                                                                   |
-| Canonical URL, sitemap, `robots.txt`                          | Wrong host (`friends-of-animals.vercel.app`)   | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
+| Canonical URL, sitemap, `robots.txt`                          | Use the deployed `APP_URL`                     | Vercel `APP_URL` must be `https://friendsofanimals.dev` ([Go-live](#go-live))                                            |
 | Database backups                                              | Neon's 7-day history                           | Restore practice on an isolated branch ([Recovery on Neon](#recovery-on-neon))                                           |
 | Off-site copy of files                                        | Deferred with media (#309)                     | B2 bucket and keys (HR-25); restore capability kept (`pnpm offsite:restore`)                                             |
 | Worker                                                        | On-demand Vercel Queues/Schedules routes       | Deployed with the app; no separate rebuild ([Outbox, relay, schedules and workers](#outbox-relay-schedules-and-workers)) |
@@ -75,6 +76,75 @@ PR #270 (an early #105 draft) was closed as superseded by #276, #281 and #282.
 The platform completion work is tracked in [PR #285](https://github.com/SiddharthMuramkar/friends-of-animals/pull/285) (13 tickets, merged into main), and [PR #288](https://github.com/SiddharthMuramkar/friends-of-animals/pull/288) (the remaining 30 tickets, closing the parent #55 on merge). Production rollout and the HR register remain separate from these code changes.
 
 The cleanup PR #283 removed the old agent tooling and stale docs: `docs/handoff`, `docs/specs` (the issue-factory unit plan and the HR register), `docs/agents`, `docs/brand`, `.cursor`, `.claude/skills`, `skills-lock.json`, `src/components/ui`, a few unused files (`.github/scripts/redact-bypass-cookie.py`, `src/components/site/prose.tsx`, `src/components/site/stub-page.tsx`, `src/content/competitions/welfare.ts`), the `radix-ui` and `sonner` packages, and `experimental.optimizePackageImports` in `next.config.ts`. The pending ADRs became `docs/adr/0005`-`0009`. Everything still useful from those files is in this README. Every other branch on GitHub was deleted.
+
+## Launch plan
+
+Written 2026-12-03 for spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): launch one free, digital-only FOA competition (pictures and typed essays) with WorkOS as the sole deployed identity and upstream session provider. WorkOS sends the authentication codes and invitations; the app uses a separate transactional sender. Direct AWS operations are excluded from the launch. These issues are the working plan; there is no other tracker, spreadsheet or checklist:
+
+- [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327): the spec. Its sub-issues are the agents' build tickets.
+- [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330): **the owner's only checklist**. Each step is a sub-issue of #330; GitHub's "blocked by" links set the order.
+- [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323): the cutover from the VPS to Neon, with [#324](https://github.com/SiddharthMuramkar/friends-of-animals/issues/324) as its latency gate. Follow #323, not the VPS steps written elsewhere in this README.
+
+The [HR register](#owner-only-blockers-and-the-hr-register) is historical. Code comments still cite its IDs. Where an HR item is part of this pilot, the #330 step that covers it decides; the rest stay parked.
+
+### The owner's route
+
+| When                             | Owner steps (sub-issues of #330)                                                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start now, in parallel           | #388 choose the email provider · #389 save the VPS brief, decide `friendsofanimals.tech` · #390 WorkOS account (complete) · #396 protect production access |
+| Ask early                        | #392 counsel, using #382's question list · #417 FOA decisions and named staff                                                                              |
+| After the build and #323 cutover | #418 connect WorkOS and email, become the first super admin                                                                                                |
+| Before launch                    | #424 publish FOA's facts and the reviewed policies, invite staff · #431 approve costs, turn on file processing and certificates                            |
+| Finish                           | #433 rehearse with invented data, then tear the rehearsal down · #439 safeguarding sign-off, create the competition, open sign-up                          |
+
+Agents build the #327 tickets at the same time; the FOA and counsel questions don't wait for code. Each build ticket documents its own workflow or service next to its code, not here.
+
+### People and Roles
+
+At least these real people, named by FOA in #417. Names stay off GitHub.
+
+| Who                            | What they do                                                                                                                                                                            |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Owner                          | Accounts, configuration, approvals and spend. First super admin, plus content manager, competition manager and FOA verifier (#418). A super admin alone can't read safeguarding reports |
+| Safeguarding lead and a deputy | Sign off the child routes and read reports (#439). #417 asks whether the owner may be the lead                                                                                          |
+| Grievance officer              | Named in FOA's published facts (#424)                                                                                                                                                   |
+| Judges                         | Blind judging, with Roles for their round only (#439)                                                                                                                                   |
+| Results approver               | Approves results; must be a **different person** from whoever prepares them                                                                                                             |
+| Certificate signatory          | Name and title printed on certificates, entered by the owner as a site fact (#431). Needs no account                                                                                    |
+| Rehearsal helper               | Independent; runs the rehearsal with the owner (#433) and holds only this competition's Role                                                                                            |
+| FOA's lawyer                   | Written decisions and approved wording (#392)                                                                                                                                           |
+
+Every staff member enrols FOA's own second factor. Police checks are whatever FOA agrees in #417.
+
+### Monthly costs
+
+Amounts are in USD before tax. List prices checked 2026-12-03. Approve the general mail service in #388, the archive in #453, and hosting and processing costs in #431 before enabling paid services.
+
+Plan for up to 2,000 monthly active users, under 200 messages per day across auth and general mail, 50–125 Neon compute-unit hours, about 15 GB of private files, 1,000 image scans, and 2,000 certificate renders. Measure actual sending and processing usage during rehearsal.
+
+| Service                            | Monthly estimate and source                                                                                                                                                                                                                           |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| WorkOS sign-in and invitations     | $0 at pilot volume using the included sender. A WorkOS custom domain, if approved, is $99. [Pricing](https://workos.com/pricing) · [Email delivery](https://workos.com/docs/email)                                                                    |
+| General app email                  | Select one separate provider and verify its quota, sender, and cost in #388. #428 implements that choice.                                                                                                                                             |
+| Vercel Pro and processing          | $20 base for one deploying seat, plus metered usage above included credit. Measure Queues, Sandbox, and log-drain traffic in rehearsal. [Pro plan](https://vercel.com/docs/plans/pro-plan) · [Sandbox rates](https://vercel.com/docs/sandbox/pricing) |
+| Neon Launch                        | Roughly $6–15 for the assumed compute and small database, plus any metered restore storage or transfer. [Pricing](https://neon.com/pricing)                                                                                                           |
+| Cloudflare R2 Standard             | Under $1 for 15 GB-month with light operations and the free allowance available. [Pricing](https://developers.cloudflare.com/r2/pricing/)                                                                                                             |
+| Monitoring and private log archive | Review the current [Sentry plan limits](https://sentry.io/pricing/) and quote the signed drain, approved storage region, retention, and verification in #453. [Vercel drains](https://vercel.com/docs/drains)                                         |
+
+The known hosting, database, and file storage base is roughly $26–36 a month. Add the chosen mail and archive plans, metered processing, tax, and any VPS overlap. Domain renewals are annual; #389 covers the legacy domain.
+
+### Gates before public sign-up
+
+Sign-up stays invitation-only until every gate passes. #439 opens it, and goes back to invitation-only if a gate fails later.
+
+1. #327's build tickets are merged and CI is green. #323's cutover and #453's archive are verified and #324's latency gate has passed.
+2. WorkOS and the general email sender work on the real domain, and the private WorkOS timings pass (#418).
+3. Counsel's written decisions and wording are in (#392). Only reviewed versions of the privacy notice, terms, competition terms and judge documents are published (#424).
+4. File processing passes its live checks: storage, malware scan (a harmless EICAR file quarantined), images, certificate PDF with Hindi text, QR and school ZIP. The owner accepts in writing that the pilot has no off-site file copy (#431).
+5. Staff are invited, enrol a second factor and hold only the Roles they need. Two different real people prepare and approve results (#424, #439).
+6. One full rehearsal on isolated services with invented data passes, and its teardown is confirmed (#433). Previews never hold production credentials or data.
+7. The safeguarding lead signs off in writing (#439). **Each child route opens on its own**, only with its legal and safeguarding approval. If one can't be approved, it stays off and the owner agrees a smaller pilot with FOA.
+8. The owner approves the launch.
 
 ## Ticket board
 
@@ -2211,6 +2281,8 @@ Checked 2026-11-24, before #315; production then still ran on the VPS database.
 
 ### Retiring the VPS
 
+Do this only as [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) describes; this section is background.
+
 The Hostinger VPS ran Postgres, PgBouncer, the worker, ClamAV, Gotenberg, Caddy, CrowdSec, Umami, GlitchTip, pgBackRest backups and journald logs. #322 removed all of their configuration, scripts and runbook (`docker/`) from the repo; read them in history with `git show 55f2a34c:docker/README.md` (or `git ls-tree -r 55f2a34c docker`). The machine itself keeps running until the owner's cutover (#323): first save what the [preservation checklist](docs/vps-exit/preservation-checklist.md) lists, cut over to Neon and verify, keep required logs, then delete obsolete snapshots and backups and cancel the VPS as a separate owner action. Nothing in this repo deletes DNS records or the VPS.
 
 ## Environment variables
@@ -2262,6 +2334,8 @@ The fresh Neon production gets **new** field keys and a new `BETTER_AUTH_SECRET`
 
 ## Owner-only blockers and the HR register
 
+> **Historical since 2026-12-03 (#327).** For the launch, follow the [Launch plan](#launch-plan): the owner's steps are the sub-issues of [#330](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330), and the VPS-to-Neon steps below are done only as [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323) describes. SES-based sign-in, SMS, payments and the other parked items below are not part of the pilot. This section stays as the definition of the HR IDs that code comments cite.
+
 Some work needs a person, not code: accounts, keys, KYC, DNS, legal text and FOA decisions. Agents gave each such item an ID from `HR-01` to `HR-67` ("human residue"). Code comments cite these IDs, and this section is now the only place that defines them.
 
 Most go-live work waits on one chain:
@@ -2282,7 +2356,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
 2. **Cut over to Neon** (#323), in this order:
    1. Bootstrap the Neon project ([A new production database on Neon](#a-new-production-database-on-neon)). If it was bootstrapped before `transaction_timeout` was added (#324), rerun `pnpm db:bootstrap` as `neondb_owner` (safe to rerun; it rotates no password), then `pnpm db:verify` must pass: it fails until both logins have their per-transaction limit.
    2. Remove `DIRECT_URL` (and `PROD_DIRECT_URL`, if present) from the Vercel project's Production variables (#322): the deploy workflow refuses to run while Vercel holds the migrator's address. Remove `UMAMI_*` at the same time.
-   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`; it is still `https://friends-of-animals.vercel.app`, which the canonical links, `sitemap.xml`, `robots.txt` and Better Auth all use), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
+   3. Set the Vercel Production and GitHub `production` values in [Environment variables](#environment-variables) (`APP_URL` = `https://friendsofanimals.dev`), and `PROD_DIRECT_URL` to the Neon migrator's direct address.
    4. **Stop the old VPS Worker** (`foa-worker-prod`) and every old periodic database, TCP and heartbeat probe (VPS GlitchTip or other monitors of the worker heartbeat, `/api/health/worker`, Postgres or PgBouncer). Once the app writes to Neon the VPS Worker would keep running scheduled jobs against the old database, and the probes would page once it stops. Leave the containers and data in place until the final review.
    5. Deploy `main` ([Production deploys](#production-deploys); run the F2 check first) and confirm the run is green. Queues and Schedules need no switch: the candidate (`--prod --skip-domain`) receives no Schedule run and no other deployment's Queue messages, and the static `nightly-repair` schedule applies when the promoted deployment becomes current ([Worker jobs and schedules](#worker-jobs-and-schedules)). After promotion, `vercel schedules inspect nightly-repair` shows it active on production. Keep earlier production deployments for 7 days: Queue messages stay with the deployment that published them.
    6. Do not turn on visitor analytics (#308, #319).
@@ -2294,6 +2368,23 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
    ```
    Without `--target` it refuses and its message names the exact value. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
+
+### Canonical domain smoke
+
+Production sign-in and certificate rendering need a custom HTTPS origin in
+`APP_URL`. An HTTP or Vercel address can still boot the transitional site.
+After DNS and promotion, verify:
+
+- The canonical link and the NGO structured data on the homepage point to
+  `https://friendsofanimals.dev`. Check the sitemap link in `/robots.txt` and
+  the page URLs in `/sitemap.xml` for the same origin.
+- A request to the old Vercel alias responds with a 308 and preserves the path
+  and query. For example, check
+  `curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' 'https://friends-of-animals.vercel.app/verify?smoke=canonical'`
+  for `308 https://friendsofanimals.dev/verify?smoke=canonical`.
+- The same request on the canonical host returns 200. Check the separate
+  owner-configured `www` redirect. An authorized request to the unaliased
+  candidate's `/verify` must stay on that candidate.
 
 ### Email sign-in
 
