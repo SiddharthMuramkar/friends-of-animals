@@ -528,6 +528,14 @@ follow-up work. It has its own Wake-up topic. The media consumer takes only the
 work whose processing is set up; the rest waits.
 _Avoid_: Media jobs table
 
+**File capability**:
+What a deployment can do with files: take uploads (stored and scanned),
+make pictures' derivatives, and, outside production's pilot, videos, essay
+PDFs, paper consent uploads and stamping. One check decides it, and nothing
+is accepted that the deployment can't then process. Production switches each
+step on only after its staging check.
+_Avoid_: Feature flag, media mode
+
 **Scan queue**:
 The deliveries that carry out a Scan, kept apart from both the Media queue and
 the default work, so scanning never shares a queue with sign-ups and email. It

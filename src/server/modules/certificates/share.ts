@@ -52,10 +52,12 @@ export function requestCertificateShare(
     input,
     "certificate.request_share",
     async (ctx, row) => {
-      const status = await queueStamp(ctx.db, ctx.clock, {
-        fileId: row.pdfFileId!,
-        variant: "certificate_share",
-      });
+      const status = await queueStamp(
+        ctx.db,
+        ctx.clock,
+        { fileId: row.pdfFileId!, variant: "certificate_share" },
+        ctx.files
+      );
       if (status === "unavailable")
         return { ok: false, error: "not_ready" } as const;
       return { ok: true, status } as const;

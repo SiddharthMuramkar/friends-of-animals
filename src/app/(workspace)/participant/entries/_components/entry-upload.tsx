@@ -8,7 +8,9 @@ import type {
   UploadKind,
   UploadRule,
 } from "@/server/modules/entries/domain/upload-rules";
+import { productionDeps } from "@/server/deps";
 import { formatOf } from "@/server/modules/entries/rules";
+import { canUpload } from "@/server/modules/files/domain/capabilities";
 
 import {
   EntryUploadForm,
@@ -18,7 +20,7 @@ import {
 
 type Props = Omit<
   ComponentProps<typeof EntryUploadForm>,
-  "labels" | "options"
+  "labels" | "options" | "essayDocument"
 > & {
   options: readonly { value: Discipline; rule: UploadRule }[];
 };
@@ -119,6 +121,7 @@ export async function EntryUpload({ options, ...props }: Props) {
   return (
     <EntryUploadForm
       {...props}
+      essayDocument={canUpload(productionDeps().files, "entry_document")}
       options={options.map(({ value, rule }) => {
         const types = format.list(
           typeNameKeys(rule.acceptedTypes).map((key) => typeName(key)),

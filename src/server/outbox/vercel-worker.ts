@@ -21,6 +21,8 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
+import { unconfiguredMedia, type MediaProcessor } from "../ports/media";
+import { threadedImageProcessor } from "../ports/media-thread";
 import { sandboxScanner } from "../ports/malware-scanner-sandbox";
 import { unconfiguredPdfRenderer } from "../ports/pdf";
 import { sandboxPdfRenderer } from "../ports/pdf-sandbox";
@@ -128,14 +130,16 @@ export function productionMediaDeps(errors: ErrorReporter): {
 
 /** What the media consumer can run with `config`. Sandboxes never get a
  * storage key: only the consumer holds R2_MEDIA_*. Scanning (#354) needs
- * that key and a Sandbox region. */
+ * that key and a Sandbox region; images (#353) run in the consumer itself,
+ * a thread per image, once switched on. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2" | "sandbox">
+  config: Pick<WorkerConfig, "r2" | "sandbox" | "fileProcessing">
 ): ReadonlySet<MediaCapability> {
   if (!config.r2) return new Set();
   return new Set<MediaCapability>([
     "storage",
     ...(config.sandbox ? (["scan"] as const) : []),
+    ...(config.fileProcessing.includes("images") ? (["images"] as const) : []),
     // Certificate PDFs (#358): once the owner has built the snapshot.
     ...(config.sandbox?.certificatePdfName ? (["certificates"] as const) : []),
   ]);
@@ -152,6 +156,15 @@ function pdfFor(config: WorkerConfig) {
     region: sandbox.region,
     snapshot: () => latestSnapshotOf(name),
   });
+}
+
+/** The media consumer's processor: images in a thread with a hard
+ * 30-second limit each (#353); nothing else in the pilot. */
+export function mediaProcessorFor(
+  capabilities: ReadonlySet<MediaCapability>
+): MediaProcessor {
+  if (!capabilities.has("images")) return unconfiguredMedia;
+  return { ...unconfiguredMedia, ...threadedImageProcessor() };
 }
 
 /**
@@ -224,12 +237,19 @@ function workerDepsFor(
     )
   );
   return {
-    ...workerOutboxDeps(db, config, {
-      clock: systemClock,
-      errors,
-      storage: workerStorage(config),
-      scanner: scannerFor(config, errors),
-    }),
+    ...workerOutboxDeps(
+      db,
+      config,
+      {
+        clock: systemClock,
+        errors,
+        storage: workerStorage(config),
+        scanner: scannerFor(config, errors),
+      },
+      config.queue.name === "media"
+        ? mediaProcessorFor(mediaCapabilities(config))
+        : unconfiguredMedia
+    ),
     pdf: pdfFor(config),
   };
 }

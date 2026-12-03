@@ -60,10 +60,12 @@ async function queueSocialExport(
       .where(eq(socialExport.galleryItemId, gallery.id))
       .for("update");
     if (prior && matchesSource(prior, source)) return failure("already_queued");
-    const stamp = await queueStamp(tx, ctx.clock, {
-      fileId: source.fileId,
-      variant: "social",
-    });
+    const stamp = await queueStamp(
+      tx,
+      ctx.clock,
+      { fileId: source.fileId, variant: "social" },
+      ctx.files
+    );
     if (stamp === "unavailable") return failure("no_safe_image");
     const now = ctx.clock.now();
     // Caption is reviewed gallery text only; credit is derived separately on
@@ -166,10 +168,12 @@ async function requestSocialExportStamp(
     const scoped = { ...ctx, db: tx };
     const live = await lockedExport(scoped, input.exportId);
     if (!live.ok) return live;
-    const stamp = await queueStamp(tx, ctx.clock, {
-      fileId: live.source.fileId,
-      variant: "social",
-    });
+    const stamp = await queueStamp(
+      tx,
+      ctx.clock,
+      { fileId: live.source.fileId, variant: "social" },
+      ctx.files
+    );
     return stamp === "unavailable"
       ? failure("no_safe_image")
       : ({ ok: true, stamp } as const);

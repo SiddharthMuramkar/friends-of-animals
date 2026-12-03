@@ -162,6 +162,7 @@ export function EntryUploadForm({
   text,
   essay: typedBefore,
   doneHref,
+  essayDocument = true,
   labels: { form: copy, kinds, essay: essayCopy, errors: errorsByKind },
 }: {
   registrationId: string;
@@ -172,6 +173,8 @@ export function EntryUploadForm({
   essay?: string;
   /** Where to go once the upload is in: the entry's page unless given (#87). */
   doneHref?: string;
+  /** Whether an essay may come as a PDF here; otherwise it is typed (#353). */
+  essayDocument?: boolean;
   labels: UploadLabels;
 }) {
   const first = options[0]!;
@@ -182,7 +185,9 @@ export function EntryUploadForm({
   /** undefined while the browser reads it; null if it can't. */
   const [durationMs, setDurationMs] = useState<number | null>();
   const [method, setMethod] = useState<"typed" | "document">(
-    mode === "submit" || typedBefore !== undefined ? "typed" : "document"
+    mode === "submit" || typedBefore !== undefined || !essayDocument
+      ? "typed"
+      : "document"
   );
   const [essayText, setEssayText] = useState(typedBefore ?? "");
   const [error, setError] = useState<FormError>();
@@ -376,32 +381,34 @@ export function EntryUploadForm({
           required
         />
         {format === "essay" ? (
-          <fieldset className="flex flex-col gap-3">
-            <legend className="mb-2 font-semibold text-ink">
-              {essayCopy.method}
-            </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(["typed", "document"] as const).map((value) => (
-                <label
-                  key={value}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
-                >
-                  <input
-                    type="radio"
-                    name="essay-method"
-                    value={value}
-                    checked={method === value}
-                    onChange={() => {
-                      setMethod(value);
-                      setError(undefined);
-                    }}
-                    className="size-5 shrink-0 accent-link"
-                  />
-                  <span>{essayCopy[value]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          !essayDocument ? null : (
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-2 font-semibold text-ink">
+                {essayCopy.method}
+              </legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(["typed", "document"] as const).map((value) => (
+                  <label
+                    key={value}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
+                  >
+                    <input
+                      type="radio"
+                      name="essay-method"
+                      value={value}
+                      checked={method === value}
+                      onChange={() => {
+                        setMethod(value);
+                        setError(undefined);
+                      }}
+                      className="size-5 shrink-0 accent-link"
+                    />
+                    <span>{essayCopy[value]}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )
         ) : (
           <TextAreaField
             id="entry-statement"

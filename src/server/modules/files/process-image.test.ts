@@ -324,6 +324,53 @@ describe("the media job", () => {
     ]);
   });
 
+  it("retries an image that timed out, showing nothing of it until it is done (#353)", async () => {
+    const h = await world();
+    h.media.failNext(1, "media_timeout");
+    const { owner, fileId } = await upload(h, "image/jpeg", JPEG);
+
+    await h.drain();
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "queued",
+      attempts: 1,
+    });
+    expect(await derivatives(h, fileId)).toEqual([]);
+    expect(
+      await h.as(owner).getFileDerivativeUrl({ fileId, kind: "display_1600" })
+    ).toMatchObject({ ok: false });
+
+    h.clock.advance({ minutes: 30 });
+    await h.drain();
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "done",
+      attempts: 2,
+    });
+    expect(await derivatives(h, fileId)).not.toEqual([]);
+  });
+
+  it("records media_timeout only when an image's last try times out", async () => {
+    const h = await world();
+    h.media.failNext(DEFAULT_RETRY_POLICY.maxAttempts, "media_timeout");
+    const { fileId } = await upload(h, "image/jpeg", JPEG);
+
+    await h.drain();
+    for (
+      let attempt = 2;
+      attempt <= DEFAULT_RETRY_POLICY.maxAttempts;
+      attempt += 1
+    ) {
+      h.clock.advance({ minutes: 30 });
+      await h.drain();
+    }
+
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "failed",
+      errorCode: "media_timeout",
+      attempts: DEFAULT_RETRY_POLICY.maxAttempts,
+    });
+    expect(await derivatives(h, fileId)).toEqual([]);
+  });
+
   it("records a failed outcome when it can never write the derivatives", async () => {
     const h = await world();
     const { fileId } = await upload(h, "image/jpeg", JPEG);

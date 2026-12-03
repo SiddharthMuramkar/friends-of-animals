@@ -4,10 +4,12 @@ import { FakeErrorReporter } from "@/test/fakes/errors";
 import {
   freshWorkerDb,
   mediaCapabilities,
+  mediaProcessorFor,
   privateQueueCallback,
   refreshScanSignatures,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
+import { MediaNotConfiguredError } from "../ports/media";
 
 it("does not run jobs over ordinary local or CI HTTP", async () => {
   const run = vi.fn(async () => {});
@@ -95,8 +97,35 @@ it("sets up the media consumer's processing only from its own storage key; Scan,
     secretAccessKey: "media-secret",
     bucket: "foa-files",
   };
-  expect([...mediaCapabilities({ r2 })]).toEqual(["storage"]);
-  expect([...mediaCapabilities({ r2: undefined })]).toEqual([]);
+  expect([...mediaCapabilities({ r2, fileProcessing: [] })]).toEqual([
+    "storage",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, fileProcessing: ["images"] }),
+  ]).toEqual([]);
+});
+
+it("runs images only once they are switched on, in a thread (#353)", async () => {
+  const r2 = {
+    accountId: "0".repeat(32),
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const on = mediaCapabilities({ r2, fileProcessing: ["scan", "images"] });
+  expect([...on]).toEqual(["storage", "images"]);
+
+  const off = mediaProcessorFor(mediaCapabilities({ r2, fileProcessing: [] }));
+  await expect(
+    off.processImage({ bytes: new Uint8Array(), kinds: [] })
+  ).rejects.toBeInstanceOf(MediaNotConfiguredError);
+  const media = mediaProcessorFor(on);
+  await expect(
+    media.processImage({ bytes: new Uint8Array([1]), kinds: [] })
+  ).rejects.toMatchObject({ code: "unsupported_type" });
+  await expect(
+    media.processVideo({ source: new ReadableStream(), maxDurationMs: 1 })
+  ).rejects.toBeInstanceOf(MediaNotConfiguredError);
 });
 
 it("can scan only with both its own storage key and a Sandbox region (#354)", () => {
@@ -107,11 +136,16 @@ it("can scan only with both its own storage key and a Sandbox region (#354)", ()
     bucket: "foa-files",
   };
   const sandbox = { region: "bom1", clamavName: "foa-clamav" } as const;
-  expect([...mediaCapabilities({ r2, sandbox })]).toEqual(["storage", "scan"]);
-  expect([...mediaCapabilities({ r2: undefined, sandbox })]).toEqual([]);
-  expect([...mediaCapabilities({ r2, sandbox: undefined })]).toEqual([
+  expect([...mediaCapabilities({ r2, sandbox, fileProcessing: [] })]).toEqual([
     "storage",
+    "scan",
   ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandbox, fileProcessing: [] }),
+  ]).toEqual([]);
+  expect([
+    ...mediaCapabilities({ r2, sandbox: undefined, fileProcessing: [] }),
+  ]).toEqual(["storage"]);
 });
 
 it("renders certificates only with its storage key, a Sandbox region and a built certificate snapshot (#358)", () => {
@@ -126,16 +160,19 @@ it("renders certificates only with its storage key, a Sandbox region and a built
     clamavName: "foa-clamav",
     certificatePdfName: "foa-certificate-pdf",
   } as const;
-  expect([...mediaCapabilities({ r2, sandbox })]).toEqual([
+  expect([...mediaCapabilities({ r2, sandbox, fileProcessing: [] })]).toEqual([
     "storage",
     "scan",
     "certificates",
   ]);
-  expect([...mediaCapabilities({ r2: undefined, sandbox })]).toEqual([]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandbox, fileProcessing: [] }),
+  ]).toEqual([]);
   expect([
     ...mediaCapabilities({
       r2,
       sandbox: { region: "bom1", clamavName: "foa-clamav" },
+      fileProcessing: [],
     }),
   ]).toEqual(["storage", "scan"]);
 });

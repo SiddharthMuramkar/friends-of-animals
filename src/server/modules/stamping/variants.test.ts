@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
-import { fileAsset, fileDerivative } from "../../db/schema";
+import { fileAsset, fileDerivative, outbox } from "../../db/schema";
 import { confirmedAdult, submittedImage } from "../entries/testing";
 import { entryIdOf } from "../verification/testing";
 import { readAll } from "../files/process-image";
@@ -35,12 +35,16 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   for (const variant of ["gallery", "social"] as const) {
     const input = { fileId, variant };
     expect(await stampedImage(h, input)).toBeNull();
-    expect(await h.db.transaction((tx) => queueStamp(tx, h.clock, input))).toBe(
-      "queued"
-    );
-    expect(await h.db.transaction((tx) => queueStamp(tx, h.clock, input))).toBe(
-      "queued"
-    );
+    expect(
+      await h.db.transaction((tx) =>
+        queueStamp(tx, h.clock, input, h.deps.files)
+      )
+    ).toBe("queued");
+    expect(
+      await h.db.transaction((tx) =>
+        queueStamp(tx, h.clock, input, h.deps.files)
+      )
+    ).toBe("queued");
   }
   await h.drain();
   const gallery = await stampedImage(h, { fileId, variant: "gallery" });
@@ -64,7 +68,7 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   );
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, { fileId, variant: "gallery" })
+      queueStamp(tx, h.clock, { fileId, variant: "gallery" }, h.deps.files)
     )
   ).toBe("ready");
   await h.drain();
@@ -75,7 +79,12 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   expect(await readAll(await h.storage.read(displayRef))).toEqual(displayBytes);
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, { fileId, variant: "certificate_share" })
+      queueStamp(
+        tx,
+        h.clock,
+        { fileId, variant: "certificate_share" },
+        h.deps.files
+      )
     )
   ).toBe("unavailable");
   await h.db
@@ -83,4 +92,31 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
     .set({ status: "deleted" })
     .where(eq(fileAsset.id, fileId));
   expect(await stampedImage(h, { fileId, variant: "gallery" })).toBeNull();
+});
+
+it("queues no stamp in the pilot's production, where stamping is off (#353)", async () => {
+  const h = await createHarness();
+  const owner = await confirmedAdult(h);
+  const code = await submittedImage(h, owner);
+  await h.drain();
+  const fileId = await liveEntryStampSource(h.db, await entryIdOf(h, code));
+  if (!fileId) throw Error("Missing live entry");
+  const production = {
+    appEnv: "production",
+    processing: { storage: true, steps: ["scan", "images"] },
+  } as const;
+
+  for (const variant of ["gallery", "social", "certificate_share"] as const) {
+    expect(
+      await h.db.transaction((tx) =>
+        queueStamp(tx, h.clock, { fileId, variant }, production)
+      )
+    ).toBe("unavailable");
+  }
+  expect(
+    await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.handler, "stamping.render"))
+  ).toEqual([]);
 });

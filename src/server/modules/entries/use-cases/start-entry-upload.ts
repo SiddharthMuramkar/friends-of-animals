@@ -21,6 +21,7 @@ import {
   participationRefusals,
   lockParticipationPins,
 } from "../../consent/participation-gate";
+import { canUpload } from "../../files/domain/capabilities";
 import type { EntryFilePurpose } from "../../files/domain/purposes";
 import { checkUpload, type UploadKind } from "../domain/upload-rules";
 import { resubmissionDueAt } from "../../verification/store";
@@ -70,7 +71,9 @@ export type EntryUploadRefusal =
   | "deadline_passed"
   | "resubmission_closed"
   | "entry_locked"
-  | "upload_limit";
+  | "upload_limit"
+  /** This kind of entry file can't be processed here (#353). */
+  | "storage_unavailable";
 
 export type StartEntryUploadResult =
   | {
@@ -146,6 +149,9 @@ export async function startEntryUpload(
     });
     if (!chosen.ok) return chosen;
     const rule = uploadRuleFor(chosen.discipline)!;
+    if (!canUpload(ctx.files, ENTRY_UPLOAD_PURPOSES[rule.kind])) {
+      return { ok: false, error: "storage_unavailable" };
+    }
     const check = checkUpload(file, rule);
     if (!check.ok) return { ok: false, error: check.reason };
     const window = facts.competition.window;

@@ -29,6 +29,8 @@ import { updateCompetitionAction } from "../../_lib/actions";
 import { competitionHref } from "../../_lib/href";
 import { rawCopy } from "../../_lib/translate";
 import { competitionTermsPath } from "../terms/_lib/paths";
+import { productionDeps } from "@/server/deps";
+import { offeredDisciplines } from "@/server/modules/files/domain/capabilities";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adminCompetitions.edit.meta");
@@ -147,6 +149,7 @@ async function EditCompetition({ params, searchParams }: Props) {
           labels={rawCopy(t, "form")}
           vocabulary={rawCopy(t, "vocabulary")}
           problemLabel={callout("danger")}
+          offered={offeredDisciplines(productionDeps().files)}
           submit={{ label: t("form.save"), pending: t("form.saving") }}
         />
       </div>

@@ -39,6 +39,10 @@ import {
   type CodeRequestLimits,
   DEVELOPMENT_AUTH_SECRET,
 } from "./identity/settings";
+import {
+  canProcess,
+  type FileProcessingConfig,
+} from "./modules/files/domain/capabilities";
 import type { ObjectStorage } from "./ports/storage";
 import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
@@ -112,6 +116,9 @@ export type FilesConfig = {
   keyPrefix: string;
   /** Some purposes (test uploads) are refused in production. */
   appEnv: Env["APP_ENV"];
+  /** Production's storage key and switched-on steps, which
+   * fileCapabilities reads (#353). */
+  processing?: FileProcessingConfig["processing"];
   /**
    * Where browsers load the public bucket's objects, ending in "/"; null
    * while it has no domain, so the public site shows no uploaded image.
@@ -131,11 +138,24 @@ export {
 
 /** The bucket, this environment's key prefix, and the environment. */
 export function filesConfigFor(
-  env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
+  env: StorageEnv & {
+    APP_ENV: Env["APP_ENV"];
+    FILE_PROCESSING?: Env["FILE_PROCESSING"] | undefined;
+  }
 ): FilesConfig {
+  const processing =
+    env.APP_ENV === "production"
+      ? {
+          storage: r2ConfigOf(env) !== null,
+          steps: env.FILE_PROCESSING ?? [],
+        }
+      : undefined;
+  // Production's bucket is used only once uploads are switched on (#353).
+  const uploads = canProcess({ appEnv: env.APP_ENV, processing }, "uploads");
   return {
+    ...(processing ? { processing } : {}),
     bucket: storageBucketFor(
-      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+      env.APP_ENV === "production" && !uploads ? { APP_ENV: env.APP_ENV } : env
     ),
     keyPrefix: storagePrefixFor(env),
     appEnv: env.APP_ENV,

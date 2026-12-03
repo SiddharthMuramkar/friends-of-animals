@@ -37,6 +37,9 @@
 //   ACCESS_KEY                       consumer (WORKER_QUEUE=media) R2_MEDIA_*,
 //                                    never the other's or the website's;
 //                                    without its own pair it has no storage
+//   FILE_PROCESSING                  production: the steps switched on after
+//                                    their staging checks (scan, images);
+//                                    the media consumer runs only those
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait.
 //                                    Never used in production
@@ -68,6 +71,7 @@ import {
   parseEnv,
   refundJobEnvSchema,
   scanJobEnvSchema,
+  type FileProcessingStep,
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
@@ -102,6 +106,8 @@ type Common = {
   r2: (R2Config & { bucket: string }) | undefined;
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
+  /** FILE_PROCESSING: what production has switched on (#353). */
+  fileProcessing: readonly FileProcessingStep[];
   /** The Sandbox scan (#354); unset, no Sandbox scanning. */
   sandbox?:
     | {
@@ -263,6 +269,7 @@ export function workerConfig(
         }
       : undefined,
     gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
+    fileProcessing: env.FILE_PROCESSING,
     siteUrl:
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,

@@ -167,10 +167,12 @@ async function createLot(ctx: UseCaseContext, input: CreateLotInput) {
     await recordAuctionReservation(tx, ctx, artworkId, id, previous);
     const imageFileId = await liveEntryStampSource(tx, facts.work.entryId);
     if (imageFileId)
-      await queueStamp(tx, ctx.clock, {
-        fileId: imageFileId,
-        variant: "gallery",
-      });
+      await queueStamp(
+        tx,
+        ctx.clock,
+        { fileId: imageFileId, variant: "gallery" },
+        ctx.files
+      );
     await recordAudit(tx, ctx, {
       action: "auction_lot.created",
       entity: { type: "auction_lot", id },
