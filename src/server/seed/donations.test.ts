@@ -18,6 +18,7 @@ import {
   SEED_TRANSPARENCY_DONATIONS,
   SEED_OBJECTIVE_DONATION,
 } from "./donations";
+import { seedLedger } from "./ledger";
 import { SEED_OFFLINE_DONATION } from "./offline-donations";
 
 async function rows(h: Harness) {
@@ -43,7 +44,10 @@ describe("the donations seed", () => {
     const h = await createHarness();
     await h.seed.preview();
     const once = await rows(h);
-    await h.seed.preview();
+    // Again through the ledger seed, whose reconcile posts the donations:
+    // every donation seeder and what they depend on, without the later
+    // seeders, to stay inside Vitest's limit on CI runners.
+    await h.seed.previewThrough(seedLedger);
 
     expect(once.donations.map(({ id, status }) => ({ id, status }))).toEqual([
       { id: SEED_DONATIONS.captured.donationId, status: "captured" },

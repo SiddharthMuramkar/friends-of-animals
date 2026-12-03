@@ -1251,6 +1251,20 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     CMS_REVISION_AUTHORSHIP,
     "retain"
   ),
+  // Legal reviews (#370): who recorded and withdrew the lawyer's approval
+  // of a policy page, kept with the CMS authorship they vouch for.
+  actorColumn(
+    "legal_review",
+    "approved_by_user_id",
+    CMS_REVISION_AUTHORSHIP,
+    "retain"
+  ),
+  actorColumn(
+    "legal_review",
+    "withdrawn_by_user_id",
+    CMS_REVISION_AUTHORSHIP,
+    "retain"
+  ),
   {
     table: "cms_revision",
     column: "body",

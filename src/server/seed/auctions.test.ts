@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
-import { auctionLot, fileAsset, fileDerivative } from "../db/schema";
+import {
+  auctionLot,
+  fileAsset,
+  fileDerivative,
+  galleryItem,
+} from "../db/schema";
 import { SEED_ACCOUNTS } from "./accounts";
-import { SEED_AUCTIONS } from "./auctions";
+import { SEED_AUCTIONS, seedAuctions } from "./auctions";
+import { seedFunctions } from "./builders";
+import { seedGallery } from "./gallery";
 import { eq } from "drizzle-orm";
 
 describe("preview auction lots", () => {
@@ -56,7 +63,9 @@ describe("preview auction lots", () => {
     expect(
       await buyer.getMyAuctionOffer({ lotCode: SEED_AUCTIONS.paid })
     ).toMatchObject({ status: "paid", deliveryStatus: "receipt_confirmed" });
-    await h.seed.preview();
+    // The full preview supplied competition, consent and entrant data. The
+    // auction seeder itself is the only writer of the lots under test.
+    await seedFunctions([seedAuctions]).seedPreview(h.deps);
     expect(await visitor.getLot({ lotCode: SEED_AUCTIONS.open })).toMatchObject(
       { currentBidPaise: SEED_AUCTIONS.openBidPaise }
     );
@@ -66,5 +75,34 @@ describe("preview auction lots", () => {
         .from(auctionLot)
         .where(eq(auctionLot.lotCode, SEED_AUCTIONS.open))
     ).toHaveLength(1);
+  });
+
+  it("seeds the lots and everything before them, and nothing listed after, through the auction seeder", async () => {
+    const h = await createHarness();
+    await h.seed.previewThrough(seedAuctions);
+    const manager = h.as(await h.signIn(SEED_AUCTIONS.manager));
+    expect(
+      (await manager.listLotsForAdmin()).map((lot) => lot.lotCode)
+    ).toEqual(
+      expect.arrayContaining([
+        SEED_AUCTIONS.open,
+        SEED_AUCTIONS.scheduled,
+        SEED_AUCTIONS.unsold,
+        SEED_AUCTIONS.cancelled,
+        SEED_AUCTIONS.paymentOffer,
+        SEED_AUCTIONS.paid,
+      ])
+    );
+    // The gallery seeder is listed after the auction seeder.
+    expect(await h.db.select().from(galleryItem)).toEqual([]);
+    await h.seed.previewThrough(seedGallery);
+    expect(await h.db.select().from(galleryItem)).not.toEqual([]);
+  });
+
+  it("refuses a seeder that isn't in the preview", async () => {
+    const h = await createHarness();
+    await expect(h.seed.previewThrough(async () => {})).rejects.toThrow(
+      "not one of the preview's seeders"
+    );
   });
 });

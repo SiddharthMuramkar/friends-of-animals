@@ -52,6 +52,10 @@ describe("noticeOf", () => {
       kind: "refused",
       reason: "not_draft",
     });
+    expect(noticeOf({ refused: "unconfirmed" })).toEqual({
+      kind: "refused",
+      reason: "unconfirmed",
+    });
   });
 
   it("ignores anything it doesn't recognise", () => {

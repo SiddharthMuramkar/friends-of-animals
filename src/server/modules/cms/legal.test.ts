@@ -30,10 +30,27 @@ function legalBody(paragraph: string) {
   };
 }
 
+/**
+ * A content manager who is also a super admin, so they also publish the
+ * privacy notice and terms (#370: super admin, Step-up, confirmed).
+ */
 async function contentManager(h: Harness) {
   const account = await h.seed.member({ name: "Chitra Content" });
   await h.seed.grant(account, { role: "content_manager", scope: global });
+  await h.seed.grant(account, { role: "super_admin", scope: global });
   return { account, actor: await h.signIn(account) };
+}
+
+/**
+ * Publishes as the editor does: the Version the first refusal names,
+ * confirmed (the actor signed in within the Step-up window).
+ */
+async function publishConfirmed(h: Harness, actor: Actor, revisionId: string) {
+  const first = await h.as(actor).publishRevision({ revisionId });
+  if (first.ok || first.error !== "confirmation_required") return first;
+  return h
+    .as(actor)
+    .publishRevision({ revisionId, confirmVersion: first.version });
 }
 
 async function publish(
@@ -44,9 +61,7 @@ async function publish(
 ) {
   const saved = await h.as(actor).saveDraft({ key, body });
   if (!saved.ok) throw new Error(`Could not save: ${JSON.stringify(saved)}`);
-  const published = await h.as(actor).publishRevision({
-    revisionId: saved.revisionId,
-  });
+  const published = await publishConfirmed(h, actor, saved.revisionId);
   if (!published.ok) throw new Error("Could not publish");
   return { revisionId: saved.revisionId, ...published };
 }
@@ -72,8 +87,11 @@ describe("publishing a legal page", () => {
     const { account, actor } = await contentManager(h);
     const v1 = await publish(h, actor, "legal_privacy", legalBody("One."));
     h.clock.advance({ days: 2 });
+    // Two days on, she signs in again: Step-up lasts 10 minutes.
+    h.cookies.clear();
+    const later = await h.signIn(account);
 
-    const v2 = await publish(h, actor, "legal_privacy", legalBody("Two."));
+    const v2 = await publish(h, later, "legal_privacy", legalBody("Two."));
 
     expect(await consentVersions(h, "privacy_notice")).toEqual([
       expect.objectContaining({
@@ -135,7 +153,7 @@ describe("publishing a legal page", () => {
       .where(eq(auditLog.action, "consent_document.published"));
     expect(entries).toEqual([
       expect.objectContaining({
-        actorRole: "content_manager",
+        actorRole: "super_admin",
         entityType: "consent_document",
         before: null,
         after: {
@@ -185,9 +203,11 @@ describe("publishing a legal page", () => {
       updatedAt: now,
     });
 
-    const published = await h.as(actor).publishRevision({
-      revisionId: "01938a00-0000-7000-8000-000000000e11",
-    });
+    const published = await publishConfirmed(
+      h,
+      actor,
+      "01938a00-0000-7000-8000-000000000e11"
+    );
 
     expect(published.ok).toBe(true);
     const [notice] = await consentVersions(h, "privacy_notice");
