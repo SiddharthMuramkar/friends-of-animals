@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 const files = process.argv.slice(2);
 if (!files.length) {
   process.stderr.write(
-    "Usage: node scripts/latency-summary.mjs results.jsonl ...\n",
+    "Usage: node scripts/latency-summary.mjs results.jsonl ...\n"
   );
   process.exit(2);
 }
@@ -19,7 +19,7 @@ const rows = files.flatMap((file) =>
   readFileSync(file, "utf8")
     .split("\n")
     .filter(Boolean)
-    .map((line) => JSON.parse(line)),
+    .map((line) => JSON.parse(line))
 );
 
 // "cold-open+3s" and the like: cold-open with think time (round 3).
@@ -31,7 +31,7 @@ const MODES = [
     rows
       .map((r) => r.mode)
       .filter((m) => typeof m === "string" && m.startsWith("cold-open+"))
-      .toSorted((a, b) => parseFloat(a.slice(10)) - parseFloat(b.slice(10))),
+      .toSorted((a, b) => parseFloat(a.slice(10)) - parseFloat(b.slice(10)))
   ),
 ];
 const groups = new Map();
@@ -92,11 +92,11 @@ console.log(
   `Samples: ${samples.length}, failed: ${failedSamples.length}` +
     (failedSamples.length
       ? ` (${failedSamples.map((s) => `${s.scenario}/${s.mode}#${s.sample} at ${s.failedAt}: ${s.error}`).join("; ")})`
-      : ""),
+      : "")
 );
 console.log("");
 console.log(
-  "| Journey | Step | Mode | n | Failed | Idle verified | Median ms | p90 ms | Max ms | Cold added (median) |",
+  "| Journey | Step | Mode | n | Failed | Idle verified | Median ms | p90 ms | Max ms | Cold added (median) |"
 );
 console.log("|---|---|---|---:|---:|---:|---:|---:|---:|---:|");
 const ordered = [...groups.values()].sort(
@@ -104,7 +104,7 @@ const ordered = [...groups.values()].sort(
     a.scenario.localeCompare(b.scenario) ||
     (a.step.startsWith("whole") ? 1 : 0) -
       (b.step.startsWith("whole") ? 1 : 0) ||
-    MODES.indexOf(a.mode) - MODES.indexOf(b.mode),
+    MODES.indexOf(a.mode) - MODES.indexOf(b.mode)
 );
 const seenSteps = [];
 for (const g of ordered)
@@ -121,6 +121,6 @@ for (const { scenario, step } of seenSteps)
         ? Math.round(s.median - warm.median)
         : "";
     console.log(
-      `| ${scenario} | ${step} | ${mode} | ${s.n} | ${g.failed} | ${mode === "warm" ? "" : g.idle} | ${s.median ?? "—"} | ${s.p90 ?? "—"} | ${s.max ?? "—"} | ${added} |`,
+      `| ${scenario} | ${step} | ${mode} | ${s.n} | ${g.failed} | ${mode === "warm" ? "" : g.idle} | ${s.median ?? "—"} | ${s.p90 ?? "—"} | ${s.max ?? "—"} | ${added} |`
     );
   }

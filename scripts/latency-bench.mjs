@@ -81,7 +81,7 @@ function settingInt(name, fallback, min, max) {
   const value = env[name] === undefined ? fallback : Number(env[name]);
   check(
     Number.isInteger(value) && value >= min && value <= max,
-    "invalid_" + name.toLowerCase(),
+    "invalid_" + name.toLowerCase()
   );
   return value;
 }
@@ -108,7 +108,7 @@ function config() {
           !parsed.username &&
           !parsed.search &&
           !parsed.port,
-        "only_disposable_vercel_deployments",
+        "only_disposable_vercel_deployments"
       );
       return { label, baseURL: parsed.origin };
     });
@@ -117,7 +117,7 @@ function config() {
   const scenarios = (env.BENCH_SCENARIOS ?? SCENARIOS.join(",")).split(",");
   check(
     scenarios.every((x) => SCENARIOS.includes(x)),
-    "invalid_scenarios",
+    "invalid_scenarios"
   );
   return {
     targets,
@@ -134,7 +134,7 @@ function config() {
         const ms = Number(value);
         check(
           Number.isInteger(ms) && ms >= 0 && ms % 1000 === 0 && ms <= 120_000,
-          "invalid_bench_think_ms",
+          "invalid_bench_think_ms"
         );
         return ms;
       }),
@@ -192,7 +192,7 @@ async function mailbox(context, cfg, address) {
     check(
       response.status() === 200,
       "capture_mailbox_denied",
-      response.status(),
+      response.status()
     );
     const result = await response.json().catch(() => {
       throw new BenchFailure("capture_mailbox_bad_json");
@@ -240,7 +240,7 @@ function onScreen(want) {
   if (
     want.h1 &&
     ![...document.querySelectorAll("h1")].some(
-      (h) => visible(h) && label(h) === want.h1,
+      (h) => visible(h) && label(h) === want.h1
     )
   )
     return false;
@@ -252,7 +252,7 @@ function onScreen(want) {
       (b) =>
         visible(b) &&
         label(b) === want.button &&
-        Object.keys(b).some((k) => k.startsWith("__reactProps")),
+        Object.keys(b).some((k) => k.startsWith("__reactProps"))
     )
   )
     return false;
@@ -273,7 +273,7 @@ async function seen(page, want) {
       if (
         performance.now() < end &&
         /context was destroyed|navigation|Target closed/i.test(
-          String(err?.message),
+          String(err?.message)
         )
       )
         continue;
@@ -305,7 +305,7 @@ const JOURNEYS = {
       await visit(page, "/donate");
       await hydrated(page, "Continue to payment");
       await expect(
-        page.getByRole("heading", { level: 2, name: "Give once" }),
+        page.getByRole("heading", { level: 2, name: "Give once" })
       ).toBeVisible();
     },
     async fill(page, { address }) {
@@ -322,7 +322,7 @@ const JOURNEYS = {
         })
         .check();
       await expect(
-        page.getByRole("button", { name: "Continue to payment" }),
+        page.getByRole("button", { name: "Continue to payment" })
       ).toBeEnabled();
     },
     async act(page, { step }) {
@@ -334,14 +334,14 @@ const JOURNEYS = {
         });
         await expect(page).toHaveURL(/\/donate\/checkout\/[0-9a-f-]{36}\?t=/);
         await expect(
-          page.getByRole("heading", { level: 1, name: "Pay ₹500.00" }),
+          page.getByRole("heading", { level: 1, name: "Pay ₹500.00" })
         ).toBeVisible();
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹500.00" }).click();
         await seen(page, { button: "Pay (test)" });
         await expect(
-          page.getByRole("region", { name: "Test checkout" }),
+          page.getByRole("region", { name: "Test checkout" })
         ).toBeVisible();
       });
       await step("confirm_test_payment", async () => {
@@ -359,7 +359,7 @@ const JOURNEYS = {
           page.getByRole("heading", {
             level: 1,
             name: "Thank you for giving ₹500.00",
-          }),
+          })
         ).toBeVisible();
         await expect(page.getByText(/FOA-RCPT-\d{4}-\d{6}/)).toBeVisible();
       });
@@ -370,14 +370,14 @@ const JOURNEYS = {
       await visit(page, "/sign-up");
       await hydrated(page, "Email me a code");
       await expect(
-        page.getByRole("button", { name: "Email me a code" }),
+        page.getByRole("button", { name: "Email me a code" })
       ).toBeVisible();
     },
     async fill(page, { address }) {
       await page.getByRole("textbox", { name: "Your name" }).fill(E2E_NAME);
       await page.getByRole("textbox", { name: "Email address" }).fill(address);
       await expect(
-        page.getByRole("button", { name: "Email me a code" }),
+        page.getByRole("button", { name: "Email me a code" })
       ).toBeEnabled();
     },
     async act(page, { step, context, cfg, address, untimed }) {
@@ -407,7 +407,7 @@ const JOURNEYS = {
         page.getByRole("heading", {
           level: 1,
           name: "Register for " + OPEN.name,
-        }),
+        })
       ).toBeVisible();
     },
     async fill(page) {
@@ -422,7 +422,7 @@ const JOURNEYS = {
       for (const box of await page.getByRole("checkbox").all())
         await box.check();
       await expect(
-        page.getByRole("button", { name: "Register", exact: true }),
+        page.getByRole("button", { name: "Register", exact: true })
       ).toBeEnabled();
     },
     async act(page, { step }) {
@@ -436,20 +436,20 @@ const JOURNEYS = {
           text: "Fee: ₹100\\.00",
         });
         await expect(page).toHaveURL(
-          /\/participant\/registrations\/[^/]+\/pay$/,
+          /\/participant\/registrations\/[^/]+\/pay$/
         );
         await expect(
-          page.getByRole("heading", { level: 1, name: "Pay for " + OPEN.name }),
+          page.getByRole("heading", { level: 1, name: "Pay for " + OPEN.name })
         ).toBeVisible();
         await expect(
-          page.getByText("Fee: ₹100.00").filter({ visible: true }),
+          page.getByText("Fee: ₹100.00").filter({ visible: true })
         ).toBeVisible();
       });
       await step("open_test_checkout", async () => {
         await page.getByRole("button", { name: "Pay ₹100.00" }).click();
         await seen(page, { button: "Pay (test)" });
         await expect(
-          page.getByRole("region", { name: "Test checkout" }),
+          page.getByRole("region", { name: "Test checkout" })
         ).toBeVisible();
       });
       await step("confirm_test_payment", async () => {
@@ -463,9 +463,9 @@ const JOURNEYS = {
         await expect(
           page
             .getByText(
-              /^You're registered\. Your registration number is NEIGH27-R-[0-9A-HJKMNP-TV-Z]{6}\.$/,
+              /^You're registered\. Your registration number is NEIGH27-R-[0-9A-HJKMNP-TV-Z]{6}\.$/
             )
-            .filter({ visible: true }),
+            .filter({ visible: true })
         ).toBeVisible();
       });
     },
@@ -476,7 +476,7 @@ async function requestCode(page, address) {
   await page.getByRole("button", { name: "Email me a code" }).click();
   await seen(page, { text: "We've sent a code to" });
   await expect(page.getByRole("status")).toContainText(
-    `We've sent a code to ${address}.`,
+    `We've sent a code to ${address}.`
   );
 }
 
@@ -486,7 +486,7 @@ async function enterSignupCode(page) {
   await seen(page, { url: "^/dashboard$", h1: "Your dashboard" });
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: "Your dashboard" }),
+    page.getByRole("heading", { level: 1, name: "Your dashboard" })
   ).toBeVisible();
 }
 
@@ -507,7 +507,7 @@ async function browserContext(browser, target, state, timeout, cache) {
     await context.route("**/*", (route) =>
       new URL(route.request().url()).origin === target.baseURL
         ? route.continue()
-        : route.abort(),
+        : route.abort()
     );
   return context;
 }
@@ -560,7 +560,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
       target,
       state,
       cfg.timeout,
-      cfg.browserCache,
+      cfg.browserCache
     );
     const page = await context.newPage();
     page.on("response", (response) => {
@@ -658,7 +658,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
             step: name,
             elapsedMs: Math.round(performance.now() - start),
             debug,
-          }) + "\n",
+          }) + "\n"
         );
       current = null;
       if (!problem && Object.keys(statuses).some((s) => Number(s) >= 500))
@@ -674,7 +674,7 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
         httpStatuses: statuses,
         requestFailures: failures,
         vercelRoutingRegions: [...regions].toSorted((a, b) =>
-          a.localeCompare(b),
+          a.localeCompare(b)
         ),
         requests,
         postStarts,
@@ -702,8 +702,8 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
       if (think)
         await untimed("think_excluded", () =>
           delay(
-            Math.max(0, usable + Number(think[1]) * 1000 - performance.now()),
-          ),
+            Math.max(0, usable + Number(think[1]) * 1000 - performance.now())
+          )
         );
     } else {
       // Warm and cold samples still time opening the page, but warm.
@@ -801,7 +801,7 @@ async function main() {
   try {
     // Targets run side by side; each has its own database endpoint.
     results = await Promise.all(
-      cfg.targets.map((target) => runTarget(browser, cfg, target)),
+      cfg.targets.map((target) => runTarget(browser, cfg, target))
     );
   } finally {
     await browser.close();
@@ -818,7 +818,7 @@ async function main() {
 main().catch((err) => {
   process.stderr.write(
     JSON.stringify({ schema: 2, runId, event: "fatal", ...safeError(err) }) +
-      "\n",
+      "\n"
   );
   process.exitCode = 1;
 });
