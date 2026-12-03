@@ -21,6 +21,7 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
+import { unconfiguredMedia, type ImageProcessor } from "../ports/media";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
 import { queuesEnabled } from "./vercel-wake";
@@ -95,31 +96,37 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
 /**
  * The media consumer (/api/queues/media, #349): the same limited Worker
  * database role, its own R2 key, and the processing it has set up. Its
- * Scan, image and certificate runners come with #354, #353 and #358; until
- * then their Deliveries wait, unclaimed and unsignalled.
+ * Image processing uses the bundled child; missing processors leave
+ * their Deliveries unclaimed. Scan and certificate runners are separate.
  */
-export function productionMediaDeps(errors: ErrorReporter): {
+export function productionMediaDeps(
+  errors: ErrorReporter,
+  images?: ImageProcessor
+): {
   deps: OutboxDeps;
   capabilities: ReadonlySet<MediaCapability>;
 } {
   const config = productionWorkerConfig("media");
   return {
-    deps: (deps.media ??= workerDepsFor(config, errors)),
-    capabilities: mediaCapabilities(config),
+    deps: (deps.media ??= workerDepsFor(config, errors, images)),
+    capabilities: mediaCapabilities(config, images),
   };
 }
 
 /** What the media consumer can run with `config`. Sandboxes never get a
  * storage key: only the consumer holds R2_MEDIA_*. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2">
+  config: Pick<WorkerConfig, "r2">,
+  images?: ImageProcessor
 ): ReadonlySet<MediaCapability> {
-  return new Set<MediaCapability>(config.r2 ? ["storage"] : []);
+  if (!config.r2) return new Set();
+  return new Set<MediaCapability>(images ? ["storage", "images"] : ["storage"]);
 }
 
 function workerDepsFor(
   config: WorkerConfig,
-  errors: ErrorReporter
+  errors: ErrorReporter,
+  images?: ImageProcessor
 ): OutboxDeps {
   if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
@@ -139,12 +146,17 @@ function workerDepsFor(
       { schema }
     )
   );
-  return workerOutboxDeps(db, config, {
-    clock: systemClock,
-    errors,
-    storage: workerStorage(config),
-    scanner: unconfiguredScanner,
-  });
+  return workerOutboxDeps(
+    db,
+    config,
+    {
+      clock: systemClock,
+      errors,
+      storage: workerStorage(config),
+      scanner: unconfiguredScanner,
+    },
+    images ? { ...unconfiguredMedia, ...images } : unconfiguredMedia
+  );
 }
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The

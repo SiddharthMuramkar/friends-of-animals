@@ -19,6 +19,7 @@ import {
   securityHeaders,
 } from "./src/lib/security-headers";
 import { unconfirmedFactsWarning } from "./src/lib/site";
+import { HOSTED_IMAGE_JOB_PATH } from "./src/worker-media/process-media";
 
 // Production ships without the organisation facts FOA hasn't confirmed
 // (owner's decision, 2026-11-21): pages leave them out, and the build log
@@ -31,6 +32,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   // Self-contained server in .next/standalone, used by the Docker image.
   output: "standalone",
+  outputFileTracingIncludes: {
+    "/api/queues/media": [HOSTED_IMAGE_JOB_PATH],
+  },
   // No `X-Powered-By: Next.js` (the standalone server sends it by default).
   poweredByHeader: false,
   // Consent bearer URLs and bound action arguments are private, including

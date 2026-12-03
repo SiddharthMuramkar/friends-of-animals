@@ -5,10 +5,12 @@ Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
 supplied; public asset URLs stay unset. The default Worker never claims Scan or
 media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
-work whose processing is set up: with its own storage key that is just the
-Institution certificate ZIP. Scan, Derivatives and certificate renders stay
-unclaimed pending #354, #353 and #358. A commit or nightly repair can publish
-one wake for deferred work. The consumer acknowledges it without opening the
+work whose processing is set up. Its own storage key allows Institution
+certificate ZIP work and, with the bundled processor, clean image Derivatives.
+HEIC decoding and all resizes share one 30-second subprocess deadline. The
+consumer stops the subprocess before retrying a timeout, without publishing
+partial images. Scans and certificate renders stay deferred. A commit or
+nightly repair can publish one wake for deferred work. The consumer acknowledges it without opening the
 database or scheduling a retry. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),

@@ -86,7 +86,7 @@ it("does not run media work over ordinary HTTP either", async () => {
   }
 });
 
-it("sets up the media consumer's processing only from its own storage key; Scan, images and certificates wait for their runners", () => {
+it("requires media storage and a bundled image processor before accepting image work", () => {
   const r2 = {
     accountId: "0123456789abcdef0123456789abcdef",
     accessKeyId: "media-key",
@@ -94,5 +94,7 @@ it("sets up the media consumer's processing only from its own storage key; Scan,
     bucket: "foa-files",
   };
   expect([...mediaCapabilities({ r2 })]).toEqual(["storage"]);
-  expect([...mediaCapabilities({ r2: undefined })]).toEqual([]);
+  const images = { processImage: vi.fn() };
+  expect([...mediaCapabilities({ r2 }, images)]).toEqual(["storage", "images"]);
+  expect([...mediaCapabilities({ r2: undefined }, images)]).toEqual([]);
 });

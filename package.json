@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx scripts/build-image-job.ts && next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "oxlint --type-aware",
@@ -32,7 +32,7 @@
     "art:build": "tsx scripts/site-art/build.ts",
     "check:build": "tsx scripts/check-build.ts",
     "check:server-log": "tsx scripts/check-server-log.ts",
-    "vercel-build": "next build && pnpm check:build",
+    "vercel-build": "pnpm build && pnpm check:build",
     "test:e2e": "playwright test",
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:media": "vitest run --config vitest.media.config.ts",

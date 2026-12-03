@@ -1,3 +1,4 @@
+import { hostedImageProcessor } from "@/worker-media/hosted-image";
 import { consumeOutboxWake } from "@/server/outbox/relay";
 import { productionWakeup, queueSignal } from "@/server/outbox/vercel-wake";
 import {
@@ -20,7 +21,10 @@ export const POST = privateQueueCallback(
   async (message, monitoring, { topicName }) => {
     const queue = queueSignal(topicName, message);
     if (!queue) return invalidQueueSignal("media", monitoring.errors);
-    const { deps, capabilities } = productionMediaDeps(monitoring.errors);
+    const { deps, capabilities } = productionMediaDeps(
+      monitoring.errors,
+      hostedImageProcessor()
+    );
     await consumeOutboxWake(deps, productionWakeup(deps.clock), {
       ...monitoring,
       queue,

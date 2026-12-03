@@ -105,10 +105,22 @@ export async function processImageAsset(
     const bytes = await readAll(
       await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
     );
-    const result = await deps.media.processImage({
-      bytes,
-      kinds: derivativeKindsFor(file),
-    });
+    const result = await deps.media
+      .processImage({ bytes, kinds: derivativeKindsFor(file) })
+      .catch((error: unknown) => {
+        // The child is already dead. Retry with backoff and retain the
+        // specific timeout reason if the final attempt also times out.
+        if (
+          error instanceof MediaError &&
+          error.code === "media_timeout" &&
+          attempt < DEFAULT_RETRY_POLICY.maxAttempts
+        ) {
+          throw new Error("Image processing exceeded its deadline", {
+            cause: error,
+          });
+        }
+        throw error;
+      });
     return result.derivatives.map((derivative) => ({
       ...derivative,
       durationMs: null,

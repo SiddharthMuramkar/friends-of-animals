@@ -10,6 +10,7 @@
 //   function carries (#324 round 2).
 
 import {
+  checkHostedImageJobBundle,
   COMMONJS_MARKER,
   ensureProxyLoadsAsCommonJs,
   PROXY_FUNCTION,
@@ -23,6 +24,14 @@ try {
       ? `Added ${COMMONJS_MARKER} to ${PROXY_FUNCTION}: the proxy loads as CommonJS.`
       : `${PROXY_FUNCTION} already has ${COMMONJS_MARKER}.`
   );
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}
+
+try {
+  checkHostedImageJobBundle(process.cwd());
+  console.log("The media function includes its bounded image process.");
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
