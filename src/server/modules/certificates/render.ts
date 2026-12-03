@@ -12,10 +12,12 @@ import {
 } from "../../db/schema";
 import { emit } from "../../outbox/emit";
 import type { OutboxDeps } from "../../outbox/handlers";
-import { PdfRenderError } from "../../ports/pdf";
+import { DeferredDelivery } from "../../outbox/retry-policy";
+import { PdfRenderError, unconfiguredPdfRenderer } from "../../ports/pdf";
+import { unconfiguredStorage } from "../../ports/storage";
 import { lockSubject } from "../privacy/requests/submit";
 import { allocateCertificateOutput } from "./artifacts";
-import { certificateDocument } from "./document";
+import { certificateDocument, readCertificateSignatory } from "./document";
 import { afterRenderFailure } from "./domain/status";
 import { readyCertificateRecipients } from "./messages";
 
@@ -27,6 +29,9 @@ export type RenderContext = Pick<
   storage: Pick<OutboxDeps["storage"], "write"> &
     Partial<Pick<OutboxDeps["storage"], "delete">>;
 };
+
+const READINESS_RETRY_MS = 6 * 60 * 60 * 1000;
+const CHANGED_SIGNATORY_RETRY_MS = 60 * 1000;
 
 /** Lock in the same order for planning and committing, never during I/O. */
 async function pendingCertificate(tx: AppDb, id: string) {
@@ -70,19 +75,33 @@ export async function renderCertificate(
           .where(eq(competition.id, row.competitionId))
       : [];
     const baseUrl = ctx.auth.baseUrl;
-    const valid =
-      ctx.files.keyPrefix !== null &&
-      baseUrl &&
-      (ctx.appEnv !== "production" || productionSiteOrigin(baseUrl));
+    const production = ctx.appEnv === "production";
+    const readyAt = new Date(ctx.clock.now().getTime() + READINESS_RETRY_MS);
+    if (!baseUrl || (production && !productionSiteOrigin(baseUrl)))
+      throw new DeferredDelivery(
+        "Certificate verification origin is not ready",
+        readyAt
+      );
+    if (ctx.files.keyPrefix === null || ctx.storage === unconfiguredStorage)
+      throw new DeferredDelivery("Certificate storage is not ready", readyAt);
+    if (ctx.pdf === unconfiguredPdfRenderer)
+      throw new DeferredDelivery(
+        "Certificate PDF processing is not configured",
+        readyAt
+      );
+    const signatory = production
+      ? await readCertificateSignatory(tx)
+      : undefined;
+    if (production && !signatory)
+      throw new DeferredDelivery(
+        "Certificate signatory is not published",
+        readyAt
+      );
     return {
       row,
-      document:
-        valid && baseUrl
-          ? certificateDocument(row, comp ?? null, baseUrl)
-          : null,
-      output: valid
-        ? await allocateCertificateOutput({ ...ctx, db: tx }, "pdf")
-        : null,
+      signatory,
+      document: certificateDocument(row, comp ?? null, baseUrl, signatory),
+      output: await allocateCertificateOutput({ ...ctx, db: tx }, "pdf"),
     };
   });
   if (!planned) return;
@@ -92,7 +111,6 @@ export async function renderCertificate(
 
   let bytes: Uint8Array;
   try {
-    if (!output || !document) throw new PdfRenderError();
     bytes = await ctx.pdf.render({
       template: "certificate",
       version: original.templateVersion,
@@ -129,6 +147,14 @@ export async function renderCertificate(
   const stored = await ctx.db.transaction(async (tx) => {
     const row = await pendingCertificate(tx, certificateId);
     if (!row || !sameAttempt(row)) return false;
+    if (planned.signatory) {
+      const current = await readCertificateSignatory(tx, { lock: true });
+      if (
+        current?.name !== planned.signatory.name ||
+        current.title !== planned.signatory.title
+      )
+        return null;
+    }
     const now = ctx.clock.now();
     await tx.insert(fileAsset).values({
       id: output.artifactId,
@@ -188,4 +214,9 @@ export async function renderCertificate(
   // A correction, erasure or competing render won. The earlier outbox
   // delivery will repeat cleanup if deletion fails or this invocation dies.
   if (!stored) await ctx.storage.delete?.(output).catch(() => {});
+  if (stored === null)
+    throw new DeferredDelivery(
+      "Certificate signatory changed during rendering",
+      new Date(ctx.clock.now().getTime() + CHANGED_SIGNATORY_RETRY_MS)
+    );
 }

@@ -10,13 +10,13 @@ certificate ZIP work and, with the bundled processor, clean image Derivatives.
 HEIC decoding and all resizes share one 30-second subprocess deadline. The
 consumer stops the subprocess before retrying a timeout, without publishing
 partial images. The managed Scan requires an approved signatures snapshot and
-verified region, in addition to the media key. Certificate renders stay deferred. A commit or
-nightly repair can publish one wake for deferred work. The consumer acknowledges it without opening the
+verified region, in addition to the media key. PDF generation requires a separate
+approved certificate snapshot. When processing is disabled, a commit or nightly repair can publish one wake for deferred work. The consumer acknowledges it without opening the
 database or scheduling a retry. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `SANDBOX_REGION`, `SANDBOX_CLAMAV_SNAPSHOT_ID`,
-`CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
+`SANDBOX_CERTIFICATE_SNAPSHOT_ID`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
 ## Local testing (synthetic data only)
@@ -123,6 +123,35 @@ including any candidate snapshots. Keep hosted uploads and production
 credentials off until these checks, the R2 rehearsal and owner approval pass.
 Refresh and approved snapshot selection are explicit. No scheduled refresh is
 activated by this change.
+
+## Certificate PDF rehearsal (#358)
+
+1. Build the reviewed `infra/certificate-sandbox/Dockerfile` for `linux/amd64`
+   in the approved build environment. It pins Gotenberg Chromium and verifies
+   the bundled Noto Sans and Noto Sans Devanagari fonts. Create an immutable
+   binaries-only Vercel Sandbox snapshot from that image in the approved
+   `SANDBOX_REGION`. The build and snapshot contain no keys or fixture data.
+2. On the isolated media consumer, set `SANDBOX_CERTIFICATE_SNAPSHOT_ID` to
+   the reviewed snapshot ID. Use the dedicated rehearsal R2 token. The runner
+   passes self-contained HTML to Gotenberg offline. The worker writes the
+   bounded PDF to private R2. The media consumer builds ZIPs directly from
+   ready PDFs.
+3. Publish a synthetic certificate signatory name and title in Site Facts.
+   Confirm the QR resolves to the configured HTTPS verification origin and
+   that the typed Devanagari name is legible. Repeat with the signatory
+   unpublished and with a temporary verification URL. The delivery stays
+   pending without spending render attempts. Configured processing rechecks
+   readiness within six hours. When processing is unset, a normal queue wake
+   or the nightly repair resumes it after configuration. Staff can retry
+   failed renders. The delivery records the readiness reason.
+4. Record cold/hot render time and cost. Verify offline rendering, scoped PDF
+   and school ZIP downloads, retries, correction, revocation and orphan cleanup
+   before any production activation. Readiness notices retain one intent per
+   release and recipient. Transactional application email remains paused
+   under #388.
+
+[Vercel Sandbox](https://vercel.com/docs/sandbox),
+[Gotenberg security](https://gotenberg.dev/docs/operate/secure).
 
 ## Future media activation checklist
 

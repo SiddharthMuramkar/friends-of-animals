@@ -53,6 +53,7 @@ import {
 } from "./queues";
 import {
   DEFAULT_RETRY_POLICY,
+  DeferredDelivery,
   claimUntil,
   settleDelivery,
   type DeliveryOutcome,
@@ -315,6 +316,8 @@ async function run(deps: OutboxDeps, row: OutboxRow): Promise<DeliveryOutcome> {
     )(deps, delivery);
     return { ok: true };
   } catch (error) {
+    if (error instanceof DeferredDelivery)
+      return { ok: false, error: error.message, deferredUntil: error.until };
     // Providers can include rendered copy and personal details in their
     // diagnostics, and an announcement's copy can name help contacts (#84).
     return {
@@ -361,7 +364,7 @@ export async function drainOutbox(
   for (const row of claimed) {
     // An earlier handler in this pass took so long that this claim's lease
     // ran out: another relay may have it now, so don't start it here.
-    if (row.lockedUntil && deps.clock.now() >= row.lockedUntil) continue;
+    if (!row.lockedUntil || deps.clock.now() >= row.lockedUntil) continue;
     await observeNightly(deps, row, monitor, "start");
     const outcome = await run(deps, row);
     const settlement = settleDelivery(
@@ -378,7 +381,8 @@ export async function drainOutbox(
         and(
           eq(outbox.id, row.id),
           eq(outbox.status, "pending"),
-          eq(outbox.attempts, row.attempts)
+          eq(outbox.attempts, row.attempts),
+          eq(outbox.lockedUntil, row.lockedUntil)
         )
       )
       .returning({ id: outbox.id });

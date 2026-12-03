@@ -59,6 +59,23 @@ describe("workerConfig", () => {
     ).toBeUndefined();
   });
 
+  it("reads the separate PDF snapshot only for the hosted media consumer", () => {
+    const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
+    const snapshot = {
+      SANDBOX_REGION: "sin1",
+      SANDBOX_CERTIFICATE_SNAPSHOT_ID: "snap_certificates",
+    };
+    expect(
+      workerConfig({ ...base, ...snapshot }).sandboxCertificates
+    ).toBeUndefined();
+    const media = workerConfig({ ...base, ...snapshot, WORKER_QUEUE: "media" });
+    expect(media.sandboxCertificates).toEqual({
+      region: "sin1",
+      snapshotId: "snap_certificates",
+    });
+    expect(media.sandboxScan).toBeUndefined();
+  });
+
   it("reads Razorpay's keys for refunds (#80), all three or none", () => {
     const base = {
       APP_ENV: "production",

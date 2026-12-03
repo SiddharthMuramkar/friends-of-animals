@@ -332,9 +332,13 @@ const scannerVariables = {
 export const scannerEnvSchema = z.object(scannerVariables);
 
 /** Optional media-worker-only activation with a verified immutable snapshot. */
-export const sandboxScanEnvSchema = z.object({
+export const sandboxMediaEnvSchema = z.object({
   SANDBOX_REGION: z.enum(["sin1", "bom1"]).optional(),
   SANDBOX_CLAMAV_SNAPSHOT_ID: z
+    .string()
+    .regex(/^snap_[a-zA-Z0-9_-]+$/)
+    .optional(),
+  SANDBOX_CERTIFICATE_SNAPSHOT_ID: z
     .string()
     .regex(/^snap_[a-zA-Z0-9_-]+$/)
     .optional(),

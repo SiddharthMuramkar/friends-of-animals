@@ -59,7 +59,7 @@ import {
   notificationJobEnvSchema,
   parseEnv,
   refundJobEnvSchema,
-  sandboxScanEnvSchema,
+  sandboxMediaEnvSchema,
   scanJobEnvSchemaFor,
   type ScannerEnv,
 } from "../env.schema";
@@ -92,6 +92,7 @@ type Common = {
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
   sandboxScan?: { region: "sin1" | "bom1"; snapshotId: string };
+  sandboxCertificates?: { region: "sin1" | "bom1"; snapshotId: string };
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -217,7 +218,9 @@ export function workerConfig(
   // managed Sandbox runner replaces them (#354, #358).
   const mediaAllowed = env.APP_ENV !== "production";
   const sandbox =
-    media && !mediaAllowed ? parseEnv(sandboxScanEnvSchema, source) : undefined;
+    media && !mediaAllowed
+      ? parseEnv(sandboxMediaEnvSchema, source)
+      : undefined;
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -246,6 +249,14 @@ export function workerConfig(
           sandboxScan: {
             region: sandbox.SANDBOX_REGION,
             snapshotId: sandbox.SANDBOX_CLAMAV_SNAPSHOT_ID,
+          },
+        }
+      : {}),
+    ...(sandbox?.SANDBOX_REGION && sandbox.SANDBOX_CERTIFICATE_SNAPSHOT_ID
+      ? {
+          sandboxCertificates: {
+            region: sandbox.SANDBOX_REGION,
+            snapshotId: sandbox.SANDBOX_CERTIFICATE_SNAPSHOT_ID,
           },
         }
       : {}),

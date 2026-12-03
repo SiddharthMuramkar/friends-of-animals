@@ -25,6 +25,7 @@ import { sandboxScanner } from "../ports/malware-scanner-sandbox";
 import { boundedSandboxRunner } from "../ports/sandbox-runner";
 import { vercelSandboxProvider } from "../ports/sandbox-vercel";
 import { unconfiguredMedia, type ImageProcessor } from "../ports/media";
+import { sandboxCertificateRenderer } from "../ports/pdf-sandbox";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
 import { queuesEnabled } from "./vercel-wake";
@@ -119,13 +120,14 @@ export function productionMediaDeps(
 /** What the media consumer can run with `config`. Sandboxes never get a
  * storage key: only the consumer holds R2_MEDIA_*. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2" | "sandboxScan">,
+  config: Pick<WorkerConfig, "r2" | "sandboxScan" | "sandboxCertificates">,
   images?: ImageProcessor
 ): ReadonlySet<MediaCapability> {
   if (!config.r2) return new Set();
   const capabilities = new Set<MediaCapability>(["storage"]);
   if (images) capabilities.add("images");
   if (config.sandboxScan) capabilities.add("scan");
+  if (config.sandboxCertificates) capabilities.add("certificates");
   return capabilities;
 }
 
@@ -154,15 +156,20 @@ function workerDepsFor(
   );
   const scan =
     config.queue.name === "media" && config.r2 ? config.sandboxScan : undefined;
+  const certificatePdf =
+    config.queue.name === "media" && config.r2
+      ? config.sandboxCertificates
+      : undefined;
+  const runner = boundedSandboxRunner(vercelSandboxProvider());
   const scanner = scan
     ? sandboxScanner({
-        runner: boundedSandboxRunner(vercelSandboxProvider()),
+        runner,
         region: scan.region,
         snapshot: async () => scan.snapshotId,
         errors,
       })
     : unconfiguredScanner;
-  return workerOutboxDeps(
+  const worker = workerOutboxDeps(
     db,
     config,
     {
@@ -173,6 +180,12 @@ function workerDepsFor(
     },
     images ? { ...unconfiguredMedia, ...images } : unconfiguredMedia
   );
+  return certificatePdf
+    ? {
+        ...worker,
+        pdf: sandboxCertificateRenderer({ runner, ...certificatePdf }),
+      }
+    : worker;
 }
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The

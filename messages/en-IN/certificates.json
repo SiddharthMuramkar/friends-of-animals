@@ -64,6 +64,7 @@
       "error": "The ZIP could not be requested. Refresh this page and try again.",
       "tooLarge": "This ZIP is too large to prepare. Contact FOA for help."
     },
+    "renderPendingHelp": "Pending PDFs are generated automatically when certificate processing, the verification URL, and a published signatory are ready.",
     "renderStatus": {
       "pending": "PDF pending",
       "failed": "PDF failed",

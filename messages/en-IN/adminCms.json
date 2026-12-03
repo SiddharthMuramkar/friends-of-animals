@@ -139,7 +139,8 @@
       },
       "facts": {
         "contact": "How to reach FOA",
-        "grievance": "Grievance officer"
+        "grievance": "Grievance officer",
+        "certificateSignatory": "Certificate signatory"
       }
     },
     "fields": {
@@ -233,6 +234,10 @@
         "grievanceOfficer": {
           "name": "Name",
           "email": "Email address"
+        },
+        "certificateSignatory": {
+          "name": "Signatory name",
+          "title": "Signatory title"
         }
       }
     },

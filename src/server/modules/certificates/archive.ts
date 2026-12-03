@@ -433,8 +433,13 @@ export async function buildInstitutionCertificateArchive(
     await ctx.db.transaction(async (tx) => {
       const scope = { ...ctx, db: tx };
       const current = await pendingArchive(scope, hint);
-      if (current && samePdfs(pdfs, current.pdfs))
+      if (!current) return;
+      if (samePdfs(pdfs, current.pdfs)) {
         await setArchiveStatus(scope, current.row, "failed");
+        return;
+      }
+      await setArchiveStatus(scope, current.row, "invalidated");
+      await queueExpiry(scope, current.row.id, ctx.clock.now());
     });
     return;
   }

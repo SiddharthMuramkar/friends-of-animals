@@ -104,4 +104,15 @@ it("requires media storage and a bundled image processor before accepting image 
     "scan",
   ]);
   expect([...mediaCapabilities({ r2: undefined, sandboxScan })]).toEqual([]);
+  const sandboxCertificates = {
+    region: "sin1",
+    snapshotId: "snap_certificates",
+  } as const;
+  expect([...mediaCapabilities({ r2, sandboxCertificates })]).toEqual([
+    "storage",
+    "certificates",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandboxCertificates }),
+  ]).toEqual([]);
 });
