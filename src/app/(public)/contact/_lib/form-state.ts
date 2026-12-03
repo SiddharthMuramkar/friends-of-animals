@@ -22,7 +22,11 @@ const FIELDS: readonly ContactFormField[] = [
 
 export type ContactFormEntered = Record<ContactFormField, string>;
 
-export type ContactFormAlert = "human_check_failed" | "rate_limited" | "failed";
+export type ContactFormAlert =
+  | "human_check_failed"
+  | "rate_limited"
+  | "form_closed"
+  | "failed";
 
 export type ContactFormState = {
   /** "sent" shows the reference in place of the form. */

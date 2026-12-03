@@ -161,6 +161,8 @@ describe("resolveAllSettings", () => {
       ["donations.maxAmountRupees", 100_000, "default"],
       ["donations.pendingExpiryHours", 24, "default"],
       ["safeguarding.reportsPerIpPerHour", 10, "default"],
+      ["safeguarding.reportFormApproved", false, "default"],
+      ["safeguarding.publicEmail", "", "default"],
       ["breach.authorityEmail", "", "default"],
       ["ledger.manualEntryApprovalThresholdRupees", 50_000, "default"],
       ["ledger.approvalExpiryDays", 7, "default"],

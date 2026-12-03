@@ -41,6 +41,8 @@ describe("the settings catalogue", () => {
       "donations.maxAmountRupees": 100_000,
       "donations.pendingExpiryHours": 24,
       "safeguarding.reportsPerIpPerHour": 10,
+      "safeguarding.reportFormApproved": false,
+      "safeguarding.publicEmail": "",
       "breach.authorityEmail": "",
       "ledger.manualEntryApprovalThresholdRupees": 50_000,
       "ledger.approvalExpiryDays": 7,

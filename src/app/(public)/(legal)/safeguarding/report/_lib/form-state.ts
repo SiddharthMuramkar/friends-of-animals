@@ -31,7 +31,11 @@ export type ConcernFormEntered = Record<ConcernFormField, string> & {
   anonymous: boolean;
 };
 
-export type ConcernFormAlert = "human_check_failed" | "rate_limited" | "failed";
+export type ConcernFormAlert =
+  | "human_check_failed"
+  | "rate_limited"
+  | "form_closed"
+  | "failed";
 
 export type ConcernFormState = {
   step: "form" | "sent";
@@ -114,7 +118,8 @@ export function afterSubmit(
         retryAfterMinutes: Math.ceil(result.retryAfterSeconds / 60),
       };
     case "human_check_failed":
-      return { step: "form", entered, alert: "human_check_failed" };
+    case "form_closed":
+      return { step: "form", entered, alert: result.error };
   }
 }
 

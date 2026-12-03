@@ -9,6 +9,8 @@
 // Loads under plain Node (the seed script): no "server-only", no "@/"
 // imports.
 
+import { z } from "zod";
+
 import {
   DEFAULT_MEMBERSHIP_DAYS,
   ADULT_AGE_FLOOR,
@@ -146,6 +148,15 @@ export const SETTINGS = {
     max: 100,
     unit: "reports",
   }),
+  "safeguarding.reportFormApproved": booleanSetting({ default: false }),
+  "safeguarding.publicEmail": {
+    ...textSetting({ default: "", maxLength: 254 }),
+    schema: z
+      .string()
+      .trim()
+      .max(254)
+      .pipe(z.union([z.literal(""), z.email()])),
+  },
   // Breaches (#116): where a breach notice to the authority is emailed.
   // Empty until FOA's counsel names the channel (HR-49); staff then file
   // the notice by hand and record the authority's reference.

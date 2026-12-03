@@ -10,7 +10,9 @@ import { Section } from "@/components/site/section";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
+import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import type { SettingView } from "@/server/modules/settings";
 
 import {
@@ -84,6 +86,8 @@ async function Settings() {
     getTranslations("adminSettings"),
     getFormatter(),
   ]);
+  const deps = productionDeps();
+  const safeguardingStatus = await safeguardingIntakeStatus(deps.db, deps);
 
   const shown = (setting: SettingView, value: boolean | number | string) => {
     switch (setting.input.kind) {
@@ -147,6 +151,11 @@ async function Settings() {
                 <p className="mt-2 text-ink-muted">
                   {t(`settings.${setting.key}.description`)}
                 </p>
+                {setting.key === "safeguarding.reportFormApproved" ? (
+                  <p className="mt-2 font-semibold text-ink">
+                    {t(`safeguardingStatus.${safeguardingStatus}`)}
+                  </p>
+                ) : null}
                 <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
                   <dt className="font-semibold text-ink">{t("facts.now")}</dt>
                   <dd className="text-ink">{shown(setting, setting.value)}</dd>
