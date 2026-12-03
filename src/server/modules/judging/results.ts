@@ -1,6 +1,6 @@
 // Live rankings and the only transition that freezes them. The round row
 // serializes score saves, assignment changes, locking and recognition tags.
-import { and, asc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, not } from "drizzle-orm";
 import { z } from "zod";
 import { authorize } from "../../access/can";
 import { recordAudit } from "../../audit/record";
@@ -21,10 +21,15 @@ import {
 } from "../../db/schema";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  participationWithdrawn,
+  withdrawnEntryIds,
+} from "../consent/participation-withdrawal";
 import { pinnedCriteria } from "./blind/queries";
 import { conflictedEntryIds } from "./conflict-facts";
 import { loadJudgeReadiness } from "./judges";
 import { physicallyReadyEntryIds } from "./physical-readiness";
+import { entryParticipationActive } from "./participation";
 import {
   actorId,
   authorizeRound,
@@ -67,7 +72,7 @@ const tagsInput = roundIdInput.extend({
     .max(5000),
 });
 
-async function visiblePool(db: AppDb, round: JudgingRound) {
+async function visiblePool(db: AppDb, round: JudgingRound, lock = false) {
   const physical = round.judgesPhysical
     ? await physicallyReadyEntryIds(db, round.competitionId)
     : null;
@@ -82,10 +87,25 @@ async function visiblePool(db: AppDb, round: JudgingRound) {
     .innerJoin(entry, eq(entry.id, roundEntry.entryId))
     .innerJoin(registration, eq(registration.id, entry.registrationId))
     .where(
-      and(eq(roundEntry.roundId, round.id), eq(entry.status, "foa_verified"))
+      and(
+        eq(roundEntry.roundId, round.id),
+        eq(entry.status, "foa_verified"),
+        not(
+          participationWithdrawn(
+            registration.participantProfileId,
+            registration.competitionId
+          )
+        )
+      )
     )
     .orderBy(asc(entry.code));
-  return rows.filter((r) => !physical || physical.has(r.entryId));
+  const eligible = rows.filter((r) => !physical || physical.has(r.entryId));
+  if (!lock) return eligible;
+  const withdrawn = await withdrawnEntryIds(
+    db,
+    eligible.map(({ entryId }) => entryId)
+  );
+  return eligible.filter(({ entryId }) => !withdrawn.has(entryId));
 }
 
 type PoolRow = Awaited<ReturnType<typeof visiblePool>>[number];
@@ -99,8 +119,8 @@ function sortedRows(rows: RoundResult[]) {
   );
 }
 
-async function calculateRankings(db: AppDb, round: JudgingRound) {
-  const pool = await visiblePool(db, round);
+async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
+  const pool = await visiblePool(db, round, lock);
   const entries = new Map(
     pool.map((e) => [e.entryId, { ...e, sheets: [] as ScoreSheet[] }])
   );
@@ -120,7 +140,12 @@ async function calculateRankings(db: AppDb, round: JudgingRound) {
         eq(scoreSheet.judgeUserId, roundAssignment.judgeUserId)
       )
     )
-    .where(eq(roundAssignment.roundId, round.id));
+    .where(
+      and(
+        eq(roundAssignment.roundId, round.id),
+        entryParticipationActive(db, roundAssignment.entryId)
+      )
+    );
   const judgeIds = [...new Set(assignments.map((a) => a.judgeUserId))].sort();
   // The access module takes user row locks when roles change. Current
   // assignments and declarations themselves are protected by the round lock.
@@ -324,7 +349,7 @@ async function lockJudgingRound(
     );
     if (current.status !== "open")
       return { ok: false, error: "round_not_open" } as const;
-    const { ranked, assignments } = await calculateRankings(tx, current);
+    const { ranked, assignments } = await calculateRankings(tx, current, true);
     const decision = decideRoundLock({
       status: current.status,
       assignments,
@@ -409,7 +434,7 @@ async function tagRoundOutcomes(
     );
     if (!roundAllows(current.status, "tagOutcomes"))
       return { ok: false, error: "round_not_locked" } as const;
-    const pool = await visiblePool(tx, current);
+    const pool = await visiblePool(tx, current, true);
     const visible = new Set(pool.map((p) => p.entryId));
     const rows = await tx
       .select()

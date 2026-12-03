@@ -56,6 +56,25 @@ describe("redactText", () => {
     });
   });
 
+  it("removes WorkOS invite links and credentials from telemetry", () => {
+    const token = "synthetic-private-invite";
+    expect(
+      redactText(`GET /sign-up/invitation?invitation_token=${token} 303`)
+    ).toBe("GET /sign-up/invitation 303");
+    const event = scrubEvent({
+      extra: {
+        invitationToken: token,
+        sealedSession: token,
+        providerSessionId: "synthetic-session",
+      },
+    });
+    expect(event.extra).toEqual({
+      invitationToken: "[redacted]",
+      sealedSession: "[redacted]",
+      providerSessionId: "[redacted]",
+    });
+  });
+
   it("drops the query string and fragment of absolute URLs", () => {
     expect(
       redactText(

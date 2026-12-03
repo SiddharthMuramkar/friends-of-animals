@@ -24,6 +24,7 @@ import type { EntryStatus } from "../../entries/domain/status";
 import type { FinaliseBlocker } from "../domain/finalise";
 import { planReopen, type ReopenBlocker } from "../domain/reopen";
 import { applyFinalOutcomes } from "../apply-final-outcomes";
+import type { SchoolParticipationRefusal } from "../../consent/participation-gate";
 import {
   isSchoolRoundFinished,
   type SchoolRoundStatus,
@@ -42,6 +43,7 @@ type Refusal =
   | InvalidInput
   | { ok: false; error: "not_found" | "competition_not_judging" };
 export type CloseSchoolRoundResult =
+  | { ok: false; error: SchoolParticipationRefusal }
   | Refusal
   | { ok: false; error: "round_not_overdue" | "shortlist_only" }
   | { ok: false; error: "finalise_blocked"; blockers: FinaliseBlocker[] }

@@ -15,6 +15,7 @@ import type { AppDb } from "../../db/app-db";
 import {
   paymentBatch,
   paymentBatchItem,
+  institutionRegistration,
   registration,
   type PaymentBatchRow,
 } from "../../db/schema";
@@ -111,6 +112,20 @@ export async function lockBatch(
  * Include released items so review can take them back in that order too.
  */
 export async function lockBatchAndParticipation(tx: AppDb, batchId: string) {
+  const [schoolBatch] = await tx
+    .select({ registrationId: paymentBatch.institutionRegistrationId })
+    .from(paymentBatch)
+    .where(
+      and(eq(paymentBatch.id, batchId), eq(paymentBatch.route, "institution"))
+    );
+  if (schoolBatch?.registrationId) {
+    // Match the school payment planner before locking the payment batch.
+    await tx
+      .select({ id: institutionRegistration.id })
+      .from(institutionRegistration)
+      .where(eq(institutionRegistration.id, schoolBatch.registrationId))
+      .for("no key update");
+  }
   const items = await tx
     .select({ id: paymentBatchItem.registrationId })
     .from(paymentBatchItem)

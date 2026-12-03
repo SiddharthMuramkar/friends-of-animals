@@ -1,3 +1,7 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { expect, it, vi } from "vitest";
 
 import { MediaError } from "@/server/ports/media";
@@ -32,5 +36,33 @@ it("terminates a media process at the deadline with a typed error", async () => 
     await rejected;
   } finally {
     vi.useRealTimers();
+  }
+});
+
+it("kills a running child before surfacing the timeout", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "foa-image-deadline-"));
+  const job = join(dir, "busy.cjs");
+  const marker = join(dir, "child.pid");
+  try {
+    await writeFile(
+      job,
+      `
+      process.once("message", () => {
+        require("node:fs").writeFileSync(${JSON.stringify(marker)}, String(process.pid));
+        while (true) {}
+      });
+    `
+    );
+    await expect(
+      processMediaInChild(2, job).processImage({
+        bytes: new Uint8Array(1),
+        kinds: [],
+      })
+    ).rejects.toMatchObject({ name: MediaError.name, code: "media_timeout" });
+
+    const childPid = Number(await readFile(marker, "utf8"));
+    expect(() => process.kill(childPid, 0)).toThrow("ESRCH");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

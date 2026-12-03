@@ -9,6 +9,9 @@ import { isDeepStrictEqual } from "node:util";
 
 import type { z } from "zod";
 
+import type { AppEnv } from "../../../lib/site";
+import { defaultSignupMode, SIGNUP_MODE_KEY } from "../../identity/signup-mode";
+import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 import {
   SETTING_KEYS,
   SETTINGS,
@@ -43,19 +46,37 @@ function definitionOf<K extends SettingKey>(
  */
 export function resolveSetting<K extends SettingKey>(
   key: K,
-  stored: { value: unknown } | undefined
+  stored: { value: unknown } | undefined,
+  appEnv: AppEnv = "production"
 ): ResolvedSetting<K> {
   const definition = definitionOf(key);
+  const defaultValue =
+    key === SIGNUP_MODE_KEY
+      ? definition.schema.parse(defaultSignupMode(appEnv))
+      : isChildRouteSetting(key)
+        ? definition.schema.parse(appEnv === "local")
+        : definition.default;
   const fallback = {
     key,
-    value: definition.default,
-    defaultValue: definition.default,
+    value: defaultValue,
+    defaultValue,
     source: "default",
     storedInvalid: false,
   } as const;
   if (stored === undefined) return fallback;
   const parsed = definition.schema.safeParse(stored.value);
-  if (!parsed.success) return { ...fallback, storedInvalid: true };
+  if (!parsed.success) {
+    return {
+      ...fallback,
+      value:
+        key === SIGNUP_MODE_KEY
+          ? definition.schema.parse("closed")
+          : isChildRouteSetting(key)
+            ? definition.schema.parse(false)
+            : defaultValue,
+      storedInvalid: true,
+    };
+  }
   return { ...fallback, value: parsed.data, source: "stored" };
 }
 
@@ -64,10 +85,13 @@ export function resolveSetting<K extends SettingKey>(
  * longer in the catalogue are ignored.
  */
 export function resolveAllSettings(
-  rows: readonly { key: string; value: unknown }[]
+  rows: readonly { key: string; value: unknown }[],
+  appEnv?: AppEnv
 ): ResolvedSetting[] {
   const stored = new Map(rows.map((row) => [row.key, row] as const));
-  return SETTING_KEYS.map((key) => resolveSetting(key, stored.get(key)));
+  return SETTING_KEYS.map((key) =>
+    resolveSetting(key, stored.get(key), appEnv)
+  );
 }
 
 /** Why a submitted value was refused, for the screen to explain. */

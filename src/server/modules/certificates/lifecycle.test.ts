@@ -16,11 +16,13 @@ import {
   resultRelease,
 } from "../../db/schema";
 import { createApp } from "../../app";
-import { unconfiguredStorage } from "../../ports/storage";
+import { drainOutbox } from "../../outbox/relay";
+
 import { unconfiguredPdfRenderer } from "../../ports/pdf";
 import { SEED_RESULTS } from "../../seed/results";
 import { SEED_GUARDIANS } from "../../seed/guardians";
 import { SEED_ACCOUNTS } from "../../seed/accounts";
+import { factsKind } from "../cms/kinds/facts";
 import { managerOf, signedInWith } from "../judging/testing";
 const worker = { kind: "system", process: "worker" } as const;
 async function seeded(h: Harness) {
@@ -332,15 +334,32 @@ it("separates validity from PDF failure, retries through staff, and limits publi
   ).toHaveLength(2);
 });
 
-it("cannot mark a certificate rendered or notify its holder while the renderer and storage are unavailable", async () => {
+const signatory = { name: "अनया उदाहरण", title: "Programme Lead" };
+
+async function signatoryDraft(h: Harness) {
+  const editor = await signedInWith(h, {
+    role: "content_manager",
+    scope: { type: "global" },
+  });
+  const cms = h.as(editor);
+  const draft = await cms.saveDraft({
+    key: "site_facts",
+    body: { ...factsKind.seedBody(), certificateSignatory: signatory },
+  });
+  if (!draft.ok) throw Error("Missing signatory draft");
+  return () => cms.publishRevision({ revisionId: draft.revisionId });
+}
+
+it("cannot mark a certificate rendered or notify its holder when configured processing fails", async () => {
   const h = await createHarness();
   const { adult } = await seeded(h);
+  const publish = await signatoryDraft(h);
+  expect(await publish()).toMatchObject({ ok: true });
   const app = createApp({
     ...h.deps,
     appEnv: "production",
     auth: { ...h.deps.auth, baseUrl: "https://friendsofanimals.dev" },
-    pdf: unconfiguredPdfRenderer,
-    storage: unconfiguredStorage,
+    pdf: { render: (job) => unconfiguredPdfRenderer.render(job) },
   });
   const own = app.as(adult);
   const [c] = await own.listMyCertificates();
@@ -367,33 +386,70 @@ it("cannot mark a certificate rendered or notify its holder while the renderer a
   expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
 });
 
-it("keeps a pending certificate from generating a production QR code for a temporary domain", async () => {
+it("defers production QR and unpublished signatory readiness without spending attempts and resumes after publication", async () => {
   const h = await createHarness();
   const { adult } = await seeded(h);
   const [c] = await h.as(adult).listMyCertificates();
   if (!c) throw Error("Missing certificate fixture");
-
+  const publish = await signatoryDraft(h);
+  const deps = { ...h.deps, appEnv: "production" as const };
   const transitional = createApp({
-    ...h.deps,
-    appEnv: "production",
-    auth: { ...h.deps.auth, baseUrl: "https://foa.vercel.app" },
+    ...deps,
+    auth: { ...deps.auth, baseUrl: "https://foa.vercel.app" },
   });
   await expect(
     transitional.as(worker).renderCertificate({ certificateId: c.id })
-  ).rejects.toThrow("PDF renderer");
+  ).rejects.toThrow("Certificate verification origin is not ready");
+
+  const canonical = {
+    ...deps,
+    auth: { ...deps.auth, baseUrl: "https://friendsofanimals.dev" },
+  };
+  const withoutRenderer = createApp({
+    ...canonical,
+    pdf: unconfiguredPdfRenderer,
+  });
+  await expect(
+    withoutRenderer.as(worker).renderCertificate({ certificateId: c.id })
+  ).rejects.toThrow("Certificate PDF processing is not configured");
+
+  const where = and(
+    eq(outbox.aggregateId, c.id),
+    eq(outbox.handler, "certificate.render")
+  );
+  await drainOutbox(canonical, {
+    queue: "media",
+    only: ["certificate.render"],
+  });
+  expect(await h.db.select().from(outbox).where(where)).toEqual([
+    expect.objectContaining({
+      status: "pending",
+      attempts: 0,
+      lastError: "Certificate signatory is not published",
+    }),
+  ]);
+  expect(
+    await h.db.select().from(certificate).where(eq(certificate.id, c.id))
+  ).toEqual([
+    expect.objectContaining({ renderStatus: "pending", renderAttempts: 0 }),
+  ]);
   expect(h.pdf.rendered).toEqual([]);
   expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
 
-  const canonical = createApp({
-    ...h.deps,
-    appEnv: "production",
-    auth: { ...h.deps.auth, baseUrl: "https://friendsofanimals.dev" },
+  expect(await publish()).toMatchObject({ ok: true });
+  h.clock.advance({ hours: 6 });
+  await drainOutbox(canonical, {
+    queue: "media",
+    only: ["certificate.render"],
   });
-  await canonical.as(worker).renderCertificate({ certificateId: c.id });
+  expect(await h.db.select().from(outbox).where(where)).toEqual([
+    expect.objectContaining({ status: "dispatched", attempts: 1 }),
+  ]);
   expect(h.pdf.rendered).toContainEqual(
     expect.objectContaining({
       data: expect.objectContaining({
         verifyUrl: `https://friendsofanimals.dev/verify/${c.number}`,
+        signatories: [{ ...signatory, sample: false }],
       }),
     })
   );

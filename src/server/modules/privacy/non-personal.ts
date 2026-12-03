@@ -17,6 +17,13 @@
 import type { NonPersonalColumns } from "./domain/coverage";
 
 export const NON_PERSONAL: NonPersonalColumns = {
+  workos_retention_control: ["singleton", "key_proof"],
+  workos_retention_guard: [
+    "auth_until",
+    "claim_token",
+    "claim_until",
+    "delete_started",
+  ],
   social_snapshot: [
     "id",
     "channel",
@@ -123,15 +130,6 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "expires_at",
   ],
   certificate_ready_notice: ["release_id", "created_at"],
-  account: [
-    "access_token_expires_at",
-    "created_at",
-    "id",
-    "provider_id",
-    "refresh_token_expires_at",
-    "scope",
-    "updated_at",
-  ],
   announcement: [
     "competition_id",
     "confirmed_theme",
@@ -276,6 +274,15 @@ export const NON_PERSONAL: NonPersonalColumns = {
   breach_unreachable: ["breach_id", "reason", "recorded_at", "subject_type"],
   captured_message: ["channel", "created_at", "id"],
   cms_document: ["created_at", "id", "key", "kind"],
+  // A link to where counsel's approval is recorded (#392), not a person.
+  legal_review: [
+    "approved_at",
+    "id",
+    "page",
+    "reference",
+    "version_ref",
+    "withdrawn_at",
+  ],
   cms_post: [
     "archived_at",
     "audience",
@@ -727,6 +734,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "id",
     "institution_id",
     "participation_declared_at",
+    "participation_declaration_document_id",
     "reference",
     "status",
     "updated_at",
@@ -1216,7 +1224,8 @@ export const NON_PERSONAL: NonPersonalColumns = {
   second_factor_lockout: ["failures", "locked_until", "window_started_at"],
   session: ["created_at", "expires_at", "id", "updated_at"],
   session_second_factor: ["method", "session_id", "verified_at"],
-  setting: ["key", "updated_at", "value"],
+  setting: ["key", "sign_off_issue", "updated_at", "value"],
+  signup_allowlist_entry: ["id", "created_at", "expires_at", "revoked_at"],
   user: ["created_at", "email_verified", "id", "phone_verified", "updated_at"],
   user_role: ["granted_at", "id", "role", "scope_id", "scope_type"],
   verification: ["created_at", "expires_at", "id", "updated_at"],

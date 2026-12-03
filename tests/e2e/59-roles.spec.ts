@@ -316,6 +316,75 @@ test("a super admin gives a role to a member who signed up by email", async ({
   expect(rolesRequests.some(({ hasSearchText }) => hasSearchText)).toBe(false);
 });
 
+test("staff recovery requires confirmation and excludes the super admin's own account", async ({
+  browser,
+  page,
+  request,
+  seedAccount,
+}, testInfo) => {
+  const adminSecret = generateTotpSecret();
+  const adminName = "Recovery Operator";
+  const adminEmail = await seedAccount({
+    name: adminName,
+    grants: [{ role: "super_admin", scope: { type: "global" } }],
+    totpSecret: adminSecret,
+  });
+  const staffName = "Recovery Finance";
+  const staffEmail = await seedAccount({
+    name: staffName,
+    grants: [{ role: "finance", scope: { type: "global" } }],
+    totpSecret: generateTotpSecret(),
+  });
+  const staff = await newDevice(browser, testInfo);
+  try {
+    await signInByCode(staff, request, staffEmail);
+    await signInByCode(page, request, adminEmail);
+    await page.goto("/admin/roles");
+    await verifyStaffCode(page, adminSecret);
+    await expect(page).toHaveURL(/\/admin\/roles$/);
+
+    async function choose(email: string, name: string) {
+      await page
+        .getByRole("searchbox", { name: "Name or email address" })
+        .fill(email);
+      await page.getByRole("button", { name: "Search" }).click();
+      await page
+        .getByRole("region", { name: "People found" })
+        .getByRole("link", { name })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: `Roles of ${name}` })
+      ).toBeVisible();
+    }
+
+    await choose(adminEmail, adminName);
+    await expect(
+      page.getByRole("form", { name: "Second-factor recovery" })
+    ).toHaveCount(0);
+    await choose(staffEmail, staffName);
+    const form = page.getByRole("form", { name: "Second-factor recovery" });
+    const confirmation = form.getByRole("checkbox", {
+      name: /verified this staff member/,
+    });
+    await expect(confirmation).toHaveAttribute("required", "");
+    await expect(confirmation).not.toBeChecked();
+    await expectAccessible(
+      page,
+      "/admin/roles with staff recovery confirmation"
+    );
+    await confirmation.check();
+    await form.getByRole("button", { name: "Reset second factors" }).click();
+    await expect(
+      page.getByRole("status").filter({ hasText: "Second factors reset." })
+    ).toBeVisible();
+
+    await staff.goto("/account/sessions");
+    await expect(staff).toHaveURL(/\/sign-in/);
+  } finally {
+    await staff.context().close();
+  }
+});
+
 test("a member with several roles switches between their areas", async ({
   page,
   request,

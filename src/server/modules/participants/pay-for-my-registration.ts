@@ -238,7 +238,7 @@ async function planPayment(
       ) {
         return done({
           ok: false,
-          error: guardianFlowsActive(ctx.appEnv)
+          error: (await guardianFlowsActive(tx, ctx.appEnv, "share"))
             ? "awaiting_guardian"
             : "unavailable",
         });
@@ -272,7 +272,15 @@ async function planPayment(
     const refusal = (
       await participationRefusals(tx, ctx, [registrationId])
     ).get(registrationId);
-    if (refusal) return done({ ok: false, error: refusal });
+    if (refusal) {
+      return done({
+        ok: false,
+        error:
+          refusal === "unavailable"
+            ? refusal
+            : "participation_consent_required",
+      });
+    }
     // A payment for it is in review (#79): staff decide, nobody pays again.
     const [inReview] = await heldInReview(tx, registrationId);
     if (inReview) return done({ ok: false, error: "nothing_to_pay" });
@@ -424,7 +432,15 @@ async function openOrder(
     const [refusal] = (
       await participationRefusals(tx, ctx, registrationIds)
     ).values();
-    if (refusal) return { ok: false, error: refusal };
+    if (refusal) {
+      return {
+        ok: false,
+        error:
+          refusal === "unavailable"
+            ? refusal
+            : "participation_consent_required",
+      };
+    }
     return {
       ok: true,
       kind: "checkout",

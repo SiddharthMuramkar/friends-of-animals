@@ -64,6 +64,12 @@ test("an institution pays every waiting student's fee in one payment and sees th
     .click();
   await enrol(page, "Tara Menon", "90000 07701");
   await enrol(page, "Kabir Shah", "90000 07702");
+  await page
+    .getByRole("button", { name: "Record institution declaration" })
+    .click();
+  await expect(
+    page.getByText("Institution declaration recorded.")
+  ).toBeVisible();
   const reference = (
     await page.getByText(/^Registration reference /).textContent()
   )?.replace("Registration reference ", "");

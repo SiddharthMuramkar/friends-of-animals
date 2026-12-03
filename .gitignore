@@ -8,6 +8,7 @@ node_modules/
 
 # Next.js
 /.next/
+/.foa-build/
 /out/
 next-env.d.ts
 

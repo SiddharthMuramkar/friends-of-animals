@@ -101,10 +101,12 @@ describe("a guardian opens and verifies a consent link", () => {
     const allowancesBefore = await h.db.select().from(otpRateLimit);
     const queuedBefore = await h.db.select().from(outbox);
 
-    expect(await paused.sendConsentLinkCode({ token })).toEqual({
-      ok: false,
-      error: "email_unavailable",
-    });
+    for (const attempted of [token, "z".repeat(43)]) {
+      expect(await paused.sendConsentLinkCode({ token: attempted })).toEqual({
+        ok: false,
+        error: "email_unavailable",
+      });
+    }
     expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(1);
     expect(await h.db.select().from(consentLink)).toEqual(before);
     expect(await h.db.select().from(otpRateLimit)).toEqual(allowancesBefore);

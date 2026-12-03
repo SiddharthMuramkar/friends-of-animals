@@ -97,6 +97,8 @@ export function afterRequest(
         alert: "rate_limited",
         retryAfterMinutes: Math.ceil(result.retryAfterSeconds / 60),
       };
+    case "provider_unavailable":
+      return afterFailure(from, entered);
     default:
       return { step: "contact", ...entered, alert: result.error };
   }
@@ -130,6 +132,8 @@ export function afterVerify(
       return { step: "code", ...entered, fieldErrors: { code: true } };
     case "email_disabled":
       return { step: "contact", ...entered, alert: result.error };
+    case "provider_unavailable":
+      return afterFailure("code", entered);
     default:
       return { step: "code", ...entered, alert: result.error };
   }

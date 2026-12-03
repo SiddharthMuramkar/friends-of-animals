@@ -118,6 +118,7 @@ export function createPgWorld({
     sms: new FakeSms(clock),
     cookies: new FakeCookieJar(clock),
     auth: TEST_AUTH,
+    identityProvider: null,
     cipher: createFieldCipher({
       primary: 1,
       keys: new Map([[1, testKey("field cipher")]]),

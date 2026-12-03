@@ -1,10 +1,10 @@
 /**
- * The log archive's receiver (#320): checks that a Vercel Log Drain
+ * The log archive's receiver: checks that a Vercel Log Drain
  * delivery is signed with the drain's secret and comes from FOA's
  * project, keeps only the sanitized fields of each entry, and writes the
  * batch to the archive before answering 200. A failed write answers
- * an error rather than acknowledging a lost batch. Pure: the Lambda adapter
- * (./handler.ts) supplies the store, the clock and ids.
+ * an error rather than acknowledging a lost batch. The HTTP adapter
+ * supplies the store, the clock and ids.
  */
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
@@ -12,7 +12,7 @@ import { gzipSync } from "node:zlib";
 
 import { sanitizeEntry } from "./sanitize";
 
-/** Where archived batches go: S3 in production, memory in tests. */
+/** Where gzipped sanitized batches go. */
 export type ArchiveStore = {
   put(key: string, body: Uint8Array): Promise<void>;
 };
@@ -24,6 +24,8 @@ export type ReceiverConfig = {
   projectId: string;
   /** The key prefix the writer may use, ending in "/". */
   prefix: string;
+  /** Keep a validated client IP only if counsel has approved it. */
+  retainClientIp?: boolean;
 };
 
 export type DrainRequest = {
@@ -131,7 +133,7 @@ export async function receiveDrain(
   if (entries.length === 0) return answer(200, "ok");
 
   const ndjson = entries
-    .map((entry) => JSON.stringify(sanitizeEntry(entry)))
+    .map((entry) => JSON.stringify(sanitizeEntry(entry, config.retainClientIp)))
     .join("\n");
   try {
     await deps.store.put(

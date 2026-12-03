@@ -15,7 +15,6 @@ import {
   codeRequestLimitsFor,
   contactLimitsFor,
   DEVELOPMENT_AUTH_SECRET,
-  emailSignInReady,
   filesConfigFor,
   localDiskStorageFor,
   scannerFor,
@@ -97,8 +96,8 @@ describe("smsSenderFor", () => {
 
 const R2 = {
   R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-  R2_ACCESS_KEY_ID: "test-access-key-id",
-  R2_SECRET_ACCESS_KEY: "test-secret-access-key",
+  R2_WEB_ACCESS_KEY_ID: "test-access-key-id",
+  R2_WEB_SECRET_ACCESS_KEY: "test-secret-access-key",
   R2_BUCKET: "foa-files-nonprod",
 };
 
@@ -127,7 +126,7 @@ describe("storageFor", () => {
     }
   );
 
-  it("refuses production upload and delivery even when the R2 variables are present", async () => {
+  it("refuses production upload and delivery before Scan is enabled, with configured R2", async () => {
     const storage = storageFor({
       APP_ENV: "production",
       APP_URL: "https://friendsofanimals.example",
@@ -146,6 +145,27 @@ describe("storageFor", () => {
         filename: "synthetic.png",
       })
     ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+  });
+
+  it("requires the website key and bucket before managing uploads with Scan enabled", async () => {
+    const config = {
+      APP_ENV: "production",
+      APP_URL: "https://friendsofanimals.example",
+      ...R2,
+      FILE_PROCESSING: ["scan"],
+    } as const;
+    const request = { bucket: R2.R2_BUCKET, ...UPLOAD };
+    const { url } = await storageFor(config).presignPut(request);
+    expect(new URL(url).hostname).toContain("r2.cloudflarestorage.com");
+    for (const missing of [
+      { R2_BUCKET: undefined },
+      { R2_WEB_SECRET_ACCESS_KEY: undefined },
+      { FILE_PROCESSING: ["images"] as const },
+    ]) {
+      await expect(
+        storageFor({ ...config, ...missing }).presignPut(request)
+      ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+    }
   });
 
   it("keeps a local run's files on this machine, through the app's own URLs", async () => {
@@ -260,7 +280,7 @@ describe("localDiskStorageFor", () => {
     try {
       const envs: Record<string, string>[] = [
         {},
-        { BETTER_AUTH_SECRET: DEVELOPMENT_AUTH_SECRET },
+        { FOA_AUTH_SECRET: DEVELOPMENT_AUTH_SECRET },
       ];
       for (const env of envs) {
         const forger = diskStorage(
@@ -414,6 +434,18 @@ describe("filesConfigFor", () => {
       bucket: "unconfigured",
       keyPrefix: "",
       publicBaseUrl: null,
+      processing: { storage: true, steps: [] },
+    });
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan"],
+      })
+    ).toMatchObject({
+      bucket: R2.R2_BUCKET,
+      processing: { storage: true, steps: ["scan"] },
+      publicBaseUrl: null,
     });
   });
 
@@ -440,92 +472,6 @@ describe("filesConfigFor", () => {
       ).toBe("https://assets.friendsofanimals.dev/");
     }
   });
-});
-
-/** SES's variables as production sets them (src/env.schema.ts). */
-const SES = {
-  SES_REGION: "ap-south-1",
-  SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-  SES_SECRET_ACCESS_KEY: "test-ses-secret-access-key",
-  SES_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
-  SES_CONFIGURATION_SET: "foa-prod",
-};
-
-describe("emailSignInReady", () => {
-  it.each(["local", "ci"] as const)(
-    "is ready on %s, which captures every email, with or without SES",
-    (appEnv) => {
-      expect(
-        emailSignInReady({ APP_ENV: appEnv, SES_PRODUCTION_ACCESS: false })
-      ).toBe(true);
-      expect(
-        emailSignInReady({
-          APP_ENV: appEnv,
-          APP_URL: "https://foa-preview.vercel.app",
-          ...SES,
-          SES_PRODUCTION_ACCESS: true,
-        })
-      ).toBe(true);
-    }
-  );
-
-  it("is not ready in production without SES, so sign-in shows it's opening soon", () => {
-    expect(
-      emailSignInReady({ APP_ENV: "production", SES_PRODUCTION_ACCESS: false })
-    ).toBe(false);
-    // Production access alone sends nothing.
-    expect(
-      emailSignInReady({ APP_ENV: "production", SES_PRODUCTION_ACCESS: true })
-    ).toBe(false);
-  });
-
-  it("waits in production for SES to leave the sandbox, even with its keys", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        APP_URL: "https://friendsofanimals.dev",
-        ...SES,
-        SES_PRODUCTION_ACCESS: false,
-      })
-    ).toBe(false);
-  });
-
-  it("also waits for a configuration set even after approval", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        APP_URL: "https://friendsofanimals.dev",
-        ...SES,
-        SES_CONFIGURATION_SET: undefined,
-        SES_PRODUCTION_ACCESS: true,
-      })
-    ).toBe(false);
-  });
-
-  it("is ready in production with a canonical HTTPS domain and approved SES", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        APP_URL: "https://friendsofanimals.dev",
-        ...SES,
-        SES_PRODUCTION_ACCESS: true,
-      })
-    ).toBe(true);
-  });
-
-  it.each([undefined, "http://friendsofanimals.dev", "https://foa.vercel.app"])(
-    "keeps production sign-in off with a transitional APP_URL of %s",
-    (APP_URL) => {
-      expect(
-        emailSignInReady({
-          APP_ENV: "production",
-          APP_URL,
-          ...SES,
-          SES_PRODUCTION_ACCESS: true,
-        })
-      ).toBe(false);
-    }
-  );
 });
 
 describe("settingsFor", () => {

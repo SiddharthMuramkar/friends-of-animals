@@ -51,6 +51,15 @@ these changes:
   promotion. Routine uptime probes only `/verify`, which never queries
   Postgres (#312). Functions run in `sin1`, next to Neon in Singapore (#307).
 
+## Pilot rehearsal exception (#415)
+
+The owner can manually deploy one protected Preview in a separate Vercel
+project for [the pilot rehearsal](../pilot-rehearsal.md). It uses an empty
+Neon database, WorkOS staging and rehearsal-only provider credentials.
+The same runbook covers private media checks, owner approval and verified
+teardown under #433. Normal CI stays on loopback. The production project retains its main-only
+prebuilt deploy and has no permanent staging environment.
+
 ## Considered Options
 
 - E2E on per-PR Vercel previews, triggered by `repository_dispatch`: rejected,

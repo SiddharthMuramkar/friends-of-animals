@@ -8,7 +8,9 @@ import { z } from "zod";
 import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
+import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
+import { isWorkosRehearsal } from "./server/ports/workos-environment";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -37,7 +39,7 @@ const vercel = z.string().optional();
 
 /**
  * Which runtime this is: `local`, `ci` or `production`. Use it for
- * behaviour switches instead of VERCEL_ENV. Vercel runs production only.
+ * application behaviour. Both Vercel targets use the production-shaped mode.
  */
 const appEnv = z.enum(APP_ENVS).optional();
 
@@ -108,12 +110,21 @@ const msg91Variables = {
   MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: z.string().optional(),
 };
 
-const secretVariables = {
-  /**
-   * Signs session cookies and keys the sign-in rate limits (Better Auth).
-   * Required on ci and production; a local run without it uses a fixed development secret (src/server/deps.ts).
-   */
+const foaAuthSecretVariables = {
+  /** FOA's existing HMAC and authenticator-sealing secret. */
+  FOA_AUTH_SECRET: secret(),
+  /** Backward-compatible input name; never a second or rotated key. */
   BETTER_AUTH_SECRET: secret(),
+};
+
+const secretVariables = {
+  ...foaAuthSecretVariables,
+  // The website selects WorkOS only when all three are present and the
+  // cookie password is long enough. A partial setup leaves sign-in closed.
+  WORKOS_API_KEY: z.string().optional(),
+  WORKOS_CLIENT_ID: z.string().optional(),
+  WORKOS_COOKIE_PASSWORD: z.string().optional(),
+  WORKOS_STAGING_RECIPIENTS: z.string().optional(),
   /**
    * Lets the Seam 2 journeys read the capture mailbox outside production
    * (sent as the x-capture-mailbox-token header). Without it the mailbox
@@ -131,20 +142,26 @@ const secretVariables = {
 };
 
 /**
- * Private file storage (#63): Cloudflare R2 through its S3 API. All four,
- * or none: without them deployments refuse storage calls. Production stays
- * closed even with credentials until #318's separate activation gate. Local
- * and ci runs use a non-production bucket, each under its own prefix.
+ * Private file storage (#63): Cloudflare R2 through its S3 API. The account
+ * and bucket are shared. Each part of the platform has its own key pair,
+ * scoped by its R2 token to only the access it needs, and reads only that
+ * pair (#349): the website (R2_WEB_*), the default Worker (R2_WORKER_*) and
+ * the media consumer (R2_MEDIA_*). A part whose pair is unset has no
+ * storage; it never borrows another part's. Every Function of one Vercel
+ * project can read every Production variable: the separation comes from
+ * the names and the token scopes, not from isolation. The website's
+ * production storage stays closed until media activation
+ * (docs/media-activation.md). Local and ci runs use a non-production
+ * bucket, each under its own prefix.
  */
-const storageVariables = {
+const sharedStorageVariables = {
   /** 32 hex characters; it names the endpoint's host. */
   R2_ACCOUNT_ID: z
     .string()
     .regex(/^[0-9a-f]{32}$/, { error: "must be 32 lower-case hex characters" })
     .optional(),
-  /** An R2 API token's key pair, scoped to R2_BUCKET. */
-  R2_ACCESS_KEY_ID: z.string().optional(),
-  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  /** Optional bucket jurisdiction. Location hints use the default endpoint. */
+  R2_JURISDICTION: z.enum(R2_JURISDICTIONS).optional(),
   R2_BUCKET: z
     .string()
     .regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, {
@@ -161,121 +178,68 @@ const storageVariables = {
     .optional(),
 };
 
-const STORAGE_VARIABLES = [
-  "R2_ACCOUNT_ID",
-  "R2_ACCESS_KEY_ID",
-  "R2_SECRET_ACCESS_KEY",
-  "R2_BUCKET",
-] as const;
+/** Each part's R2 key pair (an R2 API token scoped to R2_BUCKET). */
+export const STORAGE_KEYS = {
+  website: ["R2_WEB_ACCESS_KEY_ID", "R2_WEB_SECRET_ACCESS_KEY"],
+  worker: ["R2_WORKER_ACCESS_KEY_ID", "R2_WORKER_SECRET_ACCESS_KEY"],
+  media: ["R2_MEDIA_ACCESS_KEY_ID", "R2_MEDIA_SECRET_ACCESS_KEY"],
+} as const;
 
-type StorageVariables = Partial<
-  Record<(typeof STORAGE_VARIABLES)[number], string>
->;
+export type StoragePart = keyof typeof STORAGE_KEYS;
+export type StorageKeyName = (typeof STORAGE_KEYS)[StoragePart][number];
 
-/** Storage is configured whole or not at all. */
-function requireWholeStorageConfig(
-  values: StorageVariables,
-  ctx: z.RefinementCtx<StorageVariables>
-) {
-  const missing = STORAGE_VARIABLES.filter(
-    (name) => values[name] === undefined
-  );
-  if (missing.length === 0 || missing.length === STORAGE_VARIABLES.length) {
-    return;
-  }
-  ctx.issues.push({
-    code: "custom",
-    path: [missing[0]!],
-    input: undefined,
-    message:
-      `R2 is half configured. Set ${missing.join(", ")} too, or unset ` +
-      "every R2_ variable to run without storage.",
-  });
-}
+const keyVariables = (part: StoragePart) =>
+  Object.fromEntries(
+    STORAGE_KEYS[part].map((name) => [name, z.string().optional()])
+  ) as Record<
+    (typeof STORAGE_KEYS)[typeof part][number],
+    z.ZodOptional<z.ZodString>
+  >;
 
-/**
- * Amazon SES, production's email provider (#57, HR-12): the region, an IAM
- * key pair allowed to send, the sender, and an event publishing configuration
- * set. Key id, secret and sender come together or not at all. Production
- * also requires the configuration set and explicit owner approval before
- * any send (src/server/ports/email-sender-for.ts). Local/CI never call SES.
- * Validation messages never repeat a value, since the secret is among them.
- */
-const sesVariables = {
-  /** An AWS region name; FOA sends from Mumbai. */
-  SES_REGION: z
-    .string()
-    .regex(/^[a-z]{2}(-[a-z]+)+-\d$/, {
-      error: "must be an AWS region name, like ap-south-1",
-    })
-    .default("ap-south-1"),
-  SES_ACCESS_KEY_ID: z
-    .string()
-    .regex(/^[A-Z0-9]{16,128}$/, {
-      error: "must be an AWS access key id: 16 or more of A-Z and 0-9",
-    })
-    .optional(),
-  SES_SECRET_ACCESS_KEY: z
-    .string()
-    .refine((value) => value.trim().length > 0, {
-      error: "must not be blank",
-    })
-    .optional(),
-  /** "Friends of Animals <no-reply@friendsofanimals.dev>", or just the address. */
-  SES_FROM: z
-    .string()
-    .regex(
-      /^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
-      {
-        error:
-          "must be an email address, or a name and <address>, like " +
-          "Friends of Animals <no-reply@friendsofanimals.dev>",
-      }
-    )
-    .optional(),
-  /** SES's event publishing configuration set; required to send in production. */
-  SES_CONFIGURATION_SET: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{1,64}$/, {
-      error: "must be an SES configuration set name: 1-64 of A-Z, 0-9, _ and -",
-    })
-    .optional(),
-  /**
-   * "true" once AWS has moved FOA's SES account out of the sandbox, so it
-   * may send to any address, and the owner explicitly activates sends.
-   * Until then production sends no mail even with the keys set.
-   */
-  SES_PRODUCTION_ACCESS: z
-    .enum(["true", "false"], { error: 'must be "true" or "false"' })
-    .default("false")
-    .transform((value) => value === "true"),
+const storageVariables = {
+  ...sharedStorageVariables,
+  ...keyVariables("website"),
 };
 
-const SES_VARIABLES = [
-  "SES_ACCESS_KEY_ID",
-  "SES_SECRET_ACCESS_KEY",
-  "SES_FROM",
-] as const;
+type StorageVariables = Partial<
+  Record<
+    "R2_ACCOUNT_ID" | "R2_BUCKET" | "R2_JURISDICTION" | StorageKeyName,
+    string
+  >
+>;
 
-type SesKeyVariables = Partial<Record<(typeof SES_VARIABLES)[number], string>>;
-
-/** SES's key id, secret and sender come together or not at all. */
-function requireWholeSesConfig(
-  values: SesKeyVariables,
-  ctx: z.RefinementCtx<SesKeyVariables>
-) {
-  const missing = SES_VARIABLES.filter((name) => values[name] === undefined);
-  if (missing.length === 0 || missing.length === SES_VARIABLES.length) return;
-  for (const name of missing) {
-    ctx.issues.push({
-      code: "custom",
-      path: [name],
-      input: undefined,
-      message:
-        `${name} is not set. SES needs ${SES_VARIABLES.join(", ")}: ` +
-        "all three or none (none: production sends no email).",
-    });
-  }
+/**
+ * The account and bucket come together; a part's key pair comes whole and
+ * needs them. The account and bucket alone are fine: a part without its
+ * pair just has no storage.
+ */
+function requireWholeStorageConfig(parts: readonly StoragePart[]) {
+  return (values: StorageVariables, ctx: z.RefinementCtx<StorageVariables>) => {
+    const shared = ["R2_ACCOUNT_ID", "R2_BUCKET"] as const;
+    for (const group of [
+      shared,
+      ...parts.map((part) => [...STORAGE_KEYS[part], ...shared] as const),
+    ]) {
+      const [first, second] = group;
+      const used =
+        group === shared
+          ? values.R2_JURISDICTION !== undefined ||
+            group.some((name) => values[name] !== undefined)
+          : values[first] !== undefined || values[second] !== undefined;
+      const missing = group.filter((name) => values[name] === undefined);
+      if (!used || missing.length === 0) continue;
+      ctx.issues.push({
+        code: "custom",
+        path: [missing[0]!],
+        input: undefined,
+        message:
+          `R2 is half configured. Set ${missing.join(", ")} too, or unset ` +
+          `${group === shared ? "every R2_ variable" : `${first} and ${second}`} ` +
+          "to run without that storage.",
+      });
+      return;
+    }
+  };
 }
 
 /**
@@ -366,8 +330,37 @@ const scannerVariables = {
     .default(3310),
 };
 
+const fileProcessingStep = z.enum(["scan", "images"]);
+export type FileProcessingStep = z.infer<typeof fileProcessingStep>;
+
+/** Leave managed upload processing off until each isolated rehearsal passes. */
+const fileProcessingVariables = {
+  FILE_PROCESSING: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value.trim() === ""
+        ? []
+        : [...new Set(value.split(",").map((step) => step.trim()))]
+    )
+    .pipe(z.array(fileProcessingStep)),
+};
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
+
+/** Optional media-worker-only activation with a verified immutable snapshot. */
+export const sandboxMediaEnvSchema = z.object({
+  SANDBOX_REGION: z.enum(["sin1", "bom1"]).optional(),
+  SANDBOX_CLAMAV_SNAPSHOT_ID: z
+    .string()
+    .regex(/^snap_[a-zA-Z0-9_-]+$/)
+    .optional(),
+  SANDBOX_CERTIFICATE_SNAPSHOT_ID: z
+    .string()
+    .regex(/^snap_[a-zA-Z0-9_-]+$/)
+    .optional(),
+});
 
 export type ScannerEnv = z.output<typeof scannerEnvSchema>;
 
@@ -401,8 +394,8 @@ function requireAppEnvOnVercel(
       input: APP_ENV,
       message:
         APP_ENV === undefined
-          ? "APP_ENV is not set. Vercel runs production only: set it to production."
-          : `APP_ENV=${APP_ENV} runs only off Vercel. Vercel runs production only: set it to production.`,
+          ? "APP_ENV is not set. Set it to production on Vercel."
+          : `APP_ENV=${APP_ENV} runs only off Vercel. Set APP_ENV=production on Vercel.`,
     });
   }
 }
@@ -435,27 +428,55 @@ function requireAppUrl(
   }
 }
 
-/** CI and production sign sessions with their own secret. */
+type FoaAuthSecretVariables = {
+  FOA_AUTH_SECRET?: string | undefined;
+  BETTER_AUTH_SECRET?: string | undefined;
+};
+
+function consistentFoaAuthSecret(
+  values: FoaAuthSecretVariables,
+  ctx: z.RefinementCtx<FoaAuthSecretVariables>
+) {
+  if (
+    values.FOA_AUTH_SECRET !== undefined &&
+    values.BETTER_AUTH_SECRET !== undefined &&
+    values.FOA_AUTH_SECRET !== values.BETTER_AUTH_SECRET
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["FOA_AUTH_SECRET"],
+      message:
+        "FOA_AUTH_SECRET and the legacy BETTER_AUTH_SECRET must match while both are set.",
+    });
+  }
+}
+
+function withFoaAuthSecret<T extends FoaAuthSecretVariables>({
+  FOA_AUTH_SECRET,
+  BETTER_AUTH_SECRET,
+  ...rest
+}: T) {
+  return { ...rest, FOA_AUTH_SECRET: FOA_AUTH_SECRET ?? BETTER_AUTH_SECRET };
+}
+
+/** CI and production need FOA's existing HMAC and authenticator key. */
 function requireAuthSecret(
-  values: {
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  },
-  ctx: z.RefinementCtx<{
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  }>
+  values: FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined },
+  ctx: z.RefinementCtx<
+    FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined }
+  >
 ) {
   if (
     (values.APP_ENV === "ci" || values.APP_ENV === "production") &&
+    values.FOA_AUTH_SECRET === undefined &&
     values.BETTER_AUTH_SECRET === undefined
   ) {
     ctx.issues.push({
       code: "custom",
-      path: ["BETTER_AUTH_SECRET"],
-      input: values.BETTER_AUTH_SECRET,
+      path: ["FOA_AUTH_SECRET"],
+      input: values.FOA_AUTH_SECRET,
       message:
-        `BETTER_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
+        `FOA_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
         "own random secret of 32 characters or more (openssl rand -hex 32).",
     });
   }
@@ -528,6 +549,16 @@ function requireFieldKeys(
  */
 const always = { when: () => true };
 
+const foaAuthSecretEnvSchema = z
+  .object(foaAuthSecretVariables)
+  .superRefine(consistentFoaAuthSecret, always)
+  .transform(withFoaAuthSecret);
+
+/** Seeds and scripts resolve the same key as the app, without a runtime DB config. */
+export function readFoaAuthSecret(source: Record<string, string | undefined>) {
+  return parseEnv(foaAuthSecretEnvSchema, source).FOA_AUTH_SECRET;
+}
+
 /**
  * Fills in APP_ENV and APP_URL. VERCEL stays: the Queue gate reads it
  * (`queuesEnabled`).
@@ -573,6 +604,7 @@ const diagnosticVariables = {
 export const envSchema = z
   .object({
     ...buildVariables,
+    VERCEL_ENV: z.string().optional(),
     /**
      * Runtime connection: on Vercel, Neon's pooled endpoint (transaction
      * mode) as the limited foa_app role.
@@ -583,7 +615,7 @@ export const envSchema = z
     ),
     ...secretVariables,
     ...storageVariables,
-    ...sesVariables,
+    ...fileProcessingVariables,
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
@@ -591,13 +623,26 @@ export const envSchema = z
   })
   .superRefine(requireAppEnvOnVercel, always)
   .superRefine(requireAppUrl, always)
+  .superRefine(consistentFoaAuthSecret, always)
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
-  .superRefine(requireWholeStorageConfig, always)
-  .superRefine(requireWholeSesConfig, always)
+  .superRefine(requireWholeStorageConfig(["website"]), always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
-  .transform(withDefaults);
+  .superRefine((env, ctx) => {
+    if (
+      env.WORKOS_STAGING_RECIPIENTS !== undefined &&
+      !isWorkosRehearsal(env)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["WORKOS_STAGING_RECIPIENTS"],
+        message: "is allowed only on the isolated Vercel Preview rehearsal",
+      });
+    }
+  }, always)
+  .transform(withDefaults)
+  .transform(withFoaAuthSecret);
 
 export type Env = z.output<typeof envSchema>;
 
@@ -660,15 +705,20 @@ export const fieldKeyEnvSchema = z
   }));
 
 /**
- * What the worker's scan job reads besides its database
- * (src/worker/config.ts): the R2 variables, all four or none, and where
- * clamd is. Without R2 or CLAMD_HOST every scan fails and uploads wait.
+ * What the Worker and the media consumer read for files besides their
+ * database (src/worker/config.ts): the shared R2 account and bucket, each
+ * one's own key pair (each reads only its own), and where a local clamd is.
  */
-export const scanJobEnvSchema = z
-  .object({ ...storageVariables, ...scannerVariables })
-  .superRefine(requireWholeStorageConfig);
-
-export type ScanJobEnv = z.output<typeof scanJobEnvSchema>;
+export function scanJobEnvSchemaFor(part: "worker" | "media") {
+  return z
+    .object({
+      ...sharedStorageVariables,
+      ...keyVariables(part),
+      ...scannerVariables,
+      ...fileProcessingVariables,
+    })
+    .superRefine(requireWholeStorageConfig([part]));
+}
 
 /**
  * What the worker's refund job reads (#80, src/worker/config.ts): Razorpay's
@@ -681,11 +731,8 @@ export const refundJobEnvSchema = z
   .object(razorpayVariables)
   .superRefine(requireWholeRazorpayConfig);
 
-/** The default worker dispatches through the same notification providers
- * as the app, after their owner-controlled production setup. */
-export const notificationJobEnvSchema = z
-  .object({ ...sesVariables, ...msg91Variables })
-  .superRefine(requireWholeSesConfig);
+/** The default worker uses the same legacy SMS configuration as the app. */
+export const notificationJobEnvSchema = z.object(msg91Variables);
 
 /**
  * Parses an env-like object, usually process.env, against `schema`. Empty

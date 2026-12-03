@@ -23,6 +23,7 @@ on:
 
 concurrency:
   group: deploy-production
+  queue: max
   cancel-in-progress: false
 
 permissions:
@@ -93,7 +94,7 @@ jobs:
           fi
           echo "No migration credential in Vercel's Production environment."
 
-      # Builds without a database: vercel-build is next build and the build
+      # Builds without a database: vercel-build is pnpm build and the build
       # checks, and production is never seeded.
       - name: Build
         run: vercel build --prod --token="$VERCEL_TOKEN"

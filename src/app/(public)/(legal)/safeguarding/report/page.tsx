@@ -1,14 +1,19 @@
 import { ImageOff, ShieldAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { unstable_rethrow } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CONTACT_LINK } from "@/components/site/contact-fact";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
+import { Live } from "@/components/site/live";
+import { buildEnv } from "@/env";
 import { contactHref } from "@/lib/contact";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
+import { productionDeps } from "@/server/deps";
+import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import {
   CONCERN_CATEGORIES,
   DESCRIPTION_MAX,
@@ -39,6 +44,16 @@ const call = (number: string) => (chunks: ReactNode) => (
 
 const BOX = "rounded-3xl border-2 p-5 sm:p-6";
 
+async function loadSafeguardingAvailability() {
+  try {
+    const deps = productionDeps();
+    return (await safeguardingIntakeStatus(deps.db, deps)) === "open";
+  } catch (error) {
+    unstable_rethrow(error);
+    return false;
+  }
+}
+
 /** Ages a reporter can pick for the child; blank means "I don't know". */
 const AGES = Array.from({ length: SUBJECT_AGE_MAX + 1 }, (_, age) => age);
 
@@ -59,7 +74,7 @@ export default async function Page() {
         eyebrow={t("eyebrow")}
         tile="red"
         title={t("title")}
-        lead={t("lead")}
+        lead={t("overview")}
       />
       <aside
         aria-labelledby="danger-title"
@@ -106,62 +121,80 @@ export default async function Page() {
         </p>
       </aside>
 
-      <section
-        aria-labelledby="form-title"
-        className="mt-10 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-8"
+      <Live
+        fallback={buildEnv().APP_ENV !== "production"}
+        load={loadSafeguardingAvailability}
       >
-        <SectionHeading id="form-title" title={t("formTitle")} />
-        <div className="mt-6">
-          <ConcernForm
-            labels={{
-              category: { legend: t("form.category.legend") },
-              description: {
-                label: t("form.description.label"),
-                hint: t("form.description.hint"),
-              },
-              subjectDetails: {
-                label: t("form.subjectDetails.label"),
-                hint: t("form.subjectDetails.hint"),
-              },
-              subjectAge: {
-                label: t("form.subjectAge.label"),
-                unknown: t("form.subjectAge.unknown"),
-              },
-              reporterIsChild: t("form.reporterIsChild"),
-              anonymous: {
-                label: t("form.anonymous.label"),
-                hint: t("form.anonymous.hint"),
-              },
-              reporterName: { label: t("form.reporterName.label") },
-              reporterContact: {
-                label: t("form.reporterContact.label"),
-                hint: t("form.reporterContact.hint"),
-              },
-              honeypot: t("form.honeypot"),
-              privacy: t("form.privacy"),
-              privacyLink: t("form.privacyLink"),
-              send: t("form.send"),
-              sending: t("form.sending"),
-              problem: tc("danger"),
-            }}
-            categories={CONCERN_CATEGORIES.map((category) => ({
-              value: category,
-              label: t(`form.category.options.${category}`),
-            }))}
-            ages={AGES.map((age) => ({
-              value: String(age),
-              label: t("form.subjectAge.age", { age }),
-            }))}
-            limits={{
-              description: DESCRIPTION_MAX,
-              subjectDetails: SUBJECT_DETAILS_MAX,
-              reporterName: REPORTER_NAME_MAX,
-              reporterContact: REPORTER_CONTACT_MAX,
-            }}
-            help={<HelpContacts />}
-          />
-        </div>
-      </section>
+        {(available) => (
+          <section
+            aria-labelledby="form-title"
+            className="mt-10 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-8"
+          >
+            <SectionHeading
+              id="form-title"
+              title={t(available ? "formTitle" : "closed.title")}
+            />
+            {available ? (
+              <div className="mt-6">
+                <p className="mb-5 text-ink-muted">{t("lead")}</p>
+                <ConcernForm
+                  labels={{
+                    category: { legend: t("form.category.legend") },
+                    description: {
+                      label: t("form.description.label"),
+                      hint: t("form.description.hint"),
+                    },
+                    subjectDetails: {
+                      label: t("form.subjectDetails.label"),
+                      hint: t("form.subjectDetails.hint"),
+                    },
+                    subjectAge: {
+                      label: t("form.subjectAge.label"),
+                      unknown: t("form.subjectAge.unknown"),
+                    },
+                    reporterIsChild: t("form.reporterIsChild"),
+                    anonymous: {
+                      label: t("form.anonymous.label"),
+                      hint: t("form.anonymous.hint"),
+                    },
+                    reporterName: { label: t("form.reporterName.label") },
+                    reporterContact: {
+                      label: t("form.reporterContact.label"),
+                      hint: t("form.reporterContact.hint"),
+                    },
+                    honeypot: t("form.honeypot"),
+                    privacy: t("form.privacy"),
+                    privacyLink: t("form.privacyLink"),
+                    send: t("form.send"),
+                    sending: t("form.sending"),
+                    problem: tc("danger"),
+                  }}
+                  categories={CONCERN_CATEGORIES.map((category) => ({
+                    value: category,
+                    label: t(`form.category.options.${category}`),
+                  }))}
+                  ages={AGES.map((age) => ({
+                    value: String(age),
+                    label: t("form.subjectAge.age", { age }),
+                  }))}
+                  limits={{
+                    description: DESCRIPTION_MAX,
+                    subjectDetails: SUBJECT_DETAILS_MAX,
+                    reporterName: REPORTER_NAME_MAX,
+                    reporterContact: REPORTER_CONTACT_MAX,
+                  }}
+                  help={<HelpContacts />}
+                />
+              </div>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <p>{t("closed.body")}</p>
+                <HelpContacts />
+              </div>
+            )}
+          </section>
+        )}
+      </Live>
     </Section>
   );
 }

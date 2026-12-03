@@ -15,6 +15,7 @@ import {
   LOCAL_APP_URL,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "../src/env.schema";
 import { fieldCryptoFor, type FieldCrypto } from "../src/server/crypto/keys";
 import { directTls } from "../src/server/db/database-url";
@@ -70,8 +71,9 @@ try {
     APP_ENV: "local",
     APP_URL: process.env.APP_URL || LOCAL_APP_URL,
     R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID,
-    R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID,
-    R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY,
+    R2_JURISDICTION: process.env.R2_JURISDICTION,
+    R2_WEB_ACCESS_KEY_ID: process.env.R2_WEB_ACCESS_KEY_ID,
+    R2_WEB_SECRET_ACCESS_KEY: process.env.R2_WEB_SECRET_ACCESS_KEY,
   });
   await seedPreview({
     db: drizzle({ client, schema }),
@@ -81,7 +83,7 @@ try {
     // The app's own secret, as productionDeps() picks it: seeded staff
     // authenticators are sealed with it.
     auth: {
-      secret: process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET,
+      secret: readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET,
     },
   });
   console.log("Seed complete.");

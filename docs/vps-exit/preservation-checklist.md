@@ -18,7 +18,7 @@ Source: the full inventory on branch `research/vps-only-inventory` (`docs/resear
 | --- | ------------------------------------------------------- | -------------------------------------------- | ---------------------------- | ------------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | S1  | Old field encryption key ring (`FIELD_ENCRYPTION_KEYS`) | `/etc/foa/secrets/app/field_encryption_keys` |                              |              |                      | Label it "old (VPS database)". Keep separate from the new keys. Keep until the old database and rollback are no longer needed            |
 | S2  | Old field HMAC key (`FIELD_HMAC_KEY`)                   | `/etc/foa/secrets/app/field_hmac_key`        |                              |              |                      | Same entry or a sibling of S1                                                                                                            |
-| S3  | Amazon SES key pair                                     | `/etc/foa/secrets/owner/ses.env`             |                              |              |                      | AWS shows the secret once. Only if still needed                                                                                          |
+| S3  | Amazon SES key pair                                     | `/etc/foa/secrets/owner/ses.env`             |                              |              |                      | Retired mail credentials. Record their disposition without copying them into the new deployment.                                         |
 | S4  | Real provider keys in the old local settings            | `/root/friends-of-animals/.env.local`        |                              |              |                      | Look at it on the VPS first. `localhost` addresses and test keys can go; keep only real outside-service keys. Write "nothing real" if so |
 
 ## 2. FOA work for GitHub
@@ -88,7 +88,7 @@ Generated fresh for the new empty Neon database, stored in the password manager 
 | ------------------------------------------------- | -------------------------------------------------------------- | ---------------------------- | ------------- |
 | `FIELD_ENCRYPTION_KEYS` (new, version 1)          | Vercel Production (app and Worker share one value)             |                              |               |
 | `FIELD_HMAC_KEY` (new)                            | Vercel Production (app and Worker share one value)             |                              |               |
-| `BETTER_AUTH_SECRET` (new)                        | Vercel Production                                              |                              |               |
+| `FOA_AUTH_SECRET` (new)                           | Vercel Production                                              |                              |               |
 | `foa_app` role password                           | inside `DATABASE_URL`, Vercel Production                       |                              |               |
 | `foa_worker` role password                        | inside `WORKER_DATABASE_URL`, Vercel Production                |                              |               |
 | `foa_migrator` role password                      | inside `PROD_DIRECT_URL`, GitHub `production` environment only |                              |               |

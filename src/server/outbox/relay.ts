@@ -29,7 +29,7 @@ import {
 import type { AppDb } from "../db/app-db";
 import { outbox, type OutboxRow } from "../db/schema";
 import type { ErrorReporter } from "../ports/errors";
-import type { Wakeup } from "./wake";
+import { ring, withPostCommitWake, type WakeQueue, type Wakeup } from "./wake";
 import { observeNightly, type NightlyCheckIn } from "./nightly-monitor";
 import {
   scheduledDeliveryPolicy,
@@ -43,9 +43,17 @@ import {
   type Delivery,
   type OutboxDeps,
 } from "./handlers";
-import { HANDLER_LEASE_MS, handlersInQueue, type QueueName } from "./queues";
+import {
+  HANDLER_LEASE_MS,
+  handlersInQueue,
+  runnableHandlers,
+  WAKE_QUEUES,
+  type MediaCapability,
+  type QueueName,
+} from "./queues";
 import {
   DEFAULT_RETRY_POLICY,
+  DeferredDelivery,
   claimUntil,
   settleDelivery,
   type DeliveryOutcome,
@@ -87,9 +95,11 @@ export type DrainOptions = DrainMonitoring & {
   limit?: number;
   /**
    * Whose deliveries to claim (./queues.ts): "default" leaves the
-   * dedicated queues' handlers to their own workers.
+   * dedicated queues' handlers to their own consumers.
    */
-  queue?: QueueName;
+  queue?: QueueName | readonly QueueName[];
+  /** Of those, only these handlers (the ones whose processing is set up). */
+  only?: readonly string[];
 };
 
 /**
@@ -306,6 +316,8 @@ async function run(deps: OutboxDeps, row: OutboxRow): Promise<DeliveryOutcome> {
     )(deps, delivery);
     return { ok: true };
   } catch (error) {
+    if (error instanceof DeferredDelivery)
+      return { ok: false, error: error.message, deferredUntil: error.until };
     // Providers can include rendered copy and personal details in their
     // diagnostics, and an announcement's copy can name help contacts (#84).
     return {
@@ -329,12 +341,15 @@ export async function drainOutbox(
   {
     limit = DEFAULT_DRAIN_LIMIT,
     queue = "default",
+    only,
     errors,
     monitor,
   }: DrainOptions = {}
 ): Promise<DrainReport> {
   const now = deps.clock.now();
-  const handlers = handlersInQueue(queue, KNOWN_HANDLERS);
+  const handlers = handlersInQueue(queue, KNOWN_HANDLERS).filter(
+    (handler) => !only || only.includes(handler)
+  );
   const lost = await failLostClaims(deps, now, handlers, limit, {
     errors,
     monitor,
@@ -349,7 +364,7 @@ export async function drainOutbox(
   for (const row of claimed) {
     // An earlier handler in this pass took so long that this claim's lease
     // ran out: another relay may have it now, so don't start it here.
-    if (row.lockedUntil && deps.clock.now() >= row.lockedUntil) continue;
+    if (!row.lockedUntil || deps.clock.now() >= row.lockedUntil) continue;
     await observeNightly(deps, row, monitor, "start");
     const outcome = await run(deps, row);
     const settlement = settleDelivery(
@@ -366,7 +381,8 @@ export async function drainOutbox(
         and(
           eq(outbox.id, row.id),
           eq(outbox.status, "pending"),
-          eq(outbox.attempts, row.attempts)
+          eq(outbox.attempts, row.attempts),
+          eq(outbox.lockedUntil, row.lockedUntil)
         )
       )
       .returning({ id: outbox.id });
@@ -393,62 +409,113 @@ function reportFailure(
   });
 }
 
-/** Find the next pending time, including live claims (a crashed claim
- * becomes due again when its lease expires) and future deliveries. Do not
- * repeatedly wake for media or unknown handlers that this Worker can't run. */
+/** The handlers a consumer of `queue` may run: every default handler, or
+ * a dedicated queue's handlers whose processing is set up. */
+function consumable(
+  queue: WakeQueue,
+  capabilities: ReadonlySet<MediaCapability>
+): string[] {
+  return queue === "default"
+    ? handlersInQueue("default", KNOWN_HANDLERS)
+    : runnableHandlers(queue, capabilities);
+}
+
+/** Find the next pending time of `queue`, including live claims (a crashed
+ * claim becomes due again when its lease expires) and future deliveries,
+ * and ring that queue's topic. Without `handlers`, every handler of the
+ * queue counts (the nightly repair, which does not know what the media
+ * consumer has set up); a consumer passes the handlers it can run, so work
+ * it can't do never makes it wake itself again. */
 export async function signalNextDelivery(
   deps: Pick<OutboxDeps, "db" | "clock">,
-  wake: Wakeup
+  wake: Wakeup,
+  {
+    queue = "default",
+    handlers = handlersInQueue(queue, KNOWN_HANDLERS),
+  }: { queue?: WakeQueue; handlers?: readonly string[] } = {}
 ): Promise<void> {
-  const handlers = handlersInQueue("on-demand", KNOWN_HANDLERS);
+  if (handlers.length === 0) return;
   const [next] = await deps.db
     .select({
       availableAt: outbox.availableAt,
       lockedUntil: outbox.lockedUntil,
     })
     .from(outbox)
-    .where(and(eq(outbox.status, "pending"), inArray(outbox.handler, handlers)))
+    .where(
+      and(eq(outbox.status, "pending"), inArray(outbox.handler, [...handlers]))
+    )
     .orderBy(
       sql`GREATEST(${outbox.availableAt}, ${outbox.lockedUntil})`,
       asc(outbox.id)
     )
     .limit(1);
   if (next)
-    await wake(
+    await ring(
+      wake,
       new Date(
         Math.max(next.availableAt.getTime(), next.lockedUntil?.getTime() ?? 0)
-      )
+      ),
+      queue
     );
 }
 
-/** A single invocation claims a small number of deliveries and reserves
- * time for settlement/resignalling. The Queue acknowledgement follows a
- * successful successor signal: if anything throws, the original wake is
- * retried. No poll sleeps. Hard function timeout < DB lease; a killed
- * invocation cannot acknowledge the signal and its abandoned claim is
- * resumed after its lease. */
+/** The nightly repair: a lost Wake-up of any queue is found again. */
+export async function signalEveryQueue(
+  deps: Pick<OutboxDeps, "db" | "clock">,
+  wake: Wakeup
+): Promise<void> {
+  for (const queue of WAKE_QUEUES)
+    await signalNextDelivery(deps, wake, { queue });
+}
+
+/** A single invocation claims a small number of deliveries of one queue
+ * and reserves time for settlement/resignalling. Before the Queue
+ * acknowledgement it rings every other queue its handlers committed
+ * Deliveries to, and its own topic for its next due work: if anything
+ * throws, the original wake is retried. No poll sleeps. Hard function
+ * timeout < DB lease; a killed invocation cannot acknowledge the signal and
+ * its abandoned claim is resumed after its lease. A Scan or media consumer
+ * claims only the handlers `capabilities` can run; with none it returns
+ * without touching the database. */
 export async function consumeOutboxWake(
   deps: OutboxDeps,
   wake: Wakeup,
   {
+    queue = "default",
+    capabilities = new Set(),
     maxPasses = 8,
     claimBudgetMs = 45_000,
     errors,
     monitor,
   }: DrainMonitoring & {
+    queue?: WakeQueue;
+    capabilities?: ReadonlySet<MediaCapability>;
     maxPasses?: number;
     claimBudgetMs?: number;
   } = {}
 ): Promise<void> {
+  const handlers = consumable(queue, capabilities);
+  if (handlers.length === 0) return;
+  // Deliveries the handlers commit into other queues, by queue.
+  const added = new Map<WakeQueue, number>();
+  const tracked: OutboxDeps = {
+    ...deps,
+    db: withPostCommitWake(deps.db, (times, into) => {
+      const earliest = times[0]?.getTime();
+      if (earliest === undefined || into === queue) return;
+      added.set(into, Math.min(added.get(into) ?? earliest, earliest));
+    }),
+  };
   const start = performance.now();
   for (
     let i = 0;
     i < maxPasses && performance.now() - start < claimBudgetMs;
     i++
   ) {
-    const report = await drainOutbox(deps, {
+    const report = await drainOutbox(tracked, {
       limit: 1,
-      queue: "on-demand",
+      queue,
+      only: handlers,
       errors,
       monitor,
     });
@@ -459,7 +526,11 @@ export async function consumeOutboxWake(
       });
     if (report.dispatched + report.retried + report.failed === 0) break;
   }
-  await signalNextDelivery(deps, wake);
+  for (const other of WAKE_QUEUES) {
+    const at = added.get(other);
+    if (at !== undefined) await ring(wake, new Date(at), other);
+  }
+  await signalNextDelivery(deps, wake, { queue, handlers });
   if (errors) await errors.flush();
 }
 

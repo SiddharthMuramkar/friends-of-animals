@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# The caller also denies network on the whole Sandbox. Only this local
+# request reaches Gotenberg. Its input is a single self-contained document.
+export API_BIND_IP=127.0.0.1 API_PORT=3000 API_TIMEOUT=40s
+export API_DISABLE_DOWNLOAD_FROM=true API_BODY_LIMIT=2MB
+export CHROMIUM_DISABLE_JAVASCRIPT=true
+export CHROMIUM_DENY_PRIVATE_IPS=true CHROMIUM_DENY_PUBLIC_IPS=true
+export CHROMIUM_MAX_CONCURRENCY=1
+
+gotenberg >/dev/null 2>&1 &
+server=$!
+cleanup() {
+  kill "$server" 2>/dev/null || true
+  wait "$server" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+for ((attempt=0; attempt<20; attempt++)); do
+  if curl --noproxy '*' --silent --fail --max-time 1 --output /dev/null http://127.0.0.1:3000/health; then
+    curl --noproxy '*' --silent --fail --max-time 43 --max-filesize 10485760 \
+      --form 'files=@/vercel/sandbox/index.html;type=text/html' \
+      --form 'paperSize=A4' --form 'landscape=true' \
+      --form 'marginTop=0' --form 'marginBottom=0' \
+      --form 'marginLeft=0' --form 'marginRight=0' \
+      --form 'preferCssPageSize=true' --form 'printBackground=true' \
+      --form 'nativeTaggedPdf=true' \
+      --output /vercel/sandbox/certificate.pdf \
+      http://127.0.0.1:3000/forms/chromium/convert/html
+    exit 0
+  fi
+  kill -0 "$server" 2>/dev/null || exit 1
+  sleep 0.5
+done
+exit 1

@@ -14,6 +14,7 @@ import {
 import { physicallyReadyEntryIds } from "../physical-readiness";
 import { conflictedEntryIds } from "../conflict-facts";
 import { entryAgeGroupLabels } from "../entry-categories";
+import { entryParticipationActive } from "../participation";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 import { EMPTY_SCORE_SHEET, type ScoreSheet } from "./domain/score-sheet";
 
@@ -50,7 +51,8 @@ export async function assignedWork(
     .where(
       and(
         eq(roundAssignment.roundId, roundId),
-        eq(roundAssignment.judgeUserId, judgeUserId)
+        eq(roundAssignment.judgeUserId, judgeUserId),
+        entryParticipationActive(db, entry.id)
       )
     )
     .orderBy(asc(entry.code));

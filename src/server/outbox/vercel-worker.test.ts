@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import {
   freshWorkerDb,
+  mediaCapabilities,
   privateQueueCallback,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
@@ -68,4 +69,79 @@ it("opens a new pool for the first Queue callback after a quiet spell, like the 
   expect(db.poolId()).toBe(2);
   await Promise.resolve();
   expect(pools.map((p) => p.ended)).toEqual([true, false]);
+});
+
+it("does not run media work over ordinary HTTP either", async () => {
+  const run = vi.fn(async () => {});
+  const route = privateQueueCallback("media", run);
+  vi.stubEnv("VERCEL", undefined);
+  try {
+    const response = await route(
+      new Request("http://localhost/api/queues/media", { method: "POST" })
+    );
+    expect(response.status).toBe(404);
+    expect(run).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("requires media keys, the approved Scan snapshot and each processing switch", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const images = { processImage: vi.fn() };
+  const sandboxScan = { region: "sin1", snapshotId: "snap_verified" } as const;
+  const fileProcessing = ["scan", "images"] as const;
+  expect([...mediaCapabilities({ r2, sandboxScan }, images)]).toEqual([
+    "storage",
+  ]);
+  expect([...mediaCapabilities({ r2, fileProcessing }, images)]).toEqual([
+    "storage",
+  ]);
+  expect([
+    ...mediaCapabilities(
+      { r2, sandboxScan, fileProcessing: ["images"] },
+      images
+    ),
+  ]).toEqual(["storage"]);
+  expect([
+    ...mediaCapabilities({ r2, sandboxScan, fileProcessing: ["scan"] }, images),
+  ]).toEqual(["storage", "scan"]);
+  expect([...mediaCapabilities({ r2, sandboxScan, fileProcessing })]).toEqual([
+    "storage",
+    "scan",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2, sandboxScan, fileProcessing }, images),
+  ]).toEqual(["storage", "scan", "images"]);
+  expect([
+    ...mediaCapabilities(
+      { r2: undefined, sandboxScan, fileProcessing },
+      images
+    ),
+  ]).toEqual([]);
+});
+
+it("keeps certificates behind their independent media storage and snapshot gate", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const sandboxCertificates = {
+    region: "sin1",
+    snapshotId: "snap_certificates",
+  } as const;
+  expect([...mediaCapabilities({ r2, sandboxCertificates })]).toEqual([
+    "storage",
+    "certificates",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandboxCertificates }),
+  ]).toEqual([]);
 });

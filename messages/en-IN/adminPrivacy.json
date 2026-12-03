@@ -7,6 +7,19 @@
     "title": "Data inventory",
     "lead": "Review how long FOA keeps personal data, the legal holds in force, and each personal-data field by its database table. Retention periods are pending confirmation with counsel.",
     "loading": "Loading the data inventory…",
+    "workos": {
+      "title": "WorkOS identity processor",
+      "locationLabel": "Processing location",
+      "location": "United States",
+      "dataLabel": "Data processed",
+      "data": "Email address, opaque Friends of Animals account ID, and authentication sessions.",
+      "purposeLabel": "Purpose",
+      "purpose": "Send sign-in codes and invitations, verify identity, and manage sessions.",
+      "retentionLabel": "Retention",
+      "retention": "Unused identities become eligible after {hours, plural, one {# hour} other {# hours}}. Linked identities follow the account lifecycle or an approved erasure. Sessions last up to 30 days.",
+      "basisLabel": "Legal basis",
+      "basis": "Proposed basis is processing needed to provide secure sign-in. Counsel review for legal basis and cross-border processing is pending."
+    },
     "inventory": {
       "title": "Personal data fields",
       "lead": "Every column of personal data, with why FOA keeps it and for how long by default.",
@@ -72,6 +85,7 @@
         },
         "participants": "Until 3 years after the last competition the participant (a school's student, or an adult on their own) was registered for",
         "expiredSessions": "While the session lasts, then 30 days after it expires",
+        "expiredSignupAllowlist": "Until the address is removed or the 30-day invitation expires, then deleted by the retention sweep unless held",
         "expiredVerifications": "Until the code or link is used or expires, then 1 day at most",
         "auditLog": "Kept: the audit log is append-only, and only the database owner can remove entries",
         "capturedMessages": "30 days after the message was captured",
@@ -79,6 +93,7 @@
         "readInboxItems": "365 days after the person reads it. Unread messages stay while the account is open",
         "dispatchedOutbox": "30 days after the job ran. A job that failed stays until staff resolve it",
         "rateLimitWindows": "Until its window ends (at most a day). The next request removes it",
+        "workosRetentionCoordination": "The next scheduled scan removes expired sign-in markers and replaces the cursor. Pending deletions are kept until WorkOS confirms the outcome.",
         "consentRecords": {
           "general": "Kept as the proof of each consent given or withdrawn, while the person takes part and as long as FOA may need to show it",
           "competition": "While the consent applies, then 3 years"
@@ -135,14 +150,6 @@
         "club_decision": {
           "decided_by_user_id": "Identify the person who made the club decision.",
           "reason_ciphertext": "Private decision explanation for the applicant and community team."
-        },
-        "account": {
-          "access_token": "A sign-in provider's access token for the person, when one is used",
-          "account_id": "The person's id at the sign-in provider (their own account id for email codes)",
-          "id_token": "A sign-in provider's identity token, which carries the person's name and email",
-          "password": "A password hash, if a password sign-in is ever turned on (none today)",
-          "refresh_token": "A sign-in provider's refresh token for the person, when one is used",
-          "user_id": "Links a sign-in method to the person's account"
         },
         "announcement": {
           "help_contacts_ciphertext": "Provides the help contacts named in a competition's announcement",
@@ -209,6 +216,10 @@
           "body": "The page's text and facts, including the grievance officer's name and email in Site facts",
           "created_by_user_id": "Records who wrote a page revision",
           "published_by_user_id": "Records who published a page revision"
+        },
+        "legal_review": {
+          "approved_by_user_id": "Records which super admin recorded a lawyer's approval of a policy page",
+          "withdrawn_by_user_id": "Records which super admin withdrew a lawyer's approval of a policy page"
         },
         "competition": {
           "created_by_user_id": "Records which competition manager created the competition"
@@ -390,6 +401,10 @@
           "pin_code": "Shows people roughly where an animal for adoption is, and lets them filter by it",
           "created_by_user_id": "Records which representative wrote the adoption listing"
         },
+        "signup_allowlist_entry": {
+          "email_ciphertext": "The address approved to create an FOA account, encrypted",
+          "email_hash": "Matches an approved address without reading or disclosing it"
+        },
         "institution_invitation": {
           "accepted_by_user_id": "Records which account accepted the invitation",
           "identifier_ciphertext": "The email a coordinator invitation goes to, or historical phone contact (encrypted)",
@@ -446,6 +461,13 @@
           "proof_file_asset_id": "The scan or photo of the cheque, transfer advice or cash receipt; a cheque shows the payer's account number and signature. Only finance and staff admins open it",
           "recorded_by_user_id": "Who in finance recorded the offline payment, so FOA can answer for it",
           "reference": "The cheque number, bank transfer reference or FOA cash receipt finance recorded a payment with, so the money can be traced to the payer's bank"
+        },
+        "workos_retention_control": {
+          "cursor": "Resume the bounded WorkOS identity scan"
+        },
+        "workos_retention_guard": {
+          "email_hash": "Match sign-in attempts to an identity cleanup without storing the email address",
+          "provider_user_id": "Retry a pending cleanup for the same provider identity"
         },
         "otp_rate_limit": {
           "key_hash": "A keyed hash of the email or network requesting codes, with legacy SMS counters retained until expiry; never the actual value"
@@ -577,7 +599,8 @@
           "ip_address": "The network address the person signed in from, to spot a sign-in they didn't make",
           "token": "The session's secret, which the browser's cookie carries",
           "user_agent": "The browser and device the person signed in with, shown so they recognise their sessions",
-          "user_id": "Links the session to the signed-in account"
+          "user_id": "Links the session to the signed-in account",
+          "workos_session_id": "Links the device session to WorkOS so FOA can end it there too"
         },
         "setting": {
           "updated_by_user_id": "Records which super admin last changed a setting"
@@ -587,7 +610,8 @@
           "image": "A profile picture's address, when the sign-in provider gives one",
           "name": "Greets the person and names them to staff",
           "phone_ciphertext": "Signs the person in by SMS code (encrypted)",
-          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in"
+          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in",
+          "workos_user_id": "Links this person's verified sign-in to WorkOS in the US. WorkOS processes the email, opaque identity ID and session data for authentication. FOA exports its link for verified requests and queues provider deletion after an approved erasure, unless a legal hold applies. Legal basis and transfer terms await counsel review."
         },
         "user_role": {
           "granted_by_user_id": "Records which super admin granted the role",
@@ -916,6 +940,10 @@
           "name": "Expired sessions",
           "rule": "Deleted, with the network address and browser they recorded, {days, plural, one {# day} other {# days}} after the session expires."
         },
+        "expiredSignupAllowlist": {
+          "name": "Expired sign-up allowlist entries",
+          "rule": "Deleted after removal or 30-day expiry unless a legal hold protects the record."
+        },
         "capturedMessages": {
           "name": "Captured test messages",
           "rule": "Deleted {days, plural, one {# day} other {# days}} after capture. Only local runs and previews capture messages."
@@ -1035,6 +1063,10 @@
         "paymentProofs": {
           "name": "Payment proofs",
           "rule": "Kept with the payment record, including a proof the scanner quarantined."
+        },
+        "workosRetentionCoordination": {
+          "name": "WorkOS retention coordination",
+          "rule": "The WorkOS scan clears expired sign-in markers and updates its cursor. An uncertain deletion remains protected until its outcome is verified."
         },
         "rateLimitWindows": {
           "name": "Rate limits",

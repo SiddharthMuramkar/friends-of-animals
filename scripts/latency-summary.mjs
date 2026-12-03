@@ -22,7 +22,18 @@ const rows = files.flatMap((file) =>
     .map((line) => JSON.parse(line))
 );
 
-const MODES = ["warm", "cold", "cold-open"];
+// "cold-open+3s" and the like: cold-open with think time (round 3).
+const MODES = [
+  "warm",
+  "cold",
+  "cold-open",
+  ...new Set(
+    rows
+      .map((r) => r.mode)
+      .filter((m) => typeof m === "string" && m.startsWith("cold-open+"))
+      .toSorted((a, b) => parseFloat(a.slice(10)) - parseFloat(b.slice(10)))
+  ),
+];
 const groups = new Map();
 const keyOf = (scenario, step, mode) => [scenario, step, mode].join("|");
 function group(scenario, step, mode) {

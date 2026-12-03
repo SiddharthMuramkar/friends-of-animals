@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 // #55, SPEC §13.2: a public page's one above-the-fold photo is its LCP
 // image (#37). It loads eagerly at high fetch priority, React preloads it

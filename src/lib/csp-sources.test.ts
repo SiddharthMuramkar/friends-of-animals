@@ -36,6 +36,40 @@ describe("cspContext: file storage", () => {
     }
   });
 
+  it.each(["eu", "us", "fedramp"])(
+    "adds only the selected %s R2 origin",
+    (jurisdiction) => {
+      const context = cspContext({
+        APP_ENV: "local",
+        NODE_ENV: "production",
+        R2_ACCOUNT_ID: ACCOUNT,
+        R2_JURISDICTION: jurisdiction,
+      });
+      const origin = `https://${ACCOUNT}.${jurisdiction}.r2.cloudflarestorage.com`;
+
+      for (const header of [
+        publicCsp(context),
+        signedInCsp(context, "bm9uY2U="),
+      ]) {
+        for (const name of ["connect-src", "img-src", "media-src"]) {
+          expect(directive(header.value, name)).toContain(origin);
+          expect(directive(header.value, name)).not.toContain(R2_ORIGIN);
+        }
+      }
+    }
+  );
+
+  it("does not allow a forged or unsupported storage jurisdiction", () => {
+    const header = publicCsp(
+      cspContext({
+        R2_ACCOUNT_ID: ACCOUNT,
+        R2_JURISDICTION: "apac.evil.example",
+      })
+    );
+    expect(header.value).not.toContain("evil.example");
+    expect(header.value).not.toContain(R2_ORIGIN);
+  });
+
   it("adds no storage origin while R2 isn't configured", () => {
     const header = publicCsp(
       cspContext({ APP_ENV: "local", NODE_ENV: "production" })

@@ -1,5 +1,5 @@
 /**
- * What the log archive keeps of a Vercel log entry (#320): allowlisted
+ * What the log archive keeps of a Vercel log entry: allowlisted
  * technical fields, known route templates and safe operational summaries.
  * Free-form text is not stored; arbitrary names/form data can't reliably
  * be recognised by a scrubber. Sentry is the separate error tracker.
@@ -76,7 +76,6 @@ const PROXY_STRINGS = {
   ),
   host,
   region,
-  clientIp: (value: string) => isIP(value) !== 0,
   scheme: oneOf("http", "https"),
   cacheId: platformId,
   pathType: oneOf(
@@ -122,6 +121,8 @@ const EVENT_NAMES = new Set([
   "worker.outbox_failed",
   "worker.nightly_handled",
   "worker.nightly_failed",
+  "worker.media_handled",
+  "worker.media_failed",
   "errors.sdk_failed",
   "uncaughtException",
   "unhandledRejection",
@@ -181,7 +182,8 @@ function strings(
 
 /** The archived form of one drained log entry. */
 export function sanitizeEntry(
-  entry: Record<string, unknown>
+  entry: Record<string, unknown>,
+  retainClientIp = false
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   strings(entry, out, STRINGS);
@@ -201,6 +203,10 @@ export function sanitizeEntry(
       if (isNumber(value)) proxy[key] = value;
     }
     strings(entry.proxy, proxy, PROXY_STRINGS);
+    const ip = entry.proxy.clientIp;
+    if (retainClientIp && typeof ip === "string" && isIP(ip) !== 0) {
+      proxy.clientIp = ip;
+    }
     if (typeof entry.proxy.path === "string") {
       proxy.path = archiveRouteTemplate(entry.proxy.path);
     }

@@ -11,6 +11,9 @@
 //   CAPTURE_MAILBOX_TOKEN, VERCEL_AUTOMATION_BYPASS_SECRET (optional)
 //   BENCH_SCENARIOS      donation,signup,competition (default all)
 //   BENCH_WARM=10 BENCH_COLD=3 BENCH_COLD_OPEN=3
+//   BENCH_THINK_MS       optional comma-separated think times, e.g. 3000,8000:
+//                        BENCH_COLD_OPEN samples are then run for each, as
+//                        mode "cold-open+3s" and so on (below)
 //   BENCH_IDLE_DIR       cold samples write "need-<id>" here after the idle
 //                        wait and continue only once "ok-<id>" appears: the
 //                        operator creates it after the Neon CONTROL PLANE
@@ -21,7 +24,10 @@
 // Modes: "warm" reads the capture mailbox (a database read) just before the
 // first timed step. "cold" (#313's method) opens and fills the form, waits
 // for idle, then times the first submit. "cold-open" waits for idle first,
-// then times opening the page and every step after it.
+// then times opening the page and every step after it. "cold-open+<n>s"
+// (#324 round 3, the visitor-driven wake) is cold-open with think time: the
+// first submit is clicked <n> s after the page became usable, as a visitor
+// who reads and fills the form; the fill and the wait are not timed.
 
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
@@ -121,6 +127,17 @@ function config() {
     warm: settingInt("BENCH_WARM", 10, 0, 100),
     cold: settingInt("BENCH_COLD", 3, 0, 20),
     coldOpen: settingInt("BENCH_COLD_OPEN", 3, 0, 20),
+    thinkMs: (env.BENCH_THINK_MS ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((value) => {
+        const ms = Number(value);
+        check(
+          Number.isInteger(ms) && ms >= 0 && ms % 1000 === 0 && ms <= 120_000,
+          "invalid_bench_think_ms"
+        );
+        return ms;
+      }),
     coldWait: settingInt("BENCH_COLD_WAIT_MS", 330_000, 301_000, 1_800_000),
     idleDir: env.BENCH_IDLE_DIR,
     debugDir: env.BENCH_DEBUG_DIR,
@@ -272,8 +289,11 @@ async function hydrated(page, name) {
   await seen(page, { button: name });
 }
 
+// Waits only for the response to start: a streamed page's
+// DOMContentLoaded waits for its last streamed part, long after its form is
+// on screen and usable (round 3; earlier rounds waited for it).
 async function visit(page, path) {
-  const answer = await page.goto(path, { waitUntil: "domcontentloaded" });
+  const answer = await page.goto(path, { waitUntil: "commit" });
   check(answer?.ok(), "visit_failed", answer?.status());
 }
 
@@ -672,11 +692,19 @@ async function runOne(browser, cfg, target, state, scenario, mode, sample) {
 
     stage = "scenario_prepare";
     if (journey.before) await journey.before(page, shared);
-    if (mode === "cold-open") {
+    if (mode.startsWith("cold-open")) {
       idleVerified = await waitForIdle(cfg, target, id);
       writeLine(cfg, { ...identity, event: "idle_confirmed", idleVerified });
       await step("open_page", () => journey.open(page));
+      const usable = performance.now();
       await untimed("fill_excluded", () => journey.fill(page, shared));
+      const think = /\+(\d+)s$/.exec(mode);
+      if (think)
+        await untimed("think_excluded", () =>
+          delay(
+            Math.max(0, usable + Number(think[1]) * 1000 - performance.now())
+          )
+        );
     } else {
       // Warm and cold samples still time opening the page, but warm.
       if (mode === "warm") {
@@ -740,10 +768,13 @@ async function runTarget(browser, cfg, target) {
   });
   let failed = 0;
   let count = 0;
+  const coldOpenModes = cfg.thinkMs.length
+    ? cfg.thinkMs.map((ms) => [`cold-open+${ms / 1000}s`, cfg.coldOpen])
+    : [["cold-open", cfg.coldOpen]];
   for (const [mode, n] of [
     ["warm", cfg.warm],
     ["cold", cfg.cold],
-    ["cold-open", cfg.coldOpen],
+    ...coldOpenModes,
   ])
     for (let sample = 1; sample <= n; sample++)
       for (const scenario of cfg.scenarios) {

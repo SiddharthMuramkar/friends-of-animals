@@ -1,5 +1,15 @@
 {
   "guardianConsent": {
+    "withdrawal": {
+      "title": "Withdraw school competition consent",
+      "codeUnavailable": "We cannot send a new code right now. Use the withdrawal help link below if you need to change your choices.",
+      "intro": "A guardian can ask to withdraw a child’s participation or consent to public display. You do not need an account.",
+      "school": "Online withdrawal is unavailable. Contact the child’s school or Friends of Animals to ask for help.",
+      "privacy": "Ask for a private way to verify that you are the guardian before sharing any details about your child.",
+      "phone": "Phone Friends of Animals",
+      "email": "Email Friends of Animals",
+      "contact": "Other ways to contact Friends of Animals"
+    },
     "title": "Guardian consent",
     "loading": "Loading the consent request…",
     "intro": "Choose how {child}’s work may be shared for {competition} at {institution}.",
@@ -13,6 +23,7 @@
     "verifying": "Verifying…",
     "code": "Six-digit code",
     "answer": "Save choices",
+    "givingPaused": "Giving consent is paused. You can still decline using this link.",
     "saving": "Saving…",
     "viewDocument": "Read {title} (version {version})",
     "choices": {
@@ -64,6 +75,7 @@
       "not_verified": "Verify with a new code before saving your choices.",
       "window_closed": "Your answer window ended. Request a new code to continue.",
       "stale_request": "The consent choices for this competition have changed. Ask your school for a new link.",
+      "giving_paused": "Giving consent is paused. Reload the page to decline.",
       "save_failed": "We couldn’t save your choices. Please try again.",
       "nothing_offered": "There are no public-use choices on this link.",
       "unanswered": "Choose an answer for each use before saving.",

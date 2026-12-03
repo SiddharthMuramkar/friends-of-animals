@@ -39,6 +39,10 @@ the database every five seconds. That arrangement keeps Neon awake.
   lose its work signals, so the next drain or nightly recovery must find
   pending deliveries rather than trusting the existence of a signal. Dynamic
   schedules follow the current deployment of their environment.
+- Each queue (default, Scan, Media) has its own topic, and Wake-ups name
+  it (#349): a commit rings the queue it added Deliveries to, a consumer
+  rings any other queue its handlers added work to before acknowledging,
+  and a Scan or media wait never wakes the default Worker.
 - One static schedule, at 03:30 Asia/Kolkata each night, starts the durable
   scheduled jobs and repairs lost signals, including for future work and
   expired claims. Each routine job is checkpointed in bounded steps, with
@@ -52,9 +56,9 @@ the database every five seconds. That arrangement keeps Neon awake.
 - Later tickets code against `emit(tx, clock, event, { availableAt? })`
   for work that follows a change, not a Queue SDK or `JobQueue` port.
 - FOA creates accounts itself, so the sign-up event shares the account's
-  transaction: Better Auth's after-create hooks run only after its own write
-  commits, and its sign-up path is switched off. Sign-in codes are sent
-  during the request. Confirmation of payment, receipt and its follow-up
+  transaction. WorkOS delivers native sign-in codes and WorkOS invitations
+  during their requests. FOA confirmation and notice deliveries stay on
+  the Outbox. Confirmation of payment, receipt and its follow-up
   deliveries still commit together.
 - Delivery remains **at least once**. An email/SMS provider may accept a
   message and then the Worker may crash before settlement; the next attempt

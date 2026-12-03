@@ -159,6 +159,12 @@ test.describe("a school pays for 30 students in one payment", () => {
 
   test("the authorised person pays the 30 fees in one payment and sees every student confirmed with a registration number", async () => {
     await school
+      .getByRole("button", { name: "Record institution declaration" })
+      .click();
+    await expect(
+      school.getByText("Institution declaration recorded.")
+    ).toBeVisible();
+    await school
       .getByRole("region", { name: "Fees", exact: true })
       .getByRole("link", { name: "Pay fees for 30 students" })
       .click();

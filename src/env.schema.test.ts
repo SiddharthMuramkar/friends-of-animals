@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { r2ConfigOf, storageFor } from "./server/ports/storage-for";
+
 import {
   buildEnvSchema,
   envSchema,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "./env.schema";
 
 const DATABASE_URL = "postgres://foa:foa@localhost:5432/foa";
@@ -80,7 +83,7 @@ describe("buildEnvSchema", () => {
     ).toThrow(/APP_URL is not set/);
   });
 
-  it("requires APP_ENV=production on Vercel, which runs production only", () => {
+  it("requires the production-shaped APP_ENV on Vercel", () => {
     expect(() => parseEnv(buildEnvSchema, { VERCEL: "1" })).toThrow(
       /APP_ENV is not set[\s\S]*at APP_ENV/
     );
@@ -158,32 +161,57 @@ describe("envSchema", () => {
         DATABASE_URL,
         APP_ENV: "ci",
         APP_URL: SITE,
-        BETTER_AUTH_SECRET: SECRET,
+        FOA_AUTH_SECRET: SECRET,
         FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
       }).APP_ENV
     ).toBe("ci");
   });
 
-  it.each(["ci", "production"])(
-    "requires BETTER_AUTH_SECRET on %s",
-    (APP_ENV) => {
-      expect(() =>
-        parseEnv(envSchema, { DATABASE_URL, APP_ENV, APP_URL: SITE })
-      ).toThrow(/BETTER_AUTH_SECRET is not set[\s\S]*at BETTER_AUTH_SECRET/);
-    }
-  );
+  it.each(["ci", "production"])("requires FOA_AUTH_SECRET on %s", (APP_ENV) => {
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, APP_ENV, APP_URL: SITE })
+    ).toThrow(/FOA_AUTH_SECRET is not set[\s\S]*at FOA_AUTH_SECRET/);
+  });
 
-  it("lets a local run go without BETTER_AUTH_SECRET", () => {
-    expect(parseEnv(envSchema, { DATABASE_URL }).BETTER_AUTH_SECRET).toBe(
+  it("lets a local run go without FOA_AUTH_SECRET", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).FOA_AUTH_SECRET).toBe(
       undefined
     );
   });
 
-  it("refuses a BETTER_AUTH_SECRET shorter than 32 characters", () => {
+  it("refuses a FOA_AUTH_SECRET shorter than 32 characters", () => {
     expect(() =>
-      parseEnv(envSchema, { DATABASE_URL, BETTER_AUTH_SECRET: "short" })
-    ).toThrow(/at least 32 characters[\s\S]*at BETTER_AUTH_SECRET/);
+      parseEnv(envSchema, { DATABASE_URL, FOA_AUTH_SECRET: "short" })
+    ).toThrow(/at least 32 characters[\s\S]*at FOA_AUTH_SECRET/);
+  });
+
+  it("resolves the legacy key without changing its bytes or exposing a second config field", () => {
+    const config = parseEnv(envSchema, {
+      DATABASE_URL,
+      BETTER_AUTH_SECRET: SECRET,
+    });
+    expect(config.FOA_AUTH_SECRET).toBe(SECRET);
+    expect(config).not.toHaveProperty("BETTER_AUTH_SECRET");
+    expect(readFoaAuthSecret({ BETTER_AUTH_SECRET: SECRET })).toBe(
+      readFoaAuthSecret({ FOA_AUTH_SECRET: SECRET, BETTER_AUTH_SECRET: SECRET })
+    );
+  });
+
+  it("rejects ambiguous secret aliases without printing either value", () => {
+    const other = "different-synthetic-secret-32bytes";
+    const configured = {
+      DATABASE_URL,
+      FOA_AUTH_SECRET: other,
+      BETTER_AUTH_SECRET: SECRET,
+    };
+    const error = () => parseEnv(envSchema, configured);
+    expect(error).toThrow(
+      /FOA_AUTH_SECRET and the legacy BETTER_AUTH_SECRET must match/
+    );
+    expect(error).not.toThrow(SECRET);
+    expect(error).not.toThrow(other);
+    expect(() => readFoaAuthSecret(configured)).toThrow(/must match/);
   });
 
   it("reads CAPTURE_MAILBOX_TOKEN, which may be left out", () => {
@@ -200,13 +228,53 @@ describe("envSchema", () => {
   });
 });
 
+describe("envSchema: WorkOS rehearsal", () => {
+  const fixture = {
+    APP_ENV: "production",
+    APP_URL: "https://rehearsal.friendsofanimals.dev",
+    DATABASE_URL,
+    VERCEL: "1",
+    VERCEL_ENV: "preview",
+    BETTER_AUTH_SECRET: SECRET,
+    NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
+    FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+    WORKOS_STAGING_RECIPIENTS: "synthetic@example.test",
+  };
+
+  it("passes the server-only target and recipients for the rehearsal", () => {
+    expect(parseEnv(envSchema, fixture)).toMatchObject({
+      VERCEL_ENV: "preview",
+      WORKOS_STAGING_RECIPIENTS: fixture.WORKOS_STAGING_RECIPIENTS,
+    });
+    expect(parseEnv(buildEnvSchema, fixture)).not.toHaveProperty(
+      "WORKOS_STAGING_RECIPIENTS"
+    );
+  });
+
+  it.each([
+    { VERCEL_ENV: "production" },
+    { VERCEL_ENV: undefined },
+    { VERCEL: undefined },
+    { APP_ENV: "local", VERCEL: undefined },
+    { APP_ENV: "ci", VERCEL: undefined },
+  ])(
+    "rejects the rehearsal recipient list outside Preview without echoing it %#",
+    (overrides) => {
+      const parse = () => parseEnv(envSchema, { ...fixture, ...overrides });
+      expect(parse).toThrow(/WORKOS_STAGING_RECIPIENTS/);
+      expect(parse).not.toThrow(/synthetic@example\.test/);
+    }
+  );
+});
+
 describe("envSchema: field encryption keys", () => {
   const KEYS = "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
   const HMAC = "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=";
   const deployed = {
     DATABASE_URL,
     APP_URL: SITE,
-    BETTER_AUTH_SECRET: SECRET,
+    FOA_AUTH_SECRET: SECRET,
     // Production also needs error tracking (#66).
     NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
   };
@@ -266,7 +334,7 @@ describe("envSchema: error tracking", () => {
     DATABASE_URL,
     APP_ENV: "ci",
     APP_URL: SITE,
-    BETTER_AUTH_SECRET: SECRET,
+    FOA_AUTH_SECRET: SECRET,
     // ci and production also need field keys (#58).
     FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
@@ -365,96 +433,14 @@ describe("envSchema: latency trace", () => {
   });
 });
 
-describe("envSchema: SES email", () => {
-  const SES = {
-    SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-    SES_SECRET_ACCESS_KEY: "test-ses-secret-access-key",
-    SES_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
-  };
-
-  it("leaves SES unset by default, in ap-south-1 and the sandbox", () => {
-    const config = parseEnv(envSchema, { DATABASE_URL });
-    expect(config).toMatchObject({
-      SES_REGION: "ap-south-1",
-      SES_PRODUCTION_ACCESS: false,
-    });
-    expect(config.SES_ACCESS_KEY_ID).toBeUndefined();
-    expect(config.SES_SECRET_ACCESS_KEY).toBeUndefined();
-    expect(config.SES_FROM).toBeUndefined();
-    expect(config.SES_CONFIGURATION_SET).toBeUndefined();
-  });
-
-  it("reads the key, the sender and the configuration set", () => {
-    const config = parseEnv(envSchema, {
+it("ignores retired SES variables instead of loading a sender or rejecting deployment", () => {
+  expect(
+    parseEnv(envSchema, {
       DATABASE_URL,
-      ...SES,
-      SES_REGION: "eu-west-1",
-      SES_CONFIGURATION_SET: "foa-prod",
-    });
-    expect(config).toMatchObject({
-      ...SES,
-      SES_REGION: "eu-west-1",
-      SES_CONFIGURATION_SET: "foa-prod",
-    });
-  });
-
-  it("refuses part of SES's key and sender, naming what is missing", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        SES_ACCESS_KEY_ID: SES.SES_ACCESS_KEY_ID,
-      })
-    ).toThrow(
-      /SES_SECRET_ACCESS_KEY is not set[\s\S]*all three or none[\s\S]*SES_FROM is not set/
-    );
-  });
-
-  it("rejects a blank SES secret", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        ...SES,
-        SES_SECRET_ACCESS_KEY: "  ",
-      })
-    ).toThrow(/SES_SECRET_ACCESS_KEY/);
-  });
-
-  it("never echoes the secret in its error", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        SES_SECRET_ACCESS_KEY: SES.SES_SECRET_ACCESS_KEY,
-      })
-    ).toThrow(
-      expect.objectContaining({
-        message: expect.not.stringContaining("test-ses-secret-access-key"),
-      })
-    );
-  });
-
-  it('reads SES_PRODUCTION_ACCESS as "true" or "false", nothing else', () => {
-    const read = (value: string) =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        ...SES,
-        SES_PRODUCTION_ACCESS: value,
-      }).SES_PRODUCTION_ACCESS;
-    expect(read("true")).toBe(true);
-    expect(read("false")).toBe(false);
-    expect(() => read("yes")).toThrow(/SES_PRODUCTION_ACCESS/);
-  });
-
-  it("refuses a sender without an address, a key id with a space and a made-up region", () => {
-    expect(() =>
-      parseEnv(envSchema, {
-        DATABASE_URL,
-        ...SES,
-        SES_FROM: "Friends of Animals",
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE ",
-        SES_REGION: "mumbai",
-      })
-    ).toThrow(/at SES_REGION[\s\S]*at SES_ACCESS_KEY_ID[\s\S]*at SES_FROM/);
-  });
+      SES_ACCESS_KEY_ID: "retired-fixture-key",
+      SES_PRODUCTION_ACCESS: "true",
+    })
+  ).not.toHaveProperty("SES_ACCESS_KEY_ID");
 });
 
 describe("envSchema: Razorpay", () => {
@@ -476,7 +462,7 @@ describe("envSchema: Razorpay", () => {
         DATABASE_URL,
         APP_ENV: "production",
         APP_URL: SITE,
-        BETTER_AUTH_SECRET: SECRET,
+        FOA_AUTH_SECRET: SECRET,
         FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
         NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
@@ -609,8 +595,8 @@ describe("envSchema storage", () => {
   const DSN = "https://abc123@o1.ingest.us.sentry.io/4507";
   const R2 = {
     R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-    R2_ACCESS_KEY_ID: "test-access-key-id",
-    R2_SECRET_ACCESS_KEY: "test-secret-access-key",
+    R2_WEB_ACCESS_KEY_ID: "test-access-key-id",
+    R2_WEB_SECRET_ACCESS_KEY: "test-secret-access-key",
     R2_BUCKET: "foa-files-nonprod",
   };
 
@@ -624,7 +610,7 @@ describe("envSchema storage", () => {
       DATABASE_URL,
       APP_ENV: "production",
       APP_URL: SITE,
-      BETTER_AUTH_SECRET: SECRET,
+      FOA_AUTH_SECRET: SECRET,
       NEXT_PUBLIC_SENTRY_DSN: DSN,
       // Production also needs field keys (#58).
       FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
@@ -636,9 +622,49 @@ describe("envSchema storage", () => {
   it("refuses part of the R2 config, naming what is missing", () => {
     expect(() =>
       parseEnv(envSchema, { DATABASE_URL, R2_BUCKET: R2.R2_BUCKET })
+    ).toThrow(/R2 is half configured[\s\S]*R2_ACCOUNT_ID/);
+    expect(() =>
+      parseEnv(envSchema, {
+        DATABASE_URL,
+        R2_WEB_ACCESS_KEY_ID: R2.R2_WEB_ACCESS_KEY_ID,
+      })
     ).toThrow(
-      /R2 is half configured[\s\S]*R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY/
+      /R2 is half configured[\s\S]*R2_WEB_SECRET_ACCESS_KEY, R2_ACCOUNT_ID, R2_BUCKET/
     );
+  });
+
+  it("lets the website's key alone open its storage, never the Worker's or media consumer's (#349)", async () => {
+    const shared = { R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID, R2_BUCKET: R2.R2_BUCKET };
+    const parsed = (values: Record<string, string>) =>
+      parseEnv(envSchema, { DATABASE_URL, ...values });
+    // Its key present: R2 with that key.
+    expect(r2ConfigOf(parsed(R2))).toEqual({
+      accountId: R2.R2_ACCOUNT_ID,
+      accessKeyId: R2.R2_WEB_ACCESS_KEY_ID,
+      secretAccessKey: R2.R2_WEB_SECRET_ACCESS_KEY,
+    });
+    // Another part's key present while its own is missing: the schema
+    // accepts it (every Function sees every variable), and the website
+    // never borrows it.
+    const others = parsed({
+      ...shared,
+      R2_WORKER_ACCESS_KEY_ID: "worker-key",
+      R2_WORKER_SECRET_ACCESS_KEY: "worker-secret",
+      R2_MEDIA_ACCESS_KEY_ID: "media-key",
+      R2_MEDIA_SECRET_ACCESS_KEY: "media-secret",
+    });
+    expect(r2ConfigOf(others)).toBeNull();
+    // Its key missing: storage work is refused with a clear error.
+    for (const values of [shared, others]) {
+      const storage = storageFor({
+        ...values,
+        APP_ENV: "ci",
+        APP_URL: "https://ci.example.test",
+      });
+      await expect(storage.head({ bucket: "b", key: "k" })).rejects.toThrow(
+        /R2_WEB_ACCESS_KEY_ID/
+      );
+    }
   });
 
   it("refuses an account id or bucket name R2 wouldn't have", () => {
@@ -652,6 +678,25 @@ describe("envSchema storage", () => {
     expect(() =>
       parseEnv(envSchema, { DATABASE_URL, ...R2, R2_BUCKET: "Foa_Files" })
     ).toThrow(/at R2_BUCKET/);
+  });
+
+  it("accepts a supported jurisdiction with complete storage settings", () => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, ...R2, R2_JURISDICTION: "eu" })
+        .R2_JURISDICTION
+    ).toBe("eu");
+    for (const jurisdiction of ["apac", "eu.evil.example"]) {
+      expect(() =>
+        parseEnv(envSchema, {
+          DATABASE_URL,
+          ...R2,
+          R2_JURISDICTION: jurisdiction,
+        })
+      ).toThrow(/at R2_JURISDICTION/);
+    }
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, R2_JURISDICTION: "us" })
+    ).toThrow(/R2 is half configured/);
   });
 
   it("reads where the public bucket is served, on https only", () => {

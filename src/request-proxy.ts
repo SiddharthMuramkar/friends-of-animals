@@ -23,7 +23,12 @@ import { ROUTES } from "@/lib/routes";
 import { signInNext } from "@/lib/sign-in-next";
 import { PATH_HEADER } from "@/lib/second-factor-routes";
 import { appEnv } from "@/lib/site";
-import { hasSessionCookie } from "@/server/identity/session-cookie";
+import type { WorkosCookieRefresh } from "@/server/identity/session";
+import {
+  readWorkosSessionCookie,
+  workosSessionCookieName,
+  workosSessionCookieOptions,
+} from "@/server/identity/workos-session-cookie";
 import { checkPostSlug } from "@/server/modules/cms/domain/post-slug";
 import { parseLotCode } from "@/server/modules/auctions/domain/lot-code";
 import { ADOPTION_SLUG_PATTERN } from "@/server/modules/adoption/domain/slug";
@@ -115,6 +120,7 @@ export type RequestProxyDeps = {
   isPublicAuctionLot?: SlugLookup;
   isPublicEventSlug?: SlugLookup;
   isPublicGalleryItem?: SlugLookup;
+  refreshSignInSession?: (sealed: string) => Promise<WorkosCookieRefresh>;
 };
 
 export type RequestProxy = (request: NextRequest) => Promise<NextResponse>;
@@ -127,6 +133,7 @@ export function createProxy({
   isPublicAuctionLot = async () => false,
   isPublicEventSlug = async () => false,
   isPublicGalleryItem = async () => false,
+  refreshSignInSession,
 }: RequestProxyDeps): RequestProxy {
   /**
    * Whether /competitions/<raw> is published. If the database can't
@@ -254,18 +261,14 @@ export function createProxy({
         ? withNonceCsp(request)
         : missingSignedInPage(request);
     }
-    // Pages behind sign-in: a request without a session cookie goes
-    // straight to sign in. With one, the page checks the session itself.
+    // Public and bearer-link paths never refresh WorkOS sessions.
     if (isSignedInPath(pathname)) {
-      if (!hasSessionCookie(request.headers)) {
-        const signIn = new URL(ROUTES.signIn.path, request.url);
-        // Winning offer and competition invitation messages return the
-        // recipient to their exact private page after authentication.
-        // signInNext limits the continuation to recognised local paths.
-        const next = signInNext(pathname);
-        if (next) signIn.searchParams.set("next", next);
-        return NextResponse.redirect(signIn);
-      }
+      const environment = appEnv();
+      const sealed = readWorkosSessionCookie(request.headers, environment);
+      const signIn = new URL(ROUTES.signIn.path, request.url);
+      const next = signInNext(pathname);
+      if (next) signIn.searchParams.set("next", next);
+      if (!sealed) return NextResponse.redirect(signIn);
       if (!isSignedInPage(pathname)) return missingSignedInPage(request);
       // The individual register form names a public competition (#78):
       // an unknown or draft one gets the 404 status here, before the
@@ -276,6 +279,28 @@ export function createProxy({
         !(await isPublishedCompetition(competition))
       ) {
         return missingSignedInPage(request);
+      }
+      const refresh = await refreshSignInSession?.(sealed);
+      const name = workosSessionCookieName(environment);
+      if (refresh?.status === "expired") {
+        signIn.searchParams.set("expired", "1");
+        const redirected = NextResponse.redirect(signIn);
+        redirected.cookies.set(name, "", {
+          ...workosSessionCookieOptions(environment, new Date(0)),
+          maxAge: 0,
+        });
+        redirected.headers.set("Cache-Control", "private, no-store");
+        return redirected;
+      }
+      if (refresh?.status === "refreshed") {
+        request.cookies.set(name, refresh.sealedSession);
+        const response = withNonceCsp(request);
+        response.cookies.set(
+          name,
+          refresh.sealedSession,
+          workosSessionCookieOptions(environment, refresh.expiresAt)
+        );
+        return response;
       }
       return withNonceCsp(request);
     }

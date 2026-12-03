@@ -1,5 +1,11 @@
 {
   "adminSettings": {
+    "safeguardingStatus": {
+      "open": "Online safeguarding reports are available in this environment.",
+      "approval_required": "Online safeguarding reports are closed pending sign-off.",
+      "email_unavailable": "Online safeguarding reports are closed because alert email is unavailable.",
+      "lead_unavailable": "Online safeguarding reports are closed because no authorized lead has a verified email and a confirmed second factor."
+    },
     "meta": {
       "title": "Settings",
       "description": "Change how the site works without waiting for a release."
@@ -18,11 +24,14 @@
       "now": "Now",
       "default": "Default",
       "lastChange": "Last change",
+      "signOff": "Recorded sign-off",
+      "signOffIssue": "Issue #{issue}",
       "usingDefault": "None yet: the default applies",
       "changedBy": "{name}, {date}",
       "changedOn": "{date}"
     },
     "values": {
+      "signupMode": "{mode, select, closed {Closed} listed {Listed addresses only} open {Open} other {Unknown}}",
       "on": "On",
       "off": "Off",
       "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} other {{count, plural, one {# text} other {# texts}}}}",
@@ -33,6 +42,9 @@
       "newValue": "New value",
       "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} other {texts}}",
       "range": "A whole number from {min} to {max}.",
+      "signOff": "Sign-off issue",
+      "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
+      "childRouteSignOffHint": "Before enabling this route, enter the GitHub issue recording approval from both counsel and the safeguarding lead for this route.",
       "save": "Save",
       "saving": "Saving…",
       "length": "Up to {maxLength} characters. Leave it empty while FOA hasn't confirmed it."
@@ -44,7 +56,12 @@
       "unchanged": "That is already the value, so nothing changed."
     },
     "errors": {
-      "wrong_type": "{kind, select, boolean {Choose On or Off.} text {Enter some text.} other {Enter a whole number, with no decimals.}}",
+      "wrong_type": "{kind, select, boolean {Choose On or Off.} choice {Choose one listed option.} text {Enter some text.} other {Enter a whole number, with no decimals.}}",
+      "invalid_sign_off": "Enter a valid GitHub issue number.",
+      "sign_off_required": "Record an owner sign-off issue before opening sign-ups.",
+      "signup_documents_unpublished": "Publish the privacy notice and terms before opening sign-ups.",
+      "child_route_sign_off_required": "Record counsel and safeguarding sign-off before enabling this route.",
+      "child_route_documents_unpublished": "Publish the required consent documents before enabling this route.",
       "too_small": "Enter {min} or more.",
       "too_big": "Enter {max} or less.",
       "unknown_setting": "This setting no longer exists. Reload the page to see the current list.",
@@ -54,6 +71,19 @@
       "enrolment_required": "Set up an authenticator app or a passkey first, then save again.",
       "failed": "Something went wrong and nothing was saved. Try again.",
       "too_long": "Use {maxLength} characters or fewer."
+    },
+    "allowlist": {
+      "title": "Sign-up allowlist",
+      "description": "Each address stays eligible for 30 days. Listed-address sign-up still requires published policies and owner approval.",
+      "email": "Email address",
+      "add": "Add address",
+      "remove": "Remove",
+      "empty": "No current addresses are listed.",
+      "productionClosed": "Production sign-ups are closed until the privacy notice and terms are published and the owner's sign-off is recorded.",
+      "expires": "Expires {date}",
+      "saved": "Allowlist updated.",
+      "invalid_email": "Enter a valid email address.",
+      "invalid_entry": "That list entry could not be removed."
     },
     "settings": {
       "ambassadors": {
@@ -78,6 +108,20 @@
         "emailSignIn": {
           "label": "Sign-in codes by email",
           "description": "Lets people sign up and sign in with a code by email. Turning it off makes the sign-in pages say sign-in opens soon. On the live site it also needs Amazon SES set up and approved to send to anyone."
+        },
+        "signupMode": {
+          "label": "Account sign-ups",
+          "description": "Choose who may create an FOA account. Sign-in for existing accounts is separate."
+        }
+      },
+      "children": {
+        "individualEnabled": {
+          "label": "Individual participation for children",
+          "description": "Allow guardian setup, minor registration, and new consent for individual entries. Requires published participation and public-display consent."
+        },
+        "schoolConsentEnabled": {
+          "label": "School-route consent",
+          "description": "Allow schools to collect new consent. Requires a published school participation declaration. Existing consent links can still be declined when paused."
         }
       },
       "sms": {
@@ -143,6 +187,14 @@
         }
       },
       "safeguarding": {
+        "reportFormApproved": {
+          "label": "Approve public safeguarding reports",
+          "description": "Enable only after the safeguarding lead has signed off in writing. Production also needs working alert email and an active safeguarding lead with a confirmed second factor."
+        },
+        "publicEmail": {
+          "label": "Confirmed public safeguarding email",
+          "description": "Publish only the address that the safeguarding team has confirmed and monitors. Leave blank if there is no verified address."
+        },
         "reportsPerIpPerHour": {
           "label": "Safeguarding reports per hour from one connection",
           "description": "The most concerns the report form takes from one internet connection in an hour. Past it, the form shows Childline 1098, 112 and FOA's safeguarding email instead, so nobody is left without help."
@@ -256,6 +308,10 @@
         "enforce": {
           "label": "Delete expired records",
           "description": "Lets the daily retention run at 02:15 delete and anonymise records past their retention period. While it is off, the run only counts them and records the counts in the audit log. Turn it on once FOA's counsel has confirmed the periods below."
+        },
+        "workosUnusedIdentityHours": {
+          "label": "Keep unused WorkOS identities",
+          "description": "Hours since creation or last sign-in before the dedicated WorkOS cleanup can remove an unused identity. It keeps identities linked to a Friends of Animals account or a current invitation."
         },
         "expiredVerificationsDays": {
           "label": "Keep expired sign-in codes",

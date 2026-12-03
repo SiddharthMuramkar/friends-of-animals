@@ -32,6 +32,7 @@ import {
   type WithdrawablePurpose,
 } from "../modules/consent/domain/purposes";
 import { FILE_PROCESSING_ERROR_CODES } from "../ports/media";
+import { workosSessionId, workosUserId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
@@ -107,6 +108,20 @@ export type DomainEvent =
       type: "identity.user_signed_up";
       aggregate: { type: "user"; id: string };
       payload: { userId: string };
+    }
+  | {
+      type: "identity.session_ended";
+      aggregate: { type: "session"; id: string };
+      payload: { providerSessionId: string };
+    }
+  | {
+      type: "identity.workos_erasure_approved";
+      aggregate: { type: "privacy_request"; id: string };
+      payload: {
+        providerUserId: string;
+        formerUserId: string;
+        privacyRequestId: string;
+      };
     }
   | {
       /** An upload matched its declaration and awaits its malware scan. */
@@ -534,6 +549,11 @@ export type DomainEvent =
       type: "certificate.render";
       aggregate: { type: "certificate"; id: string };
       payload: { certificateId: string };
+    }
+  | {
+      type: "certificate.output_allocated";
+      aggregate: { type: "certificate" | "certificate_output"; id: string };
+      payload: { artifactId: string; kind: "pdf" | "archive" };
     }
   | {
       type: "certificate.archive_requested";
@@ -1108,6 +1128,14 @@ export const EVENT_PAYLOADS = {
   }),
   "consent.link_sent": z.object({ linkId: z.uuid() }),
   "identity.user_signed_up": z.object({ userId: z.uuid() }),
+  "identity.session_ended": z.strictObject({
+    providerSessionId: workosSessionId,
+  }),
+  "identity.workos_erasure_approved": z.strictObject({
+    providerUserId: workosUserId,
+    formerUserId: z.uuid(),
+    privacyRequestId: z.uuid(),
+  }),
   "files.file_uploaded": z.object({ fileId: z.uuid() }),
   "consent.withdrawn": z.object({
     consentEventId: z.uuid(),
@@ -1167,6 +1195,7 @@ export const EVENT_PAYLOADS = {
   "nightly.ledger_reconcile": nightlyPayload,
   "nightly.ledger_expire_approvals": nightlyPayload,
   "nightly.privacy_retention": nightlyPayload,
+  "nightly.workos_identity_retention": nightlyPayload,
   "nightly.donations_expire": nightlyPayload,
   "nightly.recurring_expire": nightlyPayload,
   "nightly.privacy_overdue": nightlyPayload,
@@ -1251,6 +1280,10 @@ export const EVENT_PAYLOADS = {
     variant: z.enum(STAMP_VARIANTS),
   }),
   "certificate.render": z.object({ certificateId: z.uuid() }),
+  "certificate.output_allocated": z.object({
+    artifactId: z.uuid(),
+    kind: z.enum(["pdf", "archive"]),
+  }),
   "certificate.archive_requested": z.object({ archiveId: z.uuid() }),
   "certificate.archive_expired": z.object({ archiveId: z.uuid() }),
   "certificate.reissued": z.object({ certificateId: z.uuid() }),
@@ -1417,6 +1450,8 @@ export const SUBSCRIBERS = {
   "engagement.milestone_recorded": ["notifications.dispatch"],
   "consent.form_reviewed": ["notifications.dispatch"],
   "identity.user_signed_up": ["notifications.dispatch"],
+  "identity.session_ended": ["identity.revoke_workos_session"],
+  "identity.workos_erasure_approved": ["identity.erase_workos_user"],
   "files.file_uploaded": ["files.scan_file"],
   // The modules that act on a withdrawal (gallery, social, auctions,
   // campaigns: #119, #126, #131) add their handlers here.
@@ -1493,6 +1528,7 @@ export const SUBSCRIBERS = {
   "nightly.ledger_reconcile": ["nightly.ledger_reconcile"],
   "nightly.ledger_expire_approvals": ["nightly.ledger_expire_approvals"],
   "nightly.privacy_retention": ["nightly.privacy_retention"],
+  "nightly.workos_identity_retention": ["nightly.workos_identity_retention"],
   "nightly.donations_expire": ["nightly.donations_expire"],
   "nightly.recurring_expire": ["nightly.recurring_expire"],
   "nightly.privacy_overdue": ["nightly.privacy_overdue"],
@@ -1552,6 +1588,7 @@ export const SUBSCRIBERS = {
   "gallery.purge_requested": ["gallery.purge"],
   "stamping.requested": ["stamping.render"],
   "certificate.render": ["certificate.render"],
+  "certificate.output_allocated": ["certificates.sweep_output"],
   "certificate.archive_requested": ["certificates.build_archive"],
   "certificate.archive_expired": ["certificates.expire_archive"],
   "certificate.reissued": [

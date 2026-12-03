@@ -226,9 +226,12 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "competition.cancelled":
       // Keep a competition's reminders in step (#84); no route row names them.
       return null;
+    case "identity.session_ended":
+    case "identity.workos_erasure_approved":
     case "nightly.ledger_reconcile":
     case "nightly.ledger_expire_approvals":
     case "nightly.privacy_retention":
+    case "nightly.workos_identity_retention":
     case "nightly.donations_expire":
     case "nightly.recurring_expire":
     case "nightly.privacy_overdue":
@@ -384,6 +387,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "ambassador.application_declined":
     case "community.member_joined":
     case "engagement.milestone_recorded":
+    case "certificate.output_allocated":
     case "certificate.archive_requested":
     case "certificate.archive_expired":
     case "certificate.reissued":
@@ -917,6 +921,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "nightly.ledger_reconcile": { names: [], load: async () => ({}) },
   "nightly.ledger_expire_approvals": { names: [], load: async () => ({}) },
   "nightly.privacy_retention": { names: [], load: async () => ({}) },
+  "nightly.workos_identity_retention": { names: [], load: async () => ({}) },
   "nightly.donations_expire": { names: [], load: async () => ({}) },
   "nightly.recurring_expire": { names: [], load: async () => ({}) },
   "nightly.privacy_overdue": { names: [], load: async () => ({}) },
@@ -924,6 +929,8 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
 
   "consent.form_reviewed": { names: [], load: async () => ({}) },
   "identity.user_signed_up": { names: [], load: async () => ({}) },
+  "identity.session_ended": { names: [], load: async () => ({}) },
+  "identity.workos_erasure_approved": { names: [], load: async () => ({}) },
   "consent.withdrawn": { names: [], load: async () => ({}) },
   // Bearer links are delivered by their own handler. Their secrets never enter this map.
   "consent.link_sent": { names: [], load: async () => ({}) },
@@ -1118,6 +1125,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "community.member_joined": { names: [], load: async () => ({}) },
   "engagement.milestone_recorded": { names: [], load: async () => ({}) },
   "results.published": { names: [], load: async () => ({}) },
+  "certificate.output_allocated": { names: [], load: async () => ({}) },
   "certificate.archive_requested": { names: [], load: async () => ({}) },
   "certificate.archive_expired": { names: [], load: async () => ({}) },
   "certificate.reissued": { names: [], load: async () => ({}) },

@@ -20,10 +20,13 @@ import type { AppDb } from "../../db/app-db";
 import {
   competition,
   competitionConsentDocument,
+  institutionRegistration,
   participantProfile,
   registration,
 } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
+import { childRouteActive } from "./child-route-settings";
+import { SCHOOL_CHILD_ROUTE } from "./domain/child-route-settings";
 import { guardianFlowsActive } from "../guardians/availability";
 import { hasVerifiedGuardian } from "../guardians/child-access";
 import { childDateOfBirth } from "../guardians/child-view";
@@ -33,7 +36,16 @@ import { appendConsentEvent } from "./consents";
 import type { ConsentContext } from "./documents";
 import { currentConsent } from "./domain/consent-state";
 import { minorRegistrationHold } from "./domain/guardian-purposes";
-import { lockProfileSubject, subjectEvents } from "./repository";
+import { participationWithdrawn } from "./participation-withdrawal";
+import {
+  latestDocument,
+  lockProfileSubject,
+  subjectEvents,
+} from "./repository";
+import {
+  lockSchoolDeclarationVersion,
+  SCHOOL_DECLARATION_PURPOSE,
+} from "./school-declaration-version";
 
 /** The participation version the competition has attached, if any. */
 async function attachedParticipation(
@@ -182,7 +194,15 @@ export function releaseOnParticipation(
   return releaseHeldRegistrations(tx, ctx, input);
 }
 
-type ParticipationRefusal = "unavailable" | "participation_consent_required";
+export type SchoolParticipationRefusal =
+  | "school_consent_paused"
+  | "school_declaration_required"
+  | "participation_withdrawn";
+
+export type ParticipationRefusal =
+  | "unavailable"
+  | "participation_consent_required"
+  | SchoolParticipationRefusal;
 
 /** The #82 decision shared by checkout and confirmation. */
 export async function participationRefusals(
@@ -199,31 +219,79 @@ export async function participationRefusals(
       competitionId: registration.competitionId,
       createdAt: registration.createdAt,
       dobCiphertext: participantProfile.dobCiphertext,
+      route: registration.route,
+      ownerKind: participantProfile.ownerKind,
+      declarationId: institutionRegistration.participationDeclarationDocumentId,
+      declaredAt: institutionRegistration.participationDeclaredAt,
+      withdrawn: participationWithdrawn(
+        registration.participantProfileId,
+        registration.competitionId
+      ),
     })
     .from(registration)
     .innerJoin(
       participantProfile,
       eq(participantProfile.id, registration.participantProfileId)
     )
-    .where(
-      and(
-        inArray(registration.id, [...registrationIds]),
-        eq(registration.route, "individual"),
-        eq(participantProfile.ownerKind, "guardian")
-      )
+    .leftJoin(
+      institutionRegistration,
+      eq(institutionRegistration.id, registration.institutionRegistrationId)
+    )
+    .where(inArray(registration.id, [...registrationIds]));
+  if (rows.length === 0) return refusals;
+  const schoolRows = rows.filter(({ route }) => route === "institution");
+  if (schoolRows.length > 0) {
+    const active = await childRouteActive(
+      db,
+      ctx.appEnv,
+      SCHOOL_CHILD_ROUTE,
+      "share"
     );
-  const active = guardianFlowsActive(ctx.appEnv);
-  for (const row of rows) {
+    if (active) await lockSchoolDeclarationVersion(db, "read");
+    const document = active
+      ? await latestDocument(db, SCHOOL_DECLARATION_PURPOSE)
+      : null;
+    for (const row of schoolRows) {
+      if (row.withdrawn) refusals.set(row.id, "participation_withdrawn");
+      else if (!active) refusals.set(row.id, "school_consent_paused");
+      else if (
+        !document ||
+        row.declarationId !== document.id ||
+        !row.declaredAt
+      )
+        refusals.set(row.id, "school_declaration_required");
+    }
+  }
+  const individualRows = rows.filter(
+    ({ route, ownerKind }) => route === "individual" && ownerKind === "guardian"
+  );
+  if (individualRows.length === 0) return refusals;
+  const active = await guardianFlowsActive(db, ctx.appEnv, "share");
+  for (const row of individualRows) {
     if (isAdultAt(childDateOfBirth(ctx, row).date, row.createdAt)) continue;
     if (!active) {
       refusals.set(row.id, "unavailable");
     } else if (
+      row.withdrawn ||
       !(await participationGiven(db, row.profileId, row.competitionId))
     ) {
       refusals.set(row.id, "participation_consent_required");
     }
   }
   return refusals;
+}
+
+export async function submissionParticipationRefusal(
+  db: AppDb,
+  ctx: Pick<UseCaseContext, "appEnv" | "cipher">,
+  registrationId: string
+): Promise<
+  "participation_consent_required" | SchoolParticipationRefusal | undefined
+> {
+  const refusal = (await participationRefusals(db, ctx, [registrationId])).get(
+    registrationId
+  );
+  return refusal === "unavailable" ? "participation_consent_required" : refusal;
 }
 
 /**

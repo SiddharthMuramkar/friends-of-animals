@@ -390,6 +390,13 @@ published Revision, under a "Draft preview" status, until they leave it.
 Everyone else sees the published Revision.
 _Avoid_: Staging, preview deployment (a preview deployment is a whole site)
 
+**Legal review**:
+A super admin's record that FOA's lawyer approved one exact published Revision
+of a policy page (or the refunds page's words), with where the approval is
+written down. A page whose shown text has none says it has not yet been
+reviewed by a lawyer; a new Revision needs its own.
+_Avoid_: Legal approval flag, sign-off (alone), legal status
+
 **Post**:
 A blog post or a story: an article a content manager writes, with its own
 web address, cover and images. It is a Draft until it is published, now or
@@ -514,11 +521,18 @@ Whoever may see the original may see its derivatives, once its scan passes.
 _Avoid_: Rendition, variant, thumbnail (one kind of derivative)
 
 **Media queue**:
-The deliveries only the media worker carries out, such as making an image's
-derivatives, so heavy picture work never runs on the website or holds up the
-other follow-up work. While production media is deferred, only a local media
-worker drains it.
+The deliveries only the media consumer carries out, such as making an image's
+derivatives, rendering a certificate or building an Institution certificate
+ZIP, so heavy file work never runs on the website or holds up the other
+follow-up work. It has its own Wake-up topic. The media consumer takes only the
+work whose processing is set up; the rest waits.
 _Avoid_: Media jobs table
+
+**Scan queue**:
+The deliveries that carry out a Scan, kept apart from both the Media queue and
+the default work, so scanning never shares a queue with sign-ups and email. It
+has its own Wake-up topic and lease, and the media consumer drains it.
+_Avoid_: Scan jobs, virus queue
 
 **Drain**:
 One round of picking up and carrying out deliveries that are due in the outbox.
@@ -527,12 +541,16 @@ _Avoid_: Flush, process the queue
 **Worker**:
 The part of the platform that drains the outbox and runs scheduled jobs
 when they are due. In production, a Vercel Queue signal wakes it, and it
-stops when its bounded drain and successor signal finish.
+stops when its bounded drain and successor signal finish. The default Worker
+drains the default work and runs the nightly jobs; the media consumer, a
+separate private Worker with its own storage key, drains the Scan queue and
+the Media queue.
 _Avoid_: Cron, daemon, job runner
 
 **Wake-up**:
 A signal to start a Drain, immediately or when a delivery becomes due. It
-contains no business payload; the Worker rechecks the Outbox. A duplicate
+names its queue (default, Scan or Media) and contains no business payload; the
+Worker rechecks the Outbox. A duplicate
 or lost signal does not change the durable Delivery.
 _Avoid_: Delivery, domain event
 
@@ -773,9 +791,10 @@ a new Certificate number and permanently ends the old one.
 
 **Institution certificate ZIP**:
 A short-lived private archive of the current issued, rendered certificates
-for the pupils of one Institution registration. The worker creates it,
-and the coordinator or authorised person gets a Signed URL only while their
-institution and the entire archive manifest are still eligible.
+for the pupils of one Institution registration. The media consumer builds it
+without a Sandbox, and the coordinator or authorised person gets a Signed URL
+only while their institution and the entire archive manifest are still
+eligible.
 
 **Stamped copy**:
 A metadata-free private File derivative carrying the approved Friends of Animals
@@ -973,12 +992,10 @@ unless set), counted from the first night the copy found it gone.
 _Avoid_: Grace period, TTL
 
 **Log archive**:
-The private store in Mumbai that keeps production's operational logs for 365
-days, as the privacy policy promises: Vercel sends each batch of logs to a
-small receiver, which checks it came from FOA's project, removes tokens, query
-strings, referrers and personal data, and writes it to an encrypted S3 bucket
-that deletes it after a year. It is not the error tracker, and it holds no
-application data.
+The private store planned for Mumbai/India that keeps production's operational
+logs for 365 days. A standalone receiver verifies each signed Vercel batch,
+removes tokens, query strings, referrers and unnecessary personal data, and
+encrypts it before writing. The error tracker is separate.
 _Avoid_: Log drain (that is Vercel's delivery to it), log store, journald
 
 **Log drain**:

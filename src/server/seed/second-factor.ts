@@ -41,7 +41,7 @@ function opens(authSecret: string, factorId: string, sealed: string | null) {
 /**
  * Gives `userId` a confirmed authenticator with SEED_TOTP_SECRET, unless
  * they have one that still opens. One sealed under an earlier
- * BETTER_AUTH_SECRET is sealed again under the current one.
+ * FOA_AUTH_SECRET is sealed again under the current one.
  */
 export async function ensureSeedAuthenticator(
   { db, clock, auth }: SeedDeps,

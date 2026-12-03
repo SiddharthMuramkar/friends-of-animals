@@ -56,6 +56,7 @@ export type SubmitContactMessageInput = {
 
 export type SubmitContactMessageResult =
   | { ok: true; reference: string }
+  | { ok: false; error: "form_closed" }
   | { ok: false; error: "invalid_input"; fields: ContactSubmissionField[] }
   | { ok: false; error: "human_check_failed" }
   | {
@@ -82,6 +83,7 @@ export async function submitContactMessage(
   input: SubmitContactMessageInput
 ): Promise<SubmitContactMessageResult> {
   const sender = await publicSender(ctx, "contact.message.submit");
+  if (ctx.appEnv === "production") return { ok: false, error: "form_closed" };
   const parsed = parseContactSubmission(input);
   if (!parsed.ok) {
     return { ok: false, error: "invalid_input", fields: parsed.fields };

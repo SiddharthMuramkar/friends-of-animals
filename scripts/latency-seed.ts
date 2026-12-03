@@ -12,6 +12,7 @@
 // journeys use, encrypted under the benchmark deployment's own field keys.
 // It prints nothing secret.
 
+import { readFoaAuthSecret } from "../src/env.schema";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -48,9 +49,8 @@ if (
   refuse(
     "DIRECT_URL must name exactly LATENCY_BENCH_HOST, a direct Singapore Neon host."
   );
-const secret = process.env.BETTER_AUTH_SECRET;
-if (!secret)
-  refuse("BETTER_AUTH_SECRET (the benchmark deployment's) is not set.");
+const secret = readFoaAuthSecret(process.env);
+if (!secret) refuse("FOA_AUTH_SECRET (the benchmark deployment's) is not set.");
 
 const client = postgres(url, {
   ...directTls(url),

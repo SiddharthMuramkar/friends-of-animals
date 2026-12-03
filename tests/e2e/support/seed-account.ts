@@ -1,4 +1,3 @@
-import { test as base } from "@playwright/test";
 import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -8,6 +7,7 @@ import {
   fieldKeyEnvSchema,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "../../../src/env.schema";
 import type { Grant } from "../../../src/server/access/domain/roles";
 import { fieldCryptoFor } from "../../../src/server/crypto/keys";
@@ -21,6 +21,7 @@ import { systemClock } from "../../../src/server/ports/clock";
 import { ensureGrant } from "../../../src/server/seed/access";
 import { SEED_FACTOR_LABEL } from "../../../src/server/seed/second-factor";
 import { seedTarget } from "../../../src/server/seed/target";
+import { test as base } from "./test";
 
 export type SeedAccount = (details: {
   name: string;
@@ -58,7 +59,7 @@ export const test = base.extend<{ seedAccount: SeedAccount }>({
       parseEnv(fieldKeyEnvSchema, process.env)
     );
     const auth = {
-      secret: process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET,
+      secret: readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET,
     };
     const client = postgres(url, {
       ...directTls(url),

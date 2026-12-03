@@ -1,4 +1,4 @@
-// The single 03:30 IST scheduled wake-up records the seven routine
+// The single 03:30 IST scheduled wake-up records the routine
 // maintenance jobs once. The same Outbox relay handles their durable
 // steps and finds any delivery whose previous signal was lost, including
 // a future delayed one. A retry of the scheduler does not restart jobs.
@@ -9,7 +9,7 @@ import { recordAudit } from "../audit/record";
 import type { OutboxDeps } from "./handlers";
 import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { NIGHTLY_JOBS } from "./nightly-policy";
-import { signalNextDelivery } from "./relay";
+import { signalEveryQueue } from "./relay";
 import type { Wakeup } from "./wake";
 
 export const NIGHTLY_SCHEDULE_DISPOSITION = {
@@ -95,5 +95,5 @@ export async function runNightly(
       }
     );
   });
-  await signalNextDelivery(deps, wake);
+  await signalEveryQueue(deps, wake);
 }

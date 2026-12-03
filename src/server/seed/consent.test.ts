@@ -9,9 +9,39 @@ import {
   seedCompetitionTerms,
 } from "./competition-terms";
 import { seedAuctions } from "./auctions";
+import { seedFunctions } from "./builders";
 import { seedCompetitions } from "./competitions";
-import { seedConsent } from "./consent";
+import { seedChildConsents, seedConsent } from "./consent";
+import { seedGallery } from "./gallery";
 import { SEED_GUARDIANS, seedGuardians } from "./guardians";
+import { seedInstitutions } from "./institutions";
+import { seedJudging } from "./judging";
+import { seedPhysicalArtwork } from "./physical-artwork";
+import { SEED_RESULTS, seedResults } from "./results";
+import { seedSettings } from "./settings";
+
+const guardianDocumentSeeders = [
+  seedCompetitions,
+  seedConsent,
+  seedCompetitionTerms,
+];
+const { seedPreview: seedGuardianDocuments } = seedFunctions(
+  guardianDocumentSeeders
+);
+const { seedPreview: seedGuardianConsents } = seedFunctions([
+  ...guardianDocumentSeeders,
+  seedSettings,
+  seedGuardians,
+  seedChildConsents,
+]);
+const { seedPreview: seedConsentWithArt } = seedFunctions([
+  seedSettings,
+  seedChildConsents,
+  seedPhysicalArtwork,
+  seedAuctions,
+  seedResults,
+  seedGallery,
+]);
 
 async function signedInGuardian(h: Harness) {
   return h.signIn(SEED_GUARDIANS.guardian, undefined, { secondFactor: false });
@@ -39,7 +69,7 @@ async function statuses(h: Harness, childId: string) {
 describe("the guardian consents seed (#82)", () => {
   it("attaches draft guardian documents to the seeded competitions", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedGuardianDocuments(h.deps);
 
     const attached = await h.db
       .select({ purpose: competitionConsentDocument.purpose })
@@ -65,7 +95,7 @@ describe("the guardian consents seed (#82)", () => {
 
   it("gives the under-13 child participation, public display and city, never school; and communications", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedGuardianConsents(h.deps);
 
     expect(await statuses(h, SEED_GUARDIANS.children.young.profileId)).toEqual({
       participation: "given",
@@ -81,7 +111,7 @@ describe("the guardian consents seed (#82)", () => {
 
   it("gives the linked teen participation and social media, and public display given then withdrawn", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedGuardianConsents(h.deps);
 
     expect(await statuses(h, SEED_GUARDIANS.children.teen.profileId)).toEqual({
       participation: "given",
@@ -111,20 +141,20 @@ describe("the guardian consents seed (#82)", () => {
 
   it("is safe to run again", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedGuardianConsents(h.deps);
     const before = await h.db.select().from(consentEvent);
 
-    await h.seed.preview();
+    await seedGuardianConsents(h.deps);
 
     expect(await h.db.select().from(consentEvent)).toEqual(before);
   });
 
   it("keeps existing communications consent and seeds the registration on hold across reruns", async () => {
     const h = await createHarness();
-    await seedCompetitions(h.deps);
-    await seedConsent(h.deps);
-    await seedCompetitionTerms(h.deps);
+    await seedGuardianDocuments(h.deps);
     await seedGuardians(h.deps);
+    await seedInstitutions(h.deps);
+    await seedJudging(h.deps);
     const child = SEED_GUARDIANS.children.young;
     const guardian = h.as(await signedInGuardian(h));
     const view = await guardian.childConsents({ childId: child.profileId });
@@ -141,18 +171,27 @@ describe("the guardian consents seed (#82)", () => {
     const prior = await guardian.childConsentHistory({
       childId: child.profileId,
     });
-    // A first full preview now also supplies gallery-specific sample grants;
-    // the previously recorded communication/auction history must survive.
-    await h.seed.preview();
+    // The gallery contributes its own sample grants; the previously
+    // recorded communication and auction history must survive.
+    await seedConsentWithArt(h.deps);
     const history = await guardian.childConsentHistory({
       childId: child.profileId,
     });
     if (!prior.ok || !history.ok)
       throw new Error("Missing child consent history");
     expect(history.events).toEqual(expect.arrayContaining(prior.events));
+    expect(history.events).toContainEqual(
+      expect.objectContaining({
+        action: "given",
+        competition: expect.objectContaining({
+          id: SEED_RESULTS.competitionId,
+        }),
+        purpose: "public_display",
+      })
+    );
 
     for (let run = 0; run < 2; run++) {
-      await h.seed.preview();
+      await seedConsentWithArt(h.deps);
 
       const registrations = await guardian.listMyRegistrations();
       expect(

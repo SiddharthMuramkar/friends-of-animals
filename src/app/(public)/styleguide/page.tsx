@@ -450,8 +450,7 @@ export default async function Page() {
           </div>
         </Sub>
         <Sub title={t("primitives.calloutWithLink")}>
-          {/* What production's sign-in pages show until SES can send to
-              anyone (DECISIONS R-27). */}
+          {/* Shown on production sign-in pages while WorkOS is unavailable. */}
           <EmailOffCallout intent="sign-in" className="mt-4 max-w-xl" />
         </Sub>
         <Sub title={t("primitives.disclosure")}>

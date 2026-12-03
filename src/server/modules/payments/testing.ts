@@ -43,14 +43,17 @@ export async function schoolWithStudents(
     feePaise = FEE_PAISE,
     name,
     code = "PAWS27",
+    declareParticipation = true,
   }: {
     students?: number;
     feePaise?: bigint | null;
     name?: string;
     code?: string;
+    declareParticipation?: boolean;
   } = {}
 ) {
   const school = await registeredSchool(h, {
+    declareParticipation,
     ...(name ? { name } : {}),
     competition: {
       code,

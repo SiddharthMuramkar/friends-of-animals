@@ -130,6 +130,10 @@ export default async function Page({
               </form>
             </search>
           )}
+          {rows?.ok &&
+            rows.value.some(
+              (row) => row.status === "issued" && row.renderStatus === "pending"
+            ) && <p>{t("renderPendingHelp")}</p>}
           {rows?.ok && rows.value.length > 0 ? (
             <ul className="grid gap-4 sm:grid-cols-2">
               {rows.value.map((c) => (

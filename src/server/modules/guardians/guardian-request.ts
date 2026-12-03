@@ -640,7 +640,7 @@ export async function acceptGuardianRequest(
   input: { token: string; relationship: string }
 ): Promise<AcceptGuardianRequestResult> {
   await authorize(ctx, "guardian.request.accept");
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
@@ -669,6 +669,9 @@ export async function acceptGuardianRequest(
           )
         );
       await lockUsers(tx, [userId, asked?.requesterUserId ?? userId]);
+      if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+        return { ok: false, error: "unavailable" };
+      }
       // The row lock makes one accept win; a second waits, then reads it
       // accepted.
       const [request] = await tx

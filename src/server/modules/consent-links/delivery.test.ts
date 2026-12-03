@@ -55,7 +55,7 @@ it("skips queued historical SMS links regardless of the general SMS setting", as
 });
 
 it.each(["ci", "production"] as const)(
-  "keeps queued deliveries and existing consent links inactive in %s",
+  "suppresses queued invitations but allows decline on an existing link in %s",
   async (appEnv) => {
     const h = await createHarness();
     const world = await consentLinkWorld(h);
@@ -63,7 +63,7 @@ it.each(["ci", "production"] as const)(
     const queued = await world.coordinator.sendConsentLink(world.send);
     if (!queued.ok) throw new Error("Could not issue the synthetic link");
 
-    const inactive = { ...h.deps, appEnv };
+    const inactive = { ...h.deps, appEnv, emailReady: false };
     await drainUntilIdle(inactive, { queue: "all" });
     const [delivery] = await h.db
       .select({ dispatchedAt: outbox.dispatchedAt })
@@ -79,26 +79,38 @@ it.each(["ci", "production"] as const)(
     const actor = h.visitor();
     const local = h.as(actor);
     const deployed = createApp(inactive).as(actor);
-    expect(await deployed.viewConsentLink({ token })).toEqual({
-      status: "not_found",
+    expect(await deployed.viewConsentLink({ token })).toMatchObject({
+      status: "sent",
+      allowsGiving: false,
+      canSendCode: false,
     });
-    const notFound = { ok: false, error: "not_found" };
-    expect(await deployed.sendConsentLinkCode({ token })).toEqual(notFound);
+    expect(await deployed.sendConsentLinkCode({ token })).toEqual({
+      ok: false,
+      error: "email_unavailable",
+    });
     expect(await local.sendConsentLinkCode({ token })).toEqual({ ok: true });
     const code = h.email.codeFor(GUARDIAN_EMAIL);
     if (!code) throw new Error("No synthetic code arrived");
-    expect(await deployed.verifyConsentLinkCode({ token, code })).toEqual(
-      notFound
-    );
-    const verified = await local.verifyConsentLinkCode({ token, code });
+    expect(await deployed.viewConsentLink({ token })).toMatchObject({
+      status: "opened",
+      canSendCode: false,
+    });
+    const verified = await deployed.verifyConsentLinkCode({ token, code });
     if (!verified.ok) throw new Error("Could not verify the synthetic code");
     const { sessionToken } = verified;
     const answers = { public_display: "give", social_media: "decline" };
     expect(
       await deployed.answerConsentLink({ token, sessionToken, answers })
-    ).toEqual(notFound);
+    ).toEqual({ ok: false, error: "giving_paused" });
     expect(await local.viewConsentLink({ token, sessionToken })).toMatchObject({
       status: "verified",
     });
+    expect(
+      await deployed.answerConsentLink({
+        token,
+        sessionToken,
+        answers: { public_display: "decline", social_media: "decline" },
+      })
+    ).toEqual({ ok: true });
   }
 );

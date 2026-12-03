@@ -14,6 +14,7 @@ import { z } from "zod";
 import { authorize } from "../../access/can";
 import type { Role } from "../../access/domain/roles";
 import { recordAudit } from "../../audit/record";
+import { lockParticipationWithdrawal } from "./participation-withdrawal";
 import type { AppDb } from "../../db/app-db";
 import { consentEvent } from "../../db/schema";
 import { monotonicUuidv7 } from "../../ids";
@@ -146,6 +147,18 @@ export async function appendConsentEvent(
   const now = ctx.clock.now();
   let occurredAt = now;
   let id: string;
+  if (
+    event.action === "withdrawn" &&
+    event.purpose === "participation" &&
+    event.subject.type === "participant_profile" &&
+    event.competitionId
+  ) {
+    await lockParticipationWithdrawal(
+      tx,
+      event.subject.id,
+      event.competitionId
+    );
+  }
   if (event.subject.type === "participant_profile") {
     // Under the profile lock, use the UUIDv7 timestamp as the append order
     // across purposes, while preserving the actual occurrence time.

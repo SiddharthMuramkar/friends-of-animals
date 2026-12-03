@@ -8,7 +8,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 
 import { firstParam, type SearchParams } from "../../_lib/search-params";
 
-export type RolesDone = "granted" | "revoked" | "unchanged";
+export type RolesDone = "granted" | "revoked" | "unchanged" | "reset";
 
 export type RolesParams = {
   user?: string;
@@ -17,7 +17,7 @@ export type RolesParams = {
   at?: string;
 };
 
-const DONE: readonly RolesDone[] = ["granted", "revoked", "unchanged"];
+const DONE: readonly RolesDone[] = ["granted", "revoked", "unchanged", "reset"];
 
 export function rolesHref(params: RolesParams): string {
   const query = new URLSearchParams();

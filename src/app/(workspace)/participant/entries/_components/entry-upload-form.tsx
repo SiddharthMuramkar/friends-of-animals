@@ -162,6 +162,7 @@ export function EntryUploadForm({
   text,
   essay: typedBefore,
   doneHref,
+  allowEssayDocument,
   labels: { form: copy, kinds, essay: essayCopy, errors: errorsByKind },
 }: {
   registrationId: string;
@@ -172,6 +173,7 @@ export function EntryUploadForm({
   essay?: string;
   /** Where to go once the upload is in: the entry's page unless given (#87). */
   doneHref?: string;
+  allowEssayDocument: boolean;
   labels: UploadLabels;
 }) {
   const first = options[0]!;
@@ -194,7 +196,8 @@ export function EntryUploadForm({
   const measuring = useRef<Promise<number | null> | null>(null);
   const { rule, hint, format } =
     options.find((option) => option.value === discipline) ?? first;
-  const typing = format === "essay" && method === "typed";
+  const typing =
+    format === "essay" && (!allowEssayDocument || method === "typed");
   const errors = errorsByKind[rule.kind];
   const kind = kinds[rule.kind];
   const validation =
@@ -375,7 +378,7 @@ export function EntryUploadForm({
           rows={3}
           required
         />
-        {format === "essay" ? (
+        {format === "essay" && allowEssayDocument ? (
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-2 font-semibold text-ink">
               {essayCopy.method}
@@ -402,7 +405,8 @@ export function EntryUploadForm({
               ))}
             </div>
           </fieldset>
-        ) : (
+        ) : null}
+        {format !== "essay" ? (
           <TextAreaField
             id="entry-statement"
             name="statement"
@@ -411,7 +415,7 @@ export function EntryUploadForm({
             maxLength={ENTRY_TEXT_LIMITS.statement}
             rows={4}
           />
-        )}
+        ) : null}
         {typing ? (
           <div className="flex flex-col gap-2">
             <TextAreaField

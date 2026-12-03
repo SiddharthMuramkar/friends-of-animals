@@ -35,7 +35,15 @@ import {
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import {
+  submissionParticipationRefusal,
+  type SchoolParticipationRefusal,
+} from "../../consent/participation-gate";
 import type { Discipline } from "../../competitions/domain/vocabulary";
+import {
+  ENTRY_UPLOAD_PURPOSES,
+  entryFileRefusal,
+} from "../../entries/capabilities";
 import { ENTRY_TEXT_LIMITS } from "../../entries/domain/entry-text";
 import { checkUpload } from "../../entries/domain/upload-rules";
 import {
@@ -54,10 +62,7 @@ import {
   type LockedEntry,
 } from "../../entries/store";
 import { lockEntryUpload, validUploadGrant } from "../../entries/upload-grants";
-import {
-  ENTRY_UPLOAD_PURPOSES,
-  startEntryUploadInput,
-} from "../../entries/use-cases/start-entry-upload";
+import { startEntryUploadInput } from "../../entries/use-cases/start-entry-upload";
 import { prepareEntryUpload } from "../../entries/use-cases/complete-entry-upload";
 import {
   loadRegistrationScope,
@@ -76,6 +81,8 @@ import { limitsOf, roundEditable, roundInput } from "./get-school-round";
 
 /** Why a shortlisted entry can't be made or uploaded now. */
 export type ShortlistedEntryRefusal =
+  | SchoolParticipationRefusal
+  | "participation_consent_required"
   /** No such registration at this institution. */
   | "not_found"
   /** The competition takes every participant's work, not the shortlist's. */
@@ -95,6 +102,7 @@ export type ShortlistedEntryRefusal =
   | "wrong_type"
   | "too_large"
   | "too_long"
+  | "storage_unavailable"
   | "upload_limit";
 
 export type ShortlistedEntryProblem =
@@ -308,6 +316,12 @@ export async function startShortlistedEntry(
         registrationId
       );
       if ("ok" in open) return open;
+      const refusal = await submissionParticipationRefusal(
+        tx,
+        ctx,
+        registrationId
+      );
+      if (refusal) return { ok: false, error: refusal };
       const facts = await submissionFacts(tx, registrationId);
       if (!facts) throw new Error("unreachable: locked registration is gone");
       const chosen = chooseDiscipline({
@@ -353,10 +367,31 @@ export async function completeShortlistedEntry(
   const userId = ctx.actor.userId;
   // Take and check the bytes without holding the round's lock during
   // storage I/O. The file stays pending and expires unless accepted.
-  const found = await ctx.db.transaction((tx) =>
+  const scope = await loadRegistrationScope(ctx.db, request);
+  const [student] = scope
+    ? await ctx.db
+        .select({ id: registration.id })
+        .from(registration)
+        .where(
+          and(
+            eq(registration.id, request.registrationId),
+            eq(registration.institutionRegistrationId, scope.id)
+          )
+        )
+    : [];
+  if (!student) return { ok: false, error: "file_not_found" };
+  if (!(await entryFileOf(ctx.db, request.fileId))) {
+    const refusal = await submissionParticipationRefusal(
+      ctx.db,
+      ctx,
+      student.id
+    );
+    if (refusal) return { ok: false, error: refusal };
+  }
+  const unavailable = await ctx.db.transaction((tx) =>
     prepareEntryUpload(tx, ctx, request, userId)
   );
-  if (!found) return { ok: false, error: "file_not_found" };
+  if (unavailable) return { ok: false, error: unavailable };
   return ctx.db.transaction((tx) => record(tx, ctx, request, userId, role));
 }
 
@@ -383,6 +418,12 @@ async function record(
         }
       : { ok: false, error: "file_not_found" };
   }
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
   const now = ctx.clock.now();
   const grant = validUploadGrant(upload.grant, request.registrationId, now);
   if (!grant) return { ok: false, error: "file_not_found" };
@@ -399,6 +440,8 @@ async function record(
   if (file.purpose !== ENTRY_UPLOAD_PURPOSES[rule.kind]) {
     return { ok: false, error: "file_not_found" };
   }
+  const unavailable = entryFileRefusal(ctx, file.purpose);
+  if (unavailable) return { ok: false, error: unavailable };
   const check = checkUpload(
     { name: "", type: file.contentType, size: file.sizeBytes },
     rule

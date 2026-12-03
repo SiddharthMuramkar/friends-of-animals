@@ -2,14 +2,12 @@
 // --email <address> [--name <name>] [--target <host>/<database>]`),
 // creating a verified account if the address has none. Only a super admin
 // can grant roles in the app, so this is how the first one is made on a
-// new database, production included. It refuses once any global super
+// local rehearsal database. Production uses the protected workflow.
+// It refuses once any global super
 // admin exists; later ones are granted in the app. The grant goes through
 // grantRole as the platform's command line, so the audit log records it.
 //
-// It connects through DIRECT_URL, like the migration (on a preview, to the
-// preview's own database), and says which host and database first. A
-// database on another machine needs `--target <host>/<database>` naming
-// the same one, so a stray DIRECT_URL can't be bootstrapped by mistake.
+// It uses the local DIRECT_URL and names the target before connecting.
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -20,6 +18,7 @@ import { directTls } from "../src/server/db/database-url";
 import * as schema from "../src/server/db/schema";
 import { errorSummaryForLogs } from "../src/server/errors";
 import { systemClock } from "../src/server/ports/clock";
+import { notLocal } from "../src/server/seed/target";
 import {
   bootstrapTarget,
   parseBootstrapArgs,
@@ -36,7 +35,17 @@ loadEnvFiles();
 
 let url: string;
 try {
-  url = parseEnv(migrationEnvSchema, process.env).DIRECT_URL;
+  const config = parseEnv(migrationEnvSchema, process.env);
+  url = config.DIRECT_URL;
+  if (
+    (config.APP_ENV ?? "local") !== "local" ||
+    notLocal(url, "the local bootstrap")
+  ) {
+    console.error(
+      "Use a local rehearsal database or the protected production workflow."
+    );
+    process.exit(2);
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

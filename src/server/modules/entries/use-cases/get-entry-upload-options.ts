@@ -5,13 +5,13 @@ import { authorize } from "../../../access/can";
 import { entry } from "../../../db/schema";
 import { invalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
-import { participationRefusals } from "../../consent/participation-gate";
+import { submissionParticipationRefusal } from "../../consent/participation-gate";
 import { decideUpload } from "../domain/submission";
 import {
   authorizeEntrySubmission,
   submissionFacts,
 } from "../registration-facts";
-import { isEntryDiscipline } from "../rules";
+import { canSubmitDiscipline } from "../capabilities";
 
 const inputSchema = z.object({ registrationId: z.uuid() });
 
@@ -39,16 +39,23 @@ export async function getEntryUploadOptions(
   if (facts.status !== "confirmed") {
     return { ok: false, error: "registration_not_confirmed" } as const;
   }
-  if ((await participationRefusals(ctx.db, ctx, [registrationId])).size > 0) {
-    return { ok: false, error: "participation_consent_required" } as const;
-  }
+
+  const refusal = await submissionParticipationRefusal(
+    ctx.db,
+    ctx,
+    registrationId
+  );
+  if (refusal) return { ok: false, error: refusal } as const;
+
   const [existing] = await ctx.db
     .select({ code: entry.code })
     .from(entry)
     .where(eq(entry.registrationId, registrationId));
   if (existing)
     return { ok: false, error: "entry_exists", code: existing.code } as const;
-  const disciplines = facts.competition.disciplines.filter(isEntryDiscipline);
+  const disciplines = facts.competition.disciplines.filter((discipline) =>
+    canSubmitDiscipline(ctx, discipline)
+  );
   if (disciplines.length === 0) {
     return { ok: false, error: "discipline_not_offered" } as const;
   }

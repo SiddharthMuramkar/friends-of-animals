@@ -10,4 +10,5 @@ export const CONSENT_FORMS_POLICY = {
   "consent_form.declare": coordinators,
   "consent_form.read": staff,
   "consent_form.review": stepUp(staff),
+  "consent_form.guardian_withdrawal": stepUp(staff),
 } satisfies Policy<string>;

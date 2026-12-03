@@ -10,13 +10,16 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
-import { productionSiteOrigin } from "@/lib/canonical-site";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
 import { fieldCryptoFor } from "./crypto/keys";
 import { db } from "./db";
 import type { DbWithClock } from "./db/app-db";
+import {
+  canProcess,
+  type FileProcessingConfig,
+} from "./modules/files/domain/capabilities";
 import {
   storageBucketFor,
   storagePrefixFor,
@@ -29,18 +32,28 @@ import { smsSenderFor } from "./ports/sms-sender-for";
 import type { SettingKey, SettingValue, Settings } from "./ports/settings";
 import { databaseSettings } from "./modules/settings/read";
 import type { EmailSender } from "./ports/email";
+import { emailSenderFor, emailSenderReady } from "./ports/email-sender-for";
+import { captureEmailSender } from "./ports/email-capture";
+import type { IdentityProvider } from "./ports/identity-provider";
+import { fakeIdentityProvider } from "./ports/identity-provider-fake";
 import {
-  emailSenderFor,
-  emailSenderReady,
-  type SesVariables,
-} from "./ports/email-sender-for";
+  identityProviderFor,
+  websiteWorkosConfig,
+} from "./ports/identity-provider-for";
+import { codeEmail } from "./identity/code-email";
 import {
   CODE_REQUEST_LIMITS,
   type CodeRequestLimits,
   DEVELOPMENT_AUTH_SECRET,
+  SESSION_LIFETIME_DAYS,
 } from "./identity/settings";
 import type { ObjectStorage } from "./ports/storage";
-import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
+import {
+  r2ConfigOf,
+  storageFor,
+  websiteFileProcessing,
+  type StorageEnv,
+} from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
 import {
   unconfiguredScanner,
@@ -72,8 +85,9 @@ export interface Deps extends DbWithClock {
   sms: SmsSender;
   /** The response's cookies (the session cookie). */
   cookies: CookieJar;
-  /** Better Auth's secret and the site's base URL. */
+  /** The existing FOA HMAC secret and site URL. */
   auth: { secret: string; baseUrl: string };
+  identityProvider: IdentityProvider | null;
   /** Encrypts personal-data columns (a user's phone). */
   cipher: FieldCipher;
   /** Keyed hashes to find rows by an encrypted value. */
@@ -106,12 +120,10 @@ export interface Deps extends DbWithClock {
 
 export { DEVELOPMENT_AUTH_SECRET };
 /** Where the Files module keeps objects, and for which environment. */
-export type FilesConfig = {
+export type FilesConfig = FileProcessingConfig & {
   bucket: string;
   /** `storagePrefixFor(env)`: "" in production, else `local/` or `ci/`. */
   keyPrefix: string;
-  /** Some purposes (test uploads) are refused in production. */
-  appEnv: Env["APP_ENV"];
   /**
    * Where browsers load the public bucket's objects, ending in "/"; null
    * while it has no domain, so the public site shows no uploaded image.
@@ -133,12 +145,13 @@ export {
 export function filesConfigFor(
   env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): FilesConfig {
+  const processing = websiteFileProcessing(env);
   return {
+    ...processing,
     bucket: storageBucketFor(
-      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+      canProcess(processing, "uploads") ? env : { APP_ENV: env.APP_ENV }
     ),
     keyPrefix: storagePrefixFor(env),
-    appEnv: env.APP_ENV,
     publicBaseUrl:
       env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
         ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
@@ -159,25 +172,6 @@ export function scannerFor(
     return localScanner;
   }
   return malwareScannerFor(env);
-}
-
-/**
- * Whether sign-in by emailed code can work here. Every environment but
- * production captures email. Until identity moves to WorkOS, production
- * sign-in needs the canonical HTTPS origin and general email readiness.
- */
-export function emailSignInReady(
-  env: SesVariables & {
-    APP_ENV: Env["APP_ENV"];
-    APP_URL?: string | undefined;
-    SES_PRODUCTION_ACCESS: boolean;
-  }
-): boolean {
-  return (
-    (env.APP_ENV !== "production" ||
-      productionSiteOrigin(env.APP_URL) !== null) &&
-    emailSenderReady(env.APP_ENV, env)
-  );
 }
 
 /**
@@ -223,19 +217,43 @@ export function codeRequestLimitsFor(
     : CODE_REQUEST_LIMITS;
 }
 
+const LOCAL_IDENTITY = Symbol.for("foa.localIdentityProvider");
+
+/**
+ * Next.js bundles server actions and route handlers separately. Share the
+ * local/CI fake so both can read the same in-memory sessions.
+ */
+function localIdentityProvider(): IdentityProvider {
+  const server = globalThis as { [LOCAL_IDENTITY]?: IdentityProvider };
+  if (!server[LOCAL_IDENTITY]) {
+    const mailbox = captureEmailSender({ db, clock: systemClock });
+    server[LOCAL_IDENTITY] = fakeIdentityProvider({
+      now: () => systemClock.now(),
+      accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
+      captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
+    });
+  }
+  return server[LOCAL_IDENTITY];
+}
+
 let production: Deps | undefined;
 
 /** The app's deps, built on first use from `env()`. */
 export function productionDeps(): Deps {
   if (!production) {
     const config = env();
-    const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
-    const emailReady = emailSenderReady(config.APP_ENV, config);
+    const secret = config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
+    const emailReady = emailSenderReady(config.APP_ENV);
+    const identityProvider = identityProviderFor({
+      appEnv: config.APP_ENV,
+      workos: websiteWorkosConfig(config),
+      fake: localIdentityProvider,
+    });
     production = {
       appEnv: config.APP_ENV,
       db,
       clock: systemClock,
-      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }, config),
+      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }),
       emailReady,
       sms: smsSenderFor(
         config.APP_ENV,
@@ -248,6 +266,7 @@ export function productionDeps(): Deps {
         }
       ),
       cookies: nextCookieJar,
+      identityProvider,
       auth: {
         secret,
         baseUrl: config.APP_URL,
@@ -255,10 +274,9 @@ export function productionDeps(): Deps {
       ...fieldCryptoFor(config),
       storage: storageFor(config),
       files: filesConfigFor(config),
-      // The settings table, read on every call (#62), with email sign-in
-      // held off until SES can send it (R-27).
+      // Settings may turn off sign-in even when WorkOS is available.
       settings: settingsFor(databaseSettings(db), {
-        emailSignInReady: emailSignInReady(config),
+        emailSignInReady: identityProvider !== null,
       }),
       humanCheck: proofOfWorkHumanCheck({
         secret,

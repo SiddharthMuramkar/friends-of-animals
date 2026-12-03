@@ -9,6 +9,8 @@
 // Loads under plain Node (the seed script): no "server-only", no "@/"
 // imports.
 
+import { z } from "zod";
+
 import {
   DEFAULT_MEMBERSHIP_DAYS,
   ADULT_AGE_FLOOR,
@@ -36,8 +38,14 @@ import {
   VOLUNTEER_AGE_RULE_DEFAULTS,
 } from "../volunteers/domain/eligibility";
 import { RESUBMISSION_DAYS } from "../verification/domain/decide";
+import { SIGNUP_MODE_KEY, SIGNUP_MODES } from "../../identity/signup-mode";
+import {
+  INDIVIDUAL_CHILD_ROUTE,
+  SCHOOL_CHILD_ROUTE,
+} from "../consent/domain/child-route-settings";
 import {
   booleanSetting,
+  choiceSetting,
   integerSetting,
   type SettingDefinition,
   textSetting,
@@ -77,10 +85,11 @@ export const SETTINGS = {
     max: 24,
     unit: "hours",
   }),
-  // Sign-in by emailed code (#57). On by default, but production also
-  // needs SES configured and out of its sandbox (src/server/deps.ts,
-  // DECISIONS R-27); until then sign-in says it opens soon.
+  // Sign-in by emailed code (#57). Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
+  [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
+  [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({ default: false }),
+  [SCHOOL_CHILD_ROUTE]: booleanSetting({ default: false }),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),
@@ -148,6 +157,15 @@ export const SETTINGS = {
     max: 100,
     unit: "reports",
   }),
+  "safeguarding.reportFormApproved": booleanSetting({ default: false }),
+  "safeguarding.publicEmail": {
+    ...textSetting({ default: "", maxLength: 254 }),
+    schema: z
+      .string()
+      .trim()
+      .max(254)
+      .pipe(z.union([z.literal(""), z.email()])),
+  },
   // Breaches (#116): where a breach notice to the authority is emailed.
   // Empty until FOA's counsel names the channel (HR-49); staff then file
   // the notice by hand and record the authority's reference.
@@ -320,6 +338,12 @@ export const SETTINGS = {
   // them (a dry run, still audited). Every period waits for counsel
   // (HR-31); src/server/modules/privacy/domain/periods.ts holds them.
   "retention.enforce": booleanSetting({ default: false }),
+  "retention.workosUnusedIdentityHours": integerSetting({
+    default: 24,
+    min: 1,
+    max: MAX_RETENTION_DAYS * 24,
+    unit: "hours",
+  }),
   "retention.expiredVerificationsDays": retentionDays(
     RETENTION_PERIODS.expiredVerifications
   ),

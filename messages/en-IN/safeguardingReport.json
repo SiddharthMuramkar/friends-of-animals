@@ -2,11 +2,16 @@
   "safeguardingReport": {
     "meta": {
       "title": "Report a concern about a child",
-      "description": "Tell Friends of Animals about a worry for a child’s safety. You don’t need an account, and you can stay anonymous."
+      "description": "Find help if you are worried about a child’s safety. Check the helplines and Friends of Animals’ reporting options."
     },
     "eyebrow": "Safeguarding",
     "title": "Report a concern about a child",
-    "lead": "You don’t need an account, and you can stay anonymous. Only our safeguarding lead reads what you send.",
+    "overview": "If you’re worried about a child’s safety, you can get help now.",
+    "lead": "You don’t need an account, and you can stay anonymous. Only authorized safeguarding leads, including the designated deputy, can read your report.",
+    "closed": {
+      "title": "Online reporting is closed",
+      "body": "You can still call the helplines below. If a child is in immediate danger, call 112 first."
+    },
     "danger": {
       "title": "Is a child in danger right now?",
       "body": "Call <emergency>112</emergency> first. You can call Childline on <childline>1098</childline> at any time, for free."
@@ -67,6 +72,7 @@
       "sending": "Sending…"
     },
     "alerts": {
+      "form_closed": "Your report wasn’t sent. Online reporting is closed. Use the help contacts below.",
       "human_check_failed": "We couldn’t check that a person sent this, so your report wasn’t sent. Please press Send report again.",
       "rate_limited": "Too many reports came from this connection in the last hour, so this one wasn’t sent. Please try again in {minutes, plural, one {# minute} other {# minutes}}, or get help now.",
       "failed": "Something went wrong, so your report wasn’t sent. Please press Send report again, or get help now."

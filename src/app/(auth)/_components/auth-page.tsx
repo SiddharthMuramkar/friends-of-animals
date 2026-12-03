@@ -11,6 +11,7 @@ import { as, currentActor } from "@/server/app";
 import type { SignInMethods } from "@/server/identity";
 
 import { emailCodeAction } from "../_lib/actions";
+import { loadPublishedSignInMethods } from "../_lib/sign-in-methods";
 import { CodeForm } from "./code-form";
 import { EmailOffCallout } from "./email-off-callout";
 
@@ -28,6 +29,7 @@ export async function AuthPage({
   searchParams?: SearchParams;
 }) {
   const t = await getTranslations("auth");
+  const published = await loadPublishedSignInMethods();
   const page = await getTranslations(
     intent === "sign-up" ? "auth.signUp" : "auth.signIn"
   );
@@ -42,6 +44,7 @@ export async function AuthPage({
           intent={intent}
           consentField={consentField}
           searchParams={searchParams}
+          published={published}
         />
       </Suspense>
     </AuthCard>
@@ -52,22 +55,32 @@ async function AuthMethod({
   intent,
   consentField,
   searchParams,
+  published,
 }: {
   intent: Intent;
   consentField?: ReactNode;
   searchParams?: SearchParams | undefined;
+  published: SignInMethods | null;
 }) {
   const [actor, params] = await Promise.all([currentActor(), searchParams]);
   const next = signInNext(params?.next);
   if (actor.kind === "user") redirect(next ?? APP_ROUTES.dashboard);
-  const methods = await as(actor).signInMethods();
+  const methods = published ?? (await as(actor).signInMethods());
+  const t = await getTranslations("auth");
   return (
-    <AuthMethodView
-      intent={intent}
-      methods={methods}
-      next={next}
-      consentField={consentField}
-    />
+    <>
+      {intent === "sign-in" && params?.expired === "1" && (
+        <output className="mb-4 block text-ink-muted">
+          {t("sessionExpired")}
+        </output>
+      )}
+      <AuthMethodView
+        intent={intent}
+        methods={methods}
+        next={next}
+        consentField={consentField}
+      />
+    </>
   );
 }
 

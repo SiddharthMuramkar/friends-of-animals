@@ -87,13 +87,17 @@ describe("signing up", () => {
     expect(await countRows(h, outbox)).toBe(0);
     expect((await h.currentActor()).kind).toBe("visitor");
 
-    // Once the outbox works again, the same code finishes the sign-up.
+    // WorkOS already consumed the original code. Once the outbox works,
+    // a fresh code can complete sign-up without replaying the old session.
     await h.db.execute(sql`DROP TRIGGER refuse_outbox ON outbox`);
+    await h
+      .as(visitor)
+      .requestEmailCode({ intent: "sign-up", name: "Asha Rao", email: ASHA });
     const retried = await h.as(visitor).verifyEmailCode({
       intent: "sign-up",
       name: "Asha Rao",
       email: ASHA,
-      code,
+      code: codeFor(h, ASHA),
     });
     expect(retried).toMatchObject({ ok: true, isNewAccount: true });
     expect(await countRows(h, user)).toBe(1);

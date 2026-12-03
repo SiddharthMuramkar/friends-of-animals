@@ -37,7 +37,7 @@ import type { Role } from "../../access/domain/roles";
 
 export type LotContext = Pick<
   UseCaseContext,
-  "db" | "clock" | "actor" | "settings" | "cipher"
+  "db" | "clock" | "actor" | "settings" | "cipher" | "appEnv"
 >;
 const lotInput = z.object({ lotId: z.uuid() });
 const cancelInput = lotInput.extend({
@@ -159,7 +159,10 @@ async function move(
       if (command === "schedule" || command === "open") {
         const fileId = await liveEntryStampSource(tx, consent.entryId);
         if (fileId)
-          await queueStamp(tx, ctx.clock, { fileId, variant: "gallery" });
+          await queueStamp(tx, ctx.clock, ctx.appEnv, {
+            fileId,
+            variant: "gallery",
+          });
       }
     }
     if (
@@ -185,7 +188,7 @@ async function move(
 
 export async function applyMove(
   tx: AppDb,
-  ctx: LotContext,
+  ctx: Omit<LotContext, "appEnv">,
   lot: AuctionLotRow,
   command: LotCommand,
   role: Role | null,

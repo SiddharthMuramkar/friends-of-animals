@@ -10,7 +10,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 
 import { ipNetwork } from "@/lib/ip-network";
 
@@ -55,6 +55,15 @@ type Counter = {
   windowMs: number;
 };
 
+type CodeAllowanceInput = {
+  to: CodeRecipient;
+  ip: string;
+  now: Date;
+  secret: string;
+  /** CODE_REQUEST_LIMITS, or an environment's (codeRequestLimitsFor). */
+  limits: CodeRequestLimits;
+};
+
 function countersFor(
   to: CodeRecipient,
   ip: string,
@@ -91,22 +100,50 @@ function countersFor(
  */
 export async function takeCodeAllowance(
   db: AppDb,
-  {
-    to,
-    ip,
-    now,
-    secret,
-    limits,
-  }: {
-    to: CodeRecipient;
-    ip: string;
-    now: Date;
-    secret: string;
-    /** CODE_REQUEST_LIMITS, or an environment's (codeRequestLimitsFor). */
-    limits: CodeRequestLimits;
-  }
+  { to, ip, now, secret, limits }: CodeAllowanceInput
 ): Promise<Allowance> {
   return takeAllowance(db, countersFor(to, ip, limits), now, secret);
+}
+
+/**
+ * Commit the limiter transaction before contacting WorkOS. A provider outage
+ * can return exactly this request's allowance without changing newer windows.
+ */
+export async function reserveCodeAllowance(
+  db: AppDb,
+  { to, ip, now, secret, limits }: CodeAllowanceInput
+): Promise<
+  { ok: true; refund: () => Promise<void> } | Extract<Allowance, { ok: false }>
+> {
+  const counters = countersFor(to, ip, limits);
+  const reservationTime = new Date(now);
+  const result = await takeAllowance(db, counters, reservationTime, secret);
+  if (!result.ok) return result;
+  const held = counters.map(({ scope, key, windowMs }) => ({
+    scope,
+    hash: keyHash(secret, scope, key),
+    start: windowAt(reservationTime, windowMs).start,
+  }));
+  let refunded: Promise<void> | undefined;
+  return {
+    ok: true,
+    refund: () =>
+      (refunded ??= db.transaction(async (tx) => {
+        for (const { scope, hash, start } of held) {
+          await tx
+            .update(otpRateLimit)
+            .set({ count: sql`${otpRateLimit.count} - 1` })
+            .where(
+              and(
+                eq(otpRateLimit.scope, scope),
+                eq(otpRateLimit.keyHash, hash),
+                eq(otpRateLimit.windowStart, start),
+                gt(otpRateLimit.count, 0)
+              )
+            );
+        }
+      })),
+  };
 }
 
 /** Consent codes share hourly allowances per guardian contact and per IP. */

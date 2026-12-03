@@ -5,6 +5,8 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 
 import type { AppDb } from "../db/app-db";
 import { session } from "../db/schema";
+import { emitBatch } from "../outbox/emit";
+import type { Clock } from "../ports/clock";
 
 type SessionSelection = {
   userIds: readonly string[];
@@ -12,10 +14,14 @@ type SessionSelection = {
   exceptSessionId?: string;
 };
 
-/** Ends the selected sessions immediately, returning their ids to the caller. */
-export async function endSessions(tx: AppDb, selection: SessionSelection) {
+/** End local sessions and schedule provider revocation in the same transaction. */
+export async function endSessions(
+  tx: AppDb,
+  clock: Clock,
+  selection: SessionSelection
+) {
   if (selection.userIds.length === 0) return [];
-  return tx
+  const ended = await tx
     .delete(session)
     .where(
       and(
@@ -26,5 +32,18 @@ export async function endSessions(tx: AppDb, selection: SessionSelection) {
           : undefined
       )
     )
-    .returning({ id: session.id });
+    .returning({ id: session.id, providerSessionId: session.workosSessionId });
+  const revocations = ended.flatMap(({ id, providerSessionId }) =>
+    providerSessionId === null
+      ? []
+      : [
+          {
+            type: "identity.session_ended",
+            aggregate: { type: "session", id },
+            payload: { providerSessionId },
+          } as const,
+        ]
+  );
+  if (revocations.length) await emitBatch(tx, clock, revocations);
+  return ended.map(({ id }) => ({ id }));
 }

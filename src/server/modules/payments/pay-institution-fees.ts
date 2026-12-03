@@ -30,12 +30,18 @@ import paymentMessages from "../../../../messages/en-IN/payments.json";
 import { authorize } from "../../access/can";
 import type { Role } from "../../access/domain/roles";
 import { recordAudit } from "../../audit/record";
+import type { AppDb } from "../../db/app-db";
 import { paymentBatch, paymentBatchItem } from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
 import type { CheckoutParams, Money } from "../../ports/payment-gateway";
 import type { UseCaseContext } from "../../use-cases";
 import { getRegistrationTerms } from "../competitions/terms/read";
+import {
+  lockRegistrationsForPayment,
+  participationRefusals,
+  type SchoolParticipationRefusal,
+} from "../consent/participation-gate";
 import { institutionResource } from "../institutions/coordinators/policy";
 import { confirmRegistrations } from "../registration/confirm";
 import { loadEnrolmentFacts } from "../registration/enrolment-facts";
@@ -43,6 +49,7 @@ import {
   endUnpaidBatch,
   heldItems,
   lockBatch,
+  lockBatchAndParticipation,
   openBatchOf,
   payableRegistrations,
 } from "./batches";
@@ -69,7 +76,8 @@ export type PayInstitutionFeesResult =
         | "nothing_to_pay"
         | "fee_not_set"
         | "gateway_unavailable"
-        | "superseded";
+        | "superseded"
+        | SchoolParticipationRefusal;
     };
 
 const payInput = z.object({
@@ -101,6 +109,24 @@ type Plan =
 
 /** Plans tried before giving way to payers who keep replacing the batch. */
 const MAX_PLANS = 3;
+
+async function schoolPaymentRefusal(
+  tx: AppDb,
+  ctx: UseCaseContext,
+  registrationIds: string[]
+): Promise<SchoolParticipationRefusal | undefined> {
+  await lockRegistrationsForPayment(tx, registrationIds);
+  for (const error of (
+    await participationRefusals(tx, ctx, registrationIds)
+  ).values()) {
+    if (
+      error === "participation_withdrawn" ||
+      error === "school_consent_paused" ||
+      error === "school_declaration_required"
+    )
+      return error;
+  }
+}
 
 export async function payInstitutionFees(
   ctx: UseCaseContext,
@@ -174,15 +200,20 @@ async function planPayment(
     if (!fee) return done({ ok: false, error: "fee_not_set" });
 
     const open = await openBatchOf(tx, registered.id);
+    const askable =
+      open?.status === "order_created" &&
+      open.gatewayOrderId !== null &&
+      open.gateway === gateway.name;
+    // Settle already captured money against its existing order first.
+    if (askable && open.id !== checked) {
+      return { kind: "check", batchId: open.id };
+    }
+    const refusal = await schoolPaymentRefusal(tx, ctx, payable);
+    if (refusal) {
+      if (open) await endUnpaidBatch(tx, ctx, open, "superseded", actorRole);
+      return done({ ok: false, error: refusal });
+    }
     if (open) {
-      // Only the gateway that made the order can say whether it was paid.
-      const askable =
-        open.status === "order_created" &&
-        open.gatewayOrderId !== null &&
-        open.gateway === gateway.name;
-      if (askable && open.id !== checked) {
-        return { kind: "check", batchId: open.id };
-      }
       const held = await heldItems(tx, open.id);
       const sameOrder =
         askable &&
@@ -214,12 +245,14 @@ async function planPayment(
     }
 
     if (fee.amountMinor === 0n) {
-      const { confirmed } = await confirmRegistrations(tx, ctx, {
+      const { confirmed, error } = await confirmRegistrations(tx, ctx, {
         registrationIds: payable,
         competitionCode: facts.competition.code,
         batchId: null,
         actorRole,
       });
+      if (error)
+        return done({ ok: false, error: "school_declaration_required" });
       return done({
         ok: true,
         kind: "confirmed_free",
@@ -297,11 +330,11 @@ async function openOrder(
   }
 
   const opened = await ctx.db.transaction(async (tx) => {
-    const batch = await lockBatch(tx, batchId);
+    const batch = await lockBatchAndParticipation(tx, batchId);
     // Replaced by another payer's batch while the order was being made.
-    if (!batch) return false;
+    if (!batch) return { ok: false, error: "superseded" } as const;
     const move = nextPaymentBatchStatus(batch.status, "order_opened");
-    if (!move.ok) return false;
+    if (!move.ok) return { ok: false, error: "superseded" } as const;
     const updatedAt = ctx.clock.now();
     await tx
       .update(paymentBatch)
@@ -320,9 +353,24 @@ async function openOrder(
       },
       actorRole,
     });
-    return true;
+    const refusal = await schoolPaymentRefusal(
+      tx,
+      ctx,
+      held.map(({ registrationId }) => registrationId)
+    );
+    if (refusal) {
+      await endUnpaidBatch(
+        tx,
+        ctx,
+        { ...batch, status: move.to },
+        "superseded",
+        actorRole
+      );
+      return { ok: false, error: refusal } as const;
+    }
+    return { ok: true } as const;
   });
-  if (!opened) return { ok: false, error: "superseded" };
+  if (!opened.ok) return opened;
 
   return {
     ok: true,

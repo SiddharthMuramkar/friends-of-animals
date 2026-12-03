@@ -53,7 +53,7 @@ export async function deliverConsentLink(
   deps: OutboxDeps,
   { linkId }: { linkId: string }
 ) {
-  if (!consentLinksActive(deps.appEnv)) return;
+  if (!(await consentLinksActive(deps.db, deps.appEnv))) return;
   const [link] = await deps.db
     .select()
     .from(consentLink)

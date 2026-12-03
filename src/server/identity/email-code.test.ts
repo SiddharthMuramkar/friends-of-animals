@@ -3,8 +3,8 @@ import { inspect } from "node:util";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { createApp } from "@/server/app";
-import { user, verification } from "@/server/db/schema";
-import type { EmailSender } from "@/server/ports/email";
+import { otpRateLimit, user, verification } from "@/server/db/schema";
+import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
 import { SEED_ACCOUNTS } from "@/server/seed";
 import { createHarness, type Harness } from "@/test/harness";
 
@@ -60,13 +60,14 @@ describe("requestEmailCode", () => {
     expect(h.email.sent).toEqual([]);
   });
 
-  it("stores the code under a hash of the address, not the address", async () => {
+  it("stores only keyed request counters, never WorkOS sign-in codes", async () => {
     const h = await createHarness();
 
     await h.as(h.visitor()).requestEmailCode({ email: ASHA });
 
-    const rows = await h.db.select().from(verification);
-    expect(rows).toHaveLength(1);
+    expect(await h.db.$count(verification)).toBe(0);
+    const rows = await h.db.select().from(otpRateLimit);
+    expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows)).not.toContain(ASHA);
   });
 
@@ -171,7 +172,7 @@ describe("requestEmailCode", () => {
       await h.as(h.visitor()).requestEmailCode({ email });
       await h.as(h.visitor()).requestEmailCode({ email });
     }
-    expect(h.email.sent).toHaveLength(5);
+    expect(h.email.sent).toHaveLength(3);
   });
 
   it("sends codes again once the window has passed", async () => {
@@ -248,20 +249,24 @@ describe("requestEmailCode", () => {
 
     await expect(
       h.as(h.visitor()).requestEmailCode({ email: ASHA })
-    ).rejects.toThrow("FakeEmail: send failed");
+    ).resolves.toEqual({ ok: false, error: "provider_unavailable" });
     expect(h.email.sent).toEqual([]);
+    const allowances = await h.db
+      .select({ count: otpRateLimit.count })
+      .from(otpRateLimit);
+    expect(allowances.every((entry) => entry.count === 0)).toBe(true);
+    expect(h.errors.reported).toHaveLength(1);
   });
 
   it("logs neither the address nor the code when a send fails", async () => {
     const h = await createHarness();
-    // Like a failed insert into the capture mailbox, whose error message
-    // lists the query's parameters: the address and the email's text.
-    const leakyFailure: EmailSender = {
-      async send(message) {
-        throw new Error(`insert failed, params: ${message.to},${message.text}`);
+    const identityProvider = fakeIdentityProvider({
+      now: () => h.clock.now(),
+      captureCode: async (address, code) => {
+        throw new Error(`insert failed, params: ${address},${code}`);
       },
-    };
-    const app = createApp({ ...h.deps, email: leakyFailure });
+    });
+    const app = createApp({ ...h.deps, identityProvider });
     const logged = captureConsole();
 
     await app
@@ -271,6 +276,8 @@ describe("requestEmailCode", () => {
 
     expect(logged()).not.toContain(ASHA);
     expect(logged()).not.toMatch(/\d{6}/);
+    expect(h.errors.reported).toHaveLength(1);
+    expect(JSON.stringify(h.errors.reported)).not.toContain(ASHA);
   });
 
   it("is not for someone already signed in", async () => {
@@ -413,7 +420,7 @@ describe("verifyEmailCode", () => {
     expect(await accountCount(h)).toBe(0);
   });
 
-  it("locks a code after 5 wrong guesses", async () => {
+  it("locks a code after three wrong guesses", async () => {
     const h = await createHarness();
     await h.as(h.visitor()).requestEmailCode({ email: ASHA });
     const right = codeFor(h, ASHA);
@@ -426,13 +433,17 @@ describe("verifyEmailCode", () => {
         code,
       });
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 2; i++) {
       expect(await attempt(wrong)).toEqual({
         ok: false,
         error: "code_invalid",
       });
     }
 
+    expect(await attempt(wrong)).toEqual({
+      ok: false,
+      error: "too_many_attempts",
+    });
     expect(await attempt(right)).toEqual({
       ok: false,
       error: "too_many_attempts",

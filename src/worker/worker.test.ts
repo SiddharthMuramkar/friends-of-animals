@@ -49,7 +49,6 @@ import { readMediaFixture } from "@/test/media-fixtures";
 import { seedInstitution } from "@/test/institutions";
 
 import { workerConfig, type WorkerConfig } from "./config";
-import { FakeSes } from "@/test/fakes/ses";
 import type { WorkerLogEntry } from "./log";
 import { workerOutboxDeps } from "./deps";
 import { workerStorage } from "./storage";
@@ -154,7 +153,7 @@ function fakeIo(
 }
 
 describe("a single-database worker", () => {
-  it("scans an upload in its database with its storage and scanner", async () => {
+  it("leaves Scans to the media worker, which scans with its storage and scanner (#349)", async () => {
     const h = await createHarness();
     const owner = await h.signIn(await h.seed.member());
     const png = new Uint8Array([
@@ -180,7 +179,11 @@ describe("a single-database worker", () => {
     const worker = createWorker(singleConfig("local"), io);
     await worker.start();
     await worker.tick();
+    expect(h.scanner.scans).toBe(0);
 
+    const media = createWorker(MEDIA_CONFIG, io);
+    await media.start();
+    await media.tick();
     expect(h.scanner.scans).toBe(1);
     expect(
       await h.db
@@ -335,69 +338,58 @@ describe("a single-database worker", () => {
     expect(delivery?.lastError).toContain("EmailNotConfiguredError");
   });
 
-  it.each(["approval", "configuration set"] as const)(
-    "does not call SES without its %s; exhausting retries reports once without secrets",
-    async (missing) => {
-      const h = await createHarness();
-      const member = await h.seed.member({
-        email: "private-recipient@example.test",
-      });
-      await emitUserSignedUp(h, member.id);
-      const { io } = fakeIo(
-        { foa: h.db },
-        { clock: h.clock, errors: h.errors }
-      );
-      const ses = new FakeSes(h.clock);
-      const config = workerConfig({
-        APP_ENV: "production",
-        WORKER_DATABASE_URL: DB_URL,
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-        SES_SECRET_ACCESS_KEY: "private-synthetic-ses-secret",
-        SES_FROM: "sender@example.test",
-        SES_PRODUCTION_ACCESS: missing === "approval" ? "false" : "true",
-        SES_CONFIGURATION_SET:
-          missing === "configuration set" ? undefined : "foa-prod",
-      });
-      const worker = createWorker(config, { ...io, sesTransport: ses.handler });
-      await worker.start();
-      try {
+  it("ignores retired SES configuration and reports exhausted mail once without secrets", async () => {
+    const h = await createHarness();
+    const member = await h.seed.member({
+      email: "private-recipient@example.test",
+    });
+    await emitUserSignedUp(h, member.id);
+    const { io } = fakeIo({ foa: h.db }, { clock: h.clock, errors: h.errors });
+    const config = workerConfig({
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: DB_URL,
+      SES_ACCESS_KEY_ID: "retired-fixture-key",
+      SES_SECRET_ACCESS_KEY: "private-synthetic-ses-secret",
+      SES_FROM: "sender@example.test",
+      SES_PRODUCTION_ACCESS: "true",
+      SES_CONFIGURATION_SET: "retired-configuration-set",
+    });
+    const worker = createWorker(config, io);
+    await worker.start();
+    try {
+      await worker.tick();
+      for (const seconds of [30, 60, 120, 240]) {
+        h.clock.advance({ seconds });
         await worker.tick();
-        for (const seconds of [30, 60, 120, 240]) {
-          h.clock.advance({ seconds });
-          await worker.tick();
-        }
-        await worker.tick();
-        const [delivery] = await h.db.select().from(outbox);
-        expect(delivery).toMatchObject({
-          status: "failed",
-          attempts: 5,
-        });
-        expect(ses.requests).toEqual([]);
-        expect(await h.db.select().from(capturedMessage)).toEqual([]);
-        expect(h.errors.reported).toMatchObject([
-          {
-            message: "Outbox delivery exhausted retries",
-            tags: {
-              handler: "notifications.dispatch",
-              reason: "handler_failed",
-            },
-            extra: { attempts: 5, deliveryId: delivery?.id },
-          },
-        ]);
-        const reported = JSON.stringify(h.errors.reported);
-        for (const value of [
-          member.email,
-          "AKIAIOSFODNN7EXAMPLE",
-          "private-synthetic-ses-secret",
-          "sender@example.test",
-          "Welcome to Friends of Animals",
-        ])
-          expect(reported).not.toContain(value);
-      } finally {
-        await worker.stop();
       }
+      await worker.tick();
+      const [delivery] = await h.db.select().from(outbox);
+      expect(delivery).toMatchObject({ status: "failed", attempts: 5 });
+      expect(await h.db.select().from(capturedMessage)).toEqual([]);
+      expect(h.errors.reported).toMatchObject([
+        {
+          message: "Outbox delivery exhausted retries",
+          tags: {
+            handler: "notifications.dispatch",
+            reason: "handler_failed",
+          },
+          extra: { attempts: 5, deliveryId: delivery?.id },
+        },
+      ]);
+      const reported = JSON.stringify(h.errors.reported);
+      for (const value of [
+        member.email,
+        "retired-fixture-key",
+        "private-synthetic-ses-secret",
+        "sender@example.test",
+        "Welcome to Friends of Animals",
+      ]) {
+        expect(reported).not.toContain(value);
+      }
+    } finally {
+      await worker.stop();
     }
-  );
+  });
 });
 
 const PHONE = "+919876543210" as E164Phone;
@@ -436,12 +428,11 @@ async function welcomeBySms(h: Harness) {
 
 describe("a worker's messages by SMS", () => {
   it.each(["production", "ci"] as const)(
-    "dispatches configured notifications through the correct provider in %s",
+    "keeps SMS independent of application email in %s",
     async (appEnv) => {
       const h = await createHarness();
       const member = await welcomeBySms(h);
       const { io } = fakeIo({ foa: h.db });
-      const ses = new FakeSes(h.clock);
       const msg91 = vi.fn(
         async (_url: string | URL | Request, _options?: RequestInit) =>
           Response.json({ type: "success" })
@@ -450,17 +441,11 @@ describe("a worker's messages by SMS", () => {
         APP_ENV: appEnv,
         WORKER_DATABASE_URL: DB_URL,
         ...DEVELOPMENT_FIELD_KEYS,
-        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-        SES_SECRET_ACCESS_KEY: "synthetic-ses-secret",
-        SES_FROM: "FOA <sender@example.test>",
-        SES_CONFIGURATION_SET: "notifications-test",
-        SES_PRODUCTION_ACCESS: "true",
         MSG91_AUTH_KEY: "synthetic-msg91-key",
         MSG91_OTP_TEMPLATE_ID: "otp-test",
       });
       const worker = createWorker(config, {
         ...io,
-        sesTransport: ses.handler,
         msg91Fetch: msg91,
       });
       await worker.start();
@@ -468,9 +453,6 @@ describe("a worker's messages by SMS", () => {
         await worker.tick();
         const captured = await h.db.select().from(capturedMessage);
         if (appEnv === "production") {
-          expect(ses.inbox(member.email).map((m) => m.subject)).toEqual([
-            "Welcome to Friends of Animals",
-          ]);
           expect(msg91).toHaveBeenCalledTimes(1);
           const body = msg91.mock.calls[0]?.[1]?.body;
           if (typeof body !== "string") throw new Error("Expected JSON body");
@@ -480,14 +462,18 @@ describe("a worker's messages by SMS", () => {
           });
           expect(captured).toEqual([]);
         } else {
-          expect(ses.requests).toEqual([]);
           expect(msg91).not.toHaveBeenCalled();
           expect(captured.map((m) => m.toAddress).sort()).toEqual(
             [member.email, PHONE].sort()
           );
         }
         const [delivery] = await h.db.select().from(outbox);
-        expect(delivery).toMatchObject({ status: "dispatched" });
+        if (appEnv === "production") {
+          expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
+          expect(delivery?.lastError).toContain("EmailNotConfiguredError");
+        } else {
+          expect(delivery).toMatchObject({ status: "dispatched" });
+        }
       } finally {
         await worker.stop();
       }
@@ -788,8 +774,8 @@ it("expires entry uploads from the same local disk store as the app", async () =
 });
 
 /**
- * `count` JPEGs one member uploads, scanned clean by the default queue (as
- * the VPS worker would), so each has a media job waiting.
+ * `count` JPEGs one member uploads, scanned clean (the Scan queue, as the
+ * local drain route does), so each has a media job waiting.
  */
 async function cleanImages(h: Harness, count = 1): Promise<string[]> {
   const owner = await h.signIn(await h.seed.member());
@@ -813,7 +799,7 @@ async function cleanImages(h: Harness, count = 1): Promise<string[]> {
     if (!completed.ok) throw new Error(`not completed: ${completed.error}`);
     ids.push(requested.fileId);
   }
-  await drainUntilIdle(h.deps);
+  await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
   return ids;
 }
 

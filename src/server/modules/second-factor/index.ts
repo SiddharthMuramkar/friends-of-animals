@@ -47,7 +47,7 @@ export const secondFactorUseCases = (ctx: UseCaseContext) => ({
   staffAccess: () => staffAccess(ctx),
   removeSecondFactor: (input: { factorId: string }) =>
     removeSecondFactor(ctx, input),
-  resetSecondFactors: (input: { userId: string }) =>
+  resetSecondFactors: (input: { userId: string; identityConfirmed: boolean }) =>
     resetSecondFactors(ctx, input),
   startPasskeyRegistration: () => startPasskeyRegistration(ctx),
   finishPasskeyRegistration: (

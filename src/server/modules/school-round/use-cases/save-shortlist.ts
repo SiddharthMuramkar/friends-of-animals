@@ -17,6 +17,7 @@ import { z } from "zod";
 import { schoolRound, schoolRoundPick } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import { withdrawnEntryIds } from "../../consent/participation-withdrawal";
 import { checkCategoryPicks, type PickProblem } from "../domain/picks";
 import { loadRoundEntries } from "../store";
 import { withLockedRound, type RoundRefusal } from "./editable-round";
@@ -41,6 +42,7 @@ export type SaveShortlistResult =
   | InvalidInput
   | RoundRefusal
   | { ok: false; error: "unknown_category" }
+  | { ok: false; error: "participation_withdrawn" }
   /** Under shortlist only the picks are the entries the coordinator made (#91). */
   | { ok: false; error: "shortlist_only" }
   | { ok: false; error: "shortlist_invalid"; problems: PickProblem[] };
@@ -60,6 +62,16 @@ export async function saveShortlist(
       if (scope.competition.digitalScope !== "all_participants") {
         return { ok: false, error: "shortlist_only" };
       }
+      const roster = await loadRoundEntries(tx, scope.id);
+      const pickedInScope = new Set(roster.map(({ entryId }) => entryId));
+      const withdrawn = await withdrawnEntryIds(
+        tx,
+        picks
+          .filter(({ entryId }) => pickedInScope.has(entryId))
+          .map(({ entryId }) => entryId)
+      );
+      if (withdrawn.size > 0)
+        return { ok: false, error: "participation_withdrawn" };
       const entries = await loadRoundEntries(tx, scope.id, { lock: true });
       if (!entries.some((each) => each.categoryId === categoryId)) {
         return { ok: false, error: "unknown_category" };

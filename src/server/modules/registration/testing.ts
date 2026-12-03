@@ -4,8 +4,14 @@
 import { eq } from "drizzle-orm";
 
 import type { Actor } from "@/server/actor";
+import type { UseCases } from "@/server/app";
+import type { AppDb } from "@/server/db/app-db";
 import { competitionAgeGroup } from "@/server/db/schema";
+import { latestDocument } from "@/server/modules/consent/repository";
+import { SCHOOL_DECLARATION_PURPOSE } from "@/server/modules/consent/school-declaration-version";
+import { publishNextVersion } from "@/server/modules/consent/testing";
 import type { SeedCompetitionOptions } from "@/server/seed/competitions";
+import type { Clock } from "@/server/ports/clock";
 import type { Harness } from "@/test/harness";
 import { makeCoordinator, seedInstitution } from "@/test/institutions";
 
@@ -58,6 +64,21 @@ export const AANYA = {
   address: "4 Banyan Lane, Kothrud",
 };
 
+export async function acceptSyntheticSchoolDeclaration(
+  world: { db: AppDb; clock: Clock },
+  coordinator: Pick<UseCases, "declareParticipation">,
+  scope: { institutionId: string; registrationId: string }
+) {
+  const declaration =
+    (await latestDocument(world.db, SCHOOL_DECLARATION_PURPOSE)) ??
+    (await publishNextVersion(world, SCHOOL_DECLARATION_PURPOSE));
+  const accepted = await coordinator.declareParticipation({
+    ...scope,
+    documentId: declaration.id,
+  });
+  if (!accepted.ok) throw new Error(`Could not declare: ${accepted.error}`);
+}
+
 /**
  * A verified institution registered, by its coordinator, for a competition
  * taking institutions with registration open, the student fixtures' age
@@ -68,6 +89,7 @@ export async function registeredSchool(
   options: {
     name?: string;
     coordinatorMeta?: { ip?: string; userAgent?: string };
+    declareParticipation?: boolean;
     competition?: SeedCompetitionOptions;
   } = {}
 ) {
@@ -93,6 +115,17 @@ export async function registeredSchool(
     });
   if (!registered.ok)
     throw new Error(`Could not register: ${registered.error}`);
+  const declaration =
+    (await latestDocument(h.db, SCHOOL_DECLARATION_PURPOSE)) ??
+    (await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE));
+  if (options.declareParticipation !== false) {
+    const accepted = await h.as(coordinator.actor).declareParticipation({
+      institutionId: institution.id,
+      registrationId: registered.registrationId,
+      documentId: declaration.id,
+    });
+    if (!accepted.ok) throw new Error(`Could not declare: ${accepted.error}`);
+  }
   const groups = await h.db
     .select({ id: competitionAgeGroup.id, label: competitionAgeGroup.label })
     .from(competitionAgeGroup)
@@ -109,6 +142,7 @@ export async function registeredSchool(
     competition,
     reference: registered.reference,
     registrationId: registered.registrationId,
+    declarationDocumentId: declaration.id,
     group,
   };
 }

@@ -42,7 +42,7 @@ export async function sendGuardianRequest(
   deps: TeenInvitationMessageDeps,
   payload: { requestId: string }
 ): Promise<void> {
-  if (!guardianFlowsActive(deps.appEnv)) return;
+  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   const [row] = await deps.db
     .select({
       channel: guardianInvitation.channel,

@@ -21,6 +21,7 @@ import {
 } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import type { ChildDetail } from "@/server/modules/guardians";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
@@ -100,7 +101,10 @@ async function Child({
     ]);
   const child = await childFor(actor, id);
   if (!child) notFound();
-  const setupAvailable = guardianFlowsActive(env().APP_ENV);
+  const setupAvailable = await guardianFlowsActive(
+    productionDeps().db,
+    env().APP_ENV
+  );
   const name = child.fullName;
   const born = parseIsoDate(child.dateOfBirth);
   const done = isChildOutcome(query.done) ? query.done : undefined;

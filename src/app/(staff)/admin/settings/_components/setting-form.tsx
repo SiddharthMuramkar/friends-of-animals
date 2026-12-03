@@ -15,6 +15,8 @@ export type SettingFormLabels = {
   range?: string;
   on: string;
   off: string;
+  choices?: Record<string, string>;
+  signOff?: { label: string; hint: string };
   save: string;
   saving: string;
   done: string;
@@ -47,11 +49,28 @@ export function SettingForm({
     IDLE
   );
   const invalid = view.status === "invalid";
+  const options =
+    input.kind === "boolean"
+      ? [
+          { option: "true", label: labels.on },
+          { option: "false", label: labels.off },
+        ]
+      : input.kind === "choice"
+        ? input.options.map((option) => ({
+            option,
+            label: labels.choices?.[option] ?? option,
+          }))
+        : null;
 
   return (
     // noValidate: the server says what's wrong, in FOA's words, the same
     // way for every browser.
-    <form action={formAction} noValidate className="flex flex-col gap-4">
+    <form
+      action={formAction}
+      noValidate
+      aria-labelledby={`${idPrefix}-title`}
+      className="flex flex-col gap-4"
+    >
       <input type="hidden" name="key" value={settingKey} />
 
       {view.status === "saved" || view.status === "unchanged" ? (
@@ -64,7 +83,7 @@ export function SettingForm({
         </FormAlert>
       ) : null}
 
-      {input.kind === "boolean" ? (
+      {options !== null ? (
         <fieldset
           aria-describedby={invalid ? `${idPrefix}-error` : undefined}
           className="flex flex-col gap-2"
@@ -76,19 +95,18 @@ export function SettingForm({
             </p>
           ) : null}
           <div className="flex flex-wrap gap-3">
-            {[
-              { option: true, label: labels.on },
-              { option: false, label: labels.off },
-            ].map(({ option, label }) => (
+            {options.map(({ option, label }) => (
               <label
-                key={label}
-                className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                key={option}
+                htmlFor={`${idPrefix}-${option}`}
+                className="inline-flex min-h-12 cursor-pointer items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
               >
                 <input
+                  id={`${idPrefix}-${option}`}
                   type="radio"
                   name="value"
-                  value={String(option)}
-                  defaultChecked={value === option}
+                  value={option}
+                  defaultChecked={String(value) === option}
                   className="size-5 accent-ink"
                 />
                 {label}
@@ -108,7 +126,7 @@ export function SettingForm({
           error={invalid ? view.message : undefined}
           className="max-w-xl"
         />
-      ) : (
+      ) : input.kind === "integer" ? (
         <TextField
           id={`${idPrefix}-value`}
           name="value"
@@ -124,7 +142,20 @@ export function SettingForm({
           error={invalid ? view.message : undefined}
           className="max-w-xs"
         />
-      )}
+      ) : null}
+
+      {labels.signOff ? (
+        <TextField
+          id={`${idPrefix}-sign-off`}
+          name="signOffIssue"
+          type="text"
+          inputMode="numeric"
+          maxLength={11}
+          label={labels.signOff.label}
+          hint={labels.signOff.hint}
+          className="max-w-xs"
+        />
+      ) : null}
 
       <div>
         <SubmitButton pendingLabel={labels.saving}>{labels.save}</SubmitButton>

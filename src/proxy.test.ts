@@ -27,7 +27,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const SESSION = { cookie: "foa.session_token=token.signature" };
+const SESSION = { cookie: "foa_workos_session=sealed-test-session" };
+const PRODUCTION_SESSION = {
+  cookie: "__Host-foa_workos_session=sealed-test-session",
+};
 
 function request(path: string, headers: Record<string, string> = {}) {
   return new NextRequest(`https://foa.example.test${path}`, { headers });
@@ -59,6 +62,60 @@ const POLICY_KEYS = [
   "content-security-policy",
   "content-security-policy-report-only",
 ];
+
+describe("WorkOS session refresh", () => {
+  it("refreshes signed-in pages but does not call the provider for public verification", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    const refreshSignInSession = vi.fn(async () => ({
+      status: "refreshed" as const,
+      sealedSession: "refreshed-session",
+      expiresAt: new Date("2027-01-15T16:30:00Z"),
+    }));
+    const handler = createProxy({
+      isPublishedCompetitionSlug: async () => false,
+      isPublicPostSlug: async () => false,
+      refreshSignInSession,
+    });
+    expect((await handler(request("/verify", PRODUCTION_SESSION))).status).toBe(
+      200
+    );
+    expect(refreshSignInSession).not.toHaveBeenCalled();
+    const response = await handler(
+      request("/account/sessions", PRODUCTION_SESSION)
+    );
+    expect(refreshSignInSession).toHaveBeenCalledExactlyOnceWith(
+      "sealed-test-session"
+    );
+    expect(pageHeaders(response).get("cookie")).toContain(
+      "__Host-foa_workos_session=refreshed-session"
+    );
+    expect(response.cookies.get("__Host-foa_workos_session")).toMatchObject({
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+  });
+
+  it("expires the cookie and explains a failed refresh on sign-in", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    const handler = createProxy({
+      isPublishedCompetitionSlug: async () => false,
+      isPublicPostSlug: async () => false,
+      refreshSignInSession: async () => ({ status: "expired" }),
+    });
+    const response = await handler(
+      request("/dashboard/invitations", PRODUCTION_SESSION)
+    );
+    expect(response.headers.get("location")).toBe(
+      "https://foa.example.test/sign-in?next=%2Fdashboard%2Finvitations&expired=1"
+    );
+    expect(response.cookies.get("__Host-foa_workos_session")).toMatchObject({
+      maxAge: 0,
+      secure: true,
+    });
+  });
+});
 
 describe("proxy: the signed-in nonce policy", () => {
   it("preserves the exact invitation continuation while discarding incoming query parameters", async () => {
@@ -141,7 +198,8 @@ describe("proxy: the signed-in nonce policy", () => {
   it("only reports on ci and production, and Next still reads the nonce", async () => {
     for (const appEnv of ["ci", "production"]) {
       vi.stubEnv("APP_ENV", appEnv);
-      const response = await proxy(request("/account/sessions", SESSION));
+      const cookie = appEnv === "production" ? PRODUCTION_SESSION : SESSION;
+      const response = await proxy(request("/account/sessions", cookie));
 
       expect(response.headers.get("content-security-policy")).toBeNull();
       const policy = response.headers.get(

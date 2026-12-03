@@ -64,6 +64,7 @@ describe("registerInstitutionForCompetition", () => {
         status: "active",
         registeredBy: userId,
         participationDeclaredAt: null,
+        participationDeclarationDocumentId: null,
         participationDeclaredByUserId: null,
         createdAt: h.clock.now(),
         updatedAt: h.clock.now(),

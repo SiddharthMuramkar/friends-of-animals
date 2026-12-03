@@ -56,6 +56,35 @@
       "uses_unclear": "The selected uses are unclear or do not match the scan.",
       "other": "Other"
     },
+    "guardianWithdrawal": {
+      "title": "Record a guardian’s withdrawal",
+      "schoolReference": "School registration reference",
+      "studentName": "Student’s full name as enrolled",
+      "lookup": "Find student",
+      "searching": "Finding student…",
+      "confirm": "Confirm the withdrawal",
+      "verifyHelp": "Confirm the requester is the student’s guardian using the existing school or FOA record. Select the exact enrolment and the choice the guardian asked to withdraw.",
+      "enrolment": "School enrolment",
+      "purpose": "What the guardian wants to withdraw",
+      "participation": "Participation in this competition",
+      "publicDisplay": "Consent to public display",
+      "verification": "How you confirmed the requester’s authority",
+      "staffVerified": "Verified directly against the existing guardian record",
+      "schoolConfirmed": "School verified the guardian’s authority",
+      "choose": "Choose an option",
+      "record": "Record withdrawal",
+      "recording": "Recording withdrawal…",
+      "recorded": "The withdrawal was recorded.",
+      "alreadyRecorded": "This withdrawal was already recorded.",
+      "errors": {
+        "forbidden": "Your account cannot record a guardian’s withdrawal.",
+        "invalid_input": "Check the reference, student and selected options.",
+        "not_found": "No eligible minor enrolment matches. Confirm the school reference and exact name with the school.",
+        "ambiguous": "The school must identify the exact enrolment before you can proceed.",
+        "no_declaration": "There is no published declaration version to attach. Ask the competition lead to resolve this.",
+        "no_link_grant": "There is no current consent to public display given through a guardian link."
+      }
+    },
     "coordinator": {
       "heading": "Signed form",
       "none": "No signed form submitted.",
@@ -75,11 +104,14 @@
       "withdraw": "Withdraw signed form",
       "withdrawFor": "Withdraw signed form for {student}",
       "declaration": "Participation and judging",
-      "declareHint": "Record that your institution has authorised its enrolled students to take part and have their work judged. Public uses need separate consent.",
+      "declareHint": "Read the published declaration before recording your institution’s acceptance.",
+      "declarationPaused": "School consent collection is paused. You can still enrol students. Contact Friends of Animals before confirming entries.",
       "declare": "Record institution declaration",
       "declared": "Institution declaration recorded."
     },
     "errors": {
+      "declaration_unpublished": "Friends of Animals must publish the school declaration before entries can be confirmed.",
+      "declaration_stale": "The school declaration has changed. Reload this page and read the current version before accepting.",
       "unavailable": "Signed-form consent is currently unavailable.",
       "purpose_unavailable": "Signed-form uploads are currently unavailable.",
       "forbidden": "Your account cannot do this.",

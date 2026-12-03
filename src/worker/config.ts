@@ -12,10 +12,11 @@
 //                                    password, for a URL without one
 //   SENTRY_DSN                       the workers' Sentry project (#66); unset
 //                                    turns error tracking off (./errors.ts)
-//   WORKER_QUEUE                     default | media: which outbox queue it
-//                                    drains (src/server/outbox/queues.ts).
-//                                    media is the local media worker (#85): image
-//                                    derivatives only, one delivery at a time
+//   WORKER_QUEUE                     default | media: which outbox queues it
+//                                    drains (src/server/outbox/queues.ts) and
+//                                    which R2 key it reads. media is the media
+//                                    consumer's part: the Scan and Media
+//                                    queues, one delivery at a time
 //   MEDIA_TIMEOUT_SECONDS            60 (at most 240): media only, the time one
 //                                    image's processing may take before the
 //                                    job fails as media_timeout
@@ -30,13 +31,20 @@
 //                                    fails until they are set. The Vercel
 //                                    Worker shares the app's production keys
 //
-//   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, the bucket the malware scan reads uploads
-//   R2_SECRET_ACCESS_KEY, R2_BUCKET  from (#63): all four or none; without
-//                                    them every scan fails and files wait
+//   R2_ACCOUNT_ID, R2_BUCKET         the shared file bucket (#63), and each
+//   R2_WORKER_ACCESS_KEY_ID/_SECRET_ part's own key pair (#349): the default
+//   R2_MEDIA_ACCESS_KEY_ID/_SECRET_  Worker reads R2_WORKER_*, the media
+//   ACCESS_KEY                       consumer (WORKER_QUEUE=media) R2_MEDIA_*,
+//                                    never the other's or the website's;
+//                                    without its own pair it has no storage
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait
-//   SES_* and MSG91_*                approved production notification providers,
-//                                    absent: the worker refuses provider sends.
+//   MSG91_*                          legacy SMS configuration. Production
+//                                    refuses application email independently.
+//   WORKOS_API_KEY                   identity maintenance and session revocation;
+//                                    no browser credentials on the Worker.
+//   WORKOS_UNUSED_IDENTITY_CLEANUP   optional exclusive-writer attestation
+//                                    for unused WorkOS identity deletion.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
 //   RAZORPAY_KEY_SECRET,             to send approved refunds (#80). Without
 //   RAZORPAY_WEBHOOK_SECRET          them production's worker refuses each
@@ -53,19 +61,19 @@ import {
   notificationJobEnvSchema,
   parseEnv,
   refundJobEnvSchema,
-  scanJobEnvSchema,
+  sandboxMediaEnvSchema,
+  scanJobEnvSchemaFor,
+  type FileProcessingStep,
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
-import {
-  emailSenderReady,
-  type SesVariables,
-} from "../server/ports/email-sender-for";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
+import { r2ConfigFor } from "../server/ports/storage-for";
 import { parseBlindIndexKey } from "../server/crypto/blind-index";
 import { parseKeyRing } from "../server/crypto/field-cipher";
+import { workosApiKeyFor } from "../server/ports/workos-environment";
 export type WorkerIdentity = {
   worker: string;
   environment: "local" | "ci" | "production";
@@ -83,10 +91,14 @@ type Common = {
   passwordFile: string | undefined;
   /** Where errors go; unset, nowhere. */
   sentryDsn: string | undefined;
-  /** R2, where the malware scan reads uploads; unset, every scan fails. */
+  /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
+  /** Managed scan and image steps approved for this deployment. */
+  fileProcessing?: readonly FileProcessingStep[];
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
+  sandboxScan?: { region: "sin1" | "bom1"; snapshotId: string };
+  sandboxCertificates?: { region: "sin1" | "bom1"; snapshotId: string };
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -94,10 +106,12 @@ type Common = {
   /** The app's field keys (FIELD_ENCRYPTION_KEYS, FIELD_HMAC_KEY). */
   fieldEncryptionKeys: string | undefined;
   fieldHmacKey: string | undefined;
+  /** WorkOS maintenance uses its API key in production only. */
+  workosApiKey?: string;
+  workosExclusiveWriter?: boolean;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
-  /** Providers are configured for production only after owner approval. */
-  ses?: SesVariables;
+  /** Legacy SMS is configured for production only after owner approval. */
   msg91?: Msg91Settings;
 };
 
@@ -178,6 +192,10 @@ const schema = z
       .optional(),
     FIELD_ENCRYPTION_KEYS: fieldKey(parseKeyRing),
     FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
+    VERCEL: z.string().optional(),
+    VERCEL_ENV: z.string().optional(),
+    WORKOS_API_KEY: z.string().optional(),
+    WORKOS_UNUSED_IDENTITY_CLEANUP: z.literal("exclusive").optional(),
   })
   .superRefine((env, ctx) => {
     const fallback = env.APP_ENV === "local" ? env.DIRECT_URL : undefined;
@@ -197,17 +215,23 @@ const schema = z
 export function workerConfig(
   source: Record<string, string | undefined>
 ): WorkerConfig {
+  const media = source.WORKER_QUEUE === "media";
+  const storagePart = media ? "media" : "worker";
   const env = parseEnv(
     z.intersection(
-      z.intersection(schema, scanJobEnvSchema),
+      z.intersection(schema, scanJobEnvSchemaFor(storagePart)),
       z.intersection(refundJobEnvSchema, notificationJobEnvSchema)
     ),
     source
   );
-  const media = env.WORKER_QUEUE === "media";
-  // #318: the production worker remains independent of file providers.
-  // Supplying legacy credentials must not turn on this pipeline.
+  // #318: production never uses the old VPS-era clamd or Gotenberg; the
+  // managed Sandbox runner replaces them (#354, #358).
   const mediaAllowed = env.APP_ENV !== "production";
+  const sandbox =
+    media && !mediaAllowed
+      ? parseEnv(sandboxMediaEnvSchema, source)
+      : undefined;
+  const workosApiKey = workosApiKeyFor(env);
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -222,40 +246,42 @@ export function workerConfig(
     queue: media
       ? { name: "media", timeoutSeconds: env.MEDIA_TIMEOUT_SECONDS }
       : { name: "default" },
-    // The schema takes all four R2 variables or none.
-    r2:
-      mediaAllowed &&
-      env.R2_ACCOUNT_ID &&
-      env.R2_ACCESS_KEY_ID &&
-      env.R2_SECRET_ACCESS_KEY &&
-      env.R2_BUCKET
-        ? {
-            accountId: env.R2_ACCOUNT_ID,
-            accessKeyId: env.R2_ACCESS_KEY_ID,
-            secretAccessKey: env.R2_SECRET_ACCESS_KEY,
-            bucket: env.R2_BUCKET,
-          }
-        : undefined,
+    // This part's own key pair only (#349); the schema checks it is whole.
+    r2: (() => {
+      const r2 = r2ConfigFor(storagePart, env);
+      return r2 && env.R2_BUCKET ? { ...r2, bucket: env.R2_BUCKET } : undefined;
+    })(),
+    fileProcessing: env.FILE_PROCESSING,
     clamd: {
       CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
       CLAMD_PORT: env.CLAMD_PORT,
     },
+    ...(sandbox?.SANDBOX_REGION && sandbox.SANDBOX_CLAMAV_SNAPSHOT_ID
+      ? {
+          sandboxScan: {
+            region: sandbox.SANDBOX_REGION,
+            snapshotId: sandbox.SANDBOX_CLAMAV_SNAPSHOT_ID,
+          },
+        }
+      : {}),
+    ...(sandbox?.SANDBOX_REGION && sandbox.SANDBOX_CERTIFICATE_SNAPSHOT_ID
+      ? {
+          sandboxCertificates: {
+            region: sandbox.SANDBOX_REGION,
+            snapshotId: sandbox.SANDBOX_CERTIFICATE_SNAPSHOT_ID,
+          },
+        }
+      : {}),
     gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
     siteUrl:
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,
     fieldHmacKey: env.FIELD_HMAC_KEY,
-    // The website and Worker use the same readiness rule.
-    ...(env.APP_ENV === "production" && emailSenderReady(env.APP_ENV, env)
+    ...(workosApiKey
       ? {
-          ses: {
-            SES_REGION: env.SES_REGION,
-            SES_ACCESS_KEY_ID: env.SES_ACCESS_KEY_ID,
-            SES_SECRET_ACCESS_KEY: env.SES_SECRET_ACCESS_KEY,
-            SES_FROM: env.SES_FROM,
-            SES_CONFIGURATION_SET: env.SES_CONFIGURATION_SET,
-            SES_PRODUCTION_ACCESS: env.SES_PRODUCTION_ACCESS,
-          },
+          workosApiKey,
+          workosExclusiveWriter:
+            env.WORKOS_UNUSED_IDENTITY_CLEANUP === "exclusive",
         }
       : {}),
     ...(env.APP_ENV === "production" &&

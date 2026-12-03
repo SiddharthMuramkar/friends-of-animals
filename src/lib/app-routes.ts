@@ -70,6 +70,9 @@ export function judgingGuidePath(competitionCode: string): string {
  */
 export const ADMIN_PAYMENTS_REVIEW = "/admin/payments/review";
 
+export const ADMIN_GUARDIAN_WITHDRAWAL =
+  "/admin/consent-forms/guardian-withdrawal";
+
 /** The staff data inventory (#114). */
 export const ADMIN_PRIVACY = "/admin/privacy";
 
@@ -675,6 +678,7 @@ export const APP_ROUTE_TEMPLATES = [
   ADMIN_VERIFICATION,
   "/admin/verification/[id]",
   "/admin/consent-forms/[id]",
+  ADMIN_GUARDIAN_WITHDRAWAL,
   "/admin/competitions/[id]/edit",
   "/admin/competitions/[id]/results",
   "/admin/competitions/[id]/preview",

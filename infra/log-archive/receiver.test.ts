@@ -11,7 +11,12 @@ const SECRET = "synthetic-drain-secret-0123456789";
 const PROJECT = "prj_synthetic320";
 const TOKEN = "c3ludGhldGljLXJlY2VpcHQtdG9rZW4tMzIwLWFiY2RlZg";
 
-const config = { secret: SECRET, projectId: PROJECT, prefix: "vercel/" };
+const config = {
+  secret: SECRET,
+  projectId: PROJECT,
+  prefix: "vercel/",
+  retainClientIp: true,
+};
 
 function memoryStore() {
   const objects = new Map<string, Uint8Array>();
@@ -301,6 +306,27 @@ describe("receiveDrain", () => {
     expect(line.message).toBe("worker.outbox_failed");
     expect(line.path).toBe("/api/queues/outbox");
     expect(JSON.stringify(line)).not.toContain("sensitive provider text");
+  });
+
+  it("keeps only the operational label for a media consumer callback (#349)", async () => {
+    const archive = memoryStore();
+    await deliver(
+      JSON.stringify([
+        entry({
+          path: "/api/queues/media",
+          message: JSON.stringify({
+            event: "worker.media_failed",
+            error: "https://bucket.example/signed?X-Amz-Signature=abc",
+          }),
+        }),
+      ]),
+      { store: archive.store }
+    );
+    const [stored] = archive.objects.keys();
+    const [line] = archive.lines(stored!);
+    expect(line.message).toBe("worker.media_failed");
+    expect(line.path).toBe("/api/queues/media");
+    expect(JSON.stringify(line)).not.toContain("X-Amz-Signature");
   });
 
   it("stores the sanitized entry, never tokens, queries, referrers or personal data", async () => {

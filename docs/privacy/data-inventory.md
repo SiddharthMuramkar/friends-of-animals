@@ -4,6 +4,35 @@ FOA keeps a list of every database column that holds personal data, with
 what it is kept for and for how long. Staff admins and super admins can
 read the catalogue at `/admin/privacy` after passing their second factor.
 
+WorkOS handles sign-in codes. FOA still stores guardian-code hashes and
+retains historical verification rows until lawful expiry. Migration 0174
+removes only the empty legacy provider-credential table. Local Sessions,
+staff factors and audit keep their existing retention rules.
+
+## WorkOS identity processor
+
+WorkOS AuthKit processes email, an opaque FOA identifier and provider Sessions
+in the US for identity verification. Its Session data can include network and
+browser metadata. FOA does not send its role grants, staff factors or private
+application records with that identity link. Counsel must confirm the legal
+basis, transfers and disclosure before real-data activation.
+[WorkOS data handling](https://workos.com/blog/workos-security-review).
+
+A verified rights export includes the subject's own FOA link. An approved
+erasure ends local Sessions and queues deletion by opaque provider ID, even
+when a legal financial record requires FOA to retain the account row. A hold
+blocks deletion. The retained row cannot be used to sign in again. FOA's
+closure record does not certify that the provider has completed deletion;
+Worker retries and the failure alert track that separately.
+
+The nightly WorkOS scan runs independently of the general retention switch.
+The audited period is 24 hours by default. It keeps identities with a WorkOS
+external ID, matching or linked FOA account, active FOA invitation, or recent
+authentication. The scan retains a private cursor and short-lived blind indexes
+for coordination. An interrupted deletion keeps its claim until the result can
+be confirmed. Nightly audit entries contain counts only. The staff data
+inventory shows WorkOS processing and the active retention period.
+
 The list lives in
 [`inventory.ts`](../../src/server/modules/privacy/inventory.ts), which
 includes the [contact inbox entries](../../src/server/modules/contact/inventory.ts).
@@ -50,6 +79,14 @@ private read models.
 Encrypt a column with `encryptedText()` when it identifies a person directly,
 such as a phone number, personal email address or date of birth. An institution's
 own office contact details are stored plain and listed in the catalogue.
+
+The sign-up allowlist (#343) holds an encrypted email and a purpose-scoped
+blind index. An entry permits sign-up for 30 days or until a super admin
+revokes it. The retention sweep removes expired or revoked entries when
+enforcement is enabled, respecting legal holds linked to verified accounts.
+Verified account holders' rights exports include their own records without
+blind indexes; erasure removes them unless held. Allowlist administration
+audits only opaque row IDs and expiry details.
 
 A directory listing (#127) can be an individual rescuer's or foster caregiver's own,
 so its name, slug, description, place and contacts are personal data. Its address,
@@ -168,6 +205,14 @@ superseded. Upload grants and unused staged objects are cleared by the worker
 after the 10-minute upload URL expires. A separate worker delivery checks the
 same staging key again an hour after expiry to clear bytes from in-flight PUTs.
 
+### Staff-assisted guardian withdrawals
+
+Staff look up an existing school enrolment to verify and record the request.
+The existing consent event records the enrolment’s consent scope, version and
+staff-recorded method. Its audit entry records the enrolment ID and how
+authority was verified. These records follow consent-event and audit-log
+retention. The withdrawal page collects no contact or child details.
+
 ## Blind judging
 
 The judge's score sheet identifies the assigned judge and contains private
@@ -191,18 +236,20 @@ visible work is not automatically redacted.
 
 The privacy policy says the servers keep short technical logs (such as the
 time of a request and an IP address) for 365 days. They are not database
-columns, so the catalogue above does not list them. Production's Vercel
-logs go to the Log archive (#320): a private, encrypted S3 bucket in Mumbai
-(`ap-south-1`) that deletes each batch 365 days after it was written.
+columns, so the catalogue above does not list them. The planned independent
+Log archive (#453) encrypts sanitized Vercel batches and requires private
+storage with 365-day expiry and verified legal holds. Mumbai/India is the
+planned location pending provider and legal approval.
 
 - **Kept per request:** times, deployment, request and trace ids, status,
-  level, region, host, method, the route template of the path, the client IP
-  (pending counsel's review, #299), and a recognized operational summary (never free-form log text).
+  level, region, host, method, the route template of the path, and a recognized
+  operational summary. Client IP retention requires counsel approval (#299).
 - **Never kept:** query strings, referrers, user agents, TLS fingerprints,
   dynamic identifiers or unknown request paths (replaced by route templates
   such as `/receipts/[token]` or an unknown-route marker), and any raw
   messages, bodies, credentials or unnecessary personal details.
-- **Who can read:** only the owner's AWS identity named in the stack. Rights
+- **Who can read:** the authorized reader, using separate read access and the
+  archive key. Rights
   requests do not search these logs; whether they must is for counsel
   (#299).
 - **Details:** [`infra/log-archive/README.md`](../../infra/log-archive/README.md).

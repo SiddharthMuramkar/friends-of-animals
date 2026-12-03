@@ -38,7 +38,7 @@ import type { UseCaseContext } from "../../../use-cases";
 import { withUniqueCode } from "../../codes/codes";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 import {
-  participationRefusals,
+  submissionParticipationRefusal,
   lockParticipationPins,
 } from "../../consent/participation-gate";
 import {
@@ -55,6 +55,7 @@ import {
 } from "../../verification/store";
 import { decideUpload, type UploadDecision } from "../domain/submission";
 import { checkUpload } from "../domain/upload-rules";
+import { ENTRY_UPLOAD_PURPOSES, entryFileRefusal } from "../capabilities";
 import { chooseDiscipline, uploadRuleFor } from "../rules";
 import {
   authorizeEntrySubmission,
@@ -73,10 +74,7 @@ import {
   type LockedEntry,
 } from "../store";
 import { lockEntryUpload, validUploadGrant } from "../upload-grants";
-import {
-  ENTRY_UPLOAD_PURPOSES,
-  type EntryUploadRefusal,
-} from "./start-entry-upload";
+import type { EntryUploadRefusal } from "./start-entry-upload";
 
 export type CompleteEntryUploadInput = {
   registrationId: string;
@@ -137,21 +135,29 @@ export async function completeEntryUpload(
   if (registered?.status !== "confirmed") {
     return { ok: false, error: "registration_not_confirmed" };
   }
+  if (!(await entryFileOf(ctx.db, request.fileId))) {
+    const refusal = await submissionParticipationRefusal(
+      ctx.db,
+      ctx,
+      request.registrationId
+    );
+    if (refusal) return { ok: false, error: refusal };
+  }
 
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
   const ownerId = ctx.actor.userId;
   // Take and check the bytes without holding the registration lock during
   // storage I/O. The file stays pending and will expire unless accepted.
-  const found = await ctx.db.transaction((tx) =>
+  const unavailable = await ctx.db.transaction((tx) =>
     prepareEntryUpload(tx, ctx, request, ownerId)
   );
-  if (!found) return { ok: false, error: "file_not_found" };
+  if (unavailable) return { ok: false, error: unavailable };
   return ctx.db.transaction((tx) => record(tx, ctx, request));
 }
 
 /**
  * Takes and checks the bytes of `request.fileId` for its grant, outside the
- * registration's lock; false if the uploader has no such upload. Shared
+ * registration's lock; a refusal if the upload cannot be taken. Shared
  * with the school round's shortlisted entries (#91).
  */
 export async function prepareEntryUpload(
@@ -159,13 +165,16 @@ export async function prepareEntryUpload(
   ctx: UseCaseContext,
   request: { fileId: string; registrationId: string },
   ownerId: string
-): Promise<boolean> {
+) {
   const upload = await lockEntryUpload(tx, request.fileId, ownerId);
-  if (!upload) return false;
+  if (!upload) return "file_not_found" as const;
   const { file, grant } = upload;
-  if (file.status !== "pending_upload" || grant?.prepared) return true;
+  if (file.status !== "pending_upload") return null;
   if (!validUploadGrant(grant, request.registrationId, ctx.clock.now()))
-    return true;
+    return null;
+  const unavailable = entryFileRefusal(ctx, file.purpose);
+  if (unavailable) return unavailable;
+  if (grant?.prepared) return null;
   const checked = await preparePendingUpload(ctx, tx, file);
   if (checked.ok) {
     await tx
@@ -173,7 +182,7 @@ export async function prepareEntryUpload(
       .set({ prepared: true })
       .where(eq(entryUploadGrant.fileAssetId, file.id));
   }
-  return true;
+  return null;
 }
 
 async function record(
@@ -206,11 +215,14 @@ async function record(
       ? { ok: true, entryCode: current.row.code, status: current.row.status }
       : { ok: false, error: "file_not_found" };
   }
-  if (
-    (await participationRefusals(tx, ctx, [request.registrationId])).size > 0
-  ) {
-    return { ok: false, error: "participation_consent_required" };
-  }
+
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
+
   const facts = await submissionFacts(tx, request.registrationId);
   if (!facts) throw new Error("unreachable: locked registration has no facts");
   const now = ctx.clock.now();
@@ -227,6 +239,8 @@ async function record(
   if (file.purpose !== ENTRY_UPLOAD_PURPOSES[rule.kind]) {
     return { ok: false, error: "file_not_found" };
   }
+  const unavailable = entryFileRefusal(ctx, file.purpose);
+  if (unavailable) return { ok: false, error: unavailable };
   const check = checkUpload(
     { name: "", type: file.contentType, size: file.sizeBytes },
     rule

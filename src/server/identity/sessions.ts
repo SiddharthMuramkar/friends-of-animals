@@ -61,7 +61,10 @@ export async function signOutSession(
   if (!parsed.success) return { ok: false, error: "not_found" };
 
   const deleted = await ctx.db.transaction((tx) =>
-    endSessions(tx, { userIds: [userId], sessionId: parsed.data.sessionId })
+    endSessions(tx, ctx.clock, {
+      userIds: [userId],
+      sessionId: parsed.data.sessionId,
+    })
   );
   const [row] = deleted;
   if (!row) return { ok: false, error: "not_found" };
@@ -76,6 +79,8 @@ export async function signOutSession(
 export async function signOutEverywhere(ctx: UseCaseContext): Promise<void> {
   await authorize(ctx, "signOutEverywhere");
   const { userId } = signedInUser(ctx);
-  await ctx.db.transaction((tx) => endSessions(tx, { userIds: [userId] }));
+  await ctx.db.transaction((tx) =>
+    endSessions(tx, ctx.clock, { userIds: [userId] })
+  );
   await expireSessionCookie(ctx);
 }

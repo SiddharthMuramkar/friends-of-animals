@@ -2,6 +2,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ComponentProps } from "react";
 
 import { typeNameKeys } from "@/app/(workspace)/account/files/_lib/upload";
+import { productionDeps } from "@/server/deps";
+import { entryFileRefusal } from "@/server/modules/entries/capabilities";
 import type { Discipline } from "@/server/modules/competitions/domain/vocabulary";
 import { DEFAULT_ESSAY_RULE } from "@/server/modules/entries/domain/essay-text";
 import type {
@@ -18,7 +20,7 @@ import {
 
 type Props = Omit<
   ComponentProps<typeof EntryUploadForm>,
-  "labels" | "options"
+  "labels" | "options" | "allowEssayDocument"
 > & {
   options: readonly { value: Discipline; rule: UploadRule }[];
 };
@@ -41,6 +43,9 @@ const SHARED_ERRORS = [
   "shortlist_only",
   "registration_not_confirmed",
   "participation_consent_required",
+  "school_consent_paused",
+  "school_declaration_required",
+  "participation_withdrawn",
   "discipline_not_offered",
   "too_many_words",
   "submission_not_open",
@@ -119,6 +124,7 @@ export async function EntryUpload({ options, ...props }: Props) {
   return (
     <EntryUploadForm
       {...props}
+      allowEssayDocument={!entryFileRefusal(productionDeps(), "entry_document")}
       options={options.map(({ value, rule }) => {
         const types = format.list(
           typeNameKeys(rule.acceptedTypes).map((key) => typeName(key)),

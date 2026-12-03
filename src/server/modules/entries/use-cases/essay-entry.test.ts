@@ -271,8 +271,8 @@ describe("an essay as a PDF", () => {
       contentType: "application/pdf",
     });
 
-    // The default worker scans, but only worker-media makes the judge's PDF.
-    await drainUntilIdle(h.deps);
+    // The Scan queue scans, but only the media queue makes the judge's PDF.
+    await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
     expect(await onlyEntry(h)).toMatchObject({ status: "processing" });
     expect(await h.db.select().from(fileDerivative)).toEqual([]);
 

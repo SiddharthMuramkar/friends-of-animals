@@ -281,14 +281,13 @@ jobs:
       APP_URL: http://localhost:3000
       DATABASE_URL: postgres://foa:foa@127.0.0.1:5432/foa
       DIRECT_URL: postgres://foa:foa@127.0.0.1:5432/foa
-      PLAYWRIGHT_GUARDIAN_PAUSED_URL: http://127.0.0.1:3101
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
 
-      # Both loopback servers and the fixtures use the same test keys.
+      # The loopback server and fixtures use the same test keys.
       - name: Generate isolated test credentials
         run: |
           capture_token="$(openssl rand -hex 32)"
@@ -300,7 +299,7 @@ jobs:
           done
           {
             printf 'CAPTURE_MAILBOX_TOKEN=%s\n' "$capture_token"
-            printf 'BETTER_AUTH_SECRET=%s\n' "$auth_secret"
+            printf 'FOA_AUTH_SECRET=%s\n' "$auth_secret"
             printf 'FIELD_ENCRYPTION_KEYS=%s\n' "$field_keys"
             printf 'FIELD_HMAC_KEY=%s\n' "$hmac_key"
           } >> "$GITHUB_ENV"
@@ -341,23 +340,17 @@ jobs:
       - name: Migrate, seed and build
         run: pnpm db:migrate && pnpm db:seed && pnpm build && pnpm check:build
 
-      - name: Start the loopback test servers
+      - name: Start the loopback test server
         run: |
           nohup pnpm start > "$RUNNER_TEMP/next-start.log" 2>&1 &
-          # The production-shaped ci runtime closes the guardian capability
-          # as production does, and keeps the capture mailbox and fallback
-          # payment adapter on the CI database.
-          APP_ENV=ci APP_URL="$PLAYWRIGHT_GUARDIAN_PAUSED_URL" \
-            nohup pnpm start --hostname 127.0.0.1 --port 3101 > "$RUNNER_TEMP/next-guardian-paused.log" 2>&1 &
           for _ in $(seq 1 60); do
-            if curl -fsS -o /dev/null http://localhost:3000/api/health &&
-              curl -fsS -o /dev/null "$PLAYWRIGHT_GUARDIAN_PAUSED_URL/api/health"; then
-              echo "Test servers are up."
+            if curl -fsS -o /dev/null http://localhost:3000/api/health; then
+              echo "Test server is up."
               exit 0
             fi
             sleep 2
           done
-          echo "::error::The test servers did not both answer within 2 minutes."
+          echo "::error::The test server did not answer within 2 minutes."
           exit 1
 
       - name: Wait for Chromium
@@ -376,6 +369,7 @@ jobs:
           fi
 
       - name: Run Playwright
+        id: journeys
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           PROJECT: ${{ matrix.project }}
@@ -390,9 +384,26 @@ jobs:
             pnpm test:e2e --project="$PROJECT" --shard="$SHARD/3" --workers=1
           fi
 
+      - name: Check paused child routes
+        id: paused_children
+        if: matrix.shard == 1 && (matrix.project == 'desktop' || matrix.project == 'mobile')
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+          PLAYWRIGHT_CHILD_ROUTE_SETTINGS: paused
+          PROJECT: ${{ matrix.project }}
+        run: pnpm test:e2e tests/e2e/55-guardian-launch-pause.spec.ts --project="$PROJECT" --workers=1
+
+      # Page requests can pass while a background render logs an error.
       - name: Server log
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/next-start.log" "$RUNNER_TEMP/next-guardian-paused.log" || true
+        if: always()
+        run: |
+          echo "::group::next-start.log"
+          cat "$RUNNER_TEMP/next-start.log" || true
+          echo "::endgroup::"
+
+      - name: No server errors behind the journeys
+        if: always() && (steps.journeys.outcome != 'skipped' || steps.paused_children.outcome != 'skipped')
+        run: pnpm check:server-log "$RUNNER_TEMP/next-start.log"
 
       # The report and traces only: never .vercel or env files.
       - name: Upload the report and traces

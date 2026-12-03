@@ -181,6 +181,57 @@ describe("the media job", () => {
     ).toEqual([]);
   });
 
+  it("retries an image deadline without publishing any derivatives", async () => {
+    const h = await world();
+    h.media.failNext(1, "media_timeout");
+    const { owner, fileId } = await upload(h, "image/jpeg", JPEG);
+
+    await h.drain();
+
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "queued",
+      attempts: 1,
+    });
+    expect(await mediaDeliveries(h)).toEqual([
+      { status: "pending", attempts: 1 },
+    ]);
+    expect(await derivatives(h, fileId)).toEqual([]);
+    expect(
+      await h.as(owner).getFileDerivativeUrl({ fileId, kind: "display_1600" })
+    ).toMatchObject({ ok: false });
+
+    h.clock.advance({ seconds: 30 });
+    await h.drain();
+
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "done",
+      attempts: 2,
+    });
+    expect(await derivatives(h, fileId)).toHaveLength(2);
+  });
+
+  it("records the deadline as the terminal reason when image retries run out", async () => {
+    const h = await world();
+    const { fileId } = await upload(h, "image/jpeg", JPEG);
+    h.media.failNext(DEFAULT_RETRY_POLICY.maxAttempts, "media_timeout");
+
+    for (
+      let attempt = 0;
+      attempt < DEFAULT_RETRY_POLICY.maxAttempts;
+      attempt++
+    ) {
+      await h.drain();
+      h.clock.advance({ minutes: 30 });
+    }
+
+    expect(await processing(h, fileId)).toMatchObject({
+      status: "failed",
+      errorCode: "media_timeout",
+      attempts: DEFAULT_RETRY_POLICY.maxAttempts,
+    });
+    expect(await derivatives(h, fileId)).toEqual([]);
+  });
+
   it("queues nothing for a clean file that gets no derivatives", async () => {
     const h = await world();
     const { fileId } = await upload(h, "application/pdf", PDF);
@@ -356,8 +407,8 @@ describe("the media job", () => {
       const h = await world();
       const { fileId } = await upload(h, "image/jpeg", JPEG);
 
-      // The VPS worker and the preview drain route: scans, not media.
-      await drainUntilIdle(h.deps);
+      // The local drain route: the default and Scan queues, not media.
+      await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
 
       expect(await mediaDeliveries(h)).toEqual([
         { status: "pending", attempts: 0 },
@@ -372,7 +423,7 @@ describe("the media job", () => {
 
       // Not scanned yet, so nothing was queued for worker-media.
       expect(await processing(h, fileId)).toBeNull();
-      await drainUntilIdle(h.deps);
+      await drainUntilIdle(h.deps, { queue: "scan" });
       await drainUntilIdle(h.deps, { queue: "media" });
 
       expect(await processing(h, fileId)).toMatchObject({ status: "done" });

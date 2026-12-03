@@ -1,12 +1,12 @@
 /**
- * Checks a deployed log archive receiver (#320) with synthetic data only:
+ * Checks an isolated log archive receiver (#453) with synthetic data only:
  * a signed batch must be accepted (200), a forged signature and another
  * project's batch refused (403). The accepted batch carries a request id
  * to find it in the bucket, and fake tokens in its path, query, referrer
  * and message that must not appear there.
  *
  *   LOG_ARCHIVE_DRAIN_SECRET=... VERCEL_PROJECT_ID=prj_... \
- *     pnpm log-archive:check https://<id>.lambda-url.ap-south-1.on.aws/
+ *     pnpm log-archive:check https://<isolated-receiver>/
  */
 
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
@@ -22,7 +22,12 @@ export type CheckResult = {
   marker: { requestId: string; token: string };
 };
 
-function syntheticBatch(projectId: string, requestId: string, token: string) {
+function syntheticBatch(
+  projectId: string,
+  requestId: string,
+  token: string,
+  environment = "production"
+) {
   const now = Date.now();
   return JSON.stringify([
     {
@@ -33,7 +38,7 @@ function syntheticBatch(projectId: string, requestId: string, token: string) {
       timestamp: now,
       projectId,
       level: "info",
-      environment: "production",
+      environment,
       requestId,
       path: "/receipts/[token]",
       statusCode: 200,
@@ -55,6 +60,8 @@ function syntheticBatch(projectId: string, requestId: string, token: string) {
 async function post(url: string, body: string, signature: string) {
   const response = await fetch(url, {
     method: "POST",
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
     headers: {
       "content-type": "application/json",
       "x-vercel-signature": signature,
@@ -76,6 +83,7 @@ export async function checkReceiver({
   const token = randomBytes(32).toString("base64url");
   const batch = syntheticBatch(projectId, requestId, token);
   const foreign = syntheticBatch("prj_not_foa_synthetic", requestId, token);
+  const preview = syntheticBatch(projectId, requestId, token, "preview");
 
   const cases: [string, number, Promise<number>][] = [
     [
@@ -89,6 +97,11 @@ export async function checkReceiver({
       post(url, batch, sign(batch, `${secret}-forged`)),
     ],
     ["other project refused", 403, post(url, foreign, sign(foreign, secret))],
+    [
+      "preview environment refused",
+      403,
+      post(url, preview, sign(preview, secret)),
+    ],
   ];
   const lines: string[] = [];
   let ok = true;
@@ -119,7 +132,7 @@ if (
   const result = await checkReceiver({ url, secret, projectId });
   for (const line of result.lines) console.log(line);
   console.log(
-    `Find it: requestId ${result.marker.requestId}, under vercel/${new Date().toISOString().slice(0, 10).replaceAll("-", "/")}/`
+    `Find it under the configured prefix for UTC ${new Date().toISOString().slice(0, 10)}. Request ID ${result.marker.requestId}.`
   );
   process.exit(result.ok ? 0 : 1);
 }
