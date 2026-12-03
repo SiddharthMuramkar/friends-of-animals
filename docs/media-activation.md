@@ -173,10 +173,11 @@ only the applicable checks before enabling each separately approved capability.
 - [ ] HR-35/HR-42/HR-43: implement event-triggered media Delivery handling,
       independent of ordinary Worker and visitor work. Use bounded Vercel Node.js
       Functions for sharp/HEIC images, and on-demand Vercel Sandbox for ClamAV
-      (start at 4 GiB), ffprobe/ffmpeg, Poppler raster-only essay PDFs, and
-      Gotenberg/Chromium + Poppler certificates, ZIP/stamping, with approved fonts
-      including Noto Sans Devanagari. Prefer the application/database region where
-      supported. No always-on daemon, external file scanner or GitHub Actions app
+      (start at 4 GiB) and Gotenberg/Chromium + Poppler certificates with
+      approved fonts including Noto Sans Devanagari. Build school certificate
+      ZIPs in the media consumer per #309. Video, essay PDFs and stamping stay
+      deferred for this pilot. Use the approved region.
+      No always-on daemon, external file scanner or GitHub Actions app
       worker. No Neon polling. Long sandbox work uses bounded asynchronous runs,
       not a Function waiting indefinitely.
 - [ ] Introduce a binaries-only snapshot, with no uploads or personal data

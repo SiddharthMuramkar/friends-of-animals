@@ -24,6 +24,7 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:studio": "drizzle-kit studio",
     "admin:bootstrap-super-admin": "tsx scripts/bootstrap-super-admin.ts",
+    "admin:bootstrap-rehearsal": "tsx scripts/rehearsal-bootstrap.ts",
     "ops:production": "tsx scripts/production-operations.ts",
     "offsite:restore": "tsx scripts/offsite-restore.ts",
     "directory:import-pincodes": "tsx scripts/import-pincodes.ts",
