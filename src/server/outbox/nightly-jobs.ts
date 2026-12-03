@@ -10,6 +10,7 @@ import { expireAbandonedRecurringDonationsPage } from "../modules/donations/recu
 import { expireFinanceRequestsPage } from "../modules/ledger/approvals";
 import { backfillLedgerPage } from "../modules/ledger/backfill";
 import { flagOverduePrivacyRequests } from "../modules/privacy/requests/overdue";
+import { runWorkOSIdentityRetention } from "../modules/privacy/workos-identity-retention";
 import { runScheduledRetentionPage } from "../modules/privacy/sweep";
 import { syncRemindersPage } from "../modules/reminders/schedule-reminders";
 import { silentErrorReporter } from "../ports/errors";
@@ -95,6 +96,9 @@ export async function runNightlyStep(
         { ...payload, eventId, successorEventId },
         next
       );
+      return;
+    case "nightly.workos_identity_retention":
+      await runWorkOSIdentityRetention(ctx, { ...payload, eventId }, next);
       return;
     case "nightly.donations_expire": {
       // Provider I/O can be much slower than DB-only jobs.

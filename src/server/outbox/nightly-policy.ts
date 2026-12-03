@@ -4,6 +4,7 @@ export const NIGHTLY_JOBS = [
   "nightly.ledger_reconcile",
   "nightly.ledger_expire_approvals",
   "nightly.privacy_retention",
+  "nightly.workos_identity_retention",
   "nightly.donations_expire",
   "nightly.recurring_expire",
   "nightly.privacy_overdue",
@@ -26,6 +27,11 @@ export const SCHEDULED_DELIVERY_POLICIES = {
   "nightly.ledger_reconcile": DEFAULT_SCHEDULED,
   "nightly.ledger_expire_approvals": DEFAULT_SCHEDULED,
   "nightly.privacy_retention": {
+    ...DEFAULT_SCHEDULED,
+    firstDelayMs: 15 * MINUTE,
+    maxDelayMs: 30 * MINUTE,
+  },
+  "nightly.workos_identity_retention": {
     ...DEFAULT_SCHEDULED,
     firstDelayMs: 15 * MINUTE,
     maxDelayMs: 30 * MINUTE,

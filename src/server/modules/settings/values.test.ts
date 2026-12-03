@@ -206,6 +206,7 @@ describe("resolveAllSettings", () => {
       ["org.foaFacilityAddress", "", "default"],
       ["entries.resubmissionDays", 7, "default"],
       ["retention.enforce", false, "default"],
+      ["retention.workosUnusedIdentityHours", 24, "default"],
       ["retention.expiredVerificationsDays", 1, "default"],
       ["retention.expiredSessionsDays", 30, "default"],
       ["retention.capturedMessagesDays", 30, "default"],
