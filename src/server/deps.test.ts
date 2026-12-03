@@ -460,6 +460,7 @@ describe("emailSignInReady", () => {
       expect(
         emailSignInReady({
           APP_ENV: appEnv,
+          APP_URL: "https://foa-preview.vercel.app",
           ...SES,
           SES_PRODUCTION_ACCESS: true,
         })
@@ -481,21 +482,37 @@ describe("emailSignInReady", () => {
     expect(
       emailSignInReady({
         APP_ENV: "production",
+        APP_URL: "https://friendsofanimals.dev",
         ...SES,
         SES_PRODUCTION_ACCESS: false,
       })
     ).toBe(false);
   });
 
-  it("is ready in production once SES is configured and out of the sandbox", () => {
+  it("is ready in production with a canonical HTTPS domain and approved SES", () => {
     expect(
       emailSignInReady({
         APP_ENV: "production",
+        APP_URL: "https://friendsofanimals.dev",
         ...SES,
         SES_PRODUCTION_ACCESS: true,
       })
     ).toBe(true);
   });
+
+  it.each([undefined, "http://friendsofanimals.dev", "https://foa.vercel.app"])(
+    "keeps production sign-in off with a transitional APP_URL of %s",
+    (APP_URL) => {
+      expect(
+        emailSignInReady({
+          APP_ENV: "production",
+          APP_URL,
+          ...SES,
+          SES_PRODUCTION_ACCESS: true,
+        })
+      ).toBe(false);
+    }
+  );
 });
 
 describe("settingsFor", () => {
