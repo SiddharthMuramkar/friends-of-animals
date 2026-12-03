@@ -1,10 +1,11 @@
 import { eq, sql } from "drizzle-orm";
-import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/pglite";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 
+import { parsePhoneNumber } from "@/lib/phone";
 import type { Actor } from "@/server/actor";
+import { createLinkToken } from "@/server/crypto/link-token";
 import {
   auditLog,
   capturedMessage,
@@ -26,12 +27,11 @@ import {
   bornYearsAgo,
   verifiedGuardian,
 } from "@/server/modules/guardians/testing";
-import { INVITATION_TTL_MS } from "@/server/modules/institutions/domain/invitation";
 import {
-  INVITATION_IDENTIFIER,
   INVITATION_TOKEN,
-  inviteeHash,
+  storedInvitee,
 } from "@/server/modules/institutions/coordinators/invitee";
+import { INVITATION_TTL_MS } from "@/server/modules/institutions/domain/invitation";
 import {
   adultForm,
   openToIndividuals,
@@ -619,31 +619,24 @@ describe("the sweep's carried cases", () => {
         if (!invitation.ok) throw new Error(invitation.error);
         invitationId = invitation.invitationId;
       } else {
-        const phone = "+919876543210";
-        const now = h.clock.now();
-        invitationId = uuidv7(now);
+        // Pre-cutover rows still need legal-hold protection, even though
+        // the application can no longer send or accept SMS invitations.
+        const phone = parsePhoneNumber("+919876543210");
+        if (!phone.ok) throw new Error("Invalid historical phone fixture");
         await h.db
           .update(user)
           .set({ phoneVerified: true })
           .where(eq(user.id, invitee.id));
+        const now = h.clock.now();
+        const { token, tokenHash } = createLinkToken();
+        invitationId = uuidv7(now);
         await h.db.insert(institutionInvitation).values({
           id: invitationId,
           institutionId: institution.id,
-          channel: "phone",
-          identifierCiphertext: h.deps.cipher.encrypt(
-            INVITATION_IDENTIFIER,
-            phone
-          ),
-          identifierHash: inviteeHash(h.deps, phone),
-          tokenHash: createHash("sha256")
-            .update("synthetic-historical-code")
-            .digest("hex"),
-          tokenCiphertext: h.deps.cipher.encrypt(
-            INVITATION_TOKEN,
-            "synthetic-historical-code"
-          ),
+          ...storedInvitee(h.deps, { channel: "phone", address: phone.e164 }),
+          tokenHash,
+          tokenCiphertext: h.deps.cipher.encrypt(INVITATION_TOKEN, token),
           invitedByUserId: sender.id,
-          status: "pending",
           createdAt: now,
           expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
         });
