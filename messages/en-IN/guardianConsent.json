@@ -55,7 +55,6 @@
       "rate_limited": "Too many code requests. Try again at {retryTime}.",
       "too_many_codes": "This link has reached its code limit. Ask your school for a new link.",
       "email_unavailable": "We cannot email a code right now. Try again later or ask your school for help.",
-      "sms_disabled": "Texts are unavailable. Ask your school for an email link.",
       "delivery_failed": "We couldn’t deliver a code. Check with your school or request another code in a minute.",
       "no_code": "Request a code before verifying.",
       "code_expired": "This code has expired or has already been used. Request a new code.",

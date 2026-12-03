@@ -19,13 +19,10 @@ import {
 } from "../actions";
 
 type Contact = Awaited<ReturnType<typeof suggestContactAction>>;
-type Channel = "email" | "sms";
 
 type SendFormLabels = {
   title: string;
-  channel: string;
-  methods: Record<Channel, string>;
-  addresses: Record<Channel, string>;
+  address: string;
   submit: string;
   pending: string;
   danger: string;
@@ -48,7 +45,6 @@ function SendLinkForm({
   institutionId,
   registrationId,
   studentId,
-  smsEnabled,
   contact,
   onSent,
   labels,
@@ -56,14 +52,12 @@ function SendLinkForm({
   institutionId: string;
   registrationId: string;
   studentId: string;
-  smsEnabled: boolean;
   contact: Contact;
   onSent: () => void;
   labels: SendFormLabels;
 }) {
   const addressId = useId();
   const addressField = useRef<HTMLInputElement>(null);
-  const [channel, setChannel] = useState<Channel>("email");
   const [state, action] = useActionState(
     sendLinkAction.bind(null, institutionId, registrationId, studentId),
     null
@@ -80,30 +74,7 @@ function SendLinkForm({
       aria-label={labels.title}
       className="mt-5 flex flex-col gap-4"
     >
-      {smsEnabled ? (
-        <fieldset>
-          <legend className="font-semibold text-ink">{labels.channel}</legend>
-          <div className="flex flex-wrap gap-x-5">
-            {(["email", "sms"] as const).map((value) => (
-              <label
-                key={value}
-                className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
-              >
-                <input
-                  type="radio"
-                  name="channel"
-                  value={value}
-                  checked={channel === value}
-                  onChange={() => setChannel(value)}
-                />
-                {labels.methods[value]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      ) : (
-        <input type="hidden" name="channel" value="email" />
-      )}
+      <input type="hidden" name="channel" value="email" />
       {state && !state.ok ? (
         <FormAlert tone="danger" label={labels.danger}>
           {state.message}
@@ -111,13 +82,12 @@ function SendLinkForm({
       ) : null}
       <TextField
         ref={addressField}
-        key={channel}
         id={addressId}
         name="address"
-        label={labels.addresses[channel]}
-        type={channel === "email" ? "email" : "tel"}
+        label={labels.address}
+        type="email"
         autoComplete="off"
-        defaultValue={contact?.[channel] ?? ""}
+        defaultValue={contact?.email ?? ""}
         error={invalidAddress ? state.message : undefined}
         required
       />
@@ -133,7 +103,6 @@ export function LinkControls({
   registrationId,
   studentId,
   canSend,
-  smsEnabled,
   revocableLinkId,
   labels,
 }: {
@@ -141,7 +110,6 @@ export function LinkControls({
   registrationId: string;
   studentId: string;
   canSend: boolean;
-  smsEnabled: boolean;
   revocableLinkId: string | null;
   labels: LinkControlLabels;
 }) {
@@ -223,7 +191,6 @@ export function LinkControls({
             institutionId={institutionId}
             registrationId={registrationId}
             studentId={studentId}
-            smsEnabled={smsEnabled}
             contact={contact}
             onSent={onSent}
             labels={labels.form}
