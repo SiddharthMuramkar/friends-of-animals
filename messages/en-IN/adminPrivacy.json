@@ -577,7 +577,8 @@
           "ip_address": "The network address the person signed in from, to spot a sign-in they didn't make",
           "token": "The session's secret, which the browser's cookie carries",
           "user_agent": "The browser and device the person signed in with, shown so they recognise their sessions",
-          "user_id": "Links the session to the signed-in account"
+          "user_id": "Links the session to the signed-in account",
+          "workos_session_id": "Links the device session to WorkOS so FOA can end it there too"
         },
         "setting": {
           "updated_by_user_id": "Records which super admin last changed a setting"
@@ -587,7 +588,8 @@
           "image": "A profile picture's address, when the sign-in provider gives one",
           "name": "Greets the person and names them to staff",
           "phone_ciphertext": "Signs the person in by SMS code (encrypted)",
-          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in"
+          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in",
+          "workos_user_id": "Links this person's verified sign-in to their FOA account"
         },
         "user_role": {
           "granted_by_user_id": "Records which super admin granted the role",

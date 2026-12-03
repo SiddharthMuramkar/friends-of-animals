@@ -79,7 +79,7 @@ export async function removeSecondFactor(
     if (!enrolled) {
       // The stepped-up session can enrol a replacement. Other sessions
       // must sign in again. Their stamps and challenges cascade away.
-      await endSessions(tx, {
+      await endSessions(tx, ctx.clock, {
         userIds: [actor.userId],
         exceptSessionId: actor.sessionId,
       });
@@ -171,7 +171,7 @@ export async function resetSecondFactors(
         label: secondFactor.label,
         confirmedAt: secondFactor.confirmedAt,
       });
-    await endSessions(tx, { userIds: [userId] });
+    await endSessions(tx, ctx.clock, { userIds: [userId] });
     await tx
       .delete(secondFactorLockout)
       .where(eq(secondFactorLockout.userId, userId));

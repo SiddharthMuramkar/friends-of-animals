@@ -2,16 +2,15 @@ import { randomBytes } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 
+import { sessionNetworkAddress } from "@/lib/ip-network";
+
 import type { RequestMeta } from "../actor";
 import type { AppDb, DbWithClock } from "../db/app-db";
 import { session, user } from "../db/schema";
 import { uuidv7 } from "../ids";
-import {
-  cappedSessionExpiry,
-  isLiveSession,
-} from "../modules/second-factor/session-lifetimes";
 import { SECOND_FACTOR_SETTINGS } from "../modules/second-factor/settings";
 import { normaliseEmailAddress } from "../ports/email";
+import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
 
 /** A WorkOS session the identity adapter has already authenticated. */
 export type VerifiedWorkOSSession = {
@@ -46,7 +45,10 @@ async function lookupLinkedSession(
         eq(user.emailVerified, true)
       )
     );
-  if (!stored || (identity.externalId && identity.externalId !== stored.userId)) {
+  if (
+    !stored ||
+    (identity.externalId && identity.externalId !== stored.userId)
+  ) {
     return null;
   }
   if (!(await isLiveSession(db, stored, now))) return null;
@@ -93,7 +95,8 @@ export async function openLinkedWorkOSSession(
       .for("update");
     if (
       !account ||
-      (account.workosUserId && account.workosUserId !== identity.providerUserId) ||
+      (account.workosUserId &&
+        account.workosUserId !== identity.providerUserId) ||
       (identity.externalId && identity.externalId !== account.id)
     ) {
       return null;
@@ -122,7 +125,7 @@ export async function openLinkedWorkOSSession(
         token: randomBytes(32).toString("hex"),
         workosSessionId: identity.providerSessionId,
         expiresAt: limitedExpiry,
-        ipAddress: meta.ip === "unknown" ? null : meta.ip,
+        ipAddress: sessionNetworkAddress(meta.ip),
         userAgent: meta.userAgent || null,
         createdAt: now,
         updatedAt: now,

@@ -57,3 +57,14 @@ export function ipNetwork(address: string): string {
   }
   return `${compress([...groups.slice(0, 4), 0, 0, 0, 0])}/64`;
 }
+
+/** A device's address for the session list. Retain only an IPv6 /64. */
+export function sessionNetworkAddress(address: string): string | null {
+  const network = ipNetwork(address);
+  if (isIPv4(network)) return network;
+  const ipv6 = network.replace(/\/64$/, "");
+  if (!isIPv6(ipv6)) return null;
+  return ipv6Groups(ipv6)
+    .map((group) => group.toString(16).padStart(4, "0"))
+    .join(":");
+}

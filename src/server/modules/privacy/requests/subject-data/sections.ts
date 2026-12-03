@@ -282,7 +282,7 @@ export const SECTIONS: readonly Section[] = [
     table: session,
     where: (scope) => within(session.userId, users(scope)),
     owners: ["user_id"],
-    withhold: ["token"],
+    withhold: ["token", "workos_session_id"],
   },
   {
     table: secondFactor,

@@ -129,6 +129,7 @@ export type OutboxDeps = {
   db: AppDb;
   clock: Clock;
   errors?: ErrorReporter;
+  revokeWorkOSSession?: (providerSessionId: string) => Promise<void>;
   email: EmailSender;
   sms: SmsSender;
   /** Runtime settings, such as whether messages may go by SMS. */
@@ -183,6 +184,15 @@ type Handlers = {
 };
 
 export const HANDLERS: Handlers = {
+  "identity.revoke_workos_session": async (deps, { payload }) => {
+    if (!deps.revokeWorkOSSession)
+      throw new Error("WorkOS revocation unavailable");
+    try {
+      await deps.revokeWorkOSSession(payload.providerSessionId);
+    } catch {
+      throw new Error("WorkOS revocation failed");
+    }
+  },
   "nightly.ledger_reconcile": runNightlyStep,
   "nightly.ledger_expire_approvals": runNightlyStep,
   "nightly.privacy_retention": runNightlyStep,

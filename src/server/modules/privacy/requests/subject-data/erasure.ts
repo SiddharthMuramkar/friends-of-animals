@@ -1089,7 +1089,7 @@ async function eraseRecords(
   const keepAccount = plan.categories.some(
     (each) => each.key === "account" && each.action === "retain"
   );
-  await endSessions(tx, { userIds: users });
+  await endSessions(tx, deps.clock, { userIds: users });
   if (!keepAccount) {
     await tx.delete(user).where(within(user.id, users));
     return;
