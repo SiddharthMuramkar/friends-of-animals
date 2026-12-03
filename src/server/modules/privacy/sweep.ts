@@ -35,6 +35,7 @@ import {
   type PolicyCounts,
   type RetentionRunSummary,
 } from "./domain/retention-plan";
+import { readSetting } from "../settings/read";
 import { activeLegalHolds, lockRetentionHolds } from "./holds";
 import { SWEPT_POLICIES, type RetentionPolicy } from "./policies";
 import type { CandidateCursor } from "./policies/types";
@@ -197,7 +198,8 @@ async function sweepPolicy(
 async function auditProgressInTransaction(
   ctx: SweepContext,
   tx: AppDb,
-  finished: SQL
+  finished: SQL,
+  outcome?: "abandoned"
 ): Promise<void> {
   const runs = await tx
     .delete(retentionRunProgress)
@@ -211,16 +213,20 @@ async function auditProgressInTransaction(
         action: "privacy.retention_run",
         entity: { type: "retention_run", id },
         before: null,
-        after: retentionRunSummary({ dryRun: false, policies }),
+        after: retentionRunSummary({ dryRun: false, policies, outcome }),
         actorRole: null,
       }
     );
   }
 }
 
-async function auditProgress(ctx: SweepContext, finished: SQL): Promise<void> {
+async function auditProgress(
+  ctx: SweepContext,
+  finished: SQL,
+  outcome?: "abandoned"
+): Promise<void> {
   await ctx.db.transaction((tx) =>
-    auditProgressInTransaction(ctx, tx, finished)
+    auditProgressInTransaction(ctx, tx, finished, outcome)
   );
 }
 
@@ -238,7 +244,11 @@ async function sweep(
     // A crash or an unavailable database can prevent the previous attempt
     // from finalising. Recover it once it has stopped making progress.
     const staleBefore = new Date(now.getTime() - SWEEP_EXPIRY_SECONDS * 1000);
-    await auditProgress(ctx, lt(retentionRunProgress.updatedAt, staleBefore));
+    await auditProgress(
+      ctx,
+      lt(retentionRunProgress.updatedAt, staleBefore),
+      "abandoned"
+    );
     if (!dryRun) {
       await ctx.db.insert(retentionRunProgress).values({
         id: run.id,
@@ -395,8 +405,6 @@ export async function runScheduledRetentionPage(
   const policy = SWEPT_POLICIES[phase];
   if (!policy) throw new Error("Unknown retention phase");
   const now = ctx.clock.now();
-  const enforce = await ctx.settings.get("retention.enforce");
-  const dryRun = input.dryRun ?? !enforce;
   const { days, floor, months } = await periodOf(ctx, policy);
   const cutoff = new Date(now.getTime() - days * DAY_MS);
   const after = input.after
@@ -406,10 +414,10 @@ export async function runScheduledRetentionPage(
       }
     : null;
 
-  await ctx.db.transaction(async (tx) => {
+  const abandoned = await ctx.db.transaction(async (tx) => {
     await lockRetentionHolds(tx);
     // A successor written in the same transaction proves the page committed.
-    // The final run audit proves the last page (or stale recovery) committed.
+    // The final run audit distinguishes completion from stale recovery.
     const [successor] = await tx
       .select({ id: outbox.id })
       .from(outbox)
@@ -417,7 +425,9 @@ export async function runScheduledRetentionPage(
       .limit(1);
     if (successor) return;
     const [finished] = await tx
-      .select({ id: auditLog.id })
+      .select({
+        abandoned: sql<boolean>`coalesce(${auditLog.after}->>'outcome' = 'abandoned', false)`,
+      })
       .from(auditLog)
       .where(
         and(
@@ -427,7 +437,13 @@ export async function runScheduledRetentionPage(
         )
       )
       .limit(1);
-    if (finished) return;
+    if (finished) return finished.abandoned;
+    // A concurrent disable may have committed while this page waited for
+    // the legal-hold lock. Hold the current setting through deletion/purge.
+    const enforce = await readSetting(tx, "retention.enforce", {
+      lock: "share",
+    });
+    const dryRun = input.dryRun ?? !enforce;
 
     const actor = ctx.actor;
     if (actor.kind !== "system")
@@ -452,9 +468,10 @@ export async function runScheduledRetentionPage(
           inArray(
             retentionRunProgress.id,
             stale.map(({ id }) => id)
-          )
+          ),
+          "abandoned"
         );
-        if (stale.some(({ id }) => id === runId)) return;
+        if (stale.some(({ id }) => id === runId)) return true;
       }
       if (!dryRun) {
         await tx
@@ -478,7 +495,8 @@ export async function runScheduledRetentionPage(
           .for("update");
     // Never recreate an already-finalised run or keep deleting after a
     // super admin turns enforcement off between pages.
-    if (!dryRun && !progress) return;
+    if (!dryRun && !progress)
+      throw new Error("Retention run missing checkpoint");
     if (!dryRun && !enforce) {
       await auditProgressInTransaction(
         ctx,
@@ -576,4 +594,5 @@ export async function runScheduledRetentionPage(
       await advance(page.next);
     }
   });
+  if (abandoned) throw new Error("Retention run abandoned");
 }

@@ -186,6 +186,13 @@ jobs:
 
       - name: Check the live site
         run: |
+          # Repeat the candidate's homepage check on the public domain.
+          status="$(curl -sS --retry 2 --retry-delay 10 -o /dev/null \
+            -w '%{response_code}' https://friendsofanimals.dev/)"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::The live homepage answered HTTP $status, not 200."
+            exit 1
+          fi
           curl -fsS https://friendsofanimals.dev/api/health
           echo
           # The same page behind the proxy as the smoke step, on the domain.

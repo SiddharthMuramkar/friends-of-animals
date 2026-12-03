@@ -153,7 +153,8 @@ describe("scheduled retention", () => {
 
     const next = scheduled(h);
     await next.page(); // starting another run recovers the stale checkpoint
-    await interrupted.page(); // delayed stale continuation cannot resume deletion
+    // The stale continuation must fail, not report a successful run.
+    await expect(interrupted.page()).rejects.toThrow("Retention run abandoned");
     expect(await capturedCount(h)).toBe(1);
     const audit = await h.db
       .select({ after: auditLog.after })
@@ -168,6 +169,7 @@ describe("scheduled retention", () => {
       {
         after: expect.objectContaining({
           dryRun: false,
+          outcome: "abandoned",
           policies: expect.objectContaining({
             capturedMessages: {
               deleted: SWEEP_BATCH,

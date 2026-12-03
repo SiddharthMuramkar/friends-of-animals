@@ -116,11 +116,11 @@ export async function runNightlyStep(
       await flagOverduePrivacyRequests(ctx);
       return;
     case "nightly.reminders_sync": {
-      const result = await syncRemindersPage(ctx, {
-        ...page,
-        offsetKey: payload.offsetKey,
-      });
-      if (result.next) await next(deps.db, result.next);
+      await syncRemindersPage(
+        ctx,
+        { ...page, offsetKey: payload.offsetKey },
+        (cursor) => next(deps.db, cursor)
+      );
       return;
     }
   }
