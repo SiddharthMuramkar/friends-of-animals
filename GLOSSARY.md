@@ -772,6 +772,11 @@ Its validity begins at issuance, independently of PDF readiness. The private PDF
 carries a QR linking to public verification; its number is never a credential.
 A revoked or replaced number never becomes valid again.
 
+**Certificate signatory**:
+The name and title FOA approved to print on every Certificate, kept in the
+site facts by a content manager. While it is empty, production Certificate
+PDFs wait (without spending attempts) instead of printing a sample line.
+
 **Certificate number**:
 A unique random `FOA-C-{YY}-{10}` code, dated by India's calendar at issue time.
 Anyone may check its validity; a PDF download needs the participant's or a

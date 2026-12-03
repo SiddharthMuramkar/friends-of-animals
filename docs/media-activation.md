@@ -6,8 +6,8 @@ app refuses uploads and signed downloads even if R2 credentials were accidentall
 supplied; public asset URLs stay unset. The default Worker never claims Scan or
 media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
 work whose processing is set up: with its own storage key that is just the
-Institution certificate ZIP; Scan, Derivatives and certificate renders wait,
-unclaimed and unsignalled, for #354, #353 and #358. Logical Certificate issuance, audit and validity
+Institution certificate ZIP; Scan and Derivatives wait,
+unclaimed and unsignalled, for #354 and #353. Certificate renders (#358) run once `SANDBOX_REGION` and `SANDBOX_CERTIFICATE_PDF_NAME` are set, after `scripts/certificate-pdf-snapshot.ts` has built the snapshot in that region, and wait (without spending attempts) for the real HTTPS domain and FOA's signatory in the site facts. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
