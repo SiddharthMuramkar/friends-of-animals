@@ -103,6 +103,7 @@ export type ConsentLinkView =
       maskedContact: string;
       uses: OfferedPublicUse[];
       allowsGiving: boolean;
+      canSendCode: boolean;
     });
 
 export async function viewConsentLink(
@@ -142,6 +143,7 @@ export async function viewConsentLink(
     ),
     uses: link.offeredUses,
     allowsGiving: await consentLinksActive(ctx.db, ctx.appEnv),
+    canSendCode: ctx.emailReady,
   } as const;
 }
 
@@ -153,6 +155,9 @@ export async function sendConsentLinkCode(
   const hash = tokenHash(input?.token);
   if (!hash || ctx.actor.kind === "system")
     return { ok: false, error: "not_found" } as const;
+  if (!ctx.emailReady) {
+    return { ok: false, error: "email_unavailable" } as const;
+  }
   const { ip } = ctx.actor.meta;
 
   const reserved = await ctx.db.transaction(async (tx) => {
@@ -164,9 +169,6 @@ export async function sendConsentLinkCode(
     if (closed) return { ok: false, error: closed } as const;
     if (!(await activeLinkTarget(tx, link)))
       return { ok: false, error: "not_found" } as const;
-    if (link.channel === "email" && !ctx.emailReady) {
-      return { ok: false, error: "email_unavailable" } as const;
-    }
     const decision = decideSendCode(link, now);
     if (!decision.ok) {
       return decision.reason === "wait"

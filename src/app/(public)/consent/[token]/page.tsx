@@ -93,7 +93,10 @@ async function ConsentLink({ params, searchParams }: Props) {
           competition: link.competitionTitle,
         })}
       </p>
-      {link.status === "sent" ? (
+      {!link.canSendCode && link.status !== "verified" ? (
+        <p className="text-ink-muted">{t("withdrawal.codeUnavailable")}</p>
+      ) : null}
+      {link.status === "sent" && link.canSendCode ? (
         <>
           <p className="text-ink-muted wrap-anywhere">
             {t("sendHint", { contact: link.maskedContact })}
@@ -112,7 +115,9 @@ async function ConsentLink({ params, searchParams }: Props) {
               danger,
             }}
           />
-          <SendCodeForm token={token} resend labels={sendLabels} />
+          {link.canSendCode ? (
+            <SendCodeForm token={token} resend labels={sendLabels} />
+          ) : null}
         </>
       ) : link.status === "verified" ? (
         <>
