@@ -10,6 +10,7 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
+import { productionSiteOrigin } from "@/lib/canonical-site";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -160,19 +161,23 @@ export function scannerFor(
 
 /**
  * Whether sign-in by emailed code can work here. Every environment but
- * production captures email, so it can. Production needs SES configured
- * and out of its sandbox (SES_PRODUCTION_ACCESS, set by infra once AWS
- * approves): in the sandbox SES only sends to verified addresses, so a
- * new visitor's code would never arrive (DECISIONS R-27, HR-12).
+ * production captures email. Production needs its canonical HTTPS origin,
+ * plus SES configured and out of its sandbox (SES_PRODUCTION_ACCESS).
+ * In the sandbox SES only sends to verified addresses (R-27, HR-12).
  */
 export function emailSignInReady(
   env: SesVariables & {
     APP_ENV: Env["APP_ENV"];
+    APP_URL?: string | undefined;
     SES_PRODUCTION_ACCESS: boolean;
   }
 ): boolean {
   if (env.APP_ENV !== "production") return true;
-  return sesConfigOf(env) !== null && env.SES_PRODUCTION_ACCESS;
+  return (
+    productionSiteOrigin(env.APP_URL) !== null &&
+    sesConfigOf(env) !== null &&
+    env.SES_PRODUCTION_ACCESS
+  );
 }
 
 /**
