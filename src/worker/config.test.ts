@@ -427,6 +427,29 @@ describe("the worker's malware scan settings", () => {
     expect(workerConfig({ ...production, ...shared }).r2).toBeUndefined();
   });
 
+  it("validates only its own R2 key pair when another part is half configured", () => {
+    const worker = workerConfig({
+      ...production,
+      ...R2,
+      R2_MEDIA_ACCESS_KEY_ID: MEDIA_R2.R2_MEDIA_ACCESS_KEY_ID,
+    });
+    expect(worker.r2?.accessKeyId).toBe(R2.R2_WORKER_ACCESS_KEY_ID);
+
+    const media = workerConfig({
+      ...production,
+      R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID,
+      R2_BUCKET: R2.R2_BUCKET,
+      ...MEDIA_R2,
+      R2_WORKER_SECRET_ACCESS_KEY: R2.R2_WORKER_SECRET_ACCESS_KEY,
+      WORKER_QUEUE: "media",
+    });
+    expect(media.r2?.accessKeyId).toBe(MEDIA_R2.R2_MEDIA_ACCESS_KEY_ID);
+
+    expect(
+      workerConfig({ ...production, R2_MEDIA_ACCESS_KEY_ID: "partial" }).r2
+    ).toBeUndefined();
+  });
+
   it("has neither without their variables, so every scan fails", () => {
     const config = workerConfig(production);
 

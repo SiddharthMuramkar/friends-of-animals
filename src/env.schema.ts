@@ -199,12 +199,6 @@ const storageVariables = {
   ...keyVariables("website"),
 };
 
-const workerStorageVariables = {
-  ...sharedStorageVariables,
-  ...keyVariables("worker"),
-  ...keyVariables("media"),
-};
-
 type StorageVariables = Partial<
   Record<
     "R2_ACCOUNT_ID" | "R2_BUCKET" | "R2_JURISDICTION" | StorageKeyName,
@@ -670,11 +664,15 @@ export const fieldKeyEnvSchema = z
  * database (src/worker/config.ts): the shared R2 account and bucket, each
  * one's own key pair (each reads only its own), and where a local clamd is.
  */
-export const scanJobEnvSchema = z
-  .object({ ...workerStorageVariables, ...scannerVariables })
-  .superRefine(requireWholeStorageConfig(["worker", "media"]));
-
-export type ScanJobEnv = z.output<typeof scanJobEnvSchema>;
+export function scanJobEnvSchemaFor(part: "worker" | "media") {
+  return z
+    .object({
+      ...sharedStorageVariables,
+      ...keyVariables(part),
+      ...scannerVariables,
+    })
+    .superRefine(requireWholeStorageConfig([part]));
+}
 
 /**
  * What the worker's refund job reads (#80, src/worker/config.ts): Razorpay's

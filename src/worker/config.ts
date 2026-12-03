@@ -59,7 +59,7 @@ import {
   notificationJobEnvSchema,
   parseEnv,
   refundJobEnvSchema,
-  scanJobEnvSchema,
+  scanJobEnvSchemaFor,
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
@@ -202,14 +202,15 @@ const schema = z
 export function workerConfig(
   source: Record<string, string | undefined>
 ): WorkerConfig {
+  const media = source.WORKER_QUEUE === "media";
+  const storagePart = media ? "media" : "worker";
   const env = parseEnv(
     z.intersection(
-      z.intersection(schema, scanJobEnvSchema),
+      z.intersection(schema, scanJobEnvSchemaFor(storagePart)),
       z.intersection(refundJobEnvSchema, notificationJobEnvSchema)
     ),
     source
   );
-  const media = env.WORKER_QUEUE === "media";
   // #318: production never uses the old VPS-era clamd or Gotenberg; the
   // managed Sandbox runner replaces them (#354, #358).
   const mediaAllowed = env.APP_ENV !== "production";
@@ -229,7 +230,7 @@ export function workerConfig(
       : { name: "default" },
     // This part's own key pair only (#349); the schema checks it is whole.
     r2: (() => {
-      const r2 = r2ConfigFor(media ? "media" : "worker", env);
+      const r2 = r2ConfigFor(storagePart, env);
       return r2 && env.R2_BUCKET ? { ...r2, bucket: env.R2_BUCKET } : undefined;
     })(),
     clamd: {
