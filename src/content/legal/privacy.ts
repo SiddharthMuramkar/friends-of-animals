@@ -187,10 +187,12 @@ export const privacy: LegalDoc = {
         { p: ["Our service providers, and where they keep data:"] },
         {
           list: [
-            ["Vercel runs the website, in Singapore."],
+            [
+              "Vercel runs the website. Our code runs in Singapore; Vercel’s main processing facilities are in the United States.",
+            ],
             ["Neon holds our database, in Singapore."],
             ["WorkOS handles signing in, in the United States."],
-            ["Sentry receives error reports, in the European Union."],
+            ["Sentry receives error reports, stored in the European Union."],
             ["Amazon Web Services keeps our server logs, in Mumbai, India."],
             ["Who sends our email, and where: pending legal review."],
             [
