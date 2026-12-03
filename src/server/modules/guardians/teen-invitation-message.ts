@@ -73,6 +73,7 @@ export async function sendTeenInvitation(
     .where(eq(guardianInvitation.id, payload.invitationId));
   if (
     !row?.tokenCiphertext ||
+    row.channel !== "email" ||
     invitationStatus(row, deps.clock.now()) !== "pending"
   ) {
     return;
@@ -85,12 +86,7 @@ export async function sendTeenInvitation(
     );
   }
   const contact = readTeenContact(deps, row);
-  if (contact.channel !== "email") {
-    // Phone invitations wait for their SMS template (HR-14).
-    throw new Error(
-      `Teen invitation ${payload.invitationId} has no way to send by ${contact.channel}`
-    );
-  }
+
   const token = deps.cipher.decrypt(TEEN_INVITATION_TOKEN, row.tokenCiphertext);
   const values = {
     child: row.childName,

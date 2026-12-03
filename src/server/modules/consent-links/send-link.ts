@@ -10,7 +10,6 @@ import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import { emit } from "../../outbox";
 import type { UseCaseContext } from "../../use-cases";
-import { parsePhoneNumber } from "../../../lib/phone";
 import { normaliseEmailAddress } from "../../ports/email";
 import { lockProfileSubject } from "../consent/repository";
 import { institutionResource } from "../institutions/coordinators/policy";
@@ -79,20 +78,11 @@ export async function sendConsentLink(
   if (!initial) return { ok: false, error: "not_found" } as const;
   if (!consentLinksActive(ctx.appEnv))
     return { ok: false, error: "unavailable" } as const;
-  if (channel === "sms" && !(await ctx.settings.get("sms.enabled"))) {
-    return { ok: false, error: "sms_disabled" } as const;
+  if (channel !== "email") {
+    return { ok: false, error: "invalid_input", fields: ["channel"] } as const;
   }
   const email = normaliseEmailAddress(parsed.data.address);
-  const phone =
-    channel === "sms" ? parsePhoneNumber(parsed.data.address) : null;
-  const address =
-    channel === "email"
-      ? z.email().safeParse(email).success
-        ? email
-        : null
-      : phone?.ok
-        ? phone.e164
-        : null;
+  const address = z.email().safeParse(email).success ? email : null;
   if (!address)
     return { ok: false, error: "invalid_input", fields: ["address"] } as const;
 
@@ -141,6 +131,7 @@ export async function sendConsentLink(
       .for("update");
     if (pending) {
       if (
+        pending.channel === "email" &&
         pending.studentRegistrationId === student.registrationId &&
         linkStatus(pending, now) === "verified" &&
         samePublicUses(pending.offeredUses, offers)

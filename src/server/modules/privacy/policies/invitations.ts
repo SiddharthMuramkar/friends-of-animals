@@ -16,6 +16,8 @@ import {
   legalHold,
   user,
 } from "../../../db/schema";
+import { readStoredPhone } from "../../../identity/stored-phone";
+import { inviteeHash } from "../../institutions/coordinators/invitee";
 import {
   hashesOfVerifiedInvitee,
   verifiedInviteeFields,
@@ -49,7 +51,12 @@ function withHeldInvitees(policy: RetentionPolicy): RetentionPolicy {
       const page = await policy.candidates(db, query);
       if (page.candidates.length === 0) return page;
       const accounts = await db
-        .select({ id: user.id, ...verifiedInviteeFields })
+        .select({
+          id: user.id,
+          ...verifiedInviteeFields,
+          phoneCiphertext: user.phoneCiphertext,
+          phoneVerified: user.phoneVerified,
+        })
         .from(legalHold)
         .innerJoin(user, eq(user.id, legalHold.subjectId))
         .where(
@@ -59,7 +66,15 @@ function withHeldInvitees(policy: RetentionPolicy): RetentionPolicy {
 
       const heldByHash = new Map<string, SubjectRef[]>();
       for (const account of accounts) {
-        for (const hash of hashesOfVerifiedInvitee(query, account)) {
+        const hashes = hashesOfVerifiedInvitee(query, account);
+        // Historical phone invitations can still belong to a held subject.
+        // This match is for retention only; login and acceptance are email-only.
+        if (account.phoneVerified && account.phoneCiphertext !== null) {
+          hashes.push(
+            inviteeHash(query, readStoredPhone(query, account.phoneCiphertext))
+          );
+        }
+        for (const hash of hashes) {
           const subjects = heldByHash.get(hash) ?? [];
           subjects.push({ type: "user", id: account.id });
           heldByHash.set(hash, subjects);

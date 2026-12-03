@@ -1,28 +1,17 @@
-// What the sign-up and sign-in forms show after each step, from the use
-// cases' results, for codes by email and by SMS alike. Pure, so the
-// mapping is tested without a page. A form asks for the contact (an email
-// address or a phone number, and a name to sign up), then for the code.
-// Phones have two outcomes of their own, a number from another country
-// and SMS switched off; both point to email. Email switched off (sign-in
-// opens soon) goes back to the first step.
-
+// The email code form's state, from the identity use cases' results.
 import type {
   RequestEmailCodeResult,
-  RequestPhoneCodeResult,
   VerifyEmailCodeResult,
-  VerifyPhoneCodeResult,
 } from "@/server/identity";
 
 /** How the code travels; the use cases name the contact field after it. */
-export type CodeChannel = "email" | "phone";
+export type CodeChannel = "email";
 
 export type CodeFormAlert =
   | "rate_limited"
   | "code_expired"
   | "too_many_attempts"
   | "no_account"
-  | "unsupported_country"
-  | "sms_disabled"
   | "email_disabled"
   | "failed";
 
@@ -30,7 +19,7 @@ export type CodeFormField = "contact" | "name" | "code";
 
 export type CodeFormState = {
   step: "contact" | "code";
-  /** The email address or phone number, as typed. */
+  /** The email address, as typed. */
   contact: string;
   name: string;
   /**
@@ -89,7 +78,7 @@ function fieldErrors(
  */
 export function afterRequest(
   channel: CodeChannel,
-  result: RequestEmailCodeResult | RequestPhoneCodeResult,
+  result: RequestEmailCodeResult,
   entered: Entered,
   from: Step = "contact"
 ): CodeFormState {
@@ -121,7 +110,7 @@ export function afterFailure(from: Step, entered: Entered): CodeFormState {
 /** For a failed verification; success redirects instead. */
 export function afterVerify(
   channel: CodeChannel,
-  result: Exclude<VerifyEmailCodeResult | VerifyPhoneCodeResult, { ok: true }>,
+  result: Exclude<VerifyEmailCodeResult, { ok: true }>,
   previous: CodeFormState
 ): CodeFormState {
   const { contact, name, messagesConsent } = previous;
@@ -139,7 +128,6 @@ export function afterVerify(
       };
     case "code_invalid":
       return { step: "code", ...entered, fieldErrors: { code: true } };
-    case "sms_disabled":
     case "email_disabled":
       return { step: "contact", ...entered, alert: result.error };
     default:

@@ -18,20 +18,12 @@ export function signInNext(raw: unknown): string | null {
   );
 }
 
-/** Build a method or intent switch without propagating an unapproved next. */
+/** Build a intent switch without propagating an unapproved next. */
 export function authIntentPath(
   intent: "sign-in" | "sign-up",
-  channel: "email" | "phone",
   rawNext?: unknown
 ): string {
-  const path =
-    intent === "sign-in"
-      ? channel === "phone"
-        ? ROUTES.signInPhone.path
-        : ROUTES.signIn.path
-      : channel === "phone"
-        ? ROUTES.signUpPhone.path
-        : ROUTES.signUp.path;
+  const path = intent === "sign-in" ? ROUTES.signIn.path : ROUTES.signUp.path;
   const next = signInNext(rawNext);
   return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
