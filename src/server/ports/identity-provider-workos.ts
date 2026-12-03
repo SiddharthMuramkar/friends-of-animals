@@ -25,10 +25,12 @@ export type WorkosWebsiteConfig = {
   apiKey: string;
   clientId: string;
   cookiePassword: string;
+  rehearsalRecipients?: ReadonlySet<string>;
 };
 
 const UNAVAILABLE = { ok: false, error: "provider_unavailable" } as const;
 const INVALID = { ok: false, error: "code_invalid" } as const;
+const CODE_REQUEST_ACCEPTED = { ok: true, value: undefined } as const;
 const TIMEOUT_MS = 5_000;
 
 function workosClient(
@@ -73,13 +75,15 @@ function expectedFailure(error: unknown): IdentityFailure {
   }
   // Magic Auth returns these refusals as a plain HTTP 400 response. The
   // SDK wraps that response in GenericServerException.
-  if (
-    error instanceof GenericServerException &&
-    error.status === 400 &&
-    (error.code === "invalid_one_time_code" ||
-      error.code === "one_time_code_previously_used")
-  )
-    return INVALID;
+  if (error instanceof GenericServerException && error.status === 400) {
+    switch (error.code) {
+      case "invalid_one_time_code":
+      case "one_time_code_previously_used":
+        return INVALID;
+      case "one_time_code_too_many_attempts":
+        return { ok: false, error: "too_many_attempts" };
+    }
+  }
   switch (structuredCode(error)) {
     case "code_expired":
     case "magic_auth_code_expired":
@@ -217,6 +221,8 @@ export function workosIdentityProvider(
   fetchFn?: typeof fetch
 ): IdentityProvider {
   const client = workosClient(config.apiKey, config.clientId, fetchFn);
+  const allowsRecipient = (email: string) =>
+    config.rehearsalRecipients?.has(email) ?? true;
   const cookie = (sealedSession: string) =>
     client.loadSealedSession({
       sessionData: sealedSession,
@@ -272,19 +278,22 @@ export function workosIdentityProvider(
     },
     async requestCode(address) {
       const email = normaliseEmailAddress(address);
+      // The public response does not disclose the controlled inbox list.
+      if (!allowsRecipient(email)) return CODE_REQUEST_ACCEPTED;
       try {
         // WorkOS sends the email. The SDK also returns the code, so discard
         // its entire response and never send a second application message.
         await client.createMagicAuth({ email });
-        return { ok: true, value: undefined };
+        return CODE_REQUEST_ACCEPTED;
       } catch (error) {
         if (structuredCode(error) === "user_not_found")
-          return { ok: true, value: undefined };
+          return CODE_REQUEST_ACCEPTED;
         return expectedFailure(error);
       }
     },
     async authenticateCode({ email: address, code, invitationToken }) {
       const email = normaliseEmailAddress(address);
+      if (!allowsRecipient(email)) return INVALID;
       try {
         const result = await client.authenticateWithMagicAuth({
           email,
@@ -338,10 +347,11 @@ export function workosIdentityProvider(
       }
     },
     async sendInvitation(address) {
+      const email = normaliseEmailAddress(address);
+      if (!allowsRecipient(email))
+        return { ok: false, error: "recipient_not_allowed" };
       try {
-        const result = await client.sendInvitation({
-          email: normaliseEmailAddress(address),
-        });
+        const result = await client.sendInvitation({ email });
         return { ok: true, value: { providerInvitationId: result.id } };
       } catch (error) {
         return expectedFailure(error);
