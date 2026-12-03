@@ -100,6 +100,8 @@ describe("the settings seed", () => {
       { key: "retention.releasedLegalHoldsDays", value: 365 },
       { key: "retention.surveyResponsesDays", value: 365 },
       { key: "retention.volunteerApplicationsDays", value: 365 },
+      { key: "safeguarding.publicEmail", value: "" },
+      { key: "safeguarding.reportFormApproved", value: false },
       { key: "safeguarding.reportsPerIpPerHour", value: 10 },
       { key: "sms.enabled", value: true },
       { key: "surveys.enabled", value: true },
