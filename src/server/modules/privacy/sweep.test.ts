@@ -1,4 +1,5 @@
 import { eq, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/pglite";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -26,6 +27,11 @@ import {
   verifiedGuardian,
 } from "@/server/modules/guardians/testing";
 import { INVITATION_TTL_MS } from "@/server/modules/institutions/domain/invitation";
+import {
+  INVITATION_IDENTIFIER,
+  INVITATION_TOKEN,
+  inviteeHash,
+} from "@/server/modules/institutions/coordinators/invitee";
 import {
   adultForm,
   openToIndividuals,
@@ -602,12 +608,46 @@ describe("the sweep's carried cases", () => {
         email: "invitee@school.test",
         phone: "+919876543210",
       });
-      await h.settings.set("sms.enabled", true);
-      const invitation = await h.as(await h.signIn(sender)).inviteCoordinator({
-        institutionId: institution.id,
-        identifier: channel === "email" ? invitee.email : "+919876543210",
-      });
-      if (!invitation.ok) throw new Error(invitation.error);
+      let invitationId: string;
+      if (channel === "email") {
+        const invitation = await h
+          .as(await h.signIn(sender))
+          .inviteCoordinator({
+            institutionId: institution.id,
+            identifier: invitee.email,
+          });
+        if (!invitation.ok) throw new Error(invitation.error);
+        invitationId = invitation.invitationId;
+      } else {
+        const phone = "+919876543210";
+        const now = h.clock.now();
+        invitationId = uuidv7(now);
+        await h.db
+          .update(user)
+          .set({ phoneVerified: true })
+          .where(eq(user.id, invitee.id));
+        await h.db.insert(institutionInvitation).values({
+          id: invitationId,
+          institutionId: institution.id,
+          channel: "phone",
+          identifierCiphertext: h.deps.cipher.encrypt(
+            INVITATION_IDENTIFIER,
+            phone
+          ),
+          identifierHash: inviteeHash(h.deps, phone),
+          tokenHash: createHash("sha256")
+            .update("synthetic-historical-code")
+            .digest("hex"),
+          tokenCiphertext: h.deps.cipher.encrypt(
+            INVITATION_TOKEN,
+            "synthetic-historical-code"
+          ),
+          invitedByUserId: sender.id,
+          status: "pending",
+          createdAt: now,
+          expiresAt: new Date(now.getTime() + INVITATION_TTL_MS),
+        });
+      }
       h.clock.advance({ days: 98 });
       const admin = h.as(await h.signIn(await h.seed.superAdmin()));
       const hold = await admin.placeLegalHold({
@@ -623,7 +663,7 @@ describe("the sweep's carried cases", () => {
       });
       expect(await h.db.select().from(institutionInvitation)).toMatchObject([
         {
-          id: invitation.invitationId,
+          id: invitationId,
           status: "pending",
           tokenCiphertext: expect.any(String),
         },

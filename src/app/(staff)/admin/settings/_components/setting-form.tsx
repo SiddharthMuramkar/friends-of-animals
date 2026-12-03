@@ -96,9 +96,10 @@ export function SettingForm({
           ) : null}
           <div className="flex flex-wrap gap-3">
             {options.map(({ option, label }) => (
-              <div
+              <label
                 key={option}
-                className="inline-flex min-h-12 items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                htmlFor={`${idPrefix}-${option}`}
+                className="inline-flex min-h-12 cursor-pointer items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
               >
                 <input
                   id={`${idPrefix}-${option}`}
@@ -106,16 +107,10 @@ export function SettingForm({
                   name="value"
                   value={option}
                   defaultChecked={String(value) === option}
-                  aria-invalid={invalid || undefined}
                   className="size-5 accent-ink"
                 />
-                <label
-                  htmlFor={`${idPrefix}-${option}`}
-                  className="cursor-pointer py-3"
-                >
-                  {label}
-                </label>
-              </div>
+                {label}
+              </label>
             ))}
           </div>
         </fieldset>

@@ -70,6 +70,7 @@
       "add": "Add address",
       "remove": "Remove",
       "empty": "No current addresses are listed.",
+      "productionClosed": "Production sign-ups are closed until the privacy notice and terms are published and the owner's sign-off is recorded.",
       "expires": "Expires {date}",
       "saved": "Allowlist updated.",
       "invalid_email": "Enter a valid email address.",

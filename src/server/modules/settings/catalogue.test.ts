@@ -25,6 +25,7 @@ describe("the settings catalogue", () => {
       "ambassadors.qualifyingMilestones": "foa_finalist,volunteer",
       "auth.staffSessionHours": 12,
       "auth.emailSignIn": true,
+      "auth.signupMode": "listed",
       "sms.enabled": false,
       "org.has80G": false,
       "org.fcraEnabled": false,

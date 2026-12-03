@@ -257,6 +257,14 @@ async function Settings() {
                     <span>{t("storedInvalid")}</span>
                   </p>
                 ) : null}
+                {setting.key === SIGNUP_MODE_KEY &&
+                setting.defaultValue === "listed" &&
+                setting.value !== "closed" &&
+                setting.signOffIssue === undefined ? (
+                  <p className="mt-4 text-ink-muted">
+                    {t("allowlist.productionClosed")}
+                  </p>
+                ) : null}
                 <div className="mt-5">
                   <SettingForm
                     idPrefix={idPrefix}

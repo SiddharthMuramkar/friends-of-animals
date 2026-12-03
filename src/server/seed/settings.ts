@@ -20,6 +20,7 @@ import type { SeedDeps } from "./types";
  * HR-15 and HR-47.
  */
 const SEEDED: { [K in SettingKey]?: SettingValue<K> } = {
+  "auth.signupMode": "open",
   "sms.enabled": true,
   // The accountant's export waits for HR-47 in production (#109).
   "ledger.accountantExport": true,

@@ -48,7 +48,6 @@ export type { CandidateQuery, RetentionPolicy } from "./types";
 export const SWEPT_POLICIES: readonly RetentionPolicy[] = [
   EXPIRED_VERIFICATIONS,
   EXPIRED_SESSIONS,
-  EXPIRED_SIGNUP_ALLOWLIST,
   CAPTURED_MESSAGES,
   MESSAGE_DELIVERIES,
   READ_INBOX_ITEMS,
@@ -74,6 +73,8 @@ export const SWEPT_POLICIES: readonly RetentionPolicy[] = [
   FINANCIAL_RECORDS,
   RELEASED_LEGAL_HOLDS,
   PRIVACY_REQUESTS,
+  // Append positions are stable across in-flight nightly jobs.
+  EXPIRED_SIGNUP_ALLOWLIST,
 ];
 
 /** Data the sweep never touches, and what governs it instead. */
