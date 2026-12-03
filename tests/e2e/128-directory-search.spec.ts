@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 
 import { expectAccessible, expectAccessibleInDark } from "./support/a11y";
 import { recordCspViolations } from "./support/csp";

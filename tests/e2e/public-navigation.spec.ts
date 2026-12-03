@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 const journeys = [
   { group: "Take part", label: "How to take part", href: "/participate" },

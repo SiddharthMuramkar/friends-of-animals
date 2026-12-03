@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 test("the about and contact pages link to existing animal help, adoption and volunteering options", async ({
   page,

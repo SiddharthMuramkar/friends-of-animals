@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 import { SEED_GALLERY } from "../../src/server/seed/gallery-samples";
 
 const guides = [

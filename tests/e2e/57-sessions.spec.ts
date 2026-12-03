@@ -4,7 +4,7 @@ import {
   type Browser,
   type Page,
   type TestInfo,
-} from "@playwright/test";
+} from "./support/test";
 
 import { expectAccessible, expectAccessibleInDark } from "./support/a11y";
 import { freshEmail, freshLongEmail, readCode } from "./support/mailbox";
