@@ -50,17 +50,15 @@ export default async function Page({
 async function Choices({ searchParams }: { searchParams: SearchParams }) {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  const [t, callout, preferences, account, methods, { saved, error }] =
+  const [t, callout, preferences, account, smsOn, { saved, error }] =
     await Promise.all([
       getTranslations("notificationSettings"),
       getTranslations("common.callout"),
       as(actor).getNotificationPreferences(),
       as(actor).getAccount(),
-      // Phone sign-in is on exactly while SMS is (sms.enabled).
-      as(actor).signInMethods(),
+      as(actor).smsNotificationsAvailable(),
       searchParams,
     ]);
-  const smsOn = methods.phone;
 
   return (
     <div className="mt-8 flex flex-col gap-6">

@@ -102,7 +102,7 @@ export interface Deps extends DbWithClock {
   humanCheck: HumanCheck;
   /** The contact form's limits per IP and per address. */
   contactLimits: ContactRateLimits;
-  /** The sign-in code limits per address or phone, and per IP. */
+  /** The sign-in code limits per address, and per IP. */
   codeRequestLimits: CodeRequestLimits;
   /** Takes fee payments: orders, Checkout and webhooks (#77). */
   payments: PaymentGateway;

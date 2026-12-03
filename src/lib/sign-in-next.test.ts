@@ -37,15 +37,13 @@ describe("sign-in return paths", () => {
 
 describe("auth intent paths", () => {
   it("keeps an allowed return path across methods and intents, and drops other paths", () => {
-    expect(authIntentPath("sign-in", "phone", "/events/safe-title")).toBe(
-      "/sign-in/phone?next=%2Fevents%2Fsafe-title"
+    expect(authIntentPath("sign-in", "/events/safe-title")).toBe(
+      "/sign-in?next=%2Fevents%2Fsafe-title"
     );
-    expect(authIntentPath("sign-up", "email", "/dashboard/invitations")).toBe(
+    expect(authIntentPath("sign-up", "/dashboard/invitations")).toBe(
       "/sign-up?next=%2Fdashboard%2Finvitations"
     );
-    expect(authIntentPath("sign-up", "phone", "//example.test")).toBe(
-      "/sign-up/phone"
-    );
-    expect(authIntentPath("sign-in", "email", "/admin")).toBe("/sign-in");
+    expect(authIntentPath("sign-up", "//example.test")).toBe("/sign-up");
+    expect(authIntentPath("sign-in", "/admin")).toBe("/sign-in");
   });
 });

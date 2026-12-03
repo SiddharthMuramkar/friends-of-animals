@@ -95,7 +95,7 @@ const msg91Variables = {
   /**
    * MSG91, production's SMS provider: the account's auth key and the id of
    * the DLT-approved sign-in code template. Optional: without them
-   * production refuses to send SMS (sign-in by phone stays switched off
+   * production refuses to send SMS (general SMS notifications stay switched off
    * until DLT approval), and other environments never call MSG91.
    */
   MSG91_AUTH_KEY: z.string().optional(),

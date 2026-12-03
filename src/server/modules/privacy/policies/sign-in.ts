@@ -14,7 +14,6 @@ import {
   user,
   verification,
 } from "../../../db/schema";
-import { phoneVerificationIdentifier } from "../../../identity/phone-code";
 import { guardianVerificationIdentifier } from "../../guardians/verification-code";
 import { rowPolicy } from "./define";
 import type { RetentionPolicy } from "./types";
@@ -63,8 +62,7 @@ export const EXPIRED_VERIFICATIONS: RetentionPolicy = {
         );
         owners.set(identifier, id);
       }
-      if (phoneHash !== null)
-        owners.set(phoneVerificationIdentifier(phoneHash), id);
+      if (phoneHash !== null) owners.set(`sms-sign-in:${phoneHash}`, id); // Historical phone-code rows only.
       if (guardianId !== null)
         owners.set(guardianVerificationIdentifier(guardianId), id);
     }

@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
 import { consentLinkPath } from "../../../lib/app-routes";
-import { parsePhoneNumber } from "../../../lib/phone";
 import {
   consentLink,
   messageTemplate,
@@ -22,7 +21,7 @@ import {
 export const GUARDIAN_CONSENT_LINK_TEMPLATE = "guardian_consent_link";
 export const CONSENT_LINK_VARIABLES = ["link"] as const;
 
-type ContactDelivery = Pick<OutboxDeps, "cipher" | "email" | "sms">;
+type ContactDelivery = Pick<OutboxDeps, "cipher" | "email">;
 
 /** The link and its verification code both go only to the snapshotted contact. */
 export async function sendToLinkContact(
@@ -35,25 +34,14 @@ export async function sendToLinkContact(
     dltTemplateId?: string;
   }
 ) {
+  if (link.channel !== "email") return;
   const address = deps.cipher.decrypt(LINK_CONTACT, link.contactCiphertext);
   try {
-    if (link.channel === "email") {
-      await deps.email.send({
-        to: address,
-        subject: oneLineSubject(message.subject),
-        text: message.text,
-      });
-    } else {
-      const phone = parsePhoneNumber(address);
-      if (!phone.ok) throw new Error("Invalid stored guardian phone");
-      await deps.sms.send({
-        to: phone.e164,
-        template: "message",
-        vars: message.vars,
-        text: message.text,
-        dltTemplateId: message.dltTemplateId,
-      });
-    }
+    await deps.email.send({
+      to: address,
+      subject: oneLineSubject(message.subject),
+      text: message.text,
+    });
   } catch {
     // Providers can include the recipient or the message in their error.
     throw new Error("Guardian consent message could not be delivered");
@@ -72,8 +60,7 @@ export async function deliverConsentLink(
     .where(eq(consentLink.id, linkId));
   if (!link?.tokenCiphertext || closedReason(link, deps.clock.now())) return;
   if (!(await activeLinkTarget(deps.db, link))) return;
-  if (link.channel === "sms" && !(await deps.settings.get("sms.enabled")))
-    return;
+  if (link.channel !== "email") return;
 
   const [template] = await deps.db
     .select()

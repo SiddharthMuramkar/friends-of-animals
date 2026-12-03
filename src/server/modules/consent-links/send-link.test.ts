@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { auditLog } from "@/server/db/schema";
+import { auditLog, consentLink } from "@/server/db/schema";
 import { createHarness } from "@/test/harness";
 
 import { consentLinkWorld, deliveredToken, GUARDIAN_EMAIL } from "./testing";
@@ -54,16 +54,18 @@ describe("sendConsentLink", () => {
     });
   });
 
-  it("refuses disabled SMS, students outside the registration, and competitions with no public offer", async () => {
+  it("refuses legacy SMS requests even when enabled, students outside the registration, and competitions with no public offer", async () => {
     const h = await createHarness();
     const world = await consentLinkWorld(h, { offers: false });
+    await h.settings.set("sms.enabled", true);
+    const before = await h.db.$count(auditLog);
     expect(
       await world.coordinator.sendConsentLink({
         ...world.send,
         channel: "sms",
         address: "9000000301",
       })
-    ).toEqual({ ok: false, error: "sms_disabled" });
+    ).toEqual({ ok: false, error: "invalid_input", fields: ["channel"] });
     expect(
       await world.coordinator.sendConsentLink({
         ...world.send,
@@ -74,5 +76,9 @@ describe("sendConsentLink", () => {
       ok: false,
       error: "nothing_offered",
     });
+    expect(await h.db.$count(consentLink)).toBe(0);
+    expect(await h.db.$count(auditLog)).toBe(before);
+    await h.drain();
+    expect(h.sms.sent).toHaveLength(0);
   });
 });

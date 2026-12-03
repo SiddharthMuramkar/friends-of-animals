@@ -6,6 +6,7 @@ import {
   auditLog,
   guardian,
   otpRateLimit,
+  user,
   userRole,
   verification,
 } from "@/server/db/schema";
@@ -386,28 +387,17 @@ describe("guardian verification by one-time code", () => {
     });
   });
 
-  it("can't send a code to an account with no email yet", async () => {
+  it("can't send a code to an account without a verified email", async () => {
     const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
-    const phoneOnly = await h.as(h.visitor()).requestPhoneCode({
-      intent: "sign-up",
-      name: "Kiran Shah",
-      phone: "98765 11111",
-    });
-    expect(phoneOnly).toMatchObject({ ok: true });
-    const signedUp = await h.as(h.visitor()).verifyPhoneCode({
-      intent: "sign-up",
-      name: "Kiran Shah",
-      phone: "98765 11111",
-      code: h.sms.codeFor("98765 11111")!,
-    });
-    expect(signedUp).toMatchObject({ ok: true });
-    const actor = await h.currentActor();
-    await h.as(actor).registerAsGuardian({
-      fullName: "Kiran Shah",
-      adultDeclared: true,
-    });
-
+    const member = await h.seed.member({ phone: "98765 11111" });
+    const actor = await h.signIn(member);
+    await h.db
+      .update(user)
+      .set({ emailVerified: false })
+      .where(eq(user.id, member.id));
+    await h
+      .as(actor)
+      .registerAsGuardian({ fullName: "Kiran Shah", adultDeclared: true });
     expect(await h.as(actor).startGuardianVerification()).toEqual({
       ok: false,
       error: "no_verified_email",

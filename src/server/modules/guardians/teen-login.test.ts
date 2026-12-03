@@ -271,6 +271,27 @@ describe("inviteTeenLogin", () => {
 });
 
 describe("acceptTeenInvitation", () => {
+  it("refuses a legacy phone-channel token even for the invited verified email", async () => {
+    const h = await createHarness();
+    const { invitationId, token, teenId } = await invited(h);
+    await h.db
+      .update(guardianInvitation)
+      .set({ channel: "phone" })
+      .where(eq(guardianInvitation.id, invitationId));
+    const teen = await signedIn(h, ARJUN);
+    const before = await invitationRow(h, invitationId);
+    expect(await h.as(teen).viewTeenInvitation({ token })).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+    expect(await h.as(teen).acceptTeenInvitation({ token })).toEqual({
+      ok: false,
+      error: "not_found",
+    });
+    expect(await invitationRow(h, invitationId)).toEqual(before);
+    expect((await profileOf(h, teenId))?.loginUserId).toBeNull();
+  });
+
   it("links the teen's own login to the profile, as a participant, linked to the guardian", async () => {
     const h = await createHarness();
     const { actor, teenId, token, invitationId } = await invited(h);

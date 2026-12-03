@@ -30,13 +30,6 @@ export async function seedConsentLinkTemplates({ db, clock }: SeedDeps) {
         variables: [...CONSENT_LINK_VARIABLES],
         updatedAt: clock.now(),
       },
-      {
-        key: GUARDIAN_CONSENT_LINK_TEMPLATE,
-        channel: "sms",
-        body: t("sms.text", vars),
-        variables: [...CONSENT_LINK_VARIABLES],
-        updatedAt: clock.now(),
-      },
     ])
     .onConflictDoNothing();
 }
