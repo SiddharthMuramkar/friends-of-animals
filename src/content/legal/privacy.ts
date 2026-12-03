@@ -1,8 +1,8 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
 // Covers personal data, consent and rights. Periods are the published
-// defaults: FOA aims to reply to a grievance in 48 hours and resolves it in
-// 30 days. #370 took out what the pilot can't keep (analytics, SMS, payment
+// defaults: FOA aims to reply to a grievance in 48 hours and to resolve it
+// in 30 days (an aim, not a guarantee: counsel question A11). #370 took out what the pilot can't keep (analytics, SMS, payment
 // providers, a promised reply time, a fixed breach-report deadline); the rest
 // waits for FOA's lawyer (#392). Never add legal wording here by hand.
 export const privacy: LegalDoc = {
@@ -21,7 +21,7 @@ export const privacy: LegalDoc = {
       "We never sell personal data, and we never track or advertise to children.",
     ],
     [
-      "You can see, correct or delete your data, and change your choices at any time. Ask our grievance officer; we aim to reply within 48 hours, and resolve within 30 days.",
+      "You can see, correct or delete your data, and change your choices at any time. Ask our grievance officer; we aim to reply within 48 hours, and aim to resolve within 30 days.",
     ],
   ],
   sections: [
@@ -193,7 +193,7 @@ export const privacy: LegalDoc = {
             ["Neon holds our database, in Singapore."],
             ["WorkOS handles signing in, in the United States."],
             ["Sentry receives error reports, stored in the European Union."],
-            ["Amazon Web Services keeps our server logs, in Mumbai, India."],
+            ["Who keeps our server logs, and where: pending legal review."],
             ["Who sends our email, and where: pending legal review."],
             [
               "Where uploaded files are stored and processed: pending legal review.",
@@ -266,7 +266,7 @@ export const privacy: LegalDoc = {
               needs: ["grievanceOfficerEmail"],
               otherwise: ["Our grievance officer handles these requests."],
             },
-            " We aim to reply within 48 hours to every request, and resolve it within 30 days. Every reply names the person you can contact. If you are not satisfied, you can complain to the Data Protection Board of India.",
+            " We aim to reply within 48 hours to every request, and aim to resolve it within 30 days. Every reply names the person you can contact. If you are not satisfied, you can complain to the Data Protection Board of India.",
           ],
         },
       ],

@@ -124,9 +124,19 @@ describe("duties the law places on FOA stay", () => {
     expect(childProtection).toMatch(/Safeguarding Lead, with a deputy/);
   });
 
+  it("aims to resolve requests within 30 days, never guarantees it (counsel A11)", () => {
+    expect(privacy).not.toMatch(/(?<!aim to )resolve(?: it)? within 30 days/);
+    expect(privacy.match(/aim to resolve(?: it)? within 30 days/g)).toHaveLength(2);
+  });
+
+  it("marks the server log archive as pending: its provider and place are undecided", () => {
+    expect(privacy).not.toMatch(/Amazon Web Services/);
+    expect(privacy).toMatch(/server logs[^.\n]*pending legal review/i);
+  });
+
   it("keeps the grievance officer, the rights and the retention periods", () => {
     expect(privacy).toMatch(/complain to the Data Protection Board of India/);
-    expect(privacy).toMatch(/resolve it within 30 days/);
+    expect(privacy).toMatch(/aim to resolve it within 30 days/);
     expect(privacy).toMatch(/Safeguarding records: 7 years/);
   });
 });
