@@ -359,53 +359,88 @@ async function setArchiveStatus(
   });
 }
 
+/** The ZIP of `rows`, or null when a stored PDF is missing or changed. */
+async function zipOf(ctx: JobsContext, rows: Pdfs) {
+  try {
+    const parts = [];
+    let total = 0;
+    for (const pdf of rows) {
+      const bytes = await storedPdf(ctx.storage, pdf);
+      total += bytes.byteLength;
+      if (
+        total > MAX_ARCHIVE_BYTES ||
+        bytes.byteLength !== pdf.size ||
+        new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
+      )
+        return null;
+      parts.push({ name: `${pdf.number}.pdf`, bytes });
+    }
+    return zipStore(parts, { modifiedAt: ctx.clock.now() });
+  } catch {
+    return null;
+  }
+}
+
+const sameFiles = (a: Pdfs, b: Pdfs) =>
+  a.length === b.length &&
+  a.every(
+    (row, i) => row.fileId === b[i]!.fileId && row.sha256 === b[i]!.sha256
+  );
+
+/**
+ * Builds a requested ZIP in three steps (#358), so storage never runs
+ * inside a transaction: read what to pack; read the PDFs and write the ZIP
+ * to the archive's own key; then lock and re-check that the archive and
+ * its certificates are unchanged before marking it ready. Otherwise the
+ * ZIP is deleted: a correction, erasure or second build meanwhile wins.
+ */
 export async function buildInstitutionCertificateArchive(
   ctx: JobsContext,
   { archiveId }: JobInput
 ) {
   await authorize(ctx, "certificates.archive_jobs");
   const hint = await byId(ctx.db, archiveId);
-  if (!hint) return;
-  await ctx.db.transaction(async (tx) => {
+  if (!hint || hint.status !== "pending" || hint.expiresAt <= ctx.clock.now())
+    return;
+  const school = await registrationOf(ctx.db, hint.institutionRegistrationId);
+  if (!school) return;
+  const packed = await currentPdfs(ctx.db, school);
+  const object = { bucket: hint.bucket, key: hint.storageKey };
+  let built = false;
+  if (matches(hint, packed)) {
+    const body = await zipOf(ctx, packed);
+    if (body)
+      try {
+        await ctx.storage.write({
+          ...object,
+          body,
+          contentType: "application/zip",
+        });
+        built = true;
+      } catch {
+        built = false;
+      }
+  }
+  const kept = await ctx.db.transaction(async (tx) => {
     // The subject lock is shared with erasure. A later erasure sees the
-    // committed ZIP, and an earlier erasure prevents stale bytes being built.
+    // committed ZIP, and an earlier erasure leaves nothing to accept.
     for (const profileId of hint.profileIds) await lockSubject(tx, profileId);
-    const school = await registrationOf(tx, hint.institutionRegistrationId);
-    if (!school) return;
     await lockCompetition(tx, school.competitionId);
     const row = await lockedArchive(tx, archiveId);
-    if (!row || row.status !== "pending" || row.expiresAt <= ctx.clock.now())
-      return;
+    if (!row) return false;
+    // Another build of this archive finished first, with this same key.
+    if (row.status === "ready") return true;
+    if (row.status !== "pending" || row.expiresAt <= ctx.clock.now())
+      return false;
     const rows = await currentPdfs(tx, school);
     if (!(await verified(tx, school)) || !matches(row, rows)) {
       await setArchiveStatus({ ...ctx, db: tx }, row, "invalidated");
       await queueExpiry({ ...ctx, db: tx }, row.id, ctx.clock.now());
-      return;
+      return false;
     }
-    try {
-      const parts = [];
-      let total = 0;
-      for (const pdf of rows) {
-        const bytes = await storedPdf(ctx.storage, pdf);
-        total += bytes.byteLength;
-        if (
-          total > MAX_ARCHIVE_BYTES ||
-          bytes.byteLength !== pdf.size ||
-          new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
-        )
-          throw new Error("Certificate PDF unavailable");
-        parts.push({ name: `${pdf.number}.pdf`, bytes });
-      }
-      const body = zipStore(parts, { modifiedAt: ctx.clock.now() });
-      await ctx.storage.write({
-        bucket: row.bucket,
-        key: row.storageKey,
-        body,
-        contentType: "application/zip",
-      });
-    } catch {
+    if (!built || !sameFiles(rows, packed)) {
       await setArchiveStatus({ ...ctx, db: tx }, row, "failed");
-      return;
+      return false;
     }
     await tx
       .update(certificateArchive)
@@ -418,7 +453,9 @@ export async function buildInstitutionCertificateArchive(
       after: { status: "ready", count: rows.length },
       actorRole: null,
     });
+    return true;
   });
+  if (!kept) await ctx.storage.delete(object).catch(() => undefined);
 }
 
 export async function getInstitutionCertificateArchiveLink(
