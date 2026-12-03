@@ -1,3 +1,4 @@
+import { productionDeps } from "@/server/deps";
 import { CircleCheck } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 
@@ -87,7 +88,7 @@ export async function GuardianRequest({
       </>
     );
   }
-  if (!guardianFlowsActive(env().APP_ENV)) {
+  if (!(await guardianFlowsActive(productionDeps().db, env().APP_ENV))) {
     return (
       <>
         {header}

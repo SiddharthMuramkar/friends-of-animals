@@ -1226,6 +1226,13 @@
       "when": 1796288235650,
       "tag": "0174_337_retire_legacy_auth_state",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796291203437,
+      "tag": "0175_361_school_participation_declaration",
+      "breakpoints": true
     }
   ]
 }

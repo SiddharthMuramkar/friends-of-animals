@@ -32,6 +32,7 @@ import type {
   RegistrationStatus,
 } from "@/server/modules/registration";
 
+import { productionDeps } from "@/server/deps";
 import {
   actingInstitutions,
   chooseInstitution,
@@ -259,7 +260,7 @@ async function Students({
         </p>
       ) : null}
 
-      {consentLinksActive(appEnv()) ? (
+      {(await consentLinksActive(productionDeps().db, appEnv())) ? (
         <p>
           <ButtonLink
             href={studentConsentsPath(list.reference, institutionId)}

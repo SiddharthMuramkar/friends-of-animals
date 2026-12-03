@@ -238,7 +238,7 @@ async function planPayment(
       ) {
         return done({
           ok: false,
-          error: guardianFlowsActive(ctx.appEnv)
+          error: (await guardianFlowsActive(tx, ctx.appEnv, "share"))
             ? "awaiting_guardian"
             : "unavailable",
         });

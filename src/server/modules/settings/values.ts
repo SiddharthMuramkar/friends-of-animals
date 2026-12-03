@@ -11,6 +11,7 @@ import type { z } from "zod";
 
 import type { AppEnv } from "../../../lib/site";
 import { defaultSignupMode, SIGNUP_MODE_KEY } from "../../identity/signup-mode";
+import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 import {
   SETTING_KEYS,
   SETTINGS,
@@ -52,7 +53,9 @@ export function resolveSetting<K extends SettingKey>(
   const defaultValue =
     key === SIGNUP_MODE_KEY
       ? definition.schema.parse(defaultSignupMode(appEnv))
-      : definition.default;
+      : isChildRouteSetting(key)
+        ? definition.schema.parse(appEnv === "local")
+        : definition.default;
   const fallback = {
     key,
     value: defaultValue,
@@ -68,7 +71,9 @@ export function resolveSetting<K extends SettingKey>(
       value:
         key === SIGNUP_MODE_KEY
           ? definition.schema.parse("closed")
-          : defaultValue,
+          : isChildRouteSetting(key)
+            ? definition.schema.parse(false)
+            : defaultValue,
       storedInvalid: true,
     };
   }

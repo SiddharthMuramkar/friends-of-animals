@@ -77,6 +77,18 @@ describe("listSettings", () => {
         updatedAt: null,
         updatedBy: null,
       },
+      ...(
+        ["children.individualEnabled", "children.schoolConsentEnabled"] as const
+      ).map((key) => ({
+        key,
+        value: true,
+        defaultValue: true,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "boolean" },
+        updatedAt: null,
+        updatedBy: null,
+      })),
       {
         key: "sms.enabled",
         value: false,

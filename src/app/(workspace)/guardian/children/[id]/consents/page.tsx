@@ -17,6 +17,7 @@ import { env } from "@/env";
 import { guardianChildConsentsPath, guardianChildPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { documentVersionPath } from "@/server/modules/competitions/domain/consent-attachments";
 import {
@@ -74,7 +75,7 @@ async function Consents({ params, searchParams }: Props) {
   const outcome = OUTCOMES.find((kind) => kind === query.done);
   const success = outcome === "given" || outcome === "withdrawn";
   const globalDocument = communications.document;
-  const canGive = guardianFlowsActive(env().APP_ENV);
+  const canGive = await guardianFlowsActive(productionDeps().db, env().APP_ENV);
 
   return (
     <>

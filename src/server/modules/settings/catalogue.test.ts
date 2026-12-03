@@ -26,6 +26,8 @@ describe("the settings catalogue", () => {
       "auth.staffSessionHours": 12,
       "auth.emailSignIn": true,
       "auth.signupMode": "listed",
+      "children.individualEnabled": false,
+      "children.schoolConsentEnabled": false,
       "sms.enabled": false,
       "org.has80G": false,
       "org.fcraEnabled": false,

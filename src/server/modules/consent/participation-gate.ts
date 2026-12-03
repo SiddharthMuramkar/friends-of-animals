@@ -212,7 +212,8 @@ export async function participationRefusals(
         eq(participantProfile.ownerKind, "guardian")
       )
     );
-  const active = guardianFlowsActive(ctx.appEnv);
+  if (rows.length === 0) return refusals;
+  const active = await guardianFlowsActive(db, ctx.appEnv, "share");
   for (const row of rows) {
     if (isAdultAt(childDateOfBirth(ctx, row).date, row.createdAt)) continue;
     if (!active) {

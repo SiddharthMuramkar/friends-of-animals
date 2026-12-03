@@ -121,7 +121,10 @@ export async function guardianWithChild(
 /** Publishes the next version of a guardian document straight into the table. */
 export async function publishNextVersion(
   h: Harness,
-  purpose: GuardianDocumentPurpose | "communications",
+  purpose:
+    | GuardianDocumentPurpose
+    | "communications"
+    | "school_participation_declaration",
   title = `Draft ${purpose}`
 ): Promise<{ id: string; version: number }> {
   const parsed = parseConsentDocumentBody({

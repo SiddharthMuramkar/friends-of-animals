@@ -293,7 +293,7 @@ export async function giveChildConsent(
     input?.childId
   );
   if (!allowed.ok) return allowed;
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   const parsed = giveChildConsentInput.safeParse(input);
@@ -302,6 +302,9 @@ export async function giveChildConsent(
   const competitionId = parsed.data.competitionId ?? null;
 
   return ctx.db.transaction(async (tx): Promise<GiveChildConsentResult> => {
+    if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+      return { ok: false, error: "unavailable" };
+    }
     if (purpose === "participation" && competitionId !== null) {
       await tx
         .select({ id: competition.id })

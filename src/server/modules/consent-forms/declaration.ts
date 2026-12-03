@@ -5,6 +5,8 @@ import { recordAudit } from "../../audit/record";
 import { institutionRegistration } from "../../db/schema";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import { childRouteActive } from "../consent/child-route-settings";
+import { SCHOOL_CHILD_ROUTE } from "../consent/domain/child-route-settings";
 import {
   authorizeSchool,
   canCollectSchoolConsent,
@@ -31,6 +33,8 @@ export async function declareParticipation(
       return { ok: false, error: "unavailable" } as const;
     if (school.participationDeclaredAt)
       return { ok: true, declaredAt: school.participationDeclaredAt } as const;
+    if (!(await childRouteActive(tx, ctx.appEnv, SCHOOL_CHILD_ROUTE, "share")))
+      return { ok: false, error: "unavailable" } as const;
     if (!canCollectSchoolConsent(school))
       return { ok: false, error: "not_found" } as const;
     const now = ctx.clock.now();

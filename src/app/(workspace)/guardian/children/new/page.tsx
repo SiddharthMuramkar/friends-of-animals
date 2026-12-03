@@ -11,6 +11,7 @@ import { env } from "@/env";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
 import { GUARDIAN_RELATIONSHIPS } from "@/server/modules/registration/domain/student-details";
 
@@ -57,7 +58,7 @@ export default async function Page() {
 async function NewChild() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  if (!guardianFlowsActive(env().APP_ENV)) {
+  if (!(await guardianFlowsActive(productionDeps().db, env().APP_ENV))) {
     const t = await getTranslations("guardian.newChild");
     return (
       <GuardianSetupUnavailable

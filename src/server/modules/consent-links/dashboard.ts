@@ -47,7 +47,7 @@ export async function listStudentConsents(
   if (!key) return { ok: false, error: "not_found" } as const;
   const school = await schoolRegistration(ctx.db, { ...key, institutionId });
   if (!school) return { ok: false, error: "not_found" } as const;
-  if (!consentLinksActive(ctx.appEnv))
+  if (!(await consentLinksActive(ctx.db, ctx.appEnv)))
     return { ok: false, error: "unavailable" } as const;
   if (school.status !== "active" || school.schoolStatus !== "verified") {
     return { ok: false, error: "not_found" } as const;

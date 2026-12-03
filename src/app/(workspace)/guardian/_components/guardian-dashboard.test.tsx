@@ -38,7 +38,7 @@ it("shows setup availability to guardians in production and keeps existing child
       <GuardianDashboard
         profile={profile}
         childProfiles={childProfiles}
-        setupAvailable={guardianFlowsActive(appEnv)}
+        setupAvailable={await guardianFlowsActive(h.db, appEnv)}
       />
     );
 

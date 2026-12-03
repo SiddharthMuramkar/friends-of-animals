@@ -9,6 +9,8 @@ import {
 } from "../../db/schema";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import { childRouteActive } from "../consent/child-route-settings";
+import { SCHOOL_CHILD_ROUTE } from "../consent/domain/child-route-settings";
 import { schoolPublicConsents } from "../consent/school-route-use";
 import {
   authorizeSchool,
@@ -108,7 +110,9 @@ export async function listSignedFormsForRegistration(
     ok: true,
     offers,
     canDeclareParticipation:
-      canCollect && school.participationDeclaredAt === null,
+      canCollect &&
+      school.participationDeclaredAt === null &&
+      (await childRouteActive(ctx.db, ctx.appEnv, SCHOOL_CHILD_ROUTE)),
     participationDeclaredAt: school.participationDeclaredAt,
     students: roster.flatMap(({ studentId, enrolmentId, enrolledMinor }) => {
       const historicalForm = byEnrolment.get(enrolmentId) ?? null;
