@@ -22,6 +22,7 @@ import { takeFormAllowance } from "../public-forms/rate-limit";
 import { normaliseCertificateNumber } from "./domain/number";
 import { indianDateAt } from "../registration/domain/calendar-date";
 import { queueCertificateRender } from "./issue";
+import { readCertificateReadiness } from "./render";
 import type { CertificateRenderStatus } from "./domain/status";
 import { DomainError } from "../../errors";
 import { STAMP_SETTINGS } from "../stamping/domain/variants";
@@ -91,6 +92,18 @@ export async function listCertificates(
       canCorrect && row.status === "issued" ? { recipientName } : null,
     revokedReason: canCorrect ? revokedReason : null,
   }));
+}
+/**
+ * What pending certificates wait for, so staff see why none renders: null
+ * when the site is ready (#358).
+ */
+export async function getCertificateReadiness(
+  ctx: UseCaseContext,
+  { competitionId }: { competitionId: string }
+) {
+  await authorize(ctx, "certificates.list", scope(competitionId));
+  const readiness = await readCertificateReadiness(ctx);
+  return { waitingFor: readiness.ready ? null : readiness.waitingFor };
 }
 export async function listVolunteerCertificates(ctx: UseCaseContext) {
   await authorize(ctx, "certificates.list_volunteer");

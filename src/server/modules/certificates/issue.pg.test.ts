@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { createPgWorld, type PgWorld } from "@/test/pg";
-import { certificate, outbox, resultRelease } from "../../db/schema";
+import { certificate, fileAsset, outbox, resultRelease } from "../../db/schema";
 import { SEED_RESULTS } from "../../seed/results";
 let world: PgWorld;
 beforeAll(() => {
@@ -67,10 +67,21 @@ it("concurrent release deliveries issue once and concurrent PDF jobs store once"
     return { a, b };
   });
   await Promise.all([renders.a, renders.b]);
-  expect(world.pdf.rendered).toHaveLength(1);
+  // Both may render (outside any transaction, #358); only one file is kept.
   const [rendered] = await world.db
     .select()
     .from(certificate)
     .where(eq(certificate.id, id));
-  expect(rendered).toMatchObject({ renderStatus: "rendered", pdfFileId: id });
+  expect(rendered).toMatchObject({ renderStatus: "rendered" });
+  const files = await world.db
+    .select()
+    .from(fileAsset)
+    .where(eq(fileAsset.id, rendered!.pdfFileId!));
+  expect(files).toHaveLength(1);
+  expect(
+    world.storage
+      .keys(files[0]!.bucket)
+      .filter((key) => key.includes(`certificate_pdf/`))
+      .filter((key) => key.endsWith(rendered!.pdfFileId!))
+  ).toHaveLength(1);
 });

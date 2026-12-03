@@ -17,7 +17,8 @@ export type CertificateDocument = {
 export function certificateDocument(
   row: CertificateRow,
   competition: CertificateDocument["competition"],
-  baseUrl: string
+  baseUrl: string,
+  signatory: CertificateDocument["signatories"][number]
 ): CertificateDocument {
   return {
     number: row.number,
@@ -29,8 +30,6 @@ export function certificateDocument(
     competition,
     issuedOn: indianDateAt(row.issuedAt),
     verifyUrl: new URL(verifyPathFor(row.number), baseUrl).href,
-    signatories: [
-      { name: "Sample signatory", title: "Friends of Animals", sample: true },
-    ],
+    signatories: [signatory],
   };
 }

@@ -74,6 +74,13 @@ export default async function Page({
         ADMIN_CERTIFICATES
       )
     : null;
+  const readiness = selected
+    ? await adminCall(
+        () => app.getCertificateReadiness({ competitionId: selected.id }),
+        ADMIN_CERTIFICATES
+      )
+    : null;
+  const waitingFor = readiness?.ok ? readiness.value.waitingFor : null;
   return (
     <Section width="wide" hue="green" className="pt-10 sm:pt-14">
       <PageHeader title={t("title")} lead={t("adminLead")} />
@@ -94,6 +101,11 @@ export default async function Page({
                         ? "correctionError"
                         : "failure"
               )}
+            </output>
+          )}
+          {waitingFor && (
+            <output className="block rounded-2xl border-2 border-border-strong p-4">
+              {t(`waiting.${waitingFor}`)}
             </output>
           )}
           {comps.value.length > 0 && (

@@ -15,6 +15,7 @@ import { managerOf, signedInWith } from "../judging/testing";
 import { anotherSchool } from "../school-round/testing";
 import { insertCertificate } from "./issue";
 import { readZip } from "../privacy/requests/subject-data/read-zip";
+import { createApp } from "../../app";
 
 const worker = { kind: "system", process: "worker" } as const;
 async function certificateFor(h: Harness, registrationId: string) {
@@ -312,9 +313,14 @@ it("never delivers a partial ZIP if the stored PDF no longer matches its generat
   const c = await certificateFor(h, school.registrationIds[0]!);
   await h.drain();
   const [file] = await h.db
-    .select()
-    .from(fileAsset)
-    .where(eq(fileAsset.id, c.id));
+    .select({
+      id: fileAsset.id,
+      bucket: fileAsset.bucket,
+      storageKey: fileAsset.storageKey,
+    })
+    .from(certificate)
+    .innerJoin(fileAsset, eq(fileAsset.id, certificate.pdfFileId))
+    .where(eq(certificate.id, c.id));
   if (!file) throw Error("Missing generated PDF");
   const ref = {
     institutionId: school.institutionId,
@@ -360,4 +366,51 @@ it("never delivers a partial ZIP if the stored PDF no longer matches its generat
     archiveId: retry.archiveId,
   });
   expect(ready).toMatchObject({ ok: true });
+});
+
+it("builds the ZIP outside a transaction and drops it when a certificate is corrected meanwhile", async () => {
+  const h = await createHarness();
+  const school = await confirmedSchool(h, { students: 1 });
+  const c = await certificateFor(h, school.registrationIds[0]!);
+  await h.drain();
+  const ref = {
+    institutionId: school.institutionId,
+    reference: school.reference,
+  };
+  const coord = h.as(school.coordinator.actor);
+  const asked = await coord.requestInstitutionCertificateArchive(ref);
+  if (!asked.ok) throw Error("Missing archive request");
+  const storage = h.deps.storage;
+  const app = createApp({
+    ...h.deps,
+    storage: new Proxy(storage, {
+      get(target, property) {
+        if (property !== "write")
+          return Reflect.get(target, property).bind(target);
+        return async (input: Parameters<typeof storage.write>[0]) => {
+          await target.write(input);
+          // A staff correction commits while the ZIP is being written.
+          await h.db
+            .update(certificate)
+            .set({
+              status: "revoked",
+              revokedAt: h.clock.now(),
+              revokedReason: "x",
+            })
+            .where(eq(certificate.id, c.id));
+        };
+      },
+    }),
+  });
+  await app
+    .as(worker)
+    .buildInstitutionCertificateArchive({ archiveId: asked.archiveId });
+  const [row] = await h.db
+    .select()
+    .from(certificateArchive)
+    .where(eq(certificateArchive.id, asked.archiveId));
+  expect(row?.status).toBe("invalidated");
+  expect(h.storage.keys(h.deps.files.bucket)).not.toContainEqual(
+    expect.stringContaining(asked.archiveId)
+  );
 });

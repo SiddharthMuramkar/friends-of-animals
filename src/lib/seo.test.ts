@@ -97,6 +97,7 @@ describe("organizationJsonLd()", () => {
         address: "",
         socials: ["https://www.instagram.com/example"],
         grievanceOfficer: { name: "", email: "" },
+        certificateSignatory: { name: "", title: "" },
       }
     );
     expect(

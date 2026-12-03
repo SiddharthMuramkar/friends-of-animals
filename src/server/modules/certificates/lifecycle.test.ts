@@ -332,9 +332,32 @@ it("separates validity from PDF failure, retries through staff, and limits publi
   ).toHaveLength(2);
 });
 
+async function publishSignatory(h: Harness) {
+  const account = await h.seed.member({ name: "Chitra Content" });
+  await h.seed.grant(account, {
+    role: "content_manager",
+    scope: { type: "global" },
+  });
+  const cms = h.as(await h.signIn(account));
+  const saved = await cms.saveDraft({
+    key: "site_facts",
+    body: {
+      email: "",
+      phone: "",
+      address: "",
+      socials: [],
+      grievanceOfficer: { name: "", email: "" },
+      certificateSignatory: { name: "A. Signatory", title: "Secretary" },
+    },
+  });
+  if (!saved.ok) throw Error(JSON.stringify(saved));
+  await cms.publishRevision({ revisionId: saved.revisionId });
+}
+
 it("cannot mark a certificate rendered or notify its holder while the renderer and storage are unavailable", async () => {
   const h = await createHarness();
   const { adult } = await seeded(h);
+  await publishSignatory(h);
   const app = createApp({
     ...h.deps,
     appEnv: "production",
@@ -378,11 +401,11 @@ it("keeps a pending certificate from generating a production QR code for a tempo
     appEnv: "production",
     auth: { ...h.deps.auth, baseUrl: "https://foa.vercel.app" },
   });
-  await expect(
-    transitional.as(worker).renderCertificate({ certificateId: c.id })
-  ).rejects.toThrow("PDF renderer");
+  // It waits for the real address instead of spending attempts (#358).
+  await transitional.as(worker).renderCertificate({ certificateId: c.id });
   expect(h.pdf.rendered).toEqual([]);
   expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
+  await publishSignatory(h);
 
   const canonical = createApp({
     ...h.deps,

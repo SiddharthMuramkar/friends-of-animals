@@ -24,6 +24,8 @@ import { unconfiguredScanner } from "../ports/malware-scanner";
 import { unconfiguredMedia, type MediaProcessor } from "../ports/media";
 import { threadedImageProcessor } from "../ports/media-thread";
 import { sandboxScanner } from "../ports/malware-scanner-sandbox";
+import { unconfiguredPdfRenderer } from "../ports/pdf";
+import { sandboxPdfRenderer } from "../ports/pdf-sandbox";
 import { boundedSandboxRunner } from "../ports/sandbox-runner";
 import {
   latestSnapshotOf,
@@ -111,9 +113,9 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
 /**
  * The media consumer (/api/queues/media, #349): the same limited Worker
  * database role, its own R2 key, and the processing it has set up: the
- * Sandbox scan (#354) when SANDBOX_REGION is set. Image and certificate
- * runners come with #353 and #358; until then their Deliveries wait,
- * unclaimed and unsignalled.
+ * Sandbox scan (#354) when SANDBOX_REGION is set, and certificate PDFs
+ * (#358) when SANDBOX_CERTIFICATE_PDF_NAME is also set. Work it can't do
+ * waits, unclaimed and unsignalled.
  */
 export function productionMediaDeps(errors: ErrorReporter): {
   deps: OutboxDeps;
@@ -138,7 +140,22 @@ export function mediaCapabilities(
     "storage",
     ...(config.sandbox ? (["scan"] as const) : []),
     ...(config.fileProcessing.includes("images") ? (["images"] as const) : []),
+    // Certificate PDFs (#358): once the owner has built the snapshot.
+    ...(config.sandbox?.certificatePdfName ? (["certificates"] as const) : []),
   ]);
+}
+
+/** The media consumer's PDF renderer: Chromium in a Sandbox (#358), or none. */
+function pdfFor(config: WorkerConfig) {
+  const sandbox = config.sandbox;
+  const name = sandbox?.certificatePdfName;
+  if (config.queue.name !== "media" || !sandbox || !name || !config.r2)
+    return unconfiguredPdfRenderer;
+  return sandboxPdfRenderer({
+    runner: boundedSandboxRunner(vercelSandboxProvider()),
+    region: sandbox.region,
+    snapshot: () => latestSnapshotOf(name),
+  });
 }
 
 /** The media consumer's processor: images in a thread with a hard
@@ -219,19 +236,22 @@ function workerDepsFor(
       { schema }
     )
   );
-  return workerOutboxDeps(
-    db,
-    config,
-    {
-      clock: systemClock,
-      errors,
-      storage: workerStorage(config),
-      scanner: scannerFor(config, errors),
-    },
-    config.queue.name === "media"
-      ? mediaProcessorFor(mediaCapabilities(config))
-      : unconfiguredMedia
-  );
+  return {
+    ...workerOutboxDeps(
+      db,
+      config,
+      {
+        clock: systemClock,
+        errors,
+        storage: workerStorage(config),
+        scanner: scannerFor(config, errors),
+      },
+      config.queue.name === "media"
+        ? mediaProcessorFor(mediaCapabilities(config))
+        : unconfiguredMedia
+    ),
+    pdf: pdfFor(config),
+  };
 }
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The

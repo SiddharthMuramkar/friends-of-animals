@@ -48,6 +48,10 @@
 //                                    media consumer can't scan
 //   SANDBOX_CLAMAV_NAME              foa-clamav: the Sandbox whose newest
 //                                    snapshot holds validated signatures
+//   SANDBOX_CERTIFICATE_PDF_NAME     foa-certificate-pdf (#358): the Sandbox
+//                                    whose newest snapshot renders
+//                                    certificates (scripts/certificate-pdf-
+//                                    snapshot.ts); unset, certificates wait
 //   SES_* and MSG91_*                approved production notification providers,
 //                                    absent: the worker refuses provider sends.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
@@ -105,7 +109,14 @@ type Common = {
   /** FILE_PROCESSING: what production has switched on (#353). */
   fileProcessing: readonly FileProcessingStep[];
   /** The Sandbox scan (#354); unset, no Sandbox scanning. */
-  sandbox?: { region: "sin1" | "bom1"; clamavName: string } | undefined;
+  sandbox?:
+    | {
+        region: "sin1" | "bom1";
+        clamavName: string;
+        /** The certificate PDF Sandbox (#358); unset, certificates wait. */
+        certificatePdfName?: string | undefined;
+      }
+    | undefined;
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -251,7 +262,11 @@ export function workerConfig(
       CLAMD_PORT: env.CLAMD_PORT,
     },
     sandbox: env.SANDBOX_REGION
-      ? { region: env.SANDBOX_REGION, clamavName: env.SANDBOX_CLAMAV_NAME }
+      ? {
+          region: env.SANDBOX_REGION,
+          clamavName: env.SANDBOX_CLAMAV_NAME,
+          certificatePdfName: env.SANDBOX_CERTIFICATE_PDF_NAME,
+        }
       : undefined,
     gotenbergUrl: mediaAllowed ? env.GOTENBERG_URL : undefined,
     fileProcessing: env.FILE_PROCESSING,

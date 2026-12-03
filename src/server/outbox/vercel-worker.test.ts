@@ -148,6 +148,35 @@ it("can scan only with both its own storage key and a Sandbox region (#354)", ()
   ]).toEqual(["storage"]);
 });
 
+it("renders certificates only with its storage key, a Sandbox region and a built certificate snapshot (#358)", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const sandbox = {
+    region: "bom1",
+    clamavName: "foa-clamav",
+    certificatePdfName: "foa-certificate-pdf",
+  } as const;
+  expect([...mediaCapabilities({ r2, sandbox, fileProcessing: [] })]).toEqual([
+    "storage",
+    "scan",
+    "certificates",
+  ]);
+  expect([
+    ...mediaCapabilities({ r2: undefined, sandbox, fileProcessing: [] }),
+  ]).toEqual([]);
+  expect([
+    ...mediaCapabilities({
+      r2,
+      sandbox: { region: "bom1", clamavName: "foa-clamav" },
+      fileProcessing: [],
+    }),
+  ]).toEqual(["storage", "scan"]);
+});
+
 it("refreshes ClamAV signatures nightly only when scanning is set up, and reports a failure without throwing (#354)", async () => {
   const errors = new FakeErrorReporter();
   const refresh = vi.fn(async () => {

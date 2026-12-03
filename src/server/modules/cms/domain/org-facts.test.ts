@@ -20,6 +20,7 @@ const siteFacts = {
     name: "A. Example",
     email: "grievance@friendsofanimals.example",
   },
+  certificateSignatory: { name: "", title: "" },
 };
 
 const taxFacts = {

@@ -4,6 +4,8 @@
 // up to date. Tax and registration facts (legal name, registration, PAN)
 // drive receipts, so they are runtime settings a super admin changes, not
 // part of this document. An empty field shows as "To be confirmed".
+// The certificate signatory (#358) is the name and title FOA approved for
+// certificates; production certificates wait while it is empty.
 //
 // Loads under plain Node (seed): relative imports only.
 
@@ -46,6 +48,13 @@ const siteFactsSchema = z.strictObject({
     name: plainText(120, { allowEmpty: true }),
     email: email(),
   }),
+  // Documents published before #358 have no signatory: read them as empty.
+  certificateSignatory: z
+    .strictObject({
+      name: plainText(120, { allowEmpty: true }),
+      title: plainText(120, { allowEmpty: true }),
+    })
+    .default({ name: "", title: "" }),
 });
 
 export type SiteFactsBody = z.output<typeof siteFactsSchema>;
@@ -57,6 +66,7 @@ const SITE_FACTS_SEED: SiteFactsBody = {
   address: "",
   socials: [],
   grievanceOfficer: { name: "", email: "" },
+  certificateSignatory: { name: "", title: "" },
 };
 
 export const factsKind = defineKind(siteFactsSchema, SITE_FACTS_SEED);
