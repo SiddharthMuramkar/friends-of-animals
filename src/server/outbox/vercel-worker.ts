@@ -21,6 +21,20 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
+import { sandboxScanner } from "../ports/malware-scanner-sandbox";
+import { boundedSandboxRunner } from "../ports/sandbox-runner";
+import {
+  latestSnapshotOf,
+  vercelSandboxProvider,
+  vercelSignaturesBuilder,
+} from "../ports/sandbox-vercel";
+import {
+  REFRESH_TIMEOUT_MS,
+  refreshClamavSignatures,
+  SIGNATURE_MIRRORS,
+  SNAPSHOT_EXPIRATION_MS,
+  type SignaturesBuilder,
+} from "../ports/clamav-signatures";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
 import { queuesEnabled } from "./vercel-wake";
@@ -94,9 +108,10 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
 
 /**
  * The media consumer (/api/queues/media, #349): the same limited Worker
- * database role, its own R2 key, and the processing it has set up. Its
- * Scan, image and certificate runners come with #354, #353 and #358; until
- * then their Deliveries wait, unclaimed and unsignalled.
+ * database role, its own R2 key, and the processing it has set up: the
+ * Sandbox scan (#354) when SANDBOX_REGION is set. Image and certificate
+ * runners come with #353 and #358; until then their Deliveries wait,
+ * unclaimed and unsignalled.
  */
 export function productionMediaDeps(errors: ErrorReporter): {
   deps: OutboxDeps;
@@ -110,11 +125,63 @@ export function productionMediaDeps(errors: ErrorReporter): {
 }
 
 /** What the media consumer can run with `config`. Sandboxes never get a
- * storage key: only the consumer holds R2_MEDIA_*. */
+ * storage key: only the consumer holds R2_MEDIA_*. Scanning (#354) needs
+ * that key and a Sandbox region. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2">
+  config: Pick<WorkerConfig, "r2" | "sandbox">
 ): ReadonlySet<MediaCapability> {
-  return new Set<MediaCapability>(config.r2 ? ["storage"] : []);
+  if (!config.r2) return new Set();
+  return new Set<MediaCapability>([
+    "storage",
+    ...(config.sandbox ? (["scan"] as const) : []),
+  ]);
+}
+
+/**
+ * The nightly ClamAV signatures refresh (#354), when scanning is set up.
+ * It never throws: a failure is reported, and scans keep using the last
+ * good snapshot until it is too old, when they fail closed.
+ */
+export async function refreshScanSignatures(
+  errors: ErrorReporter,
+  config: Pick<WorkerConfig, "sandbox"> = productionWorkerConfig(),
+  refresh: (
+    builder: SignaturesBuilder
+  ) => Promise<unknown> = refreshClamavSignatures
+): Promise<void> {
+  const sandbox = config.sandbox;
+  if (!sandbox) return;
+  try {
+    await refresh(
+      vercelSignaturesBuilder({
+        name: sandbox.clamavName,
+        region: sandbox.region,
+        allow: SIGNATURE_MIRRORS,
+        expirationMs: SNAPSHOT_EXPIRATION_MS,
+        timeoutMs: REFRESH_TIMEOUT_MS,
+      })
+    );
+  } catch (error) {
+    errors.report(
+      error instanceof Error && error.name === "RefreshError"
+        ? error
+        : new Error("ClamAV signatures refresh failed: start"),
+      { where: "scan.signatures" }
+    );
+  }
+}
+
+/** The media consumer's scanner: ClamAV in a Sandbox (#354), or none. */
+function scannerFor(config: WorkerConfig, errors: ErrorReporter) {
+  const sandbox = config.sandbox;
+  if (config.queue.name !== "media" || !sandbox || !config.r2)
+    return unconfiguredScanner;
+  return sandboxScanner({
+    runner: boundedSandboxRunner(vercelSandboxProvider()),
+    region: sandbox.region,
+    snapshot: () => latestSnapshotOf(sandbox.clamavName),
+    errors,
+  });
 }
 
 function workerDepsFor(
@@ -143,7 +210,7 @@ function workerDepsFor(
     clock: systemClock,
     errors,
     storage: workerStorage(config),
-    scanner: unconfiguredScanner,
+    scanner: scannerFor(config, errors),
   });
 }
 

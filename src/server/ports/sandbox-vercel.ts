@@ -12,11 +12,14 @@
 
 import { Sandbox, Snapshot } from "@vercel/sandbox";
 
-import type {
-  CommandResult,
-  ProviderCreate,
-  ProviderSession,
-  SandboxProvider,
+import type { SignaturesBuilder } from "./clamav-signatures";
+import {
+  PROVIDER_BACKSTOP_MS,
+  type CommandResult,
+  type ProviderCreate,
+  type ProviderSession,
+  type SandboxProvider,
+  type SandboxRegion,
 } from "./sandbox-runner";
 
 /** A token with the team and project to use it in. */
@@ -114,4 +117,96 @@ export async function latestSnapshotOf(
     if (++seen >= 10) break;
   }
   return null;
+}
+
+/**
+ * The ClamAV signatures build Sandbox named `name` (./clamav-signatures.ts):
+ * resumed from its last snapshot, or created from the base Ubuntu image.
+ * Approved region only, no failover, no env, only the mirrors reachable.
+ */
+export function vercelSignaturesBuilder(
+  {
+    name,
+    region,
+    allow,
+    expirationMs,
+    timeoutMs,
+  }: {
+    name: string;
+    region: SandboxRegion;
+    allow: readonly string[];
+    expirationMs: number;
+    timeoutMs: number;
+  },
+  options: VercelSandboxOptions = {}
+): SignaturesBuilder {
+  return {
+    async open() {
+      const config = {
+        region,
+        failoverRegions: [],
+        persistent: false,
+        ports: [],
+        env: {},
+        resources: { vcpus: 2 },
+        timeout: timeoutMs + PROVIDER_BACKSTOP_MS,
+        networkPolicy: { allow: [...allow] },
+        snapshotExpiration: expirationMs,
+        tags: { app: "foa", purpose: "clamav-signatures" },
+      };
+      const fresh = () =>
+        Sandbox.create({
+          ...options.credentials,
+          name,
+          image: "vercel/sandbox/ubuntu",
+          ...config,
+        });
+      let sandbox = await Sandbox.getOrCreate({
+        ...options.credentials,
+        name,
+        image: "vercel/sandbox/ubuntu",
+        ...config,
+      });
+      // An existing Sandbox keeps the settings it was made with: restate
+      // the ones that bound it before anything runs.
+      await sandbox.update({ ...config, ...options.credentials });
+      try {
+        await sandbox.runCommand("true");
+      } catch {
+        // Its first build failed, so it has no snapshot to resume from:
+        // start it again from the base image.
+        await sandbox.delete().catch(() => {});
+        sandbox = await fresh();
+      }
+      if (sandbox.currentSession().region !== region) {
+        await sandbox.stop().catch(() => {});
+        throw new Error("Sandbox landed outside its region");
+      }
+      return {
+        async writeFiles(files) {
+          await sandbox.writeFiles(files);
+        },
+        async run(command, args = []) {
+          const done = await sandbox.runCommand({
+            cmd: command,
+            args,
+            sudo: true,
+            env: { DEBIAN_FRONTEND: "noninteractive" },
+          });
+          return {
+            exitCode: done.exitCode,
+            stdout: await done.stdout(),
+            stderr: await done.stderr(),
+          };
+        },
+        async snapshot() {
+          const snapshot = await sandbox.snapshot({ expiration: expirationMs });
+          return snapshot.snapshotId;
+        },
+        async stop() {
+          await sandbox.stop();
+        },
+      };
+    },
+  };
 }
