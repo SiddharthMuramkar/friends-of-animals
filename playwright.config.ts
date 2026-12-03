@@ -22,6 +22,13 @@ const PROD_SMOKE = "prod-smoke.spec.ts";
 // Locking the ledger is a database-global change. CI gives each of these
 // projects its own service, isolated from other payment/ledger journeys.
 const TRANSPARENCY = "110-transparency.spec.ts";
+// The child-route suite temporarily changes shared Settings. CI runs it after
+// the regular journeys on the same isolated application and database.
+const PAUSED_CHILD_ROUTES = "55-guardian-launch-pause.spec.ts";
+const browserSuite =
+  process.env.PLAYWRIGHT_CHILD_ROUTE_SETTINGS === "paused"
+    ? { testMatch: PAUSED_CHILD_ROUTES }
+    : { testIgnore: [PROD_SMOKE, TRANSPARENCY, PAUSED_CHILD_ROUTES] };
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -50,12 +57,12 @@ export default defineConfig({
   projects: [
     {
       name: "desktop",
-      testIgnore: [PROD_SMOKE, TRANSPARENCY],
+      ...browserSuite,
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "mobile",
-      testIgnore: [PROD_SMOKE, TRANSPARENCY],
+      ...browserSuite,
       use: { ...devices["Pixel 7"] },
     },
     {

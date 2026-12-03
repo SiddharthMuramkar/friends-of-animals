@@ -20,16 +20,17 @@ import { signInByCode } from "./support/sign-in";
 
 // This file intentionally changes database-wide Settings. CI runs it after
 // the other journeys on the same isolated app and database, with one worker.
-test.skip(
-  process.env.PLAYWRIGHT_CHILD_ROUTE_SETTINGS !== "paused",
-  "Run in the isolated child-route Settings check."
-);
 test.describe.configure({ mode: "serial" });
 
 const childRouteKeys = [INDIVIDUAL_CHILD_ROUTE, SCHOOL_CHILD_ROUTE];
 let restoreSettings: (() => Promise<void>) | undefined;
 
 test.beforeAll(async () => {
+  if (process.env.PLAYWRIGHT_CHILD_ROUTE_SETTINGS !== "paused") {
+    throw new Error(
+      "Run this suite in the isolated child-route Settings check."
+    );
+  }
   const url = localSeedUrl(process.env.PLAYWRIGHT_BASE_URL);
   const client = postgres(url, { ...directTls(url), max: 1, prepare: false });
   const db = drizzle({ client });
