@@ -16,6 +16,7 @@ import {
 import type { UseCaseContext } from "../use-cases";
 import { reserveCodeAllowance } from "./rate-limit";
 import { endSessions } from "./session-mutations";
+import { isSignupAllowed } from "./signup-eligibility";
 import {
   codeInput as code,
   nameInput as name,
@@ -91,6 +92,18 @@ export type VerifyEmailCodeResult =
         | "no_account";
     };
 
+async function allowedToSignUp(
+  ctx: UseCaseContext,
+  data: { email: string; invitationToken?: string | undefined }
+): Promise<boolean> {
+  if (ctx.appEnv === "production" && !data.invitationToken) return false;
+  return isSignupAllowed(ctx.db, data.email, {
+    appEnv: ctx.appEnv,
+    blindIndex: ctx.blindIndex,
+    now: ctx.clock.now(),
+  });
+}
+
 function reportUnavailable(ctx: UseCaseContext, where: string): void {
   ctx.errors.report(new IdentityUnavailableError(), { where });
 }
@@ -110,12 +123,8 @@ export async function requestEmailCode(
   });
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
-  if (
-    ctx.appEnv === "production" &&
-    data.intent === "sign-up" &&
-    !data.invitationToken
-  ) {
-    return EMAIL_DISABLED;
+  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+    return { ok: true };
   }
 
   const allowance = await reserveCodeAllowance(ctx.db, {
@@ -133,6 +142,18 @@ export async function requestEmailCode(
     };
   }
 
+  if (data.intent === "sign-up" && data.invitationToken) {
+    const invitation = await provider
+      .acceptsInvitation(data.email, data.invitationToken)
+      .catch(() => PROVIDER_UNAVAILABLE);
+    if (!invitation.ok || !invitation.value) {
+      await allowance.refund();
+      if (!invitation.ok && invitation.error === "provider_unavailable") {
+        reportUnavailable(ctx, "identity.check_invitation");
+      }
+      return { ok: true };
+    }
+  }
   const requested = await provider
     .requestCode(data.email)
     .catch(() => PROVIDER_UNAVAILABLE);
@@ -180,12 +201,8 @@ export async function verifyEmailCode(
   const parsed = verifyEmailCodeInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
-  if (
-    ctx.appEnv === "production" &&
-    data.intent === "sign-up" &&
-    !data.invitationToken
-  ) {
-    return EMAIL_DISABLED;
+  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+    return { ok: false, error: "code_invalid" };
   }
   const verified = await provider.authenticateCode({
     email: data.email,
@@ -240,7 +257,10 @@ export async function verifyEmailCode(
   }
   if (!linked) {
     await revokeUnusedSession(ctx, provider, identity);
-    return { ok: false, error: "no_account" };
+    return {
+      ok: false,
+      error: data.intent === "sign-up" ? "code_invalid" : "no_account",
+    };
   }
   if (!identity.externalId) {
     try {

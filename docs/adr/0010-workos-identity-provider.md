@@ -35,6 +35,15 @@ passwords, social login, WorkOS MFA/passkeys and Radar for the pilot. Set
 maximum session length to 30 days. FOA's staff policy can end its Session
 earlier.
 
+For each app, set **Applications → Redirects → User invitation URL** to
+its canonical FOA origin plus `/sign-up/invitation` during the owner-run
+staging setup. FOA accepts WorkOS's `invitation_token` on that same origin,
+stores it in a private 15-minute cookie, and redirects to the clean
+`/sign-up` URL. FOA verifies the pending invitation belongs to the supplied
+address before sending a sign-up code. Before creating the User, FOA
+rechecks the launch gate in the account transaction. WorkOS consumes the
+invitation on authenticated sign-up.
+
 The website requires all of `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and a
 unique `WORKOS_COOKIE_PASSWORD` of at least 32 characters per environment.
 The Worker needs only `WORKOS_API_KEY`. Keep secrets in the approved

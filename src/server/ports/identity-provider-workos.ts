@@ -167,6 +167,27 @@ export function workosIdentityProvider(
 
   return {
     ...maintenance(client),
+    async acceptsInvitation(email, token) {
+      try {
+        const invitation = await client.findInvitationByToken(token);
+        return {
+          ok: true,
+          value:
+            invitation.state === "pending" &&
+            invitation.expiresAt.getTime() > Date.now() &&
+            normaliseEmailAddress(invitation.email) ===
+              normaliseEmailAddress(email),
+        };
+      } catch (error) {
+        if (
+          error instanceof NotFoundException ||
+          structuredCode(error) === "invalid_invitation"
+        ) {
+          return { ok: true, value: false };
+        }
+        return expectedFailure(error);
+      }
+    },
     async requestCode(address) {
       const email = normaliseEmailAddress(address);
       try {

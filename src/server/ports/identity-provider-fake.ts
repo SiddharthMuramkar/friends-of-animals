@@ -10,6 +10,7 @@ const MINUTE = 60_000;
 const CODE_LIFETIME = 10 * MINUTE;
 const ACCESS_TOKEN_LIFETIME = 5 * MINUTE;
 const SESSION_LIFETIME = 30 * 24 * 60 * MINUTE;
+const INVITE_LIFETIME = 7 * 24 * 60 * MINUTE;
 const MAX_REQUESTS = 3;
 const MAX_WRONG_CODES = 3;
 
@@ -41,7 +42,15 @@ export function fakeIdentityProvider({
   const codes = new Map<string, Code>();
   const requests = new Map<string, number[]>();
   const sessions = new Map<string, Session>();
-  const invitations = new Map<string, string>();
+  const invitations = new Map<string, { email: string; expiresAt: number }>();
+  function acceptsInvitation(address: string, token: string) {
+    const invitation = invitations.get(token);
+    return (
+      !!invitation &&
+      invitation.email === normaliseEmailAddress(address) &&
+      invitation.expiresAt > now().getTime()
+    );
+  }
 
   function seal(session: Session) {
     const sealedSession = `fake-${randomUUID()}`;
@@ -50,6 +59,9 @@ export function fakeIdentityProvider({
   }
 
   return {
+    async acceptsInvitation(address, token) {
+      return { ok: true, value: acceptsInvitation(address, token) };
+    },
     async requestCode(address) {
       const email = normaliseEmailAddress(address);
       const time = now().getTime();
@@ -107,7 +119,7 @@ export function fakeIdentityProvider({
               : "code_invalid",
         };
       }
-      if (invitationToken && invitations.get(invitationToken) !== email) {
+      if (invitationToken && !acceptsInvitation(email, invitationToken)) {
         return { ok: false, error: "code_invalid" };
       }
       if (invitationToken) invitations.delete(invitationToken);
@@ -164,7 +176,10 @@ export function fakeIdentityProvider({
       } catch {
         return { ok: false, error: "provider_unavailable" };
       }
-      invitations.set(token, email);
+      invitations.set(token, {
+        email,
+        expiresAt: now().getTime() + INVITE_LIFETIME,
+      });
       return {
         ok: true,
         value: { providerInvitationId: `invitation_${randomUUID()}` },
