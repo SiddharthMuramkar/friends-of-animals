@@ -37,6 +37,8 @@
 //                                    a host every scan fails and files wait
 //   SES_* and MSG91_*                approved production notification providers,
 //                                    absent: the worker refuses provider sends.
+//   WORKOS_API_KEY                   identity maintenance and session revocation;
+//                                    no browser credentials on the Worker.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
 //   RAZORPAY_KEY_SECRET,             to send approved refunds (#80). Without
 //   RAZORPAY_WEBHOOK_SECRET          them production's worker refuses each
@@ -94,6 +96,8 @@ type Common = {
   /** The app's field keys (FIELD_ENCRYPTION_KEYS, FIELD_HMAC_KEY). */
   fieldEncryptionKeys: string | undefined;
   fieldHmacKey: string | undefined;
+  /** WorkOS maintenance uses its API key in production only. */
+  workosApiKey?: string;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Providers are configured for production only after owner approval. */
@@ -178,6 +182,7 @@ const schema = z
       .optional(),
     FIELD_ENCRYPTION_KEYS: fieldKey(parseKeyRing),
     FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
+    WORKOS_API_KEY: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     const fallback = env.APP_ENV === "local" ? env.DIRECT_URL : undefined;
@@ -245,6 +250,9 @@ export function workerConfig(
       env.APP_URL ?? (env.APP_ENV === "local" ? LOCAL_APP_URL : undefined),
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,
     fieldHmacKey: env.FIELD_HMAC_KEY,
+    ...(env.APP_ENV === "production" && env.WORKOS_API_KEY?.trim()
+      ? { workosApiKey: env.WORKOS_API_KEY.trim() }
+      : {}),
     // The website and Worker use the same readiness rule.
     ...(env.APP_ENV === "production" && emailSenderReady(env.APP_ENV, env)
       ? {

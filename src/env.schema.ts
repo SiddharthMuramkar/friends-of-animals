@@ -114,6 +114,11 @@ const secretVariables = {
    * Required on ci and production; a local run without it uses a fixed development secret (src/server/deps.ts).
    */
   BETTER_AUTH_SECRET: secret(),
+  // The website selects WorkOS only when all three are present and the
+  // cookie password is long enough. A partial setup leaves sign-in closed.
+  WORKOS_API_KEY: z.string().optional(),
+  WORKOS_CLIENT_ID: z.string().optional(),
+  WORKOS_COOKIE_PASSWORD: z.string().optional(),
   /**
    * Lets the Seam 2 journeys read the capture mailbox outside production
    * (sent as the x-capture-mailbox-token header). Without it the mailbox

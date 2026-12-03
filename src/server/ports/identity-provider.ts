@@ -1,0 +1,51 @@
+/** WorkOS verifies an email address; FOA owns Users and their permissions. */
+export type IdentitySession = {
+  providerUserId: string;
+  providerSessionId: string;
+  email: string;
+  externalId: string | null;
+  sealedSession: string;
+};
+
+export type IdentityFailure = {
+  ok: false;
+  error:
+    | "code_invalid"
+    | "code_expired"
+    | "too_many_attempts"
+    | "rate_limited"
+    | "provider_unavailable";
+  retryAfterSeconds?: number;
+};
+
+export type IdentityResult<T> = { ok: true; value: T } | IdentityFailure;
+
+/** A server-to-server failure safe to report without provider response data. */
+export class IdentityUnavailableError extends Error {
+  override name = "IdentityUnavailableError";
+
+  constructor() {
+    super("The identity provider is unavailable");
+  }
+}
+
+/** User and session operations available to a worker holding only an API key. */
+export interface IdentityMaintenance {
+  setExternalId(providerUserId: string, externalId: string): Promise<void>;
+  revokeSession(providerSessionId: string): Promise<void>;
+}
+
+export interface IdentityProvider extends IdentityMaintenance {
+  /** Deliver a code. Never return the received code to the caller. */
+  requestCode(email: string): Promise<IdentityResult<void>>;
+  authenticateCode(input: {
+    email: string;
+    code: string;
+    invitationToken?: string | undefined;
+  }): Promise<IdentityResult<IdentitySession>>;
+  readSession(sealedSession: string): Promise<IdentitySession | null>;
+  refreshSession(sealedSession: string): Promise<IdentitySession | null>;
+  sendInvitation(
+    email: string
+  ): Promise<IdentityResult<{ providerInvitationId: string }>>;
+}

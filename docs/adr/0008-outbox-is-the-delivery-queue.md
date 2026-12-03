@@ -52,9 +52,9 @@ the database every five seconds. That arrangement keeps Neon awake.
 - Later tickets code against `emit(tx, clock, event, { availableAt? })`
   for work that follows a change, not a Queue SDK or `JobQueue` port.
 - FOA creates accounts itself, so the sign-up event shares the account's
-  transaction: Better Auth's after-create hooks run only after its own write
-  commits, and its sign-up path is switched off. Sign-in codes are sent
-  during the request. Confirmation of payment, receipt and its follow-up
+  transaction. WorkOS delivers native sign-in codes and WorkOS invitations
+  during their requests. FOA confirmation and notice deliveries stay on
+  the Outbox. Confirmation of payment, receipt and its follow-up
   deliveries still commit together.
 - Delivery remains **at least once**. An email/SMS provider may accept a
   message and then the Worker may crash before settlement; the next attempt
