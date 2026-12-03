@@ -20,12 +20,10 @@ import {
   messageTemplate,
   outbox,
   user,
-  workerHeartbeat,
 } from "@/server/db/schema";
 import { storedPhone } from "@/server/identity/stored-phone";
 import { uuidv7 } from "@/server/ids";
 import { confirmedAdult, PHOTO } from "@/server/modules/entries/testing";
-import { OffsiteCopyNotConfiguredError } from "@/server/modules/offsite-copy/errors";
 import {
   adultForm,
   openToIndividuals,
@@ -53,18 +51,14 @@ import { seedInstitution } from "@/test/institutions";
 import { workerConfig, type WorkerConfig } from "./config";
 import { FakeSes } from "@/test/fakes/ses";
 import type { WorkerLogEntry } from "./log";
-import type { ListedDatabase } from "./preview-databases";
-import { workerStorage } from "./runtime";
-import type { ScheduleBossJob } from "./schedules";
+import { workerOutboxDeps } from "./deps";
+import { workerStorage } from "./storage";
 import { createWorker, type WorkerIo } from "./worker";
 
 const DB_URL = "postgres://foa_worker:pw@10.112.12.10:5432/foa";
-const ADMIN_URL = "postgres://nonprod_worker:pw@10.112.12.11:5432/postgres";
 
 const COMMON = {
   pollMs: 5_000,
-  discoveryMs: 60_000,
-  heartbeatFile: "/tmp/foa-worker-heartbeat",
   passwordFile: undefined,
   sentryDsn: undefined,
   r2: undefined,
@@ -75,11 +69,10 @@ const COMMON = {
 } as const;
 
 function singleConfig(
-  appEnv: "local" | "staging" | "production" = "local"
+  appEnv: "local" | "ci" | "production" = "local"
 ): WorkerConfig {
   return {
     ...COMMON,
-    mode: "single",
     databaseUrl: DB_URL,
     database: "foa",
     appEnv,
@@ -104,20 +97,6 @@ const MEDIA_CONFIG: WorkerConfig = {
   queue: { name: "media", timeoutSeconds: 90 },
 };
 
-const PREVIEW_CONFIG: WorkerConfig = {
-  ...COMMON,
-  mode: "preview",
-  adminUrl: ADMIN_URL,
-  appEnv: "preview",
-  identity: {
-    worker: "worker-preview",
-    environment: "preview",
-    version: "9af49ce",
-  },
-  connectionsPerDatabase: 2,
-  queue: { name: "default" },
-};
-
 /** A database whose every query fails (its connection is closed). */
 async function brokenDb(): Promise<AppDb> {
   const db = await createTestDb();
@@ -126,12 +105,11 @@ async function brokenDb(): Promise<AppDb> {
 }
 
 /**
- * Fake I/O: `databases` maps a URL's database name to a test database;
- * `catalog` is what pg-nonprod lists. Records what the worker opened.
+ * Fake I/O: `databases` maps a URL's database name to a test database.
+ * Records what the worker opened.
  */
 function fakeIo(
   databases: Record<string, AppDb>,
-  catalog: ListedDatabase[] = [],
   ports: {
     clock?: Clock;
     storage?: ObjectStorage;
@@ -144,15 +122,6 @@ function fakeIo(
   const record = {
     opened: [] as { url: string; connections: number }[],
     ended: [] as string[],
-    bossStartedOn: [] as string[],
-    bossCalls: [] as string[],
-    bossHandlers: new Map<
-      string,
-      (jobs: ScheduleBossJob[]) => Promise<unknown>
-    >(),
-    bossStopped: 0,
-    catalogEnded: 0,
-    beats: [] as Date[],
     log: [] as WorkerLogEntry[],
     errors: [] as { error: unknown; tenant: string }[],
     mediaMade: [] as { timeoutSeconds: number }[],
@@ -180,37 +149,6 @@ function fakeIo(
         },
       };
     },
-    openCatalog(url) {
-      expect(url).toBe(ADMIN_URL);
-      return {
-        list: async () => catalog,
-        end: async () => {
-          record.catalogEnded += 1;
-        },
-      };
-    },
-    async startBoss(url) {
-      record.bossStartedOn.push(url);
-      return {
-        getSchedules: async () => {
-          record.bossCalls.push("getSchedules");
-          return [];
-        },
-        unschedule: async () => {},
-        createQueue: async () => {},
-        schedule: async () => {},
-        work: async (name, _options, handler) => {
-          record.bossHandlers.set(name, handler);
-          return "";
-        },
-        stop: async () => {
-          record.bossStopped += 1;
-        },
-      };
-    },
-    async beat(at) {
-      record.beats.push(at);
-    },
   };
   return { io, record };
 }
@@ -230,11 +168,14 @@ describe("a single-database worker", () => {
     if (!requested.ok) throw new Error(`refused: ${requested.error}`);
     await h.storage.put(requested.uploadUrl, png, requested.headers);
     await h.as(owner).completeUpload({ fileId: requested.fileId });
-    const { io } = fakeIo({ foa: h.db }, [], {
-      clock: h.clock,
-      storage: h.storage,
-      scanner: h.scanner,
-    });
+    const { io } = fakeIo(
+      { foa: h.db },
+      {
+        clock: h.clock,
+        storage: h.storage,
+        scanner: h.scanner,
+      }
+    );
 
     const worker = createWorker(singleConfig("local"), io);
     await worker.start();
@@ -249,7 +190,7 @@ describe("a single-database worker", () => {
     ).toEqual([{ status: "clean" }]);
   });
 
-  it("drains its database, captures the email and beats", async () => {
+  it("drains its database and captures the email", async () => {
     const h = await createHarness();
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
@@ -263,14 +204,10 @@ describe("a single-database worker", () => {
     expect(captured.map((m) => [m.toAddress, m.subject])).toEqual([
       [member.email, "Welcome to Friends of Animals"],
     ]);
-    expect(await h.db.select().from(workerHeartbeat)).toEqual([
-      expect.objectContaining({ worker: "worker-local", environment: "local" }),
-    ]);
     expect(record.opened).toEqual([{ url: DB_URL, connections: 1 }]);
-    expect(record.beats).toEqual([io.clock.now()]);
   });
 
-  it.each(["local", "staging", "production"] as const)(
+  it.each(["local", "ci", "production"] as const)(
     "settles queued guardian setup deliveries in %s with the configured capability",
     async (appEnv) => {
       const h = await createHarness();
@@ -318,7 +255,7 @@ describe("a single-database worker", () => {
         events.map((eventType) => ({ eventType, status: "pending" }))
       );
 
-      const { io } = fakeIo({ foa: h.db }, [], { clock: h.clock });
+      const { io } = fakeIo({ foa: h.db }, { clock: h.clock });
       const worker = createWorker(
         {
           ...singleConfig(appEnv),
@@ -355,7 +292,7 @@ describe("a single-database worker", () => {
   );
 
   it("sends to a member without a phone though it holds no field keys", async () => {
-    // #69's dispatcher reads phone numbers with the field cipher. A staging
+    // #69's dispatcher reads phone numbers with the field cipher. A ci
     // worker has no keys of its own yet, so its cipher refuses, but only
     // when a delivery needs a phone; the welcome email still goes.
     const h = await createHarness();
@@ -363,7 +300,7 @@ describe("a single-database worker", () => {
     await emitUserSignedUp(h, member.id);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -373,45 +310,13 @@ describe("a single-database worker", () => {
     ]);
   });
 
-  it("registers the schedules with pg-boss on its database", async () => {
+  it("closes its database without starting any periodic jobs", async () => {
     const h = await createHarness();
     const { io, record } = fakeIo({ foa: h.db });
-
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig(), io);
     await worker.start();
     await worker.stop();
-
-    expect(record.bossStartedOn).toEqual([DB_URL]);
-    expect(record.bossCalls).toEqual(["getSchedules"]);
-    expect(record.bossStopped).toBe(1);
-    expect(record.ended.length).toBeGreaterThan(0);
-  });
-
-  it("reports a scheduled run's final failure through its error reporter", async () => {
-    vi.stubEnv("APP_ENV", "production");
-    try {
-      const h = await createHarness();
-      const errors = new FakeErrorReporter();
-      const { io, record } = fakeIo({ foa: h.db }, [], { errors });
-
-      const worker = createWorker(singleConfig("production"), io);
-      await worker.start();
-      // The off-site copy has no buckets set here, so its run fails.
-      const run = record.bossHandlers.get("offsite_copy");
-      await expect(run?.([{ retryCount: 3, retryLimit: 3 }])).rejects.toThrow(
-        OffsiteCopyNotConfiguredError
-      );
-      await worker.stop();
-
-      expect(errors.reported).toEqual([
-        expect.objectContaining({
-          type: "OffsiteCopyNotConfiguredError",
-          tags: expect.objectContaining({ job: "offsite_copy" }),
-        }),
-      ]);
-    } finally {
-      vi.unstubAllEnvs();
-    }
+    expect(record.ended).toEqual(["foa"]);
   });
 
   it("refuses to send in production while no provider is set up", async () => {
@@ -466,7 +371,7 @@ async function welcomeBySms(h: Harness) {
 }
 
 describe("a worker's messages by SMS", () => {
-  it.each(["production", "staging"] as const)(
+  it.each(["production", "ci"] as const)(
     "dispatches configured notifications through the correct provider in %s",
     async (appEnv) => {
       const h = await createHarness();
@@ -548,7 +453,7 @@ describe("a worker's messages by SMS", () => {
     const member = await welcomeBySms(h);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -569,7 +474,7 @@ describe("a worker's failed ticks", () => {
   it("are reported with the database in single mode", async () => {
     const { io, record } = fakeIo({ foa: await brokenDb() });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 
@@ -577,94 +482,32 @@ describe("a worker's failed ticks", () => {
       { error: expect.any(Error), tenant: "foa" },
     ]);
   });
-
-  it("are reported for the one broken preview only", async () => {
-    const pr1 = await createHarness();
-    const { io, record } = fakeIo(
-      { foa_pr_1_0a1b2c3d: pr1.db, foa_pr_2_0a1b2c3d: await brokenDb() },
-      [
-        { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-        { datname: "foa_pr_2_0a1b2c3d", comment: "foa-preview pr=2" },
-      ]
-    );
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-
-    expect(record.errors).toEqual([
-      { error: expect.any(Error), tenant: "foa_pr_2_0a1b2c3d" },
-    ]);
-  });
 });
 
-describe("the shared preview worker", () => {
-  const catalog: ListedDatabase[] = [
-    { datname: "postgres", comment: null },
-    { datname: "foa_seed", comment: null },
-    { datname: "foa_staging", comment: null },
-    { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-    { datname: "foa_pr_2_0a1b2c3d", comment: "foa-preview pr=2" },
-  ];
+/** The worker's config for `appEnv`, with R2 configured to `bucket`. */
+function r2Config(appEnv: "local" | "ci", bucket: string): WorkerConfig {
+  return {
+    ...singleConfig(appEnv),
+    r2: {
+      accountId: "unused",
+      accessKeyId: "unused",
+      secretAccessKey: "unused",
+      bucket,
+    },
+  };
+}
 
-  it("serves each preview from its own database", async () => {
-    const pr1 = await createHarness();
-    const pr2 = await createHarness();
-    const member = await pr1.seed.member();
-    await emitUserSignedUp(pr1, member.id);
-    const { io, record } = fakeIo(
-      { foa_pr_1_0a1b2c3d: pr1.db, foa_pr_2_0a1b2c3d: pr2.db },
-      catalog
-    );
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-
-    expect(record.opened).toEqual([
-      {
-        url: "postgres://nonprod_worker:pw@10.112.12.11:5432/foa_pr_1_0a1b2c3d",
-        connections: 2,
-      },
-      {
-        url: "postgres://nonprod_worker:pw@10.112.12.11:5432/foa_pr_2_0a1b2c3d",
-        connections: 2,
-      },
-    ]);
-    const captured = await pr1.db.select().from(capturedMessage);
-    expect(captured.map((m) => m.toAddress)).toEqual([member.email]);
-    expect(await pr2.db.select().from(capturedMessage)).toEqual([]);
-    for (const preview of [pr1, pr2]) {
-      expect(await preview.db.select().from(workerHeartbeat)).toEqual([
-        expect.objectContaining({
-          worker: "worker-preview",
-          environment: "preview",
-          version: "9af49ce",
-        }),
-      ]);
-    }
-  });
-
+describe("drain storage namespace isolation", () => {
   it.each([
-    {
-      database: "foa_pr_1_0a1b2c3d",
-      comment: "foa-preview pr=1",
-      prefix: "pr-1/",
-      otherPrefix: "pr-2/",
-    },
-    {
-      database: "foa_br_example_1a2b3c4d_0a1b2c3d",
-      comment: "foa-preview branch=example",
-      prefix: "br-1a2b3c4d/",
-      otherPrefix: "br-4d3c2b1a/",
-    },
-  ])(
+    { appEnv: "ci", prefix: "ci/", otherPrefix: "local/" },
+    { appEnv: "local", prefix: "local/", otherPrefix: "ci/" },
+  ] as const)(
     "clears staged entry bytes only under $prefix in the configured bucket",
-    async ({ database, comment, prefix, otherPrefix }) => {
+    async ({ appEnv, prefix, otherPrefix }) => {
       const h = await createHarness();
       const fileId = uuidv7(h.clock.now());
       const staged = {
-        bucket: "preview-files",
+        bucket: "nonprod-files",
         key: `${prefix}incoming/${fileId}`,
       };
       const other = {
@@ -682,42 +525,24 @@ describe("the shared preview worker", () => {
         payload: { fileId },
       });
       const { io } = fakeIo(
-        { [database]: h.db },
-        [{ datname: database, comment }],
+        { foa: h.db },
         { clock: h.clock, storage: h.storage }
       );
-      const worker = createWorker(
-        {
-          ...PREVIEW_CONFIG,
-          r2: {
-            accountId: "unused",
-            accessKeyId: "unused",
-            secretAccessKey: "unused",
-            bucket: staged.bucket,
-          },
-        },
-        io
-      );
-      await worker.start();
-      try {
-        await worker.tick();
-        expect(await h.storage.head(staged)).toBeNull();
-        expect(await h.storage.head(other)).toMatchObject({
-          sizeBytes: body.length,
-        });
-        expect(await h.storage.head(otherBucket)).toMatchObject({
-          sizeBytes: body.length,
-        });
-      } finally {
-        await worker.stop();
-      }
+      const deps = workerOutboxDeps(h.db, r2Config(appEnv, staged.bucket), io);
+      await drainUntilIdle(deps);
+      expect(await h.storage.head(staged)).toBeNull();
+      expect(await h.storage.head(other)).toMatchObject({
+        sizeBytes: body.length,
+      });
+      expect(await h.storage.head(otherBucket)).toMatchObject({
+        sizeBytes: body.length,
+      });
     }
   );
 
-  it("refuses a delayed staging sweep before deleting anything for an unmapped preview database", async () => {
+  it("refuses a delayed staged-upload sweep before deleting anything when the worker has no storage prefix", async () => {
     const h = await createHarness();
-    const database = "foa_pr_1";
-    const bucket = "preview-files";
+    const bucket = "nonprod-files";
     const fileId = uuidv7(h.clock.now());
     const deleteObject = vi.spyOn(h.storage, "delete");
     await emit(h.db, h.clock, {
@@ -726,39 +551,25 @@ describe("the shared preview worker", () => {
       payload: { fileId },
     });
     const { io } = fakeIo(
-      { [database]: h.db },
-      [{ datname: database, comment: "foa-preview pr=1" }],
+      { foa: h.db },
       { clock: h.clock, storage: h.storage }
     );
-    const worker = createWorker(
-      {
-        ...PREVIEW_CONFIG,
-        r2: {
-          accountId: "unused",
-          accessKeyId: "unused",
-          secretAccessKey: "unused",
-          bucket,
-        },
-      },
-      io
-    );
-    await worker.start();
-    try {
-      await worker.tick();
-      expect(deleteObject).not.toHaveBeenCalled();
-      const [sweep] = await h.db
-        .select()
-        .from(outbox)
-        .where(eq(outbox.aggregateId, fileId));
-      expect(sweep).toMatchObject({
-        handler: "entries.sweep_staged_upload",
-        status: "pending",
-        attempts: 1,
-        lastError: "Error: The database has no entry staging prefix",
-      });
-    } finally {
-      await worker.stop();
-    }
+    const deps = workerOutboxDeps(h.db, r2Config("ci", bucket), io);
+    await drainUntilIdle({
+      ...deps,
+      files: { ...deps.files, keyPrefix: null },
+    });
+    expect(deleteObject).not.toHaveBeenCalled();
+    const [sweep] = await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.aggregateId, fileId));
+    expect(sweep).toMatchObject({
+      handler: "entries.sweep_staged_upload",
+      status: "pending",
+      attempts: 1,
+      lastError: "Error: The database has no entry staging prefix",
+    });
   });
 
   it.each(["staging key", "original key", "bucket", "unknown prefix"])(
@@ -766,13 +577,13 @@ describe("the shared preview worker", () => {
     async (mismatch) => {
       const h = await createHarness();
       const participant = await confirmedAdult(h);
-      const bucket = "preview-files";
-      const prefix = "pr-1/";
+      const bucket = "nonprod-files";
+      const prefix = "ci/";
       const app = createApp({
         ...h.deps,
         files: {
           ...h.deps.files,
-          appEnv: "preview",
+          appEnv: "local",
           bucket,
           keyPrefix: prefix,
         },
@@ -785,8 +596,8 @@ describe("the shared preview worker", () => {
       if (!grant.ok) throw new Error(grant.error);
 
       const storedBucket = mismatch === "bucket" ? "other-files" : bucket;
-      const stagedPrefix = mismatch === "staging key" ? "pr-2/" : prefix;
-      const originalPrefix = mismatch === "original key" ? "pr-2/" : prefix;
+      const stagedPrefix = mismatch === "staging key" ? "local/" : prefix;
+      const originalPrefix = mismatch === "original key" ? "local/" : prefix;
       const staged = {
         bucket: storedBucket,
         key: `${stagedPrefix}incoming/${grant.fileId}`,
@@ -812,77 +623,46 @@ describe("the shared preview worker", () => {
         .set({ bucket: storedBucket, storageKey: original.key })
         .where(eq(fileAsset.id, grant.fileId));
 
-      const database =
-        mismatch === "unknown prefix" ? "foa_pr_1" : "foa_pr_1_0a1b2c3d";
       const { io } = fakeIo(
-        { [database]: h.db },
-        [{ datname: database, comment: "foa-preview pr=1" }],
+        { foa: h.db },
         { clock: h.clock, storage: h.storage }
       );
-      const worker = createWorker(
-        {
-          ...PREVIEW_CONFIG,
-          r2: {
-            accountId: "unused",
-            accessKeyId: "unused",
-            secretAccessKey: "unused",
-            bucket,
-          },
-        },
-        io
-      );
+      const deps = workerOutboxDeps(h.db, r2Config("ci", bucket), io);
       h.clock.set(grant.expiresAt);
-      await worker.start();
-      try {
-        await worker.tick();
-        expect(await h.storage.head(staged)).toMatchObject({
-          sizeBytes: PHOTO.length,
-        });
-        expect(await h.storage.head(original)).toMatchObject({
-          sizeBytes: PHOTO.length,
-        });
-        const [expiry] = await h.db
-          .select({
-            status: outbox.status,
-            attempts: outbox.attempts,
-            lastError: outbox.lastError,
-          })
-          .from(outbox)
-          .where(
-            and(
-              eq(outbox.handler, "entries.expire_upload_grant"),
-              eq(outbox.aggregateId, grant.fileId)
-            )
-          );
-        expect(expiry).toMatchObject({
-          status: "pending",
-          attempts: 1,
-          lastError:
-            mismatch === "unknown prefix"
-              ? "Error: The database has no entry staging prefix"
-              : "Error: Entry upload does not match the worker storage namespace",
-        });
-      } finally {
-        await worker.stop();
-      }
+      await drainUntilIdle(
+        mismatch === "unknown prefix"
+          ? { ...deps, files: { ...deps.files, keyPrefix: null } }
+          : deps
+      );
+      expect(await h.storage.head(staged)).toMatchObject({
+        sizeBytes: PHOTO.length,
+      });
+      expect(await h.storage.head(original)).toMatchObject({
+        sizeBytes: PHOTO.length,
+      });
+      const [expiry] = await h.db
+        .select({
+          status: outbox.status,
+          attempts: outbox.attempts,
+          lastError: outbox.lastError,
+        })
+        .from(outbox)
+        .where(
+          and(
+            eq(outbox.handler, "entries.expire_upload_grant"),
+            eq(outbox.aggregateId, grant.fileId)
+          )
+        );
+      expect(expiry).toMatchObject({
+        status: "pending",
+        attempts: 1,
+        lastError:
+          mismatch === "unknown prefix"
+            ? "Error: The database has no entry staging prefix"
+            : "Error: Entry upload does not match the worker storage namespace",
+      });
     }
   );
-
-  it("never starts pg-boss", async () => {
-    const pr1 = await createHarness();
-    const { io, record } = fakeIo({ foa_pr_1_0a1b2c3d: pr1.db }, [
-      { datname: "foa_pr_1_0a1b2c3d", comment: "foa-preview pr=1" },
-    ]);
-
-    const worker = createWorker(PREVIEW_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-    await worker.stop();
-
-    expect(record.bossStartedOn).toEqual([]);
-    expect(record.ended).toEqual(["foa_pr_1_0a1b2c3d"]);
-    expect(record.catalogEnded).toBe(1);
-  });
 });
 
 const JPEG = readMediaFixture("gpsJpeg");
@@ -903,10 +683,13 @@ it("expires entry uploads from the same local disk store as the app", async () =
     storage: disk,
     files: { ...h.deps.files, bucket },
   }).as(participant.actor);
-  const { io } = fakeIo({ foa: h.db }, [], {
-    clock: h.clock,
-    storage: workerStorage(config, root),
-  });
+  const { io } = fakeIo(
+    { foa: h.db },
+    {
+      clock: h.clock,
+      storage: workerStorage(config, root),
+    }
+  );
   const worker = createWorker(config, io);
   try {
     const grant = await app.startEntryUpload({
@@ -975,10 +758,13 @@ describe("worker-media", () => {
     const [fileId] = await cleanImages(h);
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
-    const { io, record } = fakeIo({ foa: h.db }, [], {
-      storage: h.storage,
-      media: h.media,
-    });
+    const { io, record } = fakeIo(
+      { foa: h.db },
+      {
+        storage: h.storage,
+        media: h.media,
+      }
+    );
 
     const worker = createWorker(MEDIA_CONFIG, io);
     await worker.start();
@@ -1010,34 +796,16 @@ describe("worker-media", () => {
     expect(await h.db.select().from(capturedMessage)).toEqual([]);
   });
 
-  it("runs no schedules and writes no heartbeat row, but stays healthy", async () => {
-    const h = await createHarness();
-    const { io, record } = fakeIo({ foa: h.db });
-
-    const worker = createWorker(MEDIA_CONFIG, io);
-    await worker.start();
-    await worker.tick();
-    await worker.stop();
-
-    // Schedules are the default worker's, on pg-boss.
-    expect(record.bossStartedOn).toEqual([]);
-    // /api/health/worker judges production's default worker by its row; a
-    // media worker's row would hide a stalled worker-prod.
-    expect(await h.db.select().from(workerHeartbeat)).toEqual([]);
-    // The container's health check reads the heartbeat file.
-    expect(record.beats).toEqual([io.clock.now()]);
-  });
-
-  it("makes one image per poll, so it beats between images", async () => {
-    // One job may take up to its deadline; a poll that drained a backlog
-    // would go minutes without touching the heartbeat file the container's
-    // health check reads (120 s).
+  it("makes one image per tick", async () => {
     const h = await createHarness();
     await cleanImages(h, 2);
-    const { io, record } = fakeIo({ foa: h.db }, [], {
-      storage: h.storage,
-      media: h.media,
-    });
+    const { io } = fakeIo(
+      { foa: h.db },
+      {
+        storage: h.storage,
+        media: h.media,
+      }
+    );
     const statuses = async () =>
       (
         await h.db
@@ -1051,11 +819,9 @@ describe("worker-media", () => {
     await worker.start();
     await worker.tick();
     expect(await statuses()).toEqual(["done", "queued"]);
-    expect(record.beats).toHaveLength(1);
 
     await worker.tick();
     expect(await statuses()).toEqual(["done", "done"]);
-    expect(record.beats).toHaveLength(2);
     await worker.stop();
   });
 });
@@ -1076,7 +842,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
     const app = createApp({
       ...h.deps,
       ...fieldCryptoFor({
-        APP_ENV: "staging",
+        APP_ENV: "ci",
         FIELD_ENCRYPTION_KEYS: KEYS.fieldEncryptionKeys,
         FIELD_HMAC_KEY: KEYS.fieldHmacKey,
       }),
@@ -1102,9 +868,9 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
 
     const worker = createWorker(
       {
-        ...singleConfig("staging"),
+        ...singleConfig("ci"),
         ...KEYS,
-        siteUrl: "https://staging.foa.test",
+        siteUrl: "https://ci.foa.test",
       },
       io
     );
@@ -1117,7 +883,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
       "Join Green Valley School as a coordinator on Friends of Animals"
     );
     expect(message?.bodyText).toMatch(
-      /\nhttps:\/\/staging\.foa\.test\/invitations\/[A-Za-z0-9_-]{43}\n/
+      /\nhttps:\/\/ci\.foa\.test\/invitations\/[A-Za-z0-9_-]{43}\n/
     );
   });
 
@@ -1126,7 +892,7 @@ describe("a worker delivering a coordinator invitation (#74)", () => {
     await invite(h);
     const { io } = fakeIo({ foa: h.db });
 
-    const worker = createWorker(singleConfig("staging"), io);
+    const worker = createWorker(singleConfig("ci"), io);
     await worker.start();
     await worker.tick();
 

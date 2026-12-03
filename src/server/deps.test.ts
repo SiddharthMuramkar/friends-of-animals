@@ -53,7 +53,7 @@ function countingFetch() {
 }
 
 describe("smsSenderFor", () => {
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "captures SMS on %s and never calls MSG91, even with its keys",
     async (appEnv) => {
       const deps = { db: await createTestDb(), clock: new FakeClock() };
@@ -103,7 +103,7 @@ const R2 = {
 };
 
 const LOCAL = { APP_ENV: "local", APP_URL: "http://localhost:3000" } as const;
-const DEPLOYED = ["preview", "staging", "production"] as const;
+const DEPLOYED = ["ci", "production"] as const;
 const UPLOAD = {
   key: "local/test_upload/01938a00-1234-7abc-8def-0123456789ab",
   contentType: "image/png",
@@ -127,6 +127,27 @@ describe("storageFor", () => {
     }
   );
 
+  it("refuses production upload and delivery even when the R2 variables are present", async () => {
+    const storage = storageFor({
+      APP_ENV: "production",
+      APP_URL: "https://friendsofanimals.example",
+      ...R2,
+    });
+    await expect(
+      storage.presignPut({ bucket: R2.R2_BUCKET, ...UPLOAD })
+    ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+    await expect(
+      storage.presignGet({
+        bucket: R2.R2_BUCKET,
+        key: UPLOAD.key,
+        expiresInSeconds: 300,
+        contentType: UPLOAD.contentType,
+        disposition: "attachment",
+        filename: "synthetic.png",
+      })
+    ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+  });
+
   it("keeps a local run's files on this machine, through the app's own URLs", async () => {
     const storage = storageFor(LOCAL);
 
@@ -137,7 +158,7 @@ describe("storageFor", () => {
     );
   });
 
-  it.each(["local", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "stores on the configured R2 account on %s",
     async (appEnv) => {
       const storage = storageFor({
@@ -158,14 +179,14 @@ describe("storageFor", () => {
 });
 
 describe("contactLimitsFor", () => {
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "keeps FOA's contact form limits on %s",
     (appEnv) => {
       expect(contactLimitsFor(appEnv)).toEqual(CONTACT_RATE_LIMITS);
     }
   );
 
-  it.each(["local", "preview"] as const)(
+  it.each(["local"] as const)(
     "lets one IP send many more on %s, where every E2E run shares the CI's address",
     (appEnv) => {
       expect(contactLimitsFor(appEnv)).toEqual({
@@ -177,14 +198,14 @@ describe("contactLimitsFor", () => {
 });
 
 describe("codeRequestLimitsFor", () => {
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "keeps FOA's sign-in code limits on %s",
     (appEnv) => {
       expect(codeRequestLimitsFor(appEnv)).toEqual(CODE_REQUEST_LIMITS);
     }
   );
 
-  it.each(["local", "preview"] as const)(
+  it.each(["local"] as const)(
     "lets one IP ask for many more codes on %s, where every E2E run shares the CI's address",
     (appEnv) => {
       expect(codeRequestLimitsFor(appEnv)).toEqual({
@@ -307,6 +328,31 @@ describe("scannerFor", () => {
     });
   });
 
+  it("never contacts a legacy clamd host in production", async () => {
+    let connections = 0;
+    const server = createServer((socket) => {
+      connections++;
+      socket.destroy();
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve)
+    );
+    try {
+      const scanner = scannerFor({
+        APP_ENV: "production",
+        CLAMD_HOST: "127.0.0.1",
+        CLAMD_PORT: (server.address() as AddressInfo).port,
+        ...R2,
+      });
+      expect(await scanner.scan(streamOf(HARMLESS))).toMatchObject({
+        verdict: "error",
+      });
+      expect(connections).toBe(0);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   // APP_ENV defaults to local, so a worker started without it would
   // otherwise pass every real upload in a real bucket.
   it("passes nothing on a local run with R2 but without clamd", async () => {
@@ -342,23 +388,33 @@ describe("scannerFor", () => {
 });
 
 describe("filesConfigFor", () => {
-  it("puts a PR preview's files under its prefix in the configured bucket", () => {
+  it("puts a ci run's files under its prefix in the configured bucket", () => {
     expect(
       filesConfigFor({
-        APP_ENV: "preview",
-        VERCEL_GIT_PULL_REQUEST_ID: "12",
+        APP_ENV: "ci",
         ...R2,
       })
     ).toEqual({
       bucket: "foa-files-nonprod",
-      keyPrefix: "pr-12/",
-      appEnv: "preview",
+      keyPrefix: "ci/",
+      appEnv: "ci",
       publicBaseUrl: null,
     });
   });
 
-  it("uses no prefix in production", () => {
-    expect(filesConfigFor({ APP_ENV: "production", ...R2 }).keyPrefix).toBe("");
+  it("keeps production's prefix but has no active bucket or public asset URL", () => {
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        PUBLIC_ASSET_BASE_URL: "https://assets.example.test",
+      })
+    ).toEqual({
+      appEnv: "production",
+      bucket: "unconfigured",
+      keyPrefix: "",
+      publicBaseUrl: null,
+    });
   });
 
   it("keeps a local run's files under local/ in the disk store's bucket without R2", () => {
@@ -377,7 +433,7 @@ describe("filesConfigFor", () => {
     ]) {
       expect(
         filesConfigFor({
-          APP_ENV: "production",
+          APP_ENV: "local",
           ...R2,
           PUBLIC_ASSET_BASE_URL: base,
         }).publicBaseUrl
@@ -395,7 +451,7 @@ const SES = {
 };
 
 describe("emailSignInReady", () => {
-  it.each(["local", "preview", "staging"] as const)(
+  it.each(["local", "ci"] as const)(
     "is ready on %s, which captures every email, with or without SES",
     (appEnv) => {
       expect(

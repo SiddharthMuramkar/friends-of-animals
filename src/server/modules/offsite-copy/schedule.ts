@@ -1,6 +1,6 @@
-// The nightly schedule that runs the off-site copy in the worker (61b
-// registers SCHEDULES with pg-boss). pg-boss owns the retries: a run that
-// throws is tried again, and only the final attempt reports to Sentry.
+// Retained callable Off-site copy job and historical retry metadata.
+// Production has no schedule for it (#318); future activation must use
+// bounded on-demand execution. See docs/media-activation.md.
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 
@@ -87,14 +87,7 @@ export async function runScheduledOffsiteCopy(
 
 export const offsiteCopySchedule: ScheduleDefinition = {
   name: OFFSITE_COPY_JOB,
-  // 01:30 IST: an hour before pgBackRest's 02:30 backup.
-  cron: "30 1 * * *",
-  tz: "Asia/Kolkata",
-  // Three retries, 15 minutes apart at first, then further apart (backoff).
-  retryLimit: 3,
-  retryDelay: 15 * 60,
-  retryBackoff: true,
-  // The copy stops starting new objects after two hours (RUN_BUDGET_MS).
-  expireInSeconds: 3 * 60 * 60,
+  // Not scheduled until activation (#318). The copy stops starting new
+  // objects after two hours (RUN_BUDGET_MS).
   run: (deps, job) => runScheduledOffsiteCopy(deps, job, { env: process.env }),
 };

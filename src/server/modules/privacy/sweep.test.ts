@@ -307,14 +307,6 @@ describe("previewRetentionSweep", () => {
 });
 
 describe("the privacy.retention_sweep schedule", () => {
-  it("runs every day at 02:15 IST in the worker", () => {
-    expect(retentionSchedule()).toMatchObject({
-      name: "privacy.retention_sweep",
-      cron: "15 2 * * *",
-      tz: "Asia/Kolkata",
-    });
-  });
-
   it("deletes expired rows and clears expired links, leaving fresh ones, then finds nothing more", async () => {
     const h = await createHarness();
     await enforce(h);
@@ -775,8 +767,8 @@ describe("the sweep's carried cases", () => {
   it.each([
     ["foa", "before"],
     ["foa", "after"],
+    // 0072 still scopes the retired VPS non-production role pairs.
     ["staging", "before"],
-    ["staging", "after"],
     ["nonprod", "before"],
   ] as const)(
     "gives only the %s retention worker parent deletion when provisioned %s migrations",
@@ -799,18 +791,12 @@ describe("the sweep's carried cases", () => {
       });
       if (provisioned === "after") {
         await client.exec(`CREATE ROLE ${workerRole} IN ROLE ${appRole}`);
-        const bootstrapName =
-          prefix === "foa" ? "workers-prod" : "workers-nonprod";
-        const database = prefix === "foa" ? "foa" : "foa_staging";
-        const bootstrap = await readFile(
-          `docker/postgres/bootstrap/${bootstrapName}.sql`,
-          "utf8"
+        // Production's database setup (pnpm db:bootstrap), run again
+        // once the worker exists.
+        await client.exec("CREATE ROLE foa_migrator");
+        await client.exec(
+          await readFile("src/server/db/bootstrap/database.sql", "utf8")
         );
-        // PGlite already connects to the fixture database.
-        const databaseSql = bootstrap.split(`\n\\connect ${database}\n`)[1];
-        if (!databaseSql)
-          throw new Error("Missing database-local worker bootstrap");
-        await client.exec(databaseSql);
       }
       const privileges = await client.query(`SELECT
         has_table_privilege('${appRole}', 'public.safeguarding_report', 'DELETE') AS web_deletes_report,

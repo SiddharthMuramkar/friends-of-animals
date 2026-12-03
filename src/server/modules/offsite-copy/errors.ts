@@ -44,7 +44,7 @@ export class OffsiteCopyNotConfiguredError extends Error {
   constructor(problems: readonly string[]) {
     super(
       `The off-site copy can't run in production: ${problems.length} ` +
-        "setting(s) missing or wrong (see docker/README.md)"
+        "setting(s) missing or wrong (see docs/media-activation.md)"
     );
     this.name = "OffsiteCopyNotConfiguredError";
     this.problems = problems;

@@ -16,6 +16,9 @@ import { authorize } from "../../access/can";
 import { recordAudit } from "../../audit/record";
 import type { AppDb } from "../../db/app-db";
 import { setting, user } from "../../db/schema";
+import { uuidv7 } from "../../ids";
+import { emit } from "../../outbox/emit";
+import { isReminderOffsetSetting } from "../reminders/offset-settings";
 import type { UseCaseContext } from "../../use-cases";
 import { isSettingKey, SETTINGS } from "./catalogue";
 import type { SettingInput } from "./definition";
@@ -150,6 +153,19 @@ export async function changeSetting(
         after: decision.audit.after,
         actorRole,
       });
+      if (isReminderOffsetSetting(key)) {
+        const runId = uuidv7(now);
+        await emit(tx, ctx.clock, {
+          type: "nightly.reminders_sync",
+          aggregate: { type: "nightly_run", id: runId },
+          payload: {
+            occurrence: now.toISOString(),
+            runId,
+            phase: 0,
+            offsetKey: key,
+          },
+        });
+      }
       return { ok: true, changed: true } as const;
     }
     throw new Error("Could not lock the setting's row");

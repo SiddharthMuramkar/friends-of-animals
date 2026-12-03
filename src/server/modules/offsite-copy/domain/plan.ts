@@ -38,7 +38,7 @@ export type OffsitePlan = {
   held: number;
   /** Objects B2 already holds as they are. */
   unchanged: number;
-  /** Keys under a staging, local or preview prefix: never copied. */
+  /** Keys under a local, ci or retired staging/preview prefix: never copied. */
   skippedNonProduction: number;
   /**
    * Set when the listing can't be trusted: then nothing is marked or

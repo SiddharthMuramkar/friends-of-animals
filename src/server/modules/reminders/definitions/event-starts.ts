@@ -21,12 +21,20 @@ export const eventStarts: ReminderDefinition = {
     if (row?.status === "cancelled") return { kind: "cancelled" };
     return { kind: "none" };
   },
-  async subjectsToSync(db, now) {
+  async subjectsToSync(db, now, page) {
     return (
       await db
         .select({ id: event.id })
         .from(event)
-        .where(and(eq(event.status, "published"), gt(event.startsAt, now)))
+        .where(
+          and(
+            eq(event.status, "published"),
+            gt(event.startsAt, now),
+            page?.after ? gt(event.id, page.after) : undefined
+          )
+        )
+        .orderBy(event.id)
+        .limit(page?.limit ?? Number.MAX_SAFE_INTEGER)
     ).map((row) => row.id);
   },
   async owes(db, { subjectId }) {

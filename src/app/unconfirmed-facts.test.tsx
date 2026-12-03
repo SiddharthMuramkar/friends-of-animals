@@ -23,6 +23,13 @@ import { renderHtml, visibleText } from "@/test/render";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 vi.mock("next/image", () => import("@/test/next-image"));
+// Outside a request there is no Draft Mode to read. Reporting it on keeps
+// `Live` off its cached static-shell read (`published`), which needs the
+// server's cache, so the donate page renders as a request would.
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/headers")>()),
+  draftMode: async () => ({ isEnabled: true }),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -87,7 +94,7 @@ describe.each(Object.entries(PAGES))("%s", (_path, Page) => {
   });
 
   it("keeps the tiles on preview, for staff to review", async () => {
-    const html = await render(Page, "preview");
+    const html = await render(Page, "local");
     expect(html).toContain(TO_BE_CONFIRMED);
     expect(leftovers(html)).toEqual([]);
   });
@@ -206,7 +213,7 @@ describe("policy pages in production", () => {
 
 describe("policy pages on preview", () => {
   it("keep each sentence whole, with a tile for the missing fact", async () => {
-    const text = visibleText(await render(PrivacyPage, "preview"));
+    const text = visibleText(await render(PrivacyPage, "local"));
     expect(text).toContain(
       "Friends of Animals (registered name: Registered nameTo be confirmed) runs this website"
     );

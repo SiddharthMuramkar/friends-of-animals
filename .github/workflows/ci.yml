@@ -344,9 +344,10 @@ jobs:
       - name: Start the loopback test servers
         run: |
           nohup pnpm start > "$RUNNER_TEMP/next-start.log" 2>&1 &
-          # The staging runtime closes the guardian capability and keeps the
-          # capture mailbox and fallback payment adapter on the CI database.
-          APP_ENV=staging APP_URL="$PLAYWRIGHT_GUARDIAN_PAUSED_URL" \
+          # The production-shaped ci runtime closes the guardian capability
+          # as production does, and keeps the capture mailbox and fallback
+          # payment adapter on the CI database.
+          APP_ENV=ci APP_URL="$PLAYWRIGHT_GUARDIAN_PAUSED_URL" \
             nohup pnpm start --hostname 127.0.0.1 --port 3101 > "$RUNNER_TEMP/next-guardian-paused.log" 2>&1 &
           for _ in $(seq 1 60); do
             if curl -fsS -o /dev/null http://localhost:3000/api/health &&

@@ -13,10 +13,8 @@
 //   - sharp (./media-sharp.ts) for images: prebuilt sharp, with HEIC
 //     decoded by WASM libheif first. Runs in worker-media, and in Vitest
 //     without Docker.
-//   - ffmpeg (./media-ffmpeg.ts) for videos: ffprobe and ffmpeg, which
-//     only the worker-media image installs.
-//   - Poppler (./media-pdf.ts) for essay PDFs: pdftoppm, installed only
-//     in worker-media.
+//   - ffmpeg (./media-ffmpeg.ts) for videos: local ffprobe and ffmpeg.
+//   - Poppler (./media-pdf.ts) for essay PDFs: local pdftoppm.
 //   - the in-memory fake (src/test/fakes/media.ts): Seam 1 tests.
 // Each passes ./media.contract.ts for what it handles; the real video and
 // PDF adapter runs are *.media.test.ts (`pnpm test:media`).
@@ -200,8 +198,8 @@ export type FileProcessingErrorCode =
 export class MediaNotConfiguredError extends Error {
   constructor() {
     super(
-      "No media processor here: images, videos and essay PDFs are processed in " +
-        "worker-media, which drains the media queue."
+      "No media processor is available. Production processing is deferred; " +
+        "see docs/media-activation.md."
     );
     this.name = "MediaNotConfiguredError";
   }

@@ -119,6 +119,8 @@ const policyKey = z
  */
 export const retentionRunAuditSchema = z.strictObject({
   dryRun: z.boolean(),
+  /** Stale checkpoint recovery reports committed counts, not completion. */
+  outcome: z.literal("abandoned").optional(),
   policies: z.record(
     policyKey,
     z.strictObject({
@@ -135,10 +137,12 @@ export type RetentionRunSummary = z.infer<typeof retentionRunAuditSchema>;
 /** The audit `after` for one run (or dry run): counts per policy. */
 export function retentionRunSummary(input: {
   dryRun: boolean;
+  outcome?: "abandoned";
   policies: Readonly<Record<string, PolicyCounts>>;
 }): RetentionRunSummary {
   return retentionRunAuditSchema.parse({
     dryRun: input.dryRun,
+    ...(input.outcome ? { outcome: input.outcome } : {}),
     policies: Object.fromEntries(
       Object.entries(input.policies).map(([key, counts]) => [
         key,

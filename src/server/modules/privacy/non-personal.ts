@@ -1239,5 +1239,4 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "updated_at",
   ],
   webauthn_challenge: ["challenge", "expires_at", "purpose", "session_id"],
-  worker_heartbeat: ["environment", "last_seen_at", "version", "worker"],
 };

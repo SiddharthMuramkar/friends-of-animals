@@ -1,5 +1,5 @@
 // Which SMS adapter an environment uses. Shared by the app
-// (src/server/deps.ts) and the VPS worker (src/worker), so both send the
+// (src/server/deps.ts) and the Worker (src/worker), so both send the
 // same way.
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
@@ -19,7 +19,7 @@ export type Msg91Settings = {
 /**
  * Production sends real SMS through MSG91 once its keys are set (after
  * FOA's DLT registration); until then it refuses. Every other environment
- * captures, so no real SMS leaves staging, previews or a local run, and
+ * captures, so no real SMS leaves a ci or local run, and
  * MSG91 is never called there.
  */
 export function smsSenderFor(

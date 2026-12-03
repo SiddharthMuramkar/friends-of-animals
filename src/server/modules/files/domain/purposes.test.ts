@@ -12,7 +12,7 @@ const png = { purpose: "test_upload", contentType: "image/png" } as const;
 
 describe("checkUploadRequest", () => {
   it("accepts an allowed type within the size limit", () => {
-    expect(checkUploadRequest({ ...png, sizeBytes: 1234 }, "preview")).toEqual({
+    expect(checkUploadRequest({ ...png, sizeBytes: 1234 }, "local")).toEqual({
       ok: true,
     });
     expect(
@@ -22,13 +22,13 @@ describe("checkUploadRequest", () => {
 
   it("refuses a file over the purpose's limit", () => {
     expect(
-      checkUploadRequest({ ...png, sizeBytes: 10 * MiB + 1 }, "preview")
+      checkUploadRequest({ ...png, sizeBytes: 10 * MiB + 1 }, "local")
     ).toEqual({ ok: false, refusal: "too_large" });
   });
 
   it("refuses an empty or nonsensical size", () => {
     for (const sizeBytes of [0, -1, 1.5, Number.NaN]) {
-      expect(checkUploadRequest({ ...png, sizeBytes }, "preview")).toEqual({
+      expect(checkUploadRequest({ ...png, sizeBytes }, "local")).toEqual({
         ok: false,
         refusal: "empty",
       });
@@ -46,7 +46,7 @@ describe("checkUploadRequest", () => {
       expect(
         checkUploadRequest(
           { purpose: "test_upload", contentType, sizeBytes: 10 },
-          "preview"
+          "local"
         )
       ).toEqual({ ok: false, refusal: "type_not_allowed" });
     }
@@ -56,7 +56,7 @@ describe("checkUploadRequest", () => {
     expect(
       checkUploadRequest(
         { purpose: "test_upload", contentType: " Image/PNG ", sizeBytes: 10 },
-        "preview"
+        "local"
       )
     ).toEqual({ ok: true });
   });
@@ -65,7 +65,7 @@ describe("checkUploadRequest", () => {
     expect(checkUploadRequest({ ...png, sizeBytes: 10 }, "production")).toEqual(
       { ok: false, refusal: "purpose_unavailable" }
     );
-    for (const appEnv of ["local", "preview", "staging"] as const) {
+    for (const appEnv of ["local", "ci"] as const) {
       expect(checkUploadRequest({ ...png, sizeBytes: 10 }, appEnv).ok).toBe(
         true
       );
@@ -82,7 +82,7 @@ describe("checkUploadRequest", () => {
     expect(
       checkUploadRequest(
         { purpose: "test_upload", contentType: "text/html", sizeBytes: 0 },
-        "preview"
+        "local"
       )
     ).toEqual({ ok: false, refusal: "type_not_allowed" });
   });

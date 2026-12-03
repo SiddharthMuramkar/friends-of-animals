@@ -15,6 +15,9 @@ import {
   participantProfile,
   resultRelease,
 } from "../../db/schema";
+import { createApp } from "../../app";
+import { unconfiguredStorage } from "../../ports/storage";
+import { unconfiguredPdfRenderer } from "../../ports/pdf";
 import { SEED_RESULTS } from "../../seed/results";
 import { SEED_GUARDIANS } from "../../seed/guardians";
 import { SEED_ACCOUNTS } from "../../seed/accounts";
@@ -327,4 +330,38 @@ it("separates validity from PDF failure, retries through staff, and limits publi
         )
       )
   ).toHaveLength(2);
+});
+
+it("cannot mark a certificate rendered or notify its holder while the renderer and storage are unavailable", async () => {
+  const h = await createHarness();
+  const { adult } = await seeded(h);
+  const app = createApp({
+    ...h.deps,
+    appEnv: "production",
+    pdf: unconfiguredPdfRenderer,
+    storage: unconfiguredStorage,
+  });
+  const own = app.as(adult);
+  const [c] = await own.listMyCertificates();
+  if (!c) throw Error("Missing certificate fixture");
+  for (let i = 0; i < 2; i++)
+    await expect(
+      app.as(worker).renderCertificate({ certificateId: c.id })
+    ).rejects.toThrow("PDF renderer");
+  await app.as(worker).renderCertificate({ certificateId: c.id });
+  expect(await own.listMyCertificates()).toContainEqual(
+    expect.objectContaining({
+      id: c.id,
+      status: "issued",
+      renderStatus: "failed",
+    })
+  );
+  expect(
+    await own.getCertificateDownloadUrl({ certificateId: c.id })
+  ).toMatchObject({ ok: false, error: "not_ready" });
+  expect(
+    await own.requestCertificateShare({ certificateId: c.id })
+  ).toMatchObject({ ok: false, error: "not_ready" });
+  expect(h.pdf.rendered).toEqual([]);
+  expect(await h.db.select().from(certificateReadyNotice)).toEqual([]);
 });

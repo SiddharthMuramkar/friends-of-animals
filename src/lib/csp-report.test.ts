@@ -63,9 +63,9 @@ describe("parseCspReport: application/csp-report", () => {
       ok: true,
       violations: [
         {
-          documentUrl: "https://foa.example.test/consent/[redacted]",
-          sourceFile: "https://foa.example.test/consent/[redacted]",
-          blocked: "https://foa.example.test/consent/[redacted]",
+          documentUrl: "https://foa.example.test/consent/[token]",
+          sourceFile: "https://foa.example.test/consent/[token]",
+          blocked: "https://foa.example.test/consent/[token]",
         },
       ],
     });
@@ -90,8 +90,7 @@ describe("parseCspReport: application/csp-report", () => {
       ok: true,
       violations: [
         {
-          documentUrl:
-            "https://foa.example.test/participant/entries/[redacted]",
+          documentUrl: "https://foa.example.test/participant/entries/[code]",
           directive: "img-src",
           blocked: "https://elsewhere.example.test/picture.webp",
         },

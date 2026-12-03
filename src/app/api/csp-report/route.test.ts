@@ -92,10 +92,8 @@ describe("POST /api/csp-report", () => {
     expect(loggedLines()).toEqual([
       {
         event: "csp.violation",
-        documentUrl: PAGE,
         directive: "script-src-elem",
         blocked: "inline",
-        sourceFile: PAGE,
         line: 12,
         column: 3,
         disposition: "report",
@@ -114,22 +112,37 @@ describe("POST /api/csp-report", () => {
     expect(loggedLines()).toEqual([
       {
         event: "csp.violation",
-        documentUrl: PAGE,
         directive: "script-src-elem",
-        blocked: "https://evil.example.test/x.js",
+        blocked: "url",
         disposition: "enforce",
       },
       {
         event: "csp.violation",
-        documentUrl: PAGE,
         directive: "script-src-elem",
-        blocked: "https://evil.example.test/x.js",
+        blocked: "url",
         disposition: "enforce",
       },
     ]);
     const logged = warn.mock.calls.flat().join("\n");
     expect(logged).not.toContain("iPhone");
     expect(logged).not.toContain("secret");
+  });
+
+  it("does not log arbitrary URLs or directives from a report body", async () => {
+    const response = await post(
+      JSON.stringify({
+        "csp-report": {
+          "document-uri": "https://synthetic-person.example/private-notes",
+          "blocked-uri": "https://example.test/secret-form-body",
+          "source-file": "https://example.test/private-notes",
+          "effective-directive": "private-notes",
+        },
+      })
+    );
+    expect(response.status).toBe(204);
+    expect(loggedLines()).toEqual([
+      { event: "csp.violation", directive: "unknown", blocked: "url" },
+    ]);
   });
 
   it("refuses other content types, oversize bodies and malformed reports", async () => {

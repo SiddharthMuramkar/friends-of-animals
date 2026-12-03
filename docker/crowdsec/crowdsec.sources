@@ -1,9 +1,0 @@
-# CrowdSec's upstream apt repository (packagecloud), installed on Ubuntu by
-# docker/scripts/install-crowdsec.sh (Fedora: crowdsec.repo). Ubuntu's own
-# archive only carries crowdsec 1.4.6 (2023), too old for the current hub.
-# Upstream has no `resolute` suite yet; its `noble` builds are used.
-Types: deb
-URIs: https://packagecloud.io/crowdsec/crowdsec/ubuntu
-Suites: noble
-Components: main
-Signed-By: /etc/apt/keyrings/crowdsec.gpg

@@ -3,11 +3,13 @@
 // from, so a restore knows where a copy belongs.
 
 /**
- * The prefixes non-production environments store under in the shared
- * non-production buckets (63a's `storagePrefixFor`): `staging/`, `local/`,
- * `pr-<n>/` and `br-<hash>/`. Production keys have no prefix.
+ * The prefixes non-production runs store under in a non-production bucket
+ * (`storagePrefixFor`): `local/` and `ci/`, plus the retired hosted
+ * staging and preview prefixes (`staging/`, `pr-<n>/`, `br-<hash>/`), still
+ * refused in case an old object turns up. Production keys have no prefix.
  */
-const NON_PRODUCTION_PREFIX = /^(?:staging|local|pr-[0-9]+|br-[0-9a-f]{8})\//;
+const NON_PRODUCTION_PREFIX =
+  /^(?:ci|local|staging|pr-[0-9]+|br-[0-9a-f]{8})\//;
 
 /** R2's bucket names: 3-63 lower-case letters, digits and inner hyphens. */
 export const BUCKET_NAME = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;

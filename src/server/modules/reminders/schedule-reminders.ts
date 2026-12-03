@@ -1,14 +1,12 @@
 // Planning reminders (#84).
 //
 //   scheduleReminders({ subjectType, subjectId })  → the worker (or the seed)
-//   syncReminders()                                → the worker, hourly
+//   syncReminders()                                → manual full repair
 //
-// The worker schedules a competition's reminders when it is published, its
-// key dates change, or it is cancelled (the `reminders.schedule` handler),
-// and the hourly sync goes over every subject with a deadline ahead or a
-// reminder still scheduled, so a change of the offset settings, or an
-// event that went missing, is caught within the hour.
-//
+// The worker schedules a subject's reminders when its deadline or status
+// changes. A changed offset setting starts a bounded replan; the nightly
+// repair visits all live subjects and subjects with scheduled reminders.
+
 // For each reminder about the subject, one transaction compares its
 // reminder_job rows with the plan for the deadline and offsets now
 // (domain/schedule.ts): matching rows stay, the rest are superseded (or
@@ -19,7 +17,7 @@
 //
 // Loads under plain Node (the worker): relative imports only.
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize } from "../../access/can";
@@ -29,12 +27,14 @@ import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
+import { databaseSettings } from "../settings/read";
 import { reminderOffsets } from "./domain/offsets";
 import { diffReminderSchedule } from "./domain/schedule";
 import {
   REMINDERS,
   remindersAbout,
   type ReminderDefinition,
+  type ReminderOffsetSetting,
   type ReminderSubjectType,
 } from "./registry";
 
@@ -88,11 +88,12 @@ async function planReminder(
   definition: ReminderDefinition,
   subjectId: string
 ): Promise<Counts> {
-  // Settings are read on their own connection, before the transaction.
-  const offsetsHours = await offsetsFor(ctx.settings, definition);
   const now = ctx.clock.now();
   return ctx.db.transaction(async (tx) => {
     await lockPlanning(tx, definition.name, subjectId);
+    // Read the settings after locking this planner: an overlapping setting
+    // change's replanning work cannot be overwritten by a stale plan.
+    const offsetsHours = await offsetsFor(databaseSettings(tx), definition);
     const deadline = await definition.deadlineOf(tx, subjectId);
     const existing = await tx
       .select()
@@ -196,7 +197,7 @@ export type SyncRemindersResult = {
 };
 
 /**
- * The hourly sync: every reminder for every subject with a deadline ahead
+ * Manual full sync: every reminder for every subject with a deadline ahead
  * or a reminder still scheduled. A subject that fails is retried by the
  * next run; the others still sync.
  */
@@ -232,4 +233,63 @@ export async function syncReminders(
   }
   if (failure !== null) throw failure;
   return { ok: true, subjects: subjects.size };
+}
+
+/** Nightly repair (or offset-setting change): one definition's next bounded
+ * page, including subjects whose previous reminders still need cancelling. */
+export async function syncRemindersPage(
+  ctx: ReminderScheduleContext,
+  page: {
+    phase: number;
+    after?: string;
+    offsetKey?: ReminderOffsetSetting;
+    limit: number;
+  },
+  saveNext: (next: { phase: number; after?: string }) => Promise<void>
+): Promise<void> {
+  await authorize(ctx, "reminder.schedule");
+  const definitions = REMINDERS.filter(
+    (definition) =>
+      !page.offsetKey || definition.offsetSettings.includes(page.offsetKey)
+  );
+  const definition = definitions[page.phase];
+  if (!definition) return;
+  const pending = await ctx.db
+    .selectDistinct({ subjectId: reminderJob.subjectId })
+    .from(reminderJob)
+    .where(
+      and(
+        eq(reminderJob.reminderName, definition.name),
+        eq(reminderJob.status, "scheduled"),
+        page.after ? gt(reminderJob.subjectId, page.after) : undefined
+      )
+    )
+    .orderBy(reminderJob.subjectId)
+    .limit(page.limit);
+  const ids = [
+    ...new Set([
+      ...(await definition.subjectsToSync(ctx.db, ctx.clock.now(), page)),
+      ...pending.map(({ subjectId }) => subjectId),
+    ]),
+  ]
+    .toSorted()
+    .slice(0, page.limit);
+  // Save the successor before planning. A persistent failure in this page
+  // must not strand later pages or definitions when its retries run out.
+  if (ids.length === page.limit) {
+    await saveNext({ phase: page.phase, after: ids.at(-1)! });
+  } else if (page.phase + 1 < definitions.length) {
+    await saveNext({ phase: page.phase + 1 });
+  }
+  const failures: unknown[] = [];
+  for (const subjectId of ids) {
+    try {
+      await planReminder(ctx, definition, subjectId);
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  // Each subject commits independently. Retry this page through the
+  // regular Delivery budget, without undoing successful plans.
+  if (failures.length > 0) throw failures[0];
 }

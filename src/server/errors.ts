@@ -50,8 +50,7 @@ export function sqlState(error: unknown): string | undefined {
  */
 export function errorSummaryForLogs(error: unknown): string {
   if (!(error instanceof Error)) return `a thrown ${typeof error}`;
-  const name =
-    error.constructor.name === "Error" ? error.name : error.constructor.name;
+  const name = error.constructor.name;
   const code = sqlState(error);
   return code ? `${name} (Postgres ${code})` : name;
 }

@@ -152,7 +152,7 @@ describe("startErrorTracking", () => {
 
     await startErrorTracking({
       dsn: DSN,
-      appEnv: "staging",
+      appEnv: "ci",
       release: "6f97d80",
       loadSdk: async () => sdk,
     });
@@ -161,7 +161,7 @@ describe("startErrorTracking", () => {
     const [options] = inits;
     expect(options).toMatchObject({
       dsn: DSN,
-      environment: "staging",
+      environment: "ci",
       release: "6f97d80",
       tracesSampler: expect.any(Function),
       dataCollection: expect.objectContaining({
@@ -187,7 +187,7 @@ describe("startErrorTracking", () => {
     const { sdk, captured } = stubSdk();
     const reporter = await startErrorTracking({
       dsn: DSN,
-      appEnv: "staging",
+      appEnv: "ci",
       loadSdk: async () => sdk,
     });
 
@@ -202,12 +202,14 @@ describe("startErrorTracking", () => {
 
     const reporter = await startErrorTracking({
       dsn: DSN,
-      appEnv: "staging",
+      appEnv: "ci",
       loadSdk: () => Promise.reject(new Error("Cannot find module")),
     });
 
     expect(reporter).toBe(silentErrorReporter);
-    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls).toEqual([
+      ["Error tracking is off: the Sentry SDK failed to start: Error"],
+    ]);
     log.mockRestore();
   });
 });

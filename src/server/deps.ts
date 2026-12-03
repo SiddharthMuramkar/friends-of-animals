@@ -10,7 +10,6 @@ import "server-only";
 
 import { env } from "@/env";
 import type { Env, ScannerEnv } from "@/env.schema";
-import type { DatabaseEnv } from "@/server/db/database-url";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -42,7 +41,10 @@ import {
 import type { ObjectStorage } from "./ports/storage";
 import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
 import type { ErrorReporter } from "./ports/errors";
-import type { MalwareScanner } from "./ports/malware-scanner";
+import {
+  unconfiguredScanner,
+  type MalwareScanner,
+} from "./ports/malware-scanner";
 import { malwareScannerFor } from "./ports/malware-scanner-clamav";
 import { localScanner } from "./ports/malware-scanner-local";
 import { unconfiguredPdfRenderer, type PdfRenderer } from "./ports/pdf";
@@ -103,7 +105,7 @@ export { DEVELOPMENT_AUTH_SECRET };
 /** Where the Files module keeps objects, and for which environment. */
 export type FilesConfig = {
   bucket: string;
-  /** `storagePrefixFor(env)`: "" in production, else `staging/`, `pr-<n>/`… */
+  /** `storagePrefixFor(env)`: "" in production, else `local/` or `ci/`. */
   keyPrefix: string;
   /** Some purposes (test uploads) are refused in production. */
   appEnv: Env["APP_ENV"];
@@ -114,7 +116,7 @@ export type FilesConfig = {
   publicBaseUrl: string | null;
 };
 
-// Which SMS adapter an environment uses: shared with the VPS worker,
+// Which SMS adapter an environment uses: shared with the Worker,
 // which sends messages the same way (#69).
 export { smsSenderFor, storageFor };
 export {
@@ -126,29 +128,30 @@ export {
 
 /** The bucket, this environment's key prefix, and the environment. */
 export function filesConfigFor(
-  env: StorageEnv & DatabaseEnv & { APP_ENV: Env["APP_ENV"] }
+  env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): FilesConfig {
   return {
-    bucket: storageBucketFor(env),
+    bucket: storageBucketFor(
+      env.APP_ENV === "production" ? { APP_ENV: env.APP_ENV } : env
+    ),
     keyPrefix: storagePrefixFor(env),
     appEnv: env.APP_ENV,
-    publicBaseUrl: env.PUBLIC_ASSET_BASE_URL
-      ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
-      : null,
+    publicBaseUrl:
+      env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
+        ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
+        : null,
   };
 }
 
 /**
- * clamd once CLAMD_HOST is set. Without it a local run on the disk store
- * scans with the local scanner, which flags the EICAR test file, and
- * anything else gets one that passes nothing: a deployment (Vercel never
- * reaches clamd, so its uploads wait, unscanned, for the VPS worker, which
- * sets CLAMD_HOST), and a run with R2, whose files are real uploads, even
- * when APP_ENV is left at its default, local.
+ * Production cannot scan until the managed media path is activated (#309).
+ * Elsewhere clamd may be configured. The stand-in scanner is used only
+ * on the offline local disk store, never for real R2 files.
  */
 export function scannerFor(
   env: ScannerEnv & StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): MalwareScanner {
+  if (env.APP_ENV === "production") return unconfiguredScanner;
   if (!env.CLAMD_HOST && env.APP_ENV === "local" && !r2ConfigOf(env)) {
     return localScanner;
   }
@@ -192,25 +195,25 @@ export function settingsFor(
 
 /**
  * The contact form's limits until #62's settings hold them (HR-51). Local
- * runs and previews let one IP send many more: every E2E run reaches a
- * preview from the CI runner's one address.
+ * runs let one IP send many more: every E2E run reaches the app from the
+ * CI runner's one address.
  */
 export function contactLimitsFor(appEnv: Env["APP_ENV"]): ContactRateLimits {
-  return appEnv === "local" || appEnv === "preview"
+  return appEnv === "local"
     ? { ...CONTACT_RATE_LIMITS, perIpPerHour: 100 }
     : CONTACT_RATE_LIMITS;
 }
 
 /**
- * The sign-in code limits (HR-19). Local runs and previews let one IP ask
- * for many more codes: every E2E run asks from the CI runner's one
- * address, and a shard signs in more than 20 times in 15 minutes.
- * Staging and production keep FOA's 20.
+ * The sign-in code limits (HR-19). Local runs let one IP ask for many more
+ * codes: every E2E run asks from the CI runner's one address, and a shard
+ * signs in more than 20 times in 15 minutes. CI's production-shaped server
+ * (APP_ENV=ci) and production keep FOA's 20.
  */
 export function codeRequestLimitsFor(
   appEnv: Env["APP_ENV"]
 ): CodeRequestLimits {
-  return appEnv === "local" || appEnv === "preview"
+  return appEnv === "local"
     ? { ...CODE_REQUEST_LIMITS, perIp: 200 }
     : CODE_REQUEST_LIMITS;
 }

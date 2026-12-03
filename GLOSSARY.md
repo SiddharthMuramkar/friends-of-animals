@@ -514,10 +514,11 @@ Whoever may see the original may see its derivatives, once its scan passes.
 _Avoid_: Rendition, variant, thumbnail (one kind of derivative)
 
 **Media queue**:
-The deliveries only worker-media carries out, such as making an image's
+The deliveries only the media worker carries out, such as making an image's
 derivatives, so heavy picture work never runs on the website or holds up the
-other follow-up work.
-_Avoid_: Media jobs table, pg-boss queue
+other follow-up work. While production media is deferred, only a local media
+worker drains it.
+_Avoid_: Media jobs table
 
 **Drain**:
 One round of picking up and carrying out deliveries that are due in the outbox.
@@ -525,13 +526,21 @@ _Avoid_: Flush, process the queue
 
 **Worker**:
 The part of the platform that drains the outbox and runs scheduled jobs
-when they are due.
+when they are due. In production, a Vercel Queue signal wakes it, and it
+stops when its bounded drain and successor signal finish.
 _Avoid_: Cron, daemon, job runner
 
+**Wake-up**:
+A signal to start a Drain, immediately or when a delivery becomes due. It
+contains no business payload; the Worker rechecks the Outbox. A duplicate
+or lost signal does not change the durable Delivery.
+_Avoid_: Delivery, domain event
+
 **Scheduled job**:
-Work the platform does on a timetable rather than in answer to one change,
-such as a reminder sweep, a status flip at a deadline or a retention purge.
-Previews never run them.
+Routine work the platform starts on a timetable rather than in answer to
+one change, such as a reminder sweep or retention purge. The nightly
+schedule starts durable bounded steps; a delayed delivery tied to a domain
+change remains a Delivery.
 _Avoid_: Cron job, recurring task
 
 **Status job**:
@@ -914,12 +923,35 @@ uploader and staff included.
 _Avoid_: Blocked, infected, deleted
 
 **Storage prefix**:
-The folder an environment keeps its Files under in the shared non-production
-storage, such as `staging/` or `pr-12/`; production has its own storage and
-none. A preview's prefix is emptied when its database is dropped.
+The folder a non-production App environment keeps its Files under, `local/` or
+`ci/`; production has its own storage and none.
 _Avoid_: Bucket, namespace, path
 
 ## Running the platform
+
+**App environment**:
+Which of three ways the platform is running, set by `APP_ENV`: `local` on a
+laptop or CI's main test server, with capture providers and development keys;
+`ci`, a production-shaped run that is never hosted, with real secrets
+required and launch pauses closed but capture providers; and `production`,
+the only hosted environment. There is no staging site and there are no
+preview sites.
+_Avoid_: Staging, preview, stage, VERCEL_ENV
+
+**Database login**:
+One of the three ways into production's database, each allowed only what its
+user needs: the website's login records normal business changes, the Worker's
+login may also carry out permitted deletions, and the migrator's login alone
+changes the database's structure, only during a production deployment. The
+first two share connections through the pooled address; the migrator uses
+the direct one.
+_Avoid_: Database user, account, role (in prose)
+
+**Candidate deployment**:
+A new production deployment before it takes the live domain. The deployment
+workflow checks it on its own protected address (the home page, database
+readiness and the verification page) and promotes it only if all pass.
+_Avoid_: Preview, staging, release candidate
 
 **Runtime setting**:
 A value that changes how the platform works, such as how long Staff stay signed
@@ -933,12 +965,24 @@ The nightly copy of production's Files from Cloudflare R2 to a Backblaze B2
 bucket, because R2 keeps no old versions. A copy outlives its File by the
 retention window, so a File deleted by mistake can still be restored one at a
 time.
-_Avoid_: Backup (that is the database's pgBackRest backup), sync, mirror
+_Avoid_: Backup (the database's recovery is Neon's history), sync, mirror
 
 **Retention window**:
 How long the off-site copy keeps a File after it has gone from R2 (30 days
 unless set), counted from the first night the copy found it gone.
 _Avoid_: Grace period, TTL
+
+**Log archive**:
+The private store planned for Mumbai/India that keeps production's operational
+logs for 365 days. A standalone receiver verifies each signed Vercel batch,
+removes tokens, query strings, referrers and unnecessary personal data, and
+encrypts it before writing. The error tracker is separate.
+_Avoid_: Log drain (that is Vercel's delivery to it), log store, journald
+
+**Log drain**:
+Vercel's delivery of production logs to the log archive's receiver. It is not
+a Drain of the outbox.
+_Avoid_: Drain (that is the outbox's), log shipping
 
 ## NGO directory
 
@@ -1010,7 +1054,7 @@ through the clock it is given. Seam 1 tests and the seed command share them.
 _Avoid_: Factory, fixture
 
 **Seed data**:
-The realistic fake records every preview and local database starts with,
+The realistic fake records every local database starts with (never production),
 including a super admin and a few Members, built by seed builders that tests
 share.
 _Avoid_: Fixtures, sample content (sample content is the public site's
@@ -1022,8 +1066,8 @@ database with fakes standing in for outside providers.
 _Avoid_: Unit tests, integration tests
 
 **Seam 2**:
-A few end-to-end journeys per milestone, run in a browser against a pull
-request's preview deployment.
+A few end-to-end journeys per milestone, run in a browser against a production
+build that CI serves on its own runner, with its own database.
 _Avoid_: E2E suite, UI tests
 
 ## Community and engagement

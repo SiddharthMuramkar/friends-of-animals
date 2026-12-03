@@ -1,5 +1,5 @@
 // The outbox module: use cases save events with `emit`, and the relay
-// delivers them (the VPS worker, the preview drain route, `h.drain()`).
+// delivers them (the Vercel Queue Worker, the local drain route, `h.drain()`).
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
@@ -23,10 +23,12 @@ export {
   type QueueName,
 } from "./queues";
 export { DEFAULT_RETRY_POLICY, type RetryPolicy } from "./retry-policy";
-export {
-  SCHEDULES,
-  scheduleProblems,
-  type ScheduleDefinition,
-  type ScheduleDeps,
-  type ScheduleJob,
+// Types only: the SCHEDULES registry imports the modules' schedule
+// definitions, and those modules import this barrel, so re-exporting the
+// value made an import cycle that failed the hosted nightly callback at
+// module evaluation. Tests import SCHEDULES from ./schedules.
+export type {
+  ScheduleDefinition,
+  ScheduleDeps,
+  ScheduleJob,
 } from "./schedules";

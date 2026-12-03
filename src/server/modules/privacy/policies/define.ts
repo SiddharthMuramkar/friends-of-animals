@@ -168,7 +168,8 @@ export function rowPolicy(definition: {
       ...subjectSelection(subjectColumns),
     };
     // Keep the sub-millisecond part of the database value in the cursor.
-    if (orderByAnchor) selection.cursorAnchor = sql`${anchor}::text`;
+    if (orderByAnchor)
+      selection.cursorAnchor = sql`to_char(${anchor} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
     const remaining =
       after?.anchor !== undefined
         ? sql`(${anchor}, ${table.id}) > (${after.anchor}::timestamptz, ${after.id}::uuid)`

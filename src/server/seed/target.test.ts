@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { MIGRATIONS_FINGERPRINT } from "../db/database-url";
 import { seedTarget } from "./target";
 
 const DIRECT_URL = "postgres://foa:foa@localhost:5432/foa";
@@ -12,20 +11,6 @@ describe("seedTarget", () => {
       url: DIRECT_URL,
     });
     expect(seedTarget({ DIRECT_URL })).toEqual({ seed: true, url: DIRECT_URL });
-  });
-
-  it("seeds a preview's own database, as the migration does", () => {
-    expect(
-      seedTarget({
-        DIRECT_URL: "postgres://m:p@db.example.test:6432/foa_pr",
-        APP_ENV: "preview",
-        VERCEL_GIT_PULL_REQUEST_ID: "140",
-        VERCEL_GIT_COMMIT_REF: "ticket/57-harness",
-      })
-    ).toEqual({
-      seed: true,
-      url: `postgres://m:p@db.example.test:6432/foa_pr_140_${MIGRATIONS_FINGERPRINT}`,
-    });
   });
 
   it("seeds a local database on this machine or in Compose", () => {
@@ -97,13 +82,14 @@ describe("seedTarget", () => {
   });
 
   it("refuses a local URL that tunnels into a deployed database", () => {
-    // An SSH tunnel (docker/README.md) or PgBouncer on the database server
-    // reaches pg-prod or pg-nonprod through a loopback address, so a local
-    // seed also refuses their roles and databases.
+    // An SSH tunnel or a proxy reaches a deployed database (Neon's, or the
+    // retired VPS's) through a loopback address, so a local seed also
+    // refuses their roles and databases.
     for (const url of [
       "postgres://postgres:x@localhost:5433/foa",
       "postgres://foa_migrator:x@127.0.0.1:5433/foa",
       "postgres://foa_app:x@localhost:6432/foa",
+      "postgres://foa_worker:x@localhost:6432/foa",
       "postgres://staging_migrator:x@localhost:5434/foa_staging",
       "postgres://nonprod_migrator:x@localhost:5434/foa_pr_140_abc",
       "postgres://foa:foa@localhost:5434/foa_staging",
@@ -116,7 +102,7 @@ describe("seedTarget", () => {
     }
   });
 
-  it.each(["staging", "production"] as const)("never seeds %s", (APP_ENV) => {
+  it.each(["ci", "production"] as const)("never seeds %s", (APP_ENV) => {
     const target = seedTarget({ DIRECT_URL, APP_ENV });
     expect(target.seed).toBe(false);
   });

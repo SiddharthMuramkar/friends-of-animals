@@ -1,8 +1,8 @@
 // The outbox (#61). A use case saves a change and its domain event in one
 // transaction (src/server/outbox/emit.ts): one row per handler that listens
 // to the event, so each handler's delivery is claimed, retried and settled
-// on its own. The relay (src/server/outbox/relay.ts) runs in the VPS worker,
-// in the preview drain route and in the Seam 1 harness. Payloads hold ids
+// on its own. The relay (src/server/outbox/relay.ts) runs in the Vercel Queue
+// Worker routes, the local drain route and in the Seam 1 harness. Payloads hold ids
 // only, never personal data: rows stay here, and staff read failed ones.
 //
 // Retention (#114) purges eligible dispatched rows. Failed rows stay

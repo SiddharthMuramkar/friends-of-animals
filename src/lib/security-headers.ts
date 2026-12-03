@@ -3,7 +3,7 @@
  * (HTML and static assets) by `headers()` in next.config.ts. That applies on
  * Vercel and in the standalone server alike. The CSP is built in ./csp.ts.
  * X-Frame-Options stays: browsers ignore the CSP's `frame-ancestors 'none'`
- * while the policy is report-only on staging and production (HR-19).
+ * while the policy is report-only on ci and production (HR-19).
  *
  * Keep this file free of Next.js and server-only imports: next.config.ts
  * loads it under plain Node.
@@ -26,8 +26,8 @@ export { DIRECTORY_SEARCH_PATH } from "./document-navigation";
 export type SecurityHeader = { key: string; value: string };
 
 /**
- * HSTS for production covers every subdomain for two years. Other
- * deployments (staging, previews, local) skip includeSubDomains, so a
+ * HSTS for production covers every subdomain for two years. Other runs
+ * (ci, local) skip includeSubDomains, so a
  * subdomain that is not yet HTTPS keeps working. Never `preload`: submit to
  * hstspreload.org only once the production domain is final.
  */

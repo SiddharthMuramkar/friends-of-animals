@@ -34,7 +34,16 @@ export function parseDsn(value: string): Dsn | undefined {
   }
   const protocol = url.protocol.slice(0, -1);
   if (protocol !== "http" && protocol !== "https") return undefined;
-  if (url.username === "" || url.host === "") return undefined;
+  // Hosted Sentry uses public alphanumeric keys; reject strings that the
+  // SDK would reject (and potentially print verbatim) on startup.
+  if (
+    !/^\w+$/.test(url.username) ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !url.host
+  )
+    return undefined;
 
   const segments = url.pathname.split("/");
   const projectId = segments.pop() ?? "";
@@ -55,7 +64,7 @@ export type ErrorTracking =
   | {
       enabled: true;
       dsn: string;
-      /** APP_ENV: local, preview, staging or production. */
+      /** APP_ENV: local, ci or production. */
       environment: string;
       /** The commit the deployment was built from, when known. */
       release?: string;

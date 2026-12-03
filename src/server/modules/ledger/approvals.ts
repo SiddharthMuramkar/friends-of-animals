@@ -6,7 +6,7 @@
 // and how to run it; a later money operation adds an entry, not a table.
 // The decision rules are pure, in ./domain/approval.ts.
 
-import { aliasedTable, and, desc, eq, lte, ne } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, gt, lte, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize, type PolicyContext } from "../../access/can";
@@ -247,6 +247,18 @@ export async function cancelFinanceRequest(
 
 /** Marks every pending request past its window as expired. */
 export async function expireFinanceRequests(ctx: PolicyContext) {
+  const { expired } = await expireFinanceRequestsPage(ctx);
+  return { expired };
+}
+
+/** One page for the scheduled worker, with a fresh transaction per page. */
+export async function expireFinanceRequestsPage(
+  ctx: PolicyContext,
+  page?: {
+    after?: string;
+    limit: number;
+  }
+) {
   await authorize(ctx, "ledger.approval_expire");
   return ctx.db.transaction(async (tx) => {
     const due = await tx
@@ -255,16 +267,21 @@ export async function expireFinanceRequests(ctx: PolicyContext) {
       .where(
         and(
           eq(financeApproval.status, "pending"),
-          lte(financeApproval.expiresAt, ctx.clock.now())
+          lte(financeApproval.expiresAt, ctx.clock.now()),
+          page?.after ? gt(financeApproval.id, page.after) : undefined
         )
       )
-      .orderBy(financeApproval.id);
+      .orderBy(financeApproval.id)
+      .limit(page?.limit ?? Number.MAX_SAFE_INTEGER);
     let expired = 0;
     for (const { id } of due) {
       const result = await decide(tx, ctx, id, { kind: "expire" }, null);
       if (result.ok) expired += 1;
     }
-    return { expired };
+    return {
+      expired,
+      next: due.length === page?.limit ? due.at(-1)!.id : undefined,
+    };
   });
 }
 
@@ -272,8 +289,6 @@ const EXPIRE_JOB = "ledger.expire_approvals";
 
 export const expireFinanceRequestsSchedule: ScheduleDefinition = {
   name: EXPIRE_JOB,
-  cron: "30 3 * * *",
-  tz: "Asia/Kolkata",
   async run(deps) {
     await expireFinanceRequests({
       ...deps,

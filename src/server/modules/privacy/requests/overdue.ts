@@ -9,17 +9,16 @@
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 
-import { inArray } from "drizzle-orm";
+import { and, count, inArray, lt } from "drizzle-orm";
 
 import { authorize } from "../../../access/can";
 import type { Actor } from "../../../actor";
 import type { AppDb } from "../../../db/app-db";
 import { privacyOverdueDigest, privacyRequest } from "../../../db/schema";
 import { uuidv7 } from "../../../ids";
-import { emit } from "../../../outbox";
+import { emitBatch } from "../../../outbox/emit";
 import type { ScheduleDefinition } from "../../../outbox/schedules";
 import type { Clock } from "../../../ports/clock";
-import { overdueDigests } from "./domain/due";
 import { grievanceOfficers } from "./people";
 
 export const FLAG_OVERDUE_JOB = "privacy.flag_overdue";
@@ -39,20 +38,32 @@ export async function flagOverduePrivacyRequests(
   await authorize(ctx, "privacy_request.run_jobs");
   const now = ctx.clock.now();
   return ctx.db.transaction(async (tx) => {
-    const open = await tx
+    // Count on the database: a large backlog is one row per assigned
+    // officer, not one row per overdue request.
+    const counts = await tx
       .select({
-        status: privacyRequest.status,
-        dueAt: privacyRequest.dueAt,
         assignedToUserId: privacyRequest.assignedToUserId,
+        number: count(),
       })
       .from(privacyRequest)
-      .where(inArray(privacyRequest.status, ["submitted", "in_progress"]));
+      .where(
+        and(
+          inArray(privacyRequest.status, ["submitted", "in_progress"]),
+          lt(privacyRequest.dueAt, now)
+        )
+      )
+      .groupBy(privacyRequest.assignedToUserId);
+    const overdue = counts.reduce((total, row) => total + row.number, 0);
+    if (overdue === 0) return { sent: 0 };
+    const byOfficer = new Map(
+      counts.map(({ assignedToUserId, number }) => [assignedToUserId, number])
+    );
     const officers = await grievanceOfficers(tx);
-    const digests = overdueDigests({
-      now,
-      officerIds: officers.map((officer) => officer.id),
-      requests: open,
-    });
+    const digests = officers.map(({ id: userId }) => ({
+      userId,
+      overdue,
+      assignedToYou: byOfficer.get(userId) ?? 0,
+    }));
     if (digests.length === 0) return { sent: 0 };
 
     const day = istDay(now);
@@ -64,8 +75,10 @@ export async function flagOverduePrivacyRequests(
     if (!claimed) return { sent: 0 };
 
     const runId = uuidv7(now);
-    for (const digest of digests) {
-      await emit(tx, ctx.clock, {
+    await emitBatch(
+      tx,
+      ctx.clock,
+      digests.map((digest) => ({
         type: "privacy_request.overdue_digest",
         aggregate: { type: "privacy_overdue_digest", id: runId },
         payload: {
@@ -74,21 +87,17 @@ export async function flagOverduePrivacyRequests(
           overdue: digest.overdue,
           assignedToYou: digest.assignedToYou,
         },
-      });
-    }
+      }))
+    );
     return { sent: digests.length };
   });
 }
 
 const WORKER: Actor = { kind: "system", process: "worker" };
 
-/** 09:00 IST, at the start of the officer's working day. */
+/** Former 09:00 IST schedule; nightly worker now runs the digest. */
 export const flagOverdueSchedule: ScheduleDefinition = {
   name: FLAG_OVERDUE_JOB,
-  cron: "0 9 * * *",
-  tz: "Asia/Kolkata",
-  retryLimit: 2,
-  retryDelay: 15 * 60,
   async run(deps, job) {
     try {
       await flagOverduePrivacyRequests({

@@ -1,21 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { withPassword, workerConfig } from "./config";
+import { localWorkerConfig, withPassword, workerConfig } from "./config";
 
 const PROD_URL = "postgres://foa_worker:s3cret-pw@10.112.12.10:5432/foa";
-const ADMIN_URL =
-  "postgres://nonprod_worker:s3cret-pw@10.112.12.11:5432/postgres";
 
 describe("workerConfig", () => {
-  it("serves one database in single mode, with the defaults", () => {
+  it("serves one database, with the defaults", () => {
     expect(
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "production",
         WORKER_DATABASE_URL: PROD_URL,
       })
     ).toEqual({
-      mode: "single",
       databaseUrl: PROD_URL,
       database: "foa",
       appEnv: "production",
@@ -25,43 +21,8 @@ describe("workerConfig", () => {
         version: "dev",
       },
       pollMs: 5_000,
-      discoveryMs: 60_000,
       connectionsPerDatabase: 1,
-      heartbeatFile: "/tmp/foa-worker-heartbeat",
       passwordFile: undefined,
-      queue: { name: "default" },
-      r2: undefined,
-      clamd: { CLAMD_HOST: undefined, CLAMD_PORT: 3310 },
-    });
-  });
-
-  it("serves the preview databases in preview mode", () => {
-    expect(
-      workerConfig({
-        WORKER_MODE: "preview",
-        APP_ENV: "preview",
-        WORKER_ADMIN_URL: ADMIN_URL,
-        WORKER_POLL_SECONDS: "10",
-        WORKER_DISCOVERY_SECONDS: "30",
-        WORKER_CONNECTIONS_PER_DATABASE: "2",
-        WORKER_HEARTBEAT_FILE: "/run/worker/heartbeat",
-        WORKER_VERSION: "9af49ce",
-        WORKER_PASSWORD_FILE: "/run/secrets/db_password",
-      })
-    ).toEqual({
-      mode: "preview",
-      adminUrl: ADMIN_URL,
-      appEnv: "preview",
-      identity: {
-        worker: "worker-preview",
-        environment: "preview",
-        version: "9af49ce",
-      },
-      pollMs: 10_000,
-      discoveryMs: 30_000,
-      connectionsPerDatabase: 2,
-      heartbeatFile: "/run/worker/heartbeat",
-      passwordFile: "/run/secrets/db_password",
       queue: { name: "default" },
       r2: undefined,
       clamd: { CLAMD_HOST: undefined, CLAMD_PORT: 3310 },
@@ -70,7 +31,6 @@ describe("workerConfig", () => {
 
   it("reads Razorpay's keys for refunds (#80), all three or none", () => {
     const base = {
-      WORKER_MODE: "single",
       APP_ENV: "production",
       WORKER_DATABASE_URL: PROD_URL,
     };
@@ -135,26 +95,23 @@ describe("workerConfig", () => {
   it("names the worker after its environment", () => {
     const name = (APP_ENV: string) =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV,
         WORKER_DATABASE_URL: PROD_URL,
       }).identity.worker;
 
-    expect(name("staging")).toBe("worker-staging");
+    expect(name("ci")).toBe("worker-ci");
     expect(name("local")).toBe("worker-local");
   });
 
   it("runs worker-media on the media queue, with a time limit per job", () => {
     expect(
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "production",
         WORKER_DATABASE_URL: PROD_URL,
         WORKER_QUEUE: "media",
         MEDIA_TIMEOUT_SECONDS: "90",
       })
     ).toMatchObject({
-      mode: "single",
       queue: { name: "media", timeoutSeconds: 90 },
       identity: { worker: "worker-media", environment: "production" },
     });
@@ -163,15 +120,14 @@ describe("workerConfig", () => {
   it("gives a media job 60 seconds unless told otherwise", () => {
     const media = (APP_ENV: string) =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV,
         WORKER_DATABASE_URL: PROD_URL,
         WORKER_QUEUE: "media",
       });
 
-    expect(media("staging")).toMatchObject({
+    expect(media("ci")).toMatchObject({
       queue: { name: "media", timeoutSeconds: 60 },
-      identity: { worker: "worker-media-staging" },
+      identity: { worker: "worker-media-ci" },
     });
     expect(media("local").identity.worker).toBe("worker-media-local");
   });
@@ -182,7 +138,6 @@ describe("workerConfig", () => {
     for (const MEDIA_TIMEOUT_SECONDS of ["0", "241", "soon"]) {
       expect(() =>
         workerConfig({
-          WORKER_MODE: "single",
           APP_ENV: "production",
           WORKER_DATABASE_URL: PROD_URL,
           WORKER_QUEUE: "media",
@@ -192,7 +147,6 @@ describe("workerConfig", () => {
     }
     expect(() =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "production",
         WORKER_DATABASE_URL: PROD_URL,
         WORKER_QUEUE: "scans",
@@ -206,7 +160,6 @@ describe("workerConfig", () => {
     const config = workerConfig({ APP_ENV: "local", DIRECT_URL: local });
 
     expect(config).toMatchObject({
-      mode: "single",
       databaseUrl: local,
       database: "foa",
       appEnv: "local",
@@ -214,69 +167,44 @@ describe("workerConfig", () => {
   });
 
   it("falls back to DIRECT_URL only on a local run", () => {
-    expect(() =>
-      workerConfig({ APP_ENV: "staging", DIRECT_URL: PROD_URL })
-    ).toThrow(/WORKER_DATABASE_URL/);
+    expect(() => workerConfig({ APP_ENV: "ci", DIRECT_URL: PROD_URL })).toThrow(
+      /WORKER_DATABASE_URL/
+    );
   });
 
   it("treats empty variables as unset", () => {
     expect(() =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "production",
         WORKER_DATABASE_URL: "",
       })
     ).toThrow(/WORKER_DATABASE_URL/);
   });
 
-  it("refuses a preview worker without the admin connection", () => {
-    expect(() =>
-      workerConfig({ WORKER_MODE: "preview", APP_ENV: "preview" })
-    ).toThrow(/WORKER_ADMIN_URL/);
-  });
-
-  it("refuses to mix up preview mode and the preview environment", () => {
-    expect(() =>
-      workerConfig({
-        WORKER_MODE: "preview",
-        APP_ENV: "staging",
-        WORKER_ADMIN_URL: ADMIN_URL,
-      })
-    ).toThrow(/APP_ENV/);
-    expect(() =>
-      workerConfig({
-        WORKER_MODE: "single",
-        APP_ENV: "preview",
-        WORKER_DATABASE_URL: PROD_URL,
-      })
-    ).toThrow(/WORKER_MODE/);
-  });
-
   it("caps each database at two connections", () => {
     expect(() =>
       workerConfig({
-        WORKER_MODE: "preview",
-        APP_ENV: "preview",
-        WORKER_ADMIN_URL: ADMIN_URL,
+        APP_ENV: "production",
+        WORKER_DATABASE_URL: PROD_URL,
         WORKER_CONNECTIONS_PER_DATABASE: "3",
       })
     ).toThrow(/WORKER_CONNECTIONS_PER_DATABASE/);
   });
 
-  it("refuses unknown modes, environments and non-Postgres URLs", () => {
-    expect(() =>
-      workerConfig({ WORKER_MODE: "all", APP_ENV: "local" })
-    ).toThrow(/WORKER_MODE/);
+  it("refuses unknown environments and non-Postgres URLs", () => {
+    for (const APP_ENV of ["prod", "preview", "staging"]) {
+      expect(() =>
+        workerConfig({ APP_ENV, WORKER_DATABASE_URL: PROD_URL })
+      ).toThrow(/APP_ENV/);
+    }
     expect(() =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "prod",
         WORKER_DATABASE_URL: PROD_URL,
       })
     ).toThrow(/APP_ENV/);
     expect(() =>
       workerConfig({
-        WORKER_MODE: "single",
         APP_ENV: "production",
         WORKER_DATABASE_URL: "https://example.test/foa",
       })
@@ -287,40 +215,38 @@ describe("workerConfig", () => {
     let message = "";
     try {
       workerConfig({
-        WORKER_MODE: "preview",
-        APP_ENV: "staging",
-        WORKER_ADMIN_URL: ADMIN_URL,
+        APP_ENV: "production",
         WORKER_DATABASE_URL: "mysql://u:s3cret-pw@db/foa",
       });
     } catch (error) {
       message = String(error);
     }
 
-    expect(message).toMatch(/APP_ENV/);
+    expect(message).toMatch(/WORKER_DATABASE_URL/);
     expect(message).not.toContain("s3cret-pw");
   });
 });
 
 describe("the worker's error tracking setting", () => {
   const DSN = "https://abc123@o1.ingest.us.sentry.io/4507";
-  const staging = {
-    APP_ENV: "staging",
+  const ciRun = {
+    APP_ENV: "ci",
     WORKER_DATABASE_URL: PROD_URL,
   };
 
   it("is off without SENTRY_DSN", () => {
-    expect(workerConfig(staging).sentryDsn).toBeUndefined();
+    expect(workerConfig(ciRun).sentryDsn).toBeUndefined();
   });
 
   it("sends to SENTRY_DSN", () => {
-    expect(workerConfig({ ...staging, SENTRY_DSN: DSN }).sentryDsn).toBe(DSN);
+    expect(workerConfig({ ...ciRun, SENTRY_DSN: DSN }).sentryDsn).toBe(DSN);
   });
 
   it("refuses a malformed SENTRY_DSN without repeating it", () => {
     const bad = "https://sentry.example.test/not-a-project";
     let message = "";
     try {
-      workerConfig({ ...staging, SENTRY_DSN: bad });
+      workerConfig({ ...ciRun, SENTRY_DSN: bad });
     } catch (error) {
       message = String(error);
     }
@@ -332,8 +258,8 @@ describe("the worker's error tracking setting", () => {
 });
 
 describe("the worker's links and field keys (#74)", () => {
-  const staging = {
-    APP_ENV: "staging",
+  const ciRun = {
+    APP_ENV: "ci",
     WORKER_DATABASE_URL: PROD_URL,
   };
   const FIELD_KEYS = `1:${Buffer.alloc(32, 7).toString("base64")}`;
@@ -341,14 +267,14 @@ describe("the worker's links and field keys (#74)", () => {
 
   it("reads the site's URL and the field keys, as the app has them", () => {
     const config = workerConfig({
-      ...staging,
-      APP_URL: "https://staging.foa.test",
+      ...ciRun,
+      APP_URL: "https://ciRun.foa.test",
       FIELD_ENCRYPTION_KEYS: FIELD_KEYS,
       FIELD_HMAC_KEY: HMAC_KEY,
     });
 
     expect(config).toMatchObject({
-      siteUrl: "https://staging.foa.test",
+      siteUrl: "https://ciRun.foa.test",
       fieldEncryptionKeys: FIELD_KEYS,
       fieldHmacKey: HMAC_KEY,
     });
@@ -360,8 +286,8 @@ describe("the worker's links and field keys (#74)", () => {
     expect(workerConfig({ APP_ENV: "local", DIRECT_URL: local }).siteUrl).toBe(
       "http://localhost:3000"
     );
-    expect(workerConfig(staging).siteUrl).toBeUndefined();
-    expect(workerConfig(staging).fieldEncryptionKeys).toBeUndefined();
+    expect(workerConfig(ciRun).siteUrl).toBeUndefined();
+    expect(workerConfig(ciRun).fieldEncryptionKeys).toBeUndefined();
   });
 
   it("refuses a malformed APP_URL or field key without repeating the key", () => {
@@ -370,8 +296,8 @@ describe("the worker's links and field keys (#74)", () => {
     let message = "";
     try {
       workerConfig({
-        ...staging,
-        APP_URL: "ftp://staging.foa.test",
+        ...ciRun,
+        APP_URL: "ftp://ciRun.foa.test",
         FIELD_ENCRYPTION_KEYS: badRing,
         FIELD_HMAC_KEY: badHmac,
       });
@@ -388,31 +314,15 @@ describe("the worker's links and field keys (#74)", () => {
 });
 
 describe("withPassword", () => {
-  it("puts the password from the secret file into the database URL", () => {
+  it("puts the password from the password file into the database URL", () => {
     const config = workerConfig({
-      WORKER_MODE: "single",
-      APP_ENV: "staging",
-      WORKER_DATABASE_URL:
-        "postgres://staging_worker@10.112.12.11:5432/foa_staging",
+      APP_ENV: "ci",
+      WORKER_DATABASE_URL: "postgres://foa_worker@localhost:5432/foa",
     });
 
     expect(withPassword(config, "0a1b2c\n")).toMatchObject({
-      databaseUrl:
-        "postgres://staging_worker:0a1b2c@10.112.12.11:5432/foa_staging",
-      database: "foa_staging",
-    });
-  });
-
-  it("puts it into the preview worker's admin URL", () => {
-    const config = workerConfig({
-      WORKER_MODE: "preview",
-      APP_ENV: "preview",
-      WORKER_ADMIN_URL: "postgres://nonprod_worker@10.112.12.11:5432/postgres",
-    });
-
-    expect(withPassword(config, "p@ss/word")).toMatchObject({
-      adminUrl:
-        "postgres://nonprod_worker:p%40ss%2Fword@10.112.12.11:5432/postgres",
+      databaseUrl: "postgres://foa_worker:0a1b2c@localhost:5432/foa",
+      database: "foa",
     });
   });
 });
@@ -429,9 +339,10 @@ describe("the worker's malware scan settings", () => {
     R2_BUCKET: "foa-files",
   };
 
-  it("reads R2 and clamd", () => {
+  it("keeps local R2 and clamd adapters configurable", () => {
     const config = workerConfig({
       ...production,
+      APP_ENV: "local",
       ...R2,
       CLAMD_HOST: "clamav",
       CLAMD_PORT: "3311",
@@ -444,6 +355,18 @@ describe("the worker's malware scan settings", () => {
       secretAccessKey: R2.R2_SECRET_ACCESS_KEY,
     });
     expect(config.clamd).toEqual({ CLAMD_HOST: "clamav", CLAMD_PORT: 3311 });
+  });
+
+  it("does not activate production R2, clamd or Gotenberg even if configured", () => {
+    const config = workerConfig({
+      ...production,
+      ...R2,
+      CLAMD_HOST: "clamav",
+      GOTENBERG_URL: "https://gotenberg.example.test",
+    });
+    expect(config.r2).toBeUndefined();
+    expect(config.clamd.CLAMD_HOST).toBeUndefined();
+    expect(config.gotenbergUrl).toBeUndefined();
   });
 
   it("has neither without their variables, so every scan fails", () => {
@@ -480,4 +403,31 @@ describe("the worker's malware scan settings", () => {
     expect(message).toMatch(/WORKER_DATABASE_URL/);
     expect(message).toMatch(/CLAMD_PORT/);
   });
+});
+
+it("only permits the polling process against a local single database", () => {
+  expect(() =>
+    localWorkerConfig({ APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL })
+  ).toThrow("runs only locally");
+  expect(() =>
+    localWorkerConfig({ APP_ENV: "ci", WORKER_DATABASE_URL: PROD_URL })
+  ).toThrow("runs only locally");
+  expect(
+    localWorkerConfig({
+      APP_ENV: "local",
+      DIRECT_URL: "postgres://foa@localhost/foa",
+    })
+  ).toMatchObject({ database: "foa", appEnv: "local" });
+});
+
+it("refuses a deployed database even when APP_ENV has been changed to local", () => {
+  expect(() =>
+    localWorkerConfig({ APP_ENV: "local", WORKER_DATABASE_URL: PROD_URL })
+  ).toThrow("requires a local development database");
+  expect(() =>
+    localWorkerConfig({
+      APP_ENV: "local",
+      WORKER_DATABASE_URL: "postgres://foa_worker@localhost/foa",
+    })
+  ).toThrow("requires a local development database");
 });

@@ -24,16 +24,13 @@ describe("robots.txt", () => {
     );
   });
 
-  it.each(["staging", "preview", "local"])(
-    "links no sitemap for APP_ENV=%s",
-    (name) => {
-      expect(robotsFor(name).sitemap).toBeUndefined();
-    }
-  );
+  it.each(["ci", "local"])("links no sitemap for APP_ENV=%s", (name) => {
+    expect(robotsFor(name).sitemap).toBeUndefined();
+  });
 
   // A robots.txt block would stop crawlers from fetching pages, so they would
   // never see the X-Robots-Tag: noindex header that keeps them out of results.
-  it.each(["production", "staging", "preview", "local"])(
+  it.each(["production", "ci", "local"])(
     "lets crawlers fetch the public pages for APP_ENV=%s",
     (name) => {
       expect(disallowed(robotsFor(name))).not.toContain("/");
@@ -52,7 +49,7 @@ describe("robots.txt", () => {
   });
 
   it("keeps the private areas disallowed everywhere", () => {
-    for (const name of ["production", "staging"]) {
+    for (const name of ["production", "ci"]) {
       expect(disallowed(robotsFor(name))).toEqual(
         expect.arrayContaining(["/admin", "/dashboard", "/api"])
       );

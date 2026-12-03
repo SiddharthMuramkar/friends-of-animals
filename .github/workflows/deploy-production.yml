@@ -1,10 +1,13 @@
 name: Deploy production
 
 # Production deploys are prebuilt here and uploaded: Vercel builds nothing
-# from Git and there are no previews (docs/adr/0001-ci-e2e-and-prebuilt-deploys.md).
-# `vercel build` runs the vercel-build script, which migrates the production
-# database first. The deployment is smoked on its own URL before it takes
-# the domains.
+# from Git and there are no previews or staging
+# (docs/adr/0001-ci-e2e-and-prebuilt-deploys.md). The build needs no
+# database. Only after it and the proxy check pass does this job migrate
+# Neon as foa_migrator, through the direct address held by the GitHub
+# environment `production` (PROD_DIRECT_URL, the only steps that see it),
+# and check that every migration is applied. The deployment is smoked on
+# its own URL before it takes the domains.
 #
 # By hand: gh workflow run deploy-production.yml -f ref=main
 
@@ -76,10 +79,40 @@ jobs:
       - name: Pull the production settings
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      - name: Build (migrates the production database first)
+      # The runtime reaches Neon only through the pooled, limited foa_app and
+      # foa_worker logins (DATABASE_URL, WORKER_DATABASE_URL). The migrator's
+      # direct address lives in this GitHub environment alone, so a Vercel
+      # variable that names it fails the deploy before anything changes.
+      - name: Vercel holds no migration credential
+        run: |
+          set -euo pipefail
+          names="$(vercel env ls production --token="$VERCEL_TOKEN" 2>&1)"
+          if grep -Eqw 'DIRECT_URL|PROD_DIRECT_URL' <<< "$names"; then
+            echo "::error::Vercel's Production environment has DIRECT_URL or PROD_DIRECT_URL. Remove it: only this workflow's migration steps may hold the migrator's address."
+            exit 1
+          fi
+          echo "No migration credential in Vercel's Production environment."
+
+      # Builds without a database: vercel-build is next build and the build
+      # checks, and production is never seeded.
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      # The Vercel builder leaves .next/package.json ({"type": "commonjs"}) out
+      # of the proxy's function. Without it Node reads this repo's "type":
+      # "module" and the function can't load: every route src/proxy.ts matches
+      # answers 500 (#291). This adds the file's entry, and fails the deploy
+      # before the database or Vercel is touched if the proxy still wouldn't
+      # load.
+      - name: Let the proxy function load as CommonJS
+        run: pnpm exec tsx scripts/check-vercel-output.ts
+
+      # foa_migrator over Neon's direct (unpooled) endpoint: the migration's
+      # session advisory lock holds for the whole run (scripts/migrate.ts).
+      - name: Apply the migrations
         env:
           DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
-        run: vercel build --prod --token="$VERCEL_TOKEN"
+        run: pnpm db:migrate
 
       # The migrator skips a journal entry dated before the last applied one,
       # so a count that differs means a migration never ran.
@@ -117,14 +150,6 @@ jobs:
             exit 1
           fi
 
-      # The Vercel builder leaves .next/package.json ({"type": "commonjs"}) out
-      # of the proxy's function. Without it Node reads this repo's "type":
-      # "module" and the function can't load: every route src/proxy.ts matches
-      # answers 500 (#291). This adds the file's entry, and fails the deploy
-      # before anything is uploaded if the proxy still wouldn't load.
-      - name: Let the proxy function load as CommonJS
-        run: pnpm exec tsx scripts/check-vercel-output.ts
-
       - id: deploy
         name: Deploy the prebuilt output, without the domains
         run: |
@@ -161,6 +186,13 @@ jobs:
 
       - name: Check the live site
         run: |
+          # Repeat the candidate's homepage check on the public domain.
+          status="$(curl -sS --retry 2 --retry-delay 10 -o /dev/null \
+            -w '%{response_code}' https://friendsofanimals.dev/)"
+          if [[ "$status" != 200 ]]; then
+            echo "::error::The live homepage answered HTTP $status, not 200."
+            exit 1
+          fi
           curl -fsS https://friendsofanimals.dev/api/health
           echo
           # The same page behind the proxy as the smoke step, on the domain.

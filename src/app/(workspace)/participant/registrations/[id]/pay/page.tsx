@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
-import { Suspense } from "react";
 
 import { SubmitButton } from "@/components/form";
 import { OutcomeNotice } from "@/components/form/outcome-notice";
@@ -33,6 +32,11 @@ import { isPayOutcome } from "./_lib/pay-outcome";
 // load: links to it are plain <a> elements, and the register form loads it
 // with window.location once registered.
 
+// Renders in one piece, with no Suspense fallback: React shows streamed
+// content no sooner than 300 ms after a fallback, which held back the fee
+// a visitor waits for after registering by up to that long (#324 round 2).
+export const instant = false;
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("participant.payment.meta");
   return { title: t("title"), robots: { index: false, follow: false } };
@@ -46,12 +50,9 @@ const CARD =
 type Props = PageProps<"/participant/registrations/[id]/pay">;
 
 export default async function Page({ params, searchParams }: Props) {
-  const t = await getTranslations("participant.payment");
   return (
     <Section hue={HUE} tone="tint" width="prose" className="pt-10 sm:pt-14">
-      <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
-        <Pay params={params} searchParams={searchParams} />
-      </Suspense>
+      <Pay params={params} searchParams={searchParams} />
     </Section>
   );
 }

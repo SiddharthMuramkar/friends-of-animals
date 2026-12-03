@@ -46,18 +46,20 @@ describe("buildEnvSchema", () => {
   });
 
   it("accepts every APP_ENV and rejects anything else", () => {
-    for (const appEnv of ["local", "preview", "staging", "production"]) {
+    for (const appEnv of ["local", "ci", "production"]) {
       expect(
         parseEnv(buildEnvSchema, { APP_ENV: appEnv, APP_URL: SITE }).APP_ENV
       ).toBe(appEnv);
     }
-    expect(() => parseEnv(buildEnvSchema, { APP_ENV: "prod" })).toThrow(
-      /APP_ENV/
-    );
+    for (const retired of ["prod", "preview", "staging"]) {
+      expect(() => parseEnv(buildEnvSchema, { APP_ENV: retired })).toThrow(
+        /APP_ENV/
+      );
+    }
   });
 
   it("requires APP_URL on every APP_ENV but local", () => {
-    for (const appEnv of ["preview", "staging", "production"]) {
+    for (const appEnv of ["ci", "production"]) {
       expect(() => parseEnv(buildEnvSchema, { APP_ENV: appEnv })).toThrow(
         /APP_URL is not set[\s\S]*at APP_URL/
       );
@@ -67,49 +69,30 @@ describe("buildEnvSchema", () => {
     );
   });
 
-  it("defaults a preview's APP_URL to its Vercel branch URL", () => {
-    const vercel = {
-      VERCEL: "1",
-      APP_ENV: "preview",
-      VERCEL_BRANCH_URL: "foa-git-map-foa.vercel.app",
-      VERCEL_URL: "foa-abc123-foa.vercel.app",
-    };
-    expect(parseEnv(buildEnvSchema, vercel)).toEqual({
-      NODE_ENV: "development",
-      APP_ENV: "preview",
-      APP_URL: "https://foa-git-map-foa.vercel.app",
-    });
-    expect(
-      parseEnv(buildEnvSchema, { ...vercel, VERCEL_BRANCH_URL: "" }).APP_URL
-    ).toBe("https://foa-abc123-foa.vercel.app");
-    expect(parseEnv(buildEnvSchema, { ...vercel, APP_URL: SITE }).APP_URL).toBe(
-      SITE
-    );
-  });
-
-  it("says so when a preview has neither APP_URL nor a Vercel URL", () => {
+  it("never defaults APP_URL to a Vercel URL on production", () => {
     expect(() =>
-      parseEnv(buildEnvSchema, { VERCEL: "1", APP_ENV: "preview" })
-    ).toThrow(/APP_URL is not set[\s\S]*VERCEL_BRANCH_URL[\s\S]*at APP_URL/);
+      parseEnv(buildEnvSchema, {
+        VERCEL: "1",
+        APP_ENV: "production",
+        VERCEL_BRANCH_URL: "foa-git-main-foa.vercel.app",
+        VERCEL_URL: "foa-abc123-foa.vercel.app",
+      })
+    ).toThrow(/APP_URL is not set/);
   });
 
-  it("never defaults APP_URL on staging or production", () => {
-    for (const appEnv of ["staging", "production"]) {
+  it("requires APP_ENV=production on Vercel, which runs production only", () => {
+    expect(() => parseEnv(buildEnvSchema, { VERCEL: "1" })).toThrow(
+      /APP_ENV is not set[\s\S]*at APP_ENV/
+    );
+    for (const appEnv of ["local", "ci"]) {
       expect(() =>
         parseEnv(buildEnvSchema, {
           VERCEL: "1",
           APP_ENV: appEnv,
-          VERCEL_BRANCH_URL: "foa-git-main-foa.vercel.app",
-          VERCEL_URL: "foa-abc123-foa.vercel.app",
+          APP_URL: SITE,
         })
-      ).toThrow(/APP_URL is not set/);
+      ).toThrow(/runs only off Vercel[\s\S]*at APP_ENV/);
     }
-  });
-
-  it("requires APP_ENV on Vercel", () => {
-    expect(() => parseEnv(buildEnvSchema, { VERCEL: "1" })).toThrow(
-      /APP_ENV is not set[\s\S]*at APP_ENV/
-    );
     const config = parseEnv(buildEnvSchema, {
       VERCEL: "1",
       APP_ENV: "production",
@@ -117,6 +100,7 @@ describe("buildEnvSchema", () => {
     });
     expect(config).toEqual({
       NODE_ENV: "development",
+      VERCEL: "1",
       APP_ENV: "production",
       APP_URL: SITE,
     });
@@ -127,47 +111,6 @@ describe("buildEnvSchema", () => {
       /APP_URL/
     );
     expect(parseEnv(buildEnvSchema, { APP_URL: SITE }).APP_URL).toBe(SITE);
-  });
-
-  it("reads the Umami website id and origin, which may be left out", () => {
-    const umami = {
-      NEXT_PUBLIC_UMAMI_WEBSITE_ID: "94db1cb1-74f4-4a40-ad6c-962362670409",
-      UMAMI_ORIGIN: "https://stats.shipped-it.dev",
-    };
-    expect(parseEnv(buildEnvSchema, umami)).toMatchObject(umami);
-    expect(parseEnv(buildEnvSchema, {})).not.toHaveProperty("UMAMI_ORIGIN");
-  });
-
-  it("refuses an Umami website id that isn't a UUID", () => {
-    expect(() =>
-      parseEnv(buildEnvSchema, { NEXT_PUBLIC_UMAMI_WEBSITE_ID: "shipped-it" })
-    ).toThrow(/NEXT_PUBLIC_UMAMI_WEBSITE_ID/);
-  });
-
-  it("refuses an Umami origin that isn't https", () => {
-    for (const origin of ["http://stats.shipped-it.dev", "stats.example"]) {
-      expect(() => parseEnv(buildEnvSchema, { UMAMI_ORIGIN: origin })).toThrow(
-        /UMAMI_ORIGIN/
-      );
-    }
-  });
-
-  // next.config.ts's rewrites refuse these too, but only once a build loads.
-  it("refuses an Umami origin with a path, query or fragment", () => {
-    for (const origin of [
-      "https://shipped-it.dev/umami",
-      "https://stats.shipped-it.dev/?site=1",
-      "https://stats.shipped-it.dev/#top",
-    ]) {
-      expect(() => parseEnv(buildEnvSchema, { UMAMI_ORIGIN: origin })).toThrow(
-        /UMAMI_ORIGIN/
-      );
-    }
-    expect(
-      parseEnv(buildEnvSchema, {
-        UMAMI_ORIGIN: "https://stats.shipped-it.dev/",
-      }).UMAMI_ORIGIN
-    ).toBe("https://stats.shipped-it.dev/");
   });
 });
 
@@ -195,9 +138,9 @@ describe("envSchema", () => {
   });
 
   it("applies the deployment rules at start too", () => {
-    expect(() =>
-      parseEnv(envSchema, { DATABASE_URL, APP_ENV: "staging" })
-    ).toThrow(/APP_URL is not set/);
+    expect(() => parseEnv(envSchema, { DATABASE_URL, APP_ENV: "ci" })).toThrow(
+      /APP_URL is not set/
+    );
     expect(() => parseEnv(envSchema, { DATABASE_URL, VERCEL: "1" })).toThrow(
       /APP_ENV is not set/
     );
@@ -209,42 +152,20 @@ describe("envSchema", () => {
     );
   });
 
-  it("fails a preview that can't name its database", () => {
-    const preview = { DATABASE_URL, APP_ENV: "preview", APP_URL: SITE };
-    expect(() => parseEnv(envSchema, preview)).toThrow(
-      /name its database[\s\S]*at VERCEL_GIT_COMMIT_REF/
-    );
-    expect(() =>
-      parseEnv(envSchema, { ...preview, VERCEL_GIT_PULL_REQUEST_ID: "" })
-    ).toThrow(/name its database/);
-  });
-
-  it("keeps the variables that name a preview's database", () => {
-    const config = parseEnv(envSchema, {
-      DATABASE_URL,
-      APP_ENV: "preview",
-      APP_URL: SITE,
-      VERCEL_GIT_PULL_REQUEST_ID: "12",
-      VERCEL_GIT_COMMIT_REF: "map",
-    });
-    expect(config.VERCEL_GIT_PULL_REQUEST_ID).toBe("12");
-    expect(config.VERCEL_GIT_COMMIT_REF).toBe("map");
-  });
-
-  it("only needs them on previews", () => {
+  it("starts a ci run with its secrets and keys", () => {
     expect(
       parseEnv(envSchema, {
         DATABASE_URL,
-        APP_ENV: "staging",
+        APP_ENV: "ci",
         APP_URL: SITE,
         BETTER_AUTH_SECRET: SECRET,
         FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
         FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
       }).APP_ENV
-    ).toBe("staging");
+    ).toBe("ci");
   });
 
-  it.each(["staging", "production"])(
+  it.each(["ci", "production"])(
     "requires BETTER_AUTH_SECRET on %s",
     (APP_ENV) => {
       expect(() =>
@@ -253,7 +174,7 @@ describe("envSchema", () => {
     }
   );
 
-  it("lets a local run or a preview go without BETTER_AUTH_SECRET", () => {
+  it("lets a local run go without BETTER_AUTH_SECRET", () => {
     expect(parseEnv(envSchema, { DATABASE_URL }).BETTER_AUTH_SECRET).toBe(
       undefined
     );
@@ -290,7 +211,7 @@ describe("envSchema: field encryption keys", () => {
     NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
   };
 
-  it.each(["staging", "production"] as const)(
+  it.each(["ci", "production"] as const)(
     "requires FIELD_ENCRYPTION_KEYS and FIELD_HMAC_KEY on %s",
     (APP_ENV) => {
       expect(() => parseEnv(envSchema, { ...deployed, APP_ENV })).toThrow(
@@ -309,7 +230,7 @@ describe("envSchema: field encryption keys", () => {
     }
   );
 
-  it("lets a local run or a preview go without them", () => {
+  it("lets a local run go without them", () => {
     const config = parseEnv(envSchema, { DATABASE_URL });
     expect(config.FIELD_ENCRYPTION_KEYS).toBeUndefined();
     expect(config.FIELD_HMAC_KEY).toBeUndefined();
@@ -341,28 +262,27 @@ describe("envSchema: field encryption keys", () => {
 
 describe("envSchema: error tracking", () => {
   const DSN = "https://abc123@o1.ingest.us.sentry.io/4507";
-  const staging = {
+  const ciRun = {
     DATABASE_URL,
-    APP_ENV: "staging",
+    APP_ENV: "ci",
     APP_URL: SITE,
     BETTER_AUTH_SECRET: SECRET,
-    // Staging and production also need field keys (#58).
+    // ci and production also need field keys (#58).
     FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
   };
-  const production = { ...staging, APP_ENV: "production" };
+  const production = { ...ciRun, APP_ENV: "production" };
 
   it("leaves NEXT_PUBLIC_SENTRY_DSN optional outside production", () => {
-    for (const appEnv of ["local", "preview", "staging"]) {
+    for (const appEnv of ["local", "ci"]) {
       const config = parseEnv(envSchema, {
-        ...staging,
+        ...ciRun,
         APP_ENV: appEnv,
-        VERCEL_GIT_COMMIT_REF: "map",
       });
       expect(config).not.toHaveProperty("NEXT_PUBLIC_SENTRY_DSN");
     }
     expect(
-      parseEnv(envSchema, { ...staging, NEXT_PUBLIC_SENTRY_DSN: DSN })
+      parseEnv(envSchema, { ...ciRun, NEXT_PUBLIC_SENTRY_DSN: DSN })
     ).toHaveProperty("NEXT_PUBLIC_SENTRY_DSN", DSN);
   });
 
@@ -370,7 +290,7 @@ describe("envSchema: error tracking", () => {
     const malformed = "https://secret-key-9f2c@o1.ingest.us.sentry.io/";
     let message = "";
     try {
-      parseEnv(envSchema, { ...staging, NEXT_PUBLIC_SENTRY_DSN: malformed });
+      parseEnv(envSchema, { ...ciRun, NEXT_PUBLIC_SENTRY_DSN: malformed });
     } catch (error) {
       message = error instanceof Error ? error.message : String(error);
     }
@@ -397,7 +317,7 @@ describe("envSchema: error tracking", () => {
 
   it("keeps the commit the deployment was built from as the release", () => {
     expect(
-      parseEnv(envSchema, { ...staging, VERCEL_GIT_COMMIT_SHA: "6f97d80" })
+      parseEnv(envSchema, { ...ciRun, VERCEL_GIT_COMMIT_SHA: "6f97d80" })
     ).toHaveProperty("VERCEL_GIT_COMMIT_SHA", "6f97d80");
   });
 });
@@ -426,6 +346,23 @@ describe("envSchema: malware scanner", () => {
       ).toThrow(/at CLAMD_PORT/);
     }
   );
+});
+
+describe("envSchema: latency trace", () => {
+  it("reads FOA_LATENCY_TRACE=1 and leaves it out when unset", () => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, FOA_LATENCY_TRACE: "1" })
+    ).toHaveProperty("FOA_LATENCY_TRACE", "1");
+    expect(parseEnv(envSchema, { DATABASE_URL })).not.toHaveProperty(
+      "FOA_LATENCY_TRACE"
+    );
+  });
+
+  it("refuses any other value", () => {
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, FOA_LATENCY_TRACE: "yes" })
+    ).toThrow(/at FOA_LATENCY_TRACE/);
+  });
 });
 
 describe("envSchema: SES email", () => {
@@ -605,33 +542,35 @@ describe("migrationEnvSchema", () => {
     ).toThrow(/DIRECT_URL is not set/);
   });
 
+  it("refuses Neon's pooled host: the migration lock needs its own session", () => {
+    expect(() =>
+      parseEnv(migrationEnvSchema, {
+        DIRECT_URL:
+          "postgresql://foa_migrator:p@ep-quiet-sun-a1b2c3-pooler.ap-southeast-1.aws.neon.tech/foa?sslmode=verify-full",
+      })
+    ).toThrow(/pooled.*\n.*at DIRECT_URL/);
+    expect(
+      parseEnv(migrationEnvSchema, {
+        DIRECT_URL:
+          "postgresql://foa_migrator:p@ep-quiet-sun-a1b2c3.ap-southeast-1.aws.neon.tech/foa?sslmode=verify-full",
+      }).DIRECT_URL
+    ).toMatch(/^postgresql:/);
+  });
+
   it("only accepts a postgres URL", () => {
     expect(() =>
       parseEnv(migrationEnvSchema, { DIRECT_URL: "not a url" })
     ).toThrow(/must be a postgres:\/\/ .*\n.*at DIRECT_URL/);
   });
 
-  it("reads APP_ENV and the variables that name a preview's database", () => {
-    const config = parseEnv(migrationEnvSchema, {
-      DIRECT_URL: DATABASE_URL,
-      APP_ENV: "preview",
-      VERCEL_GIT_PULL_REQUEST_ID: "",
-      VERCEL_GIT_COMMIT_REF: "feature/map",
-    });
-    expect(config).toEqual({
-      DIRECT_URL: DATABASE_URL,
-      APP_ENV: "preview",
-      VERCEL_GIT_COMMIT_REF: "feature/map",
-    });
-  });
-
-  it("fails a preview that can't name its database", () => {
-    expect(() =>
+  it("reads APP_ENV", () => {
+    expect(
       parseEnv(migrationEnvSchema, {
         DIRECT_URL: DATABASE_URL,
-        APP_ENV: "preview",
+        APP_ENV: "ci",
+        VERCEL_GIT_PULL_REQUEST_ID: "12",
       })
-    ).toThrow(/name its database[\s\S]*at VERCEL_GIT_COMMIT_REF/);
+    ).toEqual({ DIRECT_URL: DATABASE_URL, APP_ENV: "ci" });
   });
 
   it("requires APP_ENV on Vercel", () => {
@@ -653,18 +592,6 @@ describe("migrationEnvSchema", () => {
         APP_ENV: "production",
       }).APP_ENV
     ).toBe("production");
-  });
-
-  it("accepts a staging build from main without naming a preview database", () => {
-    expect(
-      parseEnv(migrationEnvSchema, {
-        DIRECT_URL: DATABASE_URL,
-        VERCEL: "1",
-        APP_ENV: "staging",
-        VERCEL_GIT_PULL_REQUEST_ID: "",
-        VERCEL_GIT_COMMIT_REF: "main",
-      }).APP_ENV
-    ).toBe("staging");
   });
 });
 

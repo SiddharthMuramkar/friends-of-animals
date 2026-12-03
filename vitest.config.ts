@@ -21,13 +21,13 @@ export default defineConfig({
     include: [
       "src/**/*.test.{ts,tsx}",
       "scripts/**/*.test.ts",
-      "docker/**/*.test.ts",
       "tests/e2e/**/*.test.ts",
+      "infra/**/*.test.ts",
     ],
     // Real-Postgres races run apart, in `pnpm test:pg` (vitest.pg.config.ts).
     // Contracts against real providers: `pnpm test:live` (vitest.live.config.ts).
-    // The ffmpeg adapter against real ffmpeg: `pnpm test:media`, in the
-    // worker-media image (vitest.media.config.ts).
+    // The ffmpeg, Poppler and stamp contracts: `pnpm test:media`, with the
+    // binaries on PATH (vitest.media.config.ts).
     exclude: [
       ...configDefaults.exclude,
       "**/*.pg.test.ts",

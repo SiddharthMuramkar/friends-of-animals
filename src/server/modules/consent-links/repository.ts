@@ -15,8 +15,8 @@ export const LINK_CONTACT = "consent_link.contact";
 export const LINK_TOKEN = "consent_link.token";
 
 export function consentLinksActive(appEnv: string): boolean {
-  // HR-32/33: only capture environments can run the flow pending approval.
-  return appEnv === "local" || appEnv === "preview";
+  // HR-32/33: only local runs can use the flow pending approval.
+  return appEnv === "local";
 }
 
 export async function lockInstitutionForRegistration(

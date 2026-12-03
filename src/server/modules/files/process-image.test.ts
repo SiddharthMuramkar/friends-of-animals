@@ -17,6 +17,7 @@ import {
   outbox,
 } from "@/server/db/schema";
 import { DEFAULT_RETRY_POLICY, drainUntilIdle } from "@/server/outbox";
+import { unconfiguredMedia } from "@/server/ports/media";
 import { emit } from "@/server/outbox/emit";
 import { EICAR_TEST_BYTES } from "@/test/eicar";
 import { createHarness, TEST_FILES, type Harness } from "@/test/harness";
@@ -148,6 +149,18 @@ describe("the media job", () => {
     });
     const bytes = new Uint8Array(await new Response(object).arrayBuffer());
     expect(webpSize(bytes)).toEqual({ width: 1600, height: 1200 });
+  });
+
+  it("never returns a derivative when the media processor is unavailable", async () => {
+    const h = await world();
+    const { owner, fileId } = await upload(h, "image/jpeg", JPEG);
+    h.deps.media = unconfiguredMedia;
+    await h.drain();
+    expect(await processing(h, fileId)).toMatchObject({ status: "queued" });
+    expect(await derivatives(h, fileId)).toEqual([]);
+    expect(
+      await h.as(owner).getFileDerivativeUrl({ fileId, kind: "display_1600" })
+    ).toMatchObject({ ok: false });
   });
 
   it("records why an image can't be processed, and makes nothing", async () => {

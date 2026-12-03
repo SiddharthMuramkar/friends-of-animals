@@ -76,9 +76,17 @@ export function DesktopNavView({
   pathname: string | null;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [shownAt, setShownAt] = useState(pathname);
   const nav = useRef<HTMLElement>(null);
   const prefix = useId();
   const close = useCallback(() => setOpen(null), []);
+
+  // A new route closes the open disclosure; learning the first URL does not,
+  // so a disclosure opened before then stays open.
+  if (shownAt !== pathname) {
+    setShownAt(pathname);
+    if (shownAt !== null) setOpen(null);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -149,13 +157,36 @@ export function DesktopNavView({
   );
 }
 
+/** Report the URL from inside a Suspense boundary: `usePathname` suspends
+ * while the URL is unknown (a prerendered shell, a fallback param). */
+function PathnameReporter({
+  onPathname,
+}: {
+  onPathname: (pathname: string) => void;
+}) {
+  const pathname = usePathname();
+  useEffect(() => onPathname(pathname), [pathname, onPathname]);
+  return null;
+}
+
+/** The disclosures never wait for the URL: they are part of the static
+ * shell and hydrate with it. Were they inside a Suspense boundary, its
+ * fallback copy would show until React revealed the streamed one, and a
+ * key press or focus in between would be lost with the replaced button.
+ * Only the current-page marks arrive with the URL, on the same elements. */
 export function DesktopNav(props: {
   groups: NavigationGroup[];
   label: string;
 }) {
-  const pathname = usePathname();
-  // Reset disclosure state on route changes without a cascading effect.
-  return <DesktopNavView key={pathname} {...props} pathname={pathname} />;
+  const [pathname, setPathname] = useState<string | null>(null);
+  return (
+    <>
+      <DesktopNavView {...props} pathname={pathname} />
+      <Suspense fallback={null}>
+        <PathnameReporter onPathname={setPathname} />
+      </Suspense>
+    </>
+  );
 }
 
 type MenuLabels = {

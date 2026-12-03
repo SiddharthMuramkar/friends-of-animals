@@ -62,7 +62,8 @@ describe("sourceOfOffsiteKey", () => {
 });
 
 describe("nonProductionPrefixOf", () => {
-  it("names the environment prefix of a staging, local or preview key", () => {
+  it("names the environment prefix of a ci, local or retired staging or preview key", () => {
+    expect(nonProductionPrefixOf("ci/general/a")).toBe("ci/");
     expect(nonProductionPrefixOf("staging/general/a")).toBe("staging/");
     expect(nonProductionPrefixOf("local/general/a")).toBe("local/");
     expect(nonProductionPrefixOf("pr-12/test_upload/a")).toBe("pr-12/");

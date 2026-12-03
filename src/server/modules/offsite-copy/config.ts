@@ -1,5 +1,5 @@
 // What the off-site copy runs with, read from the worker's environment
-// (worker-prod's variables in docker/README.md). Production with missing or
+// (see docs/media-activation.md). Production with missing or
 // wrong settings is not "no backups, quietly": the run fails and reports
 // each problem by variable name, never by value.
 //
@@ -13,7 +13,7 @@ import type { S3BucketConfig } from "../../ports/copy-bucket-s3";
 import { BUCKET_NAME } from "./domain/keys";
 import type { RetentionWindow } from "./domain/plan";
 
-export const APP_ENVS = ["local", "preview", "staging", "production"] as const;
+export const APP_ENVS = ["local", "ci", "production"] as const;
 
 export type AppEnv = (typeof APP_ENVS)[number];
 
@@ -117,7 +117,13 @@ class EnvReader {
     const file = this.env[`${name}_FILE`]?.trim() || undefined;
     if (value !== undefined || file === undefined) return value;
     try {
-      return readFileSync(file, "utf8").trim() || undefined;
+      // The path comes from the environment at run time. Without the
+      // ignore comment, Turbopack traces the whole repository into every
+      // Vercel Function (about 115 MB each), which slows each cold start.
+      return (
+        readFileSync(/* turbopackIgnore: true */ file, "utf8").trim() ||
+        undefined
+      );
     } catch {
       this.problems.push(`${name}_FILE names a file that can't be read`);
       return undefined;

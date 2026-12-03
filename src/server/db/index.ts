@@ -2,26 +2,30 @@ import "server-only";
 
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { after } from "next/server";
 
 import { env } from "@/env";
+import { systemClock } from "../ports/clock";
+import { serverErrorReporter } from "../observability/server-reporter";
+import { afterCommitWake, withPostCommitWake } from "../outbox/wake";
+import { productionWakeup, queuesEnabled } from "../outbox/vercel-wake";
 
-import { directTls, resolveDatabaseUrl } from "./database-url";
+import { directTls } from "./database-url";
+import { freshAfterIdle } from "./fresh-after-idle";
 import * as schema from "./schema";
 
 // The connection opens lazily, on first use, so importing this module needs
 // no database. `next build` imports it without one.
 function createDb() {
   const config = env();
-  // A preview's DATABASE_URL names a placeholder database; this connects to
-  // the preview's own instead.
-  const url = resolveDatabaseUrl(config.DATABASE_URL, config);
+  const url = config.DATABASE_URL;
   const client = postgres(url, {
     // TLS and how the certificate is checked come from the URL's sslmode
     // (verify-full on Vercel; the local URL has none and stays plain). When
     // it encrypts, start TLS on the first byte to save a round trip.
     ...directTls(url),
-    // PgBouncer in transaction mode (our only public database endpoint)
-    // doesn't support prepared statements.
+    // The pooled endpoint (Neon's PgBouncer)
+    // runs in transaction mode and keeps no prepared statements.
     prepare: false,
     // Each Vercel Function instance keeps its own small pool.
     max: 5,
@@ -33,9 +37,9 @@ function createDb() {
     connect_timeout: 5,
     // Backstop for a server or network that goes silent: give up on a query
     // (waiting for a connection and running together) after 20 s and cancel
-    // it. The app roles' statement_timeout (15 s, set on the VPS) is the
-    // real limit; it fires first while the server answers, with a known
-    // outcome.
+    // it. The app role's statement_timeout (15 s, set by
+    // src/server/db/bootstrap/roles.sql) is the real limit; it fires first
+    // while the server answers, with a known outcome.
     query_timeout: 20,
   });
   return drizzle(client, { schema });
@@ -43,18 +47,34 @@ function createDb() {
 
 export type Db = ReturnType<typeof createDb>;
 
-let instance: Db | undefined;
+// The pool's idle_timeout, in ms: after that long unused, start a new pool
+// rather than trust connections a frozen instance left behind (#324).
+const IDLE_MS = 20_000;
 
-function getDb() {
-  instance ??= createDb();
-  return instance;
-}
+const getDb = freshAfterIdle<Db>({
+  create: createDb,
+  end: (old) => {
+    void old.$client.end({ timeout: 30 }).catch(() => {});
+  },
+  idleMs: IDLE_MS,
+});
 
 /** The app's Drizzle client. Connects on first use. */
-export const db = new Proxy({} as Db, {
+const lazyDb = new Proxy({} as Db, {
   get(_target, prop) {
     const target = getDb();
     const value: unknown = Reflect.get(target, prop);
     return typeof value === "function" ? value.bind(target) : value;
   },
+});
+
+// Register only after a commit; this outer lazy proxy is also the identity
+// emit() sees when callers use the database outside a transaction.
+export const db = withPostCommitWake(lazyDb, (times) => {
+  if (queuesEnabled())
+    afterCommitWake(
+      productionWakeup(systemClock),
+      after,
+      serverErrorReporter
+    )(times);
 });

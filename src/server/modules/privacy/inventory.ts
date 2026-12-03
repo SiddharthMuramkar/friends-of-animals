@@ -320,7 +320,7 @@ const CAPTURED_MESSAGE = {
   policy: "capturedMessages",
   periodKey: "capturedMessages",
   basis:
-    "Local runs and previews capture messages instead of sending them, so a tester can read them; production captures none",
+    "Local and CI runs capture messages instead of sending them, so a tester can read them; production captures none",
   toConfirm: true,
 } as const;
 

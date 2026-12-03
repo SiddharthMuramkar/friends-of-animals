@@ -1,9 +1,7 @@
 // Files seed data (#63): one clean demo file per seeded member, so a
-// preview has file rows that later modules' seed data can point at.
+// local database has file rows that later modules' seed data can point at.
 // Metadata only: no object is written, so a download link to one leads
-// nowhere. The key sits under this deployment's prefix (`pr-<n>/` on a
-// PR's preview), the one the sweeper's hook purges when the preview's
-// database is dropped. Loads under plain Node (the seed script): relative
+// nowhere. The key sits under this run's prefix (`local/`). Loads under plain Node (the seed script): relative
 // imports only, no "server-only".
 
 import { fileAsset } from "../db/schema";

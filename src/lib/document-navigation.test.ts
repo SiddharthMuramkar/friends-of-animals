@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   crossesDirectoryBoundary,
+  neverPrefetched,
   requiresDocumentNavigation,
 } from "./document-navigation";
 
@@ -41,4 +42,28 @@ describe("staff home document boundary", () => {
     "keeps client navigation inside the staff area or other pages from %s to %s",
     (from, to) => expect(requiresDocumentNavigation(from, to)).toBe(false)
   );
+});
+
+describe("links that are never prefetched", () => {
+  it.each([
+    "/gallery",
+    "/gallery/some-entry",
+    "/gallery-report?entry=1",
+    // An open form's document links are re-prefetched while it sits idle,
+    // and the route's prefetch reads the session: an idle tab kept the
+    // database awake (#324).
+    "/documents/privacy-notice/1",
+    "/documents/competition-terms/2",
+  ])("never prefetches %s", (href) => {
+    expect(neverPrefetched(href)).toBe(true);
+  });
+  it.each([
+    "/",
+    "/donate",
+    "/competitions/neighbours",
+    "/documentsx",
+    "/about",
+  ])("prefetches %s as usual", (href) => {
+    expect(neverPrefetched(href)).toBe(false);
+  });
 });

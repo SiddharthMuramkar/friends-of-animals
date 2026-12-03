@@ -4,7 +4,6 @@
       "title": "Your donation",
       "thankYouTitle": "Thank you"
     },
-    "loading": "Loading your donation…",
     "eyebrow": "Donate",
     "title": "Pay {amount}",
     "lead": "Pay by card, UPI or net banking. Your receipt link comes by email as soon as the payment goes through.",

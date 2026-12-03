@@ -1,3 +1,4 @@
+import { errorSummaryForLogs } from "@/server/errors";
 import { sql } from "drizzle-orm";
 
 import { appEnv } from "@/lib/site";
@@ -7,9 +8,8 @@ import {
   type OrgFacts,
 } from "@/server/modules/cms/domain/org-facts";
 
-// The answer GET /api/health gives uptime monitors: the app and its
-// database. The worker has its own check, GET /api/health/worker, so a
-// stalled worker never pages as "the app is down".
+// GET /api/health checks deployment readiness and manual diagnosis.
+// The routine uptime monitor uses the DB-free /verify page.
 //
 // In production it also says whether FOA's organisation facts are all
 // entered (#111), without naming the missing ones: this answer is public,
@@ -28,7 +28,9 @@ async function factsReadiness(
     const missing = missingOrgFacts(await orgFacts());
     return { facts: missing.length > 0 ? "incomplete" : "complete" };
   } catch (error) {
-    console.error("Health check: the organisation facts read failed.", error);
+    console.error(
+      `Health check: the organisation facts read failed: ${errorSummaryForLogs(error)}`
+    );
     return { facts: "unknown" };
   }
 }
@@ -49,8 +51,10 @@ export async function healthResponse({
   try {
     await db.execute(sql`select 1`);
   } catch (error) {
-    // The details stay in the server logs; the response doesn't leak them.
-    console.error("Health check: the database query failed.", error);
+    // Neither the response nor the logs carry the message (#320).
+    console.error(
+      `Health check: the database query failed: ${errorSummaryForLogs(error)}`
+    );
     return Response.json(
       { status: "error", db: { ok: false } },
       { status: 503, headers }

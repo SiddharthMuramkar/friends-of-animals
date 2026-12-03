@@ -39,7 +39,7 @@ it("delivers the seeded guardian link and direct code using the message catalogu
   expect(codeMail?.text === codeWords("text", { code, expiresAt })).toBe(true);
 });
 
-it.each(["staging", "production"] as const)(
+it.each(["ci", "production"] as const)(
   "keeps queued deliveries and existing consent links inactive in %s",
   async (appEnv) => {
     const h = await createHarness();

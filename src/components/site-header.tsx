@@ -12,7 +12,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 import { NAV_GROUPS, ROUTES } from "@/lib/routes";
 import { currentActor } from "@/server/app";
 
-import { DesktopNav, DesktopNavView, MobileMenu } from "./header-nav";
+import { DesktopNav, MobileMenu } from "./header-nav";
 
 type AccountLabels = { signIn: string; workspace: string };
 
@@ -42,7 +42,9 @@ async function AccountAction({ labels }: { labels: AccountLabels }) {
   return <AccountLink labels={labels} signedIn={actor.kind === "user"} />;
 }
 
-export async function SiteHeader() {
+export async function SiteHeader({
+  anonymous = false,
+}: { anonymous?: boolean } = {}) {
   const t = await getTranslations("nav");
   const tc = await getTranslations("common");
   const groups = NAV_GROUPS.map((group) => ({
@@ -84,21 +86,15 @@ export async function SiteHeader() {
         >
           <Logo className="h-10 w-auto max-w-full object-contain object-left sm:h-12" />
         </SiteLink>
-        <Suspense
-          fallback={
-            <DesktopNavView
-              groups={groups}
-              label={t("label")}
-              pathname={null}
-            />
-          }
-        >
-          <DesktopNav groups={groups} label={t("label")} />
-        </Suspense>
+        <DesktopNav groups={groups} label={t("label")} />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
-          <Suspense fallback={<AccountLink labels={account} />}>
-            <AccountAction labels={account} />
-          </Suspense>
+          {anonymous ? (
+            <AccountLink labels={account} />
+          ) : (
+            <Suspense fallback={<AccountLink labels={account} />}>
+              <AccountAction labels={account} />
+            </Suspense>
+          )}
           <ButtonLink href={ROUTES.donate.path} className="max-sm:hidden">
             {t("donate")}
           </ButtonLink>

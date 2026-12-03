@@ -40,8 +40,10 @@ export function r2ConfigOf({
   };
 }
 
-/** Uses R2 when configured and the disk store on an offline local run. */
+/** Production stays closed until #309's media activation gate is complete.
+ * Elsewhere use R2 when configured, or the disk store on an offline local run. */
 export function storageFor(env: StorageEnv & LocalStorageEnv): ObjectStorage {
+  if (env.APP_ENV === "production") return unconfiguredStorage;
   const r2 = r2ConfigOf(env);
   if (r2) return r2Storage(r2, systemClock);
   return localDiskStorageFor(env) ?? unconfiguredStorage;

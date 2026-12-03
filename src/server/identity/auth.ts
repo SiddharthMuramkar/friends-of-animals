@@ -31,14 +31,14 @@ const DAY_SECONDS = 24 * 60 * 60;
 
 /**
  * Better Auth logs a failed background task with the error object, and a
- * database error's message lists the query's parameters (an address, a
- * code). Keep its warnings and errors, but only their message.
+ * database error's message lists query parameters (an address, a code).
+ * Keep its warning/error signal, not any text or arguments from the SDK.
  */
 const logger = {
   level: "warn" as const,
-  log(level: "debug" | "info" | "warn" | "error", message: string) {
+  log(level: "debug" | "info" | "warn" | "error") {
     const write = level === "error" ? console.error : console.warn;
-    write(`[Better Auth] ${message}`);
+    write(`[Better Auth] ${level}`);
   },
 };
 

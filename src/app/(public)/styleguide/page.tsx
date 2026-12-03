@@ -451,7 +451,7 @@ export default async function Page() {
           </div>
         </Sub>
         <Sub title={t("primitives.calloutWithLink")}>
-          {/* What staging and production show on the phone pages until
+          {/* What production shows on the phone pages until
               DLT approval; here, axe checks it in every E2E run. */}
           <SmsOffCallout intent="sign-in" className="max-w-xl" />
           {/* What production's sign-in pages show until SES can send to
