@@ -277,7 +277,7 @@ describe("getInventory", () => {
     });
   });
 
-  it("describes stored email verification and historical SMS verification data before the recipient has an account", async () => {
+  it("describes historical verification data without storing new WorkOS codes in FOA", async () => {
     const h = await createHarness();
     const admin = await h.signIn(await h.seed.superAdmin());
     const visitor = h.as(h.visitor());
@@ -295,9 +295,7 @@ describe("getInventory", () => {
     ).toHaveLength(0);
 
     const rows = await h.db.select().from(verification);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.identifier).toMatch(/^[\w-]{43}$/);
-    expect(rows[0]?.value).toMatch(/^[\w-]{43}:0$/);
+    expect(rows).toHaveLength(0);
 
     const { entries } = await h.as(admin).getInventory();
     const recipient = {
