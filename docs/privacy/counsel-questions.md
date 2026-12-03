@@ -10,14 +10,14 @@ Draft of 3 December 2026, for spec [#327](https://github.com/SiddharthMuramkar/f
 
 - One free competition run by Friends of Animals (FOA), a non-profit in India: digital pictures and typed essays. No fees, donations, payments, SMS, paper forms, video, public gallery or physical collection of artwork.
 - Three ways in, each switched on separately: adults entering themselves; children entered by their school; children entered by a parent or guardian. If a children's route is not approved, it stays closed and FOA agrees a smaller pilot.
-- Sign-in is by email code only. WorkOS (a US identity service) sends invitation and sign-in emails and checks the code. FOA's own application keeps the accounts, permissions, consent records and audit log.
+- The pilot plans email-code sign-in with WorkOS, a US identity service. FOA approved WorkOS's shared sender for invitations and sign-in codes once controlled delivery tests pass. Production sign-in and live email delivery still need verification. FOA's application keeps the accounts, permissions, consent records and audit log. [#418](https://github.com/SiddharthMuramkar/friends-of-animals/issues/418)
 - Judges score entries; two different people approve the results; accepted entries receive a certificate PDF with a QR verification code; schools download a ZIP of their students' certificates.
 
 ## Where the pilot's data is processed
 
 | Service                          | What it holds or handles                                                                               | Where                                                                                                                                                                                                         |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Neon (database)                  | All application data: accounts, children's and guardians' details, entries, consent, audit             | Singapore (AWS `ap-southeast-1`). A project's region is fixed when it is created [1]                                                                                                                          |
+| Neon (database)                  | All application data: accounts, children's and guardians' details, entries, consent, audit             | Singapore (AWS `ap-southeast-1`) is planned for the production cutover [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323). A project's region is fixed at creation [1].               |
 | Vercel (website and Worker)      | Runs the code that reads and writes that data; keeps request logs for 1 day                            | Code pinned to Singapore (`sin1`) in `vercel.json`. Vercel's DPA: its "primary processing facilities are in the United States" and data may be processed wherever Vercel or its subprocessors operate [2]     |
 | Vercel Queues                    | Wake-up messages for background work. They carry record IDs only, no personal details                  | The selected region; during an outage Vercel "may temporarily store messages in a neighboring region"; strict residency "is not supported yet" [3]                                                            |
 | Vercel Sandbox                   | Short-lived machines that scan uploads for malware and render certificate PDFs; stopped after each job | Region chosen per job; FOA's tickets require Singapore or Mumbai with no fallback to other regions (the default would be the US) [4]                                                                          |
@@ -52,7 +52,7 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 ### A3. Adults' consent
 
 - **Question:** For adult participants, is consent the right basis for each of: taking part, showing their name and work publicly, and optional news emails? Does a click on a published version, recorded with time and method, meet the standard?
-- **Current practice:** Each consent is an event (given or withdrawn) on an exact published version of a document. Sign-in codes and notices the law requires are sent without news consent.
+- **Current practice:** Each consent is an event (given or withdrawn) on an exact published version of a document. The planned WorkOS sign-in codes are separate from optional news consent. General app email, including required notices, remains paused (see A15).
 - **Decision blocked:** Publishing the adult consent documents.
 - **Counsel's answer:**
 
@@ -160,8 +160,8 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 ### A15. Messages sent without consent
 
 - **Question:** Which messages may FOA send without news consent because they are needed for the service or required by law (for example: a competition cancelled, a result, a withdrawal confirmed)?
-- **Current practice:** These messages are marked "required by law" in code and sent regardless of news consent.
-- **Decision blocked:** The final list of required messages.
+- **Current practice:** The app can mark a message route "required by law" to bypass news consent. Email for app confirmations, guardian codes and required notices remains paused. FOA and counsel still need to agree which affected workflows can open and which channels to use for required notices. [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388)
+- **Decision blocked:** The final list of required messages and how FOA will deliver them.
 - **Counsel's answer:**
 
   > _(answer here)_
