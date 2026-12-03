@@ -10,22 +10,22 @@ Draft of 3 December 2026, for spec [#327](https://github.com/SiddharthMuramkar/f
 
 - One free competition run by Friends of Animals (FOA), a non-profit in India: digital pictures and typed essays. No fees, donations, payments, SMS, paper forms, video, public gallery or physical collection of artwork.
 - Three ways in, each switched on separately: adults entering themselves; children entered by their school; children entered by a parent or guardian. If a children's route is not approved, it stays closed and FOA agrees a smaller pilot.
-- Sign-in is by email code only. WorkOS (a US identity service) checks the code; FOA's own application keeps the accounts, permissions, consent records and audit log.
+- Sign-in is by email code only. WorkOS (a US identity service) sends invitation and sign-in emails and checks the code. FOA's own application keeps the accounts, permissions, consent records and audit log.
 - Judges score entries; two different people approve the results; accepted entries receive a certificate PDF with a QR verification code; schools download a ZIP of their students' certificates.
 
 ## Where the pilot's data is processed
 
-| Service                         | What it holds or handles                                                                               | Where                                                                                                                                                                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Neon (database)                 | All application data: accounts, children's and guardians' details, entries, consent, audit             | Singapore (AWS `ap-southeast-1`). A project's region is fixed when it is created [1]                                                                                                                      |
-| Vercel (website and Worker)     | Runs the code that reads and writes that data; keeps request logs for 1 day                            | Code pinned to Singapore (`sin1`) in `vercel.json`. Vercel's DPA: its "primary processing facilities are in the United States" and data may be processed wherever Vercel or its subprocessors operate [2] |
-| Vercel Queues                   | Wake-up messages for background work. They carry record IDs only, no personal details                  | The selected region; during an outage Vercel "may temporarily store messages in a neighboring region"; strict residency "is not supported yet" [3]                                                        |
-| Vercel Sandbox                  | Short-lived machines that scan uploads for malware and render certificate PDFs; stopped after each job | Region chosen per job; FOA's tickets require Singapore or Mumbai with no fallback to other regions (the default would be the US) [4]                                                                      |
-| WorkOS (sign-in)                | Email address, an opaque FOA ID and sign-in sessions                                                   | United States: AWS `us-east-1`, backups in `us-west-2`; all 25 listed subprocessors are in the US [5][6]                                                                                                  |
-| Cloudflare R2 (files)           | Uploaded pictures, certificate PDFs, school ZIPs (private)                                             | Not yet created. R2 offers location _hints_ (Asia-Pacific is "best effort and not a guarantee") or guaranteed jurisdictions (EU, US, FedRAMP); there is no India option [7]                               |
-| Amazon SES (email), if approved | Recipient address and message text: sign-in codes, consent links, notices                              | Mumbai (`ap-south-1`) [8]. If SES is refused, a fallback provider is chosen in [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388) and added here                                  |
-| Sentry (error reports)          | Technical error reports, scrubbed of personal details                                                  | EU organisation: events stored in Frankfurt; account and organisation metadata and cron check-ins may be stored in the US; uptime checks run from several countries [9]                                   |
-| Log archive (Amazon S3)         | Technical request logs (time, route, status; allowlisted fields only), kept 365 days                   | Mumbai (`ap-south-1`) [8]                                                                                                                                                                                 |
+| Service                          | What it holds or handles                                                                               | Where                                                                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neon (database)                  | All application data: accounts, children's and guardians' details, entries, consent, audit             | Singapore (AWS `ap-southeast-1`). A project's region is fixed when it is created [1]                                                                                                                          |
+| Vercel (website and Worker)      | Runs the code that reads and writes that data; keeps request logs for 1 day                            | Code pinned to Singapore (`sin1`) in `vercel.json`. Vercel's DPA: its "primary processing facilities are in the United States" and data may be processed wherever Vercel or its subprocessors operate [2]     |
+| Vercel Queues                    | Wake-up messages for background work. They carry record IDs only, no personal details                  | The selected region; during an outage Vercel "may temporarily store messages in a neighboring region"; strict residency "is not supported yet" [3]                                                            |
+| Vercel Sandbox                   | Short-lived machines that scan uploads for malware and render certificate PDFs; stopped after each job | Region chosen per job; FOA's tickets require Singapore or Mumbai with no fallback to other regions (the default would be the US) [4]                                                                          |
+| WorkOS (sign-in and invitations) | Email address, opaque FOA ID, sign-in sessions and authentication email delivery                       | United States. AWS hosting in `us-east-1` and backups in `us-west-2`. WorkOS lists Postmark and SendGrid among its US subprocessors [5][6][8].                                                                |
+| Cloudflare R2 (files)            | Uploaded pictures, certificate PDFs, school ZIPs (private)                                             | Not yet created. R2 offers location _hints_ (Asia-Pacific is "best effort and not a guarantee") or guaranteed jurisdictions (EU, US, FedRAMP); there is no India option [7]                                   |
+| General app email                | Confirmations, guardian/consent codes and other app notices                                            | Unavailable under the WorkOS-only decision. No service is approved. FOA must agree how to handle required messages before release [#388](https://github.com/SiddharthMuramkar/friends-of-animals/issues/388). |
+| Sentry (error reports)           | Technical error reports, scrubbed of personal details                                                  | EU organisation: events stored in Frankfurt; account and organisation metadata and cron check-ins may be stored in the US; uptime checks run from several countries [9]                                       |
+| Private log archive              | Technical request logs (time, route and status only where allowed), with 365-day retention             | Provider and location pending approval and cutover verification in [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323).                                                                |
 
 The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/issues/299) found that neither Vercel's nor Neon's DPA has India-specific terms [2][10].
 
@@ -44,7 +44,7 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 
 - **Question:** Please approve, or give, the pilot competition terms: eligibility, the free entry, typed essays and digital pictures, judging, how results are approved and published, certificates for accepted entries, and what FOA may do with entries (including any licence to display them).
 - **Current practice:** A draft exists (`competition-terms-draft.ts`). Already published results stay unchanged after a later withdrawal until FOA sets a policy ([#362](https://github.com/SiddharthMuramkar/friends-of-animals/issues/362)).
-- **Decision blocked:** Opening the competition for entries.
+- **Decision blocked:** Opening the competition for entries. Please tell FOA which acknowledgments and notices must reach people outside the app before those workflows can open.
 - **Counsel's answer:**
 
   > _(answer here)_
@@ -97,7 +97,7 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 ### A8. Withdrawal
 
 - **Question:** Are these withdrawal routes adequate? Is there a time within which FOA must act? What happens to results already published?
-- **Current practice:** Withdrawal counts at once and stops the entry at every later stage (shortlist, verification, judging, results, certificates). A guardian without an account can withdraw on a public page with a one-time email code; families recorded only by phone ask the school or FOA, and staff record it ([#408](https://github.com/SiddharthMuramkar/friends-of-animals/issues/408)).
+- **Current practice:** Withdrawal counts at once and stops the entry at every later stage (shortlist, verification, judging, results, certificates). The planned public withdrawal route for guardians without an account requires a one-time code sent through general app email, which is unavailable. Families recorded only by phone ask the school or FOA to record the withdrawal ([#408](https://github.com/SiddharthMuramkar/friends-of-animals/issues/408)). Please confirm which fallback FOA can use for people without an account.
 - **Decision blocked:** The children's routes, and the withdrawal wording in the consent documents.
 - **Counsel's answer:**
 
@@ -114,8 +114,8 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 
 ### A10. Logs and CERT-In
 
-- **Question:** Do CERT-In's 2022 directions bind FOA, given its legal form (trust, society or Section 8 company)? If so, is the Mumbai log archive enough for the "within the Indian jurisdiction" log rule, given that Vercel itself also keeps request logs for 1 day and processes primarily in the US [2]? Who must FOA report a cyber incident to, and within what time?
-- **Current practice:** Production logs are copied to a private Mumbai store and deleted after 365 days. CERT-In's FAQ says logs "may be stored outside India" if produced in reasonable time; its directions say "within the Indian jurisdiction" [10].
+- **Question:** Do CERT-In's 2022 directions bind FOA, given its legal form (trust, society or Section 8 company)? If so, what location and access requirements must the proposed private log archive meet, given that Vercel itself also keeps request logs for 1 day and processes primarily in the US [2]? Who must FOA report a cyber incident to, and within what time?
+- **Current practice:** The new release calls for a private archive with 365-day retention. The archive's location and actual retention still need cutover verification. CERT-In's FAQ says logs "may be stored outside India" if produced in reasonable time; its directions say "within the Indian jurisdiction" [10].
 - **Decision blocked:** The log promise in the privacy notice; FOA's incident-reporting contact.
 - **Counsel's answer:**
 
@@ -124,7 +124,7 @@ The research for [#299](https://github.com/SiddharthMuramkar/friends-of-animals/
 ### A11. Retention, erasure and privacy requests
 
 - **Question:** Please confirm or change the retention periods in the [data inventory](data-inventory.md). When a person asks for erasure, may FOA keep the audit log and records needed as legal evidence? Are 30 days right for answering privacy requests and for erasures?
-- **Current practice:** Every period is marked "to confirm" and automatic deletion is off. Erasure is off. Unused WorkOS sign-in identities are deleted after 24 hours ([#345](https://github.com/SiddharthMuramkar/friends-of-animals/issues/345)).
+- **Current practice:** Every period is marked "to confirm" and automatic deletion is off. Erasure is off. The proposal is to delete unused WorkOS sign-in identities after 24 hours. Implementation and staging verification are pending ([#345](https://github.com/SiddharthMuramkar/friends-of-animals/issues/345)).
 - **Decision blocked:** Turning on retention and erasure.
 - **Counsel's answer:**
 
@@ -188,7 +188,7 @@ Read on 3 December 2026 unless stated.
 5. WorkOS, security review ("AWS in the United States, in the us-east-1 region, with backups replicated to us-west-2"). https://workos.com/blog/workos-security-review ; Data Processing Addendum, Exhibit B. https://workos.com/legal/data-processing-addendum
 6. WorkOS Trust Center, subprocessors. https://trust.workos.com/subprocessors
 7. Cloudflare, R2 data location (location hints; jurisdictions `eu`, `us`, `fedramp`). https://developers.cloudflare.com/r2/reference/data-location
-8. AWS, Regions (`ap-south-1` is Mumbai, India) and SES endpoints. https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html ; https://docs.aws.amazon.com/general/latest/gr/ses.html
+8. WorkOS, Email delivery. https://workos.com/docs/email
 9. Sentry, Data storage location (US or EU). https://docs.sentry.io/organization/data-storage-location/
 10. #299 research note, read 2 December 2026, with its primary sources (DPDP Act, CERT-In directions of 28 April 2022 and FAQ, Neon and Vercel DPAs): branch `research/data-residency-latency`, `docs/research/data-residency-latency.md`.
 11. Digital Personal Data Protection Rules, 2025, G.S.R. 846(E), 13 November 2025: rule 1(4) (rules 3, 5-16, 22 and 23 start "eighteen months after" publication, which MeitY's enforcement timeline gives as 13 May 2027) and rule 10. https://egazette.gov.in/WriteReadData/2025/267650.pdf (MeitY copy: https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf)
