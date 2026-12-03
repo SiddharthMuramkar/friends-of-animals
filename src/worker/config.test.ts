@@ -25,8 +25,20 @@ describe("workerConfig", () => {
       passwordFile: undefined,
       queue: { name: "default" },
       r2: undefined,
+      fileProcessing: [],
       clamd: { CLAMD_HOST: undefined, CLAMD_PORT: 3310 },
     });
+  });
+
+  it("parses only known managed file steps", () => {
+    const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
+    expect(
+      workerConfig({ ...base, FILE_PROCESSING: " scan,images,scan" })
+        .fileProcessing
+    ).toEqual(["scan", "images"]);
+    expect(() => workerConfig({ ...base, FILE_PROCESSING: "stamp" })).toThrow(
+      /FILE_PROCESSING/
+    );
   });
 
   it("leaves Sandbox Scan disabled without an approved snapshot and isolates it to media", () => {

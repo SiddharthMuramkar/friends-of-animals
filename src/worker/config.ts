@@ -61,6 +61,7 @@ import {
   refundJobEnvSchema,
   sandboxMediaEnvSchema,
   scanJobEnvSchemaFor,
+  type FileProcessingStep,
   type ScannerEnv,
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
@@ -90,6 +91,8 @@ type Common = {
   sentryDsn: string | undefined;
   /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
+  /** Managed scan and image steps approved for this deployment. */
+  fileProcessing?: readonly FileProcessingStep[];
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
   sandboxScan?: { region: "sin1" | "bom1"; snapshotId: string };
@@ -244,6 +247,7 @@ export function workerConfig(
       const r2 = r2ConfigFor(storagePart, env);
       return r2 && env.R2_BUCKET ? { ...r2, bucket: env.R2_BUCKET } : undefined;
     })(),
+    fileProcessing: env.FILE_PROCESSING,
     clamd: {
       CLAMD_HOST: mediaAllowed ? env.CLAMD_HOST : undefined,
       CLAMD_PORT: env.CLAMD_PORT,

@@ -1,6 +1,7 @@
 import type { UseCaseContext } from "../../use-cases";
 import { unconfiguredScanner } from "../../ports/malware-scanner";
 import { unconfiguredStorage } from "../../ports/storage";
+import { canUpload } from "../files/domain/capabilities";
 import {
   isEntryFilePurpose,
   isFilePurposeAvailable,
@@ -9,7 +10,10 @@ import {
 import type { UploadKind } from "./domain/upload-rules";
 import { uploadRuleFor } from "./rules";
 
-type EntryCapabilities = Pick<UseCaseContext, "appEnv" | "storage" | "scanner">;
+type EntryCapabilities = Pick<
+  UseCaseContext,
+  "appEnv" | "files" | "storage" | "scanner"
+>;
 
 export const ENTRY_UPLOAD_PURPOSES = {
   image: "entry_image",
@@ -27,7 +31,8 @@ export function entryFileRefusal(ctx: EntryCapabilities, purpose: string) {
   }
   if (
     ctx.storage === unconfiguredStorage ||
-    ctx.scanner === unconfiguredScanner
+    !canUpload({ ...ctx.files, appEnv: ctx.appEnv }, purpose) ||
+    (ctx.appEnv !== "production" && ctx.scanner === unconfiguredScanner)
   ) {
     return "storage_unavailable" as const;
   }

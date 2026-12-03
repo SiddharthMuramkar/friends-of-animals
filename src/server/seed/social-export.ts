@@ -76,7 +76,7 @@ export const seedSocialExport: Seeder = async (deps) => {
     // worker; production queues stamp work normally on the first request.
     const input = { fileId: social.fileId, variant: "social" as const };
     if (
-      (await db.transaction((tx) => queueStamp(tx, clock, input))) ===
+      (await db.transaction((tx) => queueStamp(tx, clock, "local", input))) ===
       "unavailable"
     )
       continue;

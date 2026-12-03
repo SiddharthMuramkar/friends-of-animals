@@ -52,7 +52,7 @@ export function requestCertificateShare(
     input,
     "certificate.request_share",
     async (ctx, row) => {
-      const status = await queueStamp(ctx.db, ctx.clock, {
+      const status = await queueStamp(ctx.db, ctx.clock, ctx.appEnv, {
         fileId: row.pdfFileId!,
         variant: "certificate_share",
       });

@@ -5,6 +5,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import {
+  canProcess,
+  type FileProcessingConfig,
+} from "../files/domain/capabilities";
+import {
   certificate,
   entryFile,
   fileAsset,
@@ -138,8 +142,10 @@ export async function stampedImage(ctx: { db: AppDb }, input: StampInput) {
 export async function queueStamp(
   tx: AppDb,
   clock: Clock,
+  appEnv: FileProcessingConfig["appEnv"],
   input: StampInput
 ): Promise<"ready" | "queued" | "unavailable"> {
+  if (!canProcess({ appEnv }, "stamping")) return "unavailable";
   const [file] = await tx
     .select({ id: fileAsset.id })
     .from(fileAsset)

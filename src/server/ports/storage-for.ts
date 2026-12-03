@@ -7,9 +7,14 @@ import { join } from "node:path";
 import {
   STORAGE_KEYS,
   type Env,
+  type FileProcessingStep,
   type StorageKeyName,
   type StoragePart,
 } from "../../env.schema";
+import {
+  canProcess,
+  type FileProcessingConfig,
+} from "../modules/files/domain/capabilities";
 import { systemClock } from "./clock";
 import {
   StorageNotConfiguredError,
@@ -27,6 +32,7 @@ export type StorageEnv = {
   R2_WEB_SECRET_ACCESS_KEY?: string | undefined;
   R2_BUCKET?: string | undefined;
   PUBLIC_ASSET_BASE_URL?: string | undefined;
+  FILE_PROCESSING?: readonly FileProcessingStep[] | undefined;
 };
 
 export type LocalStorageEnv = {
@@ -104,12 +110,29 @@ export function r2ConfigOf(env: StorageEnv): R2Config | null {
   return r2ConfigFor("website", env);
 }
 
-/** The website's storage. Production stays closed until #309's media
- * activation gate is complete. Elsewhere use R2 when the website's key is
- * set, or the disk store on an offline local run. */
+/** The website can accept scanned uploads only with its own credentials and bucket. */
+export function websiteFileProcessing(
+  env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
+): FileProcessingConfig {
+  if (env.APP_ENV !== "production") return { appEnv: env.APP_ENV };
+  return {
+    appEnv: env.APP_ENV,
+    processing: {
+      storage: !!env.R2_BUCKET && r2ConfigOf(env) !== null,
+      steps: env.FILE_PROCESSING ?? [],
+    },
+  };
+}
+
+/** The website's storage, with its own R2 key or the offline local disk store. */
 export function storageFor(env: StorageEnv & LocalStorageEnv): ObjectStorage {
-  if (env.APP_ENV === "production") return unconfiguredStorage;
   const r2 = r2ConfigOf(env);
+  if (
+    env.APP_ENV === "production" &&
+    !canProcess(websiteFileProcessing(env), "uploads")
+  ) {
+    return unconfiguredStorage;
+  }
   if (r2) return r2Storage(r2, systemClock);
   return localDiskStorageFor(env) ?? unconfiguredStorageFor("website");
 }

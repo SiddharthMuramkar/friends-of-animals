@@ -21,7 +21,7 @@ import { sqlState } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
-import { isFilePurposeAvailable } from "../files/domain/purposes";
+import { disciplineOffered } from "../files/domain/capabilities";
 import { orderedKeyDates } from "./domain/key-dates";
 import { publishProblems, type PublishProblem } from "./domain/publish-rules";
 import { competitionSlugCandidates } from "./domain/slug";
@@ -165,7 +165,7 @@ export async function createCompetition(
   const { values } = parsed;
   if (
     values.disciplines.includes("videography") &&
-    !isFilePurposeAvailable("entry_video", ctx.appEnv)
+    !disciplineOffered(ctx, "videography")
   ) {
     return { ok: false, error: "invalid_input", fields: ["disciplines"] };
   }
@@ -331,7 +331,7 @@ export async function updateCompetition(
       if (
         values.disciplines.includes("videography") &&
         !stored.values.disciplines.includes("videography") &&
-        !isFilePurposeAvailable("entry_video", ctx.appEnv)
+        !disciplineOffered(ctx, "videography")
       ) {
         return { ok: false, error: "invalid_input", fields: ["disciplines"] };
       }

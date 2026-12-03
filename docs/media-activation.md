@@ -2,11 +2,12 @@
 
 The hosting cutover is **not** approval to turn on uploads or certificate rendering.
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
-app refuses uploads and signed downloads even if R2 credentials were accidentally
-supplied; public asset URLs stay unset. The default Worker never claims Scan or
+app refuses uploads and signed downloads while `FILE_PROCESSING` is empty, even
+with R2 credentials. Public asset URLs stay unset. The default Worker never claims Scan or
 media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
 work whose processing is set up. Its own storage key allows Institution
-certificate ZIP work and, with the bundled processor, clean image Derivatives.
+certificate ZIP work. Scan needs the explicit `scan` switch and image
+Derivatives also need the `images` switch and the bundled image processor.
 HEIC decoding and all resizes share one 30-second subprocess deadline. The
 consumer stops the subprocess before retrying a timeout, without publishing
 partial images. The managed Scan requires an approved signatures snapshot and
@@ -15,7 +16,7 @@ approved certificate snapshot. When processing is disabled, a commit or nightly 
 database or scheduling a retry. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
-`PUBLIC_ASSET_BASE_URL`, `SANDBOX_REGION`, `SANDBOX_CLAMAV_SNAPSHOT_ID`,
+`FILE_PROCESSING`, `PUBLIC_ASSET_BASE_URL`, `SANDBOX_REGION`, `SANDBOX_CLAMAV_SNAPSHOT_ID`,
 `SANDBOX_CERTIFICATE_SNAPSHOT_ID`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 

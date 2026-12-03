@@ -330,6 +330,22 @@ const scannerVariables = {
     .default(3310),
 };
 
+const fileProcessingStep = z.enum(["scan", "images"]);
+export type FileProcessingStep = z.infer<typeof fileProcessingStep>;
+
+/** Leave managed upload processing off until each isolated rehearsal passes. */
+const fileProcessingVariables = {
+  FILE_PROCESSING: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value.trim() === ""
+        ? []
+        : [...new Set(value.split(",").map((step) => step.trim()))]
+    )
+    .pipe(z.array(fileProcessingStep)),
+};
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
@@ -599,6 +615,7 @@ export const envSchema = z
     ),
     ...secretVariables,
     ...storageVariables,
+    ...fileProcessingVariables,
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
@@ -698,6 +715,7 @@ export function scanJobEnvSchemaFor(part: "worker" | "media") {
       ...sharedStorageVariables,
       ...keyVariables(part),
       ...scannerVariables,
+      ...fileProcessingVariables,
     })
     .superRefine(requireWholeStorageConfig([part]));
 }

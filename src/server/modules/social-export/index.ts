@@ -60,7 +60,7 @@ async function queueSocialExport(
       .where(eq(socialExport.galleryItemId, gallery.id))
       .for("update");
     if (prior && matchesSource(prior, source)) return failure("already_queued");
-    const stamp = await queueStamp(tx, ctx.clock, {
+    const stamp = await queueStamp(tx, ctx.clock, ctx.appEnv, {
       fileId: source.fileId,
       variant: "social",
     });
@@ -166,7 +166,7 @@ async function requestSocialExportStamp(
     const scoped = { ...ctx, db: tx };
     const live = await lockedExport(scoped, input.exportId);
     if (!live.ok) return live;
-    const stamp = await queueStamp(tx, ctx.clock, {
+    const stamp = await queueStamp(tx, ctx.clock, ctx.appEnv, {
       fileId: live.source.fileId,
       variant: "social",
     });

@@ -131,7 +131,7 @@ async function seedLocalAuctionImage(
       now,
     });
     return (
-      (await queueStamp(tx, clock, {
+      (await queueStamp(tx, clock, "local", {
         fileId: input.assetId,
         variant: "gallery",
       })) === "queued"

@@ -16,6 +16,7 @@ import {
 } from "../db/database-url";
 import { freshAfterIdle } from "../db/fresh-after-idle";
 import * as schema from "../db/schema";
+import { canProcess } from "../modules/files/domain/capabilities";
 import { hostInDoubt } from "../seed/target";
 import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
@@ -111,22 +112,37 @@ export function productionMediaDeps(
   capabilities: ReadonlySet<MediaCapability>;
 } {
   const config = productionWorkerConfig("media");
+  const capabilities = mediaCapabilities(config, images);
   return {
-    deps: (deps.media ??= workerDepsFor(config, errors, images)),
-    capabilities: mediaCapabilities(config, images),
+    deps: (deps.media ??= workerDepsFor(
+      config,
+      errors,
+      capabilities.has("images") ? images : undefined
+    )),
+    capabilities,
   };
 }
 
 /** What the media consumer can run with `config`. Sandboxes never get a
  * storage key: only the consumer holds R2_MEDIA_*. */
 export function mediaCapabilities(
-  config: Pick<WorkerConfig, "r2" | "sandboxScan" | "sandboxCertificates">,
+  config: Pick<
+    WorkerConfig,
+    "r2" | "fileProcessing" | "sandboxScan" | "sandboxCertificates"
+  >,
   images?: ImageProcessor
 ): ReadonlySet<MediaCapability> {
   if (!config.r2) return new Set();
   const capabilities = new Set<MediaCapability>(["storage"]);
-  if (images) capabilities.add("images");
-  if (config.sandboxScan) capabilities.add("scan");
+  const processing = {
+    appEnv: "production" as const,
+    processing: { storage: true, steps: config.fileProcessing ?? [] },
+  };
+  if (config.sandboxScan && canProcess(processing, "uploads")) {
+    capabilities.add("scan");
+    if (images && canProcess(processing, "pictures"))
+      capabilities.add("images");
+  }
   if (config.sandboxCertificates) capabilities.add("certificates");
   return capabilities;
 }
@@ -155,7 +171,9 @@ function workerDepsFor(
     )
   );
   const scan =
-    config.queue.name === "media" && config.r2 ? config.sandboxScan : undefined;
+    config.queue.name === "media" && mediaCapabilities(config).has("scan")
+      ? config.sandboxScan
+      : undefined;
   const certificatePdf =
     config.queue.name === "media" && config.r2
       ? config.sandboxCertificates

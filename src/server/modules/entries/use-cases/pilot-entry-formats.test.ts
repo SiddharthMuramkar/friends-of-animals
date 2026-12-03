@@ -121,7 +121,17 @@ describe("pilot entry formats", () => {
     expect(presign).not.toHaveBeenCalled();
     expect(await h.db.select().from(fileAsset)).toHaveLength(0);
 
-    const configured = createApp({ ...h.deps, appEnv: "production" }).as(actor);
+    const files = {
+      ...h.deps.files,
+      appEnv: "production" as const,
+      processing: { storage: true, steps: ["scan", "images"] } as const,
+    };
+    const configured = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files,
+      scanner: unconfiguredScanner,
+    }).as(actor);
     expect(await configured.startEntryUpload(input)).toMatchObject({
       ok: true,
     });

@@ -86,24 +86,53 @@ it("does not run media work over ordinary HTTP either", async () => {
   }
 });
 
-it("requires media storage and a bundled image processor before accepting image work", () => {
+it("requires media keys, the approved Scan snapshot and each processing switch", () => {
   const r2 = {
     accountId: "0123456789abcdef0123456789abcdef",
     accessKeyId: "media-key",
     secretAccessKey: "media-secret",
     bucket: "foa-files",
   };
-  expect([...mediaCapabilities({ r2 })]).toEqual(["storage"]);
   const images = { processImage: vi.fn() };
-  expect([...mediaCapabilities({ r2 }, images)]).toEqual(["storage", "images"]);
-  expect([...mediaCapabilities({ r2: undefined }, images)]).toEqual([]);
   const sandboxScan = { region: "sin1", snapshotId: "snap_verified" } as const;
+  const fileProcessing = ["scan", "images"] as const;
   expect([...mediaCapabilities({ r2, sandboxScan }, images)]).toEqual([
     "storage",
-    "images",
+  ]);
+  expect([...mediaCapabilities({ r2, fileProcessing }, images)]).toEqual([
+    "storage",
+  ]);
+  expect([
+    ...mediaCapabilities(
+      { r2, sandboxScan, fileProcessing: ["images"] },
+      images
+    ),
+  ]).toEqual(["storage"]);
+  expect([
+    ...mediaCapabilities({ r2, sandboxScan, fileProcessing: ["scan"] }, images),
+  ]).toEqual(["storage", "scan"]);
+  expect([...mediaCapabilities({ r2, sandboxScan, fileProcessing })]).toEqual([
+    "storage",
     "scan",
   ]);
-  expect([...mediaCapabilities({ r2: undefined, sandboxScan })]).toEqual([]);
+  expect([
+    ...mediaCapabilities({ r2, sandboxScan, fileProcessing }, images),
+  ]).toEqual(["storage", "scan", "images"]);
+  expect([
+    ...mediaCapabilities(
+      { r2: undefined, sandboxScan, fileProcessing },
+      images
+    ),
+  ]).toEqual([]);
+});
+
+it("keeps certificates behind their independent media storage and snapshot gate", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
   const sandboxCertificates = {
     region: "sin1",
     snapshotId: "snap_certificates",
