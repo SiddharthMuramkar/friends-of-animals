@@ -11,6 +11,7 @@ const filled: SiteFactsBody = {
     name: "A. Example",
     email: "grievance@friendsofanimals.example",
   },
+  certificateSignatory: { name: "A. Signatory", title: "Secretary" },
 };
 
 function refused(value: unknown): string[] {
@@ -27,8 +28,17 @@ describe("facts kind (site facts)", () => {
       address: "",
       socials: [],
       grievanceOfficer: { name: "", email: "" },
+      certificateSignatory: { name: "", title: "" },
     });
     expect(factsKind.parse(factsKind.seedBody()).ok).toBe(true);
+  });
+
+  it("reads a document published before the certificate signatory existed with no signatory", () => {
+    const { certificateSignatory: _, ...older } = filled;
+    expect(factsKind.sanitize(older)).toEqual({
+      ...filled,
+      certificateSignatory: { name: "", title: "" },
+    });
   });
 
   it("accepts FOA's confirmed facts", () => {
