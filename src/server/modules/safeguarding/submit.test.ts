@@ -53,6 +53,47 @@ const NOTHING = { reports: 0, limits: 0, redemptions: 0, events: 0 };
 const ON_THE_HOUR = "2026-03-02T04:30:00Z";
 
 describe("submitSafeguardingReport", () => {
+  it("requires production approval and a lead with a confirmed factor", async () => {
+    const h = await createHarness({ appEnv: "production" });
+    const visitor = h.visitor();
+    const lead = await h.seed.member();
+    await h.seed.grant(lead, {
+      role: "safeguarding_lead",
+      scope: { type: "global" },
+    });
+
+    await expect(send(h, visitor)).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    await h.settings.set("safeguarding.reportFormApproved", true);
+    await expect(send(h, visitor)).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await counts(h)).toEqual(NOTHING);
+
+    await h.seed.authenticator(lead);
+    await expect(send(h, visitor)).resolves.toEqual({ ok: true });
+  });
+
+  it("leaves stale submissions closed when production alert email is unavailable", async () => {
+    const h = await createHarness({ appEnv: "production", emailReady: false });
+    const lead = await h.seed.member();
+    await h.seed.grant(lead, {
+      role: "safeguarding_lead",
+      scope: { type: "global" },
+    });
+    await h.seed.authenticator(lead);
+    await h.settings.set("safeguarding.reportFormApproved", true);
+
+    await expect(send(h, h.visitor())).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await counts(h)).toEqual(NOTHING);
+  });
+
   it("stores a new report and answers { ok: true } with nothing else", async () => {
     const h = await createHarness();
 

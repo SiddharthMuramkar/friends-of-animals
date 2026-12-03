@@ -1,8 +1,11 @@
 ---
-Status: accepted
+Status: superseded
 ---
 
 # Better Auth sits behind the identity module, with no HTTP handler
+
+The WorkOS pilot supersedes this decision.
+[WorkOS verifies email and manages provider Sessions](./0010-workos-identity-provider.md).
 
 Sign-in uses Better Auth 1.7 (the locked stack) for one-time codes and
 database sessions, but only the identity module calls it, always through

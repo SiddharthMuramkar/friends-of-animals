@@ -1,14 +1,11 @@
 import { count } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { createApp } from "@/server/app";
 import { otpRateLimit, verification } from "@/server/db/schema";
-import { settingsFor } from "@/server/deps";
 import { createHarness, type Harness } from "@/test/harness";
 
 // Sign-up and sign-in by email while email sign-in is off: switched off on
-// the settings screen (`auth.emailSignIn`), or in production until SES can
-// send to anyone (DECISIONS R-27). The pages then say sign-in opens soon.
+// settings or in production while WorkOS is unavailable.
 
 const ASHA = "asha@example.test";
 
@@ -98,22 +95,29 @@ describe("signInMethods, for email", () => {
   });
 });
 
-describe("production before SES can send to anyone", () => {
-  function production(h: Harness) {
-    return createApp({
-      ...h.deps,
-      settings: settingsFor(h.deps.settings, { emailSignInReady: false }),
-    });
-  }
-
+describe("production before WorkOS is configured", () => {
   it("keeps email sign-in off even when switched on, and sends nothing", async () => {
-    const h = await harness({ email: "on" });
-    const app = production(h);
+    const h = await createHarness({
+      appEnv: "production",
+      identityReady: false,
+    });
+    await h.settings.set("auth.emailSignIn", true);
 
-    expect((await app.as(h.visitor()).signInMethods()).email).toBe(false);
-    expect(await app.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual(
-      { ok: false, error: "email_disabled" }
-    );
+    expect((await h.as(h.visitor()).signInMethods()).email).toBe(false);
+    expect(await h.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual({
+      ok: false,
+      error: "email_disabled",
+    });
     expect(h.email.sent).toEqual([]);
+    expect(await rows(h, verification)).toBe(0);
+    expect(await rows(h, otpRateLimit)).toBe(0);
   });
+});
+
+it("keeps WorkOS code delivery available when general mail is unconfigured", async () => {
+  const h = await createHarness({ appEnv: "production", emailReady: false });
+  const visitor = h.as(h.visitor());
+  expect((await visitor.signInMethods()).email).toBe(true);
+  expect(await visitor.requestEmailCode({ email: ASHA })).toEqual({ ok: true });
+  expect(h.email.codeFor(ASHA)).toMatch(/^\d{6}$/);
 });

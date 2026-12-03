@@ -23,7 +23,7 @@ import {
 } from "@/server/crypto/blind-index";
 import { createFieldCipher } from "@/server/crypto/field-cipher";
 import type { Actor, RequestMeta } from "@/server/actor";
-import type { Deps } from "@/server/deps";
+import { settingsFor, type Deps } from "@/server/deps";
 import { resolveActor } from "@/server/identity";
 import { headersFor } from "@/server/identity/request";
 import { isStaffRole } from "@/server/access/domain/roles";
@@ -42,10 +42,14 @@ import { createTestDb, type TestDb } from "./db";
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
 import { FakeEmail } from "./fakes/email";
+import { unconfiguredEmailSender } from "@/server/ports/email";
 import { FakeSms } from "./fakes/sms";
 import { FakeErrorReporter } from "./fakes/errors";
 import { FakeMalwareScanner } from "./fakes/malware-scanner";
 import { FakePdfRenderer } from "./fakes/pdf";
+import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
+import { codeEmail } from "@/server/identity/code-email";
+import { SESSION_LIFETIME_DAYS } from "@/server/identity/settings";
 import { FakeMediaProcessor } from "./fakes/media";
 import { FakePaymentGateway } from "./fakes/payment-gateway";
 import { FakeCdnPurger } from "./fakes/cdn-purger";
@@ -169,7 +173,14 @@ export const TEST_FILES = {
 export const TEST_HUMAN_CHECK_DIFFICULTY = 4;
 
 export async function createHarness(
-  options: { now?: Date | string; appEnv?: Deps["appEnv"]; db?: TestDb } = {}
+  options: {
+    now?: Date | string;
+    appEnv?: Deps["appEnv"];
+    db?: TestDb;
+    /** Simulate an unavailable general email sender. Defaults to ready. */
+    emailReady?: boolean;
+    identityReady?: boolean;
+  } = {}
 ): Promise<Harness> {
   const db = options.db ?? (await createTestDb());
   // Close the database when the test ends. Left open, Postgres's timers,
@@ -182,6 +193,15 @@ export async function createHarness(
     onChange: (now) => vi.setSystemTime(now),
   });
   const email = new FakeEmail(clock);
+  const emailReady = options.emailReady ?? true;
+  const identityProvider =
+    options.identityReady === false
+      ? null
+      : fakeIdentityProvider({
+          now: () => clock.now(),
+          accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
+          captureCode: (to, code) => email.send(codeEmail(to, code, 10)),
+        });
   const sms = new FakeSms(clock);
   const settings = new TestSettings({ db, clock });
   const cookies = new FakeCookieJar(clock);
@@ -196,17 +216,21 @@ export async function createHarness(
     appEnv: options.appEnv ?? "local",
     db,
     clock,
-    email,
+    email: emailReady ? email : unconfiguredEmailSender,
+    emailReady,
     sms,
     cookies,
     auth: TEST_AUTH,
+    identityProvider,
     // Fresh keys per harness, as a deployment has its own.
     cipher: createFieldCipher({
       primary: 1,
       keys: new Map([[1, randomBytes(32)]]),
     }),
     blindIndex: createBlindIndex(randomBytes(32) as BlindIndexKey),
-    settings,
+    settings: settingsFor(settings, {
+      emailSignInReady: identityProvider !== null,
+    }),
     errors,
     storage,
     files: TEST_FILES,
@@ -301,7 +325,24 @@ export async function createHarness(
       totpCode(base32Decode(SEED_TOTP_SECRET), at),
     seed: createSeedBuilders(deps),
     // Every queue, worker-media's included.
-    drain: () => drainUntilIdle(deps, { queue: "all" }),
+    drain: () =>
+      drainUntilIdle(
+        {
+          ...deps,
+          ...(identityProvider
+            ? {
+                revokeWorkOSSession: (providerSessionId: string) =>
+                  identityProvider.revokeSession(providerSessionId),
+                deleteWorkOSIdentity: (
+                  providerUserId: string,
+                  formerUserId: string
+                ) =>
+                  identityProvider.deleteIdentity(providerUserId, formerUserId),
+              }
+            : {}),
+        },
+        { queue: "all" }
+      ),
     storage,
     scanner,
     media,

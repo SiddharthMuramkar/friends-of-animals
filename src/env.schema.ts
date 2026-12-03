@@ -95,7 +95,7 @@ const msg91Variables = {
   /**
    * MSG91, production's SMS provider: the account's auth key and the id of
    * the DLT-approved sign-in code template. Optional: without them
-   * production refuses to send SMS (sign-in by phone stays switched off
+   * production refuses to send SMS (general SMS notifications stay switched off
    * until DLT approval), and other environments never call MSG91.
    */
   MSG91_AUTH_KEY: z.string().optional(),
@@ -108,12 +108,20 @@ const msg91Variables = {
   MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: z.string().optional(),
 };
 
-const secretVariables = {
-  /**
-   * Signs session cookies and keys the sign-in rate limits (Better Auth).
-   * Required on ci and production; a local run without it uses a fixed development secret (src/server/deps.ts).
-   */
+const foaAuthSecretVariables = {
+  /** FOA's existing HMAC and authenticator-sealing secret. */
+  FOA_AUTH_SECRET: secret(),
+  /** Backward-compatible input name; never a second or rotated key. */
   BETTER_AUTH_SECRET: secret(),
+};
+
+const secretVariables = {
+  ...foaAuthSecretVariables,
+  // The website selects WorkOS only when all three are present and the
+  // cookie password is long enough. A partial setup leaves sign-in closed.
+  WORKOS_API_KEY: z.string().optional(),
+  WORKOS_CLIENT_ID: z.string().optional(),
+  WORKOS_COOKIE_PASSWORD: z.string().optional(),
   /**
    * Lets the Seam 2 journeys read the capture mailbox outside production
    * (sent as the x-capture-mailbox-token header). Without it the mailbox
@@ -191,86 +199,6 @@ function requireWholeStorageConfig(
       `R2 is half configured. Set ${missing.join(", ")} too, or unset ` +
       "every R2_ variable to run without storage.",
   });
-}
-
-/**
- * Amazon SES, production's email provider (#57, HR-12): the region, an IAM
- * key pair allowed to send, the sender, and an optional configuration set.
- * Key id, secret and sender come together or not at all: without them
- * production refuses to send email (src/server/ports/email-sender-for.ts),
- * and other environments never call SES whatever is set. Messages never
- * repeat a value, since the secret is among them.
- */
-const sesVariables = {
-  /** An AWS region name; FOA sends from Mumbai. */
-  SES_REGION: z
-    .string()
-    .regex(/^[a-z]{2}(-[a-z]+)+-\d$/, {
-      error: "must be an AWS region name, like ap-south-1",
-    })
-    .default("ap-south-1"),
-  SES_ACCESS_KEY_ID: z
-    .string()
-    .regex(/^[A-Z0-9]{16,128}$/, {
-      error: "must be an AWS access key id: 16 or more of A-Z and 0-9",
-    })
-    .optional(),
-  SES_SECRET_ACCESS_KEY: z.string().optional(),
-  /** "Friends of Animals <no-reply@friendsofanimals.dev>", or just the address. */
-  SES_FROM: z
-    .string()
-    .regex(
-      /^(?:[^<>@]*<[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+>|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)$/,
-      {
-        error:
-          "must be an email address, or a name and <address>, like " +
-          "Friends of Animals <no-reply@friendsofanimals.dev>",
-      }
-    )
-    .optional(),
-  /** SES's configuration set for event publishing; optional. */
-  SES_CONFIGURATION_SET: z
-    .string()
-    .regex(/^[A-Za-z0-9_-]{1,64}$/, {
-      error: "must be an SES configuration set name: 1-64 of A-Z, 0-9, _ and -",
-    })
-    .optional(),
-  /**
-   * "true" once AWS has moved FOA's SES account out of the sandbox, so it
-   * may send to any address. Until then email sign-in stays off in
-   * production even with the keys set (DECISIONS R-27).
-   */
-  SES_PRODUCTION_ACCESS: z
-    .enum(["true", "false"], { error: 'must be "true" or "false"' })
-    .default("false")
-    .transform((value) => value === "true"),
-};
-
-const SES_VARIABLES = [
-  "SES_ACCESS_KEY_ID",
-  "SES_SECRET_ACCESS_KEY",
-  "SES_FROM",
-] as const;
-
-type SesKeyVariables = Partial<Record<(typeof SES_VARIABLES)[number], string>>;
-
-/** SES's key id, secret and sender come together or not at all. */
-function requireWholeSesConfig(
-  values: SesKeyVariables,
-  ctx: z.RefinementCtx<SesKeyVariables>
-) {
-  const missing = SES_VARIABLES.filter((name) => values[name] === undefined);
-  if (missing.length === 0 || missing.length === SES_VARIABLES.length) return;
-  for (const name of missing) {
-    ctx.issues.push({
-      code: "custom",
-      path: [name],
-      input: undefined,
-      message:
-        `${name} is not set. SES needs ${SES_VARIABLES.join(", ")}: ` +
-        "all three or none (none: production sends no email).",
-    });
-  }
 }
 
 /**
@@ -430,27 +358,55 @@ function requireAppUrl(
   }
 }
 
-/** CI and production sign sessions with their own secret. */
+type FoaAuthSecretVariables = {
+  FOA_AUTH_SECRET?: string | undefined;
+  BETTER_AUTH_SECRET?: string | undefined;
+};
+
+function consistentFoaAuthSecret(
+  values: FoaAuthSecretVariables,
+  ctx: z.RefinementCtx<FoaAuthSecretVariables>
+) {
+  if (
+    values.FOA_AUTH_SECRET !== undefined &&
+    values.BETTER_AUTH_SECRET !== undefined &&
+    values.FOA_AUTH_SECRET !== values.BETTER_AUTH_SECRET
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["FOA_AUTH_SECRET"],
+      message:
+        "FOA_AUTH_SECRET and the legacy BETTER_AUTH_SECRET must match while both are set.",
+    });
+  }
+}
+
+function withFoaAuthSecret<T extends FoaAuthSecretVariables>({
+  FOA_AUTH_SECRET,
+  BETTER_AUTH_SECRET,
+  ...rest
+}: T) {
+  return { ...rest, FOA_AUTH_SECRET: FOA_AUTH_SECRET ?? BETTER_AUTH_SECRET };
+}
+
+/** CI and production need FOA's existing HMAC and authenticator key. */
 function requireAuthSecret(
-  values: {
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  },
-  ctx: z.RefinementCtx<{
-    APP_ENV?: AppEnv | undefined;
-    BETTER_AUTH_SECRET?: string | undefined;
-  }>
+  values: FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined },
+  ctx: z.RefinementCtx<
+    FoaAuthSecretVariables & { APP_ENV?: AppEnv | undefined }
+  >
 ) {
   if (
     (values.APP_ENV === "ci" || values.APP_ENV === "production") &&
+    values.FOA_AUTH_SECRET === undefined &&
     values.BETTER_AUTH_SECRET === undefined
   ) {
     ctx.issues.push({
       code: "custom",
-      path: ["BETTER_AUTH_SECRET"],
-      input: values.BETTER_AUTH_SECRET,
+      path: ["FOA_AUTH_SECRET"],
+      input: values.FOA_AUTH_SECRET,
       message:
-        `BETTER_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
+        `FOA_AUTH_SECRET is not set. APP_ENV=${values.APP_ENV} needs its ` +
         "own random secret of 32 characters or more (openssl rand -hex 32).",
     });
   }
@@ -523,6 +479,16 @@ function requireFieldKeys(
  */
 const always = { when: () => true };
 
+const foaAuthSecretEnvSchema = z
+  .object(foaAuthSecretVariables)
+  .superRefine(consistentFoaAuthSecret, always)
+  .transform(withFoaAuthSecret);
+
+/** Seeds and scripts resolve the same key as the app, without a runtime DB config. */
+export function readFoaAuthSecret(source: Record<string, string | undefined>) {
+  return parseEnv(foaAuthSecretEnvSchema, source).FOA_AUTH_SECRET;
+}
+
 /**
  * Fills in APP_ENV and APP_URL. VERCEL stays: the Queue gate reads it
  * (`queuesEnabled`).
@@ -578,7 +544,6 @@ export const envSchema = z
     ),
     ...secretVariables,
     ...storageVariables,
-    ...sesVariables,
     ...razorpayVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
@@ -586,13 +551,14 @@ export const envSchema = z
   })
   .superRefine(requireAppEnvOnVercel, always)
   .superRefine(requireAppUrl, always)
+  .superRefine(consistentFoaAuthSecret, always)
   .superRefine(requireAuthSecret, always)
   .superRefine(requireFieldKeys, always)
   .superRefine(requireWholeStorageConfig, always)
-  .superRefine(requireWholeSesConfig, always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
-  .transform(withDefaults);
+  .transform(withDefaults)
+  .transform(withFoaAuthSecret);
 
 export type Env = z.output<typeof envSchema>;
 
@@ -676,11 +642,8 @@ export const refundJobEnvSchema = z
   .object(razorpayVariables)
   .superRefine(requireWholeRazorpayConfig);
 
-/** The default worker dispatches through the same notification providers
- * as the app, after their owner-controlled production setup. */
-export const notificationJobEnvSchema = z
-  .object({ ...sesVariables, ...msg91Variables })
-  .superRefine(requireWholeSesConfig);
+/** The default worker uses the same legacy SMS configuration as the app. */
+export const notificationJobEnvSchema = z.object(msg91Variables);
 
 /**
  * Parses an env-like object, usually process.env, against `schema`. Empty

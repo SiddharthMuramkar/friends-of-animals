@@ -59,6 +59,7 @@ import {
   type ConcernField,
 } from "./domain/concern";
 import { reportReferenceFormat } from "./domain/reference";
+import { safeguardingIntakeStatus } from "./intake";
 
 export type SubmitSafeguardingReportInput = {
   /** One of CONCERN_CATEGORIES; anything else is refused. */
@@ -77,6 +78,7 @@ export type SubmitSafeguardingReportInput = {
 
 export type SubmitSafeguardingReportResult =
   | { ok: true }
+  | { ok: false; error: "form_closed" }
   | { ok: false; error: "invalid_input"; fields: ConcernField[] }
   | { ok: false; error: "human_check_failed" }
   | {
@@ -116,6 +118,9 @@ export async function submitSafeguardingReport(
 
   try {
     return await ctx.db.transaction(async (tx) => {
+      if ((await safeguardingIntakeStatus(tx, ctx, "share")) !== "open") {
+        throw new Answer({ ok: false, error: "form_closed" });
+      }
       const check = await ctx.humanCheck.redeem(tx, proof.data, now);
       if (!check.ok) {
         throw new Answer({ ok: false, error: "human_check_failed" });

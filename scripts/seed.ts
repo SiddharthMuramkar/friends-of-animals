@@ -15,6 +15,7 @@ import {
   LOCAL_APP_URL,
   migrationEnvSchema,
   parseEnv,
+  readFoaAuthSecret,
 } from "../src/env.schema";
 import { fieldCryptoFor, type FieldCrypto } from "../src/server/crypto/keys";
 import { directTls } from "../src/server/db/database-url";
@@ -81,7 +82,7 @@ try {
     // The app's own secret, as productionDeps() picks it: seeded staff
     // authenticators are sealed with it.
     auth: {
-      secret: process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET,
+      secret: readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET,
     },
   });
   console.log("Seed complete.");

@@ -17,6 +17,7 @@ import { emailSenderFor } from "../server/ports/email-sender-for";
 import { unconfiguredMedia, type MediaProcessor } from "../server/ports/media";
 import { paymentGatewayFor } from "../server/ports/payment-gateway-select";
 import { smsSenderFor } from "../server/ports/sms-sender-for";
+import { workosIdentityMaintenance } from "../server/ports/identity-provider-workos";
 import type { WorkerConfig } from "./config";
 import type { WorkerIo } from "./worker";
 
@@ -44,10 +45,7 @@ function blindIndexOnFirstUse(env: FieldKeyEnv): BlindIndex {
 export function workerOutboxDeps(
   db: AppDb,
   config: WorkerConfig,
-  io: Pick<
-    WorkerIo,
-    "clock" | "storage" | "scanner" | "errors" | "sesTransport" | "msg91Fetch"
-  >,
+  io: Pick<WorkerIo, "clock" | "storage" | "scanner" | "errors" | "msg91Fetch">,
   media: MediaProcessor = unconfiguredMedia
 ): OutboxDeps {
   const fieldKeys: FieldKeyEnv = {
@@ -58,17 +56,24 @@ export function workerOutboxDeps(
   const cipher = cipherOnFirstUse(fieldKeys);
   const blindIndex = blindIndexOnFirstUse(fieldKeys);
   const isMedia = config.queue.name === "media";
+  const workos = config.workosApiKey
+    ? workosIdentityMaintenance(config.workosApiKey)
+    : null;
   return {
     appEnv: config.appEnv,
     db,
     clock: io.clock,
     errors: io.errors,
-    email: emailSenderFor(
-      config.appEnv,
-      { db, clock: io.clock },
-      config.ses ?? {},
-      io.sesTransport
-    ),
+    ...(workos
+      ? { revokeWorkOSSession: (id: string) => workos.revokeSession(id) }
+      : {}),
+    ...(workos && config.appEnv === "production"
+      ? {
+          deleteWorkOSIdentity: (id: string, formerUserId: string) =>
+            workos.deleteIdentity(id, formerUserId),
+        }
+      : {}),
+    email: emailSenderFor(config.appEnv, { db, clock: io.clock }),
     sms: smsSenderFor(
       config.appEnv,
       { db, clock: io.clock },

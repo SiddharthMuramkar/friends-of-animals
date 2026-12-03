@@ -1150,10 +1150,10 @@ describe("the announcement fan-out", () => {
     const h = await createHarness();
     await sendFullAudience(h);
     // A mail outage persists through the first retry.
-    h.email.failNext(1, new Error("SES is down"));
+    h.email.failNext(1, new Error("Email transport is down"));
     await h.drain();
     expect(announcementEmails(h)).toHaveLength(FULL_AUDIENCE_EMAILS.length - 1);
-    h.email.failNext(1, new Error("SES is down"));
+    h.email.failNext(1, new Error("Email transport is down"));
     h.clock.advance({ minutes: 5 });
     await h.drain();
     h.clock.advance({ minutes: 30 });

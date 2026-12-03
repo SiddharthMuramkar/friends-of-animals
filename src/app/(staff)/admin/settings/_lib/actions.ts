@@ -80,6 +80,7 @@ export async function changeSettingAction(
     const result = await as(actor).changeSetting({
       key: typeof key === "string" ? key : "",
       value: known ? settingValueFromForm(known, field) : field,
+      signOffIssue: formData.get("signOffIssue"),
     });
     state = afterChange(result, entered);
   } catch (error) {
@@ -102,4 +103,46 @@ export async function changeSettingAction(
     refresh();
   }
   return withMessage(state, kind);
+}
+
+export type SignupAllowlistFormState = {
+  tone: "success" | "danger";
+  message: string;
+} | null;
+
+export async function changeSignupAllowlistAction(
+  _previous: SignupAllowlistFormState,
+  formData: FormData
+): Promise<SignupAllowlistFormState> {
+  const actor = await currentActor();
+  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  const t = await getTranslations("adminSettings");
+  const operation = formData.get("operation");
+  try {
+    const admin = as(actor);
+    const result =
+      operation === "add"
+        ? await admin.addSignupAllowlistEntry(formData.get("email"))
+        : operation === "remove"
+          ? await admin.removeSignupAllowlistEntry(formData.get("entryId"))
+          : null;
+    if (!result) return { tone: "danger", message: t("errors.failed") };
+    if (!result.ok)
+      return { tone: "danger", message: t(`allowlist.${result.error}`) };
+    if (result.changed) refresh();
+    return {
+      tone: "success",
+      message: t(result.changed ? "allowlist.saved" : "result.unchanged"),
+    };
+  } catch (error) {
+    const lift = secondFactorRedirect(error);
+    if (lift) redirect(lift);
+    const refusal = afterError(error);
+    return {
+      tone: "danger",
+      message: t(
+        `errors.${refusal.status === "refused" ? refusal.reason : "failed"}`
+      ),
+    };
+  }
 }

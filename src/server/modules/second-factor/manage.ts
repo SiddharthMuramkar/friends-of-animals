@@ -1,7 +1,7 @@
 // Removing factors.
 //
 //   removeSecondFactor({ factorId })  → the user's own, after step-up
-//   resetSecondFactors({ userId })    → a super admin, after step-up
+//   resetSecondFactors({ userId })    → another Staff member, after step-up
 //
 // A reset is FOA's recovery for someone who lost every factor (HR-19): they
 // prove who they are to a super admin outside the platform, the super
@@ -12,16 +12,23 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize } from "../../access/can";
+import type { Role } from "../../access/domain/roles";
+import { grantsOf } from "../../access/grants";
+import type { Actor } from "../../actor";
 import { recordAudit } from "../../audit/record";
-import type { AppDb } from "../../db/app-db";
+import type { AppDb, DbWithClock } from "../../db/app-db";
 import {
   secondFactor,
   secondFactorLockout,
   session,
   sessionSecondFactor,
+  user,
   webauthnChallenge,
 } from "../../db/schema";
+import { DomainError } from "../../errors";
+import { endSessions } from "../../identity/session-mutations";
 import { invalidInput, type InvalidInput } from "../../input";
+import { normaliseEmailAddress } from "../../ports/email";
 import {
   isEnrolled,
   lockFactorSession,
@@ -33,9 +40,13 @@ import {
   dropPendingAuthenticators,
   type SecondFactorContext,
 } from "./enrolment";
+import { canResetOtherStaff, isGlobalSuperAdmin } from "./domain/recovery";
 
 const removeInput = z.object({ factorId: z.uuid() });
-const resetInput = z.object({ userId: z.uuid() });
+const resetInput = z.object({
+  userId: z.uuid(),
+  identityConfirmed: z.literal(true),
+});
 
 export type RemoveSecondFactorResult =
   | { ok: true }
@@ -78,11 +89,10 @@ export async function removeSecondFactor(
     if (!enrolled) {
       // The stepped-up session can enrol a replacement. Other sessions
       // must sign in again. Their stamps and challenges cascade away.
-      await tx
-        .delete(session)
-        .where(
-          and(eq(session.userId, actor.userId), ne(session.id, actor.sessionId))
-        );
+      await endSessions(tx, ctx.clock, {
+        userIds: [actor.userId],
+        exceptSessionId: actor.sessionId,
+      });
       await tx
         .delete(sessionSecondFactor)
         .where(eq(sessionSecondFactor.sessionId, actor.sessionId));
@@ -146,7 +156,7 @@ function sessionsOf(tx: AppDb, userId: string) {
  */
 export async function resetSecondFactors(
   ctx: SecondFactorContext,
-  input: { userId: string }
+  input: { userId: string; identityConfirmed: boolean }
 ): Promise<ResetSecondFactorsResult> {
   await authorize(ctx, "second-factor.reset");
   const parsed = resetInput.safeParse(input);
@@ -158,28 +168,66 @@ export async function resetSecondFactors(
     const found = await lockUsers(tx, [actor.userId, userId]);
     await lockLiveSession(tx, actor, ctx.clock);
     const { role } = await authorize({ ...ctx, db: tx }, "second-factor.reset");
-    if (!found.has(userId.toLowerCase())) {
+    if (
+      !found.has(userId.toLowerCase()) ||
+      !canResetOtherStaff(actor.userId, userId, await grantsOf(tx, userId))
+    ) {
       return { ok: false, error: "not_found" } as const;
     }
+    return clearSecondFactors({ ...ctx, db: tx }, userId, role);
+  });
+}
 
-    const removed = await tx
-      .delete(secondFactor)
-      .where(eq(secondFactor.userId, userId))
-      .returning({
-        id: secondFactor.id,
-        kind: secondFactor.kind,
-        label: secondFactor.label,
-        confirmedAt: secondFactor.confirmedAt,
-      });
-    await tx.delete(session).where(eq(session.userId, userId));
-    await tx
-      .delete(secondFactorLockout)
-      .where(eq(secondFactorLockout.userId, userId));
+/** Protected CLI recovery is limited to an existing global super admin. */
+export async function recoverSuperAdminSecondFactors(
+  ctx: DbWithClock & { actor: Actor },
+  { email }: { email: string }
+): Promise<Exclude<ResetSecondFactorsResult, InvalidInput>> {
+  if (ctx.actor.kind !== "system" || ctx.actor.process !== "cli")
+    throw new DomainError("forbidden", "Recovery requires the protected CLI");
 
-    const confirmed = removed
-      .filter((factor) => factor.confirmedAt !== null)
-      .sort((a, b) => a.id.localeCompare(b.id));
-    await recordAudit(tx, ctx, {
+  return ctx.db.transaction(async (tx) => {
+    // Keep the email, User and current global grant stable through the reset.
+    // Role mutations take the same User row lock.
+    const [target] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, normaliseEmailAddress(email)))
+      .for("update");
+    if (!target || !isGlobalSuperAdmin(await grantsOf(tx, target.id)))
+      return { ok: false, error: "not_found" };
+    return clearSecondFactors({ ...ctx, db: tx }, target.id, null);
+  });
+}
+
+async function clearSecondFactors(
+  { db, clock, actor }: DbWithClock & { actor: Actor },
+  userId: string,
+  actorRole: Role | null
+): Promise<{ ok: true; removed: number }> {
+  const removed = await db
+    .delete(secondFactor)
+    .where(eq(secondFactor.userId, userId))
+    .returning({
+      id: secondFactor.id,
+      kind: secondFactor.kind,
+      label: secondFactor.label,
+      confirmedAt: secondFactor.confirmedAt,
+    });
+  // Ending local Sessions cascades the passes and challenges and queues
+  // WorkOS revocation in the same transaction.
+  await endSessions(db, clock, { userIds: [userId] });
+  await db
+    .delete(secondFactorLockout)
+    .where(eq(secondFactorLockout.userId, userId));
+
+  const confirmed = removed
+    .filter((factor) => factor.confirmedAt !== null)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  await recordAudit(
+    db,
+    { clock, actor },
+    {
       action: "second_factor.reset",
       entity: { type: "user", id: userId },
       before: {
@@ -190,8 +238,8 @@ export async function resetSecondFactors(
         })),
       },
       after: null,
-      actorRole: role,
-    });
-    return { ok: true, removed: confirmed.length } as const;
-  });
+      actorRole,
+    }
+  );
+  return { ok: true, removed: confirmed.length };
 }

@@ -11,7 +11,9 @@ import {
   hashLinkToken,
   isWellFormedLinkToken,
 } from "../../crypto/link-token";
-import { consentLink } from "../../db/schema";
+import { consentLink, type ConsentLink } from "../../db/schema";
+import type { AppDb } from "../../db/app-db";
+import { verifiedEmailOf } from "../guardians/account-contact";
 import { takeConsentLinkCodeAllowance } from "../../identity/rate-limit";
 import type { UseCaseContext } from "../../use-cases";
 import { nameParts } from "../consent/domain/public-credit";
@@ -74,6 +76,23 @@ export function sessionMatches(
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+/** Visitors prove control through the existing link code. If signed in,
+ * the account must also hold the invited verified email. */
+export async function linkMatchesActor(
+  ctx: UseCaseContext,
+  db: AppDb,
+  link: ConsentLink
+) {
+  if (link.channel !== "email") return false;
+  if (ctx.actor.kind === "visitor") return true;
+  if (ctx.actor.kind !== "user") return false;
+  const email = await verifiedEmailOf(db, ctx.actor.userId);
+  return (
+    email !== null &&
+    ctx.blindIndex.of(LINK_CONTACT, email) === link.contactHash
+  );
+}
+
 export type ConsentLinkView =
   | { status: "not_found" | "used" | "revoked" | "expired" }
   | ((
@@ -94,7 +113,8 @@ export async function viewConsentLink(
   await authorize(ctx, "consent_link.view");
   const hash = tokenHash(ctx, input?.token);
   const link = hash && (await findLink(ctx.db, hash));
-  if (!link) return { status: "not_found" } as const;
+  if (!link || !(await linkMatchesActor(ctx, ctx.db, link)))
+    return { status: "not_found" } as const;
   const now = ctx.clock.now();
   const closed = closedReason(link, now);
   if (closed)
@@ -118,7 +138,7 @@ export async function viewConsentLink(
     competitionTitle: target.school.competition.name,
     institutionName: target.school.institutionName,
     maskedContact: maskIdentifier(
-      link.channel === "email" ? "email" : "phone",
+      "email",
       ctx.cipher.decrypt(LINK_CONTACT, link.contactCiphertext)
     ),
     uses: link.offeredUses,
@@ -134,16 +154,19 @@ export async function sendConsentLinkCode(
   if (!hash || ctx.actor.kind === "system")
     return { ok: false, error: "not_found" } as const;
   const { ip } = ctx.actor.meta;
-  const smsEnabled = await ctx.settings.get("sms.enabled");
 
   const reserved = await ctx.db.transaction(async (tx) => {
     const link = await findLink(tx, hash, true);
-    if (!link) return { ok: false, error: "not_found" } as const;
+    if (!link || !(await linkMatchesActor(ctx, tx, link)))
+      return { ok: false, error: "not_found" } as const;
     const now = ctx.clock.now();
     const closed = closedReason(link, now);
     if (closed) return { ok: false, error: closed } as const;
     if (!(await activeLinkTarget(tx, link)))
       return { ok: false, error: "not_found" } as const;
+    if (link.channel === "email" && !ctx.emailReady) {
+      return { ok: false, error: "email_unavailable" } as const;
+    }
     const decision = decideSendCode(link, now);
     if (!decision.ok) {
       return decision.reason === "wait"
@@ -154,9 +177,7 @@ export async function sendConsentLinkCode(
           } as const)
         : ({ ok: false, error: decision.reason } as const);
     }
-    if (link.channel === "sms" && !smsEnabled) {
-      return { ok: false, error: "sms_disabled" } as const;
-    }
+
     const allowance = await takeConsentLinkCodeAllowance(tx, {
       contactHash: link.contactHash,
       ip,
@@ -218,7 +239,8 @@ export async function verifyConsentLinkCode(
 
   return ctx.db.transaction(async (tx) => {
     const link = await findLink(tx, hash, true);
-    if (!link) return { ok: false, error: "not_found" } as const;
+    if (!link || !(await linkMatchesActor(ctx, tx, link)))
+      return { ok: false, error: "not_found" } as const;
     const now = ctx.clock.now();
     const closed = closedReason(link, now);
     if (closed) return { ok: false, error: closed } as const;

@@ -7,13 +7,13 @@ import type { E164Phone } from "@/lib/phone";
 import { authorize } from "../access/can";
 import { user } from "../db/schema";
 import type { UseCaseContext } from "../use-cases";
-import { authFor } from "./auth";
+import { clearWorkosSessionCookie } from "./workos-session-cookie";
 import { readStoredPhone } from "./stored-phone";
 
-/** An account has an email, a phone, or both. */
+/** An account has a required email and optional phone contact. */
 export type Account = {
   name: string;
-  email: string | null;
+  email: string;
   phone: E164Phone | null;
 };
 
@@ -46,17 +46,5 @@ export async function getAccount(ctx: UseCaseContext): Promise<Account> {
 
 /** Removes the browser's session cookie. */
 export async function expireSessionCookie(ctx: UseCaseContext): Promise<void> {
-  const { name, attributes } = (await authFor(ctx).$context).authCookies
-    .sessionToken;
-  await ctx.cookies.set(name, "", {
-    path: attributes.path,
-    secure: attributes.secure,
-    httpOnly: attributes.httpOnly,
-    sameSite: attributes.sameSite?.toLowerCase() as
-      | "strict"
-      | "lax"
-      | "none"
-      | undefined,
-    maxAge: 0,
-  });
+  await clearWorkosSessionCookie(ctx.cookies, ctx.appEnv);
 }

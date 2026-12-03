@@ -17,7 +17,7 @@ export type InviteFormLabels = {
 };
 
 /**
- * One field, an email or a mobile number, and a button. Every message
+ * One field, an email address, and a button. Every message
  * comes translated from the action; static words come in `labels`.
  */
 export function InviteForm({
@@ -51,6 +51,7 @@ export function InviteForm({
         key={view.sentTo ?? "entry"}
         id="identifier"
         name="identifier"
+        type="email"
         autoComplete="off"
         spellCheck={false}
         required

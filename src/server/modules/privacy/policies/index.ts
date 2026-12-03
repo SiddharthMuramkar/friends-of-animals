@@ -38,6 +38,7 @@ import { BREACH_RECORDS, SAFEGUARDING_REPORTS } from "./module-owned";
 import { PRIVACY_REQUESTS } from "./privacy-requests";
 import { ORPHANED_PROFILES } from "./profiles";
 import { EXPIRED_SESSIONS, EXPIRED_VERIFICATIONS } from "./sign-in";
+import { EXPIRED_SIGNUP_ALLOWLIST } from "./signup-allowlist";
 import { VOLUNTEER_APPLICATIONS } from "./volunteers";
 import { ADOPTION_APPLICATIONS } from "./adoption";
 import type { RetentionPolicy } from "./types";
@@ -72,6 +73,8 @@ export const SWEPT_POLICIES: readonly RetentionPolicy[] = [
   FINANCIAL_RECORDS,
   RELEASED_LEGAL_HOLDS,
   PRIVACY_REQUESTS,
+  // Append positions are stable across in-flight nightly jobs.
+  EXPIRED_SIGNUP_ALLOWLIST,
 ];
 
 /** Data the sweep never touches, and what governs it instead. */

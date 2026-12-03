@@ -7,10 +7,15 @@ import { secondFactorPath } from "@/lib/second-factor-routes";
 import { DomainError, type DomainErrorCode } from "@/server/errors";
 import type {
   ChangeSettingResult,
+  SettingReadinessProblem,
   SettingValueProblem,
 } from "@/server/modules/settings";
 
-export type SettingRefusal = DomainErrorCode | "unknown_setting" | "failed";
+export type SettingRefusal =
+  | DomainErrorCode
+  | SettingReadinessProblem
+  | "unknown_setting"
+  | "failed";
 
 export type SettingFormState =
   | { status: "idle" }
@@ -34,6 +39,8 @@ export function afterChange(
   if (result.error === "invalid_value") {
     return { status: "invalid", problem: result.problem, entered };
   }
+  if (result.error === "not_ready")
+    return { status: "refused", reason: result.reason };
   return { status: "refused", reason: result.error };
 }
 

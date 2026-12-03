@@ -10,6 +10,10 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type { ListUserRolesResult } from "@/server/access";
 import { ROLES, SCOPE_TYPES } from "@/server/access/domain/roles";
+import {
+  canResetOtherStaff,
+  isGlobalSuperAdmin,
+} from "@/server/modules/second-factor/domain/recovery";
 
 import { AdminDenied } from "../_components/admin-denied";
 import { adminCall } from "../_lib/boundary";
@@ -17,6 +21,7 @@ import { grantLabel } from "../_lib/grant-label";
 import { auditHref } from "../audit/_lib/filters";
 import { ChangeNotice } from "./_components/change-notice";
 import { GrantForm } from "./_components/grant-form";
+import { RecoveryForm } from "./_components/recovery-form";
 import { RevokeForm } from "./_components/revoke-form";
 import { UserSearch } from "./_components/user-search";
 import { readRolesParams, rolesHref, type RolesParams } from "./_lib/href";
@@ -73,7 +78,7 @@ const LINK =
  */
 async function load(
   params: RolesParams
-): Promise<{ chosen?: ListUserRolesResult } | undefined> {
+): Promise<{ chosen?: ListUserRolesResult; canRecover: boolean } | undefined> {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   const app = as(actor);
@@ -83,12 +88,20 @@ async function load(
       Promise.all([
         app.searchUsers({ query: "" }),
         userId ? app.listUserRoles({ userId }) : undefined,
+        userId ? app.myAccess() : undefined,
       ]),
     rolesHref({ user: userId })
   );
   if (!called.ok) return undefined;
-  const [, chosen] = called.value;
-  return { chosen };
+  const [, chosen, access] = called.value;
+  return {
+    chosen,
+    canRecover:
+      chosen?.ok === true &&
+      access !== undefined &&
+      isGlobalSuperAdmin(access.grants) &&
+      canResetOtherStaff(actor.userId, chosen.user.id, chosen.grants),
+  };
 }
 
 async function Roles({ searchParams }: { searchParams: SearchParams }) {
@@ -122,20 +135,29 @@ async function Roles({ searchParams }: { searchParams: SearchParams }) {
           pending: t("search.pending"),
           results: t("search.results"),
           selected: t("search.selected"),
-          noEmail: t("user.noEmail"),
         }}
       />
 
       {chosen ? (
         // A new key after each change, so its forms start afresh: a
         // refusal shown before a grant that worked mustn't linger.
-        <Chosen key={`${params.user}:${params.at ?? ""}`} result={chosen} />
+        <Chosen
+          key={`${params.user}:${params.at ?? ""}`}
+          result={chosen}
+          canRecover={loaded.canRecover}
+        />
       ) : null}
     </div>
   );
 }
 
-async function Chosen({ result }: { result: ListUserRolesResult }) {
+async function Chosen({
+  result,
+  canRecover,
+}: {
+  result: ListUserRolesResult;
+  canRecover: boolean;
+}) {
   const [t, admin, common, format] = await Promise.all([
     getTranslations("adminRoles"),
     getTranslations("admin"),
@@ -154,9 +176,7 @@ async function Chosen({ result }: { result: ListUserRolesResult }) {
           id="roles-user"
           title={t("user.title", { name: user.name })}
         />
-        <p className="mt-2 text-ink-muted wrap-anywhere">
-          {user.email ?? t("user.noEmail")}
-        </p>
+        <p className="mt-2 text-ink-muted wrap-anywhere">{user.email}</p>
         <p className="mt-2">
           <SiteLink href={auditHref({ person: user.id })} className={LINK}>
             {t("user.audit", { name: user.name })}
@@ -230,6 +250,25 @@ async function Chosen({ result }: { result: ListUserRolesResult }) {
           />
         </div>
       </section>
+      {canRecover ? (
+        <section aria-labelledby="roles-recovery" className={CARD}>
+          <h3 id="roles-recovery" className="text-lead font-bold text-ink">
+            {t("recovery.title")}
+          </h3>
+          <p id="roles-recovery-hint" className="mt-2 text-ink-muted">
+            {t("recovery.hint", { name: user.name })}
+          </p>
+          <RecoveryForm
+            userId={user.id}
+            labels={{
+              confirm: t("recovery.confirm"),
+              submit: t("recovery.submit"),
+              pending: t("recovery.pending"),
+              problem: common("danger"),
+            }}
+          />
+        </section>
+      ) : null}
     </section>
   );
 }

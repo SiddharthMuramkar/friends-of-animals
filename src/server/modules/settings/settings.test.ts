@@ -36,8 +36,6 @@ describe("readSetting", () => {
 
     expect(await readSetting(h.db, "auth.staffSessionHours")).toBe(12);
     expect(await readSetting(h.db, "sms.enabled")).toBe(false);
-    expect(await readSetting(h.db, "sms.maxPerHour")).toBe(200);
-    expect(await readSetting(h.db, "sms.maxPerDay")).toBe(1000);
     expect(await readSetting(h.db, "org.has80G")).toBe(false);
     expect(await readSetting(h.db, "org.fcraEnabled")).toBe(false);
   });
@@ -70,32 +68,22 @@ describe("listSettings", () => {
         updatedBy: null,
       },
       {
+        key: "auth.signupMode",
+        value: "open",
+        defaultValue: "open",
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "choice", options: ["closed", "listed", "open"] },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
         key: "sms.enabled",
         value: false,
         defaultValue: false,
         source: "default",
         storedInvalid: false,
         input: { kind: "boolean" },
-        updatedAt: null,
-        updatedBy: null,
-      },
-      {
-        key: "sms.maxPerHour",
-        value: 200,
-        defaultValue: 200,
-        source: "default",
-        storedInvalid: false,
-        input: { kind: "integer", min: 1, max: 1000, unit: "texts" },
-        updatedAt: null,
-        updatedBy: null,
-      },
-      {
-        key: "sms.maxPerDay",
-        value: 1000,
-        defaultValue: 1000,
-        source: "default",
-        storedInvalid: false,
-        input: { kind: "integer", min: 1, max: 5000, unit: "texts" },
         updatedAt: null,
         updatedBy: null,
       },
@@ -256,6 +244,26 @@ describe("listSettings", () => {
         source: "default",
         storedInvalid: false,
         input: { kind: "integer", min: 1, max: 100, unit: "reports" },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
+        key: "safeguarding.reportFormApproved",
+        value: false,
+        defaultValue: false,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "boolean" },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
+        key: "safeguarding.publicEmail",
+        value: "",
+        defaultValue: "",
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "text", maxLength: 254 },
         updatedAt: null,
         updatedBy: null,
       },
@@ -1142,51 +1150,15 @@ describe("the staff session lifetime setting", () => {
   });
 });
 
-describe("the SMS settings", () => {
-  const PHONE = "+91 98765 43210";
-
-  it("switch #58's sign-in by text on and off at once", async () => {
+describe("the general SMS setting", () => {
+  it("does not enable phone sign-in", async () => {
     const h = await createHarness();
     const admin = await h.signIn(await h.seed.superAdmin());
-    const visitor = h.visitor({ ip: "203.0.113.77" });
-
-    await h.as(admin).changeSetting({ key: "sms.enabled", value: true });
-
-    expect(await h.as(visitor).signInMethods()).toEqual({
-      email: true,
-      phone: true,
-    });
-    expect(await h.as(visitor).requestPhoneCode({ phone: PHONE })).toEqual({
-      ok: true,
-    });
-    expect(h.sms.codeFor(PHONE)).toMatch(/^\d{6}$/);
-
-    await h.as(admin).changeSetting({ key: "sms.enabled", value: false });
-
-    expect(await h.as(visitor).signInMethods()).toEqual({
-      email: true,
-      phone: false,
-    });
-    expect(await h.as(visitor).requestPhoneCode({ phone: PHONE })).toEqual({
-      ok: false,
-      error: "sms_disabled",
-    });
-  });
-
-  it("set #58's ceiling on sign-in texts at once", async () => {
-    const h = await createHarness();
-    const admin = await h.signIn(await h.seed.superAdmin());
-    await h.as(admin).changeSetting({ key: "sms.enabled", value: true });
-
-    await h.as(admin).changeSetting({ key: "sms.maxPerHour", value: 1 });
-
-    const from = (n: number) => h.as(h.visitor({ ip: `198.51.100.${n}` }));
-    expect(await from(1).requestPhoneCode({ phone: PHONE })).toEqual({
-      ok: true,
-    });
-    expect(
-      await from(2).requestPhoneCode({ phone: "+91 98765 43211" })
-    ).toMatchObject({ ok: false, error: "rate_limited" });
-    expect(h.sms.sent).toHaveLength(1);
+    const visitor = h.visitor();
+    for (const value of [true, false]) {
+      await h.as(admin).changeSetting({ key: "sms.enabled", value });
+      expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
+      expect(await h.as(admin).smsNotificationsAvailable()).toBe(value);
+    }
   });
 });

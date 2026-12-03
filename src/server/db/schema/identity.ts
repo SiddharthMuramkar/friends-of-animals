@@ -1,9 +1,5 @@
-// Identity and access (#57, #58). `user`, `session` and `verification` have
-// the shapes Better Auth's core models expect (its Drizzle adapter maps them
-// by these property names); FOA adds the user's phone, encrypted.
-// `otp_rate_limit` is FOA's own: Better Auth limits only per IP and path,
-// and FOA limits sign-in codes per email or phone and per IP. Ids are
-// UUIDv7 made in the app (src/server/ids.ts).
+// FOA users, local sessions, guardian verification and identity limits.
+// The WorkOS links do not replace FOA's user or session IDs.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -42,25 +38,27 @@ export const user = pgTable(
     name: text().notNull(),
     /**
      * Stored trimmed and lower-cased (normaliseEmailAddress); one account
-     * per address. A check constraint holds every writer to that, Better
-     * Auth included, so "Asha@x" can't sit next to "asha@x": lower case,
+     * per address. A check constraint holds every writer to that, so
+     * "Asha@x" can't sit next to "asha@x": lower case,
      * and no whitespace or control character anywhere (JavaScript's trim()
-     * strips Unicode spaces that Postgres's btrim() keeps). Null for an
-     * account made by phone, which has no address.
+     * strips Unicode spaces that Postgres's btrim() keeps). Every user
+     * has an email address.
      */
-    email: text().unique(),
+    email: text().notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
+    /** Set only after WorkOS verifies the email for this FOA account. */
+    workosUserId: text("workos_user_id").unique(),
     /**
      * The phone number (E.164, e.g. "+919876543210"), encrypted with the
      * field cipher for purpose "user.phone". Never readable in the table.
      */
     phoneCiphertext: encryptedText("phone_ciphertext"),
     /**
-     * The phone's blind index, `blindIndex.of("user.phone", e164)`: how
-     * sign-in finds the account by phone. One account per phone.
+     * The phone's blind index, `blindIndex.of("user.phone", e164)`.
+     * Optional contact data, never a sign-in credential.
      */
     phoneHash: text("phone_hash").unique(),
-    /** The phone received a sign-in code that was entered. */
+    /** Historical verification of this contact number; not an identity credential. */
     phoneVerified: boolean("phone_verified").notNull().default(false),
     image: text(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
@@ -70,11 +68,6 @@ export const user = pgTable(
     check(
       "user_email_normalised",
       sql`${table.email} = lower(${table.email}) AND ${table.email} !~ ${sql.raw(`'${NOT_IN_AN_EMAIL}'`)}`
-    ),
-    // Every account can be signed in to: it has an address or a phone.
-    check(
-      "user_email_or_phone",
-      sql`${table.email} IS NOT NULL OR ${table.phoneHash} IS NOT NULL`
     ),
     // A phone is stored as both its ciphertext and its blind index.
     check(
@@ -86,7 +79,7 @@ export const user = pgTable(
 
 export type User = typeof user.$inferSelect;
 
-/** A signed-in device or browser. The cookie holds `token`, signed. */
+/** A signed-in device or browser linked to the provider session. */
 export const session = pgTable(
   "session",
   {
@@ -95,6 +88,8 @@ export const session = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     token: text().notNull().unique(),
+    /** Stable WorkOS session ID. Null for sessions issued before cutover. */
+    workosSessionId: text("workos_session_id").unique(),
     expiresAt: timestamptz("expires_at").notNull(),
     /** The IP and browser the session was started from, shown to its user. */
     ipAddress: text("ip_address"),
@@ -108,34 +103,7 @@ export const session = pgTable(
   ]
 );
 
-/**
- * Better Auth requires this table. Sign-in by email code never writes to it:
- * it holds credentials for other ways to sign in (OAuth, passwords), which
- * FOA doesn't use. A passkey or authenticator (#60) adds its own tables.
- */
-export const account = pgTable(
-  "account",
-  {
-    id: uuid().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamptz("access_token_expires_at"),
-    refreshTokenExpiresAt: timestamptz("refresh_token_expires_at"),
-    scope: text(),
-    password: text(),
-    createdAt: timestamptz("created_at").notNull(),
-    updatedAt: timestamptz("updated_at").notNull(),
-  },
-  (table) => [index("account_user_id_idx").on(table.userId)]
-);
-
-/** Better Auth's one-time values: here, hashed sign-in codes. */
+/** FOA guardian code hashes, plus historical sign-in rows awaiting retention. */
 export const verification = pgTable(
   "verification",
   {
@@ -160,19 +128,14 @@ export const OTP_RATE_LIMIT_SCOPES = [
   "email",
   "ip",
   "email_day",
-  "phone",
-  "phone_day",
-  // Texts to everyone together, under one fixed key.
-  "sms_hour",
-  "sms_day",
   "consent_link_contact",
 ] as const;
 
 export type OtpRateLimitScope = (typeof OTP_RATE_LIMIT_SCOPES)[number];
 
 /**
- * Sign-in codes requested per email address, phone and IP in a fixed
- * window. Keys are HMACs, never the address, number or IP itself.
+ * Sign-in codes requested per email address and IP in a fixed
+ * window. Keys are HMACs, never the address or IP itself.
  */
 export const otpRateLimit = pgTable(
   "otp_rate_limit",

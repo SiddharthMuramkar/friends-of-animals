@@ -3,9 +3,8 @@
 //   - capture (src/server/ports/email-capture.ts): stores each message in the
 //     capture mailbox; every environment except production.
 //   - the in-memory fake (src/test/fakes/email.ts): Seam 1 tests.
-//   - SES (src/server/ports/email-ses.ts): production, once SES_* is set;
-//     until then production gets `unconfiguredEmailSender`.
-// Every adapter passes ./email.contract.ts.
+//   - unconfiguredEmailSender: refuses application email in production.
+// Adapters that deliver messages pass ./email.contract.ts.
 
 /** One email. `text` is required; `html` is an optional alternative. */
 export type EmailMessage = {
@@ -69,16 +68,12 @@ export function oneLineSubject(subject: string): string {
 /** Thrown in production while no real email provider is configured. */
 export class EmailNotConfiguredError extends EmailNotSentError {
   constructor() {
-    super(
-      "No email provider is configured for production. Set " +
-        "SES_ACCESS_KEY_ID, SES_SECRET_ACCESS_KEY and SES_FROM to send " +
-        "through SES; codes are never captured in production."
-    );
+    super("Application email is unavailable in this environment.");
     this.name = "EmailNotConfiguredError";
   }
 }
 
-/** Production's sender while SES isn't configured: refuses every message. */
+/** Production refuses application email. WorkOS sends auth email separately. */
 export const unconfiguredEmailSender: EmailSender = {
   send: () => Promise.reject(new EmailNotConfiguredError()),
 };

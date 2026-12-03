@@ -21,7 +21,6 @@
     },
     "user": {
       "title": "Roles of {name}",
-      "noEmail": "No email address: signs in with a mobile number",
       "notFound": "We couldn't find that person. Their account may have been deleted. Search again.",
       "none": "{name} has no roles. Everyone who is signed in can use the member pages.",
       "grantedAt": "Given {date}",
@@ -43,6 +42,15 @@
       "submit": "Give role",
       "pending": "Giving…"
     },
+    "recovery": {
+      "title": "Second-factor recovery",
+      "hint": "This resets {name}'s second factors and signs them out of every session. They will sign in and enrol a replacement.",
+      "confirm": "I verified this staff member's identity outside Friends of Animals.",
+      "confirmFirst": "Verify their identity outside Friends of Animals and confirm before resetting.",
+      "submit": "Reset second factors",
+      "pending": "Resetting…",
+      "refused": "Only a super admin can reset another staff member's second factors."
+    },
     "errors": {
       "role": "Choose a role.",
       "scopeType": "Choose where the role applies.",
@@ -59,7 +67,8 @@
     "done": {
       "granted": "Role given. It counts from their next page.",
       "revoked": "Role removed. It stops counting from their next page.",
-      "unchanged": "Nothing changed: they already had that role, or had already lost it."
+      "unchanged": "Nothing changed: they already had that role, or had already lost it.",
+      "reset": "Second factors reset. This staff member must sign in again."
     }
   }
 }

@@ -1198,6 +1198,34 @@
       "when": 1796209425631,
       "tag": "0170_319_retire_worker_heartbeat",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1796276270435,
+      "tag": "0171_333_email_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1796286849480,
+      "tag": "0172_337_workos_session_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796287628568,
+      "tag": "0173_343_signup_allowlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1796288235650,
+      "tag": "0174_337_retire_legacy_auth_state",
+      "breakpoints": true
     }
   ]
 }

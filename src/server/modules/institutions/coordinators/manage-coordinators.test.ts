@@ -155,44 +155,12 @@ describe("removeCoordinator", () => {
     expect(revoked).toHaveLength(1);
   });
 
-  // Review r1 (skeptic): invited by email and by phone, accepted one,
-  // removed, then accepted the other link still waiting.
-  it("stays removed: another invitation to the same person no longer works", async () => {
-    const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
-    const { institution: x, admin } = await seedInstitution(h);
-    const actor = await h.signIn(admin);
-    const byEmail = await invite(h, actor, x.id, "t@school.test");
-    const byPhone = await invite(h, actor, x.id, "+919876543210");
-    const teacher = await h.seed.member({
-      email: "t@school.test",
-      phone: "+919876543210",
-    });
-    const teacherActor = await h.signIn(teacher);
-    expect(
-      await h.as(teacherActor).acceptInvitation({ token: byEmail.token })
-    ).toMatchObject({ ok: true });
-    expect(
-      await h
-        .as(actor)
-        .removeCoordinator({ institutionId: x.id, userId: teacher.id })
-    ).toEqual({ ok: true });
-
-    expect(
-      await h.as(teacherActor).acceptInvitation({ token: byPhone.token })
-    ).toEqual({ ok: false, error: "revoked" });
-    expect(await coordinates(h, teacherActor, x.id)).toEqual({
-      allowed: false,
-    });
-  });
-
   it("withdraws the invitations still waiting for the removed person", async () => {
     const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
     const { institution: x, admin } = await seedInstitution(h);
     const actor = await h.signIn(admin);
-    // Invited by phone before they became a coordinator another way.
-    const byPhone = await invite(h, actor, x.id, "+919876543210");
+    // Invited by email before they became a coordinator another way.
+    const pending = await invite(h, actor, x.id, "t@school.test");
     const other = await invite(h, actor, x.id, "ravi@school.test");
     const teacher = await h.seed.member({
       email: "t@school.test",
@@ -207,7 +175,7 @@ describe("removeCoordinator", () => {
     expect(
       await h
         .as(await h.signIn(teacher))
-        .acceptInvitation({ token: byPhone.token })
+        .acceptInvitation({ token: pending.token })
     ).toEqual({ ok: false, error: "revoked" });
     const list = await h.as(actor).listCoordinators({ institutionId: x.id });
     expect(list.ok && list.invitations.map((each) => each.id)).toEqual([
@@ -220,7 +188,7 @@ describe("removeCoordinator", () => {
     expect(entries).toEqual([
       {
         after: {
-          invitationId: byPhone.invitationId,
+          invitationId: pending.invitationId,
           status: "revoked",
           reason: "coordinator_removed",
         },

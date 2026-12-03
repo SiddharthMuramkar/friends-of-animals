@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { productionSiteOrigin } from "@/lib/canonical-site";
 import { authorize } from "../../access/can";
 import type { Actor } from "../../actor";
 import {
@@ -18,7 +19,7 @@ import { readyCertificateRecipients } from "./messages";
 import { afterRenderFailure } from "./domain/status";
 export type RenderContext = Pick<
   OutboxDeps,
-  "db" | "clock" | "files" | "auth" | "pdf" | "cipher"
+  "appEnv" | "db" | "clock" | "files" | "auth" | "pdf" | "cipher"
 > & { actor: Actor; storage: Pick<OutboxDeps["storage"], "write"> };
 export async function renderCertificate(
   ctx: RenderContext,
@@ -62,12 +63,18 @@ export async function renderCertificate(
     let bytes: Uint8Array;
     const fileId = row.id;
     const prefix = ctx.files.keyPrefix;
+    const baseUrl = ctx.auth.baseUrl;
     try {
-      if (prefix === null || !ctx.auth.baseUrl) throw new PdfRenderError();
+      if (
+        prefix === null ||
+        !baseUrl ||
+        (ctx.appEnv === "production" && !productionSiteOrigin(baseUrl))
+      )
+        throw new PdfRenderError();
       bytes = await ctx.pdf.render({
         template: "certificate",
         version: row.templateVersion,
-        data: certificateDocument(row, comp ?? null, ctx.auth.baseUrl),
+        data: certificateDocument(row, comp ?? null, baseUrl),
       });
       if (
         new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-" ||

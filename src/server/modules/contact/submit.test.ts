@@ -49,6 +49,16 @@ async function counts(h: Harness) {
 const NOTHING = { messages: 0, limits: 0, redemptions: 0, events: 0 };
 
 describe("submitContactMessage", () => {
+  it("refuses a direct production submission without spending proof or storing a message", async () => {
+    const h = await createHarness({ appEnv: "production" });
+
+    await expect(send(h, h.visitor())).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await counts(h)).toEqual(NOTHING);
+  });
+
   it("stores a new message on the topic's team and gives a reference", async () => {
     const h = await createHarness();
 

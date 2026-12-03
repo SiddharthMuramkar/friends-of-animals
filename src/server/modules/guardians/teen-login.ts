@@ -400,6 +400,7 @@ export async function viewTeenInvitation(
     .where(
       and(
         eq(guardianInvitation.tokenHash, tokenHash),
+        eq(guardianInvitation.channel, "email"),
         eq(guardianInvitation.kind, "teen_login")
       )
     );
@@ -458,6 +459,7 @@ export async function acceptTeenInvitation(
       .for("no key update");
     const forToken = and(
       eq(guardianInvitation.tokenHash, tokenHash),
+      eq(guardianInvitation.channel, "email"),
       eq(guardianInvitation.kind, "teen_login")
     );
     const [target] = await tx

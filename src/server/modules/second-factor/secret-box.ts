@@ -1,11 +1,11 @@
 // Sealing TOTP shared secrets at rest. Anyone holding a secret can make
 // its codes, so the database stores it encrypted: AES-256-GCM under a key
-// derived (HKDF-SHA-256) from Better Auth's secret, bound to the factor's
+// derived (HKDF-SHA-256) from FOA's auth secret, bound to the factor's
 // id so a sealed value copied onto another row doesn't open.
 //
 //   v1.<iv>.<ciphertext>.<tag>   (base64url parts)
 //
-// Rotating BETTER_AUTH_SECRET makes every sealed secret unreadable: the
+// Rotating FOA_AUTH_SECRET makes every sealed secret unreadable: the
 // owners then enrol again (HR-01 notes this). Loads under plain Node (the
 // seed script): no "server-only".
 

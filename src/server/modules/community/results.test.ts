@@ -1,14 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
 import { SEED_ACCOUNTS } from "../../seed/accounts";
-import { SEED_GUARDIANS } from "../../seed/guardians";
-import { SEED_RESULTS } from "../../seed/results";
+import { seedAuctions } from "../../seed/auctions";
+import { seedFunctions } from "../../seed/builders";
+import { seedCommunity } from "../../seed/community";
+import { seedCompetitionTerms } from "../../seed/competition-terms";
+import { seedCompetitions } from "../../seed/competitions";
+import { seedConsent } from "../../seed/consent";
+import { SEED_GUARDIANS, seedGuardians } from "../../seed/guardians";
+import { seedIdentity } from "../../seed/identity";
+import { seedJudging } from "../../seed/judging";
+import { seedParticipants } from "../../seed/participants";
+import { SEED_RESULTS, seedResults } from "../../seed/results";
+import { seedSettings } from "../../seed/settings";
 import { staffActor } from "../volunteers/testing";
+
+const { seedPreview: seedPublishedCommunity } = seedFunctions([
+  seedIdentity,
+  seedCompetitions,
+  seedJudging,
+  seedConsent,
+  seedCompetitionTerms,
+  seedSettings,
+  seedParticipants,
+  seedGuardians,
+  seedAuctions,
+  seedResults,
+  seedCommunity,
+]);
 
 describe("the results engagement feed", () => {
   it("uses actual published results, keeps a minor's rungs separate, and rebuilds idempotently", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedPublishedCommunity(h.deps);
     await h.drain();
     const adult = h.as(await h.signIn(SEED_ACCOUNTS.members[0]));
     const guardian = h.as(await h.signIn(SEED_GUARDIANS.guardian));
@@ -173,7 +197,7 @@ it("records actual school positions, submitted participants and final awards fro
 
 it("seeds member profile and guardian timeline idempotently", async () => {
   const h = await createHarness();
-  await h.seed.preview();
+  await seedPublishedCommunity(h.deps);
   const adult = h.as(await h.signIn(SEED_ACCOUNTS.members[0]));
   const guardian = h.as(await h.signIn(SEED_GUARDIANS.guardian));
   const childId = SEED_GUARDIANS.children.young.profileId;
@@ -187,7 +211,7 @@ it("seeds member profile and guardian timeline idempotently", async () => {
     "community_member"
   );
   expect(child.milestones.map((row) => row.kind)).toContain("community_member");
-  await h.seed.preview();
+  await seedPublishedCommunity(h.deps);
   expect(await adult.getTimeline()).toEqual(before);
   expect(await guardian.getTimeline({ childId })).toEqual(child);
 });

@@ -1,9 +1,5 @@
-// Postgres-backed limits on sign-in codes, per identifier (an email
-// address or a phone number) and per IP (#55: "Postgres-backed rate
-// limits apply per identifier and per IP"), and per identifier per day.
-// The IP counter is shared: email and phone codes from one IP count
-// together. Texts also count against a ceiling for everyone together, per
-// hour and per day, which caps FOA's SMS bill.
+// Postgres-backed limits on sign-in codes per email, per IP, and per
+// email per day.
 //
 // Fixed windows: each request adds one to each counter for its current
 // window with an atomic upsert; a request that would pass any limit is
@@ -14,7 +10,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 
 import { ipNetwork } from "@/lib/ip-network";
 
@@ -49,27 +45,23 @@ function windowAt(now: Date, windowMs: number) {
   };
 }
 
-/** The most texts per hour and per day, to everyone together. */
-export type SmsCeiling = { perHour: number; perDay: number };
-
-/**
- * Who a code goes to: an email address, or a phone number in E.164 with
- * the ceiling its text counts against.
- */
-export type CodeRecipient =
-  | { channel: "email"; key: string }
-  | { channel: "phone"; key: string; smsCeiling: SmsCeiling };
-
-const DAY_SCOPE = { email: "email_day", phone: "phone_day" } as const;
-
-/** The key of the counters that count every text. */
-const EVERYONE = "everyone";
+/** The email address a code goes to. */
+export type CodeRecipient = { channel: "email"; key: string };
 
 type Counter = {
   scope: OtpRateLimitScope;
   key: string;
   limit: number;
   windowMs: number;
+};
+
+type CodeAllowanceInput = {
+  to: CodeRecipient;
+  ip: string;
+  now: Date;
+  secret: string;
+  /** CODE_REQUEST_LIMITS, or an environment's (codeRequestLimitsFor). */
+  limits: CodeRequestLimits;
 };
 
 function countersFor(
@@ -92,55 +84,66 @@ function countersFor(
       windowMs,
     },
     {
-      scope: DAY_SCOPE[to.channel],
+      scope: "email_day",
       key: to.key,
       limit: limits.perRecipientPerDay,
       windowMs: DAY_MS,
     },
   ];
-  if (to.channel === "phone") {
-    counters.push(
-      {
-        scope: "sms_hour",
-        key: EVERYONE,
-        limit: to.smsCeiling.perHour,
-        windowMs: HOUR_MS,
-      },
-      {
-        scope: "sms_day",
-        key: EVERYONE,
-        limit: to.smsCeiling.perDay,
-        windowMs: DAY_MS,
-      }
-    );
-  }
   return counters;
 }
 
 /**
  * Takes one code from the recipient's and the IP's allowance for this
- * window, from the recipient's allowance for the day, and for a text from
- * the ceiling for everyone this hour and today; or reports when the last
+ * window and from the recipient's allowance for the day; or reports when the last
  * of the full windows ends.
  */
 export async function takeCodeAllowance(
   db: AppDb,
-  {
-    to,
-    ip,
-    now,
-    secret,
-    limits,
-  }: {
-    to: CodeRecipient;
-    ip: string;
-    now: Date;
-    secret: string;
-    /** CODE_REQUEST_LIMITS, or an environment's (codeRequestLimitsFor). */
-    limits: CodeRequestLimits;
-  }
+  { to, ip, now, secret, limits }: CodeAllowanceInput
 ): Promise<Allowance> {
   return takeAllowance(db, countersFor(to, ip, limits), now, secret);
+}
+
+/**
+ * Commit the limiter transaction before contacting WorkOS. A provider outage
+ * can return exactly this request's allowance without changing newer windows.
+ */
+export async function reserveCodeAllowance(
+  db: AppDb,
+  { to, ip, now, secret, limits }: CodeAllowanceInput
+): Promise<
+  { ok: true; refund: () => Promise<void> } | Extract<Allowance, { ok: false }>
+> {
+  const counters = countersFor(to, ip, limits);
+  const reservationTime = new Date(now);
+  const result = await takeAllowance(db, counters, reservationTime, secret);
+  if (!result.ok) return result;
+  const held = counters.map(({ scope, key, windowMs }) => ({
+    scope,
+    hash: keyHash(secret, scope, key),
+    start: windowAt(reservationTime, windowMs).start,
+  }));
+  let refunded: Promise<void> | undefined;
+  return {
+    ok: true,
+    refund: () =>
+      (refunded ??= db.transaction(async (tx) => {
+        for (const { scope, hash, start } of held) {
+          await tx
+            .update(otpRateLimit)
+            .set({ count: sql`${otpRateLimit.count} - 1` })
+            .where(
+              and(
+                eq(otpRateLimit.scope, scope),
+                eq(otpRateLimit.keyHash, hash),
+                eq(otpRateLimit.windowStart, start),
+                gt(otpRateLimit.count, 0)
+              )
+            );
+        }
+      })),
+  };
 }
 
 /** Consent codes share hourly allowances per guardian contact and per IP. */

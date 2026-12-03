@@ -4,7 +4,11 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-import { fieldKeyEnvSchema, parseEnv } from "../../../src/env.schema";
+import {
+  fieldKeyEnvSchema,
+  parseEnv,
+  readFoaAuthSecret,
+} from "../../../src/env.schema";
 import { fieldCryptoFor } from "../../../src/server/crypto/keys";
 import { directTls } from "../../../src/server/db/database-url";
 import * as schema from "../../../src/server/db/schema";
@@ -87,7 +91,7 @@ export const test = base.extend<{ judgingSetup: JudgingSetup }>({
       connect_timeout: 5,
     });
     const db = drizzle({ client, schema });
-    const secret = process.env.BETTER_AUTH_SECRET || DEVELOPMENT_AUTH_SECRET;
+    const secret = readFoaAuthSecret(process.env) ?? DEVELOPMENT_AUTH_SECRET;
     // Like createPgWorld.signedIn, create a real session for fixture actors;
     // the user-facing sign-in and second-factor journey is tested separately.
     async function context(email: string, staff = false): Promise<UserContext> {
@@ -116,11 +120,13 @@ export const test = base.extend<{ judgingSetup: JudgingSetup }>({
           meta: { ip: "203.0.113.20", userAgent: "Playwright judging fixture" },
         },
         appEnv: "local",
+        identityProvider: null,
         db,
         clock,
         ...fieldCrypto,
         auth: { secret, baseUrl: baseURL! },
         email: new FakeEmail(clock),
+        emailReady: true,
         sms: new FakeSms(clock),
         cookies: new FakeCookieJar(clock),
         settings: databaseSettings(db),

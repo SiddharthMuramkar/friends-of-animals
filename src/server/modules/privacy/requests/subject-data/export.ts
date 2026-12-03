@@ -143,7 +143,7 @@ export async function buildSubjectExport(
 
 export type ExportJobDeps = Pick<
   OutboxDeps,
-  "db" | "clock" | "cipher" | "storage" | "files" | "settings"
+  "db" | "clock" | "cipher" | "blindIndex" | "storage" | "files" | "settings"
 >;
 
 async function currentRequest(
