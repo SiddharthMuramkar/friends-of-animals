@@ -1,6 +1,6 @@
 # Video 1: Friends of Animals platform, what's built and what's left
 
-> **Historical (2026-12-02):** this describes the platform before spec #315, when production ran on a Hostinger VPS (Postgres, PgBouncer, worker, GlitchTip, Umami, Docker Compose under `docker/`). #322 removed that stack from the repo; the README's [Architecture](../../README.md#architecture) and [Deploy and infrastructure](../../README.md#deploy-and-infrastructure) describe the current one. Paths such as `docker/README.md` and `/srv/foa` below are read from git history (`git show 55f2a34c:docker/README.md`).
+> **Historical — do not follow (2026-12-03):** this pre-#315 VPS-era material is retained for reference only; some commands and paths exist only in git history. For the current pilot use [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327) and the [sole owner checklist](https://github.com/SiddharthMuramkar/friends-of-animals/issues/330); for cutover use [#323](https://github.com/SiddharthMuramkar/friends-of-animals/issues/323).
 
 **Audience:** FOA management committee (non-technical)
 **Length:** about 8–9 minutes (about 1,000 spoken words, plus pauses on screen)
