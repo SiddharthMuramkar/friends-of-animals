@@ -376,6 +376,7 @@ jobs:
           fi
 
       - name: Run Playwright
+        id: journeys
         env:
           PLAYWRIGHT_BASE_URL: http://localhost:3000
           PROJECT: ${{ matrix.project }}
@@ -390,9 +391,22 @@ jobs:
             pnpm test:e2e --project="$PROJECT" --shard="$SHARD/3" --workers=1
           fi
 
+      # A journey can pass while the server logs an error behind it (a
+      # failed background re-render of a cached page, say). Print both logs
+      # whatever happened, then fail on any error in them
+      # (scripts/server-log.ts).
       - name: Server log
-        if: failure()
-        run: tail -n 200 "$RUNNER_TEMP/next-start.log" "$RUNNER_TEMP/next-guardian-paused.log" || true
+        if: always()
+        run: |
+          for log in "$RUNNER_TEMP/next-start.log" "$RUNNER_TEMP/next-guardian-paused.log"; do
+            echo "::group::$(basename "$log")"
+            cat "$log" || true
+            echo "::endgroup::"
+          done
+
+      - name: No server errors behind the journeys
+        if: always() && steps.journeys.outcome != 'skipped'
+        run: pnpm check:server-log "$RUNNER_TEMP/next-start.log" "$RUNNER_TEMP/next-guardian-paused.log"
 
       # The report and traces only: never .vercel or env files.
       - name: Upload the report and traces

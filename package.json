@@ -29,6 +29,7 @@
     "brand:assets": "tsx scripts/brand-assets.ts",
     "art:build": "tsx scripts/site-art/build.ts",
     "check:build": "tsx scripts/check-build.ts",
+    "check:server-log": "tsx scripts/check-server-log.ts",
     "vercel-build": "next build && pnpm check:build",
     "test:e2e": "playwright test",
     "test:live": "vitest run --config vitest.live.config.ts",
