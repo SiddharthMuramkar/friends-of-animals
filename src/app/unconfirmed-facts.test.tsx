@@ -73,7 +73,6 @@ const PAGES: Record<string, ComponentType> = {
   "/blog (fact checks)": FactChecks,
   "/contact": ContactPage,
   "/donate": DonatePage,
-  "/pricing": PricingPage,
   "/refunds": RefundsPage,
   "/schools": SchoolsPage,
   "/privacy": PrivacyPage,
@@ -231,13 +230,15 @@ describe("other pages in production", () => {
     expect(visibleText(html)).toContain(pageKind.seedBody().transparency.title);
   });
 
-  it("/pricing leaves out the fee column but keeps who pays on each route", async () => {
+  it("/pricing says the pilot is free: no fees, payments or donations", async () => {
     const html = await render(PricingPage, "production");
-    const { fees } = messages.pricing;
-    expect(html).not.toMatch(wholeText(fees.amount));
     const text = visibleText(html);
-    for (const kept of [fees.title, fees.lead, fees.schoolWho, fees.selfWho])
+    for (const kept of Object.values(messages.pricing.short.items))
       expect(text).toContain(kept);
+    expect(text).toContain(messages.pricing.pilot.body);
+    expect(text).not.toMatch(/Razorpay|cheque|GST|fee acknowledgement/i);
+    expect(html).not.toContain(TO_BE_CONFIRMED);
+    expect(leftovers(html)).toEqual([]);
   });
 
   it("/refunds leaves out the email line", async () => {
