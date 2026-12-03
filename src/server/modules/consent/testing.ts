@@ -4,6 +4,8 @@
 // Test code only; nothing in the app imports it.
 
 import { and, asc, eq, inArray } from "drizzle-orm";
+import type { AppDb } from "@/server/db/app-db";
+import type { Clock } from "@/server/ports/clock";
 
 import type { Actor } from "@/server/actor";
 import {
@@ -120,7 +122,7 @@ export async function guardianWithChild(
 
 /** Publishes the next version of a guardian document straight into the table. */
 export async function publishNextVersion(
-  h: Harness,
+  h: { db: AppDb; clock: Clock },
   purpose:
     | GuardianDocumentPurpose
     | "communications"

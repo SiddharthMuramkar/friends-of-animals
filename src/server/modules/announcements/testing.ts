@@ -13,6 +13,7 @@ import {
   type OpenCompetition,
 } from "@/server/modules/participants/testing";
 import { setInstitutionFee } from "@/server/modules/payments/testing";
+import { acceptSyntheticSchoolDeclaration } from "@/server/modules/registration/testing";
 import type { Harness } from "@/test/harness";
 import { makeCoordinator, seedInstitution } from "@/test/institutions";
 
@@ -271,6 +272,10 @@ export function registrants(h: Harness, competition: OpenCompetition) {
       );
       for (const student of confirmed) await enrol(student);
       if (confirmed.length > 0) {
+        await acceptSyntheticSchoolDeclaration(h, coordinator, {
+          institutionId: school.institutionId,
+          registrationId: registered.registrationId,
+        });
         await setInstitutionFee(h, { competition }, 0n);
         const paid = await coordinator.payInstitutionFees(school);
         if (
