@@ -474,7 +474,7 @@ describe("emailSignInReady", () => {
     ).toBe(true);
   });
 
-  it.each(["https://foa.vercel.app", "http://friendsofanimals.dev"])(
+  it.each([undefined, "https://foa.vercel.app", "http://friendsofanimals.dev"])(
     "requires the canonical HTTPS URL instead of %s",
     (APP_URL) => {
       expect(
