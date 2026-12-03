@@ -1,5 +1,7 @@
 // Harness-only helpers: the real #95 admission, onboarding and assignment use cases.
 import { eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import type { PgWorld } from "@/test/pg";
 import type { Harness } from "@/test/harness";
 import {
   entry,
@@ -8,6 +10,9 @@ import {
   institution,
 } from "../../db/schema";
 import { PROFILE_PURPOSE } from "../registration/student-profile";
+import { uuidv7 } from "../../ids";
+import { SEED_SCORING_COMPETITION } from "../../seed/competitions";
+import { SEED_SCORING } from "../../seed/scoring";
 import { insertConsentDocumentVersion } from "../consent/insert-version";
 import { appendConsentEvent } from "../consent/consents";
 import { currentConsent } from "../consent/domain/consent-state";
@@ -15,6 +20,70 @@ import { lockProfileSubject, subjectEvents } from "../consent/repository";
 import { publishNextVersion } from "../consent/testing";
 import { schoolEntriesAtFoa, signedInVerifier } from "../verification/testing";
 import { managerOf, signedInWith } from "./testing";
+
+export async function isolatedScoringEntry(world: PgWorld) {
+  const [preview] = await world.db
+    .select({
+      ageGroupId: registration.ageGroupId,
+      discipline: entry.discipline,
+    })
+    .from(entry)
+    .innerJoin(registration, eq(registration.id, entry.registrationId))
+    .where(eq(entry.code, SEED_SCORING.entryCodes[0]));
+  if (!preview) throw new Error("Missing scoring preview category");
+
+  // Leave the shared preview entries untouched. The withdrawal in this race
+  // is permanent evidence, and later concurrency tests need those entries.
+  const guardian = await world.seed.member({ email: world.uniqueEmail() });
+  const now = world.clock.now();
+  const profileId = uuidv7(now);
+  const registrationId = uuidv7(now);
+  const id = uuidv7(now);
+  const suffix = randomUUID().slice(0, 6).toUpperCase();
+  const competitionId = SEED_SCORING_COMPETITION.id;
+  const code = `${SEED_SCORING_COMPETITION.code}-E-${suffix}`;
+  await world.db.transaction(async (tx) => {
+    await tx.insert(participantProfile).values({
+      id: profileId,
+      ownerKind: "guardian",
+      ownerUserId: guardian.id,
+      fullName: "Synthetic scoring entrant",
+      dobCiphertext: world.deps.cipher.encrypt(
+        PROFILE_PURPOSE.dob,
+        "2015-02-02"
+      ),
+      identityHash: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.insert(registration).values({
+      id: registrationId,
+      participantProfileId: profileId,
+      competitionId,
+      ageGroupId: preview.ageGroupId,
+      route: "individual",
+      status: "confirmed",
+      registrationNumber: `${SEED_SCORING_COMPETITION.code}-R-${suffix}`,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.insert(entry).values({
+      id,
+      code,
+      competitionId,
+      registrationId,
+      participantProfileId: profileId,
+      discipline: preview.discipline,
+      status: "foa_verified",
+      title: "Synthetic scoring work",
+      description: "Private fixture for the score and withdrawal race.",
+      submittedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+  return { id, code, registrationId, profileId };
+}
 
 export async function recordParticipationWithdrawal(
   h: Harness,
