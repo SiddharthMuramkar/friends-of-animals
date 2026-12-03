@@ -331,8 +331,13 @@ export async function createHarness(
           ...deps,
           ...(identityProvider
             ? {
-                revokeWorkOSSession: identityProvider.revokeSession,
-                deleteWorkOSIdentity: identityProvider.deleteIdentity,
+                revokeWorkOSSession: (providerSessionId: string) =>
+                  identityProvider.revokeSession(providerSessionId),
+                deleteWorkOSIdentity: (
+                  providerUserId: string,
+                  formerUserId: string
+                ) =>
+                  identityProvider.deleteIdentity(providerUserId, formerUserId),
               }
             : {}),
         },

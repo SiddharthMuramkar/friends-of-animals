@@ -265,7 +265,13 @@ export function fingerprintOf(
               formerUserId,
               providerUserId,
             ])
-            .sort(),
+            .sort((left, right) => {
+              // Preserve the ordering used by existing approval fingerprints.
+              const leftKey = left.join(",");
+              const rightKey = right.join(",");
+              if (leftKey === rightKey) return 0;
+              return leftKey < rightKey ? -1 : 1;
+            }),
         ];
   return createHash("sha256")
     .update(JSON.stringify(fingerprint))
