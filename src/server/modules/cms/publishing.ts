@@ -3,7 +3,10 @@
 //   listCmsDocuments()               → content manager
 //   listRevisions({ key })           → content manager
 //   saveDraft({ key, body })         → content manager
-//   publishRevision({ revisionId })  → content manager
+//   publishRevision({ revisionId, confirmVersion? })
+//                                    → content manager; for the privacy
+//                                      notice and the terms, super admin
+//                                      after Step-up, confirmed (#370)
 //
 // A document has at most one open draft, edited in place, and at most one
 // published revision. Publishing numbers the draft and supersedes the one
@@ -26,6 +29,7 @@ import type { UseCaseContext } from "../../use-cases";
 import {
   CMS_DOCUMENT_KEYS,
   cmsDocumentKind,
+  mirroredConsentPurpose,
   tagsToRefresh,
   type CmsDocumentKey,
   type CmsDocumentKind,
@@ -44,6 +48,7 @@ import {
   lockRevision,
   maxVersion,
   revisionInStatus,
+  revisionKey,
   revisionsOf,
 } from "./repository";
 
@@ -78,7 +83,12 @@ export type SaveDraftResult =
 export type PublishRevisionResult =
   | { ok: true; version: number; tags: string[] }
   | InvalidInput
-  | { ok: false; error: "not_found" | "not_draft" };
+  | { ok: false; error: "not_found" | "not_draft" }
+  /**
+   * The privacy notice or the terms, published without confirming the
+   * Version it creates (`version`), which can never change.
+   */
+  | { ok: false; error: "confirmation_required"; version: number };
 
 export type ListRevisionsResult =
   | { ok: true; revisions: CmsRevisionSummary[] }
@@ -91,7 +101,11 @@ const saveInput = z.object({
   body: z.unknown(),
 });
 
-const publishInput = z.object({ revisionId: z.uuid() });
+const publishInput = z.object({
+  revisionId: z.uuid(),
+  /** The Version the publisher confirmed; the privacy notice and terms need it. */
+  confirmVersion: z.number().int().positive().optional(),
+});
 
 /** Who a user column names: the signed-in user, or null for anyone else. */
 function userIdOf(ctx: CmsContext): string | null {
@@ -198,16 +212,37 @@ export async function saveDraft(
 }
 
 /**
+ * Who may publish the revision: a content manager, or for the privacy
+ * notice and terms a super admin after Step-up (#370). A revision that
+ * doesn't exist is checked as an ordinary document, so nobody else learns
+ * whether it does.
+ */
+async function authorizePublish(ctx: CmsContext, revisionId: string | null) {
+  const key = revisionId ? await revisionKey(ctx.db, revisionId) : null;
+  const confirms = key !== null && mirroredConsentPurpose(key) !== null;
+  const { role } = await authorize(
+    ctx,
+    confirms ? "cms.publish_consent_page" : "cms.publish"
+  );
+  return { role, confirms };
+}
+
+/**
  * Publishes a draft as its document's next version and supersedes the
  * published one, with one audit entry (ids, statuses and versions; never
- * the body).
+ * the body). Publishing the privacy notice or the terms also publishes
+ * their Consent document, so it needs `confirmVersion`: the Version the
+ * super admin was told it creates.
  */
 export async function publishRevision(
   ctx: CmsContext,
-  input: { revisionId: string }
+  input: { revisionId: string; confirmVersion?: number }
 ): Promise<PublishRevisionResult> {
-  const { role } = await authorize(ctx, "cms.publish");
   const valid = publishInput.safeParse(input);
+  const { role, confirms } = await authorizePublish(
+    ctx,
+    valid.success ? valid.data.revisionId : null
+  );
   if (!valid.success) return invalidInput(valid.error);
   const now = ctx.clock.now();
 
@@ -226,6 +261,13 @@ export async function publishRevision(
       maxVersion: await maxVersion(tx, target.documentId),
     });
     if (!decision.ok) return { ok: false, error: decision.code } as const;
+    if (confirms && valid.data.confirmVersion !== decision.version) {
+      return {
+        ok: false,
+        error: "confirmation_required",
+        version: decision.version,
+      } as const;
+    }
     const key = target.key as CmsDocumentKey;
 
     // Supersede first: the partial unique index allows one published row.

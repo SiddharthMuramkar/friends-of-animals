@@ -136,9 +136,7 @@ export const terms: LegalDoc = {
       title: "Donations",
       blocks: [
         {
-          p: [
-            "Donations are not open during this pilot.",
-          ],
+          p: ["Donations are not open during this pilot."],
         },
       ],
     },

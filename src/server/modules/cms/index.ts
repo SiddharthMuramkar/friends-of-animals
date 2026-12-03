@@ -6,7 +6,14 @@ import type { UseCaseContext } from "../../use-cases";
 import type { CmsDocumentKey } from "./domain/documents";
 import type { PostKind } from "./domain/post-kinds";
 import { getOrgFacts, getOrgFactsForPreview, orgFactsReadiness } from "./facts";
+import type { LegalReviewPage } from "./domain/legal-review";
 import { currentLegalVersion } from "./legal";
+import {
+  isLegalPageReviewed,
+  listLegalReviews,
+  recordLegalReview,
+  withdrawLegalReview,
+} from "./legal-review";
 import {
   checkPostWriter,
   createPost,
@@ -49,6 +56,12 @@ import {
 export type { OrgFacts } from "./domain/org-facts";
 export type { OrgFactsReadiness } from "./facts";
 export type { LegalVersion } from "./legal";
+export type {
+  LegalReviewSummary,
+  RecordLegalReviewResult,
+  WithdrawLegalReviewResult,
+} from "./legal-review";
+export type { LegalReviewPage } from "./domain/legal-review";
 export type {
   CmsDraftPreview,
   PublishedCmsDocument,
@@ -94,7 +107,7 @@ export const cmsUseCases = (ctx: UseCaseContext) => ({
   listRevisions: (input: { key: CmsDocumentKey }) => listRevisions(ctx, input),
   saveDraft: (input: { key: CmsDocumentKey; body: unknown }) =>
     saveDraft(ctx, input),
-  publishRevision: (input: { revisionId: string }) =>
+  publishRevision: (input: { revisionId: string; confirmVersion?: number }) =>
     publishRevision(ctx, input),
   getPublishedDocument: (input: { key: CmsDocumentKey }) =>
     getPublishedDocument(ctx, input),
@@ -103,6 +116,17 @@ export const cmsUseCases = (ctx: UseCaseContext) => ({
   startPreview: (input: { key: CmsDocumentKey }) => startPreview(ctx, input),
   currentLegalVersion: (input: { key: CmsDocumentKey }) =>
     currentLegalVersion(ctx, input),
+  // Legal reviews (#370).
+  isLegalPageReviewed: (input: { page: LegalReviewPage }) =>
+    isLegalPageReviewed(ctx, input),
+  listLegalReviews: () => listLegalReviews(ctx),
+  recordLegalReview: (input: {
+    page: LegalReviewPage;
+    versionRef: string;
+    reference: string;
+  }) => recordLegalReview(ctx, input),
+  withdrawLegalReview: (input: { page: LegalReviewPage }) =>
+    withdrawLegalReview(ctx, input),
   getOrgFacts: () => getOrgFacts(ctx),
   getOrgFactsForPreview: () => getOrgFactsForPreview(ctx),
   orgFactsReadiness: () => orgFactsReadiness(ctx),

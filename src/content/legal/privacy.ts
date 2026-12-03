@@ -191,12 +191,8 @@ export const privacy: LegalDoc = {
             ["Neon holds our database, in Singapore."],
             ["WorkOS handles signing in, in the United States."],
             ["Sentry receives error reports, in the European Union."],
-            [
-              "Amazon Web Services keeps our server logs, in Mumbai, India.",
-            ],
-            [
-              "Who sends our email, and where: pending legal review.",
-            ],
+            ["Amazon Web Services keeps our server logs, in Mumbai, India."],
+            ["Who sends our email, and where: pending legal review."],
             [
               "Where uploaded files are stored and processed: pending legal review.",
             ],

@@ -49,6 +49,22 @@ export const SEED_CONSENT_PUBLISHERS = {
   },
 } as const;
 
+// Super admins who publish the privacy notice and terms in #111's CMS
+// journey (#370), one per journey project, so their Step-up shares no
+// one-use authenticator code with any other journey.
+export const SEED_LEGAL_PUBLISHERS = {
+  desktop: {
+    name: "Legal Publisher Desktop",
+    email: "legal-publisher-desktop@example.test",
+    role: "super_admin",
+  },
+  mobile: {
+    name: "Legal Publisher Mobile",
+    email: "legal-publisher-mobile@example.test",
+    role: "super_admin",
+  },
+} as const;
+
 // Content managers for the message template journey (#69), one per
 // journey project, so it shares no one-use staff code with #111's CMS
 // journey, which signs in Asha, the seeded content manager.

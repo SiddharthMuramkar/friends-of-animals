@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SiteLink } from "@/components/site/site-link";
 
+import { LegalReviewLine } from "@/components/legal/review-line";
 import { ButtonLink } from "@/components/site/button-link";
 import { ContactFact } from "@/components/site/contact-fact";
 import { Section } from "@/components/site/section";
@@ -36,6 +37,7 @@ export default async function Page() {
         updated={t("updated")}
         shortTitle={t("short.title")}
         items={SHORT.map((k) => t(`short.items.${k}`))}
+        status={<LegalReviewLine page="refunds" />}
       />
       <Section innerClassName="[&>*]:max-w-3xl">
         <div className="grid grid-cols-1 gap-12">

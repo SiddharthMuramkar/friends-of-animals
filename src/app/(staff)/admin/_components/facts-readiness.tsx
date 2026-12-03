@@ -47,7 +47,7 @@ export async function FactsReadiness() {
     userId: actor.userId,
     grants: access.grants,
   };
-  const canEditSite = decide(POLICY, subject, "cms.read_drafts").allowed;
+  const canEditSite = decide(POLICY, subject, "cms.save_draft").allowed;
   const canEditTax = decide(POLICY, subject, "setting.view").allowed;
   return (
     <div className="mx-auto max-w-7xl px-4 pt-4 sm:px-6">
