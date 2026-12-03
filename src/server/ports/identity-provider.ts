@@ -47,5 +47,8 @@ export interface IdentityProvider extends IdentityMaintenance {
   refreshSession(sealedSession: string): Promise<IdentitySession | null>;
   sendInvitation(
     email: string
-  ): Promise<IdentityResult<{ providerInvitationId: string }>>;
+  ): Promise<
+    | IdentityResult<{ providerInvitationId: string }>
+    | { ok: false; error: "recipient_not_allowed" }
+  >;
 }

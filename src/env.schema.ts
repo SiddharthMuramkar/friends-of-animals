@@ -9,6 +9,7 @@ import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
 import { isNeonPooledHost } from "./server/db/database-url";
+import { isWorkosRehearsal } from "./server/ports/workos-environment";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -37,7 +38,7 @@ const vercel = z.string().optional();
 
 /**
  * Which runtime this is: `local`, `ci` or `production`. Use it for
- * behaviour switches instead of VERCEL_ENV. Vercel runs production only.
+ * application behaviour. Both Vercel targets use the production-shaped mode.
  */
 const appEnv = z.enum(APP_ENVS).optional();
 
@@ -119,6 +120,7 @@ const secretVariables = {
   WORKOS_API_KEY: z.string().optional(),
   WORKOS_CLIENT_ID: z.string().optional(),
   WORKOS_COOKIE_PASSWORD: z.string().optional(),
+  WORKOS_STAGING_RECIPIENTS: z.string().optional(),
   /**
    * Lets the Seam 2 journeys read the capture mailbox outside production
    * (sent as the x-capture-mailbox-token header). Without it the mailbox
@@ -321,8 +323,8 @@ function requireAppEnvOnVercel(
       input: APP_ENV,
       message:
         APP_ENV === undefined
-          ? "APP_ENV is not set. Vercel runs production only: set it to production."
-          : `APP_ENV=${APP_ENV} runs only off Vercel. Vercel runs production only: set it to production.`,
+          ? "APP_ENV is not set. Set it to production on Vercel."
+          : `APP_ENV=${APP_ENV} runs only off Vercel. Set APP_ENV=production on Vercel.`,
     });
   }
 }
@@ -493,6 +495,7 @@ const diagnosticVariables = {
 export const envSchema = z
   .object({
     ...buildVariables,
+    VERCEL_ENV: z.string().optional(),
     /**
      * Runtime connection: on Vercel, Neon's pooled endpoint (transaction
      * mode) as the limited foa_app role.
@@ -515,6 +518,18 @@ export const envSchema = z
   .superRefine(requireWholeStorageConfig, always)
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireSentryInProduction, always)
+  .superRefine((env, ctx) => {
+    if (
+      env.WORKOS_STAGING_RECIPIENTS !== undefined &&
+      !isWorkosRehearsal(env)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["WORKOS_STAGING_RECIPIENTS"],
+        message: "is allowed only on the isolated Vercel Preview rehearsal",
+      });
+    }
+  }, always)
   .transform(withDefaults);
 
 export type Env = z.output<typeof envSchema>;

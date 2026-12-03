@@ -9,7 +9,6 @@
 import "server-only";
 
 import { env } from "@/env";
-import { productionSiteOrigin } from "@/lib/canonical-site";
 import type { Env, ScannerEnv } from "@/env.schema";
 
 import type { BlindIndex } from "./crypto/blind-index";
@@ -167,20 +166,6 @@ export function scannerFor(
   return malwareScannerFor(env);
 }
 
-/** The production login uses the canonical HTTPS site and real WorkOS credentials. */
-export function emailSignInReady(
-  config: Parameters<typeof websiteWorkosConfig>[0] & {
-    APP_ENV: Env["APP_ENV"];
-    APP_URL?: string | undefined;
-  }
-): boolean {
-  return (
-    config.APP_ENV !== "production" ||
-    (productionSiteOrigin(config.APP_URL) !== null &&
-      websiteWorkosConfig(config) !== null)
-  );
-}
-
 /**
  * The runtime settings use cases read: `settings`, except that email
  * sign-in (`auth.emailSignIn`) stays off while it can't work here, however
@@ -251,13 +236,11 @@ export function productionDeps(): Deps {
     const config = env();
     const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
     const emailReady = emailSenderReady(config.APP_ENV);
-    const identityProvider = emailSignInReady(config)
-      ? identityProviderFor({
-          appEnv: config.APP_ENV,
-          workos: websiteWorkosConfig(config),
-          fake: localIdentityProvider,
-        })
-      : null;
+    const identityProvider = identityProviderFor({
+      appEnv: config.APP_ENV,
+      workos: websiteWorkosConfig(config),
+      fake: localIdentityProvider,
+    });
     production = {
       appEnv: config.APP_ENV,
       db,
