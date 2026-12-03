@@ -590,7 +590,7 @@
           "name": "Greets the person and names them to staff",
           "phone_ciphertext": "Signs the person in by SMS code (encrypted)",
           "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in",
-          "workos_user_id": "Links this person's verified sign-in to their FOA account"
+          "workos_user_id": "Links this person's verified sign-in to WorkOS in the US. WorkOS processes the email, opaque identity ID and session data for authentication. FOA exports its link for verified requests and queues provider deletion after an approved erasure, unless a legal hold applies. Legal basis and transfer terms await counsel review."
         },
         "user_role": {
           "granted_by_user_id": "Records which super admin granted the role",

@@ -170,6 +170,7 @@
     "categories": {
       "consents": "Consents still given",
       "sign_in": "Sessions and sign-in methods",
+      "workos_identity": "Linked WorkOS identities",
       "roles": "Roles",
       "messages": "Messages and message choices",
       "guardian_record": "Guardian record",
