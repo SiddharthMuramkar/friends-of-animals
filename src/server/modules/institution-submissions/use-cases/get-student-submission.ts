@@ -23,6 +23,7 @@ import {
   registration,
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
+import { sanitizeEssayBody, type EssayBody } from "../../../rich-text/essay";
 import type { UseCaseContext } from "../../../use-cases";
 import type { Discipline } from "../../competitions/domain/vocabulary";
 import type { EntryFileStatus, EntryStatus } from "../../entries/domain/status";
@@ -32,6 +33,7 @@ import {
   submissionWindows,
 } from "../../entries/registration-facts";
 import { isImageDiscipline, isEntryDiscipline } from "../../entries/rules";
+import { canSubmitDiscipline } from "../../entries/capabilities";
 import { moduleDerivativeUrl } from "../../files/use-cases/derivative-url";
 import { institutionResource } from "../../institutions/coordinators/policy";
 import { latestVerification } from "../../verification/store";
@@ -70,6 +72,7 @@ export type StudentSubmission = {
     submittedAt: Date | null;
     /** The live file's large copy; null until one is live. */
     picture: { url: string; width: number; height: number } | null;
+    essay: { body: EssayBody; wordCount: number } | null;
     /** Where the newest upload stands, unless it is the live one. */
     latestUpload: Extract<
       EntryFileStatus,
@@ -170,6 +173,9 @@ export async function getStudentSubmission(
       discipline: entry.discipline,
       submittedAt: entry.submittedAt,
       liveAssetId: entryFile.fileAssetId,
+      liveKind: entryFile.kind,
+      liveEssay: entryFile.essayBody,
+      liveWordCount: entryFile.wordCount,
       newestStatus: newest.status,
     })
     .from(entry)
@@ -205,14 +211,18 @@ export async function getStudentSubmission(
       ? "open"
       : "deadline_passed"
     : submissionGate(scope.competition.digitalScope, window, now);
-  const offered = row
-    ? [row.discipline].filter(
-        correction ? isEntryDiscipline : isImageDiscipline
-      )
-    : (
-        (await submissionFacts(ctx.db, student.registrationId))?.competition
-          .disciplines ?? []
-      ).filter(isImageDiscipline);
+  const offered = (
+    row
+      ? [row.discipline]
+      : ((await submissionFacts(ctx.db, student.registrationId))?.competition
+          .disciplines ?? [])
+  ).filter(
+    (discipline) =>
+      canSubmitDiscipline(ctx, discipline) &&
+      (correction
+        ? isEntryDiscipline(discipline)
+        : isImageDiscipline(discipline) || discipline === "essay")
+  );
   const decision =
     window && row
       ? decideUpload({
@@ -258,6 +268,13 @@ export async function getStudentSubmission(
           picture: picture
             ? { url: picture.url, width: picture.width, height: picture.height }
             : null,
+          essay:
+            row.liveKind === "text" && row.liveEssay && row.liveWordCount
+              ? {
+                  body: sanitizeEssayBody(row.liveEssay),
+                  wordCount: row.liveWordCount,
+                }
+              : null,
           latestUpload: row.newestStatus
             ? (LATEST[row.newestStatus] ?? null)
             : null,
