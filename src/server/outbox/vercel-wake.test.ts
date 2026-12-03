@@ -7,6 +7,8 @@ import {
   NIGHTLY_SCHEDULE,
   NIGHTLY_TOPIC,
   OUTBOX_TOPIC,
+  SCAN_TOPIC,
+  MEDIA_TOPIC,
   nightlyOccurrence,
   queuesEnabled,
   vercelWakeup,
@@ -17,16 +19,16 @@ it("uses delayed signals for short waits and UTC-minute schedules for long waits
   const schedule = vi.fn(async () => {});
   const now = new Date("2026-12-02T12:00:00Z");
   const wake = vercelWakeup({ now: () => now }, { send, schedule });
-  await wake(new Date("2026-12-02T11:59:59Z"));
-  await wake(new Date("2026-12-02T12:00:30.123Z"));
-  await wake(new Date("2027-01-02T00:00:12Z"));
-  await wake(new Date("2027-01-02T00:00:42Z"));
+  await wake(new Date("2026-12-02T11:59:59Z"), "default");
+  await wake(new Date("2026-12-02T12:00:30.123Z"), "default");
+  await wake(new Date("2027-01-02T00:00:12Z"), "default");
+  await wake(new Date("2027-01-02T00:00:42Z"), "default");
   expect(send.mock.calls).toEqual([
-    [{ kind: "wake", dueAt: "2026-12-02T11:59:59.000Z" }, 0],
-    [{ kind: "wake", dueAt: "2026-12-02T12:00:30.123Z" }, 31],
+    [{ kind: "wake", dueAt: "2026-12-02T11:59:59.000Z" }, 0, "default"],
+    [{ kind: "wake", dueAt: "2026-12-02T12:00:30.123Z" }, 31, "default"],
   ]);
-  expect(schedule).toHaveBeenNthCalledWith(1, "2027-01-02T00:00");
-  expect(schedule).toHaveBeenNthCalledWith(2, "2027-01-02T00:00");
+  expect(schedule).toHaveBeenNthCalledWith(1, "2027-01-02T00:00", "default");
+  expect(schedule).toHaveBeenNthCalledWith(2, "2027-01-02T00:00", "default");
 });
 
 it("enables Queues only on a hosted APP_ENV=production deployment", () => {
@@ -105,5 +107,30 @@ it("names the same topics and nightly schedule as vercel.json", () => {
       ?.experimentalTriggers[0]?.topic;
   expect(topic("outbox")).toBe(OUTBOX_TOPIC);
   expect(topic("nightly")).toBe(NIGHTLY_TOPIC);
+  expect(topic("scan")).toBe(SCAN_TOPIC);
+  expect(topic("media")).toBe(MEDIA_TOPIC);
   expect(config.schedules[NIGHTLY_SCHEDULE]?.topic).toBe(NIGHTLY_TOPIC);
+});
+
+it("uses separate topics/namespaces for scans and media, sending only a time", async () => {
+  const send = vi.fn(async () => {});
+  const schedule = vi.fn(async () => {});
+  const now = new Date("2026-12-02T12:00:00Z");
+  const wake = vercelWakeup({ now: () => now }, { send, schedule });
+  await wake(now, "scan");
+  const later = new Date("2027-01-02T00:00:42Z");
+  await wake(later, "media");
+  expect(send).toHaveBeenCalledWith(
+    { kind: "wake", dueAt: now.toISOString() },
+    0,
+    "scan"
+  );
+  expect(schedule).toHaveBeenCalledWith("2027-01-02T00:00", "media");
+  const signal = {
+    namespace: MEDIA_TOPIC,
+    source: "dynamic",
+    payload: { kind: "wake", dueAt: later.toISOString() },
+  };
+  expect(isOutboxSignal(signal, "media")).toBe(true);
+  expect(isOutboxSignal(signal, "scan")).toBe(false);
 });

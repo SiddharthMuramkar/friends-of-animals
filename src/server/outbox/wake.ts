@@ -2,21 +2,33 @@
 // payload leaves the database, and local drains don't require a wake-up.
 import type { AppDb } from "../db/app-db";
 import type { ErrorReporter } from "../ports/errors";
+import { HOSTED_QUEUES, type HostedQueue } from "./queues";
 
-export type Wakeup = (at: Date) => Promise<void>;
-type Committed = (times: readonly Date[]) => void;
+export type Wakeup = (at: Date, queue: HostedQueue) => Promise<void>;
+export type WakeSignal = { queue: HostedQueue; at: Date };
+type Committed = (signals: readonly WakeSignal[]) => void;
 
 const collectors = new WeakMap<AppDb, Committed>();
 
 /** Record a signal after a successful write. Unwrapped databases (seeds,
  * harnesses, manual drains) never publish anything. */
-export function recordWake(db: AppDb, at: Date): void {
-  collectors.get(db)?.([at]);
+export function recordWake(db: AppDb, at: Date, queue: HostedQueue): void {
+  collectors.get(db)?.([{ queue, at }]);
+}
+
+/** Retain one earliest time for each touched queue. Each queue's consumer
+ * finds its subsequent due work independently. */
+export function earliestWakes(signals: readonly WakeSignal[]): WakeSignal[] {
+  return HOSTED_QUEUES.flatMap((queue) => {
+    const first = signals
+      .filter((s) => s.queue === queue)
+      .toSorted((a, b) => a.at.getTime() - b.at.getTime())[0];
+    return first ? [first] : [];
+  });
 }
 
 /** Give each transaction its own collector. Merge a savepoint's signals
- * only after it succeeds, and dispatch only after the root commit: a
- * successful callback does not imply that COMMIT itself succeeded. */
+ * only after it succeeds, and dispatch only after the root commit. */
 export function withPostCommitWake<T extends AppDb>(
   db: T,
   committed: Committed
@@ -25,21 +37,17 @@ export function withPostCommitWake<T extends AppDb>(
     get(target, property) {
       if (property === "transaction") {
         const transaction: AppDb["transaction"] = async (run, config) => {
-          const times = new Set<number>();
+          const signals: WakeSignal[] = [];
           const result = await target.transaction(
             (tx) =>
               run(
-                withPostCommitWake(tx, (dates) => {
-                  for (const at of dates) times.add(at.getTime());
+                withPostCommitWake(tx, (wakes) => {
+                  signals.push(...wakes);
                 })
               ),
             config
           );
-          if (times.size > 0) {
-            committed(
-              [...times].sort((a, b) => a - b).map((at) => new Date(at))
-            );
-          }
+          if (signals.length > 0) committed(earliestWakes(signals));
           return result;
         };
         return transaction;
@@ -63,22 +71,20 @@ export function afterCommitWake(
     errors.report(new Error("Outbox wake-up publication failed"), {
       where: "outbox.wake",
     });
-  return (times) => {
+  return (signals) => {
     try {
       defer(async () => {
-        try {
-          // The consumer will find and signal the next due delivery, so
-          // publishing the earliest due time is enough for this commit.
-          const earliest = times[0];
-          if (earliest) await wake(earliest);
-        } catch {
+        const results = await Promise.allSettled(
+          earliestWakes(signals).map(async ({ at, queue }) => wake(at, queue))
+        );
+        // One unavailable topic cannot suppress independent work.
+        if (results.some((r) => r.status === "rejected")) {
           report();
           await errors.flush();
         }
       });
     } catch {
-      // No Next request context, or registration itself failed. The nightly
-      // recovery rechecks pending rows, including those due in the future.
+      // The nightly recovery rechecks pending rows, including future ones.
       report();
     }
   };

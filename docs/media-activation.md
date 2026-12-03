@@ -3,12 +3,59 @@
 The hosting cutover is **not** approval to turn on uploads or certificate rendering.
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
-supplied; public asset URLs stay unset. The on-demand Worker does not claim or
-signal scan or media Deliveries. Logical Certificate issuance, audit and validity
-are separate from PDF generation: pending Certificates are not downloadable or
+supplied; public asset URLs stay unset. Scan and Media Deliveries have private
+queue routes but missing providers leave them dormant. Logical Certificate
+issuance, audit and validity are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*`,
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
+
+## Pilot queue and credential configuration (#349)
+
+The private Vercel Queue topics are now `foa-outbox` (Default),
+`foa-scan` (Scan), `foa-media` (Media), and `foa-nightly` (nightly
+repair). Vercel private triggers, not public HTTP routes, invoke the
+callbacks in `sin1`. Default concurrency is independent of Scan and Media;
+each file callback claims one Delivery, and the Function's 180-second hard
+deadline is below its five-minute Outbox lease. Queue payloads are only a
+wake kind and time. Commits signal each affected lane; a successful callback
+checks its remaining work and any other lanes its handlers emitted into.
+Nightly checks enabled lanes for missed/future work and expired claims.
+Disabled handlers remain pending without spending attempts or continually
+republishing signals.
+
+For the isolated owner-approved rehearsal only, prepare three different
+R2 Object Read & Write API-token pairs, each scoped to the **same private
+pilot bucket**, with public access disabled. Do not use global R2 credentials
+or the deprecated public bucket. Use different keys for each scope:
+
+| Consumer                | Account ID / bucket                        | Access key ID / secret                                   |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| Website                 | `R2_ACCOUNT_ID`, `R2_BUCKET`               | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`               |
+| Default Worker          | `WORKER_R2_ACCOUNT_ID`, `WORKER_R2_BUCKET` | `WORKER_R2_ACCESS_KEY_ID`, `WORKER_R2_SECRET_ACCESS_KEY` |
+| Scan and Media consumer | `MEDIA_R2_ACCOUNT_ID`, `MEDIA_R2_BUCKET`   | `MEDIA_R2_ACCESS_KEY_ID`, `MEDIA_R2_SECRET_ACCESS_KEY`   |
+
+Vercel project variables are shared by its functions; each adapter reads
+only its own credential scope (no website or other-worker fallback). The
+media and Default Workers use the existing pooled `WORKER_DATABASE_URL`
+with the `foa_worker` login and verified TLS. No sandbox is provisioned
+here; downstream sandbox adapters must pass only bounded inputs without
+any R2/database credentials. Local/CI tests use fakes or the local disk
+store. The optional local worker with R2 uses its own scoped variables too.
+
+Leave `R2_PRIVATE_STORAGE_ENABLED` unset (false) on live production. A
+private storage adapter activates only with this explicit switch and all
+of its own variables; a partial worker credential scope stays disabled
+without preventing email jobs. A worker also refuses reused credentials or
+a configured bucket/account that differs from the website. **Do not enable real uploads** until the
+scanning and upload capability gates (#354, #353) and owner checks pass.
+Certificate rendering remains disabled until #358. Legacy clamd/Gotenberg
+are never used by the hosted consumer. Video/PDF submissions, stamping,
+public asset publishing, off-site copy remain outside this pilot.
+
+Hosted private-trigger isolation, regional execution, storage access and
+bounded runtime need verification with invented data in the isolated
+rehearsal; no production provider calls or changes are made by this ticket.
 
 ## Local testing (synthetic data only)
 

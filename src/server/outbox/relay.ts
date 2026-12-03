@@ -29,7 +29,12 @@ import {
 import type { AppDb } from "../db/app-db";
 import { outbox, type OutboxRow } from "../db/schema";
 import type { ErrorReporter } from "../ports/errors";
-import type { Wakeup } from "./wake";
+import {
+  earliestWakes,
+  withPostCommitWake,
+  type WakeSignal,
+  type Wakeup,
+} from "./wake";
 import { observeNightly, type NightlyCheckIn } from "./nightly-monitor";
 import {
   scheduledDeliveryPolicy,
@@ -43,7 +48,14 @@ import {
   type Delivery,
   type OutboxDeps,
 } from "./handlers";
-import { HANDLER_LEASE_MS, handlersInQueue, type QueueName } from "./queues";
+import {
+  HANDLER_LEASE_MS,
+  handlersInQueue,
+  HOSTED_QUEUES,
+  type HandlerEnabled,
+  type HostedQueue,
+  type QueueName,
+} from "./queues";
 import {
   DEFAULT_RETRY_POLICY,
   claimUntil,
@@ -90,6 +102,7 @@ export type DrainOptions = DrainMonitoring & {
    * dedicated queues' handlers to their own workers.
    */
   queue?: QueueName;
+  handlerEnabled?: HandlerEnabled;
 };
 
 /**
@@ -328,13 +341,18 @@ export async function drainOutbox(
   deps: OutboxDeps,
   {
     limit = DEFAULT_DRAIN_LIMIT,
-    queue = "default",
+    queue = "local",
+    handlerEnabled = () => true,
     errors,
     monitor,
   }: DrainOptions = {}
 ): Promise<DrainReport> {
   const now = deps.clock.now();
-  const handlers = handlersInQueue(queue, KNOWN_HANDLERS);
+  const handlers = handlersInQueue(queue, KNOWN_HANDLERS).filter(
+    handlerEnabled
+  );
+  if (!handlers.length)
+    return { dispatched: 0, retried: 0, failed: 0, skipped: 0 };
   const lost = await failLostClaims(deps, now, handlers, limit, {
     errors,
     monitor,
@@ -398,9 +416,14 @@ function reportFailure(
  * repeatedly wake for media or unknown handlers that this Worker can't run. */
 export async function signalNextDelivery(
   deps: Pick<OutboxDeps, "db" | "clock">,
-  wake: Wakeup
+  wake: Wakeup,
+  queue: HostedQueue = "default",
+  handlerEnabled: HandlerEnabled = () => true
 ): Promise<void> {
-  const handlers = handlersInQueue("on-demand", KNOWN_HANDLERS);
+  const handlers = handlersInQueue(queue, KNOWN_HANDLERS).filter(
+    handlerEnabled
+  );
+  if (!handlers.length) return;
   const [next] = await deps.db
     .select({
       availableAt: outbox.availableAt,
@@ -417,8 +440,23 @@ export async function signalNextDelivery(
     await wake(
       new Date(
         Math.max(next.availableAt.getTime(), next.lockedUntil?.getTime() ?? 0)
-      )
+      ),
+      queue
     );
+}
+
+/** Nightly repairs each lane independently, including future deliveries
+ * and abandoned claims. Disabled lanes do not wake or query the database. */
+export async function repairQueueWakes(
+  deps: Pick<OutboxDeps, "db" | "clock">,
+  wake: Wakeup,
+  handlerEnabled?: HandlerEnabled
+): Promise<void> {
+  await Promise.all(
+    HOSTED_QUEUES.map((queue) =>
+      signalNextDelivery(deps, wake, queue, handlerEnabled)
+    )
+  );
 }
 
 /** A single invocation claims a small number of deliveries and reserves
@@ -431,24 +469,34 @@ export async function consumeOutboxWake(
   deps: OutboxDeps,
   wake: Wakeup,
   {
-    maxPasses = 8,
+    queue = "default",
+    maxPasses = queue === "default" ? 8 : 1,
     claimBudgetMs = 45_000,
+    handlerEnabled,
     errors,
     monitor,
   }: DrainMonitoring & {
+    queue?: HostedQueue;
     maxPasses?: number;
     claimBudgetMs?: number;
+    handlerEnabled?: HandlerEnabled;
   } = {}
 ): Promise<void> {
+  const committed: WakeSignal[] = [];
+  const scoped = {
+    ...deps,
+    db: withPostCommitWake(deps.db, (signals) => committed.push(...signals)),
+  };
   const start = performance.now();
   for (
     let i = 0;
     i < maxPasses && performance.now() - start < claimBudgetMs;
     i++
   ) {
-    const report = await drainOutbox(deps, {
+    const report = await drainOutbox(scoped, {
       limit: 1,
-      queue: "on-demand",
+      queue,
+      handlerEnabled,
       errors,
       monitor,
     });
@@ -459,7 +507,16 @@ export async function consumeOutboxWake(
       });
     if (report.dispatched + report.retried + report.failed === 0) break;
   }
-  await signalNextDelivery(deps, wake);
+  // Same-lane successors are covered by the query; only touched other
+  // lanes need a signal, avoiding duplicate cross-lane wake cascades.
+  await Promise.all([
+    signalNextDelivery(deps, wake, queue, handlerEnabled),
+    ...earliestWakes(committed)
+      .filter((signal) => signal.queue !== queue)
+      .map((signal) =>
+        signalNextDelivery(deps, wake, signal.queue, handlerEnabled)
+      ),
+  ]);
   if (errors) await errors.flush();
 }
 

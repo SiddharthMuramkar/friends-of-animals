@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { env } from "@/env";
 import { workerConfig, type WorkerConfig } from "@/worker/config";
 import { workerOutboxDeps } from "@/worker/deps";
+import { workerStorage } from "@/worker/storage";
 import {
   DATABASE_LOGINS,
   directTls,
@@ -20,19 +21,21 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
-import { unconfiguredStorage } from "../ports/storage";
+import { hostedHandlerEnabled } from "./availability";
+import type { HandlerEnabled } from "./queues";
 import type { OutboxDeps } from "./handlers";
-import { queuesEnabled } from "./vercel-wake";
+import { NIGHTLY_TOPIC, QUEUE_TOPICS, queuesEnabled } from "./vercel-wake";
 
-let deps: OutboxDeps | undefined;
-let config: WorkerConfig | undefined;
+type WorkerKind = "default" | "media";
+const depsByKind: Partial<Record<WorkerKind, OutboxDeps>> = {};
+const configByKind: Partial<Record<WorkerKind, WorkerConfig>> = {};
 
 /** The Worker's variables, validated once by its own schema
  * (src/worker/config.ts), the Worker's counterpart of env(). */
-function productionWorkerConfig(): WorkerConfig {
-  return (config ??= workerConfig({
+function productionWorkerConfig(kind: WorkerKind = "default"): WorkerConfig {
+  return (configByKind[kind] ??= workerConfig({
     ...process.env,
-    WORKER_QUEUE: "default",
+    WORKER_QUEUE: kind,
   }));
 }
 
@@ -85,9 +88,13 @@ export function freshWorkerDb<
 }
 
 /** No lazy fallback to the app's database, migration role or direct URL. */
-export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
-  if (deps) return deps;
-  const config = productionWorkerConfig();
+export function productionWorkerDeps(
+  errors: ErrorReporter,
+  kind: WorkerKind = "default"
+): OutboxDeps {
+  const cached = depsByKind[kind];
+  if (cached) return cached;
+  const config = productionWorkerConfig(kind);
   if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
   const url = config.databaseUrl;
@@ -101,31 +108,62 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
         connect_timeout: 5,
         idle_timeout: IDLE_MS / 1000,
         query_timeout: 65, // role's 60s statement limit fires first
-        connection: { application_name: "foa-worker" },
+        connection: {
+          application_name:
+            kind === "media" ? "foa-worker-media" : "foa-worker",
+        },
       }),
       { schema }
     )
   );
-  deps = workerOutboxDeps(db, config, {
+  return (depsByKind[kind] = workerOutboxDeps(db, config, {
     clock: systemClock,
     errors,
-    storage: unconfiguredStorage,
+    storage: workerStorage(config),
     scanner: unconfiguredScanner,
-  });
-  return deps;
+  }));
 }
+
+/** The media consumer is the only hosted worker with media credentials.
+ * Scanner/image/PDF ports remain fail-closed until #354/#353/#358 install
+ * approved bounded adapters. Resolving deps does not open a DB connection. */
+export function productionHandlerEnabled(): HandlerEnabled {
+  // Read readiness only, never instantiate the other worker's adapters.
+  return hostedHandlerEnabled({
+    normalStorage: Boolean(productionWorkerConfig("default").r2),
+    mediaStorage: Boolean(productionWorkerConfig("media").r2),
+    scan: false, // #354
+    image: false, // #353
+    certificatePdf: false, // #358
+  });
+}
+
+type CallbackKind = "outbox" | "nightly" | "scan" | "media";
+
+const CALLBACK_TOPICS: Record<CallbackKind, string> = {
+  outbox: QUEUE_TOPICS.default,
+  scan: QUEUE_TOPICS.scan,
+  media: QUEUE_TOPICS.media,
+  nightly: NIGHTLY_TOPIC,
+};
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The
  * SDK manages ack, visibility and retry; local/test HTTP cannot run jobs. */
 export function privateQueueCallback(
-  kind: "outbox" | "nightly",
+  kind: CallbackKind,
   run: (message: unknown, monitoring: QueueMonitoring) => Promise<void>
 ): (request: Request) => Promise<Response> {
   const handle = handleCallback<unknown>(
-    async (message) => {
+    async (message, metadata) => {
       let monitoring: QueueMonitoring = { errors: silentErrorReporter };
       try {
         monitoring = await productionMonitoring();
+        // The private Vercel trigger is the authentication boundary. Reject
+        // messages from a different topic before opening the Worker DB.
+        if (metadata.topicName !== CALLBACK_TOPICS[kind]) {
+          await invalidQueueSignal(kind, monitoring.errors);
+          return;
+        }
         await run(message, monitoring);
         await monitoring.errors.flush();
         console.info(JSON.stringify({ event: `worker.${kind}_handled` }));
@@ -147,7 +185,7 @@ export function privateQueueCallback(
 
 /** Unexpected/invalid signals are poison, not infinitely retriable jobs. */
 export async function invalidQueueSignal(
-  kind: "outbox" | "nightly",
+  kind: CallbackKind,
   errors: ErrorReporter
 ): Promise<void> {
   errors.report(new Error("Unrecognized queue signal"), {

@@ -17,6 +17,7 @@ export type StorageEnv = {
   R2_SECRET_ACCESS_KEY?: string | undefined;
   R2_BUCKET?: string | undefined;
   PUBLIC_ASSET_BASE_URL?: string | undefined;
+  R2_PRIVATE_STORAGE_ENABLED?: boolean | undefined;
 };
 
 export type LocalStorageEnv = {
@@ -40,10 +41,20 @@ export function r2ConfigOf({
   };
 }
 
-/** Production stays closed until #309's media activation gate is complete.
+/** Production only activates private storage with all website credentials
+ * and the owner-controlled switch. This is not permission to accept uploads:
+ * #353 additionally gates the upload flow on real processing capability. */
+export function privateStorageReady(env: StorageEnv): boolean {
+  return Boolean(
+    env.R2_PRIVATE_STORAGE_ENABLED && env.R2_BUCKET && r2ConfigOf(env)
+  );
+}
+
+/** Production stays closed until the media activation gate is approved.
  * Elsewhere use R2 when configured, or the disk store on an offline local run. */
 export function storageFor(env: StorageEnv & LocalStorageEnv): ObjectStorage {
-  if (env.APP_ENV === "production") return unconfiguredStorage;
+  if (env.APP_ENV === "production" && !privateStorageReady(env))
+    return unconfiguredStorage;
   const r2 = r2ConfigOf(env);
   if (r2) return r2Storage(r2, systemClock);
   return localDiskStorageFor(env) ?? unconfiguredStorage;
