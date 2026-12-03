@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { auditLog, consentLink } from "@/server/db/schema";
 import { sqlState } from "@/server/errors";
 import { signInManager } from "@/server/modules/competitions/terms/testing";
+import { SCHOOL_CHILD_ROUTE } from "@/server/modules/consent/domain/child-route-settings";
 import {
   consentRows,
   publishNextVersion,
@@ -38,6 +39,33 @@ async function verifiedLink(
 }
 
 describe("answerConsentLink", () => {
+  it("rejects a grant after the school route pauses but lets the same verified link decline", async () => {
+    const h = await createHarness();
+    const world = await consentLinkWorld(h);
+    const { token, sessionToken } = await verifiedLink(h, world);
+    await h.settings.set(SCHOOL_CHILD_ROUTE, false);
+    const visitor = h.as(h.visitor());
+    const credentials = { token, sessionToken };
+    expect(await visitor.viewConsentLink(credentials)).toMatchObject({
+      status: "verified",
+      allowsGiving: false,
+    });
+    expect(
+      await visitor.answerConsentLink({ ...credentials, answers })
+    ).toEqual({
+      ok: false,
+      error: "giving_paused",
+    });
+    expect((await consentRows(h)).events).toHaveLength(0);
+    expect(
+      await visitor.answerConsentLink({
+        ...credentials,
+        answers: { public_display: "decline", social_media: "decline" },
+      })
+    ).toEqual({ ok: true });
+    expect((await consentRows(h)).events).toHaveLength(0);
+  });
+
   it("records the shown version with contact evidence once, then withdraws it from a new link", async () => {
     const h = await createHarness();
     const world = await consentLinkWorld(h);

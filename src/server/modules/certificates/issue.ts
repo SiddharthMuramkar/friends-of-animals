@@ -18,6 +18,7 @@ import type { EventOf } from "../../outbox/events";
 import type { Clock } from "../../ports/clock";
 import type { Actor } from "../../actor";
 import { withUniqueCode, type RandomBytes } from "../codes/codes";
+import { participationWithdrawn } from "../consent/participation-withdrawal";
 import { lockSubject } from "../privacy/requests/submit";
 import { publishedResults } from "../results/read-published";
 import { isSchoolRoundFinished } from "../school-round/domain/status";
@@ -96,6 +97,14 @@ export async function issueCertificates(
       release.publishedAt.toISOString() !== input.publishedAt
     )
       return { issued: 0 };
+    // An issued certificate may be earned without a digital entry. Lock
+    // the whole registration set before taking the withdrawal snapshot.
+    await tx
+      .select({ id: registration.id })
+      .from(registration)
+      .where(eq(registration.competitionId, comp.id))
+      .orderBy(asc(registration.id))
+      .for("share");
     const rows = await tx
       .select({
         registration,
@@ -104,6 +113,10 @@ export async function issueCertificates(
         entry,
         schoolRound,
         pick: schoolRoundPick,
+        withdrawn: participationWithdrawn(
+          registration.participantProfileId,
+          registration.competitionId
+        ),
       })
       .from(registration)
       .innerJoin(
@@ -130,9 +143,10 @@ export async function issueCertificates(
       registrationId: r.registration.id,
       participantProfileId: r.registration.participantProfileId,
       route: r.registration.route,
-      standing:
-        r.registration.status === "confirmed" &&
-        !r.identityHash.startsWith("erased:")
+      standing: r.withdrawn
+        ? "withdrawn"
+        : r.registration.status === "confirmed" &&
+            !r.identityHash.startsWith("erased:")
           ? "confirmed"
           : "not_confirmed",
       entryReachedSubmitted: r.entry?.submittedAt != null,

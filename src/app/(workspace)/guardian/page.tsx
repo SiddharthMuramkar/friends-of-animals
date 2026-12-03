@@ -8,6 +8,7 @@ import { Section } from "@/components/site/section";
 import { env } from "@/env";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
 
 import { GuardianDashboard } from "./_components/guardian-dashboard";
@@ -44,7 +45,10 @@ async function Children({ lead }: { lead: string }) {
   const profile = await guardian.myGuardianProfile();
   const childProfiles =
     profile.registered && profile.verified ? await guardian.listChildren() : [];
-  const setupAvailable = guardianFlowsActive(env().APP_ENV);
+  const setupAvailable = await guardianFlowsActive(
+    productionDeps().db,
+    env().APP_ENV
+  );
   return (
     <>
       {setupAvailable ? (

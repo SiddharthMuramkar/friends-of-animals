@@ -1226,6 +1226,27 @@
       "when": 1796288235650,
       "tag": "0174_337_retire_legacy_auth_state",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1796291203437,
+      "tag": "0175_361_school_participation_declaration",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796291691372,
+      "tag": "0176_362_school_declaration_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1796295557867,
+      "tag": "0177_370_legal_review",
+      "breakpoints": true
     }
   ]
 }

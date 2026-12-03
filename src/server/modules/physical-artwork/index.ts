@@ -16,6 +16,7 @@ import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
+import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import { withUniqueCode } from "../codes/codes";
 import { institutionResource } from "../institutions/coordinators/policy";
 import { visibleProfiles } from "../participants/list-my-registrations";
@@ -106,6 +107,9 @@ async function requestPhysicalArtwork(
       .for("update", { of: [entry, registration] });
     if (rows.length !== entryIds.length)
       return { ok: false, error: "not_found" } as const;
+    const withdrawn = await withdrawnEntryIds(tx, entryIds);
+    if (withdrawn.size > 0)
+      return { ok: false, error: "participation_withdrawn" } as const;
     const existing = await tx
       .select({ entryId: physicalArtwork.entryId })
       .from(physicalArtwork)
@@ -464,6 +468,15 @@ async function recordArtworkDispatch(
           institutionResource(school[0].institutionId)
         )
       : await authorize(scoped, "artwork.dispatch", { ownerId: actor.userId });
+    if (
+      (
+        await withdrawnEntryIds(
+          tx,
+          rows.map(({ entryId }) => entryId)
+        )
+      ).size > 0
+    )
+      return { ok: false, error: "participation_withdrawn" } as const;
     const now = ctx.clock.now();
     const plans = [];
     for (const row of rows) {
@@ -526,6 +539,11 @@ async function markArtworkReceived(
     );
     if (actor.kind !== "user") throw new Error("unreachable");
     if (!row) return { ok: false, error: "not_found" } as const;
+    if (
+      row.status === "requested" &&
+      (await withdrawnEntryIds(tx, [row.entryId])).size > 0
+    )
+      return { ok: false, error: "participation_withdrawn" } as const;
     const now = ctx.clock.now();
     const decision = decideArtwork(row, { kind: "receive" }, now);
     if (!decision.ok) return { ok: false, error: decision.code } as const;

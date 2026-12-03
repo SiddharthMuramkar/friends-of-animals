@@ -75,11 +75,14 @@
       "withdraw": "Withdraw signed form",
       "withdrawFor": "Withdraw signed form for {student}",
       "declaration": "Participation and judging",
-      "declareHint": "Record that your institution has authorised its enrolled students to take part and have their work judged. Public uses need separate consent.",
+      "declareHint": "Read the published declaration before recording your institution’s acceptance.",
+      "declarationPaused": "School consent collection is paused. You can still enrol students. Contact Friends of Animals before confirming entries.",
       "declare": "Record institution declaration",
       "declared": "Institution declaration recorded."
     },
     "errors": {
+      "declaration_unpublished": "Friends of Animals must publish the school declaration before entries can be confirmed.",
+      "declaration_stale": "The school declaration has changed. Reload this page and read the current version before accepting.",
       "unavailable": "Signed-form consent is currently unavailable.",
       "purpose_unavailable": "Signed-form uploads are currently unavailable.",
       "forbidden": "Your account cannot do this.",

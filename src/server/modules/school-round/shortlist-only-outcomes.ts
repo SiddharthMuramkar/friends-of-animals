@@ -6,9 +6,12 @@ import { loadRoundStudents, type RoundEntry } from "./store";
 export async function planShortlistOnlyRound(
   tx: AppDb,
   institutionRegistrationId: string,
-  entries: readonly RoundEntry[]
+  entries: readonly RoundEntry[],
+  excluded: ReadonlySet<string> = new Set()
 ) {
-  const students = await loadRoundStudents(tx, institutionRegistrationId);
+  const students = (
+    await loadRoundStudents(tx, institutionRegistrationId)
+  ).filter(({ registrationId }) => !excluded.has(registrationId));
   const byEntry = new Map(
     students.flatMap((student) =>
       student.entry ? [[student.entry.entryId, student.entry] as const] : []

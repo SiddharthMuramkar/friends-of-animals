@@ -3,9 +3,9 @@
 // finalisation or the live file promotes the entry, whichever comes last.
 import { eq } from "drizzle-orm";
 
-import type { AppDb } from "../../db/app-db";
 import { competition, entry, registration } from "../../db/schema";
-import type { Clock } from "../../ports/clock";
+import type { OutboxDeps } from "../../outbox";
+import { submissionParticipationRefusal } from "../consent/participation-gate";
 import { lockRegistrationStatus } from "../entries/registration-facts";
 import { applySchoolRoundOutcome } from "../entries/school-round-outcome";
 import { lockEntry, WORKER } from "../entries/store";
@@ -14,7 +14,7 @@ import { isSchoolRoundFinished } from "./domain/status";
 import { loadRound } from "./store";
 
 export async function promoteShortlistedEntry(
-  deps: { db: AppDb; clock: Clock },
+  deps: Pick<OutboxDeps, "db" | "clock" | "appEnv" | "cipher">,
   entryId: string
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
@@ -43,6 +43,8 @@ export async function promoteShortlistedEntry(
     if (
       (await lockRegistrationStatus(tx, facts.registrationId)) !== "confirmed"
     )
+      return;
+    if (await submissionParticipationRefusal(tx, deps, facts.registrationId))
       return;
     const locked = await lockEntry(tx, entryId);
     if (!locked) return;

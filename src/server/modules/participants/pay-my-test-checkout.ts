@@ -50,7 +50,7 @@ export async function payMyTestCheckout(
   const gateway = ctx.payments;
   if (!isFallbackGateway(gateway)) return { ok: false, error: "unavailable" };
   if (
-    !guardianFlowsActive(ctx.appEnv) &&
+    !(await guardianFlowsActive(ctx.db, ctx.appEnv)) &&
     (await participationRefusals(ctx.db, ctx, [registrationId])).has(
       registrationId
     )

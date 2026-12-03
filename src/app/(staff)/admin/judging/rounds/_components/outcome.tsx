@@ -65,6 +65,11 @@ export async function Outcome({
               {t("refusedFinalists", { count: count(query, "finalists") })}
             </li>
           ) : null}
+          {count(query, "withdrawn") > 0 ? (
+            <li>
+              {t("refusedWithdrawal", { count: count(query, "withdrawn") })}
+            </li>
+          ) : null}
         </ul>
       </output>
     );
@@ -76,6 +81,11 @@ export async function Outcome({
           conflicts: count(query, "conflicts"),
           duplicates: count(query, "duplicates"),
         })}
+        {count(query, "withdrawn") > 0 ? (
+          <span className="block">
+            {t("refusedWithdrawal", { count: count(query, "withdrawn") })}
+          </span>
+        ) : null}
       </output>
     );
   const code = outcomes.find((o) => o === query.done);

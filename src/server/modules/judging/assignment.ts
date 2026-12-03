@@ -16,6 +16,7 @@ import {
 import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import { decideAssignment, type AssignmentRefusal } from "./domain/assignment";
 import { isConflicted } from "./domain/conflicts";
 import { decidePoolAdmission, type PoolRefusal } from "./domain/pool-admission";
@@ -89,26 +90,38 @@ export async function admitToPool(
           ? [...source.finalists]
           : undefined
         : [...new Set(parsed.data.entryIds)];
-    const entries =
+    const matched =
       requested?.length === 0
         ? []
         : await tx
-            .select({ id: entry.id, status: entry.status })
+            .select({ id: entry.id })
             .from(entry)
             .where(
               and(
                 eq(entry.competitionId, round.competitionId),
                 requested ? inArray(entry.id, requested) : undefined
               )
-            )
-            .for("share");
+            );
+    const entryIds = matched.map(({ id }) => id);
+    const withdrawn = await withdrawnEntryIds(tx, entryIds);
+    const entries = entryIds.length
+      ? await tx
+          .select({ id: entry.id, status: entry.status })
+          .from(entry)
+          .where(inArray(entry.id, entryIds))
+          .for("share")
+      : [];
     const statuses = new Map(entries.map((e) => [e.id, e.status]));
     const physicallyReady = current.judgesPhysical
       ? await physicallyReadyEntryIds(tx, round.competitionId)
       : new Set<string>();
     const refused: { entryId: string; reason: PoolRefusal }[] = [];
     const admittedIds: string[] = [];
-    for (const entryId of requested ?? entries.map((e) => e.id)) {
+    for (const entryId of requested ?? entryIds) {
+      if (withdrawn.has(entryId)) {
+        refused.push({ entryId, reason: "participation_withdrawn" });
+        continue;
+      }
       if (source && !source.finalists.has(entryId)) {
         refused.push({ entryId, reason: "not_source_finalist" });
         continue;
@@ -203,6 +216,10 @@ export async function assignEntries(
       parsed.data.entryIds === undefined
         ? [...poolIds]
         : [...new Set(parsed.data.entryIds)];
+    const withdrawn = await withdrawnEntryIds(
+      tx,
+      requested.filter((id) => poolIds.has(id))
+    );
     const judgeFacts = await loadJudgeConflictFacts(tx, {
       roundId: round.id,
       judgeUserId,
@@ -211,13 +228,17 @@ export async function assignEntries(
       (
         await loadEntryConflictFacts(
           tx,
-          requested.filter((id) => poolIds.has(id))
+          requested.filter((id) => poolIds.has(id) && !withdrawn.has(id))
         )
       ).map((e) => [e.entryId, e])
     );
     const allowed: string[] = [];
     const refused: { entryId: string; reason: AssignmentRefusal }[] = [];
     for (const entryId of requested) {
+      if (withdrawn.has(entryId)) {
+        refused.push({ entryId, reason: "participation_withdrawn" });
+        continue;
+      }
       const entryFacts = facts.get(entryId);
       const decision = decideAssignment({
         roundAcceptsJudges: true,
@@ -257,6 +278,7 @@ export async function assignEntries(
       ok: true,
       assigned: inserted.length,
       conflicted: refused.filter((r) => r.reason === "conflict").length,
+      ...(withdrawn.size > 0 ? { withdrawn: withdrawn.size } : {}),
       alreadyAssigned: refused.filter((r) => r.reason === "already_assigned")
         .length,
       refused: parsed.data.entryIds === undefined ? [] : refused,

@@ -99,7 +99,7 @@ export async function individualRegistrationForm(
   const now = ctx.clock.now();
   const dob = kept && parseDateOfBirth(kept.dateOfBirth, now);
   const keptAdult = dob !== null && isAdultAt(dob, now);
-  const allowsMinorRegistration = guardianFlowsActive(ctx.appEnv);
+  const allowsMinorRegistration = await guardianFlowsActive(ctx.db, ctx.appEnv);
   const minorRegistrationUnavailable =
     !allowsMinorRegistration &&
     (subject.kind === "own"

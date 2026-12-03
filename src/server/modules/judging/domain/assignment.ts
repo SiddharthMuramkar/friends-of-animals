@@ -21,6 +21,7 @@ export type AssignmentRefusal =
   | "round_closed"
   | "judge_not_ready"
   | "not_in_pool"
+  | "participation_withdrawn"
   | "conflict"
   | "already_assigned";
 

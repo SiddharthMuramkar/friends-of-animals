@@ -1,5 +1,5 @@
 import type { UseCaseContext } from "../../use-cases";
-import { declareParticipation } from "./declaration";
+import { declareParticipation, schoolDeclaration } from "./declaration";
 import { listSignedFormsForRegistration } from "./dashboard";
 import { getConsentFormForReview, listConsentFormsForReview } from "./queue";
 import { reviewConsentForm } from "./review";
@@ -21,6 +21,8 @@ export const consentFormUseCases = (ctx: UseCaseContext) => ({
     reviewConsentForm(ctx, input),
   declareParticipation: (input: Parameters<typeof declareParticipation>[1]) =>
     declareParticipation(ctx, input),
+  schoolDeclaration: (input: Parameters<typeof schoolDeclaration>[1]) =>
+    schoolDeclaration(ctx, input),
   listSignedFormsForRegistration: (
     input: Parameters<typeof listSignedFormsForRegistration>[1]
   ) => listSignedFormsForRegistration(ctx, input),

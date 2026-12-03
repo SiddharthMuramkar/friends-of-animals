@@ -22,9 +22,13 @@ import type {
   CmsRevisionSummary,
   PublishedCmsDocument,
 } from "@/server/modules/cms";
+import { getWorkspaceAccess } from "@/components/workspace/access";
+import { decide } from "@/server/access/domain/policy";
+import { POLICY } from "@/server/access/policies";
 import {
   cmsDocumentKind,
   isCmsDocumentKey,
+  mirroredConsentPurpose,
   type CmsDocumentKey,
 } from "@/server/modules/cms/domain/documents";
 import { legalKind } from "@/server/modules/cms/kinds/legal";
@@ -41,7 +45,10 @@ import { kindForm } from "../_lib/kind-forms";
 // plain-text markup, and Save keeps it as the draft, which this page shows
 // as it will read. Home, about, impact and site facts are edited as forms
 // (../_lib/kind-forms.ts). Preview opens the public page in Draft Mode;
-// Publish makes the draft the next version.
+// Publish makes the draft the next version. The privacy notice and terms
+// also publish a Consent document Version that can never change, so a
+// super admin publishes those, after Step-up and a ticked confirmation;
+// content managers see who does (#370).
 
 type Props = PageProps<"/admin/cms/[key]">;
 
@@ -79,6 +86,27 @@ type EditorData = {
   published: PublishedCmsDocument | null;
 };
 
+/** Whether the actor may save drafts and publish this document. */
+async function rightsFor(key: CmsDocumentKey) {
+  const user = await getWorkspaceAccess();
+  if (!user) return { save: false, publish: false };
+  const subject = {
+    kind: "user" as const,
+    userId: user.actor.userId,
+    grants: user.access.grants,
+  };
+  return {
+    save: decide(POLICY, subject, "cms.save_draft").allowed,
+    publish: decide(
+      POLICY,
+      subject,
+      mirroredConsentPurpose(key) === null
+        ? "cms.publish"
+        : "cms.publish_consent_page"
+    ).allowed,
+  };
+}
+
 /** What the editor shows; null if the actor may not edit the site. */
 async function editorDataFor(
   actor: Awaited<ReturnType<typeof currentActor>>,
@@ -106,11 +134,13 @@ async function Editor({ params, searchParams }: Props) {
   if (!isCmsDocumentKey(key)) notFound();
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  const [t, format, data] = await Promise.all([
+  const [t, format, data, rights] = await Promise.all([
     getTranslations("adminCms"),
     getFormatter(),
     editorDataFor(actor, key),
+    rightsFor(key),
   ]);
+  const confirms = mirroredConsentPurpose(key) !== null;
   const name = t(`documents.${key}`);
   const back = (
     <p className="mb-6">
@@ -172,37 +202,39 @@ async function Editor({ params, searchParams }: Props) {
       ) : null}
 
       <div className="mt-8 flex flex-col gap-8">
-        <section aria-labelledby="cms-edit" className={CARD}>
-          <h2 id="cms-edit" className="text-h3">
-            {t("editor.form.heading")}
-          </h2>
-          <div className="mt-5">
-            {form ? (
-              <KindEditor
-                key={formKey}
-                documentKey={key}
-                form={form}
-                stored={(draft ?? published)?.body}
-              />
-            ) : (
-              <LegalEditor
-                key={formKey}
-                documentKey={key}
-                defaultSource={formatConsentDocumentSource(
-                  legalBodyOf(key, data)
-                )}
-                labels={{
-                  label: t("editor.form.label"),
-                  hint: t("editor.form.hint"),
-                  save: t("editor.form.save"),
-                  saving: t("editor.form.saving"),
-                  fixErrors: t("editor.form.fixErrors"),
-                  problem: t("editor.form.problem"),
-                }}
-              />
-            )}
-          </div>
-        </section>
+        {rights.save ? (
+          <section aria-labelledby="cms-edit" className={CARD}>
+            <h2 id="cms-edit" className="text-h3">
+              {t("editor.form.heading")}
+            </h2>
+            <div className="mt-5">
+              {form ? (
+                <KindEditor
+                  key={formKey}
+                  documentKey={key}
+                  form={form}
+                  stored={(draft ?? published)?.body}
+                />
+              ) : (
+                <LegalEditor
+                  key={formKey}
+                  documentKey={key}
+                  defaultSource={formatConsentDocumentSource(
+                    legalBodyOf(key, data)
+                  )}
+                  labels={{
+                    label: t("editor.form.label"),
+                    hint: t("editor.form.hint"),
+                    save: t("editor.form.save"),
+                    saving: t("editor.form.saving"),
+                    fixErrors: t("editor.form.fixErrors"),
+                    problem: t("editor.form.problem"),
+                  }}
+                />
+              )}
+            </div>
+          </section>
+        ) : null}
 
         <section aria-labelledby="cms-draft" className={CARD}>
           <h2 id="cms-draft" className="text-h3">
@@ -223,18 +255,71 @@ async function Editor({ params, searchParams }: Props) {
                     {t("editor.draft.preview")}
                   </SubmitButton>
                 </form>
-                <form action={publishRevisionAction}>
-                  <input type="hidden" name="key" value={key} />
-                  <input
-                    type="hidden"
-                    name="revisionId"
-                    value={draft.revisionId}
-                  />
-                  <SubmitButton pendingLabel={t("editor.draft.publishing")}>
-                    {t("editor.draft.publish", { version: nextVersion })}
-                  </SubmitButton>
-                </form>
+                {rights.publish && !confirms ? (
+                  <form action={publishRevisionAction}>
+                    <input type="hidden" name="key" value={key} />
+                    <input
+                      type="hidden"
+                      name="revisionId"
+                      value={draft.revisionId}
+                    />
+                    <SubmitButton pendingLabel={t("editor.draft.publishing")}>
+                      {t("editor.draft.publish", { version: nextVersion })}
+                    </SubmitButton>
+                  </form>
+                ) : null}
               </div>
+              {confirms ? (
+                rights.publish ? (
+                  <form
+                    action={publishRevisionAction}
+                    className="mt-6 flex flex-col gap-4 border-t-2 border-border pt-6"
+                  >
+                    <input type="hidden" name="key" value={key} />
+                    <input
+                      type="hidden"
+                      name="revisionId"
+                      value={draft.revisionId}
+                    />
+                    <label className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        name="confirmVersion"
+                        value={nextVersion}
+                        required
+                        className="mt-1 size-5 shrink-0 accent-link"
+                      />
+                      <span>
+                        {t("editor.draft.confirm", {
+                          version: nextVersion,
+                          document: name,
+                        })}
+                      </span>
+                    </label>
+                    <div>
+                      <p className="mb-3 text-ink-muted">
+                        {t("editor.draft.approvalRequired")}{" "}
+                        <SiteLink
+                          href={`${APP_ROUTES.adminCms}#legal-review`}
+                          className={LINK}
+                        >
+                          {t("review.heading")}
+                        </SiteLink>
+                      </p>
+                      <SubmitButton pendingLabel={t("editor.draft.publishing")}>
+                        {t("editor.draft.publish", { version: nextVersion })}
+                      </SubmitButton>
+                    </div>
+                  </form>
+                ) : (
+                  <p className="mt-6 border-t-2 border-border pt-6 text-ink">
+                    {t("editor.draft.superAdminPublishes", {
+                      version: nextVersion,
+                      document: name,
+                    })}
+                  </p>
+                )
+              ) : null}
               {form ? null : (
                 <LegalDraft body={legalKind.sanitize(draft.body)} />
               )}
