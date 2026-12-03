@@ -9,7 +9,7 @@
     "lead": "Edit a page as a draft, see it on the site before anyone else does, then publish it as the next version.",
     "loading": "Loading the pages…",
     "denied": {
-      "title": "Only content managers can open this page",
+      "title": "Only content managers and super admins can open this page",
       "body": "Editing the site's pages is for content managers. Ask a super admin if you need the role.",
       "back": "Back to your account"
     },
@@ -65,7 +65,10 @@
         "publish": "Publish as version {version}",
         "publishing": "Publishing…",
         "shortVersion": "The short version",
-        "leadFields": "Preview it on the site to see it in place before you publish it."
+        "leadFields": "Preview it on the site to see it in place before you publish it.",
+        "approvalRequired": "Record counsel’s approval of this draft before you publish it.",
+        "confirm": "I confirm: this publishes version {version} of the {document}, which can never change.",
+        "superAdminPublishes": "Publishing creates version {version} of the {document}, which can never change. A super admin publishes it."
       },
       "notices": {
         "done": "Done",
@@ -74,7 +77,10 @@
         "problem": "Problem",
         "not_draft": "That draft was already published. Here is the page as it is now.",
         "not_found": "We couldn't find that draft. Here is the page as it is now.",
-        "failed": "Something went wrong on our side. Nothing changed. Please try again."
+        "failed": "Something went wrong on our side. Nothing changed. Please try again.",
+        "unreviewed": "Record the lawyer’s approval of this exact draft in Legal review before publishing.",
+        "unconfirmed": "Nothing was published. Tick the confirmation first: it names the version that publishing creates.",
+        "forbidden": "Nothing was published. Only a super admin publishes the privacy policy and terms of use."
       },
       "revisions": {
         "heading": "Versions",
@@ -262,6 +268,45 @@
         "statesReached": "States reached",
         "artworksShowcased": "Artworks showcased",
         "certificatesIssued": "Certificates issued"
+      }
+    },
+    "review": {
+      "heading": "Legal review",
+      "leadRecord": "Record counsel’s approval of the exact privacy or terms draft before publishing it. Recording or withdrawing approval requires Step-up.",
+      "leadRead": "Each policy page says it has not yet been reviewed by a lawyer until a super admin records that FOA's lawyer approved the version it shows. A new version needs its own review.",
+      "pages": {
+        "privacy": "Privacy policy",
+        "terms": "Terms of use",
+        "safeguarding": "Safeguarding policy",
+        "childProtection": "Child protection policy",
+        "refunds": "Refunds page"
+      },
+      "notPublished": "no published version yet (the text in the code)",
+      "version": "version {version}",
+      "draft": "draft",
+      "draftStatus": "Unpublished draft.",
+      "recordForm": "Record approval for the {page} ({text})",
+      "shows": "Shows {text}.",
+      "reviewed": "Reviewed by a lawyer, recorded {date} by {name}.",
+      "someone": "a former super admin",
+      "unreviewed": "Not yet reviewed by a lawyer.",
+      "reference": "Where the approval is recorded: {reference}",
+      "referenceLabel": "Where the lawyer's approval of the {page} ({text}) is recorded",
+      "referenceHint": "A link to the comment on the counsel questions issue, for {text}. Record it only for the exact words the lawyer approved.",
+      "record": "Record the lawyer's approval",
+      "recording": "Recording…",
+      "withdraw": "Withdraw the approval of the {page} ({text})",
+      "withdrawing": "Withdrawing…",
+      "done": "Done",
+      "problem": "Problem",
+      "notices": {
+        "recorded": "Recorded the approval for the selected text of the {page}.",
+        "withdrawn": "Withdrew the approval for the selected text of the {page}.",
+        "not_shown": "The {page} text changed. Check the current text with the lawyer before recording approval.",
+        "already_reviewed": "The {page} was already recorded as reviewed.",
+        "not_reviewed": "The {page} has no review to withdraw.",
+        "reference": "Nothing was recorded. Say where the lawyer's approval is recorded, in up to 300 characters.",
+        "forbidden": "Nothing changed. Only a super admin records a legal review."
       }
     }
   }

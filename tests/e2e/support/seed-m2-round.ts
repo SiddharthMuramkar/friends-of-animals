@@ -9,6 +9,8 @@ import { directTls } from "../../../src/server/db/database-url";
 import * as schema from "../../../src/server/db/schema";
 import { uuidv7 } from "../../../src/server/ids";
 import type { DigitalScope } from "../../../src/server/modules/competitions/domain/vocabulary";
+import { latestDocument } from "../../../src/server/modules/consent/repository";
+import { SCHOOL_DECLARATION_PURPOSE } from "../../../src/server/modules/consent/school-declaration-version";
 import { processImageAsset } from "../../../src/server/modules/files/process-image";
 import { PROFILE_PURPOSE } from "../../../src/server/modules/registration/student-profile";
 import { openSchoolRounds } from "../../../src/server/modules/school-round/open-school-rounds";
@@ -120,11 +122,21 @@ export const test = base.extend<{
             at: new Date(now.getTime() + 7200_000),
           },
         ]);
+        const declaration = await latestDocument(
+          db,
+          SCHOOL_DECLARATION_PURPOSE
+        );
+        if (!declaration)
+          throw new Error(
+            "The M2 fixture requires a seeded school declaration"
+          );
         await db.insert(schema.institutionRegistration).values({
           id: institutionRegistrationId,
           institutionId: school.id,
           competitionId,
           reference,
+          participationDeclarationDocumentId: declaration.id,
+          participationDeclaredAt: now,
           createdAt: now,
           updatedAt: now,
         });

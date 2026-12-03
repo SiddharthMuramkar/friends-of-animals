@@ -115,10 +115,12 @@ export function AnswersForm({
   token,
   uses,
   labels,
+  allowsGiving,
 }: {
   token: string;
   uses: readonly AnswerUse[];
   labels: SubmitLabels & { choices: { give: string; decline: string } };
+  allowsGiving: boolean;
 }) {
   const [state, action] = useActionState(
     saveAnswersAction.bind(null, token),
@@ -146,20 +148,22 @@ export function AnswersForm({
             {document.label}
           </a>
           <div className="mt-2 flex flex-wrap gap-x-5">
-            {(["give", "decline"] as const).map((answer) => (
-              <label
-                key={answer}
-                className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
-              >
-                <input
-                  type="radio"
-                  name={`answer:${purpose}`}
-                  value={answer}
-                  required
-                />
-                {labels.choices[answer]}
-              </label>
-            ))}
+            {(["give", "decline"] as const)
+              .filter((answer) => allowsGiving || answer === "decline")
+              .map((answer) => (
+                <label
+                  key={answer}
+                  className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink"
+                >
+                  <input
+                    type="radio"
+                    name={`answer:${purpose}`}
+                    value={answer}
+                    required
+                  />
+                  {labels.choices[answer]}
+                </label>
+              ))}
           </div>
         </fieldset>
       ))}

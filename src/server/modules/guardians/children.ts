@@ -115,7 +115,7 @@ export async function addChild(
 ): Promise<AddChildResult> {
   const allowed = await authorizeChildren(ctx);
   if (!allowed.ok) return allowed;
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   const { userId, role: actorRole } = allowed;
@@ -142,6 +142,9 @@ export async function addChild(
       .from(user)
       .where(eq(user.id, userId))
       .for("no key update");
+    if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+      return { ok: false, error: "unavailable" };
+    }
     const record = await guardianOfUser(tx, userId);
     if (!record) forbidden(ctx, "guardian.children.manage");
     const decision = decideAddChild({

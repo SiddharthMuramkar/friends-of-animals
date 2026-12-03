@@ -248,7 +248,7 @@ export async function inviteTeenLogin(
     "guardian.child.manage",
     resource
   );
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
@@ -262,6 +262,9 @@ export async function inviteTeenLogin(
   const now = ctx.clock.now();
 
   return ctx.db.transaction(async (tx): Promise<InviteTeenLoginResult> => {
+    if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+      return { ok: false, error: "unavailable" };
+    }
     const child = await lockedChild(tx, childId);
     // Again inside the transaction: a link revoked since the first check
     // counts.
@@ -441,7 +444,7 @@ export async function acceptTeenInvitation(
   input: { token: string }
 ): Promise<AcceptTeenInvitationResult> {
   await authorize(ctx, "guardian.invitation.accept");
-  if (!guardianFlowsActive(ctx.appEnv)) {
+  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
@@ -457,6 +460,9 @@ export async function acceptTeenInvitation(
       .from(user)
       .where(eq(user.id, userId))
       .for("no key update");
+    if (!(await guardianFlowsActive(tx, ctx.appEnv, "share"))) {
+      return { ok: false, error: "unavailable" };
+    }
     const forToken = and(
       eq(guardianInvitation.tokenHash, tokenHash),
       eq(guardianInvitation.channel, "email"),

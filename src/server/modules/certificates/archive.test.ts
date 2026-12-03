@@ -37,9 +37,23 @@ it("builds exactly the current institution's rendered certificates in the backgr
   const school = await confirmedSchool(h, { students: 2 });
   const other = await anotherSchool(h, school.competition.id);
   const otherId = await enrol(h, { ...school, ...other }, 3);
+  const otherCoordinator = h.as(other.coordinator.actor);
+  const scope = {
+    institutionId: other.institutionId,
+    registrationId: other.registrationId,
+  };
+  const declaration = await otherCoordinator.schoolDeclaration(scope);
+  if (!declaration.ok || !declaration.document)
+    throw new Error("Missing school declaration fixture");
   expect(
-    await h.as(other.coordinator.actor).payInstitutionFees(other.ref)
+    await otherCoordinator.declareParticipation({
+      ...scope,
+      documentId: declaration.document.id,
+    })
   ).toMatchObject({ ok: true });
+  expect(await otherCoordinator.payInstitutionFees(other.ref)).toMatchObject({
+    ok: true,
+  });
   const foreign = await certificateFor(h, otherId);
   const certs = await Promise.all(
     school.registrationIds.map((id) => certificateFor(h, id))

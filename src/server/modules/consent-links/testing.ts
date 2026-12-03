@@ -12,9 +12,16 @@ export const GUARDIAN_EMAIL = "guardian.link@example.test";
 
 export async function consentLinkWorld(
   h: Harness,
-  { offers = true }: { offers?: boolean } = {}
+  {
+    offers = true,
+    declareParticipation = true,
+  }: {
+    offers?: boolean;
+    declareParticipation?: boolean;
+  } = {}
 ) {
   const school = await registeredSchool(h, {
+    declareParticipation,
     competition: { name: COMPETITION_TITLE, publicDisplay: offers },
   });
   await seedConsentLinkTemplates(h.deps);

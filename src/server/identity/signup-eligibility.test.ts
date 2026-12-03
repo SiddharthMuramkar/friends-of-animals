@@ -6,6 +6,7 @@ import { collectSubjectData } from "@/server/modules/privacy/requests/subject-da
 import { EXPIRED_SIGNUP_ALLOWLIST } from "@/server/modules/privacy/policies/signup-allowlist";
 import { changeSetting } from "@/server/modules/settings/use-cases";
 import { createHarness, type Harness } from "@/test/harness";
+import { publishSignupLegalPages } from "@/test/signup-legal-pages";
 
 import { isSignupAllowed } from "./signup-eligibility";
 
@@ -19,34 +20,6 @@ function eligibility(h: Harness) {
     now: h.clock.now(),
     appEnv: "production" as const,
   };
-}
-
-async function publishSigningPages(h: Harness) {
-  const account = await h.seed.member();
-  await h.seed.grant(account, {
-    role: "content_manager",
-    scope: { type: "global" },
-  });
-  const manager = h.as(await h.signIn(account));
-  for (const key of ["legal_privacy", "legal_terms"] as const) {
-    const draft = await manager.saveDraft({
-      key,
-      body: {
-        short: [["Synthetic notice."]],
-        sections: [
-          {
-            id: "notice",
-            title: "Notice",
-            blocks: [{ p: ["Synthetic notice."] }],
-          },
-        ],
-      },
-    });
-    if (!draft.ok) throw new Error("Could not save the synthetic legal draft.");
-    expect(
-      await manager.publishRevision({ revisionId: draft.revisionId })
-    ).toMatchObject({ ok: true });
-  }
 }
 
 it("allows local signup and keeps production signup closed without launch readiness", async () => {
@@ -86,7 +59,7 @@ it("requires published legal pages and recorded sign-off for production signup, 
     await h.db.select().from(setting).where(eq(setting.key, KEY))
   ).toHaveLength(0);
 
-  await publishSigningPages(h);
+  await publishSignupLegalPages(h, actor);
   expect(
     await changeSetting(ctx, { ...settingInput, signOffIssue: "#439" })
   ).toEqual({ ok: true, changed: true });

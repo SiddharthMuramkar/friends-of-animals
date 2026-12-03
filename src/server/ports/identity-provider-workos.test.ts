@@ -44,10 +44,12 @@ function setup({
   claims,
   isVerified = true,
   alwaysRespond,
+  rehearsalRecipients,
 }: {
   claims?: Record<string, unknown>;
   isVerified?: boolean;
   alwaysRespond?: () => Response;
+  rehearsalRecipients?: ReadonlySet<string>;
 } = {}) {
   const invitations: string[] = [];
   const used = new Set<string>();
@@ -127,7 +129,10 @@ function setup({
   };
   vi.stubGlobal("fetch", mockFetch);
   return {
-    identity: workosIdentityProvider(config, mockFetch),
+    identity: workosIdentityProvider(
+      { ...config, ...(rehearsalRecipients ? { rehearsalRecipients } : {}) },
+      mockFetch
+    ),
     maintenance: workosIdentityMaintenance(config.apiKey, mockFetch),
     codeFor: () => code,
     invites: () => invitations,
@@ -142,6 +147,45 @@ afterEach(() => {
 identityProviderContract("WorkOS SDK adapter", setup);
 
 describe("WorkOS server boundary", () => {
+  it("keeps rehearsal code, invitation and authentication requests inside the controlled list", async () => {
+    const { identity, requests } = setup({
+      rehearsalRecipients: new Set(["signer@example.test"]),
+    });
+
+    await expect(identity.requestCode("other@example.test")).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    await expect(
+      identity.sendInvitation("other@example.test")
+    ).resolves.toEqual({ ok: false, error: "recipient_not_allowed" });
+    await expect(
+      identity.authenticateCode({ email: "other@example.test", code })
+    ).resolves.toEqual({ ok: false, error: "code_invalid" });
+    expect(requests).toEqual([]);
+
+    const email = " Signer@Example.TEST ";
+    await expect(identity.requestCode(email)).resolves.toEqual({
+      ok: true,
+      value: undefined,
+    });
+    await expect(identity.sendInvitation(email)).resolves.toEqual({
+      ok: true,
+      value: { providerInvitationId: "invitation_synthetic" },
+    });
+    await expect(
+      identity.authenticateCode({ email, code })
+    ).resolves.toMatchObject({
+      ok: true,
+      value: { email: "signer@example.test" },
+    });
+    expect(requests.map(({ body }) => body)).toMatchObject([
+      { email: "signer@example.test" },
+      { email: "signer@example.test" },
+      { email: "signer@example.test" },
+    ]);
+  });
+
   it("sends its code and invitation payloads without application profile data", async () => {
     const { identity, requests } = setup();
     const email = "signer@example.test";
@@ -225,6 +269,7 @@ describe("WorkOS server boundary", () => {
   it.each([
     ["invalid_one_time_code", 400, "code_invalid"],
     ["one_time_code_previously_used", 400, "code_invalid"],
+    ["one_time_code_too_many_attempts", 400, "too_many_attempts"],
     ["invalid_one_time_code", 503, "provider_unavailable"],
   ])(
     "maps a plain %s response with status %i to %s",

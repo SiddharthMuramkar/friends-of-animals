@@ -15,7 +15,6 @@ import {
   codeRequestLimitsFor,
   contactLimitsFor,
   DEVELOPMENT_AUTH_SECRET,
-  emailSignInReady,
   filesConfigFor,
   localDiskStorageFor,
   scannerFor,
@@ -440,48 +439,6 @@ describe("filesConfigFor", () => {
       ).toBe("https://assets.friendsofanimals.dev/");
     }
   });
-});
-
-const WORKOS = {
-  WORKOS_API_KEY: "sk_test_foa",
-  WORKOS_CLIENT_ID: "client_test_foa",
-  WORKOS_COOKIE_PASSWORD: "test-only-cookie-password-of-at-least-32",
-};
-
-describe("emailSignInReady", () => {
-  it.each(["local", "ci"] as const)(
-    "uses local magic-code capture on %s",
-    (APP_ENV) => {
-      expect(emailSignInReady({ APP_ENV })).toBe(true);
-    }
-  );
-
-  it("fails closed without every production WorkOS value", () => {
-    const APP_URL = "https://friendsofanimals.dev";
-    expect(emailSignInReady({ APP_ENV: "production", APP_URL })).toBe(false);
-    for (const key of Object.keys(WORKOS)) {
-      expect(
-        emailSignInReady({
-          APP_ENV: "production",
-          APP_URL,
-          ...WORKOS,
-          [key]: undefined,
-        })
-      ).toBe(false);
-    }
-    expect(
-      emailSignInReady({ APP_ENV: "production", APP_URL, ...WORKOS })
-    ).toBe(true);
-  });
-
-  it.each([undefined, "https://foa.vercel.app", "http://friendsofanimals.dev"])(
-    "requires the canonical HTTPS URL instead of %s",
-    (APP_URL) => {
-      expect(
-        emailSignInReady({ APP_ENV: "production", APP_URL, ...WORKOS })
-      ).toBe(false);
-    }
-  );
 });
 
 describe("settingsFor", () => {

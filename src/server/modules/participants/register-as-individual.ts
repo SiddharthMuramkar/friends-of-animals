@@ -336,7 +336,10 @@ async function registerOnce(
       const needsGuardian = decision.ok
         ? !isAdultAt(decision.dateOfBirth, now)
         : decision.reason === "under_13_needs_guardian";
-      if (needsGuardian && !guardianFlowsActive(ctx.appEnv)) {
+      if (
+        needsGuardian &&
+        !(await guardianFlowsActive(tx, ctx.appEnv, "share"))
+      ) {
         return { ok: false, error: "unavailable" };
       }
       if (!decision.ok) return { ok: false, error: decision.reason };

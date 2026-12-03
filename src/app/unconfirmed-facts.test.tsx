@@ -168,7 +168,7 @@ describe("policy pages in production", () => {
     const html = await render(PrivacyPage, "production");
     const text = visibleText(html);
     expect(text).toContain(
-      "Our grievance officer handles these requests. We acknowledge every request within 48 hours and resolve it within 30 days."
+      "Our grievance officer handles these requests. We aim to reply within 48 hours to every request, and resolve it within 30 days."
     );
     expect(text).not.toContain("details below");
     // The officer's section held only unconfirmed facts: it goes, with its
@@ -240,13 +240,12 @@ describe("other pages in production", () => {
       expect(text).toContain(kept);
   });
 
-  it("/refunds leaves out the refund time and the email line", async () => {
+  it("/refunds leaves out the email line", async () => {
     const html = await render(RefundsPage, "production");
-    const { timing, ask } = messages.refunds;
-    expect(html).not.toMatch(wholeText(timing.time));
+    const { pilot, ask } = messages.refunds;
     expect(html).not.toMatch(wholeText(ask.email));
     const text = visibleText(html);
-    expect(text).toContain(timing.body);
+    expect(text).toContain(pilot.body);
     expect(text).toContain(ask.link);
   });
 

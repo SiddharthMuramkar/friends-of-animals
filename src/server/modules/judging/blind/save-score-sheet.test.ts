@@ -2,10 +2,65 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
 import { auditLog, scoreSheet, criterionScore } from "../../../db/schema";
-import { scoringWorld } from "../blind-testing";
+import { scoringWorld, withdrawJudgedEntry } from "../blind-testing";
 import { signedInWith } from "../testing";
 
 describe("saveScoreSheet", () => {
+  it("hides an assigned entry, refuses its stale score form and excludes it from ranking after withdrawal", async () => {
+    const h = await createHarness();
+    const w = await scoringWorld(h);
+    const judge = h.as(w.judge);
+    const manager = h.as(w.manager);
+    const input = { roundId: w.roundId, entryCode: w.code };
+    const detail = await judge.getBlindEntry(input);
+    if (!detail.ok) throw new Error(detail.error);
+    const scores = Object.fromEntries(detail.criteria.map(({ id }) => [id, 8]));
+    expect(
+      await judge.saveScoreSheet({ ...input, baseVersion: 0, scores })
+    ).toMatchObject({ ok: true });
+    await withdrawJudgedEntry(h, w.entryId);
+
+    expect(await judge.listMyAssignments({ roundId: w.roundId })).toMatchObject(
+      { ok: true, entries: [] }
+    );
+    expect(await judge.getBlindEntry(input)).toEqual({
+      ok: false,
+      error: "entry_not_found",
+    });
+    expect(
+      await judge.saveScoreSheet({ ...input, baseVersion: 1, scores })
+    ).toEqual({ ok: false, error: "entry_not_found" });
+    expect(
+      await manager.admitToPool({ roundId: w.roundId, entryIds: [w.entryId] })
+    ).toMatchObject({
+      ok: true,
+      admitted: 0,
+      refused: [{ entryId: w.entryId, reason: "participation_withdrawn" }],
+    });
+    expect(
+      await manager.assignEntries({
+        roundId: w.roundId,
+        judgeUserId: w.judgeUser.id,
+        entryIds: [w.entryId],
+      })
+    ).toMatchObject({
+      ok: true,
+      assigned: 0,
+      refused: [{ entryId: w.entryId, reason: "participation_withdrawn" }],
+    });
+    expect(
+      await manager.getRoundRankings({ roundId: w.roundId })
+    ).toMatchObject({
+      ok: true,
+      ranked: [],
+      unscored: [{ entryId: w.otherEntryId }],
+      assignedCount: 1,
+    });
+    expect(
+      await h.db.select({ version: scoreSheet.version }).from(scoreSheet)
+    ).toEqual([{ version: 1 }]);
+  });
+
   it("persists partial and complete sheets, rejects bad scores atomically, and audits only completion and later changes", async () => {
     const h = await createHarness();
     const w = await scoringWorld(h);

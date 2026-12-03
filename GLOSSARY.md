@@ -390,6 +390,13 @@ published Revision, under a "Draft preview" status, until they leave it.
 Everyone else sees the published Revision.
 _Avoid_: Staging, preview deployment (a preview deployment is a whole site)
 
+**Legal review**:
+A super admin's record that FOA's lawyer approved one exact published Revision
+of a policy page (or the refunds page's words), with where the approval is
+written down. A page whose shown text has none says it has not yet been
+reviewed by a lawyer; a new Revision needs its own.
+_Avoid_: Legal approval flag, sign-off (alone), legal status
+
 **Post**:
 A blog post or a story: an article a content manager writes, with its own
 web address, cover and images. It is a Draft until it is published, now or

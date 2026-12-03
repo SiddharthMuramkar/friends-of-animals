@@ -8,6 +8,10 @@ import {
   LegalInlines,
   shownLegalDoc,
 } from "@/components/legal/legal-text";
+import {
+  LegalReviewLine,
+  UnreviewedLine,
+} from "@/components/legal/review-line";
 import { PageHeader } from "@/components/site/heading";
 import { InPageLink } from "@/components/site/in-page-link";
 import { Section } from "@/components/site/section";
@@ -53,7 +57,9 @@ type LegalText = Pick<LegalDoc<ShownInline>, "short" | "sections">;
  * The repo's text shows as this deployment shows it (shownLegalDoc: in
  * production, clauses about unconfirmed facts give way to their production
  * wording); a revision shows its words as published, with no clauses, as
- * #64's consent documents do.
+ * #64's consent documents do. Under the header, a line says the page has
+ * not yet been reviewed by a lawyer, until a super admin records that the
+ * lawyer approved the version shown (#370).
  */
 export async function LegalDocument({
   id,
@@ -73,6 +79,12 @@ export async function LegalDocument({
   const shortTitle =
     id === "childProtection" ? tp("shortVersion") : t("shortVersion");
   const repoDate = <UpdatedLine updated={new Date(doc.updated)} />;
+  const repoHeader = (
+    <>
+      {repoDate}
+      <UnreviewedLine />
+    </>
+  );
   const body = (text: LegalText) => (
     <LegalBody
       text={text}
@@ -93,8 +105,8 @@ export async function LegalDocument({
           title={tp("title")}
           lead={tp("lead")}
         />
-        <Suspense fallback={repoDate}>
-          <Shown cmsKey={key} fallback={repoDate}>
+        <Suspense fallback={repoHeader}>
+          <Shown cmsKey={key} fallback={repoHeader}>
             {(shown) => (
               <>
                 {shown.published ? (
@@ -113,6 +125,14 @@ export async function LegalDocument({
                     }
                   />
                 ) : null}
+                {shown.published ? (
+                  <LegalReviewLine
+                    page={id}
+                    version={shown.published.version}
+                  />
+                ) : (
+                  <UnreviewedLine />
+                )}
               </>
             )}
           </Shown>

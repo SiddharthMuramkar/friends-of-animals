@@ -58,6 +58,8 @@ export async function authorizeSchool(
       status: institutionRegistration.status,
       institutionStatus: institution.status,
       participationDeclaredAt: institutionRegistration.participationDeclaredAt,
+      participationDeclarationDocumentId:
+        institutionRegistration.participationDeclarationDocumentId,
     })
     .from(institutionRegistration)
     .innerJoin(

@@ -45,7 +45,7 @@ export async function submitSignedFormAction(
 }
 
 const commandInput = z.discriminatedUnion("kind", [
-  schoolScopeInput.extend({ kind: z.literal("declare") }),
+  schoolScopeInput.extend({ kind: z.literal("declare"), documentId: z.uuid() }),
   schoolScopeInput.extend({ kind: z.literal("withdraw"), formId: z.uuid() }),
 ]);
 
@@ -55,6 +55,8 @@ type CommandState = {
     | "forbidden"
     | "storage_unavailable"
     | "invalid_input"
+    | "declaration_unpublished"
+    | "declaration_stale"
     | "unavailable"
     | "not_found"
     | "not_pending";
