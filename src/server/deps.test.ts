@@ -148,6 +148,45 @@ describe("storageFor", () => {
     ).rejects.toBeInstanceOf(StorageNotConfiguredError);
   });
 
+  it("refuses production storage until scanning is switched on (#353)", async () => {
+    const env = {
+      APP_ENV: "production",
+      APP_URL: "https://friendsofanimals.example",
+      ...R2,
+    } as const;
+    await expect(
+      storageFor({ ...env, FILE_PROCESSING: ["images"] }).presignPut({
+        bucket: R2.R2_BUCKET,
+        ...UPLOAD,
+      })
+    ).rejects.toBeInstanceOf(StorageNotConfiguredError);
+
+    const { url } = await storageFor({
+      ...env,
+      FILE_PROCESSING: ["scan"],
+    }).presignPut({ bucket: R2.R2_BUCKET, ...UPLOAD });
+    expect(new URL(url).origin).toBe(
+      `https://${R2.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`
+    );
+  });
+
+  it("records production's storage key and steps for the capability check", () => {
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan"],
+      }).processing
+    ).toEqual({ storage: true, steps: ["scan"] });
+    expect(filesConfigFor({ APP_ENV: "production" }).processing).toEqual({
+      storage: false,
+      steps: [],
+    });
+    expect(filesConfigFor({ APP_ENV: "local", ...R2 }).processing).toBe(
+      undefined
+    );
+  });
+
   it("keeps a local run's files on this machine, through the app's own URLs", async () => {
     const storage = storageFor(LOCAL);
 
@@ -414,7 +453,15 @@ describe("filesConfigFor", () => {
       bucket: "unconfigured",
       keyPrefix: "",
       publicBaseUrl: null,
+      processing: { storage: true, steps: [] },
     });
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan"],
+      }).bucket
+    ).toBe(R2.R2_BUCKET);
   });
 
   it("keeps a local run's files under local/ in the disk store's bucket without R2", () => {

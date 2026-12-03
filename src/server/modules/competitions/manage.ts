@@ -18,6 +18,7 @@ import type { AppDb } from "../../db/app-db";
 import { recordAudit } from "../../audit/record";
 import { competition } from "../../db/schema";
 import { sqlState } from "../../errors";
+import { disciplineOffered } from "../files/domain/capabilities";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
@@ -53,7 +54,23 @@ import { hasRefusedMove } from "./transition-guards";
 export type CompetitionsContext = Pick<
   UseCaseContext,
   "db" | "clock" | "actor"
->;
+> &
+  // Unknown (the status job): treated as production (#353).
+  Partial<Pick<UseCaseContext, "files">>;
+
+/**
+ * A discipline whose entries this deployment can't take (#353): outside
+ * local and ci fakes, videography, since no video is processed.
+ */
+function unofferedDisciplines(
+  ctx: Pick<CompetitionsContext, "files">,
+  disciplines: readonly string[] | undefined
+): string[] {
+  return (disciplines ?? []).filter(
+    (discipline) =>
+      !disciplineOffered(ctx.files ?? { appEnv: "production" }, discipline)
+  );
+}
 
 /** The competition a manager acts on, as the policy sees it. */
 export function competitionResource(competitionId: unknown): Resource {
@@ -154,6 +171,9 @@ export async function createCompetition(
   input: CompetitionInput
 ): Promise<CreateCompetitionResult> {
   const { role: actorRole } = await authorize(ctx, "competition.create");
+  if (unofferedDisciplines(ctx, input.disciplines).length > 0) {
+    return { ok: false, error: "invalid_input", fields: ["disciplines"] };
+  }
   const parsed = parseFields({
     ...DEFAULT_FIELDS,
     ...withoutUndefined(input),
@@ -313,6 +333,17 @@ export async function updateCompetition(
       const stored = await loadCompetition(tx, competitionId, { lock: true });
       if (!stored) return { ok: false, error: "not_found" } as const;
       const given_ = withoutUndefined(given);
+      // Only a newly chosen one is refused: a stored one stays editable.
+      const added = (given_.disciplines ?? []).filter(
+        (discipline) => !stored.values.disciplines.includes(discipline)
+      );
+      if (unofferedDisciplines(ctx, added).length > 0) {
+        return {
+          ok: false,
+          error: "invalid_input",
+          fields: ["disciplines"],
+        } as const;
+      }
       const merged: FieldsToSave = { ...fieldsOf(stored.values), ...given_ };
       const regroup =
         given_.categories === undefined &&

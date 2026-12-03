@@ -15,6 +15,7 @@ import { SEED_SOCIAL_EXPORT } from "./social-export-samples";
 import { SEED_GUARDIANS } from "./guardians";
 import { SEED_AUCTION_COMPETITION } from "./competitions";
 import type { Seeder } from "./types";
+import { SEED_FILE_PROCESSING } from "../modules/files/domain/capabilities";
 
 /** Only the known synthetic preview artists: two distinct demo grants,
  * one queued example and one candidate, with actual stamped sample pixels.
@@ -76,8 +77,9 @@ export const seedSocialExport: Seeder = async (deps) => {
     // worker; production queues stamp work normally on the first request.
     const input = { fileId: social.fileId, variant: "social" as const };
     if (
-      (await db.transaction((tx) => queueStamp(tx, clock, input))) ===
-      "unavailable"
+      (await db.transaction((tx) =>
+        queueStamp(tx, clock, input, SEED_FILE_PROCESSING)
+      )) === "unavailable"
     )
       continue;
     await renderStamp(

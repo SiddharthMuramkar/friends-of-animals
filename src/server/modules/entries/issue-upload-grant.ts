@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import { entryUploadGrant, user } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
+import { canUpload } from "../files/domain/capabilities";
 import type { EntryFilePurpose } from "../files/domain/purposes";
 import { uploadKeyFor } from "../files/domain/storage-key";
 import { presignUpload } from "../files/use-cases/upload";
@@ -32,7 +33,9 @@ export type IssuedUploadGrant =
       headers: Record<string, string>;
       expiresAt: Date;
     }
-  | { ok: false; error: "upload_limit" };
+  | { ok: false; error: "upload_limit" }
+  /** This kind of file can't be processed here (#353). */
+  | { ok: false; error: "storage_unavailable" };
 
 /** Serializes one uploader's grant requests, even across registrations. */
 export async function lockUploader(tx: AppDb, ownerId: string): Promise<void> {
@@ -59,6 +62,10 @@ export async function issueEntryUploadGrant(
   }
 ): Promise<IssuedUploadGrant> {
   const { ownerId, registrationId, purpose } = request;
+  // Refused before any grant, file record or upload URL (#353).
+  if (!canUpload(ctx.files, purpose)) {
+    return { ok: false, error: "storage_unavailable" };
+  }
   const now = ctx.clock.now();
   const previousFileId =
     request.replacesFileId ??

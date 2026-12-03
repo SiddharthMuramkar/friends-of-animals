@@ -14,6 +14,8 @@ import { CompetitionsDenied } from "../_components/admin-states";
 import { CompetitionForm } from "../_components/competition-form";
 import { createCompetitionAction } from "../_lib/actions";
 import { rawCopy } from "../_lib/translate";
+import { productionDeps } from "@/server/deps";
+import { offeredDisciplines } from "@/server/modules/files/domain/capabilities";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adminCompetitions.new.meta");
@@ -72,6 +74,7 @@ async function NewCompetition() {
         labels={rawCopy(t, "form")}
         vocabulary={rawCopy(t, "vocabulary")}
         problemLabel={callout("danger")}
+        offered={offeredDisciplines(productionDeps().files)}
         submit={{ label: t("form.create"), pending: t("form.creating") }}
       />
     </div>

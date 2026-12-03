@@ -6,6 +6,8 @@
 //   (iOS 16.0): a Next.js or React upgrade could ship it again (#51).
 // - Each prerendered page's initial JS, gzipped, stays within the §13.2
 //   budget (#45).
+// - The media consumer carries its image thread, which runs from the
+//   bundle and is cut off at its deadline (#353, ./media-thread-output.ts).
 // - Public pages stay prerendered, signed-in pages don't, and no page has
 //   an inline handler: the Content-Security-Policy relies on all three
 //   (#65, ./csp-output.ts).
@@ -29,6 +31,7 @@ import {
   prerenderedPage,
 } from "./client-bundle";
 import { cspOutputFailures, type PrerenderManifest } from "./csp-output";
+import { checkMediaThreadOutput } from "./media-thread-output";
 
 const NEXT_DIR = path.resolve(process.argv[2] ?? ".next");
 const CHUNKS_DIR = path.join(NEXT_DIR, "static", "chunks");
@@ -135,7 +138,12 @@ function checkCsp(): string[] {
   });
 }
 
-const failures = [...checkSyntax(), ...checkInitialJs(), ...checkCsp()];
+const failures = [
+  ...checkSyntax(),
+  ...checkInitialJs(),
+  ...checkCsp(),
+  ...(await checkMediaThreadOutput(NEXT_DIR)),
+];
 if (failures.length > 0) {
   console.error(`\nBuild check failed:\n- ${failures.join("\n- ")}`);
   process.exitCode = 1;

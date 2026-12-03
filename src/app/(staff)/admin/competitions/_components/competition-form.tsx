@@ -153,10 +153,12 @@ function Fields({
   view,
   labels,
   vocabulary,
+  offered,
 }: {
   view: CompetitionFormView;
   labels: Labels;
   vocabulary: Vocabulary;
+  offered: readonly Discipline[];
 }) {
   const { values } = view;
   const error = (field: FieldName) => view.errors[field];
@@ -274,7 +276,11 @@ function Fields({
           legend={labels.disciplines}
           error={error("disciplines")}
         >
-          {DISCIPLINES.map((discipline) => (
+          {DISCIPLINES.filter(
+            // One this deployment can't take is offered only if it is
+            // chosen already (#353).
+            (d) => offered.includes(d) || values.disciplines.includes(d)
+          ).map((discipline) => (
             <label key={discipline} className={CHOICE}>
               <input
                 type="checkbox"
@@ -592,6 +598,7 @@ export function CompetitionForm({
   vocabulary,
   problemLabel,
   submit,
+  offered,
 }: {
   action: (
     state: CompetitionFormView,
@@ -603,6 +610,8 @@ export function CompetitionForm({
   /** common.callout.danger: meaning never by colour alone. */
   problemLabel: string;
   submit: { label: string; pending: string };
+  /** The disciplines this deployment can take entries in (#353). */
+  offered: readonly Discipline[];
 }) {
   const [view, formAction] = useActionState(action, initial);
   return (
@@ -618,6 +627,7 @@ export function CompetitionForm({
         view={view}
         labels={labels}
         vocabulary={vocabulary}
+        offered={offered}
       />
       <div>
         <SubmitButton size="lg" pendingLabel={submit.pending}>

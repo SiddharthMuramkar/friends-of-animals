@@ -45,6 +45,7 @@ import {
   acceptPendingUpload,
   preparePendingUpload,
 } from "../../files/use-cases/upload";
+import { canUpload } from "../../files/domain/capabilities";
 import { entryCodeFormat } from "../domain/entry-code";
 import { ENTRY_TEXT_LIMITS, type EntryText } from "../domain/entry-text";
 import type { EntryStatus } from "../domain/status";
@@ -164,6 +165,8 @@ export async function prepareEntryUpload(
   if (!upload) return false;
   const { file, grant } = upload;
   if (file.status !== "pending_upload" || grant?.prepared) return true;
+  // Switched off since it started (#353): leave it pending; record refuses.
+  if (!canUpload(ctx.files, file.purpose)) return true;
   if (!validUploadGrant(grant, request.registrationId, ctx.clock.now()))
     return true;
   const checked = await preparePendingUpload(ctx, tx, file);
@@ -197,6 +200,9 @@ async function record(
   const upload = await lockEntryUpload(tx, request.fileId, actor.userId);
   if (!upload) return { ok: false, error: "file_not_found" };
   const { file } = upload;
+  if (!canUpload(ctx.files, file.purpose)) {
+    return { ok: false, error: "storage_unavailable" };
+  }
 
   // Replay returns the attached entry even after the Files state changes or
   // the original grant expires.

@@ -48,15 +48,22 @@ function reviewText(input: unknown) {
 }
 async function queueGalleryStamps(
   tx: AppDb,
-  clock: UseCaseContext["clock"],
+  ctx: Pick<UseCaseContext, "clock" | "files">,
   fileId: string
 ) {
-  const full = await queueStamp(tx, clock, { fileId, variant: "gallery" });
+  const full = await queueStamp(
+    tx,
+    ctx.clock,
+    { fileId, variant: "gallery" },
+    ctx.files
+  );
   if (full === "unavailable") return full;
-  const small = await queueStamp(tx, clock, {
-    fileId,
-    variant: "gallery_thumb",
-  });
+  const small = await queueStamp(
+    tx,
+    ctx.clock,
+    { fileId, variant: "gallery_thumb" },
+    ctx.files
+  );
   if (small === "unavailable") return small;
   return full === "ready" && small === "ready" ? "ready" : "queued";
 }
@@ -121,7 +128,7 @@ export async function pickGalleryEntry(
       .for("update");
     if (prior && prior.status !== "unpublished")
       return failure("already_picked");
-    const stamp = await queueGalleryStamps(tx, ctx.clock, source.fileId);
+    const stamp = await queueGalleryStamps(tx, ctx, source.fileId);
     if (stamp === "unavailable") return failure("no_safe_image");
     const now = ctx.clock.now();
     const itemId = prior?.id ?? uuidv7(now);
@@ -235,7 +242,7 @@ export async function publishGalleryItem(
       return failure("source_changed");
     if (!row.reviewed) return failure("review_required");
     if (!source.image || !source.thumbnail) {
-      await queueGalleryStamps(tx, ctx.clock, row.fileId);
+      await queueGalleryStamps(tx, ctx, row.fileId);
       return failure("stamp_pending");
     }
     const now = ctx.clock.now();
@@ -334,7 +341,7 @@ export async function restoreGalleryItem(
     const row = await lockedItem(tx, input.itemId);
     if (!row || row.status !== "hidden") return failure("invalid_transition");
     if (!source.eligible) return failure(source.reason);
-    const stamp = await queueGalleryStamps(tx, ctx.clock, source.fileId);
+    const stamp = await queueGalleryStamps(tx, ctx, source.fileId);
     if (stamp === "unavailable") return failure("no_safe_image");
     await tx
       .update(galleryItem)

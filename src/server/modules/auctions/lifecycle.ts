@@ -38,7 +38,9 @@ import type { Role } from "../../access/domain/roles";
 export type LotContext = Pick<
   UseCaseContext,
   "db" | "clock" | "actor" | "settings" | "cipher"
->;
+> &
+  // Unknown: stamping stays off, as in production (#353).
+  Partial<Pick<UseCaseContext, "appEnv">>;
 const lotInput = z.object({ lotId: z.uuid() });
 const cancelInput = lotInput.extend({
   reason: z.string().trim().min(1).max(500),
@@ -159,7 +161,12 @@ async function move(
       if (command === "schedule" || command === "open") {
         const fileId = await liveEntryStampSource(tx, consent.entryId);
         if (fileId)
-          await queueStamp(tx, ctx.clock, { fileId, variant: "gallery" });
+          await queueStamp(
+            tx,
+            ctx.clock,
+            { fileId, variant: "gallery" },
+            { appEnv: ctx.appEnv ?? "production" }
+          );
       }
     }
     if (

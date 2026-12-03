@@ -29,6 +29,7 @@ import type { Clock } from "../../../ports/clock";
 import { ObjectMissingError, type ObjectStorage } from "../../../ports/storage";
 import type { UseCaseContext } from "../../../use-cases";
 import { fileIdInput, requestUploadInput } from "../inputs";
+import { canUpload } from "../domain/capabilities";
 import {
   nextFileStatus,
   type FileEvent,
@@ -108,6 +109,10 @@ export async function presignUpload(
 ): Promise<RequestUploadResult> {
   if (ctx.actor.kind !== "user") throw new Error("unreachable");
   const { purpose, sizeBytes } = request;
+  // No file record or upload URL without its storage, scan and processing.
+  if (!canUpload(ctx.files, purpose)) {
+    return { ok: false, error: "purpose_unavailable" };
+  }
   const contentType = normaliseContentType(request.contentType);
   const check = checkUploadRequest(
     { purpose, contentType, sizeBytes },
@@ -160,7 +165,9 @@ export type CompleteUploadResult =
         /** Nothing stored yet: the file stays pending; PUT, then retry. */
         | "upload_missing"
         /** The stored object didn't match its declaration; it was deleted. */
-        | "upload_rejected";
+        | "upload_rejected"
+        /** Its processing is switched off (#353): the file stays pending. */
+        | "purpose_unavailable";
     };
 
 /**
@@ -190,6 +197,9 @@ export async function completeUpload(
     ownerId: found.ownerUserId ?? undefined,
   });
   if (found.status !== "pending_upload") return asItStands(found);
+  if (!canUpload(ctx.files, found.purpose)) {
+    return { ok: false, error: "purpose_unavailable" };
+  }
 
   // The row stays locked while the object moves and the status changes, so
   // the storage key is written only while the file is pending, by one call
