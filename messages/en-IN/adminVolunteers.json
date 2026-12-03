@@ -32,7 +32,7 @@
       "applicant": "Applicant",
       "name": "Name",
       "email": "Email",
-      "noEmail": "No email address: they sign in by phone",
+      "noEmail": "No contact email available",
       "age": "Age",
       "ageValue": "{age} years old today",
       "guardian": "Guardian",

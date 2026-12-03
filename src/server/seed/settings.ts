@@ -13,9 +13,9 @@ import type { SeedDeps } from "./types";
 
 /**
  * Where the seed differs from the defaults. Only local runs and previews
- * are seeded, and they capture every text (smsSenderFor), so sign-in by
- * phone is on there: #58's journey uses it. So is erasure, on fake data. Staging and production are
- * never seeded and keep the default, off, until DLT approval (HR-14).
+ * are seeded, and they capture every text (smsSenderFor), so general SMS
+ * delivery can be tested locally. Erasure uses fake data too. Production keeps
+ * SMS delivery off until DLT approval (HR-14); identity remains email-only.
  * Donations are on there too (#106); production keeps them off until
  * HR-15 and HR-47.
  */

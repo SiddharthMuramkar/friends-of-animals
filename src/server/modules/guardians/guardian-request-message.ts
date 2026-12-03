@@ -61,6 +61,7 @@ export async function sendGuardianRequest(
     .where(eq(guardianInvitation.id, payload.requestId));
   if (
     !row?.tokenCiphertext ||
+    row.channel !== "email" ||
     !row.inviteeNameCiphertext ||
     invitationStatus(row, deps.clock.now()) !== "pending"
   ) {
@@ -74,12 +75,7 @@ export async function sendGuardianRequest(
     );
   }
   const contact = readTeenContact(deps, row);
-  if (contact.channel !== "email") {
-    // Phone requests wait for their SMS template (HR-14).
-    throw new Error(
-      `Guardian request ${payload.requestId} has no way to send by ${contact.channel}`
-    );
-  }
+
   const token = deps.cipher.decrypt(TEEN_INVITATION_TOKEN, row.tokenCiphertext);
   const values = {
     guardian: deps.cipher.decrypt(

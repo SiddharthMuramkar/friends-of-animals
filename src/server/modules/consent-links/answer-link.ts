@@ -18,7 +18,12 @@ import { lockProfileSubject, subjectEvents } from "../consent/repository";
 import { checkAnswers } from "./domain/answers";
 import { closedReason, decideAnswer } from "./domain/link";
 import { offeredPublicUses, samePublicUses } from "./offered-uses";
-import { sessionMatches, tokenHash, type LinkInput } from "./public-link";
+import {
+  linkMatchesActor,
+  sessionMatches,
+  tokenHash,
+  type LinkInput,
+} from "./public-link";
 import {
   activeLinkTarget,
   CLOSED_LINK_SECRETS,
@@ -71,7 +76,8 @@ async function saveAnswers(
   meta: RequestMeta
 ) {
   const seen = await findLink(ctx.db, hash);
-  if (!seen) return { ok: false, error: "not_found" } as const;
+  if (!seen || !(await linkMatchesActor(ctx, ctx.db, seen)))
+    return { ok: false, error: "not_found" } as const;
   const initial = answerDecision(ctx, seen, input);
   if (!initial.ok) {
     const open =
@@ -95,7 +101,8 @@ async function saveAnswers(
     // Match the profile-before-link order of replacement sends.
     await lockProfileSubject(tx, seen.participantProfileId);
     const link = await findLink(tx, hash, true);
-    if (!link) return { ok: false, error: "not_found" } as const;
+    if (!link || !(await linkMatchesActor(ctx, tx, link)))
+      return { ok: false, error: "not_found" } as const;
     const closed = closedReason(link, ctx.clock.now());
     if (closed) return { ok: false, error: closed } as const;
     const target = await activeLinkTarget(tx, link, true);

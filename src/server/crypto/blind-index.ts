@@ -1,6 +1,6 @@
 // Blind indexes: a keyed hash (HMAC-SHA-256) of a personal-data value, stored
 // next to its encrypted copy so the app can find a row by that value, such as
-// a user by phone number at sign-in, without storing the value readably.
+// a retained contact by phone number, without storing the value readably.
 // Without FIELD_HMAC_KEY nobody can work out which value an index belongs
 // to. The purpose (the column, e.g. "user.phone") is hashed in, so one value
 // gets a different index in every column.

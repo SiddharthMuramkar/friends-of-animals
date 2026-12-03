@@ -338,6 +338,70 @@ describe("a single-database worker", () => {
     expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
     expect(delivery?.lastError).toContain("EmailNotConfiguredError");
   });
+
+  it.each(["approval", "configuration set"] as const)(
+    "does not call SES without its %s; exhausting retries reports once without secrets",
+    async (missing) => {
+      const h = await createHarness();
+      const member = await h.seed.member({
+        email: "private-recipient@example.test",
+      });
+      await emitUserSignedUp(h, member.id);
+      const { io } = fakeIo(
+        { foa: h.db },
+        { clock: h.clock, errors: h.errors }
+      );
+      const ses = new FakeSes(h.clock);
+      const config = workerConfig({
+        APP_ENV: "production",
+        WORKER_DATABASE_URL: DB_URL,
+        SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
+        SES_SECRET_ACCESS_KEY: "private-synthetic-ses-secret",
+        SES_FROM: "sender@example.test",
+        SES_PRODUCTION_ACCESS: missing === "approval" ? "false" : "true",
+        SES_CONFIGURATION_SET:
+          missing === "configuration set" ? undefined : "foa-prod",
+      });
+      const worker = createWorker(config, { ...io, sesTransport: ses.handler });
+      await worker.start();
+      try {
+        await worker.tick();
+        for (const seconds of [30, 60, 120, 240]) {
+          h.clock.advance({ seconds });
+          await worker.tick();
+        }
+        await worker.tick();
+        const [delivery] = await h.db.select().from(outbox);
+        expect(delivery).toMatchObject({
+          status: "failed",
+          attempts: 5,
+        });
+        expect(ses.requests).toEqual([]);
+        expect(await h.db.select().from(capturedMessage)).toEqual([]);
+        expect(h.errors.reported).toMatchObject([
+          {
+            message: "Outbox delivery exhausted retries",
+            tags: {
+              handler: "notifications.dispatch",
+              reason: "handler_failed",
+            },
+            extra: { attempts: 5, deliveryId: delivery?.id },
+          },
+        ]);
+        const reported = JSON.stringify(h.errors.reported);
+        for (const value of [
+          member.email,
+          "AKIAIOSFODNN7EXAMPLE",
+          "private-synthetic-ses-secret",
+          "sender@example.test",
+          "Welcome to Friends of Animals",
+        ])
+          expect(reported).not.toContain(value);
+      } finally {
+        await worker.stop();
+      }
+    }
+  );
 });
 
 const PHONE = "+919876543210" as E164Phone;
@@ -393,6 +457,7 @@ describe("a worker's messages by SMS", () => {
         SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
         SES_SECRET_ACCESS_KEY: "synthetic-ses-secret",
         SES_FROM: "FOA <sender@example.test>",
+        SES_CONFIGURATION_SET: "notifications-test",
         SES_PRODUCTION_ACCESS: "true",
         MSG91_AUTH_KEY: "synthetic-msg91-key",
         MSG91_OTP_TEMPLATE_ID: "otp-test",

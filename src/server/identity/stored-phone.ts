@@ -1,6 +1,6 @@
 // How the user table stores a phone number: encrypted (phone_ciphertext)
 // and as a blind index (phone_hash) to find the account by. Shared by the
-// phone sign-in use cases and the seed. Loads under plain Node (seed
+// contact use cases and the seed. Loads under plain Node (seed
 // script): relative imports only, no "server-only".
 
 import type { E164Phone } from "../../lib/phone";
