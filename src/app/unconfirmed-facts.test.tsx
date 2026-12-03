@@ -23,6 +23,13 @@ import { renderHtml, visibleText } from "@/test/render";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 vi.mock("next/image", () => import("@/test/next-image"));
+// Outside a request there is no Draft Mode to read. Reporting it on keeps
+// `Live` off its cached static-shell read (`published`), which needs the
+// server's cache, so the donate page renders as a request would.
+vi.mock("next/headers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/headers")>()),
+  draftMode: async () => ({ isEnabled: true }),
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
