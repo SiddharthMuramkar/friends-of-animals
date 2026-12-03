@@ -7,6 +7,7 @@ import { KindnessChain } from "@/components/showcase/kindness-chain";
 import { StickerScatter } from "@/components/art/sticker-scatter";
 import { QuoteFigure } from "@/components/showcase/quote-figure";
 import { Callout } from "@/components/site/callout";
+import { DatabaseWake } from "@/components/site/database-wake";
 import { ContactFact } from "@/components/site/contact-fact";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { JsonLd } from "@/components/site/json-ld";
@@ -55,6 +56,9 @@ export default async function Page() {
 
   return (
     <>
+      {/* The form opens from the static shell; wake a sleeping database
+          for its submit while the Visitor fills it in (#324 round 3). */}
+      <DatabaseWake />
       <JsonLd
         data={{
           "@context": "https://schema.org",

@@ -15,6 +15,7 @@ import type { SignInMethods } from "@/server/identity";
 
 import { emailCodeAction } from "../_lib/actions";
 import { phoneCodeAction } from "../_lib/phone-actions";
+import { loadPublishedSignInMethods } from "../_lib/sign-in-methods";
 import type { CodeChannel } from "../_lib/code-form-state";
 import { CodeForm } from "./code-form";
 import { EmailOffCallout } from "./email-off-callout";
@@ -36,6 +37,9 @@ export async function AuthPage({
   searchParams?: SearchParams;
 }) {
   const t = await getTranslations("auth");
+  // In the static shell once the server has regenerated the page, so the
+  // form below needs no database (#324 round 3); null in the build's shell.
+  const published = await loadPublishedSignInMethods();
   const page = await getTranslations(
     channel === "email"
       ? intent === "sign-up"
@@ -59,6 +63,7 @@ export async function AuthPage({
           channel={channel}
           consentField={consentField}
           searchParams={searchParams}
+          published={published}
         />
       </Suspense>
     </AuthCard>
@@ -70,16 +75,20 @@ async function AuthMethod({
   channel,
   consentField,
   searchParams,
+  published,
 }: {
   intent: Intent;
   channel: CodeChannel;
   consentField?: ReactNode;
   searchParams?: SearchParams | undefined;
+  published: SignInMethods | null;
 }) {
   const [actor, params] = await Promise.all([currentActor(), searchParams]);
   const next = signInNext(params?.next);
   if (actor.kind === "user") redirect(next ?? APP_ROUTES.dashboard);
-  const methods = await as(actor).signInMethods();
+  // A Visitor's session check reads no database (there is no session
+  // cookie), so with the shell's ways in the form streams in without one.
+  const methods = published ?? (await as(actor).signInMethods());
   return (
     <AuthMethodView
       intent={intent}
