@@ -1,4 +1,4 @@
-// What the email and phone sign-in use cases share: input checks, the
+// What the email sign-in use cases share: input checks, the
 // visitor's request details and storing the session cookie Better Auth
 // sets.
 

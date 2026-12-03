@@ -36,7 +36,6 @@ import {
 } from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
-import { accountName } from "./account-name";
 import { guardedAttempt, type Locked } from "./attempts";
 import {
   lockFactorSession,
@@ -189,7 +188,6 @@ export async function startPasskeyRegistration(
     const [account] = await tx
       .select({
         email: user.email,
-        phoneCiphertext: user.phoneCiphertext,
         name: user.name,
       })
       .from(user)
@@ -199,7 +197,7 @@ export async function startPasskeyRegistration(
     const options = await generateRegistrationOptions({
       rpName: SECOND_FACTOR_SETTINGS.issuer,
       rpID: rp.id,
-      userName: accountName(ctx, account),
+      userName: account.email,
       userDisplayName: account.name,
       userID: Buffer.from(actor.userId.replaceAll("-", ""), "hex"),
       attestationType: "none",

@@ -1,6 +1,5 @@
 // Finding a user to manage their roles (#59): by the start of their email
-// address or any part of their name. Phone numbers join with #58's blind
-// index.
+// address or any part of their name.
 
 import { asc, ilike, like, or } from "drizzle-orm";
 import { z } from "zod";
@@ -14,8 +13,7 @@ import type { AccessContext } from "./manage-roles";
 /** At most this many users per search. */
 export const USER_SEARCH_LIMIT = 20;
 
-/** `email` is null for an account made by phone (#58). */
-export type FoundUser = { id: string; name: string; email: string | null };
+export type FoundUser = { id: string; name: string; email: string };
 
 export type SearchUsersResult = { ok: true; users: FoundUser[] } | InvalidInput;
 

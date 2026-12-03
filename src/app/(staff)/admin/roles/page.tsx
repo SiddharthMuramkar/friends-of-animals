@@ -122,7 +122,6 @@ async function Roles({ searchParams }: { searchParams: SearchParams }) {
           pending: t("search.pending"),
           results: t("search.results"),
           selected: t("search.selected"),
-          noEmail: t("user.noEmail"),
         }}
       />
 
@@ -154,9 +153,7 @@ async function Chosen({ result }: { result: ListUserRolesResult }) {
           id="roles-user"
           title={t("user.title", { name: user.name })}
         />
-        <p className="mt-2 text-ink-muted wrap-anywhere">
-          {user.email ?? t("user.noEmail")}
-        </p>
+        <p className="mt-2 text-ink-muted wrap-anywhere">{user.email}</p>
         <p className="mt-2">
           <SiteLink href={auditHref({ person: user.id })} className={LINK}>
             {t("user.audit", { name: user.name })}

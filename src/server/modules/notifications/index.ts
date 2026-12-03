@@ -4,6 +4,7 @@
 // cases join `as(actor)` through `notificationsUseCases`. Producers never
 // call it: they emit an outbox event, and a route row decides the rest.
 
+import { authorize } from "../../access/can";
 import type { UseCaseContext } from "../../use-cases";
 import {
   countUnread,
@@ -50,6 +51,10 @@ export const notificationsUseCases = (ctx: UseCaseContext) => ({
   countUnread: () => countUnread(ctx),
   markInboxItemRead: (input: { id: string }) => markInboxItemRead(ctx, input),
   markAllInboxRead: () => markAllInboxRead(ctx),
+  smsNotificationsAvailable: async () => {
+    await authorize(ctx, "notification_preference.view");
+    return ctx.settings.get("sms.enabled");
+  },
   getNotificationPreferences: () => getNotificationPreferences(ctx),
   updateNotificationPreferences: (input: NotificationPreferences) =>
     updateNotificationPreferences(ctx, input),

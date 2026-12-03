@@ -120,72 +120,30 @@ describe("acceptInvitation", () => {
     });
   });
 
-  it("matches a phone invitation by the account's verified phone", async () => {
+  it("refuses legacy phone invitation links, even for the matching signed-in account", async () => {
     const h = await createHarness();
     await h.settings.set("sms.enabled", true);
-    const { institution: x, token } = await invited(h, "098765 43210");
-    const teacher = await h.seed.member({
-      email: "meena@example.test",
-      phone: TEACHER_PHONE,
+    const { token, invitationId } = await invited(h);
+    // A legacy channel on a still-pending link must be refused, even if
+    // its blind index would otherwise match the account's verified email.
+    await h.db
+      .update(institutionInvitation)
+      .set({ channel: "phone" })
+      .where(eq(institutionInvitation.id, invitationId));
+    const actor = await h.signIn(
+      await h.seed.member({ email: TEACHER, phone: TEACHER_PHONE })
+    );
+    const before = await h.db.$count(auditLog);
+    expect(await h.as(actor).viewInvitation({ token })).toEqual({
+      ok: false,
+      error: "not_found",
     });
-
-    const result = await h
-      .as(await h.signIn(teacher))
-      .acceptInvitation({ token });
-
-    expect(result).toEqual({ ok: true, institutionId: x.id });
-  });
-
-  it("withdraws the person's other invitations waiting at that institution", async () => {
-    const h = await createHarness();
-    await h.settings.set("sms.enabled", true);
-    const { institution: x, adminActor, token } = await invited(h);
-    const byPhone = await h.as(adminActor).inviteCoordinator({
-      institutionId: x.id,
-      identifier: TEACHER_PHONE,
+    expect(await h.as(actor).acceptInvitation({ token })).toEqual({
+      ok: false,
+      error: "not_found",
     });
-    if (!byPhone.ok) throw new Error(`Could not invite: ${byPhone.error}`);
-    const someoneElse = await h.as(adminActor).inviteCoordinator({
-      institutionId: x.id,
-      identifier: "ravi@school.test",
-    });
-    if (!someoneElse.ok) throw new Error("Could not invite");
-    const teacher = await h.seed.member({
-      email: TEACHER,
-      phone: TEACHER_PHONE,
-    });
-
-    await h.as(await h.signIn(teacher)).acceptInvitation({ token });
-
-    // Only the other person's invitation still waits.
-    const list = await h
-      .as(adminActor)
-      .listCoordinators({ institutionId: x.id });
-    expect(list.ok && list.invitations.map((each) => each.id)).toEqual([
-      someoneElse.invitationId,
-    ]);
-    const [row] = await h.db
-      .select()
-      .from(institutionInvitation)
-      .where(eq(institutionInvitation.id, byPhone.invitationId));
-    expect(row).toMatchObject({
-      status: "revoked",
-      revokedByUserId: teacher.id,
-      tokenCiphertext: null,
-    });
-    const entries = await h.db
-      .select({ after: auditLog.after })
-      .from(auditLog)
-      .where(eq(auditLog.action, "institution.invitation_revoked"));
-    expect(entries).toEqual([
-      {
-        after: {
-          invitationId: byPhone.invitationId,
-          status: "revoked",
-          reason: "accepted_another",
-        },
-      },
-    ]);
+    expect(await h.db.$count(auditLog)).toBe(before);
+    expect((await h.as(actor).myAccess()).grants).toEqual([]);
   });
 
   it("works until the last millisecond of the seventh day", async () => {
@@ -251,7 +209,7 @@ describe("acceptInvitation", () => {
     });
   });
 
-  it("refuses an account whose email or phone isn't the one invited", async () => {
+  it("refuses an account whose email isn't the one invited", async () => {
     const h = await createHarness();
     const { token, invitationId } = await invited(h);
     const actor = await h.signIn(
