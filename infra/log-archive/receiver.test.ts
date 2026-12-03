@@ -11,7 +11,12 @@ const SECRET = "synthetic-drain-secret-0123456789";
 const PROJECT = "prj_synthetic320";
 const TOKEN = "c3ludGhldGljLXJlY2VpcHQtdG9rZW4tMzIwLWFiY2RlZg";
 
-const config = { secret: SECRET, projectId: PROJECT, prefix: "vercel/" };
+const config = {
+  secret: SECRET,
+  projectId: PROJECT,
+  prefix: "vercel/",
+  retainClientIp: true,
+};
 
 function memoryStore() {
   const objects = new Map<string, Uint8Array>();

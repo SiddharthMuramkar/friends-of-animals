@@ -34,7 +34,8 @@
     "test:live": "vitest run --config vitest.live.config.ts",
     "test:media": "vitest run --config vitest.media.config.ts",
     "log-archive:build": "tsx infra/log-archive/build.ts",
-    "log-archive:check": "tsx infra/log-archive/check.ts"
+    "log-archive:check": "tsx infra/log-archive/check.ts",
+    "log-archive:decrypt": "tsx infra/log-archive/decrypt.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1173.0",

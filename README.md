@@ -106,7 +106,7 @@ The board records completed code and its closing PR. A ticket marked done in PR 
 | [#63](https://github.com/SiddharthMuramkar/friends-of-animals/issues/63) | Private file uploads, malware scan, signed delivery | closed | done, 63a-63c ([`files`](#files))                   | Production storage waits on HR-13                   |
 | [#64](https://github.com/SiddharthMuramkar/friends-of-animals/issues/64) | Consent documents and consent to messages           | closed | done ([`consent`](#consent))                        | -                                                   |
 | [#65](https://github.com/SiddharthMuramkar/friends-of-animals/issues/65) | Content Security Policy                             | closed | done (`src/lib/csp.ts`)                             | Report-Only in production (HR-19)                   |
-| [#66](https://github.com/SiddharthMuramkar/friends-of-animals/issues/66) | Error tracking, uptime checks, 365-day logs         | closed | done, 66a-66b                                       | Log archive built (#320); live drain waits on HR-24 |
+| [#66](https://github.com/SiddharthMuramkar/friends-of-animals/issues/66) | Error tracking, uptime checks, 365-day logs         | closed | done, 66a-66b                                       | Private archive awaits approvals and checks in #453 |
 | [#67](https://github.com/SiddharthMuramkar/friends-of-animals/issues/67) | Restore drill into a throwaway container            | closed | done; VPS-only, removed in #322                     | Neon restore rehearsal replaces it                  |
 | [#68](https://github.com/SiddharthMuramkar/friends-of-animals/issues/68) | Nightly copy of R2 files to Backblaze B2            | closed | done ([`offsite-copy`](#offsite-copy))              | "Not configured" until HR-25                        |
 
@@ -273,7 +273,7 @@ The platform runs only on managed services (spec #315). The website and the Work
 - **The website runs on Vercel**, in region `sin1` (Singapore, `vercel.json`; chosen from measurements in #307/#313). One Next.js app: pages, Server Actions and API route handlers. Vercel serves only output that GitHub Actions built (ADR 0001); there are no previews and no staging (#305).
 - **The Worker runs on Vercel too**, on demand. Two private Vercel Queue routes (`/api/queues/outbox`, `/api/queues/nightly`) drain the Outbox; Vercel Schedules starts one nightly run. Nothing polls (ADR 0008).
 - **Postgres is Neon**, one Postgres 18 project in Singapore (AWS `ap-southeast-1`) with scale-to-zero after five minutes idle and seven days of history. The website connects as `foa_app` and the Worker as `foa_worker`, both through Neon's pooled endpoint; only the deploy workflow's migration steps use `foa_migrator` on the direct endpoint ([Database and migrations](#database-and-migrations), [plain-words guide](docs/database-guide.md)). When a Visitor opens the donation or sign-up page, the page posts once to `/api/wake` (`DatabaseWake`), which wakes a sleeping database while the form is filled in; the forms themselves open from the static shell without the database. Nothing else wakes it on a timer, and a link prefetch never does ([latency evidence](docs/vps-exit/latency.md), owner's decision of 2026-12-03).
-- **Errors** go to hosted Sentry (EU); **logs** are kept 365 days in a private S3 archive in Mumbai ([Observability](#observability)).
+- **Errors** go to hosted Sentry (EU). The private **Log archive** is designed to keep operational logs for 365 days, with Mumbai/India as the planned location ([Observability](#observability)).
 
 The website writes a change and an **outbox** row in one transaction, then rings a Vercel Queue off the response path. The Worker claims the due rows and does the slow or risky follow-up: sending email, posting to the ledger.
 
@@ -472,7 +472,7 @@ The `payment-gateway` port has a Razorpay adapter (`ports/razorpay/`) and a fall
 - **Availability.** One owner-email Sentry uptime monitor checks the dynamic, DB-free `/verify` page behind the proxy every five minutes. The GitHub backup probe requires exact HTTP 200. `/api/health` checks the database and organisation facts only for deployments, CI and manual diagnosis, not routine polling. One Sentry cron monitor observes actual nightly Delivery work starting and ending, with missed-run and failure alerts. See [owner setup and verification](docs/vps-exit/sentry-monitoring.md).
 - **CSP reports** go to `POST /api/csp-report`. Each becomes one categorical log line without report URLs or bodies; the app stores no report data. `ci` and production send the CSP **Report-Only**; local runs enforce it.
 - **Visitor statistics.** None. Umami's tracker, settings and proxy are retired, with no replacement; domain records and reports are unchanged.
-- **Logs.** Vercel keeps logs for one day. The **Log archive** keeps production's for 365 days, as the privacy policy promises: a Vercel Log drain posts each batch to a Lambda receiver in Mumbai, which checks the raw-body signature, project and reported environment, stores only allowlisted technical fields, known route templates and recognized operational summaries, and writes it to a private, encrypted S3 bucket in `ap-south-1` that expires objects after 365 days. Code, template and owner runbook (deploy, retrieve, checks, alarms, cost, gaps): [`infra/log-archive/README.md`](infra/log-archive/README.md) (#320). Legal scope stays open (#299). App code logs an error's class and Postgres code only (`errorSummaryForLogs`), never its message, and paths with link tokens as route templates (`stripQuery`). The retired VPS's journald logs are dealt with at cutover (#323).
+- **Logs.** The **Log archive** is designed for the privacy policy's 365-day retention. A standalone receiver verifies the Vercel Log drain's raw-body signature, project and reported environment, sanitizes entries, and encrypts batches before writing to approved private storage. The [runbook](infra/log-archive/README.md) describes provider approval, expiry, legal holds, retrieval and synthetic checks (#453). App code logs error classes and Postgres codes only (`errorSummaryForLogs`) and templates paths with link tokens (`stripQuery`). Preserve required VPS journald logs at cutover (#323).
 
 ### Internationalisation
 
@@ -1525,7 +1525,7 @@ Missing jobs: a payment reconciliation sweep.
 │   └── instrumentation*.ts    env check at start-up, error reporting
 ├── messages/en-IN/            UI strings, one JSON file per area
 ├── drizzle/                   SQL migrations and meta/ (journal, snapshots)
-├── infra/log-archive/         365-day Log archive: Lambda receiver, CloudFormation template, runbook (#320)
+├── infra/log-archive/         365-day Log archive: standalone receiver, verification and runbook (#453)
 ├── scripts/                   migrate, seed, bootstrap-super-admin, offsite-restore, check-build, check-vercel-output, brand and art builds
 ├── tests/e2e/                 Playwright journeys (Seam 2) with axe; prod-smoke runs read-only against the live site
 ├── public/                    favicon and brand files (public/brand/README.md: the logo is a registered mark)
@@ -2118,7 +2118,7 @@ The CI job "Test integrity" fails if any test file (`tests/`, `src/test/`, `*.te
 
 ## Deploy and infrastructure
 
-Everything runs on managed services (#315): **Vercel** serves the Next.js app and its on-demand Worker in `sin1` (Singapore), **Neon** holds Postgres in Singapore, **Sentry** receives errors, and the **Log archive** (AWS S3, Mumbai) keeps logs for 365 days. GitHub Actions builds every production deployment. No server is maintained.
+The managed-services design (#315) uses **Vercel** for the Next.js app and its on-demand Worker in `sin1` (Singapore), **Neon** for Postgres in Singapore, and **Sentry** for errors. The **Log archive** has a separate owner-approved receiver and private object provider for 365-day retention (#453). GitHub Actions builds production deployments.
 
 ```mermaid
 flowchart LR
@@ -2147,7 +2147,7 @@ flowchart LR
   app -- "wake after commit" --> queues --> worker
   app -- "errors" --> sentry["Sentry (EU)"]
   worker -- "errors, cron check-ins" --> sentry
-  app -- "log drain" --> logs["Log archive (S3, ap-south-1)"]
+  app -- "signed log drain" --> logs["Private Log archive (#453)"]
   uptime -. "/verify, no database" .-> app
 ```
 
@@ -2245,7 +2245,7 @@ This is the one inventory. **Where** says where a value lives: **VP-s** = Vercel
 | `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`                                                                                                             | GH (variables)   | deploy workflow                                     | deploy                   | Which Vercel team and project                                                                                                                                                                                                      |
 | `VERCEL`, `VERCEL_URL`, `VERCEL_ENV`, `VERCEL_GIT_COMMIT_SHA`                                                                                    | set by Vercel    | app                                                 | automatic                | Platform values; don't set them. Branch on `APP_ENV`, never `VERCEL_ENV`                                                                                                                                                           |
 
-Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_GUARDIAN_PAUSED_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` in `tests/e2e/vercel-bypass.ts` (inert without it), `OFFSITE_CONTRACT*`. The Log archive's settings live in AWS and the Vercel log drain, not in app variables ([`infra/log-archive/README.md`](infra/log-archive/README.md)).
+Test-only: `PLAYWRIGHT_BASE_URL`, `PLAYWRIGHT_GUARDIAN_PAUSED_URL`, `VERCEL_AUTOMATION_BYPASS_SECRET` in `tests/e2e/vercel-bypass.ts` (inert without it), `OFFSITE_CONTRACT*`. The standalone Log archive and Vercel log drain use separate settings from the app ([`infra/log-archive/README.md`](infra/log-archive/README.md)).
 
 Never in Vercel: `DIRECT_URL`, `PROD_DIRECT_URL`, `CAPTURE_MAILBOX_TOKEN`. Removed in #319 and #322: `UMAMI_ORIGIN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, the preview database variables (`VERCEL_BRANCH_URL`, `VERCEL_GIT_PULL_REQUEST_ID`, `VERCEL_GIT_COMMIT_REF` as database names) and the VPS's `/etc/foa` files. At cutover (#323), compare these names, never values, in Vercel **Settings → Environment Variables** and GitHub **Settings → Environments → production**, and delete anything else.
 
@@ -2336,7 +2336,7 @@ Guardian setup, new minor participation and consent links run only when `APP_ENV
 
 1. **Before the VPS goes:** work through the [preservation checklist](docs/vps-exit/preservation-checklist.md) (old field keys, SES keys and anything else worth keeping), then cut over (#323). Keep offline copies of the new Neon-era secrets in the password manager (HR-05).
 2. **Recovery:** rehearse a Neon restore on a disposable project before cutover and every three months ([Recovery on Neon](#recovery-on-neon)). Neon's 7-day history is the only database recovery (HR-25 is obsolete for the database; it still covers the B2 file copy).
-3. **Alerting:** set up the Sentry error, uptime and cron alerts to the owner's email ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md), HR-23). Deploy the log archive and add the Vercel log drain before the VPS log store goes ([`infra/log-archive/README.md`](infra/log-archive/README.md), HR-24, #320).
+3. **Alerting:** set up the Sentry error, uptime and cron alerts to the owner's email ([docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md), HR-23). Approve and verify the new archive and signed Vercel log drain before retiring the VPS log store ([`infra/log-archive/README.md`](infra/log-archive/README.md), #453).
 4. **Watch the database sleep:** in Neon, **Branches → Compute** should go idle on a quiet night. If it stays awake, something is visiting ([docs/database-guide.md](docs/database-guide.md)).
 5. **Accounts:** after cutover, retire GlitchTip, Umami and their `errors.`/`stats.` DNS with the VPS. HR-29: run `vercel logout` on the VPS (still signed in), and rotate any credential agent sessions handled.
 6. **Later:** real-device checks before big UI releases (HR-28); the pilot prerequisites (HR-54).
@@ -2366,7 +2366,7 @@ This historical register records 51 unresolved owner items. "Later" entries are 
 | HR-20 | M0 legal copy                                                                                                                                                                                                                                                                                                            | Drafts await counsel                                                                               |
 | HR-21 | Real FOA facts                                                                                                                                                                                                                                                                                                           | `/api/health`: `"facts":"incomplete"`                                                              |
 | HR-23 | Uptime checks and alert receipt                                                                                                                                                                                                                                                                                          | Sentry uptime on `/verify` plus `uptime.yml` backup (#319); alert receipt unconfirmed              |
-| HR-24 | 365-day logs, Vercel drain                                                                                                                                                                                                                                                                                               | Archive code ready (#320); owner deploys it and adds the drain (#323)                              |
+| HR-24 | 365-day logs, Vercel drain                                                                                                                                                                                                                                                                                               | Non-AWS archive provider approval and isolated verification (#453)                                 |
 | HR-25 | Deferred Off-site B2 copy of files and restore test ([runbook](docs/media-activation.md))                                                                                                                                                                                                                                | Deferred; no B2 files or copy timer                                                                |
 | HR-28 | Real-device checks                                                                                                                                                                                                                                                                                                       | Non-blocking                                                                                       |
 | HR-29 | Hygiene: rotate credentials agent sessions handled, `vercel logout` on the VPS                                                                                                                                                                                                                                           | Vercel CLI still signed in on the VPS; disk encryption and Static IPs obsolete with the VPS (#322) |

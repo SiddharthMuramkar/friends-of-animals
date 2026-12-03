@@ -191,18 +191,20 @@ visible work is not automatically redacted.
 
 The privacy policy says the servers keep short technical logs (such as the
 time of a request and an IP address) for 365 days. They are not database
-columns, so the catalogue above does not list them. Production's Vercel
-logs go to the Log archive (#320): a private, encrypted S3 bucket in Mumbai
-(`ap-south-1`) that deletes each batch 365 days after it was written.
+columns, so the catalogue above does not list them. The planned independent
+Log archive (#453) encrypts sanitized Vercel batches and requires private
+storage with 365-day expiry and verified legal holds. Mumbai/India is the
+planned location pending provider and legal approval.
 
 - **Kept per request:** times, deployment, request and trace ids, status,
-  level, region, host, method, the route template of the path, the client IP
-  (pending counsel's review, #299), and a recognized operational summary (never free-form log text).
+  level, region, host, method, the route template of the path, and a recognized
+  operational summary. Client IP retention requires counsel approval (#299).
 - **Never kept:** query strings, referrers, user agents, TLS fingerprints,
   dynamic identifiers or unknown request paths (replaced by route templates
   such as `/receipts/[token]` or an unknown-route marker), and any raw
   messages, bodies, credentials or unnecessary personal details.
-- **Who can read:** only the owner's AWS identity named in the stack. Rights
+- **Who can read:** the authorized reader, using separate read access and the
+  archive key. Rights
   requests do not search these logs; whether they must is for counsel
   (#299).
 - **Details:** [`infra/log-archive/README.md`](../../infra/log-archive/README.md).
