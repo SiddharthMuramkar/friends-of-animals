@@ -28,11 +28,14 @@ export function fakeIdentityProvider({
   captureCode,
   captureInvitation,
   newCode = () => String(randomInt(1_000_000)).padStart(6, "0"),
+  accessTokenLifetimeMs = ACCESS_TOKEN_LIFETIME,
 }: {
   now: () => Date;
   captureCode: (email: string, code: string) => Promise<void>;
   captureInvitation?: (email: string, token: string) => Promise<void>;
   newCode?: () => string;
+  /** Local development runs without a shared provider behind its Proxy. */
+  accessTokenLifetimeMs?: number;
 }): IdentityProvider {
   const users = new Map<string, User>();
   const codes = new Map<string, Code>();
@@ -120,7 +123,7 @@ export function fakeIdentityProvider({
           user,
           id: `session_${randomUUID()}`,
           expiresAt: time + SESSION_LIFETIME,
-          accessExpiresAt: time + ACCESS_TOKEN_LIFETIME,
+          accessExpiresAt: time + accessTokenLifetimeMs,
         }),
       };
     },
@@ -140,7 +143,7 @@ export function fakeIdentityProvider({
       sessions.delete(sealedSession);
       return seal({
         ...session,
-        accessExpiresAt: time + ACCESS_TOKEN_LIFETIME,
+        accessExpiresAt: time + accessTokenLifetimeMs,
       });
     },
     async setExternalId(providerUserId, externalId) {

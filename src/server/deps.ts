@@ -9,6 +9,7 @@
 import "server-only";
 
 import { env } from "@/env";
+import { productionSiteOrigin } from "@/lib/canonical-site";
 import type { Env, ScannerEnv } from "@/env.schema";
 
 import type { BlindIndex } from "./crypto/blind-index";
@@ -28,15 +29,20 @@ import { smsSenderFor } from "./ports/sms-sender-for";
 import type { SettingKey, SettingValue, Settings } from "./ports/settings";
 import { databaseSettings } from "./modules/settings/read";
 import type { EmailSender } from "./ports/email";
+import { emailSenderFor, emailSenderReady } from "./ports/email-sender-for";
+import { captureEmailSender } from "./ports/email-capture";
+import type { IdentityProvider } from "./ports/identity-provider";
+import { fakeIdentityProvider } from "./ports/identity-provider-fake";
 import {
-  emailSenderFor,
-  emailSenderReady,
-  type SesVariables,
-} from "./ports/email-sender-for";
+  identityProviderFor,
+  websiteWorkosConfig,
+} from "./ports/identity-provider-for";
+import { codeEmail } from "./identity/code-email";
 import {
   CODE_REQUEST_LIMITS,
   type CodeRequestLimits,
   DEVELOPMENT_AUTH_SECRET,
+  SESSION_LIFETIME_DAYS,
 } from "./identity/settings";
 import type { ObjectStorage } from "./ports/storage";
 import { r2ConfigOf, storageFor, type StorageEnv } from "./ports/storage-for";
@@ -71,8 +77,9 @@ export interface Deps extends DbWithClock {
   sms: SmsSender;
   /** The response's cookies (the session cookie). */
   cookies: CookieJar;
-  /** Better Auth's secret and the site's base URL. */
+  /** The existing FOA HMAC secret and site URL. */
   auth: { secret: string; baseUrl: string };
+  identityProvider: IdentityProvider | null;
   /** Encrypts personal-data columns (a user's phone). */
   cipher: FieldCipher;
   /** Keyed hashes to find rows by an encrypted value. */
@@ -160,18 +167,18 @@ export function scannerFor(
   return malwareScannerFor(env);
 }
 
-/**
- * Whether sign-in by emailed code can work here. Every environment but
- * production captures email, so it can. Until identity moves to WorkOS,
- * sign-in follows the same readiness rule as all other email.
- */
+/** The production login uses the canonical HTTPS site and real WorkOS credentials. */
 export function emailSignInReady(
-  env: SesVariables & {
+  config: Parameters<typeof websiteWorkosConfig>[0] & {
     APP_ENV: Env["APP_ENV"];
-    SES_PRODUCTION_ACCESS: boolean;
+    APP_URL?: string | undefined;
   }
 ): boolean {
-  return emailSenderReady(env.APP_ENV, env);
+  return (
+    config.APP_ENV !== "production" ||
+    (productionSiteOrigin(config.APP_URL) !== null &&
+      websiteWorkosConfig(config) !== null)
+  );
 }
 
 /**
@@ -225,6 +232,21 @@ export function productionDeps(): Deps {
     const config = env();
     const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
     const emailReady = emailSenderReady(config.APP_ENV, config);
+    const identityProvider = emailSignInReady(config)
+      ? identityProviderFor({
+          appEnv: config.APP_ENV,
+          workos: websiteWorkosConfig(config),
+          fake: () => {
+            const mailbox = captureEmailSender({ db, clock: systemClock });
+            return fakeIdentityProvider({
+              now: () => systemClock.now(),
+              accessTokenLifetimeMs:
+                SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
+              captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
+            });
+          },
+        })
+      : null;
     production = {
       appEnv: config.APP_ENV,
       db,
@@ -242,6 +264,7 @@ export function productionDeps(): Deps {
         }
       ),
       cookies: nextCookieJar,
+      identityProvider,
       auth: {
         secret,
         baseUrl: config.APP_URL,
@@ -249,10 +272,9 @@ export function productionDeps(): Deps {
       ...fieldCryptoFor(config),
       storage: storageFor(config),
       files: filesConfigFor(config),
-      // The settings table, read on every call (#62), with email sign-in
-      // held off until SES can send it (R-27).
+      // Settings may turn off sign-in even when WorkOS is available.
       settings: settingsFor(databaseSettings(db), {
-        emailSignInReady: emailReady,
+        emailSignInReady: identityProvider !== null,
       }),
       humanCheck: proofOfWorkHumanCheck({
         secret,

@@ -226,6 +226,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "competition.cancelled":
       // Keep a competition's reminders in step (#84); no route row names them.
       return null;
+    case "identity.session_ended":
     case "nightly.ledger_reconcile":
     case "nightly.ledger_expire_approvals":
     case "nightly.privacy_retention":
@@ -924,6 +925,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
 
   "consent.form_reviewed": { names: [], load: async () => ({}) },
   "identity.user_signed_up": { names: [], load: async () => ({}) },
+  "identity.session_ended": { names: [], load: async () => ({}) },
   "consent.withdrawn": { names: [], load: async () => ({}) },
   // Bearer links are delivered by their own handler. Their secrets never enter this map.
   "consent.link_sent": { names: [], load: async () => ({}) },

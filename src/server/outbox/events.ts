@@ -32,6 +32,7 @@ import {
   type WithdrawablePurpose,
 } from "../modules/consent/domain/purposes";
 import { FILE_PROCESSING_ERROR_CODES } from "../ports/media";
+import { workosSessionId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
@@ -1114,7 +1115,7 @@ export const EVENT_PAYLOADS = {
   "consent.link_sent": z.object({ linkId: z.uuid() }),
   "identity.user_signed_up": z.object({ userId: z.uuid() }),
   "identity.session_ended": z.strictObject({
-    providerSessionId: z.string().min(1).max(256),
+    providerSessionId: workosSessionId,
   }),
   "files.file_uploaded": z.object({ fileId: z.uuid() }),
   "consent.withdrawn": z.object({

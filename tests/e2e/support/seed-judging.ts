@@ -116,6 +116,7 @@ export const test = base.extend<{ judgingSetup: JudgingSetup }>({
           meta: { ip: "203.0.113.20", userAgent: "Playwright judging fixture" },
         },
         appEnv: "local",
+        identityProvider: null,
         db,
         clock,
         ...fieldCrypto,

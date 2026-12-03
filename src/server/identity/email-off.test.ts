@@ -98,7 +98,10 @@ describe("signInMethods, for email", () => {
 
 describe("production before SES can send to anyone", () => {
   it("keeps email sign-in off even when switched on, and sends nothing", async () => {
-    const h = await createHarness({ appEnv: "production", emailReady: false });
+    const h = await createHarness({
+      appEnv: "production",
+      identityReady: false,
+    });
     await h.settings.set("auth.emailSignIn", true);
 
     expect((await h.as(h.visitor()).signInMethods()).email).toBe(false);

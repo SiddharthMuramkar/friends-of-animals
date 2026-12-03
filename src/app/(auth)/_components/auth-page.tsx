@@ -61,13 +61,21 @@ async function AuthMethod({
   const next = signInNext(params?.next);
   if (actor.kind === "user") redirect(next ?? APP_ROUTES.dashboard);
   const methods = await as(actor).signInMethods();
+  const t = await getTranslations("auth");
   return (
-    <AuthMethodView
-      intent={intent}
-      methods={methods}
-      next={next}
-      consentField={consentField}
-    />
+    <>
+      {intent === "sign-in" && params?.expired === "1" && (
+        <p role="status" className="mb-4 text-ink-muted">
+          {t("sessionExpired")}
+        </p>
+      )}
+      <AuthMethodView
+        intent={intent}
+        methods={methods}
+        next={next}
+        consentField={consentField}
+      />
+    </>
   );
 }
 

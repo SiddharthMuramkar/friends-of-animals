@@ -4,12 +4,13 @@ import { fakeIdentityProvider } from "./identity-provider-fake";
 
 const email = "signer@example.test";
 
-function setup() {
+function setup(accessTokenLifetimeMs?: number) {
   const messages = new Map<string, string>();
   const invitations: string[] = [];
   let time = Date.UTC(2026, 11, 1);
   let number = 300_000;
   const identity = fakeIdentityProvider({
+    ...(accessTokenLifetimeMs === undefined ? {} : { accessTokenLifetimeMs }),
     now: () => new Date(time),
     newCode: () => String(++number),
     captureCode: async (to, code) => {
@@ -32,6 +33,20 @@ function setup() {
 identityProviderContract("local identity fake", setup);
 
 describe("local Magic Auth behavior", () => {
+  it("can use the local FOA Session lifetime without provider refresh", async () => {
+    const { identity, advance, codeFor } = setup(30 * 24 * 60 * 60 * 1000);
+    await identity.requestCode(email);
+    const result = await identity.authenticateCode({
+      email,
+      code: codeFor(email),
+    });
+    if (!result.ok) throw Error("Expected a verified identity");
+    advance(300_000);
+    await expect(
+      identity.readSession(result.value.sealedSession)
+    ).resolves.toEqual(result.value);
+  });
+
   it("lets only the newest code work and locks it after three wrong guesses", async () => {
     const { identity, codeFor } = setup();
     await identity.requestCode(email);

@@ -23,7 +23,7 @@ function claim(
 ): VerifiedWorkOSSession {
   return {
     providerUserId: "user_test_account",
-    providerSessionId: "session_test_browser",
+    providerSessionId: "session_01H93ZY4F80QPBEZ1R5B2SHQG8",
     email,
     externalId: null,
     ...overrides,

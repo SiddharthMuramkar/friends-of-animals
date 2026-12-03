@@ -17,6 +17,7 @@ import { emailSenderFor } from "../server/ports/email-sender-for";
 import { unconfiguredMedia, type MediaProcessor } from "../server/ports/media";
 import { paymentGatewayFor } from "../server/ports/payment-gateway-select";
 import { smsSenderFor } from "../server/ports/sms-sender-for";
+import { workosIdentityMaintenance } from "../server/ports/identity-provider-workos";
 import type { WorkerConfig } from "./config";
 import type { WorkerIo } from "./worker";
 
@@ -58,11 +59,17 @@ export function workerOutboxDeps(
   const cipher = cipherOnFirstUse(fieldKeys);
   const blindIndex = blindIndexOnFirstUse(fieldKeys);
   const isMedia = config.queue.name === "media";
+  const workos = config.workosApiKey
+    ? workosIdentityMaintenance(config.workosApiKey)
+    : null;
   return {
     appEnv: config.appEnv,
     db,
     clock: io.clock,
     errors: io.errors,
+    ...(workos
+      ? { revokeWorkOSSession: (id: string) => workos.revokeSession(id) }
+      : {}),
     email: emailSenderFor(
       config.appEnv,
       { db, clock: io.clock },

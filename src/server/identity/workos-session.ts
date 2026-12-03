@@ -10,6 +10,8 @@ import { session, user } from "../db/schema";
 import { uuidv7 } from "../ids";
 import { SECOND_FACTOR_SETTINGS } from "../modules/second-factor/settings";
 import { normaliseEmailAddress } from "../ports/email";
+import type { UseCaseContext } from "../use-cases";
+import { createAccount, type NewAccount } from "./create-account";
 import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
 
 /** A WorkOS session the identity adapter has already authenticated. */
@@ -20,7 +22,11 @@ export type VerifiedWorkOSSession = {
   externalId: string | null;
 };
 
-type LinkedSession = { userId: string; sessionId: string; expiresAt: Date };
+export type LinkedSession = {
+  userId: string;
+  sessionId: string;
+  expiresAt: Date;
+};
 
 async function lookupLinkedSession(
   db: AppDb,
@@ -85,65 +91,112 @@ export async function openLinkedWorkOSSession(
 ): Promise<LinkedSession | null> {
   const address = normaliseEmailAddress(identity.email);
   if (address !== normaliseEmailAddress(requestedEmail)) return null;
-  const now = deps.clock.now();
+  return deps.db.transaction((tx) =>
+    linkWorkOSSession(tx, identity, address, deps.clock.now(), meta)
+  );
+}
 
-  return deps.db.transaction(async (tx) => {
-    const [account] = await tx
-      .select({ id: user.id, workosUserId: user.workosUserId })
+async function linkWorkOSSession(
+  tx: AppDb,
+  identity: VerifiedWorkOSSession,
+  address: string,
+  now: Date,
+  meta: RequestMeta
+): Promise<LinkedSession | null> {
+  const [account] = await tx
+    .select({ id: user.id, workosUserId: user.workosUserId })
+    .from(user)
+    .where(and(eq(user.email, address), eq(user.emailVerified, true)))
+    .for("update");
+  if (
+    !account ||
+    (account.workosUserId &&
+      account.workosUserId !== identity.providerUserId) ||
+    (identity.externalId && identity.externalId !== account.id)
+  ) {
+    return null;
+  }
+  if (!account.workosUserId) {
+    const [alreadyLinked] = await tx
+      .select({ id: user.id })
       .from(user)
-      .where(and(eq(user.email, address), eq(user.emailVerified, true)))
-      .for("update");
-    if (
-      !account ||
-      (account.workosUserId &&
-        account.workosUserId !== identity.providerUserId) ||
-      (identity.externalId && identity.externalId !== account.id)
-    ) {
-      return null;
-    }
-    if (!account.workosUserId) {
-      const [alreadyLinked] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.workosUserId, identity.providerUserId));
-      if (alreadyLinked) return null;
-    }
+      .where(eq(user.workosUserId, identity.providerUserId));
+    if (alreadyLinked) return null;
+  }
 
-    const limitedExpiry = await cappedSessionExpiry(tx, {
-      userId: account.id,
-      createdAt: now,
-      expiresAt: new Date(
-        now.getTime() + SECOND_FACTOR_SETTINGS.sessionLifetimes.memberMs
-      ),
-    });
-    const [created] = await tx
-      .insert(session)
-      .values({
-        id: uuidv7(now),
-        userId: account.id,
-        // Required by the pre-cutover schema. Never issued to a browser.
-        token: randomBytes(32).toString("hex"),
-        workosSessionId: identity.providerSessionId,
-        expiresAt: limitedExpiry,
-        ipAddress: sessionNetworkAddress(meta.ip),
-        userAgent: meta.userAgent || null,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .onConflictDoNothing({ target: session.workosSessionId })
-      .returning({ sessionId: session.id });
-    if (!created) return lookupLinkedSession(tx, identity, address, now);
-
-    if (!account.workosUserId) {
-      await tx
-        .update(user)
-        .set({ workosUserId: identity.providerUserId, updatedAt: now })
-        .where(eq(user.id, account.id));
-    }
-    return {
-      userId: account.id,
-      sessionId: created.sessionId,
-      expiresAt: limitedExpiry,
-    };
+  const limitedExpiry = await cappedSessionExpiry(tx, {
+    userId: account.id,
+    createdAt: now,
+    expiresAt: new Date(
+      now.getTime() + SECOND_FACTOR_SETTINGS.sessionLifetimes.memberMs
+    ),
   });
+  const [created] = await tx
+    .insert(session)
+    .values({
+      id: uuidv7(now),
+      userId: account.id,
+      // Required by the pre-cutover schema. Never issued to a browser.
+      token: randomBytes(32).toString("hex"),
+      workosSessionId: identity.providerSessionId,
+      expiresAt: limitedExpiry,
+      ipAddress: sessionNetworkAddress(meta.ip),
+      userAgent: meta.userAgent || null,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing({ target: session.workosSessionId })
+    .returning({ sessionId: session.id });
+  if (!created) return lookupLinkedSession(tx, identity, address, now);
+
+  if (!account.workosUserId) {
+    await tx
+      .update(user)
+      .set({ workosUserId: identity.providerUserId, updatedAt: now })
+      .where(eq(user.id, account.id));
+  }
+  return {
+    userId: account.id,
+    sessionId: created.sessionId,
+    expiresAt: limitedExpiry,
+  };
+}
+
+class SignUpLinkRefused extends Error {}
+
+/** Invited sign-up: account, consent, welcome, link and session commit together. */
+export async function registerLinkedWorkOSAccount(
+  ctx: Pick<UseCaseContext, "db" | "clock" | "actor">,
+  identity: VerifiedWorkOSSession,
+  input: NewAccount,
+  meta: RequestMeta
+) {
+  const address = normaliseEmailAddress(identity.email);
+  if (address !== normaliseEmailAddress(input.email)) return null;
+  try {
+    return await ctx.db.transaction(async (tx) => {
+      const account = await createAccount(tx, ctx, {
+        ...input,
+        email: address,
+      });
+      const linked = await linkWorkOSSession(
+        tx,
+        identity,
+        address,
+        ctx.clock.now(),
+        meta
+      );
+      if (!linked) throw new SignUpLinkRefused();
+      return {
+        ...linked,
+        createdAccount: account.created,
+        ...(account.created && account.messagesConsent
+          ? { messagesConsent: account.messagesConsent }
+          : {}),
+      };
+    });
+  } catch (error) {
+    if (error instanceof SignUpLinkRefused) return null;
+    throw error;
+  }
 }

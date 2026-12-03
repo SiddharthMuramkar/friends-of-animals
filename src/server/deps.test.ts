@@ -442,72 +442,46 @@ describe("filesConfigFor", () => {
   });
 });
 
-/** SES's variables as production sets them (src/env.schema.ts). */
-const SES = {
-  SES_REGION: "ap-south-1",
-  SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
-  SES_SECRET_ACCESS_KEY: "test-ses-secret-access-key",
-  SES_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
-  SES_CONFIGURATION_SET: "foa-prod",
+const WORKOS = {
+  WORKOS_API_KEY: "sk_test_foa",
+  WORKOS_CLIENT_ID: "client_test_foa",
+  WORKOS_COOKIE_PASSWORD: "test-only-cookie-password-of-at-least-32",
 };
 
 describe("emailSignInReady", () => {
   it.each(["local", "ci"] as const)(
-    "is ready on %s, which captures every email, with or without SES",
-    (appEnv) => {
-      expect(
-        emailSignInReady({ APP_ENV: appEnv, SES_PRODUCTION_ACCESS: false })
-      ).toBe(true);
-      expect(
-        emailSignInReady({
-          APP_ENV: appEnv,
-          ...SES,
-          SES_PRODUCTION_ACCESS: true,
-        })
-      ).toBe(true);
+    "uses local magic-code capture on %s",
+    (APP_ENV) => {
+      expect(emailSignInReady({ APP_ENV })).toBe(true);
     }
   );
 
-  it("is not ready in production without SES, so sign-in shows it's opening soon", () => {
+  it("fails closed without every production WorkOS value", () => {
+    const APP_URL = "https://friendsofanimals.dev";
+    expect(emailSignInReady({ APP_ENV: "production", APP_URL })).toBe(false);
+    for (const key of Object.keys(WORKOS)) {
+      expect(
+        emailSignInReady({
+          APP_ENV: "production",
+          APP_URL,
+          ...WORKOS,
+          [key]: undefined,
+        })
+      ).toBe(false);
+    }
     expect(
-      emailSignInReady({ APP_ENV: "production", SES_PRODUCTION_ACCESS: false })
-    ).toBe(false);
-    // Production access alone sends nothing.
-    expect(
-      emailSignInReady({ APP_ENV: "production", SES_PRODUCTION_ACCESS: true })
-    ).toBe(false);
-  });
-
-  it("waits in production for SES to leave the sandbox, even with its keys", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        ...SES,
-        SES_PRODUCTION_ACCESS: false,
-      })
-    ).toBe(false);
-  });
-
-  it("also waits for a configuration set even after approval", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        ...SES,
-        SES_CONFIGURATION_SET: undefined,
-        SES_PRODUCTION_ACCESS: true,
-      })
-    ).toBe(false);
-  });
-
-  it("is ready in production once SES is configured and out of the sandbox", () => {
-    expect(
-      emailSignInReady({
-        APP_ENV: "production",
-        ...SES,
-        SES_PRODUCTION_ACCESS: true,
-      })
+      emailSignInReady({ APP_ENV: "production", APP_URL, ...WORKOS })
     ).toBe(true);
   });
+
+  it.each(["https://foa.vercel.app", "http://friendsofanimals.dev"])(
+    "requires the canonical HTTPS URL instead of %s",
+    (APP_URL) => {
+      expect(
+        emailSignInReady({ APP_ENV: "production", APP_URL, ...WORKOS })
+      ).toBe(false);
+    }
+  );
 });
 
 describe("settingsFor", () => {

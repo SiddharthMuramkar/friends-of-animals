@@ -7,8 +7,6 @@ export const SIGN_IN_CODE = {
   length: 6,
   /** How long a code works. */
   lifetimeMinutes: 10,
-  /** Wrong guesses a code survives; the next try is refused. */
-  attempts: 5,
 } as const;
 
 /** Limits on email sign-in codes. */

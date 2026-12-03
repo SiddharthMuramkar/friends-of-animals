@@ -47,6 +47,9 @@ import { FakeSms } from "./fakes/sms";
 import { FakeErrorReporter } from "./fakes/errors";
 import { FakeMalwareScanner } from "./fakes/malware-scanner";
 import { FakePdfRenderer } from "./fakes/pdf";
+import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
+import { codeEmail } from "@/server/identity/code-email";
+import { SESSION_LIFETIME_DAYS } from "@/server/identity/settings";
 import { FakeMediaProcessor } from "./fakes/media";
 import { FakePaymentGateway } from "./fakes/payment-gateway";
 import { FakeCdnPurger } from "./fakes/cdn-purger";
@@ -176,6 +179,7 @@ export async function createHarness(
     db?: TestDb;
     /** Simulate an unavailable general email sender. Defaults to ready. */
     emailReady?: boolean;
+    identityReady?: boolean;
   } = {}
 ): Promise<Harness> {
   const db = options.db ?? (await createTestDb());
@@ -190,6 +194,14 @@ export async function createHarness(
   });
   const email = new FakeEmail(clock);
   const emailReady = options.emailReady ?? true;
+  const identityProvider =
+    options.identityReady === false
+      ? null
+      : fakeIdentityProvider({
+          now: () => clock.now(),
+          accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
+          captureCode: (to, code) => email.send(codeEmail(to, code, 10)),
+        });
   const sms = new FakeSms(clock);
   const settings = new TestSettings({ db, clock });
   const cookies = new FakeCookieJar(clock);
@@ -209,13 +221,16 @@ export async function createHarness(
     sms,
     cookies,
     auth: TEST_AUTH,
+    identityProvider,
     // Fresh keys per harness, as a deployment has its own.
     cipher: createFieldCipher({
       primary: 1,
       keys: new Map([[1, randomBytes(32)]]),
     }),
     blindIndex: createBlindIndex(randomBytes(32) as BlindIndexKey),
-    settings: settingsFor(settings, { emailSignInReady: emailReady }),
+    settings: settingsFor(settings, {
+      emailSignInReady: identityProvider !== null,
+    }),
     errors,
     storage,
     files: TEST_FILES,

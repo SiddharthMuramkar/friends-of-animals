@@ -1,50 +1,57 @@
 import type { Actor } from "../actor";
 import type { Deps } from "../deps";
 import { errorSummaryForLogs } from "../errors";
-import { isLiveSession } from "./session-lifetimes";
-import { authFor } from "./auth";
 import { requestMeta } from "./request";
+import { readLinkedWorkOSSession } from "./workos-session";
+import { readWorkosSessionCookie } from "./workos-session-cookie";
 
-/**
- * Who is making a request: the signed-in user if its session cookie is
- * valid and the session hasn't expired or been ended, else a visitor.
- * Edges call it through `currentActor()`; Seam 1 through the harness.
- */
+/** A WorkOS browser session is accepted only while its FOA session is live. */
 export async function resolveActor(
   deps: Deps,
   headers: Headers
 ): Promise<Actor> {
   const meta = requestMeta(headers);
+  const sealed = readWorkosSessionCookie(headers, deps.appEnv);
+  const provider = deps.identityProvider;
+  if (!sealed || !provider) return { kind: "visitor", meta };
   try {
-    const found = await authFor(deps).api.getSession({
-      headers,
-      // A Server Component can't set cookies, so never extend a session
-      // while rendering: the cookie and the database would disagree.
-      query: { disableRefresh: true },
-    });
-    if (!found) return { kind: "visitor", meta };
-    // Staff sessions end 12 hours after sign-in (#60), even if a stored
-    // expiry says later.
-    const live = await isLiveSession(
-      deps.db,
-      {
-        userId: found.user.id,
-        createdAt: found.session.createdAt,
-        expiresAt: found.session.expiresAt,
-      },
-      deps.clock.now()
-    );
-    return live
-      ? {
-          kind: "user",
-          userId: found.user.id,
-          sessionId: found.session.id,
-          meta,
-        }
-      : { kind: "visitor", meta };
+    // Reading does not refresh or set cookies. The signed-in Proxy path
+    // owns refresh; rendering and public routes cannot extend a session.
+    const identity = await provider.readSession(sealed);
+    const active = identity && (await readLinkedWorkOSSession(deps, identity));
+    if (!active) return { kind: "visitor", meta };
+    return {
+      kind: "user",
+      userId: active.userId,
+      sessionId: active.sessionId,
+      meta,
+    };
   } catch (error) {
-    // Session and lifetime queries can include tokens or user IDs in their
-    // errors. Next logs what a render throws, so only keep the safe summary.
     throw new Error(`Session lookup failed: ${errorSummaryForLogs(error)}`);
   }
+}
+
+export type WorkosCookieRefresh =
+  | { status: "valid" }
+  | { status: "expired" }
+  | { status: "refreshed"; sealedSession: string; expiresAt: Date };
+
+/** The proxy calls this on actual signed-in destinations only. */
+export async function refreshWorkosCookie(
+  deps: Deps,
+  sealed: string
+): Promise<WorkosCookieRefresh> {
+  const provider = deps.identityProvider;
+  if (!provider) return { status: "expired" };
+  if (await provider.readSession(sealed)) return { status: "valid" };
+  const identity = await provider.refreshSession(sealed);
+  if (!identity) return { status: "expired" };
+  const active = await readLinkedWorkOSSession(deps, identity);
+  return active
+    ? {
+        status: "refreshed",
+        sealedSession: identity.sealedSession,
+        expiresAt: active.expiresAt,
+      }
+    : { status: "expired" };
 }
