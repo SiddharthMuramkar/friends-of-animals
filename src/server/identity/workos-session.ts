@@ -13,6 +13,7 @@ import { normaliseEmailAddress } from "../ports/email";
 import type { UseCaseContext } from "../use-cases";
 import { createAccount, type NewAccount } from "./create-account";
 import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
+import { isSignupAllowed } from "./signup-eligibility";
 
 /** A WorkOS session the identity adapter has already authenticated. */
 export type VerifiedWorkOSSession = {
@@ -166,7 +167,7 @@ class SignUpLinkRefused extends Error {}
 
 /** Invited sign-up: account, consent, welcome, link and session commit together. */
 export async function registerLinkedWorkOSAccount(
-  ctx: Pick<UseCaseContext, "db" | "clock" | "actor">,
+  ctx: Pick<UseCaseContext, "db" | "clock" | "actor" | "appEnv" | "blindIndex">,
   identity: VerifiedWorkOSSession,
   input: NewAccount,
   meta: RequestMeta
@@ -175,6 +176,13 @@ export async function registerLinkedWorkOSAccount(
   if (address !== normaliseEmailAddress(input.email)) return null;
   try {
     return await ctx.db.transaction(async (tx) => {
+      const allowed = await isSignupAllowed(tx, address, {
+        appEnv: ctx.appEnv,
+        blindIndex: ctx.blindIndex,
+        now: ctx.clock.now(),
+        forAccountCreation: true,
+      });
+      if (!allowed) return null;
       const account = await createAccount(tx, ctx, {
         ...input,
         email: address,

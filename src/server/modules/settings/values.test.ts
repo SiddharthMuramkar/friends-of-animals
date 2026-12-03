@@ -144,6 +144,7 @@ describe("resolveAllSettings", () => {
     ).toEqual([
       ["auth.staffSessionHours", 12, "default"],
       ["auth.emailSignIn", true, "default"],
+      ["auth.signupMode", "listed", "default"],
       ["sms.enabled", false, "default"],
       ["ambassadors.minMembershipDays", 90, "default"],
       ["ambassadors.minAgeYears", 18, "default"],

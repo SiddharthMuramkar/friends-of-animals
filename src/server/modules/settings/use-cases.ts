@@ -17,11 +17,17 @@ import { recordAudit } from "../../audit/record";
 import type { AppDb } from "../../db/app-db";
 import { setting, user } from "../../db/schema";
 import { uuidv7 } from "../../ids";
+import { lockSignupPolicy } from "../../identity/signup-eligibility";
+import { SIGNUP_MODE_KEY } from "../../identity/signup-mode";
 import { emit } from "../../outbox/emit";
 import { isReminderOffsetSetting } from "../reminders/offset-settings";
 import type { UseCaseContext } from "../../use-cases";
 import { isSettingKey, SETTINGS } from "./catalogue";
 import type { SettingInput } from "./definition";
+import {
+  checkSettingReadiness,
+  type SettingReadinessProblem,
+} from "./readiness";
 import {
   decideSettingChange,
   resolveAllSettings,
@@ -31,7 +37,10 @@ import {
 } from "./values";
 
 /** What the settings use cases use: the database, the clock and the actor. */
-export type SettingsContext = Pick<UseCaseContext, "db" | "clock" | "actor">;
+export type SettingsContext = Pick<
+  UseCaseContext,
+  "db" | "clock" | "actor" | "appEnv"
+>;
 
 /** One setting as the settings screen shows it. */
 export type SettingView = ResolvedSetting & {
@@ -40,6 +49,7 @@ export type SettingView = ResolvedSetting & {
   updatedAt: Date | null;
   /** Who stored it; null for seed data or once their account is gone. */
   updatedBy: { id: string; name: string } | null;
+  signOffIssue?: number;
 };
 
 /** Every setting, in catalogue order. */
@@ -51,6 +61,7 @@ export async function listSettings(
     .select({
       key: setting.key,
       value: setting.value,
+      signOffIssue: setting.signOffIssue,
       updatedAt: setting.updatedAt,
       updatedById: user.id,
       updatedByName: user.name,
@@ -58,11 +69,12 @@ export async function listSettings(
     .from(setting)
     .leftJoin(user, eq(user.id, setting.updatedByUserId));
   const byKey = new Map(rows.map((row) => [row.key, row] as const));
-  return resolveAllSettings(rows).map((resolved) => {
+  return resolveAllSettings(rows, ctx.appEnv).map((resolved) => {
     const row = byKey.get(resolved.key);
     return {
       ...resolved,
       input: SETTINGS[resolved.key].input,
+      ...(row?.signOffIssue == null ? {} : { signOffIssue: row.signOffIssue }),
       updatedAt: row?.updatedAt ?? null,
       updatedBy:
         row?.updatedById && row.updatedByName !== null
@@ -72,12 +84,17 @@ export async function listSettings(
   });
 }
 
-export type ChangeSettingInput = { key: string; value: unknown };
+export type ChangeSettingInput = {
+  key: string;
+  value: unknown;
+  signOffIssue?: unknown;
+};
 
 export type ChangeSettingResult =
   /** `changed` is false when the value already applied: nothing stored. */
   | { ok: true; changed: boolean }
   | { ok: false; error: "unknown_setting" }
+  | { ok: false; error: "not_ready"; reason: SettingReadinessProblem }
   | { ok: false; error: "invalid_value"; problem: SettingValueProblem };
 
 /**
@@ -85,7 +102,10 @@ export type ChangeSettingResult =
  * them again. A revoke of their role locks the same row, so it either
  * commits first and this check refuses, or waits for this change.
  */
-async function authorizeIn(tx: AppDb, ctx: SettingsContext) {
+export async function authorizeSettingsChangeIn(
+  tx: AppDb,
+  ctx: SettingsContext
+) {
   if (ctx.actor.kind === "user") {
     await tx
       .select({ id: user.id })
@@ -113,7 +133,8 @@ export async function changeSetting(
   const { key } = input;
   if (!isSettingKey(key)) return { ok: false, error: "unknown_setting" };
   return ctx.db.transaction(async (tx) => {
-    const { role: actorRole } = await authorizeIn(tx, ctx);
+    const { role: actorRole } = await authorizeSettingsChangeIn(tx, ctx);
+    if (key === SIGNUP_MODE_KEY) await lockSignupPolicy(tx, "change");
     const now = ctx.clock.now();
     const updatedByUserId = ctx.actor.kind === "user" ? ctx.actor.userId : null;
     // Twice at most: if another change stores this setting's first value
@@ -121,18 +142,31 @@ export async function changeSetting(
     // second pass reads that value, locked.
     for (let pass = 0; pass < 2; pass++) {
       const [row] = await tx
-        .select({ value: setting.value })
+        .select({ value: setting.value, signOffIssue: setting.signOffIssue })
         .from(setting)
         .where(eq(setting.key, key))
         .for("update");
-      const decision = decideSettingChange(
-        resolveSetting(key, row),
-        input.value
-      );
+      const current = resolveSetting(key, row, ctx.appEnv);
+      const decision = decideSettingChange(current, input.value);
       if (!decision.ok) return decision;
-      if (!decision.changed) return { ok: true, changed: false } as const;
+      const value = decision.changed ? decision.value : current.value;
+      const previousIssue = row?.signOffIssue ?? null;
+      const readiness = await checkSettingReadiness(tx, {
+        key,
+        appEnv: ctx.appEnv,
+        previous: current.value,
+        next: value,
+        previousIssue,
+        suppliedIssue: input.signOffIssue,
+        now,
+      });
+      if (!readiness.ok) return readiness;
+      const signOffIssue = readiness.signOffIssue;
+      if (!decision.changed && signOffIssue === previousIssue) {
+        return { ok: true, changed: false } as const;
+      }
 
-      const stored = { value: decision.value, updatedByUserId, updatedAt: now };
+      const stored = { value, signOffIssue, updatedByUserId, updatedAt: now };
       const written = row
         ? await tx
             .update(setting)
@@ -149,8 +183,17 @@ export async function changeSetting(
       await recordAudit(tx, ctx, {
         action: "setting.changed",
         entity: { type: "setting", id: key },
-        before: decision.audit.before,
-        after: decision.audit.after,
+        before: {
+          value: current.value,
+          source: current.source,
+          ...(previousIssue === null ? {} : { signOffIssue: previousIssue }),
+        },
+        after: {
+          value,
+          ...(signOffIssue === null && previousIssue === null
+            ? {}
+            : { signOffIssue }),
+        },
         actorRole,
       });
       if (isReminderOffsetSetting(key)) {

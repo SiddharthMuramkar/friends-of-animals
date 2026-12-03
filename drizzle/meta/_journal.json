@@ -1212,6 +1212,13 @@
       "when": 1796286849480,
       "tag": "0172_337_workos_session_links",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1796287628568,
+      "tag": "0173_343_signup_allowlist",
+      "breakpoints": true
     }
   ]
 }

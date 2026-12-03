@@ -38,6 +38,11 @@ export interface IdentityMaintenance {
 export interface IdentityProvider extends IdentityMaintenance {
   /** Deliver a code. Never return the received code to the caller. */
   requestCode(email: string): Promise<IdentityResult<void>>;
+  /** Whether an unexpired invitation is pending for this email. */
+  acceptsInvitation(
+    email: string,
+    token: string
+  ): Promise<IdentityResult<boolean>>;
   authenticateCode(input: {
     email: string;
     code: string;

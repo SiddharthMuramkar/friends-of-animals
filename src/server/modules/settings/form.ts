@@ -24,6 +24,7 @@ export function settingValueFromForm(
     case "integer":
       return WHOLE_NUMBER.test(text) ? Number(text) : text;
     case "text":
+    case "choice":
       return text;
   }
 }

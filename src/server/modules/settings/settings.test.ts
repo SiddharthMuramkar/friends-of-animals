@@ -68,6 +68,16 @@ describe("listSettings", () => {
         updatedBy: null,
       },
       {
+        key: "auth.signupMode",
+        value: "open",
+        defaultValue: "open",
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "choice", options: ["closed", "listed", "open"] },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
         key: "sms.enabled",
         value: false,
         defaultValue: false,

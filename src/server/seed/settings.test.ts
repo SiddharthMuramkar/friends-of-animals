@@ -39,6 +39,7 @@ describe("the settings seed", () => {
       { key: "auctions.minIncrementPaise", value: 5000 },
       { key: "auctions.paymentWindowHours", value: 72 },
       { key: "auth.emailSignIn", value: true },
+      { key: "auth.signupMode", value: "open" },
       { key: "auth.staffSessionHours", value: 12 },
       { key: "breach.authorityEmail", value: "" },
       { key: "clubs.enabled", value: true },
