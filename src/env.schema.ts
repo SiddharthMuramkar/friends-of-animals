@@ -410,6 +410,12 @@ const sandboxScanVariables = {
     .optional(),
   /** The Sandbox whose snapshots hold the validated ClamAV signatures. */
   SANDBOX_CLAMAV_NAME: z.string().min(1).default("foa-clamav"),
+  /**
+   * The Sandbox whose newest snapshot renders certificate PDFs (#358),
+   * set once scripts/certificate-pdf-snapshot.ts has built it. Unset,
+   * certificate PDFs wait without spending attempts.
+   */
+  SANDBOX_CERTIFICATE_PDF_NAME: z.string().min(1).optional(),
 };
 
 /** Where the scan job finds clamd; the worker parses it too. */

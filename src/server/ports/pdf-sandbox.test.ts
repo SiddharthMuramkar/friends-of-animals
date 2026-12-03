@@ -43,7 +43,7 @@ pdfRendererContract("Sandbox adapter", () => {
   return {
     renderer: sandboxPdfRenderer({
       runner: boundedSandboxRunner(flaky),
-      source: { snapshotId: "snap_test" },
+      snapshot: async () => "snap_test",
       region: "bom1",
     }),
     failNext: () => {
@@ -56,7 +56,7 @@ it("prints the self-contained certificate HTML offline in an approved region and
   const { provider, seen } = printingSandbox();
   const renderer = sandboxPdfRenderer({
     runner: boundedSandboxRunner(provider),
-    source: { snapshotId: "snap_test" },
+    snapshot: async () => "snap_test",
     region: "sin1",
   });
   const bytes = await renderer.render({
@@ -83,7 +83,7 @@ it("refuses output that is not a complete PDF", async () => {
   );
   const renderer = sandboxPdfRenderer({
     runner: boundedSandboxRunner(provider),
-    source: { snapshotId: "snap_test" },
+    snapshot: async () => "snap_test",
     region: "bom1",
   });
   await expect(renderer.render(contractPdfJob)).rejects.toMatchObject({

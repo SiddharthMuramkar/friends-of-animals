@@ -10,11 +10,10 @@
 
 import { certificateHtml } from "../modules/certificates/template/certificate-html";
 import { PdfRenderError, type PdfRenderer } from "./pdf";
-import type {
-  SandboxRegion,
-  SandboxRunner,
-  SandboxSource,
-} from "./sandbox-runner";
+import type { SandboxRegion, SandboxRunner } from "./sandbox-runner";
+
+/** The Sandbox whose newest snapshot certificates start from. */
+export const CERTIFICATE_PDF_SANDBOX = "foa-certificate-pdf";
 
 /** Where the snapshot keeps Chromium; the job's input and output files. */
 export const CERTIFICATE_CHROME = "/opt/foa-pdf/chrome";
@@ -30,7 +29,6 @@ export const CHROME_ARGS = [
   "--disable-dev-shm-usage",
   "--no-first-run",
   "--no-pdf-header-footer",
-  "--blink-settings=imagesEnabled=true",
   `--print-to-pdf=${CERTIFICATE_OUT}`,
   `file://${CERTIFICATE_HTML}`,
 ];
@@ -46,12 +44,13 @@ function completePdf(bytes: Uint8Array | null): bytes is Uint8Array {
 
 export function sandboxPdfRenderer({
   runner,
-  source,
+  snapshot,
   region,
   timeoutMs = 120_000,
 }: {
   runner: SandboxRunner;
-  source: SandboxSource;
+  /** The newest certificate snapshot, or null when none is built. */
+  snapshot: () => Promise<string | null>;
   region: SandboxRegion;
   timeoutMs?: number;
 }): PdfRenderer {
@@ -59,8 +58,15 @@ export function sandboxPdfRenderer({
     async render(job) {
       const html = new TextEncoder().encode(certificateHtml(job.data));
       try {
+        const snapshotId = await snapshot();
+        if (!snapshotId) throw new PdfRenderError();
         const bytes = await runner.run(
-          { purpose: "certificate", source, region, timeoutMs },
+          {
+            purpose: "certificate",
+            source: { snapshotId },
+            region,
+            timeoutMs,
+          },
           async (sandbox) => {
             await sandbox.writeFiles([
               { path: CERTIFICATE_HTML, content: html },
