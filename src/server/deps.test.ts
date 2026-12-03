@@ -448,6 +448,7 @@ const SES = {
   SES_ACCESS_KEY_ID: "AKIAIOSFODNN7EXAMPLE",
   SES_SECRET_ACCESS_KEY: "test-ses-secret-access-key",
   SES_FROM: "Friends of Animals <no-reply@friendsofanimals.dev>",
+  SES_CONFIGURATION_SET: "foa-prod",
 };
 
 describe("emailSignInReady", () => {
@@ -483,6 +484,17 @@ describe("emailSignInReady", () => {
         APP_ENV: "production",
         ...SES,
         SES_PRODUCTION_ACCESS: false,
+      })
+    ).toBe(false);
+  });
+
+  it("also waits for a configuration set even after approval", () => {
+    expect(
+      emailSignInReady({
+        APP_ENV: "production",
+        ...SES,
+        SES_CONFIGURATION_SET: undefined,
+        SES_PRODUCTION_ACCESS: true,
       })
     ).toBe(false);
   });

@@ -409,6 +409,16 @@ describe("envSchema: SES email", () => {
     );
   });
 
+  it("rejects a blank SES secret", () => {
+    expect(() =>
+      parseEnv(envSchema, {
+        DATABASE_URL,
+        ...SES,
+        SES_SECRET_ACCESS_KEY: "  ",
+      })
+    ).toThrow(/SES_SECRET_ACCESS_KEY/);
+  });
+
   it("never echoes the secret in its error", () => {
     expect(() =>
       parseEnv(envSchema, {
