@@ -23,6 +23,7 @@ on:
 
 concurrency:
   group: deploy-production
+  queue: max
   cancel-in-progress: false
 
 permissions:

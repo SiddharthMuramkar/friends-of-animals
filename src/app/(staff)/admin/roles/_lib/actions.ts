@@ -2,6 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { redirect, RedirectType } from "next/navigation";
+import { z } from "zod";
 
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
@@ -99,6 +100,30 @@ export async function revokeRoleAction(
   formData: FormData
 ): Promise<RoleFormView> {
   return changeRole("revoked", formData);
+}
+
+export async function resetStaffFactorsAction(
+  _previous: string | undefined,
+  formData: FormData
+): Promise<string | undefined> {
+  const actor = await currentActor();
+  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  const t = await getTranslations("adminRoles.recovery");
+  const target = z.uuid().safeParse(field(formData, "userId"));
+  if (!target.success) return t("refused");
+  if (field(formData, "identityConfirmed") !== "confirmed")
+    return t("confirmFirst");
+
+  const userId = target.data;
+  const result = await adminCall(
+    () => as(actor).resetSecondFactors({ userId, identityConfirmed: true }),
+    rolesHref({ user: userId })
+  );
+  if (!result.ok || !result.value.ok) return t("refused");
+  redirect(
+    rolesHref({ user: userId, done: "reset", at: Date.now().toString(36) }),
+    RedirectType.replace
+  );
 }
 
 /**
