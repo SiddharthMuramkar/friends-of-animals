@@ -57,6 +57,7 @@ export type InventoryView = {
   enforced: boolean;
   /** Whether the actor may manage holds and open the settings. */
   canManageRetention: boolean;
+  workosUnusedHours: number;
 };
 
 async function policyViews(
@@ -108,5 +109,8 @@ export async function getInventory(
     policies: await policyViews(ctx),
     enforced: await ctx.settings.get("retention.enforce"),
     canManageRetention: role === "super_admin",
+    workosUnusedHours: await ctx.settings.get(
+      "retention.workosUnusedIdentityHours"
+    ),
   };
 }

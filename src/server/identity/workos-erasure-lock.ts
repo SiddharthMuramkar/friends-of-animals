@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 
 import type { AppDb } from "../db/app-db";
 import { erasureRecord, outbox } from "../db/schema";
+import { workOSRetentionDeletionPending } from "./workos-retention-guard";
 
 /** Shared by link creation and deletion. Hold until the transaction commits. */
 export async function lockWorkOSIdentity(tx: AppDb, providerUserId: string) {
@@ -11,7 +12,7 @@ export async function lockWorkOSIdentity(tx: AppDb, providerUserId: string) {
 }
 
 /** Reject a stale provider identity while its durable deletion is recorded. */
-export async function workosDeletionRecorded(
+export async function approvedWorkOSDeletionRecorded(
   db: AppDb,
   providerUserId: string
 ) {
@@ -26,6 +27,17 @@ export async function workosDeletionRecorded(
     )
     .limit(1);
   return pending !== undefined;
+}
+
+/** Includes a scheduled deletion that could have reached WorkOS. */
+export async function workosDeletionRecorded(
+  db: AppDb,
+  providerUserId: string
+) {
+  return (
+    (await approvedWorkOSDeletionRecorded(db, providerUserId)) ||
+    (await workOSRetentionDeletionPending(db, providerUserId))
+  );
 }
 
 /** A legal/financial record kept after erasure is no longer a login account. */

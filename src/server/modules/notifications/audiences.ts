@@ -231,6 +231,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "nightly.ledger_reconcile":
     case "nightly.ledger_expire_approvals":
     case "nightly.privacy_retention":
+    case "nightly.workos_identity_retention":
     case "nightly.donations_expire":
     case "nightly.recurring_expire":
     case "nightly.privacy_overdue":
@@ -920,6 +921,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "nightly.ledger_reconcile": { names: [], load: async () => ({}) },
   "nightly.ledger_expire_approvals": { names: [], load: async () => ({}) },
   "nightly.privacy_retention": { names: [], load: async () => ({}) },
+  "nightly.workos_identity_retention": { names: [], load: async () => ({}) },
   "nightly.donations_expire": { names: [], load: async () => ({}) },
   "nightly.recurring_expire": { names: [], load: async () => ({}) },
   "nightly.privacy_overdue": { names: [], load: async () => ({}) },

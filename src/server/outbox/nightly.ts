@@ -1,4 +1,4 @@
-// The single 03:30 IST scheduled wake-up records the seven routine
+// The single 03:30 IST scheduled wake-up records the routine
 // maintenance jobs once. The same Outbox relay handles their durable
 // steps and finds any delivery whose previous signal was lost, including
 // a future delayed one. A retry of the scheduler does not restart jobs.
