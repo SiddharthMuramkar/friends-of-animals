@@ -9,6 +9,7 @@ import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import { tagsToRefreshForSetting } from "@/server/modules/cms/domain/org-facts";
 import { donationTagsForSetting } from "@/server/modules/donations/terms";
+import { signInMethodsTagsForSetting } from "@/server/identity/sign-in-methods-tag";
 import {
   isSettingKey,
   type SettingInput,
@@ -95,6 +96,9 @@ export async function changeSettingAction(
     if (known) for (const tag of tagsToRefreshForSetting(known)) updateTag(tag);
     // The donate page's terms likewise (#106).
     if (known) for (const tag of donationTagsForSetting(known)) updateTag(tag);
+    // And the sign-in and sign-up pages' ways in (#324 round 3).
+    if (known)
+      for (const tag of signInMethodsTagsForSetting(known)) updateTag(tag);
     refresh();
   }
   return withMessage(state, kind);
