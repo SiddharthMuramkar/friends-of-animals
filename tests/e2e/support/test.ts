@@ -46,7 +46,9 @@ export const test = base.extend<
     { scope: "worker", auto: true },
   ],
   _checkBrowserErrors: [
-    async ({ _browserErrors }, use) => {
+    async ({ _browserErrors, context }, use) => {
+      // Assert before Playwright tears down the context and its trace.
+      void context;
       await use();
       assertNoBrowserErrors(_browserErrors);
     },
