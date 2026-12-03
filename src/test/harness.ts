@@ -325,7 +325,19 @@ export async function createHarness(
       totpCode(base32Decode(SEED_TOTP_SECRET), at),
     seed: createSeedBuilders(deps),
     // Every queue, worker-media's included.
-    drain: () => drainUntilIdle(deps, { queue: "all" }),
+    drain: () =>
+      drainUntilIdle(
+        {
+          ...deps,
+          ...(identityProvider
+            ? {
+                revokeWorkOSSession: identityProvider.revokeSession,
+                deleteWorkOSIdentity: identityProvider.deleteIdentity,
+              }
+            : {}),
+        },
+        { queue: "all" }
+      ),
     storage,
     scanner,
     media,

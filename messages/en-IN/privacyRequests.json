@@ -114,6 +114,7 @@
       "categories": {
         "consents": "Your consents",
         "sign_in": "Sign-in records",
+        "workos_identity": "Linked WorkOS identities",
         "roles": "Roles",
         "messages": "Messages and message choices",
         "guardian_record": "Your guardian record",

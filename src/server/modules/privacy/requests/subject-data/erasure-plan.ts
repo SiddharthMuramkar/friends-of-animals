@@ -47,6 +47,7 @@ export type RetentionBasis =
 export const ERASURE_CATEGORIES = [
   "consents",
   "sign_in",
+  "workos_identity",
   "roles",
   "messages",
   "guardian_record",
@@ -103,6 +104,7 @@ export type ErasureFacts = {
   /** Null when every account in scope can go. */
   accountKeeper: AccountKeeper | null;
   signIn: number;
+  workosLinks?: readonly { formerUserId: string; providerUserId: string }[];
   roles: number;
   messages: number;
   guardianRecords: number;
@@ -152,6 +154,9 @@ export function planErasure(facts: ErasureFacts): ErasurePlan {
   const planned: ErasureCategory[] = [
     category("consents", "withdraw", facts.givenConsents),
     category("sign_in", "delete", facts.signIn),
+    ...(facts.workosLinks?.length
+      ? [category("workos_identity", "delete", facts.workosLinks.length)]
+      : []),
     category("roles", "delete", facts.roles),
     category("messages", "delete", facts.messages),
     category("guardian_record", "delete", facts.guardianRecords),
@@ -228,11 +233,18 @@ export function planErasure(facts: ErasureFacts): ErasurePlan {
     : "completed";
   // Every kind's decision, present or not: a record appearing between the
   // preview and the run (a message delivered) doesn't change the plan.
-  return { categories, outcome, fingerprint: fingerprintOf(decided) };
+  return {
+    categories,
+    outcome,
+    fingerprint: fingerprintOf(decided, facts.workosLinks),
+  };
 }
 
 /** A hash of each kind's action and basis: what the officer approved. */
-export function fingerprintOf(categories: readonly ErasureCategory[]): string {
+export function fingerprintOf(
+  categories: readonly ErasureCategory[],
+  links: NonNullable<ErasureFacts["workosLinks"]> = []
+): string {
   const decisions = categories.map((each) => [
     each.key,
     each.action,
@@ -243,8 +255,20 @@ export function fingerprintOf(categories: readonly ErasureCategory[]): string {
       ? each.count
       : null,
   ]);
+  const fingerprint =
+    links.length === 0
+      ? decisions
+      : [
+          decisions,
+          links
+            .map(({ formerUserId, providerUserId }) => [
+              formerUserId,
+              providerUserId,
+            ])
+            .sort(),
+        ];
   return createHash("sha256")
-    .update(JSON.stringify(decisions))
+    .update(JSON.stringify(fingerprint))
     .digest("hex")
     .slice(0, 32);
 }

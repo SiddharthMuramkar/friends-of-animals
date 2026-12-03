@@ -5,6 +5,7 @@
 // changes nothing.
 
 import { and, asc, eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -16,6 +17,7 @@ import {
   entry,
   erasureRecord,
   fileAsset,
+  outbox,
   participantProfile,
   paymentBatch,
   privacyRequest,
@@ -31,9 +33,11 @@ import {
 import { openToIndividuals } from "@/server/modules/participants/testing";
 import { PROFILE_PURPOSE } from "@/server/modules/registration/student-profile";
 import type { Actor } from "@/server/actor";
+import { openLinkedWorkOSSession } from "@/server/identity/workos-session";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { requestRows, signedInOfficer } from "../testing";
+import { collectSubjectData } from "./collect";
 import { runExecuteErasure } from "./erasure";
 import {
   ASHA,
@@ -227,6 +231,10 @@ describe("executeErasure", () => {
     const h = await createHarness();
     await h.settings.set("privacy.erasureEnabled", true);
     const asha = await participantWithEntry(h, await paidCompetition(h), ASHA);
+    const [linked] = await h.db
+      .select()
+      .from(user)
+      .where(eq(user.id, asha.userId));
     await withMessagesConsent(h, asha);
     expect(
       await h.as(asha.actor).joinCommunity({
@@ -243,6 +251,39 @@ describe("executeErasure", () => {
     const mark = h.email.sent.length;
 
     const plan = await erase(h, filed);
+    expect(plan.categories).toContainEqual(
+      expect.objectContaining({
+        key: "workos_identity",
+        action: "delete",
+        count: 1,
+      })
+    );
+    const [deletion] = await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.eventType, "identity.workos_erasure_approved"));
+    expect(deletion).toMatchObject({
+      status: "dispatched",
+      payload: {
+        providerUserId: linked!.workosUserId,
+        formerUserId: asha.userId,
+        privacyRequestId: filed.requestId,
+      },
+    });
+    expect(Object.keys(deletion!.payload)).toHaveLength(3);
+    expect(
+      await openLinkedWorkOSSession(
+        h.deps,
+        {
+          providerUserId: `user_${randomUUID()}`,
+          providerSessionId: `session_${randomUUID()}`,
+          email: linked!.email,
+          externalId: null,
+        },
+        linked!.email,
+        { ip: "192.0.2.1", userAgent: "synthetic" }
+      )
+    ).toBeNull();
     expect(plan.categories).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -722,6 +763,58 @@ describe("executeErasure", () => {
         .where(eq(consentEvent.method, "staff_recorded"))
     ).not.toEqual([]);
     expect((await requestRows(h))[0]?.status).toBe("partially_completed");
+    expect(
+      await h.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.eventType, "identity.workos_erasure_approved"))
+    ).toHaveLength(0);
+  });
+
+  it("requires fresh approval if the WorkOS link changes without changing its count", async () => {
+    const h = await createHarness();
+    await h.settings.set("privacy.erasureEnabled", true);
+    const member = await h.seed.member();
+    const filed = await erasureFiled(h, { actor: await h.signIn(member) });
+    const { plan } = await previewOf(h, filed.officer, filed.requestId);
+    const [linked] = await h.db
+      .select({ id: user.workosUserId })
+      .from(user)
+      .where(eq(user.id, member.id));
+    const { document } = await collectSubjectData(h.deps, {
+      scope: { userIds: [member.id], profileIds: [] },
+      subject: { kind: "user", id: member.id },
+      reference: filed.reference,
+      generatedAt: h.clock.now(),
+    });
+    expect(document.sections.user).toEqual([
+      expect.objectContaining({ id: member.id, workos_user_id: linked!.id }),
+    ]);
+    expect(JSON.stringify(document.sections.session)).not.toContain(
+      "workos_session_id"
+    );
+    expect(plan.categories).toContainEqual(
+      expect.objectContaining({
+        key: "workos_identity",
+        count: 1,
+      })
+    );
+    await h.db
+      .update(user)
+      .set({ workosUserId: `user_${randomUUID()}` })
+      .where(eq(user.id, member.id));
+    expect(
+      await h.as(filed.officer.actor).executeErasure({
+        id: filed.requestId,
+        fingerprint: plan.fingerprint,
+      })
+    ).toEqual({ ok: false, error: "plan_changed" });
+    expect(
+      await h.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.eventType, "identity.workos_erasure_approved"))
+    ).toHaveLength(0);
   });
 
   it("erases a guardian's child, leaving the guardian's own account", async () => {

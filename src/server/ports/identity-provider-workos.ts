@@ -11,6 +11,7 @@ import {
 import { normaliseEmailAddress } from "./email";
 import {
   IdentityUnavailableError,
+  type IdentityErasure,
   type IdentityFailure,
   type IdentityMaintenance,
   type IdentityProvider,
@@ -126,8 +127,26 @@ function maintenance(client: WorkOS["userManagement"]): IdentityMaintenance {
 export function workosIdentityMaintenance(
   apiKey: string,
   fetchFn?: typeof fetch
-): IdentityMaintenance {
-  return maintenance(workosClient(apiKey, undefined, fetchFn));
+): IdentityMaintenance & IdentityErasure {
+  const client = workosClient(apiKey, undefined, fetchFn);
+  return {
+    ...maintenance(client),
+    async deleteIdentity(providerUserId, formerUserId) {
+      try {
+        const current = await client.getUser(providerUserId);
+        if (
+          current.id !== providerUserId ||
+          (current.externalId != null && current.externalId !== formerUserId)
+        ) {
+          throw new IdentityUnavailableError();
+        }
+        await client.deleteUser(providerUserId);
+      } catch (error) {
+        if (error instanceof NotFoundException) return;
+        throw new IdentityUnavailableError();
+      }
+    },
+  };
 }
 
 export function workosIdentityProvider(
