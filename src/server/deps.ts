@@ -224,6 +224,25 @@ export function codeRequestLimitsFor(
     : CODE_REQUEST_LIMITS;
 }
 
+const LOCAL_IDENTITY = Symbol.for("foa.localIdentityProvider");
+
+/**
+ * Next.js bundles server actions and route handlers separately. Share the
+ * local/CI fake so both can read the same in-memory sessions.
+ */
+function localIdentityProvider(): IdentityProvider {
+  const server = globalThis as { [LOCAL_IDENTITY]?: IdentityProvider };
+  if (!server[LOCAL_IDENTITY]) {
+    const mailbox = captureEmailSender({ db, clock: systemClock });
+    server[LOCAL_IDENTITY] = fakeIdentityProvider({
+      now: () => systemClock.now(),
+      accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
+      captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
+    });
+  }
+  return server[LOCAL_IDENTITY];
+}
+
 let production: Deps | undefined;
 
 /** The app's deps, built on first use from `env()`. */
@@ -236,15 +255,7 @@ export function productionDeps(): Deps {
       ? identityProviderFor({
           appEnv: config.APP_ENV,
           workos: websiteWorkosConfig(config),
-          fake: () => {
-            const mailbox = captureEmailSender({ db, clock: systemClock });
-            return fakeIdentityProvider({
-              now: () => systemClock.now(),
-              accessTokenLifetimeMs:
-                SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
-              captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
-            });
-          },
+          fake: localIdentityProvider,
         })
       : null;
     production = {
