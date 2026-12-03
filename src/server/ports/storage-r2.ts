@@ -1,5 +1,5 @@
 // The R2 adapter for ObjectStorage, through R2's S3-compatible API with the
-// AWS SDK. Path-style URLs on https://<account>.r2.cloudflarestorage.com;
+// AWS SDK. Path-style URLs on the account and bucket jurisdiction endpoint.
 // the bucket's CORS rules (owner residue HR-06/HR-13) must allow PUT from
 // the site's origins for browser uploads. Another S3-compatible store
 // (S3 Mumbai) needs only another endpoint, region and credentials.
@@ -37,6 +37,7 @@ import {
 
 export type R2Config = {
   accountId: string;
+  jurisdiction?: string | undefined;
   accessKeyId: string;
   secretAccessKey: string;
 };
@@ -56,8 +57,8 @@ export function r2Storage(
   clock: Clock,
   requestHandler?: S3ClientConfig["requestHandler"]
 ): ObjectStorage {
-  const endpoint = r2Origin(config.accountId);
-  if (!endpoint) throw new Error("R2_ACCOUNT_ID is not an R2 account id");
+  const endpoint = r2Origin(config.accountId, config.jurisdiction);
+  if (!endpoint) throw new Error("Invalid R2_ACCOUNT_ID or R2_JURISDICTION");
   const client = new S3Client({
     region: "auto",
     endpoint,

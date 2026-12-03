@@ -23,7 +23,7 @@ export const CSP_SOURCES: readonly CspSources[] = [];
 function fileStorageSources(
   env: Record<string, string | undefined>
 ): CspSources[] {
-  const origin = env.R2_ACCOUNT_ID ? r2Origin(env.R2_ACCOUNT_ID) : null;
+  const origin = r2Origin(env.R2_ACCOUNT_ID ?? "", env.R2_JURISDICTION);
   if (!origin) return [];
   return [
     {

@@ -231,6 +231,7 @@ export function workerConfig(
       env.R2_BUCKET
         ? {
             accountId: env.R2_ACCOUNT_ID,
+            ...(env.R2_JURISDICTION && { jurisdiction: env.R2_JURISDICTION }),
             accessKeyId: env.R2_ACCESS_KEY_ID,
             secretAccessKey: env.R2_SECRET_ACCESS_KEY,
             bucket: env.R2_BUCKET,

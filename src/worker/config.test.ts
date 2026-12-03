@@ -360,6 +360,16 @@ describe("the worker's malware scan settings", () => {
     expect(config.clamd).toEqual({ CLAMD_HOST: "clamav", CLAMD_PORT: 3311 });
   });
 
+  it("preserves the selected jurisdiction for the local scan worker", () => {
+    const config = workerConfig({
+      ...production,
+      APP_ENV: "local",
+      ...R2,
+      R2_JURISDICTION: "us",
+    });
+    expect(config.r2?.jurisdiction).toBe("us");
+  });
+
   it("does not activate production R2, clamd or Gotenberg even if configured", () => {
     const config = workerConfig({
       ...production,

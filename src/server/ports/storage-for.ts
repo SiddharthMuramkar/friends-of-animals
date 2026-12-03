@@ -13,6 +13,7 @@ import { r2Storage, type R2Config } from "./storage-r2";
 /** The R2 variables (src/env.schema.ts): all of them, or none. */
 export type StorageEnv = {
   R2_ACCOUNT_ID?: string | undefined;
+  R2_JURISDICTION?: string | undefined;
   R2_ACCESS_KEY_ID?: string | undefined;
   R2_SECRET_ACCESS_KEY?: string | undefined;
   R2_BUCKET?: string | undefined;
@@ -27,6 +28,7 @@ export type LocalStorageEnv = {
 
 export function r2ConfigOf({
   R2_ACCOUNT_ID,
+  R2_JURISDICTION,
   R2_ACCESS_KEY_ID,
   R2_SECRET_ACCESS_KEY,
 }: StorageEnv): R2Config | null {
@@ -35,6 +37,7 @@ export function r2ConfigOf({
   }
   return {
     accountId: R2_ACCOUNT_ID,
+    ...(R2_JURISDICTION && { jurisdiction: R2_JURISDICTION }),
     accessKeyId: R2_ACCESS_KEY_ID,
     secretAccessKey: R2_SECRET_ACCESS_KEY,
   };
