@@ -1,6 +1,6 @@
 # Video 2: Friends of Animals platform, developer handover
 
-> **Historical (2026-12-02):** this describes the platform before spec #315, when production ran on a Hostinger VPS (Postgres, PgBouncer, worker, GlitchTip, Umami, Docker Compose under `docker/`). #322 removed that stack from the repo; the README's [Architecture](../../README.md#architecture) and [Deploy and infrastructure](../../README.md#deploy-and-infrastructure) describe the current one. Paths such as `docker/README.md` and `/srv/foa` below are read from git history (`git show 55f2a34c:docker/README.md`).
+> **Historical — do not follow (2026-12-03).** This describes the platform before spec #315, when production ran on a Hostinger VPS (Postgres, PgBouncer, worker, GlitchTip, Umami, Docker Compose under `docker/`), and before the launch plan of spec [#327](https://github.com/SiddharthMuramkar/friends-of-animals/issues/327). It is kept as a record only: its steps, accounts and owner items are out of date. For the current plan see #327 and the README's [Launch plan](../../README.md#launch-plan); for the current system see [Architecture](../../README.md#architecture) and [Deploy and infrastructure](../../README.md#deploy-and-infrastructure). Paths such as `docker/README.md` and `/srv/foa` below are read from git history (`git show 55f2a34c:docker/README.md`).
 
 **Audience:** the developers taking over the code, the VPS and the Docker stack
 **Length:** about 17–18 minutes (about 2,100 spoken words, plus time on commands)
