@@ -2,8 +2,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import {
   ProductionAppLoginError,
-  runProductionFirstAdmin,
-} from "../src/server/access/production-first-admin";
+  runProductionOperation,
+} from "../src/server/access/production-operations";
 import { directTls } from "../src/server/db/database-url";
 import * as schema from "../src/server/db/schema";
 import { errorSummaryForLogs } from "../src/server/errors";
@@ -27,7 +27,7 @@ try {
     onnotice: () => {},
   });
   try {
-    const outcome = await runProductionFirstAdmin(
+    const outcome = await runProductionOperation(
       { db: drizzle({ client, schema }), database, clock: systemClock },
       operation
     );
@@ -46,6 +46,20 @@ try {
           "First-admin bootstrap refused because a global super admin exists."
         );
         process.exitCode = 1;
+        break;
+      case "recovery-target-not-found":
+        console.error(
+          "Recovery refused because the target is not a global super admin."
+        );
+        process.exitCode = 1;
+        break;
+      case "recovery-rolled-back":
+        console.log("Second-factor recovery dry run rolled back.");
+        break;
+      case "factors-reset":
+        console.log(
+          "Super-admin second factors reset. Previous Sessions ended."
+        );
         break;
     }
   } finally {

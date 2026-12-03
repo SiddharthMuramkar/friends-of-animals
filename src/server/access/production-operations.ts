@@ -1,17 +1,22 @@
 import { sql } from "drizzle-orm";
 import type { DbWithClock } from "../db/app-db";
 import { DATABASE_LOGINS } from "../db/database-url";
+import { recoverSuperAdminSecondFactors } from "../modules/second-factor/manage";
 import { bootstrapSuperAdmin } from "./bootstrap";
 
-export type FirstAdminOperation =
+export type ProductionOperation =
   | { kind: "preflight" }
-  | { kind: "bootstrap-first-admin"; dryRun: boolean; email: string };
+  | { kind: "bootstrap-first-admin"; dryRun: boolean; email: string }
+  | { kind: "reset-second-factor"; dryRun: boolean; email: string };
 
-type FirstAdminOutcome =
+type ProductionOutcome =
   | "target-verified"
   | "bootstrap-rolled-back"
   | "first-admin-exists"
-  | "first-admin-created";
+  | "first-admin-created"
+  | "recovery-target-not-found"
+  | "recovery-rolled-back"
+  | "factors-reset";
 
 export class ProductionAppLoginError extends Error {
   override name = "ProductionAppLoginError";
@@ -20,16 +25,22 @@ export class ProductionAppLoginError extends Error {
   }
 }
 
-class RollBackFirstAdmin extends Error {}
+class RollBackOperation extends Error {
+  constructor(
+    readonly outcome: "bootstrap-rolled-back" | "recovery-rolled-back"
+  ) {
+    super("Roll back protected operation");
+  }
+}
 
 /**
  * Perform the role check in the same transaction as the operation.
  * Dry run exercises the real grant and audit, then rolls back every write.
  */
-export async function runProductionFirstAdmin(
+export async function runProductionOperation(
   { db, clock, database }: DbWithClock & { database: string },
-  operation: FirstAdminOperation
-): Promise<FirstAdminOutcome> {
+  operation: ProductionOperation
+): Promise<ProductionOutcome> {
   try {
     return await db.transaction(
       async (tx) => {
@@ -52,12 +63,23 @@ export async function runProductionFirstAdmin(
         if (row?.permitted !== true) throw new ProductionAppLoginError();
 
         if (operation.kind === "preflight") return "target-verified";
+        if (operation.kind === "reset-second-factor") {
+          const result = await recoverSuperAdminSecondFactors(
+            { db: tx, clock, actor: { kind: "system", process: "cli" } },
+            { email: operation.email }
+          );
+          if (!result.ok) return "recovery-target-not-found";
+          if (operation.dryRun)
+            throw new RollBackOperation("recovery-rolled-back");
+          return "factors-reset";
+        }
         const result = await bootstrapSuperAdmin(
           { db: tx, clock },
           { email: operation.email, name: "FOA super admin" }
         );
         if (!result.ok) return "first-admin-exists";
-        if (operation.dryRun) throw new RollBackFirstAdmin();
+        if (operation.dryRun)
+          throw new RollBackOperation("bootstrap-rolled-back");
         return "first-admin-created";
       },
       {
@@ -65,7 +87,7 @@ export async function runProductionFirstAdmin(
       }
     );
   } catch (error) {
-    if (error instanceof RollBackFirstAdmin) return "bootstrap-rolled-back";
+    if (error instanceof RollBackOperation) return error.outcome;
     throw error;
   }
 }

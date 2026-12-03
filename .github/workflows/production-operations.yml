@@ -4,15 +4,16 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: Read-only preflight or first-admin bootstrap
+        description: Read-only preflight, first-admin bootstrap, or second-factor recovery
         type: choice
         options:
           - preflight
           - bootstrap-first-admin
+          - reset-second-factor
         required: true
         default: preflight
       dry_run:
-        description: Roll back the bootstrap transaction after checking it
+        description: Roll back the write transaction after checking it
         type: boolean
         required: true
         default: true
@@ -74,5 +75,16 @@ jobs:
           PROD_FIRST_ADMIN_EMAIL: ${{ secrets.PROD_FIRST_ADMIN_EMAIL }}
           FOA_PRODUCTION_TARGET: ${{ inputs.target }}
           FOA_PRODUCTION_OPERATION: bootstrap-first-admin
+          FOA_PRODUCTION_DRY_RUN: ${{ inputs.dry_run }}
+        run: pnpm --silent ops:production
+
+      - name: Recover a global super admin's second factor
+        if: inputs.operation == 'reset-second-factor'
+        env:
+          APP_ENV: production
+          PROD_OPS_DATABASE_URL: ${{ secrets.PROD_OPS_DATABASE_URL }}
+          PROD_RECOVERY_ADMIN_EMAIL: ${{ secrets.PROD_RECOVERY_ADMIN_EMAIL }}
+          FOA_PRODUCTION_TARGET: ${{ inputs.target }}
+          FOA_PRODUCTION_OPERATION: reset-second-factor
           FOA_PRODUCTION_DRY_RUN: ${{ inputs.dry_run }}
         run: pnpm --silent ops:production

@@ -4,10 +4,12 @@
 // a revocation of that session waits for, so a revoked initiator never
 // commits a reset.
 
+import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { auditLog, secondFactor, session } from "@/server/db/schema";
+import { auditLog, outbox, secondFactor, session } from "@/server/db/schema";
+import { openLinkedWorkOSSession } from "@/server/identity/workos-session";
 import { createPgWorld, type PgWorld } from "@/test/pg";
 
 let world: PgWorld;
@@ -73,7 +75,9 @@ describe("administrative reset against revocation of the initiating session", ()
     try {
       await blocker`begin`;
       await blocker`select 1 from session where id = ${targetSession.sessionId} for update`;
-      const reset = world.as(actor).resetSecondFactors({ userId: target.id });
+      const reset = world
+        .as(actor)
+        .resetSecondFactors({ userId: target.id, identityConfirmed: true });
       reset.catch(() => {});
       await world.waitForLockWaiters(1);
 
@@ -105,7 +109,9 @@ describe("administrative reset against revocation of the initiating session", ()
     try {
       await signOut`begin`;
       await signOut`delete from session where id = ${actor.sessionId}`;
-      const reset = world.as(actor).resetSecondFactors({ userId: target.id });
+      const reset = world
+        .as(actor)
+        .resetSecondFactors({ userId: target.id, identityConfirmed: true });
       reset.catch(() => {});
       const first = await Promise.race([
         reset.then(
@@ -125,4 +131,68 @@ describe("administrative reset against revocation of the initiating session", ()
       signOut.release();
     }
   });
+});
+
+it("ends the previous provider Session while a fresh WorkOS sign-in waits for recovery", async () => {
+  const { actor, target } = await adminAndTarget();
+  const identity = {
+    providerUserId: `user_${target.id}`,
+    providerSessionId: `session_${randomUUID()}`,
+    externalId: target.id,
+    email: target.email,
+  };
+  const previous = await openLinkedWorkOSSession(
+    world,
+    identity,
+    target.email,
+    actor.meta
+  );
+  if (!previous) throw new Error("Expected a linked WorkOS Session");
+  const hold = await world.sql.reserve();
+  try {
+    await hold`begin`;
+    await hold`select id from session where id = ${previous.sessionId} for update`;
+    const reset = world.as(actor).resetSecondFactors({
+      userId: target.id,
+      identityConfirmed: true,
+    });
+    reset.catch(() => {});
+    await world.waitForLockWaiters(1);
+    const next = openLinkedWorkOSSession(
+      world,
+      { ...identity, providerSessionId: `session_${randomUUID()}` },
+      target.email,
+      actor.meta
+    );
+    next.catch(() => {});
+    await world.waitForLockWaiters(2);
+    await hold`rollback`;
+    expect(await reset).toMatchObject({ ok: true });
+    const signedIn = await next;
+    if (!signedIn)
+      throw new Error(
+        "Expected the fresh WorkOS Session to succeed after recovery"
+      );
+
+    expect(await sessionExists(previous.sessionId)).toBe(false);
+    expect(
+      await world.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.aggregateId, previous.sessionId))
+    ).toMatchObject([
+      {
+        eventType: "identity.session_ended",
+        payload: { providerSessionId: identity.providerSessionId },
+      },
+    ]);
+    expect(
+      await world
+        .as({ ...actor, userId: target.id, sessionId: signedIn.sessionId })
+        .staffAccess()
+    ).toEqual({ ok: false, code: "enrolment_required" });
+  } finally {
+    await hold`rollback`.catch(() => {});
+    hold.release();
+  }
 });

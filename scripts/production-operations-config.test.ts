@@ -95,12 +95,31 @@ describe("production operations CLI input", () => {
     ).toThrow(/temporary email/i);
   });
 
+  it("defaults to a recovery rollback and requires its dedicated email secret", () => {
+    const recovery = {
+      ...runner,
+      FOA_PRODUCTION_OPERATION: "reset-second-factor",
+      PROD_FIRST_ADMIN_EMAIL: "bootstrap@example.test",
+    };
+    expect(() => parseProductionOperation(recovery)).toThrow(/temporary email/);
+    expect(
+      parseProductionOperation({
+        ...recovery,
+        PROD_RECOVERY_ADMIN_EMAIL: "recovery@example.test",
+      }).operation
+    ).toEqual({
+      kind: "reset-second-factor",
+      email: "recovery@example.test",
+      dryRun: true,
+    });
+  });
+
   it.each([
     { GITHUB_ACTIONS: undefined },
     { GITHUB_EVENT_NAME: "push" },
     { GITHUB_REF: "refs/heads/other" },
     { APP_ENV: "local" },
-    { FOA_PRODUCTION_OPERATION: "reset-second-factor" },
+    { FOA_PRODUCTION_OPERATION: "unsupported-operation" },
     { FOA_PRODUCTION_DRY_RUN: "no" },
   ])("refuses invalid runner or operation input", (override) => {
     expect(() =>

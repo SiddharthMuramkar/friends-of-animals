@@ -17,11 +17,12 @@ credentials must have only the access needed for ordinary repository work.
 
 Store these secrets in the GitHub `production` environment:
 
-| Secret                   | Purpose                                                                                                                                                                |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PROD_DIRECT_URL`        | Direct Neon `foa_migrator` URL with `sslmode=verify-full`. The verification step reads the migration ledger.                                                           |
-| `PROD_OPS_DATABASE_URL`  | Pooled Neon `foa_app` URL with `sslmode=verify-full`, on the same endpoint and database. The CLI checks the session and current role and refuses elevated connections. |
-| `PROD_FIRST_ADMIN_EMAIL` | Temporary email for the bootstrap step. Set it only for the bootstrap and remove it immediately after use.                                                             |
+| Secret                      | Purpose                                                                                                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROD_DIRECT_URL`           | Direct Neon `foa_migrator` URL with `sslmode=verify-full`. The verification step reads the migration ledger.                                                           |
+| `PROD_OPS_DATABASE_URL`     | Pooled Neon `foa_app` URL with `sslmode=verify-full`, on the same endpoint and database. The CLI checks the session and current role and refuses elevated connections. |
+| `PROD_FIRST_ADMIN_EMAIL`    | Temporary email for the bootstrap step. Set it only for the bootstrap and remove it immediately after use.                                                             |
+| `PROD_RECOVERY_ADMIN_EMAIL` | Temporary email for the current global super admin being recovered. Set it only for recovery and remove it immediately after use.                                      |
 
 Keep the two database credentials scoped to their respective steps.
 Enter the **direct** Neon endpoint and database as `host/database` in the
@@ -49,5 +50,20 @@ credentials, addresses or database URLs.
 For a non-production rehearsal use a guarded local database in
 `APP_ENV=local` and an invented address with `pnpm admin:bootstrap-super-admin`.
 Rehearse the existing audit and second-factor steps on that isolated setup.
-Break-glass production reset is tracked separately in
-[protected operations](https://github.com/SiddharthMuramkar/friends-of-animals/issues/377).
+
+## Second-factor recovery
+
+- For another Staff member, a freshly stepped-up super admin verifies the
+  person's identity outside FOA, finds their account in **Admin → Roles**,
+  and confirms the reset on that account.
+- For break-glass recovery of a global super admin, the owner verifies the
+  person's identity and agreed email address outside FOA. Set
+  `PROD_RECOVERY_ADMIN_EMAIL` and run **reset-second-factor** with **dry
+  run** enabled. Review the rollback result before approving an apply run.
+  Remove the temporary secret after recovery.
+
+Both paths clear factors and lockout, end local Sessions with their
+verification passes and challenges, and commit the audit and WorkOS
+revocation deliveries together. The recovered Staff member signs in
+through WorkOS and enrols a replacement second factor. Rehearse both
+paths with synthetic identities on a disposable database.

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FirstAdminOperation } from "../src/server/access/production-first-admin";
+import type { ProductionOperation } from "../src/server/access/production-operations";
 import {
   DATABASE_LOGINS,
   isNeonHost,
@@ -69,7 +69,7 @@ export function productionConnection(
 
 export function parseProductionOperation(
   env: Record<string, string | undefined>
-): { url: string; database: string; operation: FirstAdminOperation } {
+): { url: string; database: string; operation: ProductionOperation } {
   if (
     env.APP_ENV !== "production" ||
     env.GITHUB_ACTIONS !== "true" ||
@@ -89,27 +89,25 @@ export function parseProductionOperation(
   if (dryRun !== undefined && dryRun !== "true" && dryRun !== "false")
     throw new ProductionOperationsConfigError("Invalid dry-run mode.");
 
-  if (env.FOA_PRODUCTION_OPERATION === "preflight")
+  const kind = env.FOA_PRODUCTION_OPERATION;
+  if (kind === "preflight")
     return { ...connection, operation: { kind: "preflight" } };
-  if (env.FOA_PRODUCTION_OPERATION !== "bootstrap-first-admin")
+  if (kind !== "bootstrap-first-admin" && kind !== "reset-second-factor")
     throw new ProductionOperationsConfigError(
       "Unsupported production operation."
     );
 
-  const email = z
-    .email()
-    .max(254)
-    .safeParse(env.PROD_FIRST_ADMIN_EMAIL?.trim());
+  const address =
+    kind === "bootstrap-first-admin"
+      ? env.PROD_FIRST_ADMIN_EMAIL
+      : env.PROD_RECOVERY_ADMIN_EMAIL;
+  const email = z.email().max(254).safeParse(address?.trim());
   if (!email.success)
     throw new ProductionOperationsConfigError(
       "A valid temporary email secret is required."
     );
   return {
     ...connection,
-    operation: {
-      kind: "bootstrap-first-admin",
-      email: email.data,
-      dryRun: dryRun !== "false",
-    },
+    operation: { kind, email: email.data, dryRun: dryRun !== "false" },
   };
 }

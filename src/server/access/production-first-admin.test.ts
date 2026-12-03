@@ -1,9 +1,22 @@
-import { sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createTestDb } from "@/test/db";
 import { FakeClock } from "@/test/fakes/clock";
-import { auditLog, user, userRole } from "../db/schema";
-import { runProductionFirstAdmin } from "./production-first-admin";
+import {
+  auditLog,
+  outbox,
+  secondFactor,
+  secondFactorLockout,
+  session,
+  sessionSecondFactor,
+  user,
+  userRole,
+  webauthnChallenge,
+} from "../db/schema";
+import { ensureVerifiedAccount } from "../identity/verified-account";
+import { recoverSuperAdminSecondFactors } from "../modules/second-factor/manage";
+import { runProductionOperation } from "./production-operations";
 
 const clock = new FakeClock();
 const email = "owner@example.test";
@@ -33,11 +46,11 @@ async function appDatabase({ schemaCreate = false } = {}) {
 it("reads the expected target without writing", async () => {
   const fixture = await appDatabase();
   try {
-    expect(await runProductionFirstAdmin(fixture, { kind: "preflight" })).toBe(
+    expect(await runProductionOperation(fixture, { kind: "preflight" })).toBe(
       "target-verified"
     );
     await expect(
-      runProductionFirstAdmin(
+      runProductionOperation(
         { ...fixture, database: "other" },
         { kind: "preflight" }
       )
@@ -53,7 +66,7 @@ it("rolls back the User, grant, and audit during a dry run", async () => {
   const fixture = await appDatabase();
   try {
     expect(
-      await runProductionFirstAdmin(fixture, {
+      await runProductionOperation(fixture, {
         kind: "bootstrap-first-admin",
         email,
         dryRun: true,
@@ -71,7 +84,7 @@ it("creates one audited first admin and refuses a second bootstrap", async () =>
   const fixture = await appDatabase();
   try {
     expect(
-      await runProductionFirstAdmin(fixture, {
+      await runProductionOperation(fixture, {
         kind: "bootstrap-first-admin",
         email,
         dryRun: false,
@@ -85,7 +98,7 @@ it("creates one audited first admin and refuses a second bootstrap", async () =>
       { actorKind: "system", actorProcess: "cli", action: "role.granted" },
     ]);
     expect(
-      await runProductionFirstAdmin(fixture, {
+      await runProductionOperation(fixture, {
         kind: "bootstrap-first-admin",
         email: "second@example.test",
         dryRun: false,
@@ -102,7 +115,7 @@ it("refuses a privileged database login before bootstrapping", async () => {
   const db = await createTestDb();
   try {
     await expect(
-      runProductionFirstAdmin(
+      runProductionOperation(
         { db, clock, database: "postgres" },
         {
           kind: "bootstrap-first-admin",
@@ -121,8 +134,140 @@ it("refuses an app login that unexpectedly has schema write privileges", async (
   const fixture = await appDatabase({ schemaCreate: true });
   try {
     await expect(
-      runProductionFirstAdmin(fixture, { kind: "preflight" })
+      runProductionOperation(fixture, { kind: "preflight" })
     ).rejects.toThrow(/restricted app connection/i);
+    expect(await fixture.db.select().from(auditLog)).toEqual([]);
+  } finally {
+    await fixture.db.$client.close();
+  }
+});
+
+it("rolls back recovery and then commits factor cleanup, audit and WorkOS revocation together", async () => {
+  const fixture = await appDatabase();
+  const { db } = fixture;
+  try {
+    await runProductionOperation(fixture, {
+      kind: "bootstrap-first-admin",
+      email,
+      dryRun: false,
+    });
+    const [admin] = await db
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, email));
+    if (!admin) throw new Error("Expected a synthetic super admin");
+    const now = clock.now();
+    const until = new Date(now.getTime() + 60_000);
+    const sessionId = randomUUID();
+    const providerSessionId = `session_${randomUUID()}`;
+    await db.insert(secondFactor).values({
+      id: randomUUID(),
+      userId: admin.id,
+      kind: "totp",
+      label: "Test authenticator",
+      totpSecretSealed: "synthetic",
+      confirmedAt: now,
+      createdAt: now,
+    });
+    await db.insert(session).values({
+      id: sessionId,
+      userId: admin.id,
+      token: "synthetic",
+      workosSessionId: providerSessionId,
+      createdAt: now,
+      updatedAt: now,
+      expiresAt: until,
+    });
+    await db.insert(sessionSecondFactor).values({
+      sessionId,
+      verifiedAt: now,
+      method: "totp",
+    });
+    await db.insert(webauthnChallenge).values({
+      sessionId,
+      challenge: "synthetic",
+      purpose: "verify",
+      expiresAt: until,
+    });
+    await db.insert(secondFactorLockout).values({
+      userId: admin.id,
+      failures: 5,
+      lockedUntil: until,
+    });
+
+    const recovery = {
+      kind: "reset-second-factor",
+      email: email.toUpperCase(),
+    } as const;
+    expect(
+      await runProductionOperation(fixture, { ...recovery, dryRun: true })
+    ).toBe("recovery-rolled-back");
+    expect(await db.select().from(secondFactor)).toHaveLength(1);
+    expect(await db.select().from(session)).toHaveLength(1);
+    expect(await db.select().from(sessionSecondFactor)).toHaveLength(1);
+    expect(await db.select().from(webauthnChallenge)).toHaveLength(1);
+    expect(await db.select().from(secondFactorLockout)).toHaveLength(1);
+    expect(await db.select().from(outbox)).toEqual([]);
+    expect(await db.select().from(auditLog)).toHaveLength(1);
+
+    expect(
+      await runProductionOperation(fixture, { ...recovery, dryRun: false })
+    ).toBe("factors-reset");
+    expect(await db.select().from(secondFactor)).toEqual([]);
+    expect(await db.select().from(session)).toEqual([]);
+    expect(await db.select().from(sessionSecondFactor)).toEqual([]);
+    expect(await db.select().from(webauthnChallenge)).toEqual([]);
+    expect(await db.select().from(secondFactorLockout)).toEqual([]);
+    expect(await db.select().from(outbox)).toMatchObject([
+      {
+        eventType: "identity.session_ended",
+        payload: { providerSessionId },
+      },
+    ]);
+    expect(
+      await db
+        .select()
+        .from(auditLog)
+        .where(eq(auditLog.action, "second_factor.reset"))
+    ).toMatchObject([
+      { actorKind: "system", actorProcess: "cli", entityId: admin.id },
+    ]);
+    expect(await db.select().from(userRole)).toMatchObject([
+      { role: "super_admin" },
+    ]);
+  } finally {
+    await db.$client.close();
+  }
+});
+
+it("restricts protected recovery to the CLI and a current global super admin", async () => {
+  const fixture = await appDatabase();
+  try {
+    const ordinary = await ensureVerifiedAccount(fixture, {
+      email,
+      name: "Ordinary member",
+    });
+    await expect(
+      recoverSuperAdminSecondFactors(
+        {
+          ...fixture,
+          actor: {
+            kind: "user",
+            userId: ordinary.id,
+            sessionId: randomUUID(),
+            meta: { ip: "127.0.0.1", userAgent: "test" },
+          },
+        },
+        { email }
+      )
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(
+      await runProductionOperation(fixture, {
+        kind: "reset-second-factor",
+        email,
+        dryRun: false,
+      })
+    ).toBe("recovery-target-not-found");
     expect(await fixture.db.select().from(auditLog)).toEqual([]);
   } finally {
     await fixture.db.$client.close();

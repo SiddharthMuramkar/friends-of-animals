@@ -344,6 +344,30 @@ describe("resetSecondFactors", () => {
     return { staff, staffActor };
   }
 
+  it("requires identity confirmation and refuses self-reset or a non-Staff target", async () => {
+    const h = await createHarness();
+    const { admin, actor } = await freshSuperAdmin(h);
+    const { staff } = await staffWithFactor(h);
+    const member = await h.seed.member();
+    expect(
+      await h
+        .as(actor)
+        .resetSecondFactors({ userId: staff.id, identityConfirmed: false })
+    ).toMatchObject({ ok: false, error: "invalid_input" });
+    for (const userId of [admin.id, member.id]) {
+      expect(
+        await h
+          .as(actor)
+          .resetSecondFactors({ userId, identityConfirmed: true })
+      ).toEqual({ ok: false, error: "not_found" });
+    }
+    expect(
+      (await secondFactorAudit(h)).filter(
+        (entry) => entry.action === "second_factor.reset"
+      )
+    ).toEqual([]);
+  });
+
   it("revokes the target's sessions and pending challenges so recovery starts with a fresh sign-in", async () => {
     const h = await createHarness();
     const { admin, actor } = await freshSuperAdmin(h);
@@ -357,7 +381,11 @@ describe("resetSecondFactors", () => {
       .from(secondFactor)
       .where(eq(secondFactor.userId, staff.id));
 
-    expect(await h.as(actor).resetSecondFactors({ userId: staff.id })).toEqual({
+    expect(
+      await h
+        .as(actor)
+        .resetSecondFactors({ userId: staff.id, identityConfirmed: true })
+    ).toEqual({
       ok: true,
       removed: 1,
     });
@@ -427,7 +455,9 @@ describe("resetSecondFactors", () => {
         set: { lockedUntil: new Date(h.clock.now().getTime() + 60_000) },
       });
 
-    await h.as(actor).resetSecondFactors({ userId: staff.id });
+    await h
+      .as(actor)
+      .resetSecondFactors({ userId: staff.id, identityConfirmed: true });
 
     expect(
       await h.db
@@ -444,7 +474,9 @@ describe("resetSecondFactors", () => {
     h.clock.advance({ minutes: 10, seconds: 1 });
 
     await expect(
-      h.as(actor).resetSecondFactors({ userId: staff.id })
+      h
+        .as(actor)
+        .resetSecondFactors({ userId: staff.id, identityConfirmed: true })
     ).rejects.toMatchObject({ code: "step_up_required" });
     expect(
       await h.db
@@ -465,7 +497,9 @@ describe("resetSecondFactors", () => {
     h.clock.advance({ minutes: 6 });
 
     await expect(
-      h.as(actor).resetSecondFactors({ userId: staff.id })
+      h
+        .as(actor)
+        .resetSecondFactors({ userId: staff.id, identityConfirmed: true })
     ).rejects.toMatchObject({ code: "forbidden" });
     expect(
       await h.db
@@ -483,7 +517,9 @@ describe("resetSecondFactors", () => {
 
     // The session's step-up stamp ended with it.
     await expect(
-      h.as(actor).resetSecondFactors({ userId: staff.id })
+      h
+        .as(actor)
+        .resetSecondFactors({ userId: staff.id, identityConfirmed: true })
     ).rejects.toMatchObject({ code: "step_up_required" });
     expect(
       await h.db
@@ -508,7 +544,9 @@ describe("resetSecondFactors", () => {
       h.visitor(),
     ] satisfies Actor[]) {
       await expect(
-        h.as(actor).resetSecondFactors({ userId: staff.id })
+        h
+          .as(actor)
+          .resetSecondFactors({ userId: staff.id, identityConfirmed: true })
       ).rejects.toMatchObject({ code: "forbidden" });
     }
   });
@@ -521,6 +559,11 @@ describe("factor recovery atomicity", () => {
       const h = await createHarness();
       const { actor: admin } = await freshSuperAdmin(h);
       const member = await h.seed.member();
+      if (operation === "reset")
+        await h.seed.grant(member, {
+          role: "finance",
+          scope: { type: "global" },
+        });
       const actor = await h.signIn(member);
       await h.passSecondFactor(actor);
       const verifiedBrowser = h.cookies.header();
@@ -537,7 +580,12 @@ describe("factor recovery atomicity", () => {
 
       const attempt =
         operation === "reset"
-          ? h.as(admin).resetSecondFactors({ userId: member.id })
+          ? h
+              .as(admin)
+              .resetSecondFactors({
+                userId: member.id,
+                identityConfirmed: true,
+              })
           : h.as(actor).removeSecondFactor({ factorId: factor.id });
       expect(await attempt.then(() => undefined, sqlState)).toBe("23514");
 

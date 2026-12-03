@@ -17,7 +17,7 @@ describe("protected production operations", () => {
       /^on:\n {2}workflow_dispatch:\n {4}inputs:\n {6}operation:/m
     );
     expect(config).toMatch(
-      /options:\n {10}- preflight\n {10}- bootstrap-first-admin\n/
+      /options:\n {10}- preflight\n {10}- bootstrap-first-admin\n {10}- reset-second-factor\n/
     );
     expect(config).toMatch(
       /dry_run:\n[^\n]+\n {8}type: boolean\n {8}required: true\n {8}default: true/
@@ -51,7 +51,7 @@ describe("protected production operations", () => {
       steps.filter((step) => step.includes("secrets.PROD_DIRECT_URL"))
     ).toEqual([steps[verification]]);
     const operations = steps.slice(verification + 1);
-    expect(operations).toHaveLength(2);
+    expect(operations).toHaveLength(3);
     for (const step of operations) {
       expect(step).toContain("secrets.PROD_OPS_DATABASE_URL");
       expect(step).toContain("run: pnpm --silent ops:production");
@@ -60,6 +60,9 @@ describe("protected production operations", () => {
     expect(config.match(/secrets\.PROD_FIRST_ADMIN_EMAIL/g)).toHaveLength(1);
     expect(operations[0]).not.toContain("PROD_FIRST_ADMIN_EMAIL");
     expect(operations[1]).toContain("secrets.PROD_FIRST_ADMIN_EMAIL");
+    expect(operations[2]).not.toContain("PROD_FIRST_ADMIN_EMAIL");
+    expect(config.match(/secrets\.PROD_RECOVERY_ADMIN_EMAIL/g)).toHaveLength(1);
+    expect(operations[2]).toContain("secrets.PROD_RECOVERY_ADMIN_EMAIL");
     expect(config).not.toMatch(/VERCEL_|WORKOS_|db:migrate|db:seed/);
   });
 });
