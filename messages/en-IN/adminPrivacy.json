@@ -72,6 +72,7 @@
         },
         "participants": "Until 3 years after the last competition the participant (a school's student, or an adult on their own) was registered for",
         "expiredSessions": "While the session lasts, then 30 days after it expires",
+        "expiredSignupAllowlist": "Until the address is removed or the 30-day invitation expires, then deleted by the retention sweep unless held",
         "expiredVerifications": "Until the code or link is used or expires, then 1 day at most",
         "auditLog": "Kept: the audit log is append-only, and only the database owner can remove entries",
         "capturedMessages": "30 days after the message was captured",
@@ -389,6 +390,10 @@
           "city_key": "Matches the city filter without regard to case",
           "pin_code": "Shows people roughly where an animal for adoption is, and lets them filter by it",
           "created_by_user_id": "Records which representative wrote the adoption listing"
+        },
+        "signup_allowlist_entry": {
+          "email_ciphertext": "The address approved to create an FOA account, encrypted",
+          "email_hash": "Matches an approved address without reading or disclosing it"
         },
         "institution_invitation": {
           "accepted_by_user_id": "Records which account accepted the invitation",
@@ -917,6 +922,10 @@
         "expiredSessions": {
           "name": "Expired sessions",
           "rule": "Deleted, with the network address and browser they recorded, {days, plural, one {# day} other {# days}} after the session expires."
+        },
+        "expiredSignupAllowlist": {
+          "name": "Expired sign-up allowlist entries",
+          "rule": "Deleted after removal or 30-day expiry unless a legal hold protects the record."
         },
         "capturedMessages": {
           "name": "Captured test messages",

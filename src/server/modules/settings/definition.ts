@@ -31,7 +31,8 @@ export type SettingInput =
       max: number;
       unit: SettingUnit;
     }
-  | { kind: "text"; maxLength: number };
+  | { kind: "text"; maxLength: number }
+  | { kind: "choice"; options: readonly string[] };
 
 export type SettingDefinition<T> = {
   /** Every stored and submitted value must pass it. */
@@ -49,6 +50,20 @@ export function booleanSetting(options: {
     schema: z.boolean(),
     default: options.default,
     input: { kind: "boolean" },
+  };
+}
+
+/** A value from a fixed set shown as a single choice. */
+export function choiceSetting<
+  const Options extends readonly [string, ...string[]],
+>(
+  options: Options,
+  defaultValue: NoInfer<Options[number]>
+): SettingDefinition<Options[number]> {
+  return {
+    schema: z.enum(options),
+    default: defaultValue,
+    input: { kind: "choice", options },
   };
 }
 

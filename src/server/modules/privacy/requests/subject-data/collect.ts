@@ -12,7 +12,9 @@ import { getTableColumns, inArray } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 
 import type { FieldCipher } from "../../../../crypto/field-cipher";
+import type { BlindIndex } from "../../../../crypto/blind-index";
 import type { AppDb } from "../../../../db/app-db";
+import { signupAllowlistHashesForAccounts } from "../../../../identity/signup-eligibility";
 import type { ObjectStorage } from "../../../../ports/storage";
 import { assertRowsBelongToSubject, auctionCaptureBatchId } from "./guard";
 import type { SubjectScope } from "./scope";
@@ -87,7 +89,12 @@ async function bytesOf(stream: ReadableStream<Uint8Array>) {
 }
 
 export async function collectSubjectData(
-  deps: { db: AppDb; cipher: FieldCipher; storage: ObjectStorage },
+  deps: {
+    db: AppDb;
+    cipher: FieldCipher;
+    blindIndex: BlindIndex;
+    storage: ObjectStorage;
+  },
   input: {
     scope: SubjectScope;
     subject: { kind: string; id: string };
@@ -98,8 +105,11 @@ export async function collectSubjectData(
   document: ExportDocument;
   files: { name: string; bytes: Uint8Array }[];
 }> {
-  const { db, cipher, storage } = deps;
-  const { scope } = input;
+  const { db, cipher, blindIndex, storage } = deps;
+  const signupAllowlistHashes = (
+    await signupAllowlistHashesForAccounts(db, blindIndex, input.scope.userIds)
+  ).map(({ hash }) => hash);
+  const scope = { ...input.scope, signupAllowlistHashes };
   const userIds = new Set<string>(scope.userIds);
   const allowed = new Set<string>([...scope.userIds, ...scope.profileIds]);
   const sections: ExportDocument["sections"] = {};
@@ -139,6 +149,13 @@ export async function collectSubjectData(
           participantFile ? participantFileIds : userIds
         );
       }
+    } else if (name === "signup_allowlist_entry") {
+      assertRowsBelongToSubject(
+        name,
+        raw,
+        section.owners,
+        new Set(signupAllowlistHashes)
+      );
     } else if (!evidenceBatchIds) {
       assertRowsBelongToSubject(name, raw, section.owners, allowed);
     }

@@ -36,8 +36,10 @@ import {
   VOLUNTEER_AGE_RULE_DEFAULTS,
 } from "../volunteers/domain/eligibility";
 import { RESUBMISSION_DAYS } from "../verification/domain/decide";
+import { SIGNUP_MODE_KEY, SIGNUP_MODES } from "../../identity/signup-mode";
 import {
   booleanSetting,
+  choiceSetting,
   integerSetting,
   type SettingDefinition,
   textSetting,
@@ -81,6 +83,7 @@ export const SETTINGS = {
   // needs SES configured and out of its sandbox (src/server/deps.ts,
   // DECISIONS R-27); until then sign-in says it opens soon.
   "auth.emailSignIn": booleanSetting({ default: true }),
+  [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),

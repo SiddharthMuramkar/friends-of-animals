@@ -575,6 +575,16 @@ const coordinatorInvitation = rowsOf("institution_invitation", {
   retention: AFTER_INVITATION_CLOSES,
   onExpiry: "delete_row",
 });
+const signupAllowlist = rowsOf("signup_allowlist_entry", {
+  subject: { kind: "invitee", via: "email_hash" },
+  retention: {
+    policy: "expiredSignupAllowlist",
+    periodKey: "expiredSignupAllowlist",
+    basis: "Limits who FOA has approved to create an account",
+    toConfirm: true,
+  },
+  onExpiry: "delete_row",
+});
 
 const safeguardingReport = rowsOf("safeguarding_report", {
   subject: { kind: "safeguarding_report", via: "id" },
@@ -1309,6 +1319,8 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   // Coordinator invitations (#74)
   coordinatorInvitation("identifier_ciphertext", "contact"),
   coordinatorInvitation("identifier_hash", "technical"),
+  signupAllowlist("email_ciphertext", "contact"),
+  signupAllowlist("email_hash", "technical"),
   {
     table: "institution_invitation",
     column: "token_ciphertext",

@@ -11,12 +11,14 @@ import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
+import { SIGNUP_MODE_KEY } from "@/server/identity/signup-mode";
 import type { SettingView } from "@/server/modules/settings";
 
 import {
   SettingForm,
   type SettingFormLabels,
 } from "./_components/setting-form";
+import { SignupAllowlistForm } from "./_components/signup-allowlist-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adminSettings.meta");
@@ -70,9 +72,14 @@ async function Refused({ code }: { code: DomainError["code"] }) {
 async function Settings() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  const admin = as(actor);
   let settings: SettingView[];
+  let allowlist: Awaited<ReturnType<typeof admin.listSignupAllowlist>>;
   try {
-    settings = await as(actor).listSettings();
+    [settings, allowlist] = await Promise.all([
+      admin.listSettings(),
+      admin.listSignupAllowlist(),
+    ]);
   } catch (error) {
     // listSettings refuses anyone but a super admin, and staff without
     // this session's second factor (#60). A page never calls forbidden():
@@ -96,6 +103,8 @@ async function Settings() {
         });
       case "text":
         return value === "" ? t("values.notSet") : String(value);
+      case "choice":
+        return t("values.signupMode", { mode: String(value) });
     }
   };
 
@@ -120,6 +129,19 @@ async function Settings() {
           : undefined,
     on: t("values.on"),
     off: t("values.off"),
+    choices:
+      setting.input.kind === "choice"
+        ? Object.fromEntries(
+            setting.input.options.map((mode) => [
+              mode,
+              t("values.signupMode", { mode }),
+            ])
+          )
+        : undefined,
+    signOff:
+      setting.key === SIGNUP_MODE_KEY
+        ? { label: t("form.signOff"), hint: t("form.signOffHint") }
+        : undefined,
     save: t("form.save"),
     saving: t("form.saving"),
     done: t("result.done"),
@@ -128,6 +150,57 @@ async function Settings() {
 
   return (
     <section aria-labelledby="settings-list" className="mt-10">
+      <section aria-labelledby="signup-allowlist-title" className={CARD}>
+        <SectionHeading
+          id="signup-allowlist-title"
+          title={t("allowlist.title")}
+        />
+        <p className="mt-2 text-ink-muted">{t("allowlist.description")}</p>
+        <div className="mt-4 max-w-xl">
+          <SignupAllowlistForm
+            labelId="signup-allowlist-title"
+            emailLabel={t("allowlist.email")}
+            actionLabel={t("allowlist.add")}
+            pendingLabel={t("form.saving")}
+            doneLabel={t("result.done")}
+            problemLabel={t("result.problem")}
+          />
+        </div>
+        {allowlist.length === 0 ? (
+          <p className="mt-4 text-ink-muted">{t("allowlist.empty")}</p>
+        ) : (
+          <ul className="mt-5 flex flex-col gap-3">
+            {allowlist.map((entry) => {
+              const id = `signup-allowlist-${entry.id}`;
+              return (
+                <li
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <p id={id} className="wrap-anywhere font-semibold">
+                      {entry.email}
+                    </p>
+                    <p className="text-ink-muted">
+                      {t("allowlist.expires", {
+                        date: format.dateTime(entry.expiresAt, "longDateTime"),
+                      })}
+                    </p>
+                  </div>
+                  <SignupAllowlistForm
+                    labelId={id}
+                    entryId={entry.id}
+                    actionLabel={t("allowlist.remove")}
+                    pendingLabel={t("form.saving")}
+                    doneLabel={t("result.done")}
+                    problemLabel={t("result.problem")}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
       <SectionHeading id="settings-list" title={t("listTitle")} />
       <ul className="mt-5 flex flex-col gap-5">
         {settings.map((setting) => {
@@ -162,6 +235,18 @@ async function Settings() {
                   <dd className="text-ink-muted wrap-anywhere">
                     {lastChange(setting)}
                   </dd>
+                  {setting.signOffIssue === undefined ? null : (
+                    <>
+                      <dt className="font-semibold text-ink">
+                        {t("facts.signOff")}
+                      </dt>
+                      <dd>
+                        {t("facts.signOffIssue", {
+                          issue: String(setting.signOffIssue),
+                        })}
+                      </dd>
+                    </>
+                  )}
                 </dl>
                 {setting.storedInvalid ? (
                   <p className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-warning-border bg-warning-bg p-3 text-ink">

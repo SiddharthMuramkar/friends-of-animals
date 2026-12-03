@@ -38,6 +38,7 @@ import { BREACH_RECORDS, SAFEGUARDING_REPORTS } from "./module-owned";
 import { PRIVACY_REQUESTS } from "./privacy-requests";
 import { ORPHANED_PROFILES } from "./profiles";
 import { EXPIRED_SESSIONS, EXPIRED_VERIFICATIONS } from "./sign-in";
+import { EXPIRED_SIGNUP_ALLOWLIST } from "./signup-allowlist";
 import { VOLUNTEER_APPLICATIONS } from "./volunteers";
 import { ADOPTION_APPLICATIONS } from "./adoption";
 import type { RetentionPolicy } from "./types";
@@ -47,6 +48,7 @@ export type { CandidateQuery, RetentionPolicy } from "./types";
 export const SWEPT_POLICIES: readonly RetentionPolicy[] = [
   EXPIRED_VERIFICATIONS,
   EXPIRED_SESSIONS,
+  EXPIRED_SIGNUP_ALLOWLIST,
   CAPTURED_MESSAGES,
   MESSAGE_DELIVERIES,
   READ_INBOX_ITEMS,

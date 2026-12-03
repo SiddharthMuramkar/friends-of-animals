@@ -51,6 +51,14 @@ Encrypt a column with `encryptedText()` when it identifies a person directly,
 such as a phone number, personal email address or date of birth. An institution's
 own office contact details are stored plain and listed in the catalogue.
 
+The sign-up allowlist (#343) holds an encrypted email and a purpose-scoped
+blind index. An entry permits sign-up for 30 days or until a super admin
+revokes it. The retention sweep removes expired or revoked entries when
+enforcement is enabled, respecting legal holds linked to verified accounts.
+Verified account holders' rights exports include their own records without
+blind indexes; erasure removes them unless held. Allowlist administration
+audits only opaque row IDs and expiry details.
+
 A directory listing (#127) can be an individual rescuer's or foster caregiver's own,
 so its name, slug, description, place and contacts are personal data. Its address,
 phone and email are encrypted; city, state and pin code stay plain because the
