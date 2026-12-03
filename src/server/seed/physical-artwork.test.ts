@@ -1,14 +1,47 @@
 import { describe, it, expect } from "vitest";
 import { createHarness } from "@/test/harness";
-import { SEED_COMPETITION_MANAGER } from "./competitions";
-import { SEED_GUARDIANS } from "./guardians";
-import { SEED_COORDINATORS } from "./coordinators";
-import { SEED_ARTWORK, SEED_ARTWORK_VERIFIER } from "./physical-artwork";
+import { SEED_COMPETITION_MANAGER, seedCompetitions } from "./competitions";
+import { SEED_GUARDIANS, seedGuardians } from "./guardians";
+import { SEED_COORDINATORS, seedCoordinators } from "./coordinators";
+import {
+  SEED_ARTWORK,
+  SEED_ARTWORK_VERIFIER,
+  seedPhysicalArtwork,
+} from "./physical-artwork";
+
+import { seedFunctions } from "./builders";
+import { seedIdentity } from "./identity";
+import { seedJudging } from "./judging";
+import { seedConsent } from "./consent";
+import { seedCompetitionTerms } from "./competition-terms";
+import { seedSettings } from "./settings";
+import { seedInstitutions } from "./institutions";
+import { seedRegistrations } from "./registration";
+import { seedPayments } from "./payments";
+import { seedParticipants } from "./participants";
+import { seedAuctions } from "./auctions";
+
+const { seedPreview: seedArtworkCustody } = seedFunctions([
+  seedIdentity,
+  seedCompetitions,
+  seedJudging,
+  seedConsent,
+  seedCompetitionTerms,
+  seedSettings,
+  seedInstitutions,
+  seedCoordinators,
+  seedRegistrations,
+  seedPayments,
+  seedParticipants,
+  seedGuardians,
+  seedPhysicalArtwork,
+  seedAuctions,
+]);
 
 describe("physical artwork preview", () => {
   it("shows the manager, school and guardian realistic artwork custody, and reseeds safely", async () => {
     const h = await createHarness();
-    await h.seed.preview();
+    await seedArtworkCustody(h.deps);
     const manager = h.as(await h.signIn(SEED_COMPETITION_MANAGER));
     const board = await manager.listArtworks({
       competitionId: SEED_ARTWORK.competitionId,
@@ -75,7 +108,7 @@ describe("physical artwork preview", () => {
       ok: true,
       discrepancies: [{ artworkCode: SEED_ARTWORK.codes[4] }],
     });
-    await h.seed.preview();
+    await seedArtworkCustody(h.deps);
     expect(
       await manager.listArtworks({ competitionId: SEED_ARTWORK.competitionId })
     ).toEqual(board);
