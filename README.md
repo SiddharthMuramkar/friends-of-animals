@@ -418,7 +418,7 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 - **Staff roles:** `staff_admin`, `super_admin`, `competition_manager`, `content_manager`, `community_manager`, `finance`, `auction_manager`, `adoption_coordinator`, `safeguarding_lead`. All need the second factor. Other roles include `institution_admin`, `institution_coordinator` and `guardian`.
 - `access/policies.ts` joins every module's `policy.ts` into one `POLICY`, one rule per action. **Super admin is not a wildcard**: each rule names its roles, and only `safeguarding_lead` can read safeguarding reports.
 - `access/can.ts` reads the user's grants from the database on every call, so a grant or revoke takes effect at once.
-- The first super admin comes from the command line ([Making the first super admin](#making-the-first-super-admin)). Later grants are made at `/admin/roles`.
+- The first production super admin comes from [protected production operations](docs/production-operations.md). Later grants are made at `/admin/roles`.
 
 ### Audit log
 
@@ -1660,7 +1660,7 @@ APP_ENV=production pnpm db:migrate
 pnpm db:verify
 ```
 
-Build each URL from the Console's connection string for that role: same host, the role's password, database `foa`, `sslmode=verify-full`. The pooled host has `-pooler` after the endpoint id; the direct host doesn't. A rerun of the bootstrap is safe: it re-grants nothing a migration narrowed, and it does not rotate existing Neon role passwords. It adds no data: production gets no seed, and the first super admin comes from `pnpm admin:bootstrap-super-admin`.
+Build each URL from the Console's connection string for that role: same host, the role's password, database `foa`, `sslmode=verify-full`. The pooled host has `-pooler` after the endpoint id; the direct host doesn't. A rerun of the bootstrap is safe: it re-grants nothing a migration narrowed, and it does not rotate existing Neon role passwords. Production's first super admin comes from [protected production operations](docs/production-operations.md).
 
 | Login          | Connection                     | Used by                                         | Rights                                                                                                                                      | Limits                                                               |
 | -------------- | ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -1910,10 +1910,10 @@ Staff need a second factor before any staff page. Every seeded staff account alr
 pnpm admin:bootstrap-super-admin --email <address> [--name "<name>"] [--target <host>/<database>]
 ```
 
-- It connects through `DIRECT_URL` and prints the target first.
+- The command is for guarded local databases. It connects through the local `DIRECT_URL` and prints the target first.
 - It creates a verified account if the address has none, then grants the global super admin role, through the audit log.
 - It refuses once any global super admin exists, so on a seeded database it always refuses.
-- `--target` must name the same `<host>/<database>` as `DIRECT_URL`; without it the script works only on a local database. The production run is in [Go-live](#go-live).
+- If supplied, `--target` must match the local `DIRECT_URL`. Use [protected production operations](docs/production-operations.md) for production.
 - The new admin enrols a second factor at first staff sign-in. Later roles are granted at `/admin/roles`.
 
 ### Background work locally
@@ -2300,11 +2300,7 @@ AWS approves SES ─► email sign-in works ─► bootstrap the first super adm
    6. Do not turn on visitor analytics (#308, #319).
 3. **After the first deploy:** run the Sentry checks in [docs/vps-exit/sentry-monitoring.md](docs/vps-exit/sentry-monitoring.md) "Verification" (synthetic browser, server and Worker errors reach the EU projects; uptime alert and recovery; the first 03:30 IST nightly check-in). Then the hosted Worker checks #317 couldn't run on a throwaway project ([evidence](docs/vps-exit/worker-hosted.md)): the first real 03:30 IST run is handled and checks in to Sentry's `foa-nightly` monitor; one exhausted synthetic Delivery raises a scrubbed Worker alert; afterwards the Neon compute goes idle. Then remove leftovers on the same project: the custom environment `staging`, any Preview-scoped variables, and the domains `shipped-it.dev` and `www.shipped-it.dev` ([Old names and leftover accounts](#old-names-and-leftover-accounts)).
 4. **Name FOA's staff** (HR-17): super admins, two finance approvers, the safeguarding lead and a deputy, a grievance officer, two results approvers. Each enrols a second factor.
-5. **Bootstrap the first super admin** (HR-18) once email sign-in works. On the owner's laptop, in a checkout of `main` after `pnpm install`, with the Neon migrator's direct address loaded from the password manager into `DIRECT_URL` (never typed on the command line or kept in a file):
-   ```sh
-   pnpm admin:bootstrap-super-admin --email <address> --name "<name>" --target <host>/<database>
-   ```
-   Without `--target` it refuses and its message names the exact value. Grant the other roles at `/admin/roles`.
+5. **Bootstrap the first super admin** (HR-18) through [protected production operations](docs/production-operations.md). The owner verifies the target, runs a rollback rehearsal and then approves the first-admin transaction. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
 
 ### Canonical domain smoke

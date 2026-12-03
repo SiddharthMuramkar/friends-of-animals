@@ -1,0 +1,78 @@
+name: Protected production operations
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Read-only preflight or first-admin bootstrap
+        type: choice
+        options:
+          - preflight
+          - bootstrap-first-admin
+        required: true
+        default: preflight
+      dry_run:
+        description: Roll back the bootstrap transaction after checking it
+        type: boolean
+        required: true
+        default: true
+      target:
+        description: Confirm the direct Neon host and database as host/database
+        type: string
+        required: true
+
+concurrency:
+  group: deploy-production
+  queue: max
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  operate:
+    name: Verify and operate on the confirmed database
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == github.repository_owner_id &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Configure the owner reviewer and main-only access before adding secrets.
+    environment:
+      name: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          save-cache: false
+
+      - name: Verify the migration ledger
+        env:
+          APP_ENV: production
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+          FOA_PRODUCTION_TARGET: ${{ inputs.target }}
+        run: pnpm --silent db:check-migration-ledger
+
+      - name: Check the restricted app connection
+        if: inputs.operation == 'preflight'
+        env:
+          APP_ENV: production
+          PROD_OPS_DATABASE_URL: ${{ secrets.PROD_OPS_DATABASE_URL }}
+          FOA_PRODUCTION_TARGET: ${{ inputs.target }}
+          FOA_PRODUCTION_OPERATION: preflight
+        run: pnpm --silent ops:production
+
+      - name: Bootstrap the first super admin
+        if: inputs.operation == 'bootstrap-first-admin'
+        env:
+          APP_ENV: production
+          PROD_OPS_DATABASE_URL: ${{ secrets.PROD_OPS_DATABASE_URL }}
+          PROD_FIRST_ADMIN_EMAIL: ${{ secrets.PROD_FIRST_ADMIN_EMAIL }}
+          FOA_PRODUCTION_TARGET: ${{ inputs.target }}
+          FOA_PRODUCTION_OPERATION: bootstrap-first-admin
+          FOA_PRODUCTION_DRY_RUN: ${{ inputs.dry_run }}
+        run: pnpm --silent ops:production

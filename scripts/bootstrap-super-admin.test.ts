@@ -25,6 +25,43 @@ const PASSWORD = "pw-not-printed";
 const QUERY_VALUE = "param-not-printed";
 
 describe("pnpm admin:bootstrap-super-admin", () => {
+  it("refuses a deployed role on loopback even with a confirmed target", async () => {
+    const script = spawn(
+      process.execPath,
+      [
+        TSX,
+        SCRIPT,
+        "--email",
+        "owner@example.test",
+        "--target",
+        "127.0.0.1/foa",
+      ],
+      {
+        env: {
+          NODE_ENV: process.env.NODE_ENV,
+          APP_ENV: "local",
+          DIRECT_URL:
+            "postgres://foa_migrator:synthetic-not-printed@127.0.0.1:1/foa",
+        },
+      }
+    );
+    onTestFinished(() => {
+      script.kill();
+    });
+    let output = "";
+    script.stdout.setEncoding("utf8").on("data", (part: string) => {
+      output += part;
+    });
+    script.stderr.setEncoding("utf8").on("data", (part: string) => {
+      output += part;
+    });
+    const [code] = await once(script, "close");
+    expect(code).toBe(2);
+    expect(output).toBe(
+      "Use a local rehearsal database or the protected production workflow.\n"
+    );
+  });
+
   it("names its target before it connects, and fails without credentials or the URL's query", async () => {
     let stdout = "";
     let stderr = "";
