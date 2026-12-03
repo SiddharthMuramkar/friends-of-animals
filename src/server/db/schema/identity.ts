@@ -50,6 +50,8 @@ export const user = pgTable(
      */
     email: text().notNull().unique(),
     emailVerified: boolean("email_verified").notNull().default(false),
+    /** Set only after WorkOS verifies the email for this FOA account. */
+    workosUserId: text("workos_user_id").unique(),
     /**
      * The phone number (E.164, e.g. "+919876543210"), encrypted with the
      * field cipher for purpose "user.phone". Never readable in the table.
@@ -90,6 +92,8 @@ export const session = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     token: text().notNull().unique(),
+    /** Stable WorkOS session ID. Null for sessions issued before cutover. */
+    workosSessionId: text("workos_session_id").unique(),
     expiresAt: timestamptz("expires_at").notNull(),
     /** The IP and browser the session was started from, shown to its user. */
     ipAddress: text("ip_address"),

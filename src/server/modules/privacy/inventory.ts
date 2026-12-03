@@ -1075,6 +1075,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   // Accounts (#57, #58)
   user("name", "identity"),
   user("email", "contact"),
+  user("workos_user_id", "technical"),
   user("phone_ciphertext", "contact"),
   user("phone_hash", "technical"),
   user("image", "identity"),
@@ -1086,6 +1087,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   account("password", "technical"),
   session("user_id", "identity"),
   session("token", "technical"),
+  session("workos_session_id", "technical"),
   session("ip_address", "technical"),
   session("user_agent", "technical"),
   verification("identifier", "contact"),
