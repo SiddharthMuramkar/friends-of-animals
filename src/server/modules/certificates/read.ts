@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, can } from "../../access/can";
 import { recordAudit } from "../../audit/record";
@@ -22,7 +22,7 @@ import { takeFormAllowance } from "../public-forms/rate-limit";
 import { normaliseCertificateNumber } from "./domain/number";
 import { indianDateAt } from "../registration/domain/calendar-date";
 import { queueCertificateRender } from "./issue";
-import { readCertificateReadiness } from "./render";
+import { readCertificateReadiness, RENDER_WAIT_MS } from "./render";
 import type { CertificateRenderStatus } from "./domain/status";
 import { DomainError } from "../../errors";
 import { STAMP_SETTINGS } from "../stamping/domain/variants";
@@ -95,14 +95,32 @@ export async function listCertificates(
 }
 /**
  * What pending certificates wait for, so staff see why none renders: null
- * when the site is ready (#358).
+ * when the site is ready (#358). PDF processing is only known to the
+ * worker, so it shows here as "processing" once a certificate of this
+ * competition has waited over RENDER_WAIT_MS without a single attempt.
  */
 export async function getCertificateReadiness(
   ctx: UseCaseContext,
   { competitionId }: { competitionId: string }
 ) {
   await authorize(ctx, "certificates.list", scope(competitionId));
-  const readiness = await readCertificateReadiness(ctx);
+  const before = new Date(ctx.clock.now().getTime() - RENDER_WAIT_MS);
+  const [stalled] = await ctx.db
+    .select({ id: certificate.id })
+    .from(certificate)
+    .where(
+      and(
+        eq(certificate.competitionId, competitionId),
+        eq(certificate.status, "issued"),
+        eq(certificate.renderStatus, "pending"),
+        eq(certificate.renderAttempts, 0),
+        lt(certificate.issuedAt, before)
+      )
+    )
+    .limit(1);
+  const readiness = await readCertificateReadiness(ctx, {
+    processing: !stalled,
+  });
   return { waitingFor: readiness.ready ? null : readiness.waitingFor };
 }
 export async function listVolunteerCertificates(ctx: UseCaseContext) {

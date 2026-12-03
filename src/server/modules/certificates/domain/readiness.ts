@@ -6,7 +6,12 @@
 
 import { productionSiteOrigin } from "../../../../lib/canonical-site";
 
-export const CERTIFICATE_WAITS = ["storage", "address", "signatory"] as const;
+export const CERTIFICATE_WAITS = [
+  "storage",
+  "address",
+  "signatory",
+  "processing",
+] as const;
 export type CertificateWait = (typeof CERTIFICATE_WAITS)[number];
 
 export type CertificateSignatory = {
@@ -34,6 +39,12 @@ export function certificateReadiness(input: {
   keyPrefix: string | null;
   /** The signatory in the published site facts; "" while not entered. */
   signatory: { name: string; title: string };
+  /**
+   * False when PDF processing isn't ready: not set up, or its snapshot is
+   * missing or expired. Only the worker sees that, when it tries; staff
+   * see it once a certificate has waited longer than it should.
+   */
+  processing?: boolean;
 }): CertificateReadiness {
   if (input.keyPrefix === null) return { ready: false, waitingFor: "storage" };
   const production = input.appEnv === "production";
@@ -43,8 +54,11 @@ export function certificateReadiness(input: {
   if (!baseUrl) return { ready: false, waitingFor: "address" };
   const name = input.signatory.name.trim();
   const title = input.signatory.title.trim();
-  if (name && title)
-    return { ready: true, baseUrl, signatory: { name, title, sample: false } };
-  if (production) return { ready: false, waitingFor: "signatory" };
-  return { ready: true, baseUrl, signatory: SAMPLE_SIGNATORY };
+  if (!(name && title) && production)
+    return { ready: false, waitingFor: "signatory" };
+  if (input.processing === false)
+    return { ready: false, waitingFor: "processing" };
+  const signatory =
+    name && title ? { name, title, sample: false } : SAMPLE_SIGNATORY;
+  return { ready: true, baseUrl, signatory };
 }

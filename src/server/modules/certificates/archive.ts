@@ -30,6 +30,7 @@ import { DomainError } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { OutboxDeps } from "../../outbox/handlers";
+import { startsAsPdf } from "../../ports/pdf";
 import type { UseCaseContext } from "../../use-cases";
 import { institutionResource } from "../institutions/coordinators/policy";
 import { activeLegalHolds, lockRetentionHolds } from "../privacy/holds";
@@ -370,7 +371,7 @@ async function zipOf(ctx: JobsContext, rows: Pdfs) {
       if (
         total > MAX_ARCHIVE_BYTES ||
         bytes.byteLength !== pdf.size ||
-        new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-"
+        !startsAsPdf(bytes)
       )
         return null;
       parts.push({ name: `${pdf.number}.pdf`, bytes });

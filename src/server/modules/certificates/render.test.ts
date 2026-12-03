@@ -10,7 +10,8 @@ import {
   outbox,
 } from "../../db/schema";
 import { createApp } from "../../app";
-import type { PdfRenderer } from "../../ports/pdf";
+import { PdfNotReadyError, type PdfRenderer } from "../../ports/pdf";
+import { RENDER_WAIT_MS } from "./render";
 import { SEED_ACCOUNTS } from "../../seed/accounts";
 import { SEED_RESULTS } from "../../seed/results";
 import { managerOf, signedInWith } from "../judging/testing";
@@ -141,6 +142,67 @@ it("waits for the real HTTPS address instead of spending attempts on a vercel.ap
     renderStatus: "pending",
     renderAttempts: 0,
   });
+});
+
+it("waits for PDF processing (no snapshot yet) without spending attempts, and tells staff once it has waited an hour", async () => {
+  const h = await createHarness();
+  const { mine } = await seeded(h);
+  await publishSignatory(h);
+  let ready = false;
+  const app = production(h, {
+    render: async (job) => {
+      if (!ready) throw new PdfNotReadyError();
+      return h.pdf.render(job);
+    },
+  });
+  const manager = await signedInWith(h, managerOf(SEED_RESULTS.competitionId));
+  const readiness = () =>
+    app
+      .as(manager)
+      .getCertificateReadiness({ competitionId: SEED_RESULTS.competitionId });
+
+  for (let i = 0; i < 4; i++)
+    await app.as(worker).renderCertificate({ certificateId: mine.id });
+  expect(await stored(h, mine.id)).toMatchObject({
+    renderStatus: "pending",
+    renderAttempts: 0,
+  });
+  expect(
+    (await renders(h, mine.id)).filter((d) => d.availableAt > h.clock.now())
+      .length
+  ).toBeGreaterThan(0);
+  h.clock.advance({ milliseconds: RENDER_WAIT_MS + 1000 });
+  expect(await readiness()).toEqual({ waitingFor: "processing" });
+
+  ready = true;
+  const pending = await h.db
+    .select({ id: certificate.id })
+    .from(certificate)
+    .where(
+      and(
+        eq(certificate.competitionId, SEED_RESULTS.competitionId),
+        eq(certificate.renderStatus, "pending")
+      )
+    );
+  for (const { id } of pending)
+    await app.as(worker).renderCertificate({ certificateId: id });
+  expect(await stored(h, mine.id)).toMatchObject({
+    renderStatus: "rendered",
+    renderAttempts: 1,
+  });
+  expect(await readiness()).toEqual({ waitingFor: null });
+});
+
+it("refuses certificate readiness to someone who can't list the competition's certificates", async () => {
+  const h = await createHarness();
+  await seeded(h);
+  const member = await h.signIn(await h.seed.member());
+  for (const actor of [member, h.visitor()])
+    await expect(
+      h
+        .as(actor)
+        .getCertificateReadiness({ competitionId: SEED_RESULTS.competitionId })
+    ).rejects.toMatchObject({ code: "forbidden" });
 });
 
 it("renders without holding the competition, and drops the PDF when the certificate is corrected meanwhile", async () => {

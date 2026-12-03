@@ -146,7 +146,7 @@ export function mediaCapabilities(
 }
 
 /** The media consumer's PDF renderer: Chromium in a Sandbox (#358), or none. */
-function pdfFor(config: WorkerConfig) {
+function pdfFor(config: WorkerConfig, errors: ErrorReporter) {
   const sandbox = config.sandbox;
   const name = sandbox?.certificatePdfName;
   if (config.queue.name !== "media" || !sandbox || !name || !config.r2)
@@ -155,6 +155,7 @@ function pdfFor(config: WorkerConfig) {
     runner: boundedSandboxRunner(vercelSandboxProvider()),
     region: sandbox.region,
     snapshot: () => latestSnapshotOf(name),
+    errors,
   });
 }
 
@@ -250,7 +251,7 @@ function workerDepsFor(
         ? mediaProcessorFor(mediaCapabilities(config))
         : unconfiguredMedia
     ),
-    pdf: pdfFor(config),
+    pdf: pdfFor(config, errors),
   };
 }
 

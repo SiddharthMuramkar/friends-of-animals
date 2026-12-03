@@ -96,7 +96,8 @@
     "waiting": {
       "storage": "Certificate PDFs are waiting: file storage is not set up yet. They will be made automatically once it is.",
       "address": "Certificate PDFs are waiting: the site's real https:// address is not set yet, so the QR code has nowhere to point. They will be made automatically once it is.",
-      "signatory": "Certificate PDFs are waiting: FOA's certificate signatory is not entered yet. A content manager adds the name and title under Site facts; the PDFs are then made automatically within the hour."
+      "signatory": "Certificate PDFs are waiting: FOA's certificate signatory is not entered yet. A content manager adds the name and title under Site facts; the PDFs are then made automatically within the hour.",
+      "processing": "Certificate PDFs have waited over an hour: PDF processing is not ready. It may not be set up yet, or its snapshot may be missing or expired; the site owner has been alerted. They will be made automatically once it is ready."
     }
   }
 }
