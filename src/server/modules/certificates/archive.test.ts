@@ -449,3 +449,55 @@ it("revokes while external PDF work is in flight and sweeps a rejected output du
       .filter((key) => key.includes("/certificate_pdf/"))
   ).toEqual([]);
 });
+
+it("recovers an expired PDF claim and sweeps the late output without touching the replacement", async () => {
+  const h = await createHarness();
+  const school = await confirmedSchool(h, { students: 1 });
+  const c = await certificateFor(h, school.registrationIds[0]!);
+  const entered = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  const interrupted = renderCertificate(
+    {
+      ...h.deps,
+      actor: worker,
+      pdf: {
+        async render(job) {
+          entered.resolve();
+          await finish.promise;
+          return h.deps.pdf.render(job);
+        },
+      },
+      storage: { write: (object) => h.storage.write(object) },
+    },
+    { certificateId: c.id }
+  );
+  void interrupted.catch(() => {});
+  try {
+    await Promise.race([
+      entered.promise,
+      interrupted.then(() => {
+        throw new Error("renderer never started");
+      }),
+    ]);
+    h.clock.advance({ minutes: 5 });
+    await h.as(worker).renderCertificate({ certificateId: c.id });
+  } finally {
+    finish.resolve();
+    await interrupted;
+  }
+  const [replacement] = await h.db
+    .select({ key: fileAsset.storageKey, attempts: certificate.renderAttempts })
+    .from(certificate)
+    .innerJoin(fileAsset, eq(fileAsset.id, certificate.pdfFileId))
+    .where(eq(certificate.id, c.id));
+  expect(replacement?.attempts).toBe(1);
+  const pdfKeys = () =>
+    h.storage
+      .keys(h.deps.files.bucket)
+      .filter((key) => key.includes("/certificate_pdf/"));
+  expect(pdfKeys()).toHaveLength(2);
+
+  h.clock.advance({ minutes: 16 });
+  await h.drain();
+  expect(pdfKeys()).toEqual([replacement?.key]);
+});

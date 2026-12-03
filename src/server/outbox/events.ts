@@ -552,7 +552,7 @@ export type DomainEvent =
     }
   | {
       type: "certificate.output_allocated";
-      aggregate: { type: "certificate_output"; id: string };
+      aggregate: { type: "certificate" | "certificate_output"; id: string };
       payload: { artifactId: string; kind: "pdf" | "archive" };
     }
   | {

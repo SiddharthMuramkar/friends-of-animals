@@ -16,7 +16,10 @@ import { DeferredDelivery } from "../../outbox/retry-policy";
 import { PdfRenderError, unconfiguredPdfRenderer } from "../../ports/pdf";
 import { unconfiguredStorage } from "../../ports/storage";
 import { lockSubject } from "../privacy/requests/submit";
-import { allocateCertificateOutput } from "./artifacts";
+import {
+  claimCertificatePdfOutput,
+  releaseCertificatePdfClaim,
+} from "./artifacts";
 import { certificateDocument, readCertificateSignatory } from "./document";
 import { afterRenderFailure } from "./domain/status";
 import { readyCertificateRecipients } from "./messages";
@@ -31,7 +34,7 @@ export type RenderContext = Pick<
 };
 
 const READINESS_RETRY_MS = 6 * 60 * 60 * 1000;
-const CHANGED_SIGNATORY_RETRY_MS = 60 * 1000;
+const RENDER_RECHECK_DELAY_MS = 60 * 1000;
 
 /** Lock in the same order for planning and committing, never during I/O. */
 async function pendingCertificate(tx: AppDb, id: string) {
@@ -97,15 +100,26 @@ export async function renderCertificate(
         "Certificate signatory is not published",
         readyAt
       );
+    const claim = await claimCertificatePdfOutput({ ...ctx, db: tx }, row.id);
+    if (!claim.claimed)
+      throw new DeferredDelivery(
+        "Certificate PDF is already rendering",
+        claim.until
+      );
     return {
       row,
       signatory,
       document: certificateDocument(row, comp ?? null, baseUrl, signatory),
-      output: await allocateCertificateOutput({ ...ctx, db: tx }, "pdf"),
+      ...claim,
     };
   });
   if (!planned) return;
-  const { row: original, output, document } = planned;
+  const { row: original, output, document, until } = planned;
+  const recheck = (reason: string) =>
+    new DeferredDelivery(
+      reason,
+      new Date(ctx.clock.now().getTime() + RENDER_RECHECK_DELAY_MS)
+    );
   const sameAttempt = (row: Awaited<ReturnType<typeof pendingCertificate>>) =>
     row !== undefined && row.renderAttempts === original.renderAttempts;
 
@@ -129,7 +143,9 @@ export async function renderCertificate(
   } catch {
     const retry = await ctx.db.transaction(async (tx) => {
       const row = await pendingCertificate(tx, certificateId);
+      await releaseCertificatePdfClaim(tx, output.artifactId, until);
       if (!sameAttempt(row)) return false;
+      if (ctx.clock.now() >= until) return "expired";
       const next = afterRenderFailure({
         attempts: original.renderAttempts,
         maxAttempts: 3,
@@ -140,20 +156,24 @@ export async function renderCertificate(
         .where(eq(certificate.id, certificateId));
       return next.shouldRequeue;
     });
+    if (retry === "expired")
+      throw recheck("Certificate PDF reservation expired");
     if (retry) throw new PdfRenderError();
     return;
   }
 
   const stored = await ctx.db.transaction(async (tx) => {
     const row = await pendingCertificate(tx, certificateId);
-    if (!row || !sameAttempt(row)) return false;
+    await releaseCertificatePdfClaim(tx, output.artifactId, until);
+    if (!row || !sameAttempt(row)) return "stale";
+    if (ctx.clock.now() >= until) return "expired";
     if (planned.signatory) {
       const current = await readCertificateSignatory(tx, { lock: true });
       if (
         current?.name !== planned.signatory.name ||
         current.title !== planned.signatory.title
       )
-        return null;
+        return "signatory_changed";
     }
     const now = ctx.clock.now();
     await tx.insert(fileAsset).values({
@@ -209,14 +229,13 @@ export async function renderCertificate(
           });
       }
     }
-    return true;
+    return "stored";
   });
-  // A correction, erasure or competing render won. The earlier outbox
-  // delivery will repeat cleanup if deletion fails or this invocation dies.
-  if (!stored) await ctx.storage.delete?.(output).catch(() => {});
-  if (stored === null)
-    throw new DeferredDelivery(
-      "Certificate signatory changed during rendering",
-      new Date(ctx.clock.now().getTime() + CHANGED_SIGNATORY_RETRY_MS)
-    );
+  // The earlier outbox delivery repeats cleanup if immediate deletion fails
+  // or this invocation dies before the output can be attached.
+  if (stored !== "stored") await ctx.storage.delete?.(output).catch(() => {});
+  if (stored === "expired")
+    throw recheck("Certificate PDF reservation expired");
+  if (stored === "signatory_changed")
+    throw recheck("Certificate signatory changed during rendering");
 }
