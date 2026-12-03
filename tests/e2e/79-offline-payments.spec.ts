@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./support/test";
 
 import { base32Decode } from "../../src/server/modules/second-factor/domain/base32";
 import { totpCode } from "../../src/server/modules/second-factor/domain/totp";

@@ -1,0 +1,170 @@
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.development.js b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+index 9cb40b56ebb66b17f5e8ddd1b4e536b0bbb775df..5b386b50bc19e71f1e6f7f84c526ec498b7edbe2 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.development.js
+@@ -24273,6 +24273,12 @@
+                 error.message ||
+               "Skipping view transition because viewport size changed." ===
+                 error.message ||
++              "Transition was aborted because of invalid state." ===
++                error.message ||
++              "Transition was aborted because of invalid state. Document hidden" ===
++                error.message ||
++              "Transition was aborted because of invalid state. Viewport size changed" ===
++                error.message ||
+               "Transition was aborted because of invalid state" ===
+                 error.message
+             )
+diff --git a/dist/compiled/react-dom/cjs/react-dom-client.production.js b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+index 49b478252efd4b7a72cbd156d78ab8ae7a385091..fe1f0e7a04e32ee7abe43dc3e5b8fb89788b671c 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-client.production.js
++++ b/dist/compiled/react-dom/cjs/react-dom-client.production.js
+@@ -15886,6 +15886,12 @@ function startViewTransition(
+                     error.message ||
+                   "Skipping view transition because viewport size changed." ===
+                     error.message ||
++                  "Transition was aborted because of invalid state." ===
++                    error.message ||
++                  "Transition was aborted because of invalid state. Document hidden" ===
++                    error.message ||
++                  "Transition was aborted because of invalid state. Viewport size changed" ===
++                    error.message ||
+                   "Transition was aborted because of invalid state" ===
+                     error.message
+                 )
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+index c2b404c698ea39714797fc53784ac64e3901ba3b..1d06c51188027a38cabdea1d12df47c1ccbcbbd3 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.development.js
+@@ -24281,6 +24281,12 @@
+                 error.message ||
+               "Skipping view transition because viewport size changed." ===
+                 error.message ||
++              "Transition was aborted because of invalid state." ===
++                error.message ||
++              "Transition was aborted because of invalid state. Document hidden" ===
++                error.message ||
++              "Transition was aborted because of invalid state. Viewport size changed" ===
++                error.message ||
+               "Transition was aborted because of invalid state" ===
+                 error.message
+             )
+diff --git a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+index cc35e673f245ed52d7940f8b42ca13cb6782503c..541e8c6de02b9e1754ad91d6f13d4b41605382ee 100644
+--- a/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
++++ b/dist/compiled/react-dom/cjs/react-dom-profiling.profiling.js
+@@ -17790,6 +17790,12 @@ function startViewTransition(
+                     error.message ||
+                   "Skipping view transition because viewport size changed." ===
+                     error.message ||
++                  "Transition was aborted because of invalid state." ===
++                    error.message ||
++                  "Transition was aborted because of invalid state. Document hidden" ===
++                    error.message ||
++                  "Transition was aborted because of invalid state. Viewport size changed" ===
++                    error.message ||
+                   "Transition was aborted because of invalid state" ===
+                     error.message
+                 )
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js b/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
+index 161d6d1415e75c7af2ff944cd86f33b2607cd492..8c080edd4891ecb5f183f0aa005c4a62f54aa974 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-client.development.js
+@@ -26345,6 +26345,12 @@
+                 error.message ||
+               "Skipping view transition because viewport size changed." ===
+                 error.message ||
++              "Transition was aborted because of invalid state." ===
++                error.message ||
++              "Transition was aborted because of invalid state. Document hidden" ===
++                error.message ||
++              "Transition was aborted because of invalid state. Viewport size changed" ===
++                error.message ||
+               "Transition was aborted because of invalid state" ===
+                 error.message
+             )
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js b/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
+index 2e14f4bb0797bfd42dafa7b321f91cb1f32111f4..575be1466069dc4591d63778af6c230e277ee33c 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-client.production.js
+@@ -17415,6 +17415,12 @@ function customizeViewTransitionError(error, ignoreAbort) {
+             error.message ||
+           "Skipping view transition because viewport size changed." ===
+             error.message ||
++          "Transition was aborted because of invalid state." ===
++            error.message ||
++          "Transition was aborted because of invalid state. Document hidden" ===
++            error.message ||
++          "Transition was aborted because of invalid state. Viewport size changed" ===
++            error.message ||
+           "Transition was aborted because of invalid state" === error.message
+         )
+           return null;
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
+index 29430600e3922795911017f5155f1d51a11de351..271381d827db5e768c78c11e4f5ed4ff79e3135b 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.development.js
+@@ -26353,6 +26353,12 @@
+                 error.message ||
+               "Skipping view transition because viewport size changed." ===
+                 error.message ||
++              "Transition was aborted because of invalid state." ===
++                error.message ||
++              "Transition was aborted because of invalid state. Document hidden" ===
++                error.message ||
++              "Transition was aborted because of invalid state. Viewport size changed" ===
++                error.message ||
+               "Transition was aborted because of invalid state" ===
+                 error.message
+             )
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
+index 0ca2a97aabf52eea34f249e775a49b913fb8a81b..13e1b3cebd0cfd5220cfa7149c85cc2b47d51cf7 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-profiling.profiling.js
+@@ -19461,6 +19461,12 @@ function customizeViewTransitionError(error, ignoreAbort) {
+             error.message ||
+           "Skipping view transition because viewport size changed." ===
+             error.message ||
++          "Transition was aborted because of invalid state." ===
++            error.message ||
++          "Transition was aborted because of invalid state. Document hidden" ===
++            error.message ||
++          "Transition was aborted because of invalid state. Viewport size changed" ===
++            error.message ||
+           "Transition was aborted because of invalid state" === error.message
+         )
+           return null;
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.development.js b/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.development.js
+index 38bf00aa998170689d15e252cb382c7ec8658a68..5f410bc5e9ee49f4317cc10f8981256a6f7e618b 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.development.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.development.js
+@@ -26568,6 +26568,12 @@
+                 error.message ||
+               "Skipping view transition because viewport size changed." ===
+                 error.message ||
++              "Transition was aborted because of invalid state." ===
++                error.message ||
++              "Transition was aborted because of invalid state. Document hidden" ===
++                error.message ||
++              "Transition was aborted because of invalid state. Viewport size changed" ===
++                error.message ||
+               "Transition was aborted because of invalid state" ===
+                 error.message
+             )
+diff --git a/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.production.js b/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.production.js
+index c7d5988e4379b27bf26dc51f2b0fb6829ae3a7fa..03d5b85b7d52abedf5f32b3daa96f88739c11a95 100644
+--- a/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.production.js
++++ b/dist/compiled/react-dom-experimental/cjs/react-dom-unstable_testing.production.js
+@@ -17687,6 +17687,12 @@ function customizeViewTransitionError(error, ignoreAbort) {
+             error.message ||
+           "Skipping view transition because viewport size changed." ===
+             error.message ||
++          "Transition was aborted because of invalid state." ===
++            error.message ||
++          "Transition was aborted because of invalid state. Document hidden" ===
++            error.message ||
++          "Transition was aborted because of invalid state. Viewport size changed" ===
++            error.message ||
+           "Transition was aborted because of invalid state" === error.message
+         )
+           return null;

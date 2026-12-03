@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./support/test";
 
 import { SEED_ACCOUNTS } from "../../src/server/seed/accounts";
 import { readMediaFixture } from "../../src/test/media-fixtures";
