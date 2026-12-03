@@ -8,7 +8,11 @@ import { aliasedTable, and, desc, eq, max, sql } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import { cmsDocument, cmsRevision, user } from "../../db/schema";
 import { uuidv7 } from "../../ids";
-import { cmsDocumentKind, type CmsDocumentKey } from "./domain/documents";
+import {
+  cmsDocumentKind,
+  isCmsDocumentKey,
+  type CmsDocumentKey,
+} from "./domain/documents";
 import type { CmsRevisionStatus, RevisionRef } from "./domain/revisions";
 
 /** The document row for `key`, made on first use: no seed is needed. */
@@ -73,6 +77,19 @@ export async function lockRevision(tx: AppDb, revisionId: string) {
     .where(eq(cmsRevision.id, revisionId))
     .for("update", { of: cmsRevision });
   return row ?? null;
+}
+
+/** The document a revision belongs to, or null if there is no such revision. */
+export async function revisionKey(
+  db: AppDb,
+  revisionId: string
+): Promise<CmsDocumentKey | null> {
+  const [row] = await db
+    .select({ key: cmsDocument.key })
+    .from(cmsRevision)
+    .innerJoin(cmsDocument, eq(cmsDocument.id, cmsRevision.documentId))
+    .where(eq(cmsRevision.id, revisionId));
+  return row && isCmsDocumentKey(row.key) ? row.key : null;
 }
 
 /**

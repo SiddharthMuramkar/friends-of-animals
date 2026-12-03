@@ -63,7 +63,7 @@ export const childProtection: LegalDoc = {
       blocks: [
         {
           p: [
-            "Our Designated Safeguarding Lead, with a deputy, receives and handles every concern, keeps the records and makes sure this policy is followed. Only they, and the most senior administrator, can see safeguarding cases. Everyone who acts for us is responsible for reporting a concern straight away.",
+            "Our Designated Safeguarding Lead, with a deputy, receives and handles every concern, keeps the records and makes sure this policy is followed. Only they can see safeguarding cases. Everyone who acts for us is responsible for reporting a concern straight away.",
           ],
         },
       ],

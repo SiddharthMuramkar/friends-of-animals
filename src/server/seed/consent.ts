@@ -45,7 +45,11 @@ import { SEED_GUARDIANS } from "./guardians";
 import { uuidv7 } from "../ids";
 import { ensureVerifiedAccount } from "../identity/verified-account";
 import { ensureGrant } from "./access";
-import { SEED_ACCOUNTS, SEED_CONSENT_PUBLISHERS } from "./accounts";
+import {
+  SEED_ACCOUNTS,
+  SEED_CONSENT_PUBLISHERS,
+  SEED_LEGAL_PUBLISHERS,
+} from "./accounts";
 import { ensureSeedAuthenticator } from "./second-factor";
 import type { SeedDeps } from "./types";
 
@@ -194,7 +198,10 @@ export async function seedConsent(deps: SeedDeps): Promise<void> {
       .onConflictDoNothing();
   }
 
-  for (const { role, ...account } of Object.values(SEED_CONSENT_PUBLISHERS)) {
+  for (const { role, ...account } of [
+    ...Object.values(SEED_CONSENT_PUBLISHERS),
+    ...Object.values(SEED_LEGAL_PUBLISHERS),
+  ]) {
     const { id } = await ensureVerifiedAccount(deps, account);
     await ensureGrant(deps, id, { role, scope: { type: "global" } });
     await ensureSeedAuthenticator(deps, id);
