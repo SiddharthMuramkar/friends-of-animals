@@ -144,6 +144,9 @@ export async function sendConsentLinkCode(
     if (closed) return { ok: false, error: closed } as const;
     if (!(await activeLinkTarget(tx, link)))
       return { ok: false, error: "not_found" } as const;
+    if (link.channel === "email" && !ctx.emailReady) {
+      return { ok: false, error: "email_unavailable" } as const;
+    }
     const decision = decideSendCode(link, now);
     if (!decision.ok) {
       return decision.reason === "wait"
