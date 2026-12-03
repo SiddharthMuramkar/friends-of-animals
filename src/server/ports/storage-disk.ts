@@ -189,9 +189,9 @@ async function streamFile(path: string): Promise<ReadableStream<Uint8Array>> {
   await access(/* turbopackIgnore: true */ path, constants.R_OK);
   let handle: FileHandle | undefined;
   async function close() {
-    const open = handle;
+    const opened = handle;
     handle = undefined;
-    await open?.close();
+    await opened?.close();
   }
   return new ReadableStream<Uint8Array>(
     {

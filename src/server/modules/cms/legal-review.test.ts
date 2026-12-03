@@ -287,8 +287,8 @@ describe("who may record a legal review", () => {
 
   it("refuses a visitor the review list", async () => {
     const h = await createHarness();
-    await expect(
-      h.as(h.visitor()).listLegalReviews()
-    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(h.as(h.visitor()).listLegalReviews()).rejects.toMatchObject({
+      code: "forbidden",
+    });
   });
 });

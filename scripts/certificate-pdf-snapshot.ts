@@ -22,6 +22,7 @@ import {
   SANDBOX_REGIONS,
   type SandboxRegion,
 } from "../src/server/ports/sandbox-runner";
+import { boundedSandboxConfig } from "../src/server/ports/sandbox-vercel";
 
 const PLAYWRIGHT = "1.65.1";
 /** Hosts the build needs: Ubuntu's mirrors, npm and Playwright's CDN. */
@@ -55,15 +56,14 @@ const sandbox = await Sandbox.getOrCreate({
   ...credentials,
   name: CERTIFICATE_PDF_SANDBOX,
   image: "vercel/sandbox/ubuntu",
-  region,
-  failoverRegions: [],
-  env: {},
-  ports: [],
-  resources: { vcpus: 2 },
-  timeout: 15 * 60_000,
-  networkPolicy: { allow: ALLOW },
+  ...boundedSandboxConfig({
+    region,
+    vcpus: 2,
+    timeoutMs: 15 * 60_000,
+    network: { allow: ALLOW },
+    purpose: "certificate-pdf",
+  }),
   snapshotExpiration: EXPIRATION_MS,
-  tags: { app: "foa", purpose: "certificate-pdf" },
 });
 // An existing Sandbox keeps the settings it was made with: restate them.
 await sandbox.update({

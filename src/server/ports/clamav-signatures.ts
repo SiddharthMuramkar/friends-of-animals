@@ -14,7 +14,7 @@
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
 import { EICAR_TEST_BYTES } from "./malware-scanner-local";
-import { SIGNATURE_MAX_AGE_DAYS } from "./malware-scanner-sandbox";
+import { clamscanArgs } from "./malware-scanner-sandbox";
 import type { CommandResult } from "./sandbox-runner";
 
 /** The build Sandbox, opened by an adapter (./sandbox-vercel.ts). */
@@ -111,13 +111,7 @@ async function prepare(build: SignaturesBuild): Promise<void> {
     { path: EICAR, content: EICAR_TEST_BYTES },
     { path: CLEAN, content: new TextEncoder().encode("FOA clean test file\n") },
   ]);
-  const scan = await build.run("clamscan", [
-    "--no-summary",
-    "--stdout",
-    `--fail-if-cvd-older-than=${SIGNATURE_MAX_AGE_DAYS}`,
-    EICAR,
-    CLEAN,
-  ]);
+  const scan = await build.run("clamscan", clamscanArgs(EICAR, CLEAN));
   const lines = scan.stdout.trim().split("\n");
   const proven =
     scan.exitCode === 1 &&

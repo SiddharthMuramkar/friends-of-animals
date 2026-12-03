@@ -42,10 +42,7 @@ export const CHROME_ARGS = [
 function completePdf(bytes: Uint8Array | null): bytes is Uint8Array {
   if (!bytes || bytes.length > MAX_PDF_BYTES) return false;
   const tail = new TextDecoder("latin1").decode(bytes.subarray(-1024));
-  return (
-    startsAsPdf(bytes) &&
-    /startxref\s+\d+\s+%%EOF\s*$/.test(tail)
-  );
+  return startsAsPdf(bytes) && /startxref\s+\d+\s+%%EOF\s*$/.test(tail);
 }
 
 export function sandboxPdfRenderer({

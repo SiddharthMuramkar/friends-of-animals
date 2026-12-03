@@ -126,7 +126,9 @@ describe("duties the law places on FOA stay", () => {
 
   it("aims to resolve requests within 30 days, never guarantees it (counsel A11)", () => {
     expect(privacy).not.toMatch(/(?<!aim to )resolve(?: it)? within 30 days/);
-    expect(privacy.match(/aim to resolve(?: it)? within 30 days/g)).toHaveLength(2);
+    expect(
+      privacy.match(/aim to resolve(?: it)? within 30 days/g)
+    ).toHaveLength(2);
   });
 
   it("marks the server log archive as pending: its provider and place are undecided", () => {

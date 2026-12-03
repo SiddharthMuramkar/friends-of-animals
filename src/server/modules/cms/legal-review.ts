@@ -142,8 +142,7 @@ export async function isLegalPageReviewed(
   return {
     ok: true,
     reviewed:
-      shown !== null &&
-      (await reviewInForce(ctx.db, page, shown.ref)) !== null,
+      shown !== null && (await reviewInForce(ctx.db, page, shown.ref)) !== null,
   };
 }
 

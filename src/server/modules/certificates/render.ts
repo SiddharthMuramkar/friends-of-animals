@@ -25,11 +25,7 @@ import {
 import { emit } from "../../outbox/emit";
 import type { OutboxDeps } from "../../outbox/handlers";
 import { uuidv7 } from "../../ids";
-import {
-  PdfNotReadyError,
-  PdfRenderError,
-  startsAsPdf,
-} from "../../ports/pdf";
+import { PdfNotReadyError, PdfRenderError, startsAsPdf } from "../../ports/pdf";
 import { lockSubject } from "../privacy/requests/submit";
 import { storageKeyFor } from "../files/domain/storage-key";
 import { factsKind } from "../cms/kinds/facts";

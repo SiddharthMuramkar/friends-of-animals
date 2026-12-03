@@ -39,7 +39,7 @@ describe("fileCapabilities", () => {
     }
   });
 
-  it("takes pictures in production only once image processing is on", () => {
+  it("takes images in production only once image processing is on", () => {
     expect(canUpload(production(true, ["scan"]), "entry_image")).toBe(false);
     expect(canUpload(production(true, ["scan", "images"]), "entry_image")).toBe(
       true

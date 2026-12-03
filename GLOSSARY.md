@@ -530,7 +530,7 @@ _Avoid_: Media jobs table
 
 **File capability**:
 What a deployment can do with files: take uploads (stored and scanned),
-make pictures' derivatives, and, outside production's pilot, videos, essay
+make images' derivatives, and, outside production's pilot, videos, essay
 PDFs, paper consent uploads and stamping. One check decides it, and nothing
 is accepted that the deployment can't then process. Production switches each
 step on only after its staging check.

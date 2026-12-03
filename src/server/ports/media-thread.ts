@@ -6,7 +6,7 @@
 //
 // The thread's file is written as `new Worker(new URL(..., import.meta.url))`
 // so the Next.js build bundles it as its own chunk next to the media
-// consumer's route (scripts/check-media-thread.ts runs that chunk). Under
+// consumer's route (scripts/media-thread-output.ts finds and runs that chunk). Under
 // Vitest the URL is the .ts source, loaded through tsx.
 //
 // Loads under plain Node: relative imports only.

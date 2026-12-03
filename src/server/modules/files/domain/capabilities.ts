@@ -6,7 +6,7 @@
 //               process every kind of file
 //   production  only what is set up and switched on (FILE_PROCESSING,
 //               after its staging check): uploads need the website's own
-//               storage key and scanning; pictures need image processing
+//               storage key and scanning; images need image processing
 //               too. Videos, essay PDFs, paper consent uploads and every
 //               stamped, shared or gallery image stay off in the pilot
 //               (#327): an essay is typed.
@@ -25,8 +25,8 @@ import type { FilePurpose } from "./purposes";
 export type FileCapability =
   /** Store and scan an upload. */
   | "uploads"
-  /** Make a picture's sizes (and remove its metadata). */
-  | "pictures"
+  /** Make an image's sizes (and remove its metadata). */
+  | "images"
   | "video"
   | "essay_pdf"
   | "consent_uploads"
@@ -35,7 +35,7 @@ export type FileCapability =
 
 const EVERYTHING: ReadonlySet<FileCapability> = new Set([
   "uploads",
-  "pictures",
+  "images",
   "video",
   "essay_pdf",
   "consent_uploads",
@@ -63,7 +63,7 @@ export function fileCapabilities(
   const capabilities = new Set<FileCapability>();
   if (storage && steps.includes("scan")) {
     capabilities.add("uploads");
-    if (steps.includes("images")) capabilities.add("pictures");
+    if (steps.includes("images")) capabilities.add("images");
   }
   return capabilities;
 }
@@ -78,12 +78,12 @@ export function canProcess(
 /** What each purpose's uploads need, beyond being stored and scanned. */
 const PURPOSE_NEEDS: Record<FilePurpose, FileCapability> = {
   test_upload: "uploads",
-  cms_image: "pictures",
+  cms_image: "images",
   offline_payment_proof: "uploads",
   consent_form: "consent_uploads",
-  entry_image: "pictures",
+  entry_image: "images",
   directory_document: "uploads",
-  adoption_photo: "pictures",
+  adoption_photo: "images",
   entry_video: "video",
   entry_document: "essay_pdf",
   offline_donation_proof: "uploads",
