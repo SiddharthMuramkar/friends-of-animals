@@ -10,9 +10,10 @@ factors and Step-up. FOA sign-in never creates a User. An address verified by
 WorkOS still needs a matching FOA User or an allowed FOA sign-up.
 
 - WorkOS delivers Magic Auth codes and WorkOS invitations itself. The app
-  discards codes and invitation tokens returned by provider requests. Keep
-  FOA notices, confirmations, and guardian or consent codes on the general
-  sender. They have different authorization and delivery contracts.
+  discards codes and invitation tokens returned by provider requests. FOA
+  notices, confirmations, and guardian or consent codes keep their own
+  authorization and delivery contracts. The application email port is
+  unavailable in production while these workflows await a delivery decision.
 - FOA reserves its IP and email allowances in Postgres, commits, then calls
   WorkOS. A provider outage can refund that request's allowance and gets one
   redacted report. Expected code and rate-limit refusals are ordinary

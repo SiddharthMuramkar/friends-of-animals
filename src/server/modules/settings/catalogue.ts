@@ -77,9 +77,7 @@ export const SETTINGS = {
     max: 24,
     unit: "hours",
   }),
-  // Sign-in by emailed code (#57). On by default, but production also
-  // needs SES configured and out of its sandbox (src/server/deps.ts,
-  // DECISIONS R-27); until then sign-in says it opens soon.
+  // Sign-in by emailed code (#57). Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
   // Seeded on for local runs and previews, which capture every text.

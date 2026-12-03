@@ -47,10 +47,12 @@ import {
 import { EVENT_PAYLOADS } from "@/server/outbox/events";
 import { HANDLERS } from "@/server/outbox/handlers";
 import { EmailNotConfiguredError } from "@/server/ports/email";
-import { sesEmailSender } from "@/server/ports/email-ses";
+import {
+  captureEmailSender,
+  readCapturedEmail,
+} from "@/server/ports/email-capture";
 import { razorpayGateway } from "@/server/ports/razorpay/gateway";
 import { fakeRazorpayApi } from "@/server/ports/razorpay/testing";
-import { FakeSes } from "@/test/fakes/ses";
 import { createHarness, type Harness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 
@@ -1299,19 +1301,11 @@ describe("cancelCompetition", () => {
       })
     ).toEqual({ ok: true, status: "cancelled" });
 
-    const ses = new FakeSes(h.clock);
-    const email = sesEmailSender(
-      {
-        region: "ap-south-1",
-        accessKeyId: "fixture-key-id",
-        secretAccessKey: "fixture-key",
-        from: "no-reply@example.test",
-        configurationSet: "fixture",
-      },
-      ses.handler
-    );
+    const email = captureEmailSender(h.deps);
     await drainUntilIdle({ ...h.deps, email }, { queue: "all" });
-    expect(ses.inbox(guardianEmail(1))).toMatchObject([
+    expect(
+      await readCapturedEmail(h.deps, { to: guardianEmail(1) })
+    ).toMatchObject([
       {
         subject:
           "Competition cancelled: The venue flooded. No replacement venue is available.",

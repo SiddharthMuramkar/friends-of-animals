@@ -7,8 +7,8 @@ import { ROUTES } from "@/lib/routes";
 
 /**
  * Shown in place of the code form while email sign-in is off: switched off
- * on the settings screen, or in production until SES can send to anyone
- * (DECISIONS R-27). It says sign-in opens soon and offers no form or
+ * in settings or in production while WorkOS is unavailable. It says
+ * sign-in opens soon and offers no form or
  * button, only what is open meanwhile. /styleguide shows it too, so axe
  * checks what production shows until then.
  */

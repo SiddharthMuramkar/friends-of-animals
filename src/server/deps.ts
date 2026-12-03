@@ -231,7 +231,7 @@ export function productionDeps(): Deps {
   if (!production) {
     const config = env();
     const secret = config.BETTER_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
-    const emailReady = emailSenderReady(config.APP_ENV, config);
+    const emailReady = emailSenderReady(config.APP_ENV);
     const identityProvider = emailSignInReady(config)
       ? identityProviderFor({
           appEnv: config.APP_ENV,
@@ -251,7 +251,7 @@ export function productionDeps(): Deps {
       appEnv: config.APP_ENV,
       db,
       clock: systemClock,
-      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }, config),
+      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }),
       emailReady,
       sms: smsSenderFor(
         config.APP_ENV,
