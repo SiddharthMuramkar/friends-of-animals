@@ -39,6 +39,8 @@
 //                                    refuses application email independently.
 //   WORKOS_API_KEY                   identity maintenance and session revocation;
 //                                    no browser credentials on the Worker.
+//   WORKOS_UNUSED_IDENTITY_CLEANUP   optional exclusive-writer attestation
+//                                    for unused WorkOS identity deletion.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
 //   RAZORPAY_KEY_SECRET,             to send approved refunds (#80). Without
 //   RAZORPAY_WEBHOOK_SECRET          them production's worker refuses each
@@ -94,6 +96,7 @@ type Common = {
   fieldHmacKey: string | undefined;
   /** WorkOS maintenance uses its API key in production only. */
   workosApiKey?: string;
+  workosExclusiveWriter?: boolean;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
@@ -178,6 +181,7 @@ const schema = z
     FIELD_ENCRYPTION_KEYS: fieldKey(parseKeyRing),
     FIELD_HMAC_KEY: fieldKey(parseBlindIndexKey),
     WORKOS_API_KEY: z.string().optional(),
+    WORKOS_UNUSED_IDENTITY_CLEANUP: z.literal("exclusive").optional(),
   })
   .superRefine((env, ctx) => {
     const fallback = env.APP_ENV === "local" ? env.DIRECT_URL : undefined;
@@ -246,7 +250,11 @@ export function workerConfig(
     fieldEncryptionKeys: env.FIELD_ENCRYPTION_KEYS,
     fieldHmacKey: env.FIELD_HMAC_KEY,
     ...(env.APP_ENV === "production" && env.WORKOS_API_KEY?.trim()
-      ? { workosApiKey: env.WORKOS_API_KEY.trim() }
+      ? {
+          workosApiKey: env.WORKOS_API_KEY.trim(),
+          workosExclusiveWriter:
+            env.WORKOS_UNUSED_IDENTITY_CLEANUP === "exclusive",
+        }
       : {}),
     ...(env.APP_ENV === "production" &&
     env.MSG91_AUTH_KEY &&

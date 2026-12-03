@@ -60,6 +60,15 @@ describe("workerConfig", () => {
       WORKOS_COOKIE_PASSWORD: "synthetic-unused",
     });
     expect(config.workosApiKey).toBe("sk_test_synthetic");
+    expect(config.workosExclusiveWriter).toBe(false);
+    expect(
+      workerConfig({
+        APP_ENV: "production",
+        WORKER_DATABASE_URL: PROD_URL,
+        WORKOS_API_KEY: "sk_test_synthetic",
+        WORKOS_UNUSED_IDENTITY_CLEANUP: "exclusive",
+      }).workosExclusiveWriter
+    ).toBe(true);
     expect(config).not.toHaveProperty("workosClientId");
     expect(config).not.toHaveProperty("workosCookiePassword");
     for (const APP_ENV of ["local", "ci"])
