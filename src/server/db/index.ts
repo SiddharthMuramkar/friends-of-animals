@@ -70,11 +70,11 @@ const lazyDb = new Proxy({} as Db, {
 
 // Register only after a commit; this outer lazy proxy is also the identity
 // emit() sees when callers use the database outside a transaction.
-export const db = withPostCommitWake(lazyDb, (times) => {
+export const db = withPostCommitWake(lazyDb, (times, queue) => {
   if (queuesEnabled())
     afterCommitWake(
       productionWakeup(systemClock),
       after,
       serverErrorReporter
-    )(times);
+    )(times, queue);
 });

@@ -1,10 +1,13 @@
+import { and, eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 
-import { outbox } from "@/server/db/schema";
+import { fileAsset, outbox } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import { emit } from "./emit";
-import { withPostCommitWake } from "./wake";
-import { createHarness } from "@/test/harness";
+import { runNightly } from "./nightly";
+import type { MediaCapability } from "./queues";
+import type { WakeQueue } from "./wake";
+import { createHarness, type Harness } from "@/test/harness";
 import { emitUserSignedUp } from "./testing";
 import { consumeOutboxWake, signalNextDelivery } from "./relay";
 
@@ -106,12 +109,10 @@ it("duplicate signals respect an active lease and schedule its expiry instead of
   expect(h.email.sent).toHaveLength(1);
 });
 
-it("leaves scans and certificate rendering durable without a standard Worker wake-up or claim", async () => {
+it("the default Worker never claims or signals Scan or media work", async () => {
   const h = await createHarness();
-  const signals: Date[] = [];
-  const db = withPostCommitWake(h.db, (times) => signals.push(...times));
   const fileId = uuidv7(h.clock.now());
-  await db.transaction(async (tx) => {
+  await h.db.transaction(async (tx) => {
     await emit(tx, h.clock, {
       type: "files.file_uploaded",
       aggregate: { type: "file_asset", id: fileId },
@@ -124,8 +125,7 @@ it("leaves scans and certificate rendering durable without a standard Worker wak
       payload: { certificateId },
     });
   });
-  expect(signals).toEqual([]);
-  const wake = vi.fn(async (_at: Date) => {});
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
   await consumeOutboxWake(h.deps, wake);
   expect(wake).not.toHaveBeenCalled();
   const deliveries = await h.db.select().from(outbox);
@@ -142,6 +142,158 @@ it("leaves scans and certificate rendering durable without a standard Worker wak
         status: "pending",
         attempts: 0,
       }),
+    ])
+  );
+});
+
+const PNG = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4,
+]);
+
+/** A member uploads a picture whose clean Scan queues its Derivatives. */
+async function upload(h: Harness) {
+  const owner = await h.signIn(await h.seed.member());
+  const requested = await h.as(owner).requestUpload({
+    purpose: "test_upload",
+    contentType: "image/png",
+    sizeBytes: PNG.length,
+  });
+  if (!requested.ok) throw new Error(`refused: ${requested.error}`);
+  await h.storage.put(requested.uploadUrl, PNG, requested.headers);
+  const completed = await h
+    .as(owner)
+    .completeUpload({ fileId: requested.fileId });
+  if (!completed.ok) throw new Error(`not completed: ${completed.error}`);
+  return requested.fileId;
+}
+
+async function fileStatus(h: Harness, fileId: string) {
+  const [row] = await h.db
+    .select({ status: fileAsset.status })
+    .from(fileAsset)
+    .where(eq(fileAsset.id, fileId));
+  return row?.status;
+}
+
+async function pending(h: Harness, handler: string) {
+  return h.db
+    .select({ attempts: outbox.attempts })
+    .from(outbox)
+    .where(and(eq(outbox.handler, handler), eq(outbox.status, "pending")));
+}
+
+const SCANNING = new Set<MediaCapability>(["storage", "scan"]);
+
+it("the Scan consumer scans, then rings the media topic for the Derivatives before acknowledging", async () => {
+  const h = await createHarness();
+  const fileId = await upload(h);
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "scan",
+    capabilities: SCANNING,
+  });
+  expect(await fileStatus(h, fileId)).toBe("clean");
+  // processing_requested also tells the entry (default queue).
+  expect(wake.mock.calls).toEqual([[h.clock.now()], [h.clock.now(), "media"]]);
+  expect(await pending(h, "files.process_image")).toEqual([{ attempts: 0 }]);
+});
+
+it("a Scan consumer that can't scan claims nothing and does not signal, so nothing loops", async () => {
+  const h = await createHarness();
+  const fileId = await upload(h);
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  for (const capabilities of [
+    new Set<MediaCapability>(),
+    new Set<MediaCapability>(["storage"]),
+  ])
+    await consumeOutboxWake(h.deps, wake, { queue: "scan", capabilities });
+  expect(wake).not.toHaveBeenCalled();
+  expect(await fileStatus(h, fileId)).toBe("uploaded");
+  expect(await pending(h, "files.scan_file")).toEqual([{ attempts: 0 }]);
+});
+
+it("the media consumer runs only set-up processing, and rings the default Worker for what follows", async () => {
+  const h = await createHarness();
+  const fileId = await upload(h);
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "scan",
+    capabilities: SCANNING,
+  });
+  wake.mockClear();
+  // Storage alone can build ZIPs, not Derivatives.
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "media",
+    capabilities: new Set(["storage"]),
+  });
+  expect(wake).not.toHaveBeenCalled();
+  expect(await pending(h, "files.process_image")).toEqual([{ attempts: 0 }]);
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "media",
+    capabilities: new Set(["storage", "images"]),
+  });
+  expect(await pending(h, "files.process_image")).toEqual([]);
+  expect(await fileStatus(h, fileId)).toBe("clean");
+  // files.file_ready goes to the default queue: the implicit Wake-up.
+  expect(wake.mock.calls).toEqual([[h.clock.now()]]);
+});
+
+it("a bounded Scan drain re-signals its own topic when more Scans are due", async () => {
+  const h = await createHarness();
+  await upload(h);
+  await upload(h);
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  await consumeOutboxWake(h.deps, wake, {
+    queue: "scan",
+    capabilities: SCANNING,
+    maxPasses: 1,
+  });
+  expect(wake.mock.calls).toEqual([
+    [h.clock.now()],
+    [h.clock.now(), "media"],
+    [h.clock.now(), "scan"],
+  ]);
+  // A failed successor signal fails the callback: the Queue redelivers.
+  const failed = vi.fn(async (_at: Date, queue?: WakeQueue) => {
+    if (queue === "scan") throw new Error("queue unavailable");
+  });
+  await expect(
+    consumeOutboxWake(h.deps, failed, {
+      queue: "scan",
+      capabilities: SCANNING,
+      maxPasses: 0,
+    })
+  ).rejects.toThrow("queue unavailable");
+});
+
+it("nightly repair finds lost Scan and media wake-ups, future ones included", async () => {
+  const h = await createHarness();
+  const later = new Date(h.clock.now().getTime() + 3_600_000);
+  const fileId = uuidv7(h.clock.now());
+  const certificateId = uuidv7(h.clock.now());
+  await h.db.transaction(async (tx) => {
+    await emit(
+      tx,
+      h.clock,
+      {
+        type: "files.file_uploaded",
+        aggregate: { type: "file_asset", id: fileId },
+        payload: { fileId },
+      },
+      { availableAt: later }
+    );
+    await emit(tx, h.clock, {
+      type: "certificate.render",
+      aggregate: { type: "certificate", id: certificateId },
+      payload: { certificateId },
+    });
+  });
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  await runNightly(h.deps, "2027-01-15T22:00:00.000Z", wake);
+  expect(wake.mock.calls).toEqual(
+    expect.arrayContaining([
+      [later, "scan"],
+      [h.clock.now(), "media"],
     ])
   );
 });

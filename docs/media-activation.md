@@ -3,10 +3,13 @@
 The hosting cutover is **not** approval to turn on uploads or certificate rendering.
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
-supplied; public asset URLs stay unset. The on-demand Worker does not claim or
-signal scan or media Deliveries. Logical Certificate issuance, audit and validity
+supplied; public asset URLs stay unset. The default Worker never claims Scan or
+media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
+work whose processing is set up: with its own storage key that is just the
+Institution certificate ZIP; Scan, Derivatives and certificate renders wait,
+unclaimed and unsignalled, for #354, #353 and #358. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
-shareable, and their archive is not ready. Do not set `R2_*`,
+shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
@@ -29,12 +32,13 @@ lockf -k /tmp/heavy.lock pnpm test:media
 Use the local development database and the disk store (`APP_ENV=local`, no
 `R2_*`), never a child's or a real production file. A local drain calls the
 EICAR-only **test** scanner when no `CLAMD_HOST` or R2 is configured; that is
-not a security scanner and must never pass real uploads. A local-only worker
-with `CLAMD_HOST` can use a separately installed ClamAV instead. The media
-queue may run on the disk store via `WORKER_QUEUE=media pnpm worker:dev`
+not a security scanner and must never pass real uploads. A local-only media
+worker with `CLAMD_HOST` can use a separately installed ClamAV instead. The
+Scan and media queues may run on the disk store via `WORKER_QUEUE=media pnpm worker:dev`
 (with the same local DB, local app URL and local OS user as the app), using
 sharp/HEIC and the binaries listed above. Use `/api/preview/drain` for the
-ordinary local drain or configure a local clamd for the ordinary local worker.
+ordinary local drain (default and Scan queues), or a local clamd for the local
+media worker.
 To exercise actual Certificate rendering locally, supply an isolated local
 Gotenberg with the required fonts via `GOTENBERG_URL` and no external access;
 this is optional for tests and is not a deployment instruction. Certificate
@@ -49,13 +53,14 @@ fixtures. None of these local tools enables production media.
    to the exact isolated rehearsal origin, allowing `PUT`, `GET` and the
    `Content-Type` header. For a local check use the exact loopback origin.
    For the hosted rehearsal use its verified HTTPS origin. Leave wildcard
-   origins out. Use a separate, expiring **Object Read & Write** token scoped
-   to the rehearsal bucket.
-2. Load the rehearsal `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
-   `R2_SECRET_ACCESS_KEY` privately in the isolated local app and Worker.
-   Once #349, #353 and #415 enable hosted rehearsal media, attach those
-   values only to the isolated deployment and Worker. Keep token values
-   in protected runtime settings. The Next build and runtime both
+   origins out. Use distinct, expiring **Object Read & Write** tokens scoped
+   to the rehearsal bucket for the website, Worker and media consumer.
+2. Share `R2_ACCOUNT_ID` and `R2_BUCKET` in the isolated setup. Keep each
+   token in its own runtime pair: `R2_WEB_ACCESS_KEY_ID` and
+   `R2_WEB_SECRET_ACCESS_KEY`, `R2_WORKER_ACCESS_KEY_ID` and
+   `R2_WORKER_SECRET_ACCESS_KEY`, or `R2_MEDIA_ACCESS_KEY_ID` and
+   `R2_MEDIA_SECRET_ACCESS_KEY`. Attach the scoped pairs to the protected
+   hosted rehearsal only after its media wiring and approval are ready. The Next build and runtime both
    need the same non-secret `R2_ACCOUNT_ID` and optional `R2_JURISDICTION` for
    CSP. Region hints such as APAC leave `R2_JURISDICTION` unset. For a bucket
    restricted to a Cloudflare jurisdiction, set it to `eu`, `us` or `fedramp`
@@ -63,7 +68,7 @@ fixtures. None of these local tools enables production media.
    best effort. Obtain legal approval for production residency before choosing
    its bucket location. A bucket's jurisdiction is fixed at creation.
 3. With the rehearsal variables loaded privately on the owner's machine, run
-   the real object storage contract. It uses a fresh prefix per run and removes
+   the real object storage contract with the `R2_MEDIA_*` pair. It uses a fresh prefix per run and removes
    its objects on completion.
 
    ```sh
@@ -79,7 +84,7 @@ fixtures. None of these local tools enables production media.
    alone do not verify hosted CORS or readiness. Keep signed URLs out of logs
    and issue comments. Record pass/fail, date and deployment only.
 5. Keep the bucket for the #433 rehearsal. Afterwards, remove the rehearsal
-   secrets, revoke its token and remove the isolated bucket and synthetic
+   secrets, revoke its tokens and remove the isolated bucket and synthetic
    deployment. Verify production storage and access settings separately.
 
 [Cloudflare bucket locations](https://developers.cloudflare.com/r2/reference/data-location/),

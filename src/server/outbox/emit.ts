@@ -22,7 +22,7 @@ import type { AppDb } from "../db/app-db";
 import { outbox } from "../db/schema";
 import { uuidv7 } from "../ids";
 import type { Clock } from "../ports/clock";
-import { handlersInQueue } from "./queues";
+import { queueOf, WAKE_QUEUES } from "./queues";
 import { recordWake } from "./wake";
 import { EVENT_PAYLOADS, SUBSCRIBERS, type DomainEvent } from "./events";
 
@@ -108,13 +108,10 @@ async function saveDeliveries(
     } else {
       await insert;
     }
-    if (
-      handlersInQueue(
-        "on-demand",
-        deliveries.map((row) => row.handler)
-      ).length > 0
-    ) {
-      recordWake(tx, options.availableAt ?? now);
+    // Ring each queue that gained Deliveries: its own consumer drains it.
+    const queues = new Set(deliveries.map((row) => queueOf(row.handler)));
+    for (const queue of WAKE_QUEUES) {
+      if (queues.has(queue)) recordWake(tx, options.availableAt ?? now, queue);
     }
   }
 }

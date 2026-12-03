@@ -62,7 +62,7 @@ export function createWorker(config: WorkerConfig, io: WorkerIo): Worker {
         const report =
           config.queue.name === "media"
             ? await drainOutbox(deps, {
-                queue: "media",
+                queue: ["scan", "media"],
                 limit: 1,
                 errors: io.errors,
               })

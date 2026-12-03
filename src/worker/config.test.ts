@@ -337,9 +337,13 @@ describe("the worker's malware scan settings", () => {
   };
   const R2 = {
     R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-    R2_ACCESS_KEY_ID: "worker-access-key-id",
-    R2_SECRET_ACCESS_KEY: "worker-s3cret-access-key",
+    R2_WORKER_ACCESS_KEY_ID: "worker-access-key-id",
+    R2_WORKER_SECRET_ACCESS_KEY: "worker-s3cret-access-key",
     R2_BUCKET: "foa-files",
+  };
+  const MEDIA_R2 = {
+    R2_MEDIA_ACCESS_KEY_ID: "media-access-key-id",
+    R2_MEDIA_SECRET_ACCESS_KEY: "media-s3cret-access-key",
   };
 
   it("keeps local R2 and clamd adapters configurable", () => {
@@ -354,8 +358,8 @@ describe("the worker's malware scan settings", () => {
     expect(config.r2).toEqual({
       bucket: "foa-files",
       accountId: R2.R2_ACCOUNT_ID,
-      accessKeyId: R2.R2_ACCESS_KEY_ID,
-      secretAccessKey: R2.R2_SECRET_ACCESS_KEY,
+      accessKeyId: R2.R2_WORKER_ACCESS_KEY_ID,
+      secretAccessKey: R2.R2_WORKER_SECRET_ACCESS_KEY,
     });
     expect(config.clamd).toEqual({ CLAMD_HOST: "clamav", CLAMD_PORT: 3311 });
   });
@@ -370,16 +374,57 @@ describe("the worker's malware scan settings", () => {
     expect(config.r2?.jurisdiction).toBe("us");
   });
 
-  it("does not activate production R2, clamd or Gotenberg even if configured", () => {
+  it("does not activate production clamd or Gotenberg even if configured", () => {
     const config = workerConfig({
       ...production,
       ...R2,
       CLAMD_HOST: "clamav",
       GOTENBERG_URL: "https://gotenberg.example.test",
     });
-    expect(config.r2).toBeUndefined();
     expect(config.clamd.CLAMD_HOST).toBeUndefined();
     expect(config.gotenbergUrl).toBeUndefined();
+  });
+
+  it("gives the default Worker and the media consumer each only its own R2 key (#349)", () => {
+    const shared = { R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID, R2_BUCKET: R2.R2_BUCKET };
+    const web = {
+      R2_WEB_ACCESS_KEY_ID: "web-access-key-id",
+      R2_WEB_SECRET_ACCESS_KEY: "web-s3cret",
+    };
+    const both = { ...R2, ...MEDIA_R2, ...web };
+    const worker = workerConfig({ ...production, ...both });
+    const media = workerConfig({
+      ...production,
+      ...both,
+      WORKER_QUEUE: "media",
+    });
+    // Its key present.
+    expect(worker.r2).toEqual({
+      bucket: "foa-files",
+      accountId: R2.R2_ACCOUNT_ID,
+      accessKeyId: R2.R2_WORKER_ACCESS_KEY_ID,
+      secretAccessKey: R2.R2_WORKER_SECRET_ACCESS_KEY,
+    });
+    expect(media.r2).toEqual({
+      bucket: "foa-files",
+      accountId: R2.R2_ACCOUNT_ID,
+      accessKeyId: MEDIA_R2.R2_MEDIA_ACCESS_KEY_ID,
+      secretAccessKey: MEDIA_R2.R2_MEDIA_SECRET_ACCESS_KEY,
+    });
+    // Its key missing, another part's present: no fallback.
+    expect(
+      workerConfig({ ...production, ...shared, ...MEDIA_R2, ...web }).r2
+    ).toBeUndefined();
+    expect(
+      workerConfig({
+        ...production,
+        ...R2,
+        ...web,
+        WORKER_QUEUE: "media",
+      }).r2
+    ).toBeUndefined();
+    // Its key missing, nothing else: none.
+    expect(workerConfig({ ...production, ...shared }).r2).toBeUndefined();
   });
 
   it("has neither without their variables, so every scan fails", () => {
@@ -394,7 +439,7 @@ describe("the worker's malware scan settings", () => {
     try {
       workerConfig({
         ...production,
-        R2_SECRET_ACCESS_KEY: R2.R2_SECRET_ACCESS_KEY,
+        R2_WORKER_SECRET_ACCESS_KEY: R2.R2_WORKER_SECRET_ACCESS_KEY,
       });
     } catch (error) {
       message = String(error);
@@ -402,7 +447,7 @@ describe("the worker's malware scan settings", () => {
 
     expect(message).toMatch(/^Error: Invalid environment/);
     expect(message).toMatch(/R2_ACCOUNT_ID/);
-    expect(message).not.toContain(R2.R2_SECRET_ACCESS_KEY);
+    expect(message).not.toContain(R2.R2_WORKER_SECRET_ACCESS_KEY);
   });
 
   it("names every problem at once, the worker's own included", () => {

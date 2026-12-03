@@ -1,12 +1,13 @@
 import "server-only";
 
-import { handleCallback } from "@vercel/queue";
+import { handleCallback, type MessageMetadata } from "@vercel/queue";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import { env } from "@/env";
 import { workerConfig, type WorkerConfig } from "@/worker/config";
 import { workerOutboxDeps } from "@/worker/deps";
+import { workerStorage } from "@/worker/storage";
 import {
   DATABASE_LOGINS,
   directTls,
@@ -20,19 +21,21 @@ import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
 import type { QueueMonitoring } from "../observability/queue-monitoring";
 import { systemClock } from "../ports/clock";
 import { unconfiguredScanner } from "../ports/malware-scanner";
-import { unconfiguredStorage } from "../ports/storage";
 import type { OutboxDeps } from "./handlers";
+import type { MediaCapability } from "./queues";
 import { queuesEnabled } from "./vercel-wake";
 
-let deps: OutboxDeps | undefined;
-let config: WorkerConfig | undefined;
+type Part = "default" | "media";
+const deps: Partial<Record<Part, OutboxDeps>> = {};
+const configs: Partial<Record<Part, WorkerConfig>> = {};
 
-/** The Worker's variables, validated once by its own schema
- * (src/worker/config.ts), the Worker's counterpart of env(). */
-function productionWorkerConfig(): WorkerConfig {
-  return (config ??= workerConfig({
+/** The default Worker's or the media consumer's variables, validated once
+ * by the Worker's own schema (src/worker/config.ts), its counterpart of
+ * env(). The part decides which R2 key pair it reads (#349). */
+function productionWorkerConfig(part: Part = "default"): WorkerConfig {
+  return (configs[part] ??= workerConfig({
     ...process.env,
-    WORKER_QUEUE: "default",
+    WORKER_QUEUE: part,
   }));
 }
 
@@ -86,8 +89,38 @@ export function freshWorkerDb<
 
 /** No lazy fallback to the app's database, migration role or direct URL. */
 export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
-  if (deps) return deps;
-  const config = productionWorkerConfig();
+  return (deps.default ??= workerDepsFor(productionWorkerConfig(), errors));
+}
+
+/**
+ * The media consumer (/api/queues/media, #349): the same limited Worker
+ * database role, its own R2 key, and the processing it has set up. Its
+ * Scan, image and certificate runners come with #354, #353 and #358; until
+ * then their Deliveries wait, unclaimed and unsignalled.
+ */
+export function productionMediaDeps(errors: ErrorReporter): {
+  deps: OutboxDeps;
+  capabilities: ReadonlySet<MediaCapability>;
+} {
+  const config = productionWorkerConfig("media");
+  return {
+    deps: (deps.media ??= workerDepsFor(config, errors)),
+    capabilities: mediaCapabilities(config),
+  };
+}
+
+/** What the media consumer can run with `config`. Sandboxes never get a
+ * storage key: only the consumer holds R2_MEDIA_*. */
+export function mediaCapabilities(
+  config: Pick<WorkerConfig, "r2">
+): ReadonlySet<MediaCapability> {
+  return new Set<MediaCapability>(config.r2 ? ["storage"] : []);
+}
+
+function workerDepsFor(
+  config: WorkerConfig,
+  errors: ErrorReporter
+): OutboxDeps {
   if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
   const url = config.databaseUrl;
@@ -106,27 +139,30 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
       { schema }
     )
   );
-  deps = workerOutboxDeps(db, config, {
+  return workerOutboxDeps(db, config, {
     clock: systemClock,
     errors,
-    storage: unconfiguredStorage,
+    storage: workerStorage(config),
     scanner: unconfiguredScanner,
   });
-  return deps;
 }
 
 /** Vercel's queue trigger authenticates/delivers private callbacks. The
  * SDK manages ack, visibility and retry; local/test HTTP cannot run jobs. */
 export function privateQueueCallback(
-  kind: "outbox" | "nightly",
-  run: (message: unknown, monitoring: QueueMonitoring) => Promise<void>
+  kind: "outbox" | "nightly" | "media",
+  run: (
+    message: unknown,
+    monitoring: QueueMonitoring,
+    metadata: Pick<MessageMetadata, "topicName">
+  ) => Promise<void>
 ): (request: Request) => Promise<Response> {
   const handle = handleCallback<unknown>(
-    async (message) => {
+    async (message, metadata) => {
       let monitoring: QueueMonitoring = { errors: silentErrorReporter };
       try {
         monitoring = await productionMonitoring();
-        await run(message, monitoring);
+        await run(message, monitoring, { topicName: metadata.topicName });
         await monitoring.errors.flush();
         console.info(JSON.stringify({ event: `worker.${kind}_handled` }));
       } catch {
@@ -147,7 +183,7 @@ export function privateQueueCallback(
 
 /** Unexpected/invalid signals are poison, not infinitely retriable jobs. */
 export async function invalidQueueSignal(
-  kind: "outbox" | "nightly",
+  kind: "outbox" | "nightly" | "media",
   errors: ErrorReporter
 ): Promise<void> {
   errors.report(new Error("Unrecognized queue signal"), {

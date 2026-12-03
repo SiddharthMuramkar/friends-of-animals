@@ -4,6 +4,10 @@ import { readFileSync } from "node:fs";
 
 import {
   isOutboxSignal,
+  MEDIA_TOPIC,
+  queueSignal,
+  SCAN_TOPIC,
+  topicOf,
   NIGHTLY_SCHEDULE,
   NIGHTLY_TOPIC,
   OUTBOX_TOPIC,
@@ -106,4 +110,71 @@ it("names the same topics and nightly schedule as vercel.json", () => {
   expect(topic("outbox")).toBe(OUTBOX_TOPIC);
   expect(topic("nightly")).toBe(NIGHTLY_TOPIC);
   expect(config.schedules[NIGHTLY_SCHEDULE]?.topic).toBe(NIGHTLY_TOPIC);
+});
+
+it("names the queue in Scan and media wake-ups and in their per-topic schedules", async () => {
+  const send = vi.fn(async () => {});
+  const schedule = vi.fn(async () => {});
+  const now = new Date("2026-12-02T12:00:00Z");
+  const wake = vercelWakeup({ now: () => now }, { send, schedule });
+  await wake(new Date("2026-12-02T12:00:10Z"), "scan");
+  await wake(new Date("2026-12-02T12:00:00Z"), "media");
+  await wake(new Date("2027-01-02T00:00:12Z"), "media");
+  expect(send.mock.calls).toEqual([
+    [{ kind: "wake", queue: "scan", dueAt: "2026-12-02T12:00:10.000Z" }, 10],
+    [{ kind: "wake", queue: "media", dueAt: "2026-12-02T12:00:00.000Z" }, 0],
+  ]);
+  expect(schedule.mock.calls).toEqual([["2027-01-02T00:00", "media"]]);
+  expect(topicOf("default")).toBe(OUTBOX_TOPIC);
+  expect(topicOf("scan")).toBe(SCAN_TOPIC);
+  expect(topicOf("media")).toBe(MEDIA_TOPIC);
+});
+
+it("reads a Scan or media signal only from its own topic, with its own queue named", () => {
+  const scan = {
+    kind: "wake",
+    queue: "scan",
+    dueAt: "2027-01-02T00:00:00.000Z",
+  };
+  const media = { ...scan, queue: "media" };
+  expect(queueSignal(SCAN_TOPIC, scan)).toBe("scan");
+  expect(queueSignal(MEDIA_TOPIC, media)).toBe("media");
+  expect(
+    queueSignal(MEDIA_TOPIC, {
+      namespace: "foa-media",
+      source: "dynamic",
+      payload: media,
+    })
+  ).toBe("media");
+  for (const [topic, message] of [
+    [MEDIA_TOPIC, scan],
+    [SCAN_TOPIC, media],
+    [OUTBOX_TOPIC, scan],
+    [NIGHTLY_TOPIC, media],
+    ["foa-other", media],
+    [MEDIA_TOPIC, { kind: "wake", dueAt: scan.dueAt }],
+    [MEDIA_TOPIC, { ...media, dueAt: "soon" }],
+    [MEDIA_TOPIC, { namespace: "foa-scan", source: "dynamic", payload: media }],
+    [MEDIA_TOPIC, { namespace: "foa-media", source: "static", payload: media }],
+  ] as const)
+    expect(queueSignal(topic, message)).toBeUndefined();
+});
+
+it("routes the Scan and media topics to the media consumer in vercel.json", () => {
+  const config = JSON.parse(
+    readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8")
+  ) as {
+    functions: Record<
+      string,
+      { maxDuration?: number; experimentalTriggers: { topic: string }[] }
+    >;
+  };
+  const media = config.functions["src/app/api/queues/media/route.ts"];
+  expect(media?.experimentalTriggers.map((t) => t.topic).sort()).toEqual(
+    [MEDIA_TOPIC, SCAN_TOPIC].sort()
+  );
+  for (const [route, fn] of Object.entries(config.functions))
+    if (route !== "src/app/api/queues/media/route.ts")
+      for (const trigger of fn.experimentalTriggers)
+        expect([MEDIA_TOPIC, SCAN_TOPIC]).not.toContain(trigger.topic);
 });
