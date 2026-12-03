@@ -527,6 +527,19 @@ the default work, so scanning never shares a queue with sign-ups and email. It
 has its own Wake-up topic and lease, and the media consumer drains it.
 _Avoid_: Scan jobs, virus queue
 
+**Sandbox runner**:
+The one way the platform runs a job in a throwaway Vercel Sandbox: in an
+approved region only, with no credentials, no network unless the job needs it,
+a time limit, and the Sandbox always stopped. A Scan and a certificate render
+each run through it.
+_Avoid_: Sandbox worker, container job
+
+**Signatures snapshot**:
+The saved Sandbox state holding ClamAV and its validated virus signatures. It
+is refreshed nightly and saved only once the new signatures are proven; every
+Scan starts from the newest one. Signatures over two days old fail every Scan.
+_Avoid_: Signature mirror, virus DB
+
 **Drain**:
 One round of picking up and carrying out deliveries that are due in the outbox.
 _Avoid_: Flush, process the queue
