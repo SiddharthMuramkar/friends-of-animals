@@ -356,8 +356,8 @@ describe("the media job", () => {
       const h = await world();
       const { fileId } = await upload(h, "image/jpeg", JPEG);
 
-      // The VPS worker and the preview drain route: scans, not media.
-      await drainUntilIdle(h.deps);
+      // The local drain route: the default and Scan queues, not media.
+      await drainUntilIdle(h.deps, { queue: ["default", "scan"] });
 
       expect(await mediaDeliveries(h)).toEqual([
         { status: "pending", attempts: 0 },
@@ -372,7 +372,7 @@ describe("the media job", () => {
 
       // Not scanned yet, so nothing was queued for worker-media.
       expect(await processing(h, fileId)).toBeNull();
-      await drainUntilIdle(h.deps);
+      await drainUntilIdle(h.deps, { queue: "scan" });
       await drainUntilIdle(h.deps, { queue: "media" });
 
       expect(await processing(h, fileId)).toMatchObject({ status: "done" });
