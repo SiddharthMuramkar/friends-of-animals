@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "@/server/app";
-import { consentLink, outbox } from "@/server/db/schema";
+import { consentLink, otpRateLimit, outbox } from "@/server/db/schema";
 import { createHarness } from "@/test/harness";
 
 import {
@@ -87,6 +87,33 @@ describe("a guardian opens and verifies a consent link", () => {
         sessionToken: session.sessionToken,
       })
     ).toMatchObject({ status: "verified" });
+  });
+
+  it("refuses to issue an email code while the sender is unready, without using allowances", async () => {
+    const h = await createHarness();
+    const world = await consentLinkWorld(h);
+    await world.coordinator.sendConsentLink(world.send);
+    await h.drain();
+    const token = deliveredToken(h);
+    const visitor = h.visitor();
+    const paused = createApp({ ...h.deps, emailReady: false }).as(visitor);
+    const before = await h.db.select().from(consentLink);
+    const allowancesBefore = await h.db.select().from(otpRateLimit);
+    const queuedBefore = await h.db.select().from(outbox);
+
+    expect(await paused.sendConsentLinkCode({ token })).toEqual({
+      ok: false,
+      error: "email_unavailable",
+    });
+    expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(1);
+    expect(await h.db.select().from(consentLink)).toEqual(before);
+    expect(await h.db.select().from(otpRateLimit)).toEqual(allowancesBefore);
+    expect(await h.db.select().from(outbox)).toEqual(queuedBefore);
+
+    expect(await h.as(visitor).sendConsentLinkCode({ token })).toEqual({
+      ok: true,
+    });
+    expect(h.email.inbox(GUARDIAN_EMAIL)).toHaveLength(2);
   });
 
   it("locks the fifth wrong guess and expires a fresh code at ten minutes", async () => {

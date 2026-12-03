@@ -5,6 +5,7 @@ import { createApp } from "@/server/app";
 import {
   auditLog,
   guardian,
+  otpRateLimit,
   user,
   userRole,
   verification,
@@ -175,6 +176,28 @@ describe("guardian verification by one-time code", () => {
     expect(await preview.confirmGuardianVerification({ code })).toEqual({
       ok: true,
     });
+  });
+
+  it("refuses to issue a code when the general email sender is unready", async () => {
+    const h = await createHarness();
+    const { actor } = await signedInMember(h);
+    await h.as(actor).registerAsGuardian(DECLARATION);
+    const unavailable = createApp({ ...h.deps, emailReady: false }).as(actor);
+    const allowancesBefore = await h.db.select().from(otpRateLimit);
+    const codesBefore = await h.db.select().from(verification);
+    const sentBefore = h.email.sent.length;
+
+    expect(await unavailable.startGuardianVerification()).toEqual({
+      ok: false,
+      error: "email_unavailable",
+    });
+    expect(h.email.sent).toHaveLength(sentBefore);
+    expect(await h.db.select().from(otpRateLimit)).toEqual(allowancesBefore);
+    expect(await h.db.select().from(verification)).toEqual(codesBefore);
+    expect(await h.as(actor).startGuardianVerification()).toMatchObject({
+      ok: true,
+    });
+    expect(h.email.sent).toHaveLength(sentBefore + 1);
   });
 
   it("sends one code to the member's own verified email, directly", async () => {

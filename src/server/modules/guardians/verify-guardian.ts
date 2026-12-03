@@ -44,7 +44,7 @@ type NotReady = {
 export type StartGuardianVerificationResult =
   | { ok: true; sentTo: string; expiresAt: Date }
   | NotReady
-  | { ok: false; error: "no_verified_email" }
+  | { ok: false; error: "no_verified_email" | "email_unavailable" }
   | { ok: false; error: "rate_limited"; retryAfterSeconds: number };
 
 export type ConfirmGuardianVerificationResult =
@@ -89,6 +89,7 @@ export async function startGuardianVerification(
   if (record.verifiedAt) return { ok: false, error: "already_verified" };
   const email = await verifiedEmailOf(ctx.db, actor.userId);
   if (email === null) return { ok: false, error: "no_verified_email" };
+  if (!ctx.emailReady) return { ok: false, error: "email_unavailable" };
 
   const allowance = await takeCodeAllowance(ctx.db, {
     to: { channel: "email", key: email },
