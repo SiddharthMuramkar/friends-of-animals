@@ -79,7 +79,7 @@ const fields = z.object({
     .pipe(z.string().min(2).max(100)),
   /** As typed; the eligibility decision reads it (`dob_invalid`). */
   dateOfBirth: text(1, 32),
-  /** Read into E.164 with the phone sign-in rules (#58): Indian mobiles. */
+  /** Read into E.164 with Indian mobile contact rules: Indian mobiles. */
   phone: text(1, 32),
   /** Checked against the country below. */
   pinCode: z.string().trim(),

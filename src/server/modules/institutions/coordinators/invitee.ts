@@ -1,5 +1,5 @@
-// Who an invitation is for (#74): an email address or an Indian mobile
-// number, as the authorised person types it into one field, read into the
+// Who an invitation is for (#74): an email address, as the authorised
+// person types it into one field, read into the
 // one form it is stored, matched and sent by. Also how an invitation's
 // encrypted fields are named for the field cipher and the blind index.
 //
@@ -8,7 +8,7 @@
 
 import { z } from "zod";
 
-import { parsePhoneNumber, type E164Phone } from "../../../../lib/phone";
+import { type E164Phone } from "../../../../lib/phone";
 import type { BlindIndex } from "../../../crypto/blind-index";
 import type { Ciphertext, FieldCipher } from "../../../crypto/field-cipher";
 import { normaliseEmailAddress } from "../../../ports/email";
@@ -26,20 +26,14 @@ export type Invitee =
 
 const email = z.email().max(254);
 
-/**
- * An email (anything with an "@") or an Indian mobile number, normalised;
- * null for anything else.
- */
-export function parseInvitee(typed: string): Invitee | null {
-  const trimmed = typed.trim();
-  if (trimmed.includes("@")) {
-    const address = normaliseEmailAddress(trimmed);
-    return email.safeParse(address).success
-      ? { channel: "email", address }
-      : null;
-  }
-  const phone = parsePhoneNumber(trimmed);
-  return phone.ok ? { channel: "phone", address: phone.e164 } : null;
+/** An email address, normalised; null for anything else. */
+export function parseInvitee(
+  typed: string
+): { channel: "email"; address: string } | null {
+  const address = normaliseEmailAddress(typed.trim());
+  return email.safeParse(address).success
+    ? { channel: "email", address }
+    : null;
 }
 
 /** The blind index an invitation is matched by. */

@@ -1,7 +1,6 @@
 // The invitation message (#74), sent by the outbox handler
 // institutions.send_coordinator_invitation after
-// institution.coordinator_invited: an email, or an SMS for a phone
-// invitation. The event carries only the invitation's id; the address and
+// institution.coordinator_invited: an email invitation. The event carries only the invitation's id; the address and
 // the link's token are decrypted here, at send time. Words live in
 // messages/en-IN/coordinators.json until #69 moves templates into the
 // database.
@@ -20,7 +19,6 @@ import type { AppDb } from "../../../db/app-db";
 import { institution, institutionInvitation, user } from "../../../db/schema";
 import type { Clock } from "../../../ports/clock";
 import type { EmailSender } from "../../../ports/email";
-import type { SmsSender } from "../../../ports/sms";
 import { invitationStatus } from "../domain/invitation";
 import { INVITATION_TOKEN, readInvitee } from "./invitee";
 
@@ -28,7 +26,6 @@ export type InvitationMessageDeps = {
   db: AppDb;
   clock: Clock;
   email: EmailSender;
-  sms: SmsSender;
   cipher: FieldCipher;
   /** The site's base URL, for the link; a worker without APP_URL has none. */
   auth: { baseUrl?: string | undefined };
@@ -75,6 +72,7 @@ export async function sendCoordinatorInvitation(
     .where(eq(institutionInvitation.id, payload.invitationId));
   if (
     !row?.tokenCiphertext ||
+    row.channel !== "email" ||
     invitationStatus(row, deps.clock.now()) !== "pending"
   ) {
     return;
@@ -96,22 +94,10 @@ export async function sendCoordinatorInvitation(
     expiresAt: formatExpiry(row.expiresAt),
   };
   const invitee = readInvitee(deps, row);
-  if (invitee.channel === "email") {
-    await deps.email.send({
-      to: invitee.address,
-      subject: t("subject", values),
-      text: t("email", values),
-    });
-    return;
-  }
-  await deps.sms.send({
+  if (invitee.channel !== "email") return;
+  await deps.email.send({
     to: invitee.address,
-    template: "coordinator-invitation",
-    vars: {
-      institution: values.institution,
-      expiresAt: values.expiresAt,
-      link,
-    },
-    text: t("sms", values),
+    subject: t("subject", values),
+    text: t("email", values),
   });
 }

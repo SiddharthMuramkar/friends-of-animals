@@ -83,6 +83,10 @@ test("a coordinator sends a link and a signed-out guardian answers once using th
   const dialog = page.getByRole("dialog", { name: "Send a consent link" });
   const address = dialog.getByLabel("Guardian’s email address");
   await expect(address).toHaveValue(guardianEmail);
+  await expect(dialog.getByRole("radio", { name: "Text message" })).toHaveCount(
+    0
+  );
+  await expect(dialog.locator('input[type="tel"]')).toHaveCount(0);
   await bothThemes(page, "send consent dialog");
   await dialog.getByRole("button", { name: "Send link", exact: true }).click();
   await expect(dialog).toBeHidden();

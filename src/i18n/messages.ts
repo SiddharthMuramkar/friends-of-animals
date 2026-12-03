@@ -44,7 +44,6 @@ import competitionInvitations from "../../messages/en-IN/competitionInvitations.
 import surveys from "../../messages/en-IN/surveys.json";
 import campaigns from "../../messages/en-IN/campaigns.json";
 import auth from "../../messages/en-IN/auth.json";
-import authPhone from "../../messages/en-IN/authPhone.json";
 import awareness from "../../messages/en-IN/awareness.json";
 import childConsents from "../../messages/en-IN/childConsents.json";
 import common from "../../messages/en-IN/common.json";
@@ -155,7 +154,6 @@ export const NAMESPACES = [
   "competitionInvitations",
   "campaigns",
   "auth",
-  "authPhone",
   "awareness",
   "childConsents",
   "common",
@@ -273,7 +271,6 @@ export const messages = {
   ...competitionInvitations,
   ...campaigns,
   ...auth,
-  ...authPhone,
   ...awareness,
   ...childConsents,
   ...common,
