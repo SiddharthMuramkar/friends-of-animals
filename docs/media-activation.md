@@ -10,6 +10,9 @@ shareable, and their archive is not ready. Do not set `R2_*`,
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
+For the pilot, use the [owner rehearsal and activation runbook](pilot-rehearsal.md).
+The broader media checklist below covers retained capabilities beyond the pilot.
+
 ## Local testing (synthetic data only)
 
 No VPS, live R2, paid service, or production database is needed. Node 26 and
