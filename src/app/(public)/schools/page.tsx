@@ -11,6 +11,7 @@ import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Photo } from "@/components/site/photo";
 import { Section } from "@/components/site/section";
+import { SiteLink } from "@/components/site/site-link";
 import { type TileHue, TileMarker } from "@/components/site/tile";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
@@ -257,6 +258,14 @@ export default async function Page() {
         <ButtonLink href={ROUTES.contact.path} size="lg" className="mt-8">
           {t("contact.contactCta")}
         </ButtonLink>
+        <p className="mt-5">
+          <SiteLink
+            href={ROUTES.guardianWithdrawal.path}
+            className="text-link underline underline-offset-4"
+          >
+            {t("contact.withdrawal")}
+          </SiteLink>
+        </p>
       </Section>
     </>
   );

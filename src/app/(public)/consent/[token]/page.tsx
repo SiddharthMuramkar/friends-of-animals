@@ -7,6 +7,8 @@ import { Suspense } from "react";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
+import { SiteLink } from "@/components/site/site-link";
+import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { documentVersionPath } from "@/server/modules/competitions/domain/consent-attachments";
 
@@ -38,6 +40,15 @@ export default async function Page(props: Props) {
       >
         <ConsentLink {...props} />
       </Suspense>
+      <p className="mt-6">
+        <SiteLink
+          href={ROUTES.guardianWithdrawal.path}
+          prefetch={false}
+          className="text-link underline underline-offset-4"
+        >
+          {t("withdrawal.title")}
+        </SiteLink>
+      </p>
     </Section>
   );
 }

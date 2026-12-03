@@ -7,7 +7,11 @@ import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
-import { APP_ROUTES, adminConsentFormPath } from "@/lib/app-routes";
+import {
+  ADMIN_GUARDIAN_WITHDRAWAL,
+  APP_ROUTES,
+  adminConsentFormPath,
+} from "@/lib/app-routes";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import {
@@ -68,10 +72,27 @@ async function ReviewQueue({ searchParams }: { searchParams: SearchParams }) {
         <p>{t("denied")}</p>
       </ExplainState>
     );
-  if (!result.ok) return <p className="mt-8">{t("unavailable")}</p>;
+  const withdrawal = (
+    <SiteLink
+      href={ADMIN_GUARDIAN_WITHDRAWAL}
+      prefetch={false}
+      className="inline-flex min-h-11 items-center text-link underline underline-offset-4"
+    >
+      {t("guardianWithdrawal.title")}
+    </SiteLink>
+  );
+  if (!result.ok) {
+    return (
+      <div className="mt-8 grid gap-2">
+        <p>{t("unavailable")}</p>
+        {withdrawal}
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8 grid gap-5">
+      <div>{withdrawal}</div>
       <nav aria-label={t("queueLabel")}>
         <ul className="flex flex-wrap gap-x-5 gap-y-2">
           {FORM_STATUSES.map((choice) => (

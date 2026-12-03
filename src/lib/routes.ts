@@ -48,6 +48,7 @@ const DEFINITIONS = {
     footer: "takePart",
     sitemap: { updated: "2026-11-22", priority: 0.7 },
   },
+  guardianWithdrawal: { path: "/guardian-withdrawal", hue: "teal" },
   schools: {
     path: "/schools",
     hue: "green",

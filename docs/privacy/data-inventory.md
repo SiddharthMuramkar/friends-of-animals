@@ -197,6 +197,14 @@ superseded. Upload grants and unused staged objects are cleared by the worker
 after the 10-minute upload URL expires. A separate worker delivery checks the
 same staging key again an hour after expiry to clear bytes from in-flight PUTs.
 
+### Staff-assisted guardian withdrawals
+
+Staff look up an existing school enrolment to verify and record the request.
+The existing consent event records the enrolment’s consent scope, version and
+staff-recorded method. Its audit entry records the enrolment ID and how
+authority was verified. These records follow consent-event and audit-log
+retention. The withdrawal page collects no contact or child details.
+
 ## Blind judging
 
 The judge's score sheet identifies the assigned judge and contains private
