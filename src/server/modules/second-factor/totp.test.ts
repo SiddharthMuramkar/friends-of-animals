@@ -384,6 +384,8 @@ describe("verifySecondFactor", () => {
     const h = await createHarness();
     const member = await h.seed.member();
     const secret = await enrolTotp(h, await h.signIn(member));
+    // WorkOS accepts at most three code requests per address each minute.
+    h.clock.advance({ minutes: 1 });
     const [laptop, phone, tablet] = [
       await h.signIn(member),
       await h.signIn(member),

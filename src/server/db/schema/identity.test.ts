@@ -86,7 +86,7 @@ describe("user: phone", () => {
     );
   }
 
-  it("takes an account with a phone and no email", async () => {
+  it("refuses an account with a phone and no email", async () => {
     const db = await createTestDb();
 
     expect(
@@ -97,17 +97,17 @@ describe("user: phone", () => {
           phoneHash: "hash-1",
         })
       )
-    ).toBeNull();
+    ).toEqual(expect.stringMatching(/email.*not-null/));
   });
 
-  it("needs an email or a phone", async () => {
+  it("needs an email", async () => {
     const db = await createTestDb();
 
     expect(
       await refusal(
         insertUser(db, { email: null, phoneCiphertext: null, phoneHash: null })
       )
-    ).toEqual(expect.stringMatching(/user_email_or_phone/));
+    ).toEqual(expect.stringMatching(/email.*not-null/));
   });
 
   it("keeps a phone's ciphertext and its blind index together", async () => {
@@ -132,7 +132,7 @@ describe("user: phone", () => {
   it("keeps one account per phone", async () => {
     const db = await createTestDb();
     await insertUser(db, {
-      email: null,
+      email: "asha@example.test",
       phoneCiphertext: "v1:first",
       phoneHash: "hash-1",
     });

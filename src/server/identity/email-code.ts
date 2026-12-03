@@ -1,75 +1,76 @@
-// Sign-up and sign-in by email one-time code.
-//
-//   requestEmailCode({ intent?, email, name? })      → a code by email
-//   verifyEmailCode({ intent, email, code, name?, messagesConsent? })
-//                                                    → signed in
-//
-// Codes are only ever emailed, whatever the address, so a request never
-// reveals whether an account exists; verifying needs the code, so saying
-// "no account" there reveals nothing to someone without the mailbox.
-//
-// Both refuse while email sign-in is off (the `auth.emailSignIn` setting;
-// production also keeps it off until SES can send to anyone, DECISIONS
-// R-27), and the pages say sign-in opens soon.
-
-import { isAPIError } from "better-auth/api";
-import { eq } from "drizzle-orm";
+// FOA authorizes and rate-limits each request. WorkOS alone issues the code
+// and authenticates it; FOA owns accounts, consent and local authorization.
 import { z } from "zod";
 
 import { authorize } from "../access/can";
-import { user } from "../db/schema";
+import { uuidv7 } from "../ids";
 import { invalidInput, type InvalidInput } from "../input";
+import { errorSummaryForLogs } from "../errors";
 import type { SignUpConsentOutcome } from "../modules/consent";
+import { emit } from "../outbox/emit";
+import {
+  IdentityUnavailableError,
+  type IdentityProvider,
+  type IdentitySession,
+} from "../ports/identity-provider";
 import type { UseCaseContext } from "../use-cases";
-import { authFor } from "./auth";
-import { codeEmail } from "./code-email";
-import { createAccount } from "./create-account";
-import { takeCodeAllowance } from "./rate-limit";
-import { headersFor } from "./request";
-import { SIGN_IN_CODE } from "./settings";
+import { reserveCodeAllowance } from "./rate-limit";
+import { endSessions } from "./session-mutations";
+import { isSignupAllowed } from "./signup-eligibility";
 import {
   codeInput as code,
   nameInput as name,
-  storeCookies,
   visitorMeta,
 } from "./sign-in-shared";
+import {
+  openLinkedWorkOSSession,
+  type LinkedSession,
+  registerLinkedWorkOSAccount,
+} from "./workos-session";
+import { saveWorkosSessionCookie } from "./workos-session-cookie";
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
-
-// A sign-up sends its name with the email, so a missing one is caught
-// before a code goes out.
+const invitationToken = z.string().trim().min(1).max(2048).optional();
 const requestEmailCodeInput = z.discriminatedUnion("intent", [
-  z.object({ intent: z.literal("sign-up"), name, email }),
+  z.object({ intent: z.literal("sign-up"), name, email, invitationToken }),
   z.object({ intent: z.literal("sign-in"), email }),
 ]);
-
 const verifyEmailCodeInput = z.discriminatedUnion("intent", [
   z.object({
     intent: z.literal("sign-up"),
     name,
     email,
     code,
-    // The messages consent document the form showed, if its box was ticked.
+    invitationToken,
     messagesConsent: z.uuid().optional(),
   }),
   z.object({ intent: z.literal("sign-in"), email, code }),
 ]);
 
-/** Without `intent`, a sign-in. */
 export type RequestEmailCodeInput =
   | { intent?: "sign-in"; email: string }
-  | { intent: "sign-up"; name: string; email: string };
+  | {
+      intent: "sign-up";
+      name: string;
+      email: string;
+      invitationToken?: string;
+    };
 export type VerifyEmailCodeInput = z.input<typeof verifyEmailCodeInput>;
 
-/** Email sign-in is off (`auth.emailSignIn`): sign-in opens soon. */
 type EmailDisabled = { ok: false; error: "email_disabled" };
+type ProviderUnavailable = { ok: false; error: "provider_unavailable" };
 
 const EMAIL_DISABLED: EmailDisabled = { ok: false, error: "email_disabled" };
+const PROVIDER_UNAVAILABLE: ProviderUnavailable = {
+  ok: false,
+  error: "provider_unavailable",
+};
 
 export type RequestEmailCodeResult =
   | { ok: true }
   | InvalidInput
   | EmailDisabled
+  | ProviderUnavailable
   | { ok: false; error: "rate_limited"; retryAfterSeconds: number };
 
 export type VerifyEmailCodeResult =
@@ -77,11 +78,11 @@ export type VerifyEmailCodeResult =
       ok: true;
       userId: string;
       isNewAccount: boolean;
-      /** Only when a new account was created with the consent box ticked. */
       messagesConsent?: SignUpConsentOutcome;
     }
   | InvalidInput
   | EmailDisabled
+  | ProviderUnavailable
   | {
       ok: false;
       error:
@@ -91,23 +92,44 @@ export type VerifyEmailCodeResult =
         | "no_account";
     };
 
+async function allowedToSignUp(
+  ctx: UseCaseContext,
+  data: { email: string; invitationToken?: string | undefined }
+): Promise<boolean> {
+  if (ctx.appEnv === "production" && !data.invitationToken) return false;
+  return isSignupAllowed(ctx.db, data.email, {
+    appEnv: ctx.appEnv,
+    blindIndex: ctx.blindIndex,
+    now: ctx.clock.now(),
+  });
+}
+
+function reportUnavailable(ctx: UseCaseContext, where: string): void {
+  ctx.errors.report(new IdentityUnavailableError(), { where });
+}
+
 export async function requestEmailCode(
   ctx: UseCaseContext,
   input: RequestEmailCodeInput
 ): Promise<RequestEmailCodeResult> {
   await authorize(ctx, "requestEmailCode");
-  const meta = visitorMeta(ctx);
-  // Off means off: no email, no stored code, nothing counted.
-  if (!(await ctx.settings.get("auth.emailSignIn"))) return EMAIL_DISABLED;
+  const provider = ctx.identityProvider;
+  if (!provider || !(await ctx.settings.get("auth.emailSignIn"))) {
+    return EMAIL_DISABLED;
+  }
   const parsed = requestEmailCodeInput.safeParse({
     intent: "sign-in",
     ...input,
   });
   if (!parsed.success) return invalidInput(parsed.error);
+  const { data } = parsed;
+  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+    return { ok: true };
+  }
 
-  const allowance = await takeCodeAllowance(ctx.db, {
-    to: { channel: "email", key: parsed.data.email },
-    ip: meta.ip,
+  const allowance = await reserveCodeAllowance(ctx.db, {
+    to: { channel: "email", key: data.email },
+    ip: visitorMeta(ctx).ip,
     now: ctx.clock.now(),
     secret: ctx.auth.secret,
     limits: ctx.codeRequestLimits,
@@ -120,34 +142,51 @@ export async function requestEmailCode(
     };
   }
 
-  // Straight through the email port, not the outbox (#55 ruling). A failed
-  // send rejects, so the visitor is told; the stored code was never seen,
-  // and expires.
-  const otp = await authFor(ctx).api.createVerificationOTP({
-    body: { email: parsed.data.email, type: "sign-in" },
-  });
-  await ctx.email.send(
-    codeEmail(parsed.data.email, otp, SIGN_IN_CODE.lifetimeMinutes)
-  );
-  return { ok: true };
-}
-
-const CODE_ERRORS = {
-  INVALID_OTP: "code_invalid",
-  OTP_EXPIRED: "code_expired",
-  TOO_MANY_ATTEMPTS: "too_many_attempts",
-} as const;
-
-/** A wrong, expired or exhausted code, as a result; anything else rethrows. */
-function codeError(error: unknown) {
-  const reason = isAPIError(error) ? error.body?.code : undefined;
-  if (reason && reason in CODE_ERRORS) {
+  if (data.intent === "sign-up" && data.invitationToken) {
+    const invitation = await provider
+      .acceptsInvitation(data.email, data.invitationToken)
+      .catch(() => PROVIDER_UNAVAILABLE);
+    if (!invitation.ok || !invitation.value) {
+      await allowance.refund();
+      if (!invitation.ok && invitation.error === "provider_unavailable") {
+        reportUnavailable(ctx, "identity.check_invitation");
+      }
+      return { ok: true };
+    }
+  }
+  const requested = await provider
+    .requestCode(data.email)
+    .catch(() => PROVIDER_UNAVAILABLE);
+  if (requested.ok) return { ok: true };
+  if (requested.error === "rate_limited") {
     return {
-      ok: false as const,
-      error: CODE_ERRORS[reason as keyof typeof CODE_ERRORS],
+      ok: false,
+      error: "rate_limited",
+      retryAfterSeconds: requested.retryAfterSeconds ?? 60,
     };
   }
-  throw error;
+  await allowance.refund();
+  reportUnavailable(ctx, "identity.request_code");
+  return PROVIDER_UNAVAILABLE;
+}
+
+async function revokeUnusedSession(
+  ctx: UseCaseContext,
+  provider: IdentityProvider,
+  identity: IdentitySession
+): Promise<void> {
+  try {
+    await provider.revokeSession(identity.providerSessionId);
+  } catch {
+    await ctx.db.transaction((tx) =>
+      emit(tx, ctx.clock, {
+        type: "identity.session_ended",
+        aggregate: { type: "session", id: uuidv7(ctx.clock.now()) },
+        payload: { providerSessionId: identity.providerSessionId },
+      })
+    );
+    reportUnavailable(ctx, "identity.revoke_unused_session");
+  }
 }
 
 export async function verifyEmailCode(
@@ -155,61 +194,104 @@ export async function verifyEmailCode(
   input: VerifyEmailCodeInput
 ): Promise<VerifyEmailCodeResult> {
   await authorize(ctx, "verifyEmailCode");
-  const meta = visitorMeta(ctx);
-  // Switching email sign-in off also stops codes already emailed working.
-  if (!(await ctx.settings.get("auth.emailSignIn"))) return EMAIL_DISABLED;
+  const provider = ctx.identityProvider;
+  if (!provider || !(await ctx.settings.get("auth.emailSignIn"))) {
+    return EMAIL_DISABLED;
+  }
   const parsed = verifyEmailCodeInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
-  const auth = authFor(ctx);
-
-  const [existing] = await ctx.db
-    .select({ id: user.id })
-    .from(user)
-    .where(eq(user.email, data.email));
-
-  let isNewAccount = false;
-  let messagesConsent: SignUpConsentOutcome | undefined;
-  if (!existing) {
-    // Better Auth checks the code first (a wrong guess counts) and only
-    // then reports that no user has the address, leaving a right code
-    // unused, so it still signs in below.
+  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+    return { ok: false, error: "code_invalid" };
+  }
+  const verified = await provider.authenticateCode({
+    email: data.email,
+    code: data.code,
+    ...(data.intent === "sign-up"
+      ? { invitationToken: data.invitationToken }
+      : {}),
+  });
+  if (!verified.ok) {
+    if (verified.error === "provider_unavailable") {
+      reportUnavailable(ctx, "identity.verify_code");
+      return PROVIDER_UNAVAILABLE;
+    }
+    return {
+      ok: false,
+      error:
+        verified.error === "rate_limited"
+          ? "too_many_attempts"
+          : verified.error,
+    };
+  }
+  const { value: identity } = verified;
+  const meta = visitorMeta(ctx);
+  let linked:
+    | (LinkedSession & {
+        createdAccount?: boolean;
+        messagesConsent?: SignUpConsentOutcome;
+      })
+    | null;
+  try {
+    linked = await (data.intent === "sign-up"
+      ? registerLinkedWorkOSAccount(
+          ctx,
+          identity,
+          {
+            name: data.name,
+            email: data.email,
+            ...(data.messagesConsent
+              ? { messagesConsent: data.messagesConsent }
+              : {}),
+          },
+          meta
+        )
+      : openLinkedWorkOSSession(ctx, identity, data.email, meta));
+  } catch (error) {
+    await revokeUnusedSession(ctx, provider, identity).catch(() =>
+      reportUnavailable(ctx, "identity.cleanup_failed_login")
+    );
+    throw new Error(
+      `Could not bind the WorkOS session: ${errorSummaryForLogs(error)}`
+    );
+  }
+  if (!linked) {
+    await revokeUnusedSession(ctx, provider, identity);
+    return {
+      ok: false,
+      error: data.intent === "sign-up" ? "code_invalid" : "no_account",
+    };
+  }
+  if (!identity.externalId) {
     try {
-      await auth.api.checkVerificationOTP({
-        body: { email: data.email, type: "sign-in", otp: data.code },
-      });
-      // The account appeared meanwhile: sign in to it.
-    } catch (error) {
-      if (!isAPIError(error) || error.body?.code !== "USER_NOT_FOUND") {
-        return codeError(error);
-      }
-      // Never create an account from the sign-in page.
-      if (data.intent === "sign-in") return { ok: false, error: "no_account" };
-      // The account and its welcome event, in one transaction.
-      const account = await createAccount(ctx, {
-        email: data.email,
-        name: data.name,
-        messagesConsent: data.messagesConsent,
-      });
-      isNewAccount = account.created;
-      if (account.created) messagesConsent = account.messagesConsent;
+      await provider.setExternalId(identity.providerUserId, linked.userId);
+    } catch {
+      // The verified email and local link stay authoritative. A subsequent
+      // successful sign-in repairs the provider's opaque reference.
+      reportUnavailable(ctx, "identity.repair_external_id");
     }
   }
 
+  const { userId, sessionId, expiresAt } = linked;
   try {
-    const { headers, response } = await auth.api.signInEmailOTP({
-      body: { email: data.email, otp: data.code },
-      headers: headersFor(meta),
-      returnHeaders: true,
-    });
-    await storeCookies(ctx.cookies, headers);
-    return {
-      ok: true,
-      userId: response.user.id,
-      isNewAccount,
-      ...(messagesConsent ? { messagesConsent } : {}),
-    };
-  } catch (error) {
-    return codeError(error);
+    await saveWorkosSessionCookie(
+      ctx.cookies,
+      ctx.appEnv,
+      identity.sealedSession,
+      expiresAt
+    );
+  } catch {
+    await ctx.db.transaction((tx) =>
+      endSessions(tx, ctx.clock, { userIds: [userId], sessionId })
+    );
+    throw new Error("Could not save the authenticated session cookie");
   }
+  return {
+    ok: true,
+    userId: linked.userId,
+    isNewAccount: linked.createdAccount === true,
+    ...(linked.messagesConsent
+      ? { messagesConsent: linked.messagesConsent }
+      : {}),
+  };
 }

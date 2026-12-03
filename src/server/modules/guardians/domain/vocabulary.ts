@@ -32,7 +32,7 @@ export const GUARDIAN_INVITATION_STATUSES = [
 export type StoredGuardianInvitationStatus =
   (typeof GUARDIAN_INVITATION_STATUSES)[number];
 
-/** How an invitation reaches the invitee: email now, phone later. */
+/** How an invitation reached the invitee: email only for new links, phone retained for legacy data. */
 export const GUARDIAN_INVITATION_CHANNELS = ["email", "phone"] as const;
 
 export type GuardianInvitationChannel =

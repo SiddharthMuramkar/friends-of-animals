@@ -8,13 +8,16 @@
 // only, no "server-only".
 
 import {
+  check,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 import { user } from "./identity";
 
@@ -24,6 +27,8 @@ export const setting = pgTable(
     /** `<group>.<name>`, e.g. `auth.staffSessionHours`. */
     key: text().primaryKey(),
     value: jsonb().notNull(),
+    /** Owner sign-off issue, recorded by the authorized Settings change. */
+    signOffIssue: integer("sign_off_issue"),
     /** Null for seed data, or once the changing user's account is gone. */
     updatedByUserId: uuid("updated_by_user_id").references(() => user.id, {
       onDelete: "set null",
@@ -33,6 +38,7 @@ export const setting = pgTable(
   (table) => [
     // Deleting a user sets this to null; the index keeps that from scanning.
     index("setting_updated_by_user_id_idx").on(table.updatedByUserId),
+    check("setting_sign_off_issue_positive", sql`${table.signOffIssue} > 0`),
   ]
 );
 

@@ -32,6 +32,7 @@ import {
   type WithdrawablePurpose,
 } from "../modules/consent/domain/purposes";
 import { FILE_PROCESSING_ERROR_CODES } from "../ports/media";
+import { workosSessionId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
@@ -107,6 +108,11 @@ export type DomainEvent =
       type: "identity.user_signed_up";
       aggregate: { type: "user"; id: string };
       payload: { userId: string };
+    }
+  | {
+      type: "identity.session_ended";
+      aggregate: { type: "session"; id: string };
+      payload: { providerSessionId: string };
     }
   | {
       /** An upload matched its declaration and awaits its malware scan. */
@@ -1108,6 +1114,9 @@ export const EVENT_PAYLOADS = {
   }),
   "consent.link_sent": z.object({ linkId: z.uuid() }),
   "identity.user_signed_up": z.object({ userId: z.uuid() }),
+  "identity.session_ended": z.strictObject({
+    providerSessionId: workosSessionId,
+  }),
   "files.file_uploaded": z.object({ fileId: z.uuid() }),
   "consent.withdrawn": z.object({
     consentEventId: z.uuid(),
@@ -1417,6 +1426,7 @@ export const SUBSCRIBERS = {
   "engagement.milestone_recorded": ["notifications.dispatch"],
   "consent.form_reviewed": ["notifications.dispatch"],
   "identity.user_signed_up": ["notifications.dispatch"],
+  "identity.session_ended": ["identity.revoke_workos_session"],
   "files.file_uploaded": ["files.scan_file"],
   // The modules that act on a withdrawal (gallery, social, auctions,
   // campaigns: #119, #126, #131) add their handlers here.

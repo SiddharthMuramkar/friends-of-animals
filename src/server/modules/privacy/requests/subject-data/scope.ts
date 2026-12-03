@@ -20,6 +20,8 @@ import type { PrivacySubjectKind } from "../domain/filing";
 export type SubjectScope = {
   userIds: readonly string[];
   profileIds: readonly string[];
+  /** Included only by the export collector after matching verified addresses. */
+  signupAllowlistHashes?: readonly string[];
 };
 
 export async function subjectScope(

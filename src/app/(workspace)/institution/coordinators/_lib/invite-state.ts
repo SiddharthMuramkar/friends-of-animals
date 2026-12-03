@@ -10,7 +10,6 @@ import type {
 
 export type InviteProblem =
   | "invalid_input"
-  | "sms_disabled"
   | "already_coordinator"
   | "cannot_invite_self"
   | "institution_not_verified"

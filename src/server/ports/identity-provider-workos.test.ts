@@ -1,0 +1,306 @@
+import { generateKeyPairSync, sign } from "node:crypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { identityProviderContract } from "./identity-provider.contract";
+import {
+  workosIdentityMaintenance,
+  workosIdentityProvider,
+} from "./identity-provider-workos";
+
+const config = {
+  apiKey: "sk_test_synthetic",
+  clientId: "client_synthetic",
+  cookiePassword: "a-synthetic-cookie-password-only-for-tests",
+};
+const providerUserId = "user_synthetic";
+const providerSessionId = "session_synthetic";
+const code = "492851";
+const stamp = "2026-12-01T12:00:00.000Z";
+const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+});
+const publicJwk = { ...publicKey.export({ format: "jwk" }), kid: "test-key" };
+
+function accessToken(overrides?: Record<string, unknown>) {
+  const claimTime = Math.floor(Date.now() / 1000);
+  const header = { alg: "RS256", kid: publicJwk.kid };
+  const claims = {
+    iss: `https://api.workos.com/user_management/${config.clientId}`,
+    sub: providerUserId,
+    sid: providerSessionId,
+    client_id: config.clientId,
+    exp: claimTime + 300,
+    iat: claimTime,
+    auth_time: claimTime,
+    ...overrides,
+  };
+  const unsigned = [header, claims]
+    .map((part) => Buffer.from(JSON.stringify(part)).toString("base64url"))
+    .join(".");
+  const signature = sign("sha256", Buffer.from(unsigned), privateKey);
+  return `${unsigned}.${signature.toString("base64url")}`;
+}
+
+function setup({
+  claims,
+  isVerified = true,
+  alwaysRespond,
+}: {
+  claims?: Record<string, unknown>;
+  isVerified?: boolean;
+  alwaysRespond?: () => Response;
+} = {}) {
+  const invitations: string[] = [];
+  const used = new Set<string>();
+  const requests: { path: string; method: string; body: unknown }[] = [];
+  const mockFetch: typeof fetch = async (input, options) => {
+    const request = new Request(input, options);
+    const { pathname: path } = new URL(request.url);
+    if (path === `/sso/jwks/${config.clientId}`)
+      return Response.json({ keys: [publicJwk] });
+    const body = request.method === "GET" ? {} : await request.json();
+    requests.push({ method: request.method, path, body });
+    if (alwaysRespond) return alwaysRespond();
+    if (path === "/user_management/magic_auth")
+      return Response.json({
+        object: "magic_auth",
+        id: "magic_auth_synthetic",
+        user_id: providerUserId,
+        email: body.email,
+        expires_at: stamp,
+        created_at: stamp,
+        updated_at: stamp,
+        code,
+      });
+    if (path === "/user_management/authenticate") {
+      const refresh = body.grant_type === "refresh_token";
+      const email = refresh ? "signer@example.test" : body.email;
+      if (!refresh && (body.code !== code || used.has(email)))
+        return Response.json(
+          {
+            error: "invalid_grant",
+            error_description: "Invalid one-time code",
+          },
+          { status: 400 }
+        );
+      used.add(email);
+      return Response.json({
+        user: {
+          object: "user",
+          id: providerUserId,
+          email,
+          email_verified: isVerified,
+          external_id: refresh ? "foa-linked" : null,
+          created_at: stamp,
+          updated_at: stamp,
+        },
+        access_token: accessToken(claims),
+        refresh_token: "test-refresh",
+        authentication_method: "MagicAuth",
+      });
+    }
+    if (path === "/user_management/invitations") {
+      invitations.push(body.email);
+      return Response.json({
+        object: "invitation",
+        id: "invitation_synthetic",
+        email: body.email,
+        token: "test-invite",
+        state: "pending",
+        created_at: stamp,
+        updated_at: stamp,
+        expires_at: stamp,
+      });
+    }
+    if (path === `/user_management/users/${providerUserId}`)
+      return Response.json({
+        object: "user",
+        id: providerUserId,
+        email: "signer@example.test",
+        email_verified: true,
+        external_id: body.external_id,
+        created_at: stamp,
+        updated_at: stamp,
+      });
+    if (path === "/user_management/sessions/revoke")
+      return new Response(null, { status: 204 });
+    throw Error("Unexpected request in the WorkOS contract");
+  };
+  vi.stubGlobal("fetch", mockFetch);
+  return {
+    identity: workosIdentityProvider(config, mockFetch),
+    maintenance: workosIdentityMaintenance(config.apiKey, mockFetch),
+    codeFor: () => code,
+    invites: () => invitations,
+    requests,
+  };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+identityProviderContract("WorkOS SDK adapter", setup);
+
+describe("WorkOS server boundary", () => {
+  it("sends its code and invitation payloads without application profile data", async () => {
+    const { identity, requests } = setup();
+    const email = "signer@example.test";
+    await identity.requestCode(" Signer@Example.TEST ");
+    await identity.authenticateCode({
+      email,
+      code,
+      invitationToken: "test-invite",
+    });
+    await identity.sendInvitation(email);
+    expect(requests).toEqual([
+      { method: "POST", path: "/user_management/magic_auth", body: { email } },
+      {
+        method: "POST",
+        path: "/user_management/authenticate",
+        body: {
+          email,
+          code,
+          client_id: config.clientId,
+          client_secret: config.apiKey,
+          grant_type: "urn:workos:oauth:grant-type:magic-auth:code",
+          invitation_token: "test-invite",
+        },
+      },
+      { method: "POST", path: "/user_management/invitations", body: { email } },
+    ]);
+  });
+
+  it.each([
+    { claims: { client_id: "client_other" } },
+    { claims: { iss: "https://api.workos.com/user_management/client_other" } },
+    { claims: { sub: "user_other" } },
+    { claims: { act: { sub: "another-user" } } },
+    { isVerified: false },
+  ])("refuses incompatible or unverified credentials", async (options) => {
+    const { identity } = setup(options);
+    await expect(
+      identity.authenticateCode({ email: "signer@example.test", code })
+    ).resolves.toEqual({ ok: false, error: "provider_unavailable" });
+  });
+
+  it("refreshes an encrypted cookie only into the verified WorkOS session", async () => {
+    const { identity } = setup();
+    const initial = await identity.authenticateCode({
+      email: "signer@example.test",
+      code,
+    });
+    if (!initial.ok) throw Error("Expected verified WorkOS session");
+    await expect(identity.readSession("invalid")).resolves.toBeNull();
+    const refreshed = await identity.refreshSession(
+      initial.value.sealedSession
+    );
+    expect(refreshed).toMatchObject({
+      providerUserId,
+      providerSessionId,
+      externalId: "foa-linked",
+    });
+    expect(refreshed?.sealedSession).not.toBe(initial.value.sealedSession);
+  });
+
+  it.each([
+    ["Invalid one-time code", "code_invalid"],
+    ["One-time code expired", "code_expired"],
+    ["Too many attempts", "too_many_attempts"],
+  ])("maps %s to a redacted %s refusal", async (description, error) => {
+    const { identity } = setup({
+      alwaysRespond: () =>
+        Response.json(
+          { error: "invalid_grant", error_description: description },
+          { status: 400 }
+        ),
+    });
+    await expect(
+      identity.authenticateCode({ email: "signer@example.test", code })
+    ).resolves.toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it.each([
+    ["invalid_one_time_code", 400, "code_invalid"],
+    ["one_time_code_previously_used", 400, "code_invalid"],
+    ["invalid_one_time_code", 503, "provider_unavailable"],
+  ])(
+    "maps a plain %s response with status %i to %s",
+    async (providerCode, status, error) => {
+      const { identity } = setup({
+        alwaysRespond: () =>
+          Response.json(
+            { code: providerCode, message: "Private provider details" },
+            { status }
+          ),
+      });
+      await expect(
+        identity.authenticateCode({ email: "signer@example.test", code })
+      ).resolves.toEqual({ ok: false, error });
+    }
+  );
+
+  it("honors provider rate limits without retrying sends", async () => {
+    const { identity, requests } = setup({
+      alwaysRespond: () =>
+        Response.json(
+          { message: "Synthetic rate limit" },
+          { status: 429, headers: { "retry-after": "24" } }
+        ),
+    });
+    await expect(identity.requestCode("signer@example.test")).resolves.toEqual({
+      ok: false,
+      error: "rate_limited",
+      retryAfterSeconds: 24,
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  it("maps provider outages to a safe result without retrying sends", async () => {
+    const { identity, requests } = setup({
+      alwaysRespond: () =>
+        Response.json(
+          { message: "Sensitive provider payload" },
+          { status: 503 }
+        ),
+    });
+    await expect(identity.requestCode("signer@example.test")).resolves.toEqual({
+      ok: false,
+      error: "provider_unavailable",
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  it("uses only the API key for link repair and session revocation", async () => {
+    const { maintenance, requests } = setup();
+    await maintenance.setExternalId(providerUserId, "foa-id");
+    await maintenance.revokeSession(providerSessionId);
+    expect(requests).toEqual([
+      {
+        method: "PUT",
+        path: `/user_management/users/${providerUserId}`,
+        body: { external_id: "foa-id" },
+      },
+      {
+        method: "POST",
+        path: "/user_management/sessions/revoke",
+        body: { session_id: providerSessionId },
+      },
+    ]);
+  });
+
+  it("acknowledges a missing session when retrying revocation", async () => {
+    const { maintenance } = setup({
+      alwaysRespond: () =>
+        Response.json(
+          { code: "session_not_found", message: "Session not found" },
+          { status: 404 }
+        ),
+    });
+    await expect(
+      maintenance.revokeSession(providerSessionId)
+    ).resolves.toBeUndefined();
+  });
+});

@@ -575,6 +575,16 @@ const coordinatorInvitation = rowsOf("institution_invitation", {
   retention: AFTER_INVITATION_CLOSES,
   onExpiry: "delete_row",
 });
+const signupAllowlist = rowsOf("signup_allowlist_entry", {
+  subject: { kind: "invitee", via: "email_hash" },
+  retention: {
+    policy: "expiredSignupAllowlist",
+    periodKey: "expiredSignupAllowlist",
+    basis: "Limits who FOA has approved to create an account",
+    toConfirm: true,
+  },
+  onExpiry: "delete_row",
+});
 
 const safeguardingReport = rowsOf("safeguarding_report", {
   subject: { kind: "safeguarding_report", via: "id" },
@@ -1075,6 +1085,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   // Accounts (#57, #58)
   user("name", "identity"),
   user("email", "contact"),
+  user("workos_user_id", "technical"),
   user("phone_ciphertext", "contact"),
   user("phone_hash", "technical"),
   user("image", "identity"),
@@ -1086,6 +1097,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   account("password", "technical"),
   session("user_id", "identity"),
   session("token", "technical"),
+  session("workos_session_id", "technical"),
   session("ip_address", "technical"),
   session("user_agent", "technical"),
   verification("identifier", "contact"),
@@ -1307,6 +1319,8 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   // Coordinator invitations (#74)
   coordinatorInvitation("identifier_ciphertext", "contact"),
   coordinatorInvitation("identifier_hash", "technical"),
+  signupAllowlist("email_ciphertext", "contact"),
+  signupAllowlist("email_hash", "technical"),
   {
     table: "institution_invitation",
     column: "token_ciphertext",

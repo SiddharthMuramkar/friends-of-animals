@@ -8,7 +8,6 @@ import { SubmitButton } from "@/components/form";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
-import { formatPhoneNumber } from "@/lib/phone";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type { SessionSummary } from "@/server/identity";
@@ -77,10 +76,7 @@ async function Sessions() {
       <p className="text-lead text-ink wrap-anywhere">
         {t("signedInAs", {
           name: account.name,
-          // Every account has an email or a phone.
-          contact:
-            account.email ??
-            (account.phone ? formatPhoneNumber(account.phone) : ""),
+          contact: account.email,
         })}
       </p>
 

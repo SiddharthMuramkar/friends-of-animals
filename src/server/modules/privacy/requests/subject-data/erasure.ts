@@ -1,3 +1,4 @@
+import { endSessions } from "../../../../identity/session-mutations";
 // Erasure (#115b).
 //
 //   previewErasure({ id })                  the grievance officer sees what
@@ -29,12 +30,15 @@ import { authorize } from "../../../../access/can";
 import type { Actor } from "../../../../actor";
 import { recordAudit } from "../../../../audit/record";
 import type { FieldCipher } from "../../../../crypto/field-cipher";
+import type { BlindIndex } from "../../../../crypto/blind-index";
 import type { AppDb } from "../../../../db/app-db";
+import { signupAllowlistHashesForAccounts } from "../../../../identity/signup-eligibility";
 import {
   account,
   certificate,
   surveyInvitation,
   competitionInvitation,
+  signupAllowlistEntry,
   communityMember,
   ambassadorApplication,
   club,
@@ -834,6 +838,7 @@ async function eraseRecords(
   deps: {
     clock: OutboxDeps["clock"];
     cipher: FieldCipher;
+    blindIndex: BlindIndex;
     storage: ObjectStorage;
   },
   targets: ErasureTargets,
@@ -866,6 +871,17 @@ async function eraseRecords(
   if (targets.facts.onLegalHold) return;
 
   const { scope, entryIds, fileIds, registrations, profiles, users } = targets;
+  const signupAllowlistHashes = await signupAllowlistHashesForAccounts(
+    tx,
+    deps.blindIndex,
+    scope.userIds
+  );
+  await tx.delete(signupAllowlistEntry).where(
+    within(
+      signupAllowlistEntry.emailHash,
+      signupAllowlistHashes.map(({ hash }) => hash)
+    )
+  );
   await purgeArchivesForErasure(
     { db: tx, clock: deps.clock, storage: deps.storage },
     scope.profileIds
@@ -1088,12 +1104,12 @@ async function eraseRecords(
   const keepAccount = plan.categories.some(
     (each) => each.key === "account" && each.action === "retain"
   );
+  await endSessions(tx, deps.clock, { userIds: users });
   if (!keepAccount) {
     await tx.delete(user).where(within(user.id, users));
     return;
   }
   // The account stays with its name and contact only.
-  await tx.delete(session).where(within(session.userId, users));
   await tx.delete(account).where(within(account.userId, users));
   await tx.delete(secondFactor).where(within(secondFactor.userId, users));
   await tx
@@ -1260,7 +1276,14 @@ export async function executeErasure(
 
 export type ErasureJobDeps = Pick<
   OutboxDeps,
-  "db" | "clock" | "cipher" | "storage" | "settings" | "email" | "payments"
+  | "db"
+  | "clock"
+  | "cipher"
+  | "blindIndex"
+  | "storage"
+  | "settings"
+  | "email"
+  | "payments"
 > & { errors?: ErrorReporter };
 
 async function deleteObjects(

@@ -11,6 +11,7 @@
 import "server-only";
 
 import { headers } from "next/headers";
+import { connection } from "next/server";
 
 import { accessUseCases } from "./access";
 import type { Actor } from "./actor";
@@ -151,8 +152,8 @@ export function as(actor: Actor): UseCases {
  * <Suspense>, never at a layout's top level.
  */
 export async function currentActor(): Promise<Actor> {
-  // headers() first: while prerendering it postpones the render here,
-  // before productionDeps() reads the runtime config, which a build lacks.
-  const requestHeaders = await headers();
-  return resolveActor(productionDeps(), requestHeaders);
+  // Runtime prefetch may read headers, but session validation needs the clock
+  // and provider configuration of an actual request.
+  await connection();
+  return resolveActor(productionDeps(), await headers());
 }

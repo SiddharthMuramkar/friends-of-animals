@@ -27,6 +27,7 @@ export * from "./competition-terms";
 export * from "./competition-transitions";
 export * from "./judging";
 export * from "./settings";
+export * from "./signup-allowlist";
 export * from "./safeguarding";
 export * from "./contact";
 export * from "./public-forms";

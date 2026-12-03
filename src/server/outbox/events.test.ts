@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { workosSessionId } from "../identity/workos-identifiers";
 import { EVENT_PAYLOADS } from "./events";
 
 /**
@@ -26,6 +27,7 @@ function isIdLike(field: z.ZodType): boolean {
     return isIdLike(field.unwrap() as z.ZodType);
   }
   return (
+    field === workosSessionId ||
     field instanceof z.ZodUUID ||
     field instanceof z.ZodEnum ||
     field instanceof z.ZodBoolean ||
@@ -44,6 +46,22 @@ describe("EVENT_PAYLOADS", () => {
         )
     );
     expect(offending).toEqual([]);
+  });
+
+  it("permits only an opaque WorkOS session ID for revocation", () => {
+    const schema = EVENT_PAYLOADS["identity.session_ended"];
+    expect(
+      schema.safeParse({
+        providerSessionId: "session_01H93ZY4F80QPBEZ1R5B2SHQG8",
+      }).success
+    ).toBe(true);
+    expect(
+      schema.safeParse({ providerSessionId: "session_asha@example.test" })
+        .success
+    ).toBe(false);
+    expect(schema.safeParse({ providerSessionId: "123456" }).success).toBe(
+      false
+    );
   });
 
   it("would refuse a payload field that could hold an address, a name or a code", () => {

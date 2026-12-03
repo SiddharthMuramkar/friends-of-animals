@@ -8,6 +8,7 @@ import { authorize } from "../access/can";
 import { session } from "../db/schema";
 import type { UseCaseContext } from "../use-cases";
 import { expireSessionCookie, signedInUser } from "./account";
+import { endSessions } from "./session-mutations";
 
 export type SessionSummary = {
   id: string;
@@ -59,12 +60,12 @@ export async function signOutSession(
   const parsed = signOutSessionInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "not_found" };
 
-  const deleted = await ctx.db
-    .delete(session)
-    .where(
-      and(eq(session.id, parsed.data.sessionId), eq(session.userId, userId))
-    )
-    .returning({ id: session.id });
+  const deleted = await ctx.db.transaction((tx) =>
+    endSessions(tx, ctx.clock, {
+      userIds: [userId],
+      sessionId: parsed.data.sessionId,
+    })
+  );
   const [row] = deleted;
   if (!row) return { ok: false, error: "not_found" };
 
@@ -78,6 +79,8 @@ export async function signOutSession(
 export async function signOutEverywhere(ctx: UseCaseContext): Promise<void> {
   await authorize(ctx, "signOutEverywhere");
   const { userId } = signedInUser(ctx);
-  await ctx.db.delete(session).where(eq(session.userId, userId));
+  await ctx.db.transaction((tx) =>
+    endSessions(tx, ctx.clock, { userIds: [userId] })
+  );
   await expireSessionCookie(ctx);
 }

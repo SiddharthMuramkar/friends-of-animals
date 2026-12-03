@@ -12,7 +12,7 @@ export function requestMeta(headers: Headers): RequestMeta {
   };
 }
 
-/** The headers Better Auth reads the caller from, rebuilt from `meta`. */
+/** Request headers rebuilt from the test caller’s metadata. */
 export function headersFor(meta: RequestMeta, cookie?: string): Headers {
   const headers = new Headers({
     "x-forwarded-for": meta.ip,

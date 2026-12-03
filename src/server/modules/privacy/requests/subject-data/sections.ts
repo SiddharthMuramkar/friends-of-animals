@@ -95,6 +95,7 @@ import {
 } from "../../../volunteers/application-record";
 import { COMMUNITY_MEMBER_PURPOSE } from "../../../community/profile-fields";
 import { USER_PHONE } from "../../../../identity/stored-phone";
+import { SIGNUP_ALLOWLIST_EMAIL } from "../../../../identity/signup-eligibility";
 import { DONOR_PURPOSE } from "../../../donations/donors";
 import { LINK_CONTACT } from "../../../consent-links/repository";
 import { ENTRY_FILE_PURPOSES } from "../../../files/domain/purposes";
@@ -205,6 +206,17 @@ export const SECTIONS: readonly Section[] = [
     withhold: ["recipient_user_id"],
   },
   {
+    table: schema.signupAllowlistEntry,
+    where: (scope) =>
+      within(
+        schema.signupAllowlistEntry.emailHash,
+        scope.signupAllowlistHashes ?? []
+      ),
+    owners: ["email_hash"],
+    decrypt: { email_ciphertext: SIGNUP_ALLOWLIST_EMAIL },
+    withhold: ["email_hash"],
+  },
+  {
     table: surveyInvitation,
     where: (scope) => within(surveyInvitation.userId, users(scope)),
     owners: ["user_id"],
@@ -282,7 +294,7 @@ export const SECTIONS: readonly Section[] = [
     table: session,
     where: (scope) => within(session.userId, users(scope)),
     owners: ["user_id"],
-    withhold: ["token"],
+    withhold: ["token", "workos_session_id"],
   },
   {
     table: secondFactor,

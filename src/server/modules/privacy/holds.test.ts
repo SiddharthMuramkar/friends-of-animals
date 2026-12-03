@@ -1,4 +1,5 @@
 import { eq, sql } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/server/actor";
@@ -9,6 +10,7 @@ import {
   session,
   setting,
   verification,
+  user,
 } from "@/server/db/schema";
 import {
   batchRow,
@@ -23,6 +25,7 @@ import {
   capturedBatch,
   refundRow,
 } from "@/server/modules/payments/refunds/testing";
+import { uuidv7 } from "@/server/ids";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { retentionRunAuditSchema } from "./domain/retention-plan";
@@ -40,14 +43,33 @@ async function sessionsOf(h: Harness, userId: string) {
     .where(eq(session.userId, userId));
 }
 
-async function requestVerifications(h: Harness, phone: string) {
+async function seedHeldVerificationFixtures(h: Harness, phone: string) {
   const member = await h.seed.member({ phone });
   const signedIn = h.as(await h.signIn(member));
-  const visitor = h.as(h.visitor());
-  expect(await visitor.requestEmailCode({ email: member.email })).toEqual({
-    ok: true,
-  });
-  expect(await visitor.requestPhoneCode({ phone })).toEqual({ ok: true });
+  const [contact] = await h.db
+    .select({ phoneHash: user.phoneHash })
+    .from(user)
+    .where(eq(user.id, member.id));
+  if (!contact?.phoneHash) throw new Error("Missing legacy phone fixture");
+  // WorkOS does not write local sign-in codes. Seed the historical email
+  // and SMS records directly so the retention policy still protects both.
+  const identifiers = [
+    createHash("sha256")
+      .update(`sign-in-otp-${member.email}`)
+      .digest("base64url"),
+    `sms-sign-in:${contact.phoneHash}`,
+  ];
+  const now = h.clock.now();
+  await h.db.insert(verification).values(
+    identifiers.map((identifier) => ({
+      id: uuidv7(now),
+      identifier,
+      value: "legacy-digest:0",
+      expiresAt: new Date(now.getTime() + 10 * 60_000),
+      createdAt: now,
+      updatedAt: now,
+    }))
+  );
   expect(
     await signedIn.registerAsGuardian({
       fullName: "Asha Rao",
@@ -276,7 +298,7 @@ describe("a legal hold and the retention sweep", () => {
     await enforce(h);
     await h.settings.set("sms.enabled", true);
     const admin = h.as(await superAdmin(h));
-    const subjectId = await requestVerifications(h, "+919876543210");
+    const subjectId = await seedHeldVerificationFixtures(h, "+919876543210");
     const rows = () =>
       h.db
         .select({ id: verification.id, expiresAt: verification.expiresAt })
@@ -284,7 +306,7 @@ describe("a legal hold and the retention sweep", () => {
         .orderBy(verification.id);
     const original = await rows();
     expect(original).toHaveLength(3);
-    await requestVerifications(h, "+919876543211");
+    await seedHeldVerificationFixtures(h, "+919876543211");
     expect(await rows()).toHaveLength(6);
     const hold = await admin.placeLegalHold({
       subjectType: "user",

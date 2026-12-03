@@ -51,6 +51,27 @@ describe("workerConfig", () => {
     ).toThrow(/RAZORPAY_KEY_SECRET/);
   });
 
+  it("uses only the WorkOS API key for deployed identity maintenance", () => {
+    const config = workerConfig({
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: PROD_URL,
+      WORKOS_API_KEY: "sk_test_synthetic",
+      WORKOS_CLIENT_ID: "client_unused",
+      WORKOS_COOKIE_PASSWORD: "synthetic-unused",
+    });
+    expect(config.workosApiKey).toBe("sk_test_synthetic");
+    expect(config).not.toHaveProperty("workosClientId");
+    expect(config).not.toHaveProperty("workosCookiePassword");
+    for (const APP_ENV of ["local", "ci"])
+      expect(
+        workerConfig({
+          APP_ENV,
+          WORKER_DATABASE_URL: PROD_URL,
+          WORKOS_API_KEY: "sk_test_synthetic",
+        }).workosApiKey
+      ).toBeUndefined();
+  });
+
   it("passes SES only after production access is approved and reads configured MSG91", () => {
     const base = {
       APP_ENV: "production",
@@ -77,6 +98,7 @@ describe("workerConfig", () => {
       SES_SECRET_ACCESS_KEY: providers.SES_SECRET_ACCESS_KEY,
       SES_FROM: providers.SES_FROM,
       SES_CONFIGURATION_SET: providers.SES_CONFIGURATION_SET,
+      SES_PRODUCTION_ACCESS: true,
     });
     expect(config.msg91).toEqual({
       authKey: providers.MSG91_AUTH_KEY,
@@ -85,6 +107,14 @@ describe("workerConfig", () => {
         providers.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID,
     });
     expect(workerConfig({ ...base, ...providers }).ses).toBeUndefined();
+    expect(
+      workerConfig({
+        ...base,
+        ...providers,
+        SES_CONFIGURATION_SET: undefined,
+        SES_PRODUCTION_ACCESS: "true",
+      }).ses
+    ).toBeUndefined();
     expect(workerConfig(base).ses).toBeUndefined();
     expect(workerConfig(base).msg91).toBeUndefined();
     expect(() =>

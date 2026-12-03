@@ -1,0 +1,279 @@
+// Kept free of Next imports for the API-key-only Worker.
+import {
+  BadRequestException,
+  GenericServerException,
+  NotFoundException,
+  OauthException,
+  RateLimitExceededException,
+  UnprocessableEntityException,
+  WorkOS,
+  type User,
+} from "@workos-inc/node";
+import { normaliseEmailAddress } from "./email";
+import {
+  IdentityUnavailableError,
+  type IdentityFailure,
+  type IdentityMaintenance,
+  type IdentityProvider,
+  type IdentitySession,
+} from "./identity-provider";
+
+export type WorkosWebsiteConfig = {
+  apiKey: string;
+  clientId: string;
+  cookiePassword: string;
+};
+
+const UNAVAILABLE = { ok: false, error: "provider_unavailable" } as const;
+const INVALID = { ok: false, error: "code_invalid" } as const;
+const TIMEOUT_MS = 5_000;
+
+function workosClient(
+  apiKey: string,
+  clientId?: string,
+  fetchFn?: typeof fetch
+) {
+  return new WorkOS(apiKey, {
+    ...(clientId
+      ? {
+          clientId,
+          issuer: `https://api.workos.com/user_management/${clientId}`,
+        }
+      : {}),
+    ...(fetchFn ? { fetchFn } : {}),
+    timeout: TIMEOUT_MS,
+    // A lost response may have delivered a code or consumed a refresh token.
+    // Let the caller handle uncertainty. Do not send a second provider request.
+    maxRetries: 0,
+  }).userManagement;
+}
+
+function structuredCode(error: unknown) {
+  if (error instanceof OauthException) return error.error;
+  if (
+    error instanceof BadRequestException ||
+    error instanceof UnprocessableEntityException ||
+    error instanceof NotFoundException
+  )
+    return error.code;
+  return undefined;
+}
+
+function expectedFailure(error: unknown): IdentityFailure {
+  if (error instanceof RateLimitExceededException) {
+    return {
+      ok: false,
+      error: "rate_limited",
+      retryAfterSeconds:
+        error.retryAfter && error.retryAfter > 0 ? error.retryAfter : 60,
+    };
+  }
+  // Magic Auth returns these refusals as a plain HTTP 400 response. The
+  // SDK wraps that response in GenericServerException.
+  if (
+    error instanceof GenericServerException &&
+    error.status === 400 &&
+    (error.code === "invalid_one_time_code" ||
+      error.code === "one_time_code_previously_used")
+  )
+    return INVALID;
+  switch (structuredCode(error)) {
+    case "code_expired":
+    case "magic_auth_code_expired":
+      return { ok: false, error: "code_expired" };
+    case "too_many_attempts":
+    case "magic_auth_attempts_exceeded":
+      return { ok: false, error: "too_many_attempts" };
+    case "invalid_code":
+    case "invalid_magic_auth_code":
+    case "invalid_invitation":
+    case "user_not_found":
+      return INVALID;
+    case "invalid_grant": {
+      // The OAuth response sometimes supplies only the broad grant code.
+      const description =
+        error instanceof OauthException ? error.errorDescription : "";
+      if (/expired/i.test(description ?? ""))
+        return { ok: false, error: "code_expired" };
+      if (/attempts|too many/i.test(description ?? ""))
+        return { ok: false, error: "too_many_attempts" };
+      return INVALID;
+    }
+    default:
+      return UNAVAILABLE;
+  }
+}
+
+function maintenance(client: WorkOS["userManagement"]): IdentityMaintenance {
+  return {
+    async setExternalId(providerUserId, externalId) {
+      try {
+        await client.updateUser({ userId: providerUserId, externalId });
+      } catch {
+        throw new IdentityUnavailableError();
+      }
+    },
+    async revokeSession(providerSessionId) {
+      try {
+        await client.revokeSession({ sessionId: providerSessionId });
+      } catch (error) {
+        if (
+          error instanceof NotFoundException ||
+          [
+            "session_not_found",
+            "session_already_revoked",
+            "session_not_active",
+          ].includes(structuredCode(error) ?? "")
+        )
+          return;
+        throw new IdentityUnavailableError();
+      }
+    },
+  };
+}
+
+/** The Worker never needs a browser session secret or an AuthKit client ID. */
+export function workosIdentityMaintenance(
+  apiKey: string,
+  fetchFn?: typeof fetch
+): IdentityMaintenance {
+  return maintenance(workosClient(apiKey, undefined, fetchFn));
+}
+
+export function workosIdentityProvider(
+  config: WorkosWebsiteConfig,
+  fetchFn?: typeof fetch
+): IdentityProvider {
+  const client = workosClient(config.apiKey, config.clientId, fetchFn);
+  const cookie = (sealedSession: string) =>
+    client.loadSealedSession({
+      sessionData: sealedSession,
+      cookiePassword: config.cookiePassword,
+    });
+
+  async function verifiedSession(
+    user: User,
+    accessToken: string,
+    sealedSession: string
+  ): Promise<IdentitySession | null> {
+    if (user.emailVerified !== true || typeof user.email !== "string")
+      return null;
+    const claims = await client.verifyAccessToken(accessToken);
+    if (
+      !claims ||
+      claims.sub !== user.id ||
+      claims.client_id !== config.clientId ||
+      claims.act !== undefined
+    )
+      return null;
+    return {
+      providerUserId: user.id,
+      providerSessionId: claims.sid,
+      email: normaliseEmailAddress(user.email),
+      externalId: user.externalId,
+      sealedSession,
+    };
+  }
+
+  return {
+    ...maintenance(client),
+    async acceptsInvitation(email, token) {
+      try {
+        const invitation = await client.findInvitationByToken(token);
+        return {
+          ok: true,
+          value:
+            invitation.state === "pending" &&
+            invitation.expiresAt.getTime() > Date.now() &&
+            normaliseEmailAddress(invitation.email) ===
+              normaliseEmailAddress(email),
+        };
+      } catch (error) {
+        if (
+          error instanceof NotFoundException ||
+          structuredCode(error) === "invalid_invitation"
+        ) {
+          return { ok: true, value: false };
+        }
+        return expectedFailure(error);
+      }
+    },
+    async requestCode(address) {
+      const email = normaliseEmailAddress(address);
+      try {
+        // WorkOS sends the email. The SDK also returns the code, so discard
+        // its entire response and never send a second application message.
+        await client.createMagicAuth({ email });
+        return { ok: true, value: undefined };
+      } catch (error) {
+        if (structuredCode(error) === "user_not_found")
+          return { ok: true, value: undefined };
+        return expectedFailure(error);
+      }
+    },
+    async authenticateCode({ email: address, code, invitationToken }) {
+      const email = normaliseEmailAddress(address);
+      try {
+        const result = await client.authenticateWithMagicAuth({
+          email,
+          code,
+          ...(invitationToken ? { invitationToken } : {}),
+          session: { sealSession: true, cookiePassword: config.cookiePassword },
+        });
+        if (
+          !result.sealedSession ||
+          result.impersonator ||
+          (result.authenticationMethod &&
+            result.authenticationMethod !== "MagicAuth")
+        )
+          return UNAVAILABLE;
+        const verified = await verifiedSession(
+          result.user,
+          result.accessToken,
+          result.sealedSession
+        );
+        if (!verified || verified.email !== email) return UNAVAILABLE;
+        return { ok: true, value: verified };
+      } catch (error) {
+        return expectedFailure(error);
+      }
+    },
+    async readSession(sealedSession) {
+      try {
+        const result = await cookie(sealedSession).authenticate();
+        if (!result.authenticated) return null;
+        return await verifiedSession(
+          result.user,
+          result.accessToken,
+          sealedSession
+        );
+      } catch {
+        return null;
+      }
+    },
+    async refreshSession(sealedSession) {
+      try {
+        const result = await cookie(sealedSession).refresh();
+        if (!result.authenticated || !result.sealedSession || !result.session)
+          return null;
+        return await verifiedSession(
+          result.user,
+          result.session.accessToken,
+          result.sealedSession
+        );
+      } catch {
+        return null;
+      }
+    },
+    async sendInvitation(address) {
+      try {
+        const result = await client.sendInvitation({
+          email: normaliseEmailAddress(address),
+        });
+        return { ok: true, value: { providerInvitationId: result.id } };
+      } catch (error) {
+        return expectedFailure(error);
+      }
+    },
+  };
+}

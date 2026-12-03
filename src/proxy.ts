@@ -2,6 +2,7 @@ import type { NextRequest, NextResponse } from "next/server";
 
 import type { SlugLookup } from "@/app/(public)/competitions/_lib/slug-lookup";
 import { createProxy } from "@/request-proxy";
+import { appEnv } from "@/lib/site";
 
 // The logic lives in src/request-proxy.ts; this file wires it to the
 // database and tells Next which paths it runs on.
@@ -17,6 +18,13 @@ const lazy =
     (await load())(slug);
 
 const handle = createProxy({
+  refreshSignInSession: async (sealed) => {
+    // The local/CI capture fake lives in the application process.
+    if (appEnv() !== "production") return { status: "valid" };
+    const { productionDeps } = await import("@/server/deps");
+    const { refreshWorkosCookie } = await import("@/server/identity/session");
+    return refreshWorkosCookie(productionDeps(), sealed);
+  },
   isPublishedCompetitionSlug: lazy(
     async () =>
       (await import("@/app/(public)/competitions/_lib/public-reader"))

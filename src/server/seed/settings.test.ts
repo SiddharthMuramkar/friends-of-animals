@@ -39,6 +39,7 @@ describe("the settings seed", () => {
       { key: "auctions.minIncrementPaise", value: 5000 },
       { key: "auctions.paymentWindowHours", value: 72 },
       { key: "auth.emailSignIn", value: true },
+      { key: "auth.signupMode", value: "open" },
       { key: "auth.staffSessionHours", value: 12 },
       { key: "breach.authorityEmail", value: "" },
       { key: "clubs.enabled", value: true },
@@ -102,8 +103,6 @@ describe("the settings seed", () => {
       { key: "retention.volunteerApplicationsDays", value: 365 },
       { key: "safeguarding.reportsPerIpPerHour", value: 10 },
       { key: "sms.enabled", value: true },
-      { key: "sms.maxPerDay", value: 1000 },
-      { key: "sms.maxPerHour", value: 200 },
       { key: "surveys.enabled", value: true },
       // Open where nothing is real (#123); production keeps the default.
       { key: "volunteers.applicationsOpen", value: true },
@@ -112,14 +111,16 @@ describe("the settings seed", () => {
     ]);
   });
 
-  it("turns sign-in by text on where it seeds: local runs capture texts", async () => {
+  it("turns generic SMS delivery on where it seeds, without enabling phone sign-in", async () => {
     const h = await createHarness();
     const visitor = h.visitor();
-    expect((await h.as(visitor).signInMethods()).phone).toBe(false);
+    expect(await readSetting(h.db, "sms.enabled")).toBe(false);
+    expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
 
     await h.seed.preview();
 
-    expect((await h.as(visitor).signInMethods()).phone).toBe(true);
+    expect(await readSetting(h.db, "sms.enabled")).toBe(true);
+    expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
   });
 
   it("keeps a value someone changed on the preview", async () => {

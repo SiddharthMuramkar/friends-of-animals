@@ -1,9 +1,8 @@
-import { getSessionCookie } from "better-auth/cookies";
+import { appEnv } from "@/lib/site";
 
-/**
- * Whether the request carries a session cookie at all: a cheap, optimistic
- * check for src/proxy.ts. It proves nothing; pages still resolve the actor.
- */
+import { readWorkosSessionCookie } from "./workos-session-cookie";
+
+/** An optimistic presence test. The page still resolves a live session. */
 export function hasSessionCookie(headers: Headers): boolean {
-  return getSessionCookie(headers, { cookiePrefix: "foa" }) !== null;
+  return readWorkosSessionCookie(headers, appEnv()) !== null;
 }

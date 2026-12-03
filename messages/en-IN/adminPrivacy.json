@@ -72,6 +72,7 @@
         },
         "participants": "Until 3 years after the last competition the participant (a school's student, or an adult on their own) was registered for",
         "expiredSessions": "While the session lasts, then 30 days after it expires",
+        "expiredSignupAllowlist": "Until the address is removed or the 30-day invitation expires, then deleted by the retention sweep unless held",
         "expiredVerifications": "Until the code or link is used or expires, then 1 day at most",
         "auditLog": "Kept: the audit log is append-only, and only the database owner can remove entries",
         "capturedMessages": "30 days after the message was captured",
@@ -390,9 +391,13 @@
           "pin_code": "Shows people roughly where an animal for adoption is, and lets them filter by it",
           "created_by_user_id": "Records which representative wrote the adoption listing"
         },
+        "signup_allowlist_entry": {
+          "email_ciphertext": "The address approved to create an FOA account, encrypted",
+          "email_hash": "Matches an approved address without reading or disclosing it"
+        },
         "institution_invitation": {
           "accepted_by_user_id": "Records which account accepted the invitation",
-          "identifier_ciphertext": "The email or mobile number a coordinator invitation goes to (encrypted)",
+          "identifier_ciphertext": "The email a coordinator invitation goes to, or historical phone contact (encrypted)",
           "identifier_hash": "Matches the invitee's account, and a second invitation to the same person, without storing the address readably",
           "invited_by_user_id": "Records which authorised person sent the invitation",
           "revoked_by_user_id": "Records which authorised person withdrew the invitation",
@@ -448,7 +453,7 @@
           "reference": "The cheque number, bank transfer reference or FOA cash receipt finance recorded a payment with, so the money can be traced to the payer's bank"
         },
         "otp_rate_limit": {
-          "key_hash": "A keyed hash of the email, phone or network asking for sign-in codes, never the value"
+          "key_hash": "A keyed hash of the email or network requesting codes, with legacy SMS counters retained until expiry; never the actual value"
         },
         "outbox": {
           "aggregate_id": "The ids a background job works on, which can be a person's account or profile",
@@ -577,7 +582,8 @@
           "ip_address": "The network address the person signed in from, to spot a sign-in they didn't make",
           "token": "The session's secret, which the browser's cookie carries",
           "user_agent": "The browser and device the person signed in with, shown so they recognise their sessions",
-          "user_id": "Links the session to the signed-in account"
+          "user_id": "Links the session to the signed-in account",
+          "workos_session_id": "Links the device session to WorkOS so FOA can end it there too"
         },
         "setting": {
           "updated_by_user_id": "Records which super admin last changed a setting"
@@ -587,15 +593,16 @@
           "image": "A profile picture's address, when the sign-in provider gives one",
           "name": "Greets the person and names them to staff",
           "phone_ciphertext": "Signs the person in by SMS code (encrypted)",
-          "phone_hash": "A keyed hash of the person's phone, to find their account by it without reading it"
+          "phone_hash": "A keyed hash of the person's optional phone contact, never used for sign-in",
+          "workos_user_id": "Links this person's verified sign-in to their FOA account"
         },
         "user_role": {
           "granted_by_user_id": "Records which super admin granted the role",
           "user_id": "Says which account holds the role"
         },
         "verification": {
-          "identifier": "A hash of the email sign-in identifier or a namespaced keyed hash of the phone number finds the recipient's verification even before they have an account. A namespaced guardian record ID locates codes for guardian confirmation.",
-          "value": "The hashed email code, keyed SMS code digest or keyed guardian confirmation code digest, stored with the count of failed attempts"
+          "identifier": "A hash of the email sign-in identifier finds the recipient’s verification before they have an account; a namespaced keyed hash of the phone locates legacy SMS verifications. A namespaced guardian record ID locates codes for guardian confirmation.",
+          "value": "The hashed email code, keyed SMS code digest (legacy only) or keyed guardian confirmation code digest, stored with the count of failed attempts"
         },
         "legal_hold": {
           "subject_id": "Names the account, participant or institution whose records are held",
@@ -915,6 +922,10 @@
         "expiredSessions": {
           "name": "Expired sessions",
           "rule": "Deleted, with the network address and browser they recorded, {days, plural, one {# day} other {# days}} after the session expires."
+        },
+        "expiredSignupAllowlist": {
+          "name": "Expired sign-up allowlist entries",
+          "rule": "Deleted after removal or 30-day expiry unless a legal hold protects the record."
         },
         "capturedMessages": {
           "name": "Captured test messages",
