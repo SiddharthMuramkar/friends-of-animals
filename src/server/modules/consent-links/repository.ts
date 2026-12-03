@@ -143,7 +143,12 @@ export async function findLink(db: AppDb, tokenHash: string, lock = false) {
   const query = db
     .select()
     .from(consentLink)
-    .where(eq(consentLink.tokenHash, tokenHash));
+    .where(
+      and(
+        eq(consentLink.tokenHash, tokenHash),
+        eq(consentLink.channel, "email")
+      )
+    );
   const [row] = lock ? await query.for("update") : await query;
   return row;
 }
@@ -152,6 +157,7 @@ export function linksForRegistration(db: AppDb, registrationId: string) {
   return db
     .selectDistinctOn([consentLink.studentRegistrationId], {
       id: consentLink.id,
+      channel: consentLink.channel,
       studentRegistrationId: consentLink.studentRegistrationId,
       status: consentLink.status,
       expiresAt: consentLink.expiresAt,

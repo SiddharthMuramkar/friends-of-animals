@@ -95,7 +95,7 @@ const msg91Variables = {
   /**
    * MSG91, production's SMS provider: the account's auth key and the id of
    * the DLT-approved sign-in code template. Optional: without them
-   * production refuses to send SMS (sign-in by phone stays switched off
+   * production refuses to send SMS (general SMS notifications stay switched off
    * until DLT approval), and other environments never call MSG91.
    */
   MSG91_AUTH_KEY: z.string().optional(),
@@ -233,11 +233,11 @@ function requireWholeStorageConfig(parts: readonly StoragePart[]) {
 
 /**
  * Amazon SES, production's email provider (#57, HR-12): the region, an IAM
- * key pair allowed to send, the sender, and an optional configuration set.
- * Key id, secret and sender come together or not at all: without them
- * production refuses to send email (src/server/ports/email-sender-for.ts),
- * and other environments never call SES whatever is set. Messages never
- * repeat a value, since the secret is among them.
+ * key pair allowed to send, the sender, and an event publishing configuration
+ * set. Key id, secret and sender come together or not at all. Production
+ * also requires the configuration set and explicit owner approval before
+ * any send (src/server/ports/email-sender-for.ts). Local/CI never call SES.
+ * Validation messages never repeat a value, since the secret is among them.
  */
 const sesVariables = {
   /** An AWS region name; FOA sends from Mumbai. */
@@ -253,7 +253,12 @@ const sesVariables = {
       error: "must be an AWS access key id: 16 or more of A-Z and 0-9",
     })
     .optional(),
-  SES_SECRET_ACCESS_KEY: z.string().optional(),
+  SES_SECRET_ACCESS_KEY: z
+    .string()
+    .refine((value) => value.trim().length > 0, {
+      error: "must not be blank",
+    })
+    .optional(),
   /** "Friends of Animals <no-reply@friendsofanimals.dev>", or just the address. */
   SES_FROM: z
     .string()
@@ -266,7 +271,7 @@ const sesVariables = {
       }
     )
     .optional(),
-  /** SES's configuration set for event publishing; optional. */
+  /** SES's event publishing configuration set; required to send in production. */
   SES_CONFIGURATION_SET: z
     .string()
     .regex(/^[A-Za-z0-9_-]{1,64}$/, {
@@ -275,8 +280,8 @@ const sesVariables = {
     .optional(),
   /**
    * "true" once AWS has moved FOA's SES account out of the sandbox, so it
-   * may send to any address. Until then email sign-in stays off in
-   * production even with the keys set (DECISIONS R-27).
+   * may send to any address, and the owner explicitly activates sends.
+   * Until then production sends no mail even with the keys set.
    */
   SES_PRODUCTION_ACCESS: z
     .enum(["true", "false"], { error: 'must be "true" or "false"' })

@@ -277,12 +277,11 @@ describe("getInventory", () => {
     });
   });
 
-  it("describes stored email and SMS verification data before the recipient has an account", async () => {
+  it("describes stored email verification and historical SMS verification data before the recipient has an account", async () => {
     const h = await createHarness();
     const admin = await h.signIn(await h.seed.superAdmin());
     const visitor = h.as(h.visitor());
     const email = "signup@example.test";
-    const phone = "9000000777";
     await h.settings.set("sms.enabled", true);
     expect(
       await visitor.requestEmailCode({
@@ -291,22 +290,14 @@ describe("getInventory", () => {
         name: "Asha Example",
       })
     ).toEqual({ ok: true });
-    expect(await visitor.requestPhoneCode({ phone })).toEqual({ ok: true });
     expect(
       await h.db.select().from(user).where(eq(user.email, email))
     ).toHaveLength(0);
 
     const rows = await h.db.select().from(verification);
-    expect(rows).toHaveLength(2);
-    const smsRow = rows.find(({ identifier }) =>
-      identifier.startsWith("sms-sign-in:")
-    );
-    const emailRow = rows.find((row) => row !== smsRow);
-    expect(emailRow?.identifier).toMatch(/^[\w-]{43}$/);
-    expect(smsRow?.identifier).toMatch(/^sms-sign-in:.+$/);
-    expect(smsRow?.identifier).not.toContain(phone);
-    expect(emailRow?.value).toMatch(/^[\w-]{43}:0$/);
-    expect(smsRow?.value).toMatch(/^[\w-]{43}:0$/);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.identifier).toMatch(/^[\w-]{43}$/);
+    expect(rows[0]?.value).toMatch(/^[\w-]{43}:0$/);
 
     const { entries } = await h.as(admin).getInventory();
     const recipient = {
@@ -322,7 +313,7 @@ describe("getInventory", () => {
         column: "identifier",
         subject: recipient,
         purpose: expect.stringMatching(
-          /hash of the email sign-in identifier.*namespaced keyed hash of the phone.*before they have an account/i
+          /hash of the email sign-in identifier.*before they have an account.*namespaced keyed hash of the phone/i
         ),
       },
       {
