@@ -23,12 +23,15 @@ import {
 } from "node:crypto";
 import {
   chmodSync,
+  constants,
   mkdirSync,
   readFileSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import {
+  access,
+  type FileHandle,
   mkdir,
   open,
   readdir,
@@ -175,29 +178,47 @@ async function readExactly(
   return total === length ? Buffer.concat(chunks) : null;
 }
 
-/** A file's bytes as a stream, read in pieces; closes the file at the end. */
+/**
+ * A file's bytes as a stream, read in pieces. The file is opened at the
+ * first read and closed at the end or on cancel, so a stream nobody reads
+ * holds nothing open: Node treats a file handle garbage-collected while
+ * open as an uncaught exception, which stops the server. Throws at once
+ * when there is no such file.
+ */
 async function streamFile(path: string): Promise<ReadableStream<Uint8Array>> {
-  const handle = await open(/* turbopackIgnore: true */ path, "r");
-  return new ReadableStream<Uint8Array>({
-    async pull(controller) {
-      try {
-        const buffer = new Uint8Array(64 * 1024);
-        const { bytesRead } = await handle.read(buffer, 0, buffer.length);
-        if (bytesRead === 0) {
-          await handle.close();
-          controller.close();
-          return;
+  await access(/* turbopackIgnore: true */ path, constants.R_OK);
+  let handle: FileHandle | undefined;
+  async function close() {
+    const open = handle;
+    handle = undefined;
+    await open?.close();
+  }
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        try {
+          handle ??= await open(/* turbopackIgnore: true */ path, "r");
+          const buffer = new Uint8Array(64 * 1024);
+          const { bytesRead } = await handle.read(buffer, 0, buffer.length);
+          if (bytesRead === 0) {
+            await close();
+            controller.close();
+            return;
+          }
+          controller.enqueue(buffer.subarray(0, bytesRead));
+        } catch (error) {
+          await close();
+          throw error;
         }
-        controller.enqueue(buffer.subarray(0, bytesRead));
-      } catch (error) {
-        await handle.close();
-        throw error;
-      }
+      },
+      async cancel() {
+        await close();
+      },
     },
-    async cancel() {
-      await handle.close();
-    },
-  });
+    // Read only when asked: no piece is read ahead, so nothing is opened
+    // before the first read.
+    { highWaterMark: 0 }
+  );
 }
 
 /** The signing key's file in a store's root. */
