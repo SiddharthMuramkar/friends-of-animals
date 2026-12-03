@@ -7,6 +7,7 @@ import {
   invalidQueueSignal,
   privateQueueCallback,
   productionWorkerDeps,
+  refreshScanSignatures,
 } from "@/server/outbox/vercel-worker";
 
 export const maxDuration = 180;
@@ -16,6 +17,11 @@ export const POST = privateQueueCallback(
     const occurrence = nightlyOccurrence(message);
     if (!occurrence) return invalidQueueSignal("nightly", monitoring.errors);
     const deps = productionWorkerDeps(monitoring.errors);
-    await runNightly(deps, occurrence, productionWakeup(deps.clock));
+    // The signatures refresh (#354, at most 150 s) runs alongside and
+    // never fails the callback.
+    await Promise.all([
+      runNightly(deps, occurrence, productionWakeup(deps.clock)),
+      refreshScanSignatures(monitoring.errors),
+    ]);
   }
 );

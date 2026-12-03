@@ -5,9 +5,10 @@ Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
 supplied; public asset URLs stay unset. The default Worker never claims Scan or
 media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
-work whose processing is set up: with its own storage key that is just the
-Institution certificate ZIP; Scan, Derivatives and certificate renders wait,
-unclaimed and unsignalled, for #354, #353 and #358. Logical Certificate issuance, audit and validity
+work whose processing is set up: with its own storage key the Institution
+certificate ZIP, and Scans once `SANDBOX_REGION` is also set (#354, README
+"Malware scanning"); Derivatives and certificate renders wait, unclaimed and
+unsignalled, for #353 and #358. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
 shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
@@ -68,10 +69,17 @@ fixtures. None of these local tools enables production media.
       job, no general database credentials. Persist only intended results in
       private R2; stop the sandbox on completion or expiry, and clean scratch.
       Never log files, personal data, signed URLs, credentials, or object keys.
-- [ ] Maintain a private ClamAV signature mirror using a supported updater
-      (cvdupdate), refreshed at least daily without accessing Neon. Load current
-      valid signatures on each scan; stale, unavailable or invalid signatures
-      fail closed and alert. Do not repeatedly download the public signature database.
+- [x] Keep a private copy of the ClamAV signatures, refreshed daily without
+      accessing Neon (#354): the nightly callback runs one incremental `freshclam`
+      in the build Sandbox, validates (EICAR caught, clean file passes) and only
+      then snapshots it; scans start from that snapshot offline and never download.
+      Stale (over 2 days), missing or invalid signatures fail closed and alert. A
+      cvdupdate mirror is only needed if the public mirror rate-limits the one
+      daily download.
+- [ ] Set `SANDBOX_REGION` (`sin1` or `bom1`) on the dry-run deployment, let one
+      nightly refresh (or a manual first build) create the `foa-clamav` snapshot,
+      then run a clean file and EICAR through a real upload: clean proceeds, EICAR
+      is quarantined and audited (#354, #415).
 - [ ] Keep durable Deliveries and event-triggered Queue wake-ups, including
       scan work now excluded from the on-demand Worker. Use measured per-file
       deadlines, lease durations, bounded retries, deadline handling and idempotent
