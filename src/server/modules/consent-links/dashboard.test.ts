@@ -196,7 +196,7 @@ it("checks coordinator scope before lookup and keeps registrations inside that s
 
 it("keeps school code links inactive in production even with SMS enabled and fixture copy present", async () => {
   const h = await createHarness({ appEnv: "production" });
-  const world = await consentLinkWorld(h);
+  const world = await consentLinkWorld(h, { declareParticipation: false });
   await h.settings.set("sms.enabled", true);
   expect(await world.coordinator.sendConsentLink(world.send)).toEqual({
     ok: false,
