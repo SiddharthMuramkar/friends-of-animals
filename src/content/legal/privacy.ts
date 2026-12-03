@@ -1,13 +1,15 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
-// Covers personal data, consent, rights and cookieless analytics. Periods are
-// the published defaults: grievances acknowledged in 48 hours, resolved in 30
-// days.
+// Covers personal data, consent and rights. Periods are the published
+// defaults: FOA aims to reply to a grievance in 48 hours and resolves it in
+// 30 days. #370 took out what the pilot can't keep (analytics, SMS, payment
+// providers, a promised reply time, a fixed breach-report deadline); the rest
+// waits for FOA's lawyer (#392). Never add legal wording here by hand.
 export const privacy: LegalDoc = {
   updated: POLICIES_UPDATED,
   short: [
     [
-      "If you only visit this website, we collect nothing about you: no tracking cookies, no ads, no pixels. We count visits only as totals.",
+      "If you only visit this website, we collect nothing about you: no tracking cookies, no ads, no pixels.",
     ],
     [
       "When someone takes part, we collect only what a competition needs: a name, date of birth, place and school, and a guardian’s contact for anyone under 18.",
@@ -19,7 +21,7 @@ export const privacy: LegalDoc = {
       "We never sell personal data, and we never track or advertise to children.",
     ],
     [
-      "You can see, correct or delete your data, and change your choices at any time. Ask our grievance officer; we reply within 48 hours and resolve within 30 days.",
+      "You can see, correct or delete your data, and change your choices at any time. Ask our grievance officer; we aim to reply within 48 hours, and resolve within 30 days.",
     ],
   ],
   sections: [
@@ -48,7 +50,7 @@ export const privacy: LegalDoc = {
       blocks: [
         {
           p: [
-            "Reading this website needs no account and no personal data. We use no advertising or tracking cookies, no third-party pixels, no session recording and no fingerprinting. If we measure visits, we use privacy-friendly analytics that only count totals (for example, how many people opened a page) and store nothing that identifies you.",
+            "Reading this website needs no account and no personal data. We use no advertising or tracking cookies, no third-party pixels, no session recording and no fingerprinting.",
           ],
         },
         {
@@ -137,7 +139,7 @@ export const privacy: LegalDoc = {
       blocks: [
         {
           p: [
-            "Under the Act, anyone under 18 is a child. We need the verifiable consent of a parent or lawful guardian before we use a child’s data. On the individual route the guardian confirms it from their own phone or email; on the school route the school collects signed forms from guardians, and we ask the guardian to confirm by SMS.",
+            "Under the Act, anyone under 18 is a child. We need the verifiable consent of a parent or lawful guardian before we use a child’s data. On the individual route the guardian confirms it from their own email. How consent works on the school route is pending legal review.",
           ],
         },
         {
@@ -179,7 +181,25 @@ export const privacy: LegalDoc = {
       blocks: [
         {
           p: [
-            "We do not sell or rent personal data. We share it only with service providers who help us run the platform (hosting, email and SMS, payments), under contracts that let them use it only on our instructions, and with authorities when the law requires it, for example to report harm to a child.",
+            "We do not sell or rent personal data. We share it only with service providers who help us run the platform, under contracts that let them use it only on our instructions, and with authorities when the law requires it, for example to report harm to a child.",
+          ],
+        },
+        { p: ["Our service providers, and where they keep data:"] },
+        {
+          list: [
+            ["Vercel runs the website, in Singapore."],
+            ["Neon holds our database, in Singapore."],
+            ["WorkOS handles signing in, in the United States."],
+            ["Sentry receives error reports, in the European Union."],
+            [
+              "Amazon Web Services keeps our server logs, in Mumbai, India.",
+            ],
+            [
+              "Who sends our email, and where: pending legal review.",
+            ],
+            [
+              "Where uploaded files are stored and processed: pending legal review.",
+            ],
           ],
         },
       ],
@@ -195,7 +215,7 @@ export const privacy: LegalDoc = {
         },
         {
           p: [
-            "If a data breach ever affects you, we will tell you and the Data Protection Board of India without delay, explain what happened and what you can do, and send the Board a full report within 72 hours.",
+            "If a data breach ever affects you, we will tell you and the Data Protection Board of India without delay, explain what happened and what you can do, and send the Board a full report as the law requires.",
           ],
         },
       ],
@@ -248,7 +268,7 @@ export const privacy: LegalDoc = {
               needs: ["grievanceOfficerEmail"],
               otherwise: ["Our grievance officer handles these requests."],
             },
-            " We acknowledge every request within 48 hours and resolve it within 30 days. Every reply names the person you can contact. If you are not satisfied, you can complain to the Data Protection Board of India.",
+            " We aim to reply within 48 hours to every request, and resolve it within 30 days. Every reply names the person you can contact. If you are not satisfied, you can complain to the Data Protection Board of India.",
           ],
         },
       ],

@@ -1,7 +1,7 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
-// Covers registration and fees, refunds, consent and minors. Fee amounts stay
-// placeholders (SITE.org.fees).
+// Covers registration, consent and minors. The pilot is free (#370): no
+// fees and no donations, so this says so instead of describing them.
 export const terms: LegalDoc = {
   updated: POLICIES_UPDATED,
   short: [
@@ -13,10 +13,10 @@ export const terms: LegalDoc = {
       "Your artwork, writing, photos and films stay yours. You let us show them only in the ways you choose.",
     ],
     [
-      "Judges see an entry code, not your name, school or city. Every participant gets a certificate.",
+      "Judges see an entry code, not your name, school or city. Every participant whose entry is accepted gets a participation certificate.",
     ],
     [
-      "Fees, if any, are shown before you pay. Refunds follow our refunds policy, and are automatic if a competition is cancelled.",
+      "Competitions in this pilot are free: there are no fees, and donations are not open.",
     ],
   ],
   sections: [
@@ -126,14 +126,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           p: [
-            "Any fee is shown on the competition page and at checkout before you pay. Schools may pay for their students together. A registration is confirmed once the consents are in place and any fee is paid or waived.",
-          ],
-        },
-        {
-          p: [
-            "If we cancel a competition, or a registration turns out to be a duplicate, we refund the fee automatically. Other refunds follow our ",
-            { link: "refunds policy", href: "/refunds" },
-            ".",
+            "Competitions in this pilot are free: we charge no fees, so there is nothing to refund. A registration is confirmed once the consents are in place.",
           ],
         },
       ],
@@ -144,7 +137,7 @@ export const terms: LegalDoc = {
       blocks: [
         {
           p: [
-            "Only adults can donate. If you are under 18, please ask a grown-up. Donations are used for our charitable purposes. Receipt and tax details will be published on our donate page once they are confirmed.",
+            "Donations are not open during this pilot.",
           ],
         },
       ],
