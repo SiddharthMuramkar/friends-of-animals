@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readlink, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -20,6 +20,18 @@ afterEach(async () => {
     roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))
   );
 });
+
+/**
+ * The files under `root` this process holds open, from /proc/self/fd
+ * (Linux, as CI). Other tests in the process open their own files.
+ */
+async function openFilesUnder(root: string): Promise<string[]> {
+  const fds = await readdir("/proc/self/fd");
+  const targets = await Promise.all(
+    fds.map((fd) => readlink(`/proc/self/fd/${fd}`).catch(() => ""))
+  );
+  return targets.filter((target) => target.startsWith(root));
+}
 
 async function newRoot(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), "foa-disk-storage-test-"));
@@ -90,6 +102,22 @@ describe("diskStorage", () => {
       contentLength: PNG.length,
       expiresInSeconds: 60,
     });
+
+  // Node closes a file handle that is garbage-collected while open with an
+  // uncaught exception, which stops the server. A response body that is
+  // never read (its request went away) must not keep a file open.
+  it("keeps no file open for a body nobody reads, and closes it once read", async () => {
+    const { storage, root } = await world();
+    const ref = { bucket: BUCKET, key: "local/test_upload/read" };
+    await storage.write({ ...ref, body: PNG, contentType: "image/png" });
+
+    const body = await storage.read(ref);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await openFilesUnder(root)).toEqual([]);
+
+    expect(new Uint8Array(await new Response(body).arrayBuffer())).toEqual(PNG);
+    expect(await openFilesUnder(root)).toEqual([]);
+  });
 
   it("signs URLs on the app's own base URL, so the browser stays on the site's origin", async () => {
     const { storage } = await world();
