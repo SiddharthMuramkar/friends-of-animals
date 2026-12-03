@@ -12,17 +12,16 @@ import {
   expectAccessibleInDark,
   expectRendersAccessibly,
 } from "./support/a11y";
-import { freshEmail, freshPhone } from "./support/mailbox";
+import { freshEmail } from "./support/mailbox";
 import { type SeedAccount, test } from "./support/seed-account";
 import {
   expectNoSidewaysScrollAt320,
   newDevice,
   signInByCode,
-  signUpByPhone,
 } from "./support/sign-in";
 
 // #59: a super admin gives a member a scoped role and takes it away, the
-// audit log shows the change, a member who signed up by phone (#58) is
+// audit log shows the change, a member who signed up by email is
 // found and given a role too, a member with several roles switches areas,
 // and people without the role are refused or sent to sign in. Staff are
 // sent to enrol or pass their second factor first (#60), and step up
@@ -35,7 +34,6 @@ import {
 const SCHOOL = SEED_SCOPES.institution.id;
 const COORDINATOR = `Institution coordinator for institution ${SCHOOL}`;
 const DENIED = "This page is for staff who manage access";
-const NO_EMAIL = "No email address: signs in with a mobile number";
 async function verifyStaffCode(page: Page, secret: Uint8Array, stepsAhead = 0) {
   const at = new Date(Date.now() + stepsAhead * TOTP.periodSeconds * 1000);
   await page
@@ -264,19 +262,16 @@ test("a super admin gives a member a scoped role, sees it in the audit log, then
   expect(rolesRequests.some(({ hasSearchText }) => hasSearchText)).toBe(false);
 });
 
-test("a super admin gives a role to a member who signed up by phone", async ({
+test("a super admin gives a role to a member who signed up by email", async ({
   browser,
   page,
   request,
   seedAccount,
 }, testInfo) => {
-  // The member: a fresh account made by SMS code, so it has no email
-  // address. Search finds it by name, so the number's last digits make the
-  // name this test's own.
-  const phone = freshPhone();
-  const memberName = `Ravi Iyer ${phone.slice(-5)}`;
+  const email = freshEmail(testInfo.project.name);
+  const memberName = `Ravi Iyer ${email.split("@")[0]}`;
   const member = await newDevice(browser, testInfo);
-  await signUpByPhone(member, request, phone, memberName);
+  await signInByCode(member, request, email, memberName);
   await member.context().close();
 
   // The second factor just passed is fresh enough for a grant.
@@ -286,17 +281,17 @@ test("a super admin gives a role to a member who signed up by phone", async ({
     .getByRole("searchbox", { name: "Name or email address" })
     .fill(memberName);
   await page.getByRole("button", { name: "Search" }).click();
-  // Where an email address would be, a note says there isn't one.
+  // Search by name finds the account and its email.
   const found = page
     .getByRole("region", { name: "People found" })
     .getByRole("link", { name: memberName });
-  await expect(found).toContainText(NO_EMAIL);
+  await expect(found).toContainText(email);
   await expect(page).toHaveURL(/\/admin\/roles$/);
   await found.click();
   const roles = page.getByRole("region", { name: `Roles of ${memberName}` });
-  await expect(roles.getByText(NO_EMAIL)).toBeVisible();
+  await expect(roles.getByText(email)).toBeVisible();
   await expect(roles.getByText(`${memberName} has no roles.`)).toBeVisible();
-  await expectAccessible(page, "/admin/roles, a member with no email address");
+  await expectAccessible(page, "/admin/roles, a new email member");
 
   // Their roles are managed like anyone's.
   const grantForm = page.getByRole("region", { name: "Give a role" });

@@ -1,8 +1,7 @@
 // Better Auth, configured for FOA and kept behind the identity module: only
 // files in src/server/identity/ import it. It owns email sign-in codes
 // (made, hashed, expired and counted by its email-OTP plugin) and database
-// sessions. Phone codes are FOA's (./phone-code.ts), and a verified phone
-// starts its session through `startVerifiedSession` below. FOA adds what
+// sessions. FOA adds what
 // it lacks: per-email and per-IP limits on codes (./rate-limit.ts), the
 // use cases and can() (./policy.ts). FOA also sends the codes itself
 // (./email-code.ts), so a failed send reaches the use case instead of
@@ -24,7 +23,7 @@ import type { AppDb } from "../db/app-db";
 import { account, session, user, verification } from "../db/schema";
 import type { Deps } from "../deps";
 import { uuidv7 } from "../ids";
-import { cappedSessionExpiry } from "../modules/second-factor/session-lifetimes";
+import { cappedSessionExpiry } from "./session-lifetimes";
 import { SIGN_IN_CODE, SESSION_LIFETIME_DAYS } from "./settings";
 
 const DAY_SECONDS = 24 * 60 * 60;
@@ -43,9 +42,8 @@ const logger = {
 };
 
 /**
- * Starts a session for a user FOA has already verified: verifyPhoneCode
- * calls it once a phone's code checks out, because Better Auth has no
- * phone flow for an encrypted number. Server-only: it is never on Better
+ * Starts a session for a user FOA has already verified, including local
+ * fixtures, until the provider integration replaces it. Server-only: never on Better
  * Auth's HTTP router (and no /api/auth/* handler is mounted anyway), so
  * only FOA's own server code can reach it, through `auth.api`.
  */

@@ -21,6 +21,7 @@ import {
   sessionSecondFactor,
   webauthnChallenge,
 } from "../../db/schema";
+import { endSessions } from "../../identity/session-mutations";
 import { invalidInput, type InvalidInput } from "../../input";
 import {
   isEnrolled,
@@ -78,11 +79,10 @@ export async function removeSecondFactor(
     if (!enrolled) {
       // The stepped-up session can enrol a replacement. Other sessions
       // must sign in again. Their stamps and challenges cascade away.
-      await tx
-        .delete(session)
-        .where(
-          and(eq(session.userId, actor.userId), ne(session.id, actor.sessionId))
-        );
+      await endSessions(tx, {
+        userIds: [actor.userId],
+        exceptSessionId: actor.sessionId,
+      });
       await tx
         .delete(sessionSecondFactor)
         .where(eq(sessionSecondFactor.sessionId, actor.sessionId));
@@ -171,7 +171,7 @@ export async function resetSecondFactors(
         label: secondFactor.label,
         confirmedAt: secondFactor.confirmedAt,
       });
-    await tx.delete(session).where(eq(session.userId, userId));
+    await endSessions(tx, { userIds: [userId] });
     await tx
       .delete(secondFactorLockout)
       .where(eq(secondFactorLockout.userId, userId));

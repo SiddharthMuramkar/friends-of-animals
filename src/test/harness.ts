@@ -23,7 +23,7 @@ import {
 } from "@/server/crypto/blind-index";
 import { createFieldCipher } from "@/server/crypto/field-cipher";
 import type { Actor, RequestMeta } from "@/server/actor";
-import type { Deps } from "@/server/deps";
+import { settingsFor, type Deps } from "@/server/deps";
 import { resolveActor } from "@/server/identity";
 import { headersFor } from "@/server/identity/request";
 import { isStaffRole } from "@/server/access/domain/roles";
@@ -42,6 +42,7 @@ import { createTestDb, type TestDb } from "./db";
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
 import { FakeEmail } from "./fakes/email";
+import { unconfiguredEmailSender } from "@/server/ports/email";
 import { FakeSms } from "./fakes/sms";
 import { FakeErrorReporter } from "./fakes/errors";
 import { FakeMalwareScanner } from "./fakes/malware-scanner";
@@ -169,7 +170,13 @@ export const TEST_FILES = {
 export const TEST_HUMAN_CHECK_DIFFICULTY = 4;
 
 export async function createHarness(
-  options: { now?: Date | string; appEnv?: Deps["appEnv"]; db?: TestDb } = {}
+  options: {
+    now?: Date | string;
+    appEnv?: Deps["appEnv"];
+    db?: TestDb;
+    /** Simulate an unavailable general email sender. Defaults to ready. */
+    emailReady?: boolean;
+  } = {}
 ): Promise<Harness> {
   const db = options.db ?? (await createTestDb());
   // Close the database when the test ends. Left open, Postgres's timers,
@@ -182,6 +189,7 @@ export async function createHarness(
     onChange: (now) => vi.setSystemTime(now),
   });
   const email = new FakeEmail(clock);
+  const emailReady = options.emailReady ?? true;
   const sms = new FakeSms(clock);
   const settings = new TestSettings({ db, clock });
   const cookies = new FakeCookieJar(clock);
@@ -196,7 +204,8 @@ export async function createHarness(
     appEnv: options.appEnv ?? "local",
     db,
     clock,
-    email,
+    email: emailReady ? email : unconfiguredEmailSender,
+    emailReady,
     sms,
     cookies,
     auth: TEST_AUTH,
@@ -206,7 +215,7 @@ export async function createHarness(
       keys: new Map([[1, randomBytes(32)]]),
     }),
     blindIndex: createBlindIndex(randomBytes(32) as BlindIndexKey),
-    settings,
+    settings: settingsFor(settings, { emailSignInReady: emailReady }),
     errors,
     storage,
     files: TEST_FILES,

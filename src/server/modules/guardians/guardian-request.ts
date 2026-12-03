@@ -594,6 +594,7 @@ export async function viewGuardianRequest(
     .where(
       and(
         eq(guardianInvitation.tokenHash, tokenHash),
+        eq(guardianInvitation.channel, "email"),
         eq(guardianInvitation.kind, "guardian_request")
       )
     );
@@ -663,6 +664,7 @@ export async function acceptGuardianRequest(
         .where(
           and(
             eq(guardianInvitation.tokenHash, tokenHash),
+            eq(guardianInvitation.channel, "email"),
             eq(guardianInvitation.kind, "guardian_request")
           )
         );
@@ -682,6 +684,7 @@ export async function acceptGuardianRequest(
         .where(
           and(
             eq(guardianInvitation.tokenHash, tokenHash),
+            eq(guardianInvitation.channel, "email"),
             eq(guardianInvitation.kind, "guardian_request")
           )
         )

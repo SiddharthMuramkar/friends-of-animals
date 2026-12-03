@@ -6,7 +6,7 @@
 //                                   coordinator of that institution
 //
 // The link alone never grants anything: accepting needs an account whose
-// verified email or phone is the one invited. An unknown or malformed
+// verified email is the one invited. An unknown or malformed
 // token is "not found", with nothing said about why.
 
 import { eq } from "drizzle-orm";
@@ -44,11 +44,11 @@ export type InvitationView = {
   institutionName: string;
   status: InvitationStatus;
   channel: InviteeChannel;
-  /** `t***@school.test` or `***3210`: enough to recognise, no more. */
+  /** `t***@school.test`: enough to recognise, no more. */
   maskedIdentifier: string;
   expiresAt: Date;
   /**
-   * Whether the signed-in account's verified email or phone is the one
+   * Whether the signed-in account's verified email is the one
    * invited; null for a visitor.
    */
   forYou: boolean | null;
@@ -102,7 +102,7 @@ export async function viewInvitation(
       eq(institution.id, institutionInvitation.institutionId)
     )
     .where(eq(institutionInvitation.tokenHash, tokenHash));
-  if (!row) return NOT_FOUND;
+  if (!row || row.channel !== "email") return NOT_FOUND;
 
   const invitee = readInvitee(ctx, row);
   return {
@@ -164,7 +164,7 @@ export async function acceptInvitation(
       )
       .where(eq(institutionInvitation.tokenHash, tokenHash))
       .for("update", { of: institutionInvitation });
-    if (!row) return NOT_FOUND;
+    if (!row || row.channel !== "email") return NOT_FOUND;
 
     const decision = decideInvitation("accept", row, now);
     if (!decision.ok) return { ok: false, error: decision.reason } as const;

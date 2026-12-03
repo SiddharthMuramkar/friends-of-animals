@@ -21,7 +21,6 @@ export type UserSearchLabels = {
   pending: string;
   results: string;
   selected: string;
-  noEmail: string;
 };
 
 /**
@@ -94,7 +93,7 @@ export function UserSearch({
                       {/* An address is one long word: let it break anywhere.
                           An account made by phone (#58) has none. */}
                       <span className="text-ink-muted wrap-anywhere">
-                        {user.email ?? labels.noEmail}
+                        {user.email}
                       </span>
                       {chosen ? (
                         <Chip tone="blue">{labels.selected}</Chip>
