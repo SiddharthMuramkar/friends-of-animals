@@ -303,6 +303,27 @@ describe("receiveDrain", () => {
     expect(JSON.stringify(line)).not.toContain("sensitive provider text");
   });
 
+  it("keeps only the operational label for a media consumer callback (#349)", async () => {
+    const archive = memoryStore();
+    await deliver(
+      JSON.stringify([
+        entry({
+          path: "/api/queues/media",
+          message: JSON.stringify({
+            event: "worker.media_failed",
+            error: "https://bucket.example/signed?X-Amz-Signature=abc",
+          }),
+        }),
+      ]),
+      { store: archive.store }
+    );
+    const [stored] = archive.objects.keys();
+    const [line] = archive.lines(stored!);
+    expect(line.message).toBe("worker.media_failed");
+    expect(line.path).toBe("/api/queues/media");
+    expect(JSON.stringify(line)).not.toContain("X-Amz-Signature");
+  });
+
   it("stores the sanitized entry, never tokens, queries, referrers or personal data", async () => {
     const archive = memoryStore();
     const body = JSON.stringify([

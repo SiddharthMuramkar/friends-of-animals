@@ -37,5 +37,10 @@ export async function drainRequest(
   if (!providedToken || !sameToken(providedToken, configuredToken)) {
     return { status: 401 };
   }
-  return { status: 200, body: await drainUntilIdle(deps) };
+  // The default queue and the Scan queue (with the local stand-in scanner,
+  // or clamd): the local media worker takes the media queue.
+  return {
+    status: 200,
+    body: await drainUntilIdle(deps, { queue: ["default", "scan"] }),
+  };
 }

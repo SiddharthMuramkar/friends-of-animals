@@ -39,6 +39,10 @@ the database every five seconds. That arrangement keeps Neon awake.
   lose its work signals, so the next drain or nightly recovery must find
   pending deliveries rather than trusting the existence of a signal. Dynamic
   schedules follow the current deployment of their environment.
+- Each queue (default, Scan, Media) has its own topic, and Wake-ups name
+  it (#349): a commit rings the queue it added Deliveries to, a consumer
+  rings any other queue its handlers added work to before acknowledging,
+  and a Scan or media wait never wakes the default Worker.
 - One static schedule, at 03:30 Asia/Kolkata each night, starts the durable
   scheduled jobs and repairs lost signals, including for future work and
   expired claims. Each routine job is checkpointed in bounded steps, with

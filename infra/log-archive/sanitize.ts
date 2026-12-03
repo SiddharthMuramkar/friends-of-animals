@@ -122,6 +122,8 @@ const EVENT_NAMES = new Set([
   "worker.outbox_failed",
   "worker.nightly_handled",
   "worker.nightly_failed",
+  "worker.media_handled",
+  "worker.media_failed",
   "errors.sdk_failed",
   "uncaughtException",
   "unhandledRejection",

@@ -2,6 +2,7 @@ import { expect, it, vi } from "vitest";
 
 import {
   freshWorkerDb,
+  mediaCapabilities,
   privateQueueCallback,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
@@ -68,4 +69,30 @@ it("opens a new pool for the first Queue callback after a quiet spell, like the 
   expect(db.poolId()).toBe(2);
   await Promise.resolve();
   expect(pools.map((p) => p.ended)).toEqual([true, false]);
+});
+
+it("does not run media work over ordinary HTTP either", async () => {
+  const run = vi.fn(async () => {});
+  const route = privateQueueCallback("media", run);
+  vi.stubEnv("VERCEL", undefined);
+  try {
+    const response = await route(
+      new Request("http://localhost/api/queues/media", { method: "POST" })
+    );
+    expect(response.status).toBe(404);
+    expect(run).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("sets up the media consumer's processing only from its own storage key; Scan, images and certificates wait for their runners", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  expect([...mediaCapabilities({ r2 })]).toEqual(["storage"]);
+  expect([...mediaCapabilities({ r2: undefined })]).toEqual([]);
 });

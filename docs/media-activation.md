@@ -3,10 +3,13 @@
 The hosting cutover is **not** approval to turn on uploads or certificate rendering.
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads even if R2 credentials were accidentally
-supplied; public asset URLs stay unset. The on-demand Worker does not claim or
-signal scan or media Deliveries. Logical Certificate issuance, audit and validity
+supplied; public asset URLs stay unset. The default Worker never claims Scan or
+media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
+work whose processing is set up: with its own storage key that is just the
+Institution certificate ZIP; Scan, Derivatives and certificate renders wait,
+unclaimed and unsignalled, for #354, #353 and #358. Logical Certificate issuance, audit and validity
 are separate from PDF generation: pending Certificates are not downloadable or
-shareable, and their archive is not ready. Do not set `R2_*`,
+shareable, and their archive is not ready. Do not set `R2_*` (`R2_WEB_*`, `R2_WORKER_*`, `R2_MEDIA_*`),
 `PUBLIC_ASSET_BASE_URL`, `CLAMD_HOST`, `GOTENBERG_URL`, `OFFSITE_*` or `B2_*` in
 production. Neither the essay PDF backfill nor the Off-site copy is scheduled.
 
@@ -29,12 +32,13 @@ lockf -k /tmp/heavy.lock pnpm test:media
 Use the local development database and the disk store (`APP_ENV=local`, no
 `R2_*`), never a child's or a real production file. A local drain calls the
 EICAR-only **test** scanner when no `CLAMD_HOST` or R2 is configured; that is
-not a security scanner and must never pass real uploads. A local-only worker
-with `CLAMD_HOST` can use a separately installed ClamAV instead. The media
-queue may run on the disk store via `WORKER_QUEUE=media pnpm worker:dev`
+not a security scanner and must never pass real uploads. A local-only media
+worker with `CLAMD_HOST` can use a separately installed ClamAV instead. The
+Scan and media queues may run on the disk store via `WORKER_QUEUE=media pnpm worker:dev`
 (with the same local DB, local app URL and local OS user as the app), using
 sharp/HEIC and the binaries listed above. Use `/api/preview/drain` for the
-ordinary local drain or configure a local clamd for the ordinary local worker.
+ordinary local drain (default and Scan queues), or a local clamd for the local
+media worker.
 To exercise actual Certificate rendering locally, supply an isolated local
 Gotenberg with the required fonts via `GOTENBERG_URL` and no external access;
 this is optional for tests and is not a deployment instruction. Certificate
