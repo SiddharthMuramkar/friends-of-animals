@@ -5,15 +5,19 @@
 // (RESEND_API_KEY).
 //
 // A tracked delivery ID goes as the Idempotency-Key header: Resend keeps a
-// key's first successful send for 24 hours and replays it for the same
-// body. A failed request is not stored, so the same key retries freely.
-// The same key with a different body (a thank-you retried after an unclear
-// failure mints a new receipt link) answers 409 invalid_idempotent_request:
-// the first send went, so that counts as sent.
+// key for 24 hours and replays its answer for the same body
+// (https://resend.com/docs/dashboard/emails/idempotency-keys). The same
+// key with a different body (a thank-you retried after a failure mints a
+// new receipt link) answers 409 invalid_idempotent_request: the key "has
+// been used" (https://resend.com/docs/api-reference/errors). The docs don't
+// say whether a refused first request (a 422, a 429) keeps its key, so that
+// 409 doesn't prove the first attempt was sent: it leaves the send
+// uncertain, and the retries end in the delivery's exhaustion alert rather
+// than a silent "sent".
 //
 // Answers that prove Resend did not send (400, 401, 403, 404, 422, 429)
-// throw EmailNotSentError; a timeout, a network error, a 5xx or a
-// concurrent request with the same key leave the send uncertain.
+// throw EmailNotSentError; a timeout, a network error, a 5xx or any 409
+// leave the send uncertain.
 //
 // Errors name Resend's status and error name only, never the address, the
 // body or the key. `fetch` is injected, so tests never touch the network.
@@ -103,9 +107,6 @@ export function resendEmailSender(
       }
       if (response.ok) return;
       const name = await errorName(response);
-      if (response.status === 409 && name === "invalid_idempotent_request") {
-        return;
-      }
       const problem = `HTTP ${response.status} ${name}`;
       throw DEFINITE_REFUSALS.has(response.status)
         ? new ResendRefusedError(problem)
