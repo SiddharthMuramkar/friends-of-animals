@@ -230,13 +230,14 @@ describe("other pages in production", () => {
     expect(visibleText(html)).toContain(pageKind.seedBody().transparency.title);
   });
 
-  it("/pricing says the pilot is free: no fees, payments or donations", async () => {
+  it("/pricing says the pilot is free, and donations go through Razorpay", async () => {
     const html = await render(PricingPage, "production");
     const text = visibleText(html);
     for (const kept of Object.values(messages.pricing.short.items))
       expect(text).toContain(kept);
     expect(text).toContain(messages.pricing.pilot.body);
-    expect(text).not.toMatch(/Razorpay|cheque|GST|fee acknowledgement/i);
+    expect(text).toMatch(/Razorpay/);
+    expect(text).not.toMatch(/cheque|GST|fee acknowledgement/i);
     expect(html).not.toContain(TO_BE_CONFIRMED);
     expect(leftovers(html)).toEqual([]);
   });
