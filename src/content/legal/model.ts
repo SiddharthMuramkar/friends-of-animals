@@ -57,4 +57,4 @@ export type LegalDoc<I = LegalInline> = {
 };
 
 /** The date every policy was last changed (one date while they launch together). */
-export const POLICIES_UPDATED = "2026-11-18";
+export const POLICIES_UPDATED = "2026-12-04";

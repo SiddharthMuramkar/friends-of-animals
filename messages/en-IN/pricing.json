@@ -2,22 +2,22 @@
   "pricing": {
     "meta": {
       "title": "Pricing",
-      "description": "Competitions in this pilot are free: Friends of Animals charges no fees and takes no donations."
+      "description": "Competitions in this pilot are free: Friends of Animals charges no fees."
     },
     "eyebrow": "Policies",
     "title": "Pricing",
-    "updated": "Last updated 3 December 2026",
+    "updated": "Last updated 4 December 2026",
     "short": {
       "title": "The short version",
       "items": {
         "free": "Competitions in this pilot are free. There is no fee to register or take part, whether you join through a school or on your own.",
-        "noPayments": "We don't take payments on this site, so you will never be asked for card or bank details.",
-        "donations": "Donations are not open."
+        "noPayments": "We never ask for card or bank details to take part. If you choose to donate, you enter them on Razorpay's checkout, and we don't keep them.",
+        "donations": "Donations are optional and separate from taking part."
       }
     },
     "pilot": {
       "title": "During the pilot",
-      "body": "This first competition is a free pilot: there are no fees, and donations are not open."
+      "body": "This first competition is a free pilot: there are no fees. When online giving is open, you can donate once, in rupees, through Razorpay, our payment provider."
     },
     "refundsLink": "Read the refunds policy",
     "questions": "Questions? Contact us"
