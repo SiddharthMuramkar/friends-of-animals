@@ -3,10 +3,11 @@
 // address, and public display consent given through a code link sent to
 // it. Shared by the page view and the withdrawal, so both see one list.
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 
 import type { AppDb } from "../../db/app-db";
 import {
+  consentDocument,
   consentEvent,
   institution,
   participantProfile,
@@ -79,6 +80,30 @@ async function linkGrants(db: AppDb, contactHash: string, childId?: string) {
     .orderBy(consentEvent.subjectId, consentEvent.competitionId);
 }
 
+/** The child's latest display event in a competition, with its giver. */
+function latestDisplayEvent(db: AppDb, childId: string, competitionId: string) {
+  return db
+    .select({
+      action: consentEvent.action,
+      method: consentEvent.method,
+      giverContactHash: consentEvent.giverContactHash,
+      documentId: consentEvent.documentId,
+      documentVersion: consentDocument.version,
+    })
+    .from(consentEvent)
+    .innerJoin(consentDocument, eq(consentDocument.id, consentEvent.documentId))
+    .where(
+      and(
+        eq(consentEvent.subjectType, "participant_profile"),
+        eq(consentEvent.subjectId, childId),
+        eq(consentEvent.purpose, "public_display"),
+        eq(consentEvent.competitionId, competitionId)
+      )
+    )
+    .orderBy(desc(consentEvent.id))
+    .limit(1);
+}
+
 async function childDetails(db: AppDb, childIds: string[]) {
   if (childIds.length === 0) return [];
   return db
@@ -147,10 +172,9 @@ export async function guardianChildren(
 
   for (const grant of await linkGrants(db, verified.contactHash, childId)) {
     if (!grant.competitionId) continue;
-    const [latest] = await subjectEvents(
+    const [latest] = await latestDisplayEvent(
       db,
-      subjectOf(grant.childId),
-      "public_display",
+      grant.childId,
       grant.competitionId
     );
     const child = childFor(grant.childId);

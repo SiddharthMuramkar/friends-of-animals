@@ -1,7 +1,10 @@
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize } from "../../access/can";
 import { recordAudit } from "../../audit/record";
+import { hashLinkToken, isWellFormedLinkToken } from "../../crypto/link-token";
+import { guardianWithdrawalCode } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
 import { declarationEvidence } from "../consent-forms/staff-guardian-withdrawal";
 import { appendConsentEvent } from "../consent/consents";
@@ -151,4 +154,22 @@ export async function withdrawAsGuardian(
     }
     return { ok: true, changed } as const;
   });
+}
+
+/**
+ * Ends a verified session before its 15 minutes: the row goes, so its
+ * token withdraws nothing more. Unknown or ended sessions change nothing.
+ */
+export async function endGuardianWithdrawalSession(
+  ctx: UseCaseContext,
+  input: GuardianSessionInput
+): Promise<{ ok: true }> {
+  await authorize(ctx, "guardian_withdrawal.view");
+  const token = input?.sessionToken;
+  if (typeof token === "string" && isWellFormedLinkToken(token)) {
+    await ctx.db
+      .delete(guardianWithdrawalCode)
+      .where(eq(guardianWithdrawalCode.sessionTokenHash, hashLinkToken(token)));
+  }
+  return { ok: true };
 }

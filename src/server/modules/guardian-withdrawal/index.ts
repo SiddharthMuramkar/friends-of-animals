@@ -6,6 +6,7 @@
 //   verifyGuardianWithdrawalCode({ email, code }) → a 15-minute session
 //   viewGuardianWithdrawal({ sessionToken })      → first names and schools
 //   withdrawAsGuardian({ sessionToken, childId, purpose })
+//   endGuardianWithdrawalSession({ sessionToken })  → ends it early
 //
 // Staff record the same for phone-only families through
 // consent-forms/staff-guardian-withdrawal.ts.
@@ -21,6 +22,7 @@ import {
   type VerifyGuardianWithdrawalCodeInput,
 } from "./verify-code";
 import {
+  endGuardianWithdrawalSession,
   viewGuardianWithdrawal,
   withdrawAsGuardian,
   type GuardianSessionInput,
@@ -43,4 +45,6 @@ export const guardianWithdrawalUseCases = (ctx: UseCaseContext) => ({
     viewGuardianWithdrawal(ctx, input),
   withdrawAsGuardian: (input: WithdrawAsGuardianInput) =>
     withdrawAsGuardian(ctx, input),
+  endGuardianWithdrawalSession: (input: GuardianSessionInput) =>
+    endGuardianWithdrawalSession(ctx, input),
 });

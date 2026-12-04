@@ -117,9 +117,21 @@ export async function withdrawAction(
   redirect(`${PAGE}?done=${parsed.data.purpose}`);
 }
 
-/** Forgets the session on this browser. */
+/** Ends the session on the server and forgets it on this browser. */
 export async function finishAction(): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, "", {
+  const jar = await cookies();
+  const sessionToken = jar.get(SESSION_COOKIE)?.value;
+  if (sessionToken) {
+    try {
+      await as(await currentActor()).endGuardianWithdrawalSession({
+        sessionToken,
+      });
+    } catch (error) {
+      // It still ends by itself within 15 minutes.
+      logFailure("ending a session", error);
+    }
+  }
+  jar.set(SESSION_COOKIE, "", {
     ...sessionCookieOptions(),
     maxAge: 0,
   });

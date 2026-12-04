@@ -480,3 +480,32 @@ it("is not open to the platform's own processes, and needs a live session", asyn
     })
   ).toEqual({ ok: false, error: "not_verified" });
 });
+
+it("ends a verified session early, so its token no longer withdraws", async () => {
+  const h = await createHarness();
+  const school = await schoolWithStudents(h, { students: 1 });
+  const visitor = h.visitor();
+  const sessionToken = await verify(h, visitor, guardianEmail(1));
+  const guardian = h.as(visitor);
+
+  expect(await guardian.endGuardianWithdrawalSession({ sessionToken })).toEqual(
+    { ok: true }
+  );
+  expect(await guardian.viewGuardianWithdrawal({ sessionToken })).toEqual({
+    ok: false,
+    error: "not_verified",
+  });
+  expect(
+    await guardian.withdrawAsGuardian({
+      sessionToken,
+      childId: await profileOf(h, school.registrationIds[0]!),
+      purpose: "participation",
+    })
+  ).toEqual({ ok: false, error: "not_verified" });
+  // Ending an unknown or ended session is harmless.
+  expect(await guardian.endGuardianWithdrawalSession({ sessionToken })).toEqual(
+    { ok: true }
+  );
+  expect(await guardian.endGuardianWithdrawalSession({})).toEqual({ ok: true });
+  expect(await h.db.$count(guardianWithdrawalCode)).toBe(0);
+});
