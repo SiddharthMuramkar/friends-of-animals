@@ -5,8 +5,7 @@ import {
   signInMethodsTagsForSetting,
 } from "./sign-in-methods-tag";
 
-// The sign-in and sign-up pages keep the ways in (email, phone) in their
-// static shell (#324 round 3). Changing either switch must refresh it.
+// Changing a sign-in method must refresh the auth pages' static shell.
 
 describe("signInMethodsTagsForSetting", () => {
   it("refreshes the pages' ways in when email sign-in is switched", () => {
@@ -17,6 +16,12 @@ describe("signInMethodsTagsForSetting", () => {
 
   it("refreshes them when SMS is switched", () => {
     expect(signInMethodsTagsForSetting("sms.enabled")).toEqual([
+      SIGN_IN_METHODS_TAG,
+    ]);
+  });
+
+  it("refreshes them when Google sign-in is switched", () => {
+    expect(signInMethodsTagsForSetting("auth.googleSignIn")).toEqual([
       SIGN_IN_METHODS_TAG,
     ]);
   });

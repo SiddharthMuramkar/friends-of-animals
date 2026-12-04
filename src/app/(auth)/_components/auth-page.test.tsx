@@ -4,14 +4,18 @@ import { AuthMethodView } from "./auth-page";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 
-describe("passwordless email authentication", () => {
+describe("passwordless authentication", () => {
   it.each(["sign-in", "sign-up"] as const)(
     "shows email only on %s",
     async (intent) => {
       const html = await renderHtml(
-        <AuthMethodView intent={intent} methods={{ email: true }} />
+        <AuthMethodView
+          intent={intent}
+          methods={{ email: true, google: false }}
+        />
       );
       expect(visibleText(html)).toContain("Email me a code");
+      expect(visibleText(html)).not.toContain("Continue with Google");
       expect(html).not.toContain("/phone");
       expect(html).not.toContain('type="tel"');
     }
@@ -20,7 +24,7 @@ describe("passwordless email authentication", () => {
     const html = await renderHtml(
       <AuthMethodView
         intent="sign-in"
-        methods={{ email: true }}
+        methods={{ email: true, google: false }}
         next="/events/compassion-workshop"
       />
     );
@@ -31,10 +35,40 @@ describe("passwordless email authentication", () => {
   });
   it("offers no code form when email is disabled", async () => {
     const html = await renderHtml(
-      <AuthMethodView intent="sign-in" methods={{ email: false }} />
+      <AuthMethodView
+        intent="sign-in"
+        methods={{ email: false, google: false }}
+      />
     );
     expect(visibleText(html)).toContain("Sign-in opens soon.");
     expect(html).not.toContain("<form");
     expect(html).not.toContain("/phone");
+  });
+
+  it("offers Google independently of email on sign-in", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-in"
+        methods={{ email: false, google: true }}
+        next="/events/compassion-workshop"
+      />
+    );
+    expect(visibleText(html)).toContain("Continue with Google");
+    expect(html).toContain(
+      'href="/sign-in/google?next=%2Fevents%2Fcompassion-workshop"'
+    );
+    expect(visibleText(html)).not.toContain("Sign-in opens soon.");
+    expect(html).not.toContain("<form");
+  });
+
+  it("keeps Google off sign-up when it is enabled for sign-in", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-up"
+        methods={{ email: true, google: true }}
+      />
+    );
+    expect(visibleText(html)).toContain("Email me a code");
+    expect(visibleText(html)).not.toContain("Continue with Google");
   });
 });

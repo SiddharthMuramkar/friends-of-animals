@@ -1,5 +1,4 @@
-// Postgres-backed limits on sign-in codes per email, per IP, and per
-// email per day.
+// Postgres-backed limits on email codes and Google sign-in per IP.
 //
 // Fixed windows: each request adds one to each counter for its current
 // window with an atomic upsert; a request that would pass any limit is
@@ -109,13 +108,47 @@ export async function takeCodeAllowance(
  * Commit the limiter transaction before contacting WorkOS. A provider outage
  * can return exactly this request's allowance without changing newer windows.
  */
-export async function reserveCodeAllowance(
+export function reserveCodeAllowance(
   db: AppDb,
   { to, ip, now, secret, limits }: CodeAllowanceInput
+) {
+  return reserveAllowance(db, countersFor(to, ip, limits), now, secret);
+}
+
+/** A start and a callback each have their own per-network allowance. */
+export function reserveGoogleSignInAllowance(
+  db: AppDb,
+  {
+    phase,
+    ip,
+    now,
+    secret,
+    limits,
+  }: Omit<CodeAllowanceInput, "to"> & { phase: "start" | "complete" }
+) {
+  return reserveAllowance(
+    db,
+    [
+      {
+        scope: "ip",
+        key: `google-sign-in:${phase}:${ipNetwork(ip)}`,
+        limit: limits.perIp,
+        windowMs: limits.windowMinutes * MINUTE_MS,
+      },
+    ],
+    now,
+    secret
+  );
+}
+
+async function reserveAllowance(
+  db: AppDb,
+  counters: readonly Counter[],
+  now: Date,
+  secret: string
 ): Promise<
   { ok: true; refund: () => Promise<void> } | Extract<Allowance, { ok: false }>
 > {
-  const counters = countersFor(to, ip, limits);
   const reservationTime = new Date(now);
   const result = await takeAllowance(db, counters, reservationTime, secret);
   if (!result.ok) return result;

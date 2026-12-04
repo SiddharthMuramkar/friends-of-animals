@@ -41,6 +41,7 @@ describe("the settings seed", () => {
       { key: "auctions.minIncrementPaise", value: 5000 },
       { key: "auctions.paymentWindowHours", value: 72 },
       { key: "auth.emailSignIn", value: true },
+      { key: "auth.googleSignIn", value: false },
       { key: "auth.signupMode", value: "open" },
       { key: "auth.staffSessionHours", value: 12 },
       { key: "breach.authorityEmail", value: "" },
@@ -122,12 +123,18 @@ describe("the settings seed", () => {
     const h = await createHarness();
     const visitor = h.visitor();
     expect(await readSetting(h.db, "sms.enabled")).toBe(false);
-    expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
+    expect(await h.as(visitor).signInMethods()).toEqual({
+      email: true,
+      google: false,
+    });
 
     await seedSettings(h.deps);
 
     expect(await readSetting(h.db, "sms.enabled")).toBe(true);
-    expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
+    expect(await h.as(visitor).signInMethods()).toEqual({
+      email: true,
+      google: false,
+    });
   });
 
   it("keeps a value someone changed on the preview", async () => {

@@ -88,6 +88,7 @@ export const SETTINGS = {
   // Sign-in by emailed code (#57). Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
   [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
+  "auth.googleSignIn": booleanSetting({ default: false }),
   [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({ default: false }),
   [SCHOOL_CHILD_ROUTE]: booleanSetting({ default: false }),
   // Messages (#58): off until DLT registration through MSG91 (HR-14).
