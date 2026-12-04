@@ -982,9 +982,18 @@ Which of three ways the platform is running, set by `APP_ENV`: `local` on a
 laptop or CI's main test server, with capture providers and development keys;
 `ci`, a production-shaped run that is never hosted, with real secrets
 required and launch pauses closed but capture providers; and `production`,
-the only hosted environment. There is no staging site and there are no
-preview sites.
+the only hosted environment. There is no staging site; the one preview is the
+Preview rehearsal.
 _Avoid_: Staging, preview, stage, VERCEL_ENV
+
+**Preview rehearsal**:
+The owner's temporary, protected run of the production-shaped platform
+(`APP_ENV=production`) on Vercel's Preview target, in its own project with
+its own database and its own rehearsal-only provider credentials. It proves a
+launch end to end without touching the live site: WorkOS takes its Staging
+key and listed test inboxes there, and Razorpay its test keys, which
+Vercel Production refuses. It is torn down afterwards.
+_Avoid_: Staging, preview site, test environment, rehearsal `APP_ENV`
 
 **Database login**:
 One of the three ways into production's database, each allowed only what its
