@@ -1,4 +1,5 @@
 import { and, eq, gt } from "drizzle-orm";
+import { z } from "zod";
 
 import { authorize } from "../../access/can";
 import {
@@ -8,6 +9,7 @@ import {
 } from "../../crypto/link-token";
 import type { AppDb } from "../../db/app-db";
 import { guardianWithdrawalCode } from "../../db/schema";
+import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import { guardianEmailHash } from "../registration/student-profile";
 import {
@@ -15,22 +17,27 @@ import {
   SESSION_TTL_MS,
   withdrawalCodeMatches,
 } from "./domain/code";
-import { guardianAddress } from "./request-code";
+import { guardianAddress, oneTimeCode } from "./input";
+
+const verifyInput = z.object({ email: guardianAddress, code: oneTimeCode });
 
 export type VerifyGuardianWithdrawalCodeInput = { email: string; code: string };
 
 export type VerifyGuardianWithdrawalCodeResult =
   | { ok: true; sessionToken: string; expiresAt: Date }
   | { ok: false; error: "no_code" | "code_expired" | "code_locked" }
-  | { ok: false; error: "wrong_code"; attemptsLeft: number };
+  | { ok: false; error: "wrong_code"; attemptsLeft: number }
+  | InvalidInput;
 
 export async function verifyGuardianWithdrawalCode(
   ctx: UseCaseContext,
   input: VerifyGuardianWithdrawalCodeInput
 ): Promise<VerifyGuardianWithdrawalCodeResult> {
   await authorize(ctx, "guardian_withdrawal.verify");
-  const email = guardianAddress(input?.email);
-  if (!email) return { ok: false, error: "no_code" };
+  // Malformed input costs no try and says nothing about the address.
+  const parsed = verifyInput.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { email, code } = parsed.data;
   const emailHash = guardianEmailHash(ctx.blindIndex, email);
   const now = ctx.clock.now();
 
@@ -42,12 +49,7 @@ export async function verifyGuardianWithdrawalCode(
       .for("update");
     const matches =
       row !== undefined &&
-      withdrawalCodeMatches(
-        ctx.auth.secret,
-        emailHash,
-        input.code,
-        row.codeHash
-      );
+      withdrawalCodeMatches(ctx.auth.secret, emailHash, code, row.codeHash);
     const decision = decideVerify(row, now, matches);
     if (!decision.ok) {
       if (decision.reason === "wrong_code") {

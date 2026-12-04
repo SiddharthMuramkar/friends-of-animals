@@ -229,7 +229,7 @@ it("needs the human check and limits codes per address and per network", async (
       email: "not an address",
       humanCheck: proof,
     })
-  ).toEqual({ ok: false, error: "invalid_email" });
+  ).toEqual({ ok: false, error: "invalid_input", fields: ["email"] });
   expect(
     await guardian.requestGuardianWithdrawalCode({
       email: guardianEmail(1),
@@ -445,6 +445,64 @@ it("blocks a withdrawn enrolment downstream and leaves phone-only families to st
     await participationRefusals(h.db, h.deps, school.registrationIds)
   ).toEqual(new Map([[first, "participation_withdrawn"]]));
   expect((await consentRows(h)).events).toHaveLength(1);
+});
+
+it("names malformed input, and answers a well-formed address with no code like any other", async () => {
+  const h = await createHarness();
+  const school = await schoolWithStudents(h, { students: 1 });
+  const visitor = h.visitor();
+  const guardian = h.as(visitor);
+  const email = guardianEmail(1);
+
+  expect(
+    await guardian.verifyGuardianWithdrawalCode({ email: "nope", code: "1" })
+  ).toEqual({ ok: false, error: "invalid_input", fields: ["email", "code"] });
+  // Recorded or not, an address with no code gets the same answer.
+  for (const address of [email, "nobody@example.test"]) {
+    expect(
+      await guardian.verifyGuardianWithdrawalCode({
+        email: address,
+        code: "123456",
+      })
+    ).toEqual({ ok: false, error: "no_code" });
+  }
+
+  // Something that can't be a code costs no try.
+  await requestCode(h, visitor, email);
+  const code = h.email.codeFor(email)!;
+  expect(
+    await guardian.verifyGuardianWithdrawalCode({ email, code: "12-34-56" })
+  ).toEqual({ ok: false, error: "invalid_input", fields: ["code"] });
+  expect(
+    await guardian.verifyGuardianWithdrawalCode({
+      email,
+      code: code === "000000" ? "000001" : "000000",
+    })
+  ).toEqual({ ok: false, error: "wrong_code", attemptsLeft: 4 });
+
+  const verified = await guardian.verifyGuardianWithdrawalCode({
+    email,
+    code,
+  });
+  if (!verified.ok) throw new Error(verified.error);
+  expect(
+    await guardian.withdrawAsGuardian({
+      sessionToken: verified.sessionToken,
+      childId: "not-a-child",
+      purpose: "everything",
+    })
+  ).toEqual({
+    ok: false,
+    error: "invalid_input",
+    fields: ["childId", "purpose"],
+  });
+  expect(
+    await guardian.withdrawAsGuardian({
+      sessionToken: verified.sessionToken,
+      childId: await profileOf(h, school.registrationIds[0]!),
+      purpose: "participation",
+    })
+  ).toEqual({ ok: true, changed: true });
 });
 
 it("is not open to the platform's own processes, and needs a live session", async () => {

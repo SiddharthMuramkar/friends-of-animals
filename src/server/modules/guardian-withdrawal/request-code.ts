@@ -7,7 +7,8 @@ import { ipNetwork } from "@/lib/ip-network";
 
 import deliveryWords from "../../../../messages/en-IN/guardianConsentDelivery.json";
 import { guardianWithdrawalCode } from "../../db/schema";
-import { normaliseEmailAddress, oneLineSubject } from "../../ports/email";
+import { invalidInput, type InvalidInput } from "../../input";
+import { oneLineSubject } from "../../ports/email";
 import type { UseCaseContext } from "../../use-cases";
 import { createOneTimeCode } from "../consent-links/domain/one-time-code";
 import { LINK_CONTACT } from "../consent-links/repository";
@@ -19,12 +20,7 @@ import {
 } from "../public-forms";
 import { guardianEmailHash } from "../registration/student-profile";
 import { CODE_TTL_MS, hashWithdrawalCode } from "./domain/code";
-
-/**
- * The code email's own template id. Production delivers only the
- * templates #388 approves, and this is not one of them yet.
- */
-export const GUARDIAN_WITHDRAWAL_CODE_TEMPLATE = "guardian_withdrawal.code";
+import { guardianAddress } from "./input";
 
 const HOUR_MS = 60 * 60 * 1000;
 /** Codes per address, and per network, in an hour. */
@@ -38,15 +34,19 @@ export type RequestGuardianWithdrawalCodeInput = {
 
 export type RequestGuardianWithdrawalCodeResult =
   | { ok: true }
-  | {
-      ok: false;
-      error: "email_unavailable" | "invalid_email" | "human_check_failed";
-    }
-  | { ok: false; error: "rate_limited"; retryAfter: Date };
+  | { ok: false; error: "email_unavailable" | "human_check_failed" }
+  | { ok: false; error: "rate_limited"; retryAfter: Date }
+  | InvalidInput;
 
-const proofSchema = z.object({
-  token: z.string().max(200),
-  nonce: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+const requestInput = z.object({
+  email: guardianAddress,
+  // Absent until the island has solved it: a refusal, not bad input.
+  humanCheck: z
+    .object({
+      token: z.string().max(200),
+      nonce: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    })
+    .optional(),
 });
 
 const codeWords = createTranslator({
@@ -66,15 +66,6 @@ class Answer extends Error {
   }
 }
 
-/** A well-formed address, trimmed and lower-cased, or null. */
-export function guardianAddress(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const email = normaliseEmailAddress(raw);
-  return email.length <= 254 && z.email().safeParse(email).success
-    ? email
-    : null;
-}
-
 /**
  * Sends a code to any well-formed address, whether or not a child is
  * recorded under it, and answers the same either way, even when sending
@@ -86,10 +77,10 @@ export async function requestGuardianWithdrawalCode(
 ): Promise<RequestGuardianWithdrawalCodeResult> {
   const sender = await publicSender(ctx, "guardian_withdrawal.request_code");
   if (!ctx.emailReady) return { ok: false, error: "email_unavailable" };
-  const email = guardianAddress(input?.email);
-  if (!email) return { ok: false, error: "invalid_email" };
-  const proof = proofSchema.safeParse(input?.humanCheck);
-  if (!proof.success) return { ok: false, error: "human_check_failed" };
+  const parsed = requestInput.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const { email, humanCheck } = parsed.data;
+  if (!humanCheck) return { ok: false, error: "human_check_failed" };
   const now = ctx.clock.now();
   const emailHash = guardianEmailHash(ctx.blindIndex, email);
 
@@ -97,7 +88,7 @@ export async function requestGuardianWithdrawalCode(
   let codeExpiresAt: Date;
   try {
     ({ code, codeExpiresAt } = await ctx.db.transaction(async (tx) => {
-      const check = await ctx.humanCheck.redeem(tx, proof.data, now);
+      const check = await ctx.humanCheck.redeem(tx, humanCheck, now);
       if (!check.ok)
         throw new Answer({ ok: false, error: "human_check_failed" });
       const allowance = await takeFormAllowance(tx, {
@@ -127,7 +118,9 @@ export async function requestGuardianWithdrawalCode(
         });
       }
 
-      // Rows past their life go first: no job sweeps them.
+      // No job sweeps this table: each request first deletes every
+      // expired row, for any address, so one outlives its 10 or 15
+      // minutes only until somebody next asks for a code.
       await tx
         .delete(guardianWithdrawalCode)
         .where(lt(guardianWithdrawalCode.expiresAt, now));
@@ -161,6 +154,11 @@ export async function requestGuardianWithdrawalCode(
     throw error;
   }
 
+  // Sent now, not through the outbox (ADR 0008): a code is useful only
+  // while the guardian waits, like a guardian's phone code. It names no
+  // template: production never sends it (`ctx.emailReady` is false there
+  // until #388 approves it), and production's sender refuses any send
+  // without an approved template (#502).
   try {
     await ctx.email.send({
       to: email,

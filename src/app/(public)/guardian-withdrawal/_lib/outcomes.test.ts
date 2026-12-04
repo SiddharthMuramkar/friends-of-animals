@@ -9,9 +9,8 @@ import { solvedHumanCheck } from "@/test/human-check";
 
 import {
   loadGuardianWithdrawal,
+  refusalMessage,
   requestView,
-  verifyMessage,
-  withdrawMessage,
 } from "./outcomes";
 
 async function requestCode(h: Harness, email: string) {
@@ -84,8 +83,28 @@ it("keeps the step and says what to do when a code can't be sent", () => {
     keepsProof: true,
   });
   expect(
-    requestView({ ok: false, error: "invalid_email" }, email, "email")
-  ).toMatchObject({ step: "email", keepsProof: true });
+    requestView(
+      { ok: false, error: "invalid_input", fields: ["email"] },
+      email,
+      "email"
+    )
+  ).toMatchObject({
+    step: "email",
+    keepsProof: true,
+    message: "Enter a valid email address.",
+  });
+  // A malformed proof can't be redeemed: the island solves a new one.
+  expect(
+    requestView(
+      { ok: false, error: "invalid_input", fields: ["humanCheck"] },
+      email,
+      "email"
+    )
+  ).toMatchObject({
+    keepsProof: false,
+    message:
+      "We couldn’t confirm this request came from a person. Press Send a code again.",
+  });
   // A refused check spent its proof; so may a failure.
   expect(
     requestView({ ok: false, error: "human_check_failed" }, email, "email")
@@ -104,23 +123,45 @@ it("keeps the step and says what to do when a code can't be sent", () => {
 
 it("explains wrong, expired and locked codes, and ended sessions", () => {
   expect(
-    verifyMessage({ ok: false, error: "wrong_code", attemptsLeft: 2 })
+    refusalMessage({ ok: false, error: "wrong_code", attemptsLeft: 2 })
   ).toBe("That code didn’t match. 2 attempts left.");
   expect(
-    verifyMessage({ ok: false, error: "wrong_code", attemptsLeft: 0 })
+    refusalMessage({ ok: false, error: "wrong_code", attemptsLeft: 0 })
   ).toBe("That code didn’t match. Request a new code.");
-  expect(verifyMessage({ ok: false, error: "code_locked" })).toBe(
+  expect(refusalMessage({ ok: false, error: "code_locked" })).toBe(
     "Too many wrong tries for this code. Request a new code."
   );
-  expect(verifyMessage({ ok: false, error: "code_expired" })).toBe(
+  expect(refusalMessage({ ok: false, error: "code_expired" })).toBe(
     "This code has expired or has already been used. Request a new code."
   );
-  expect(verifyMessage("invalid_code")).toBe(
-    "Enter the six-digit code and try again."
-  );
-  expect(withdrawMessage("not_verified")).toBe(
+  expect(
+    refusalMessage({ ok: false, error: "invalid_input", fields: ["code"] })
+  ).toBe("Enter the six-digit code and try again.");
+  expect(refusalMessage({ ok: false, error: "not_verified" })).toBe(
     "Your time to withdraw has ended. Request a new code to continue."
   );
+  expect(refusalMessage("failed")).toBe(
+    "Something went wrong. Please try again."
+  );
+});
+
+it("points a malformed withdrawal at the page, not at the guardian", () => {
+  expect(
+    refusalMessage({
+      ok: false,
+      error: "invalid_input",
+      fields: ["childId", "purpose"],
+    })
+  ).toBe(
+    "We couldn’t find that child under your email address. Reload the page and try again."
+  );
+  expect(
+    refusalMessage({
+      ok: false,
+      error: "invalid_input",
+      fields: ["sessionToken"],
+    })
+  ).toBe("Your time to withdraw has ended. Request a new code to continue.");
 });
 
 it("loads the page's step from availability and the session cookie", async () => {

@@ -8,8 +8,6 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { normaliseOneTimeCode } from "../../consent-links/domain/one-time-code";
-
 const MINUTE_MS = 60 * 1000;
 
 /** How long one emailed code works. */
@@ -74,16 +72,17 @@ export function hashWithdrawalCode(
     .digest("hex");
 }
 
-/** Whether `entered` is the code stored as `storedHash`, in constant time. */
+/**
+ * Whether `code`, already normalised (../input.ts), is the code stored as
+ * `storedHash`, in constant time.
+ */
 export function withdrawalCodeMatches(
   secret: string,
   emailHash: string,
-  entered: unknown,
+  code: string,
   storedHash: string | null
 ): boolean {
-  if (typeof entered !== "string" || entered.length > 64) return false;
-  const code = normaliseOneTimeCode(entered);
-  if (code === null || storedHash === null) return false;
+  if (storedHash === null) return false;
   const expected = Buffer.from(storedHash, "hex");
   const actual = Buffer.from(
     hashWithdrawalCode(secret, emailHash, code),

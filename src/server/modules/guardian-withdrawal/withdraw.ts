@@ -5,11 +5,13 @@ import { authorize } from "../../access/can";
 import { recordAudit } from "../../audit/record";
 import { hashLinkToken, isWellFormedLinkToken } from "../../crypto/link-token";
 import { guardianWithdrawalCode } from "../../db/schema";
+import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import { declarationEvidence } from "../consent-forms/staff-guardian-withdrawal";
 import { appendConsentEvent } from "../consent/consents";
 import { currentConsent } from "../consent/domain/consent-state";
 import { lockProfileSubject, subjectEvents } from "../consent/repository";
+import { publicSender } from "../public-forms";
 import { guardianChildren } from "./children";
 import { verifiedSession } from "./verify-code";
 
@@ -65,11 +67,17 @@ const withdrawInput = z.object({
   purpose: z.enum(["participation", "public_display"]),
 });
 
-export type WithdrawAsGuardianInput = z.input<typeof withdrawInput>;
+/** As the page's form sends it; the use case parses it. */
+export type WithdrawAsGuardianInput = {
+  sessionToken: string;
+  childId: string;
+  purpose: string;
+};
 
 export type WithdrawAsGuardianResult =
   | { ok: true; changed: boolean }
-  | { ok: false; error: "not_verified" | "not_found" | "no_declaration" };
+  | { ok: false; error: "not_verified" | "not_found" | "no_declaration" }
+  | InvalidInput;
 
 /**
  * Withdraws one child's participation in every school enrolment under
@@ -80,15 +88,14 @@ export async function withdrawAsGuardian(
   ctx: UseCaseContext,
   input: WithdrawAsGuardianInput
 ): Promise<WithdrawAsGuardianResult> {
-  await authorize(ctx, "guardian_withdrawal.withdraw");
+  const meta = await publicSender(ctx, "guardian_withdrawal.withdraw");
   const parsed = withdrawInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "not_verified" };
+  if (!parsed.success) return invalidInput(parsed.error);
   const { sessionToken, childId, purpose } = parsed.data;
-  if (ctx.actor.kind === "system") return { ok: false, error: "not_found" };
   // The verified contact is the giver even when the browser is signed in.
   const evidence = {
     clock: ctx.clock,
-    actor: { kind: "visitor", meta: ctx.actor.meta } as const,
+    actor: { kind: "visitor", meta } as const,
   };
 
   return ctx.db.transaction(async (tx) => {

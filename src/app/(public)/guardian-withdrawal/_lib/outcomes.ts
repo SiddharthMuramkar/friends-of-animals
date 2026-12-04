@@ -40,6 +40,46 @@ export type RequestView = {
   keepsProof: boolean;
 };
 
+/** Anything the code request, code check or withdrawal refused. */
+export type Refusal =
+  | Extract<RequestGuardianWithdrawalCodeResult, { ok: false }>
+  | Extract<VerifyGuardianWithdrawalCodeResult, { ok: false }>
+  | Extract<WithdrawAsGuardianResult, { ok: false }>;
+
+/**
+ * What a malformed field tells the guardian. The page fills the hidden
+ * fields itself, so one malformed there means the page is stale.
+ */
+const INVALID_FIELD = {
+  email: "invalid_email",
+  code: "invalid_code",
+  humanCheck: "human_check_failed",
+  sessionToken: "not_verified",
+  childId: "not_found",
+  purpose: "not_found",
+} as const;
+
+/** What to say for a refusal, or for "failed" when a use case threw. */
+export function refusalMessage(refusal: Refusal | "failed"): string {
+  if (refusal === "failed") return t("errors.failed");
+  switch (refusal.error) {
+    case "rate_limited":
+      return t("errors.rate_limited", {
+        retryTime: format.dateTime(refusal.retryAfter, "longDateTime"),
+      });
+    case "wrong_code":
+      return t("errors.wrong_code", { attemptsLeft: refusal.attemptsLeft });
+    case "invalid_input": {
+      const field = refusal.fields.find((name) => name in INVALID_FIELD);
+      return field
+        ? t(`errors.${INVALID_FIELD[field as keyof typeof INVALID_FIELD]}`)
+        : t("errors.failed");
+    }
+    default:
+      return t(`errors.${refusal.error}`);
+  }
+}
+
 /**
  * After a code request, or "failed" when it threw. A refusal keeps the
  * step the guardian was on, so a failed resend leaves the code field.
@@ -57,41 +97,19 @@ export function requestView(
       keepsProof: false,
     };
   }
-  const error = result === "failed" ? "failed" : result.error;
-  const message =
-    result !== "failed" && result.error === "rate_limited"
-      ? t("errors.rate_limited", {
-          retryTime: format.dateTime(result.retryAfter, "longDateTime"),
-        })
-      : t(`errors.${error as Exclude<typeof error, "rate_limited">}`);
+  // Refused before the check, or rolled back with it: still unspent.
+  const keepsProof =
+    result !== "failed" &&
+    (result.error === "rate_limited" ||
+      (result.error === "invalid_input" &&
+        !result.fields.includes("humanCheck")));
   return {
     step: previous,
     email,
     error: true,
-    message,
-    // Refused before the check, or rolled back with it: still unspent.
-    keepsProof: error === "invalid_email" || error === "rate_limited",
+    message: refusalMessage(result),
+    keepsProof,
   };
-}
-
-type VerifyFailure = Extract<VerifyGuardianWithdrawalCodeResult, { ok: false }>;
-
-/** Why a code didn't open a session: "invalid_code" when it can't be one. */
-export function verifyMessage(
-  result: VerifyFailure | "invalid_code" | "failed"
-): string {
-  if (typeof result === "string") return t(`errors.${result}`);
-  return result.error === "wrong_code"
-    ? t("errors.wrong_code", { attemptsLeft: result.attemptsLeft })
-    : t(`errors.${result.error}`);
-}
-
-type WithdrawError =
-  | Extract<WithdrawAsGuardianResult, { ok: false }>["error"]
-  | "failed";
-
-export function withdrawMessage(error: WithdrawError): string {
-  return t(`errors.${error}`);
 }
 
 export type VerifiedChild = Extract<
