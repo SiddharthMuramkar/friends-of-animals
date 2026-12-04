@@ -21,7 +21,13 @@ import { createApp } from "@/server/app";
 import { paymentGatewayFor } from "@/server/ports/payment-gateway-select";
 import { createHarness } from "@/test/harness";
 
-import { batchOf, donationForm, donationRow, openDonations } from "./testing";
+import {
+  batchOf,
+  donationForm,
+  donationRow,
+  openDonations,
+  PREVIEW_REHEARSAL_ENV,
+} from "./testing";
 
 const keyId = process.env.RAZORPAY_KEY_ID;
 const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -41,9 +47,7 @@ describe("donations on the Preview rehearsal (live Razorpay test mode)", () => {
       appEnv: "production" as const,
       payments: paymentGatewayFor(
         {
-          APP_ENV: "production",
-          VERCEL: "1",
-          VERCEL_ENV: "preview",
+          ...PREVIEW_REHEARSAL_ENV,
           RAZORPAY_KEY_ID: keyId,
           RAZORPAY_KEY_SECRET: keySecret,
           // Signs only webhooks, which this test receives none of.

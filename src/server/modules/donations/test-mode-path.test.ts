@@ -19,7 +19,13 @@ import {
 import { FakeResendApi } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 
-import { batchOf, donationRow, donationForm, openDonations } from "./testing";
+import {
+  batchOf,
+  donationRow,
+  donationForm,
+  openDonations,
+  PREVIEW_REHEARSAL_ENV,
+} from "./testing";
 
 // #504: the ticket's path on the protected Vercel Preview rehearsal, built
 // the way the deployment builds it (APP_ENV=production, VERCEL=1,
@@ -50,9 +56,7 @@ function previewRehearsal(h: Harness) {
     appEnv: "production" as const,
     payments: paymentGatewayFor(
       {
-        APP_ENV: "production",
-        VERCEL: "1",
-        VERCEL_ENV: "preview",
+        ...PREVIEW_REHEARSAL_ENV,
         RAZORPAY_KEY_ID: KEYS.keyId,
         RAZORPAY_KEY_SECRET: KEYS.keySecret,
         RAZORPAY_WEBHOOK_SECRET: KEYS.webhookSecret,
