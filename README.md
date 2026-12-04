@@ -867,7 +867,7 @@ School link consent: a coordinator sends a link to the guardian contact the scho
 A school-route guardian with no account withdraws a child's participation, or public display consent they gave through a code link, by an emailed code (#408). Staff record the same for phone-only families through `consent-forms/staff-guardian-withdrawal.ts`.
 
 - **Table:** `guardian_withdrawal_code` (keyed hashes only; one row per address, deleted once expired). `participant_profile.guardian_email_hash` is the guardian email's blind index.
-- **Use cases:** `guardianWithdrawalAvailable`, `requestGuardianWithdrawalCode`, `verifyGuardianWithdrawalCode`, `viewGuardianWithdrawal`, `withdrawAsGuardian`.
+- **Use cases:** `guardianWithdrawalAvailable`, `requestGuardianWithdrawalCode`, `verifyGuardianWithdrawalCode`, `viewGuardianWithdrawal`, `withdrawAsGuardian`, `endGuardianWithdrawalSession`.
 - **Rules** (`domain/code.ts`): human check; five codes per address and ten per network an hour; a code lasts 10 minutes and 5 tries, a new one replaces it; a right code opens a 15-minute session. Every address gets the same answer and a code, matched or not, and send failures are hidden. The session shows only first name and school; participation is withdrawable for current enrolments of minors under that email, display consent only where that address gave it by link. Withdrawals are consent events with method `email_code`; repeating changes nothing. Works while child routes are paused.
 - **Who may call:** anyone on the site; never the platform's own processes.
 - **Gated:** codes need `emailReady` (`emailSenderReady`), false in production until #388 approves the code email (template id `guardian_withdrawal.code`); the page then shows FOA contact facts.
