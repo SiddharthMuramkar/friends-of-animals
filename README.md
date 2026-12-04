@@ -2417,7 +2417,7 @@ WorkOS ready ─► email sign-in works ─► bootstrap the first super admin �
 4. **Name FOA's staff** (HR-17): super admins, two finance approvers, the safeguarding lead and a deputy, a grievance officer, two results approvers. Each enrols a second factor.
 5. **Bootstrap the first super admin** (HR-18) through [protected production operations](docs/production-operations.md). The owner verifies the target, runs a rollback rehearsal and then approves the first-admin transaction. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
-7. **Turn on donation email** (ADR-0011, #505): install Resend on the Vercel project from the Marketplace, verify `friendsofanimals.dev` in Resend and set `RESEND_REPLY_TO` ([Email](#email)). Until then production refuses all application email, the donation messages included.
+7. **Turn on donation email** (ADR-0011, #505): install Resend on the Vercel project from the Marketplace, verify `friendsofanimals.dev` in Resend and set `RESEND_REPLY_TO` ([Email](#email)); the [open-donations wizard](#open-online-donations-the-owners-wizard) stages 4-7 do it. Until then production refuses all application email, the donation messages included.
 
 ### Canonical domain smoke
 
