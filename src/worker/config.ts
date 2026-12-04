@@ -118,8 +118,8 @@ type Common = {
   workosApiKey?: string;
   workosExclusiveWriter?: boolean;
   /**
-   * VERCEL and VERCEL_ENV as read, so the payment gateway can tell the
-   * Preview rehearsal (refunds with Razorpay test keys, #504) apart.
+   * On Vercel, VERCEL and VERCEL_ENV as read, so the payment gateway can
+   * tell the Preview rehearsal (refunds with Razorpay test keys, #504) apart.
    */
   vercel?: Pick<RehearsalEnv, "VERCEL" | "VERCEL_ENV">;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
@@ -322,7 +322,9 @@ export function workerConfig(
           },
         }
       : {}),
-    vercel: { VERCEL: env.VERCEL, VERCEL_ENV: env.VERCEL_ENV },
+    ...(env.VERCEL === "1"
+      ? { vercel: { VERCEL: env.VERCEL, VERCEL_ENV: env.VERCEL_ENV } }
+      : {}),
     // The schema takes all three Razorpay variables or none.
     ...(env.RAZORPAY_KEY_ID &&
     env.RAZORPAY_KEY_SECRET &&
