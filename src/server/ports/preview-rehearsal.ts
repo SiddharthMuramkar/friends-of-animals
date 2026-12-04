@@ -6,14 +6,14 @@
 //
 // Loads under plain Node: no imports.
 
-export type DeploymentTarget = {
+export type RehearsalEnv = {
   APP_ENV?: string | undefined;
   VERCEL?: string | undefined;
   VERCEL_ENV?: string | undefined;
 };
 
 /** A production-shaped run on Vercel's Preview target. */
-export function isPreviewRehearsal(env: DeploymentTarget): boolean {
+export function isPreviewRehearsal(env: RehearsalEnv): boolean {
   return (
     env.APP_ENV === "production" &&
     env.VERCEL === "1" &&
