@@ -77,6 +77,16 @@ describe("listSettings", () => {
         updatedAt: null,
         updatedBy: null,
       },
+      {
+        key: "auth.googleSignIn",
+        value: false,
+        defaultValue: false,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "boolean" },
+        updatedAt: null,
+        updatedBy: null,
+      },
       ...(
         ["children.individualEnabled", "children.schoolConsentEnabled"] as const
       ).map((key) => ({
@@ -1179,7 +1189,10 @@ describe("the general SMS setting", () => {
     const visitor = h.visitor();
     for (const value of [true, false]) {
       await h.as(admin).changeSetting({ key: "sms.enabled", value });
-      expect(await h.as(visitor).signInMethods()).toEqual({ email: true });
+      expect(await h.as(visitor).signInMethods()).toEqual({
+        email: true,
+        google: false,
+      });
       expect(await h.as(admin).smsNotificationsAvailable()).toBe(value);
     }
   });

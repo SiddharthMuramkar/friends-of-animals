@@ -29,18 +29,22 @@ export function fakeIdentityProvider({
   now,
   captureCode,
   captureInvitation,
+  googleEmail,
   newCode = () => String(randomInt(1_000_000)).padStart(6, "0"),
   accessTokenLifetimeMs = ACCESS_TOKEN_LIFETIME,
 }: {
   now: () => Date;
   captureCode: (email: string, code: string) => Promise<void>;
   captureInvitation?: (email: string, token: string) => Promise<void>;
+  /** The controlled Google account returned by the local or test fake. */
+  googleEmail?: string;
   newCode?: () => string;
   /** Local development runs without a shared provider behind its Proxy. */
   accessTokenLifetimeMs?: number;
 }): IdentityProvider & IdentityErasure {
   const users = new Map<string, User>();
   const codes = new Map<string, Code>();
+  const googleCodes = new Map<string, number>();
   const requests = new Map<string, number[]>();
   const sessions = new Map<string, Session>();
   const invitations = new Map<string, { email: string; expiresAt: number }>();
@@ -57,6 +61,20 @@ export function fakeIdentityProvider({
     const sealedSession = `fake-${randomUUID()}`;
     sessions.set(sealedSession, session);
     return sessionValue(session, sealedSession);
+  }
+
+  function openSession(email: string, time: number) {
+    let user = users.get(email);
+    if (!user) {
+      user = { id: `user_${randomUUID()}`, email, externalId: null };
+      users.set(email, user);
+    }
+    return seal({
+      user,
+      id: `session_${randomUUID()}`,
+      expiresAt: time + SESSION_LIFETIME,
+      accessExpiresAt: time + accessTokenLifetimeMs,
+    });
   }
 
   return {
@@ -125,19 +143,31 @@ export function fakeIdentityProvider({
       }
       if (invitationToken) invitations.delete(invitationToken);
       codes.delete(email);
-      let user = users.get(email);
-      if (!user) {
-        user = { id: `user_${randomUUID()}`, email, externalId: null };
-        users.set(email, user);
+      return { ok: true, value: openSession(email, time) };
+    },
+    async googleAuthorizationUrl({ state, redirectUri }) {
+      if (!googleEmail) return { ok: false, error: "provider_unavailable" };
+      const callback = new URL(redirectUri);
+      const time = now().getTime();
+      for (const [code, expiresAt] of googleCodes) {
+        if (expiresAt <= time) googleCodes.delete(code);
       }
+      const code = randomUUID();
+      googleCodes.set(code, time + CODE_LIFETIME);
+      callback.searchParams.set("state", state);
+      callback.searchParams.set("code", code);
+      return { ok: true, value: callback.toString() };
+    },
+    async authenticateOAuthCode({ code }) {
+      const expiresAt = googleCodes.get(code);
+      if (!googleEmail || expiresAt === undefined)
+        return { ok: false, error: "code_invalid" };
+      googleCodes.delete(code);
+      const time = now().getTime();
+      if (time >= expiresAt) return { ok: false, error: "code_expired" };
       return {
         ok: true,
-        value: seal({
-          user,
-          id: `session_${randomUUID()}`,
-          expiresAt: time + SESSION_LIFETIME,
-          accessExpiresAt: time + accessTokenLifetimeMs,
-        }),
+        value: openSession(normaliseEmailAddress(googleEmail), time),
       };
     },
     async readSession(sealedSession) {

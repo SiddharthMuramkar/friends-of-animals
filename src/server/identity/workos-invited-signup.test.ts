@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "@/server/app";
 import { user } from "@/server/db/schema";
@@ -16,7 +16,7 @@ const tokenByEmail = (map: Map<string, string>, address: string) => {
   return token;
 };
 
-async function readySignup() {
+async function readySignup(mode: "listed" | "open" = "listed") {
   const h = await createHarness({ appEnv: "production" });
   const superAdmin = await h.signIn(await h.seed.superAdmin());
   await publishSignupLegalPages(h, superAdmin);
@@ -24,14 +24,10 @@ async function readySignup() {
   expect(
     await admin.changeSetting({
       key: "auth.signupMode",
-      value: "listed",
+      value: mode,
       signOffIssue: "#439",
     })
   ).toMatchObject({ ok: true });
-  expect(await admin.addSignupAllowlistEntry(ADDRESS)).toMatchObject({
-    ok: true,
-  });
-
   const invites = new Map<string, string>();
   const provider = fakeIdentityProvider({
     now: () => h.clock.now(),
@@ -40,8 +36,12 @@ async function readySignup() {
       invites.set(address, token);
     },
   });
-  await provider.sendInvitation(ADDRESS);
-  const token = tokenByEmail(invites, ADDRESS);
+  if (mode === "listed") {
+    expect(await admin.addSignupAllowlistEntry(ADDRESS)).toMatchObject({
+      ok: true,
+    });
+    await provider.sendInvitation(ADDRESS);
+  }
   const visitor = createApp({ ...h.deps, identityProvider: provider }).as(
     h.visitor()
   );
@@ -49,14 +49,23 @@ async function readySignup() {
     intent: "sign-up" as const,
     email: ADDRESS,
     name: "Invited person",
-    invitationToken: token,
+    ...(mode === "listed"
+      ? { invitationToken: tokenByEmail(invites, ADDRESS) }
+      : {}),
   };
-  return { h, admin, visitor, input };
+  return { h, admin, provider, visitor, input };
 }
 
-describe("Production FOA sign-up with a native WorkOS invitation", () => {
+describe("Production FOA sign-up", () => {
   it("sends only for the allowed address and consumes the provider invitation once", async () => {
     const { h, visitor, input } = await readySignup();
+    expect(
+      await visitor.requestEmailCode({
+        intent: "sign-up",
+        email: input.email,
+        name: input.name,
+      })
+    ).toEqual({ ok: true });
     expect(
       await visitor.requestEmailCode({ ...input, email: "other@example.test" })
     ).toEqual({ ok: true });
@@ -87,55 +96,80 @@ describe("Production FOA sign-up with a native WorkOS invitation", () => {
     ).toHaveLength(1);
   });
 
-  it("rechecks permission inside the FOA transaction after the provider verifies", async () => {
-    const { h, admin, input } = await readySignup();
-    const invites = new Map<string, string>();
-    const fake = fakeIdentityProvider({
-      now: () => h.clock.now(),
-      captureCode: (to, code) => h.email.send(codeEmail(to, code, 10)),
-      captureInvitation: async (address, token) => {
-        invites.set(address, token);
-      },
-    });
-    await fake.sendInvitation(input.email);
-    const signup = {
-      ...input,
-      invitationToken: tokenByEmail(invites, input.email),
-    };
-    let revoked = "";
-    const identityProvider = {
-      ...fake,
-      async authenticateCode(
-        data: Parameters<typeof fake.authenticateCode>[0]
-      ) {
-        const verified = await fake.authenticateCode(data);
-        expect(verified.ok).toBe(true);
-        expect(
-          await admin.changeSetting({ key: "auth.signupMode", value: "closed" })
-        ).toMatchObject({ ok: true });
-        return verified;
-      },
-      async revokeSession(id: string) {
-        revoked = id;
-        await fake.revokeSession(id);
-      },
-    };
-    const visitor = createApp({ ...h.deps, identityProvider }).as(h.visitor());
-    expect(await visitor.requestEmailCode(signup)).toEqual({ ok: true });
-    const code = h.email.codeFor(signup.email);
-    if (!code)
-      throw new Error("An allowed sign-up did not get a synthetic code.");
+  it("sends a code and creates an account without an invitation in open mode", async () => {
+    const { h, visitor, input } = await readySignup("open");
 
-    expect(await visitor.verifyEmailCode({ ...signup, code })).toEqual({
-      ok: false,
-      error: "code_invalid",
+    expect(await visitor.requestEmailCode(input)).toEqual({ ok: true });
+    const code = h.email.codeFor(input.email);
+    if (!code) throw new Error("An open sign-up did not get a synthetic code.");
+
+    expect(await visitor.verifyEmailCode({ ...input, code })).toMatchObject({
+      ok: true,
+      isNewAccount: true,
     });
-    expect(revoked).toMatch(/^session_/);
     expect(
       await h.db
         .select({ id: user.id })
         .from(user)
         .where(eq(user.email, input.email))
-    ).toHaveLength(0);
+    ).toHaveLength(1);
   });
+
+  it.each([
+    { before: "listed", after: "closed" },
+    { before: "open", after: "listed" },
+  ] as const)(
+    "rechecks a $before to $after change after provider authentication",
+    async ({ before, after }) => {
+      const { h, admin, provider, input } = await readySignup(before);
+      if (after === "listed") {
+        // An open sign-up still needs a native invitation if the address
+        // is listed by the time the account is created.
+        expect(await admin.addSignupAllowlistEntry(input.email)).toMatchObject({
+          ok: true,
+        });
+      }
+      const revokeSession = vi.fn((id: string) => provider.revokeSession(id));
+      const saveCookie = vi.fn(async () => {});
+      let providerSessionId: string | undefined;
+      const identityProvider = {
+        ...provider,
+        async authenticateCode(
+          data: Parameters<typeof provider.authenticateCode>[0]
+        ) {
+          const verified = await provider.authenticateCode(data);
+          if (!verified.ok) throw new Error("WorkOS authentication failed.");
+          providerSessionId = verified.value.providerSessionId;
+          expect(
+            await admin.changeSetting({ key: "auth.signupMode", value: after })
+          ).toMatchObject({ ok: true });
+          return verified;
+        },
+        revokeSession,
+      };
+      const visitor = createApp({
+        ...h.deps,
+        identityProvider,
+        cookies: { set: saveCookie },
+      }).as(h.visitor());
+      expect(await visitor.requestEmailCode(input)).toEqual({ ok: true });
+      const code = h.email.codeFor(input.email);
+      if (!code)
+        throw new Error("An allowed sign-up did not get a synthetic code.");
+
+      expect(await visitor.verifyEmailCode({ ...input, code })).toEqual({
+        ok: false,
+        error: "code_invalid",
+      });
+      expect(providerSessionId).toMatch(/^session_/);
+      expect(revokeSession).toHaveBeenCalledExactlyOnceWith(providerSessionId);
+      expect(saveCookie).not.toHaveBeenCalled();
+      expect(
+        await h.db
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.email, input.email))
+      ).toHaveLength(0);
+    }
+  );
 });

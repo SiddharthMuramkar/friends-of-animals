@@ -180,6 +180,7 @@ export async function createHarness(
     /** Simulate an unavailable general email sender. Defaults to ready. */
     emailReady?: boolean;
     identityReady?: boolean;
+    googleEmail?: string;
   } = {}
 ): Promise<Harness> {
   const db = options.db ?? (await createTestDb());
@@ -199,6 +200,7 @@ export async function createHarness(
       ? null
       : fakeIdentityProvider({
           now: () => clock.now(),
+          ...(options.googleEmail ? { googleEmail: options.googleEmail } : {}),
           accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
           captureCode: (to, code) => email.send(codeEmail(to, code, 10)),
         });
@@ -229,7 +231,7 @@ export async function createHarness(
     }),
     blindIndex: createBlindIndex(randomBytes(32) as BlindIndexKey),
     settings: settingsFor(settings, {
-      emailSignInReady: identityProvider !== null,
+      identityProviderReady: identityProvider !== null,
     }),
     errors,
     storage,

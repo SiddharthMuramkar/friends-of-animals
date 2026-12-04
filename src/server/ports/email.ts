@@ -3,7 +3,9 @@
 //   - capture (src/server/ports/email-capture.ts): stores each message in the
 //     capture mailbox; every environment except production.
 //   - the in-memory fake (src/test/fakes/email.ts): Seam 1 tests.
-//   - unconfiguredEmailSender: refuses application email in production.
+//   - Resend (src/server/ports/email-resend.ts): production, for the
+//     templates email-sender-for.ts allows (ADR-0011).
+//   - unconfiguredEmailSender: refuses every other production message.
 // Adapters that deliver messages pass ./email.contract.ts.
 
 /** One email. `text` is required; `html` is an optional alternative. */
@@ -23,12 +25,24 @@ export type ReceivedEmail = {
   sentAt: Date;
 };
 
-export interface EmailSender {
+/** What a send says about itself besides the message. */
+export type EmailSendOptions = {
   /**
-   * Sends one message. With a tracked delivery ID, make one provider
-   * attempt and use the ID for correlation where supported.
+   * The delivery row this send is for. Make one provider attempt and use
+   * the ID for correlation and deduplication where supported (Resend's
+   * idempotency key).
    */
-  send(message: EmailMessage, options?: { deliveryId: string }): Promise<void>;
+  deliveryId?: string | undefined;
+  /**
+   * The message template it renders. Production delivers only the
+   * templates email-sender-for.ts allows; a send without one is refused.
+   */
+  templateKey?: string | undefined;
+};
+
+export interface EmailSender {
+  /** Sends one message. */
+  send(message: EmailMessage, options?: EmailSendOptions): Promise<void>;
 }
 
 /** The provider definitely did not accept this send. */
@@ -65,7 +79,10 @@ export function oneLineSubject(subject: string): string {
   return subject.replace(SUBJECT_BREAK, " ").trim();
 }
 
-/** Thrown in production while no real email provider is configured. */
+/**
+ * Thrown in production for a message it may not send: no provider is
+ * configured, or the template is not yet allowed there.
+ */
 export class EmailNotConfiguredError extends EmailNotSentError {
   constructor() {
     super("Application email is unavailable in this environment.");
@@ -73,7 +90,10 @@ export class EmailNotConfiguredError extends EmailNotSentError {
   }
 }
 
-/** Production refuses application email. WorkOS sends auth email separately. */
+/**
+ * Production's refusal for every message Resend may not send. WorkOS sends
+ * auth email separately.
+ */
 export const unconfiguredEmailSender: EmailSender = {
   send: () => Promise.reject(new EmailNotConfiguredError()),
 };

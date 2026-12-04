@@ -194,7 +194,10 @@ describe("envSchema", () => {
     expect(config.FOA_AUTH_SECRET).toBe(SECRET);
     expect(config).not.toHaveProperty("BETTER_AUTH_SECRET");
     expect(readFoaAuthSecret({ BETTER_AUTH_SECRET: SECRET })).toBe(
-      readFoaAuthSecret({ FOA_AUTH_SECRET: SECRET, BETTER_AUTH_SECRET: SECRET })
+      readFoaAuthSecret({
+        FOA_AUTH_SECRET: SECRET,
+        BETTER_AUTH_SECRET: SECRET,
+      })
     );
   });
 
@@ -534,6 +537,51 @@ describe("envSchema: Razorpay", () => {
         ),
       })
     );
+  });
+});
+
+describe("envSchema: Resend", () => {
+  const RESEND = {
+    RESEND_API_KEY: "re_synthetic_resend_key_for_tests",
+    RESEND_REPLY_TO: "hello@friendsofanimals.example",
+  };
+
+  it("leaves Resend unset by default", () => {
+    const config = parseEnv(envSchema, { DATABASE_URL });
+    expect(config.RESEND_API_KEY).toBeUndefined();
+    expect(config.RESEND_REPLY_TO).toBeUndefined();
+  });
+
+  it("reads the API key and the reply-to address together", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL, ...RESEND })).toMatchObject(
+      RESEND
+    );
+  });
+
+  it.each(Object.keys(RESEND))(
+    "refuses %s alone, naming what is missing, without echoing the key",
+    (name) => {
+      const only = { [name]: RESEND[name as keyof typeof RESEND] };
+      const missing = Object.keys(RESEND).find((other) => other !== name)!;
+      expect(() => parseEnv(envSchema, { DATABASE_URL, ...only })).toThrow(
+        new RegExp(`${missing} is not set[\\s\\S]*both or neither`)
+      );
+      expect(() => parseEnv(envSchema, { DATABASE_URL, ...only })).toThrow(
+        expect.objectContaining({
+          message: expect.not.stringMatching(/re_synthetic_resend_key/),
+        })
+      );
+    }
+  );
+
+  it("refuses a reply-to that is not an email address", () => {
+    expect(() =>
+      parseEnv(envSchema, {
+        DATABASE_URL,
+        ...RESEND,
+        RESEND_REPLY_TO: "FOA <hello@friendsofanimals.example>",
+      })
+    ).toThrow(/at RESEND_REPLY_TO/);
   });
 });
 

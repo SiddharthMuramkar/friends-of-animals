@@ -221,6 +221,7 @@ export function workosIdentityProvider(
   fetchFn?: typeof fetch
 ): IdentityProvider {
   const client = workosClient(config.apiKey, config.clientId, fetchFn);
+  const providerMaintenance = maintenance(client);
   const allowsRecipient = (email: string) =>
     config.rehearsalRecipients?.has(email) ?? true;
   const cookie = (sealedSession: string) =>
@@ -254,7 +255,7 @@ export function workosIdentityProvider(
   }
 
   return {
-    ...maintenance(client),
+    ...providerMaintenance,
     async acceptsInvitation(email, token) {
       try {
         const invitation = await client.findInvitationByToken(token);
@@ -314,6 +315,48 @@ export function workosIdentityProvider(
           result.sealedSession
         );
         if (!verified || verified.email !== email) return UNAVAILABLE;
+        return { ok: true, value: verified };
+      } catch (error) {
+        return expectedFailure(error);
+      }
+    },
+    async googleAuthorizationUrl({ state, redirectUri }) {
+      try {
+        return {
+          ok: true,
+          value: client.getAuthorizationUrl({
+            provider: "GoogleOAuth",
+            state,
+            redirectUri,
+          }),
+        };
+      } catch {
+        return UNAVAILABLE;
+      }
+    },
+    async authenticateOAuthCode({ code }) {
+      try {
+        const result = await client.authenticateWithCode({
+          code,
+          session: { sealSession: true, cookiePassword: config.cookiePassword },
+        });
+        if (
+          !result.sealedSession ||
+          result.impersonator ||
+          (result.authenticationMethod !== undefined &&
+            result.authenticationMethod !== "GoogleOAuth")
+        )
+          return UNAVAILABLE;
+        const verified = await verifiedSession(
+          result.user,
+          result.accessToken,
+          result.sealedSession
+        );
+        if (!verified) return UNAVAILABLE;
+        if (!allowsRecipient(verified.email)) {
+          await providerMaintenance.revokeSession(verified.providerSessionId);
+          return INVALID;
+        }
         return { ok: true, value: verified };
       } catch (error) {
         return expectedFailure(error);

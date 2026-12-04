@@ -638,7 +638,10 @@ async function deliverByPort(
           text: content.body,
           html: renderEmailHtml(content.body),
         },
-        tracked ? { deliveryId } : undefined
+        {
+          ...(tracked ? { deliveryId } : {}),
+          templateKey: message.route.templateKey,
+        }
       );
     } else {
       await deps.sms.send({

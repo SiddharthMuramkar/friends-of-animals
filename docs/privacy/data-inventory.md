@@ -33,6 +33,17 @@ for coordination. An interrupted deletion keeps its claim until the result can
 be confirmed. Nightly audit entries contain counts only. The staff data
 inventory shows WorkOS processing and the active retention period.
 
+## Resend email processor
+
+In production Resend (ADR-0011) receives each donation message FOA sends:
+the donor's email address, the subject and the rendered body, which holds
+the donor's name, the amount, the Receipt number and, for a thank-you or a
+receipt link, a 7-day Receipt link. No other workflow sends through it.
+Resend keeps its own sending logs; the sending region is chosen when the
+owner installs the integration (#505). FOA stores no Resend message ID.
+Counsel must confirm the legal basis, transfers and disclosure before
+real-data activation (pending; no wording here is approved).
+
 The list lives in
 [`inventory.ts`](../../src/server/modules/privacy/inventory.ts), which
 includes the [contact inbox entries](../../src/server/modules/contact/inventory.ts).
