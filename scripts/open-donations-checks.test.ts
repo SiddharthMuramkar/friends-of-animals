@@ -4,7 +4,6 @@ import { isValidWebhookSignature } from "../src/server/ports/razorpay/signature"
 import {
   checkRazorpayKeys,
   checkHealth,
-  checkPageMentions,
   checkResendDns,
   type DnsLookup,
   deploymentOrigin,
@@ -316,7 +315,23 @@ describe("checkHealth", () => {
         body: '{"status":"ok","db":{"ok":true,"ms":4},"facts":"complete"}',
       },
     });
-    expect((await checkHealth({ origin }, fetchImpl)).ok).toBe(true);
+    expect(
+      (await checkHealth({ origin, requireOrgFacts: true }, fetchImpl)).ok
+    ).toBe(true);
+  });
+
+  it("requires complete organisation facts for live donations", async () => {
+    for (const facts of ["unknown", "incomplete", undefined]) {
+      const fetchImpl = site({
+        "/api/health": {
+          status: 200,
+          body: JSON.stringify({ status: "ok", db: { ok: true }, facts }),
+        },
+      });
+      expect(
+        await checkHealth({ origin, requireOrgFacts: true }, fetchImpl)
+      ).toMatchObject({ ok: false, detail: expect.stringContaining("HR-21") });
+    }
   });
 
   it("fails when the database isn't ready", async () => {
@@ -345,51 +360,5 @@ describe("checkHealth", () => {
     expect(
       (await checkHealth({ origin, bypassSecret: "byp" }, fetchImpl)).ok
     ).toBe(true);
-  });
-});
-
-describe("checkPageMentions", () => {
-  const origin = "https://friendsofanimals.dev";
-
-  it("passes when the page names every processor", async () => {
-    const fetchImpl = site({
-      "/privacy": {
-        status: 200,
-        body: "<p>Payments go through Razorpay; receipts are emailed by Resend.</p>",
-      },
-    });
-    const check = await checkPageMentions(
-      { origin },
-      "/privacy",
-      ["Razorpay", "Resend"],
-      fetchImpl
-    );
-    expect(check.ok).toBe(true);
-  });
-
-  it("names the words the page lacks", async () => {
-    const fetchImpl = site({
-      "/privacy": { status: 200, body: "<p>Payments go through Razorpay.</p>" },
-    });
-    const check = await checkPageMentions(
-      { origin },
-      "/privacy",
-      ["Razorpay", "Resend"],
-      fetchImpl
-    );
-    expect(check.ok).toBe(false);
-    expect(check.detail).toContain("Resend");
-    expect(check.detail).not.toContain("Razorpay,");
-  });
-
-  it("fails on a page that doesn't answer 200", async () => {
-    const check = await checkPageMentions(
-      { origin },
-      "/privacy",
-      ["Razorpay"],
-      site({})
-    );
-    expect(check.ok).toBe(false);
-    expect(check.detail).toContain("404");
   });
 });

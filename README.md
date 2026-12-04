@@ -2517,10 +2517,12 @@ pnpm owner:open-donations live   # live keys on friendsofanimals.dev, after #323
 | 6     | WorkOS → Emails → Providers → Resend with a separate full-access key; sends a test                       | owner                                                                      |
 | 7     | Sets `RAZORPAY_*` (sensitive) and `RESEND_REPLY_TO` on Vercel                                            | `vercel env ls` lists all five                                             |
 | 8     | Redeploys (live: `Deploy production`; test: the rehearsal build)                                         | `/api/health`; a signed webhook probe answers 200                          |
-| 9     | Pre-flight: accountant's Receipt approval (HR-47), reviewed policy copy (#503), two finance staff (#418) | `/privacy` names Razorpay and Resend; owner                                |
+| 9     | Confirms receipt and policy approvals, FOA facts, the Reply-To inbox and finance staff                   | Health facts, rendered policy versions, inbox receipt and owner sign-off   |
 | 10    | Turns on `donations.enabled` at `/admin/settings` as super admin                                         | owner sees the form on `/donate`                                           |
 | 11    | Gives ₹100 as a guest                                                                                    | owner: thank-you page, email from `receipts@`, Receipt opens, webhook 200s |
 | 12    | Refunds it (one finance user requests, another approves)                                                 | owner: refund `refunded`, refund email, Receipt cancelled                  |
+
+Live mode requires recorded #504 and #505 rehearsal results, confirmed facts (HR-21), accountant approval (HR-47), and the exact public policy text approved under #503. Verify that the published FOA contact email matches `RESEND_REPLY_TO` and can receive mail.
 
 Secrets are typed hidden and go to Vercel through stdin and to the checks (`scripts/open-donations-check.ts`) through the environment; they are never printed or saved. Non-secret answers are kept in `.env.open-donations-<mode>` (git-ignored) for re-runs. The webhook probe is the fixed body `{"event":"foa.setup_probe","payload":{}}`, stored once as an ignored `gateway_webhook_event` and a duplicate after that. Tests: `scripts/open-donations-checks.test.ts`, `open-donations-check.test.ts`, `open-donations-wizard.test.ts` (the wizard's names match the code).
 

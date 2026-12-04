@@ -7,21 +7,19 @@
 //   key-id <test|live>              RAZORPAY_KEY_ID fits the mode
 //   razorpay-keys                   Razorpay accepts RAZORPAY_KEY_ID + _SECRET
 //   origin <url>                    prints the https origin of <url>
-//   health <origin>                 /api/health is ok
+//   health <origin> [--require-org-facts]  /api/health is ok, with optional facts check
 //   webhook <origin>                the deployment accepts RAZORPAY_WEBHOOK_SECRET
 //   resend-dns <domain>             Resend's DNS records resolve
 //   vercel-env <name>...            `vercel env ls` on stdin lists every name
-//   mentions <origin> <path> <word>...  the page names every word
 //
-// health, webhook and mentions send VERCEL_AUTOMATION_BYPASS_SECRET, when
-// set, to get past a protected Preview.
+// health and webhook send VERCEL_AUTOMATION_BYPASS_SECRET when set to
+// get past a protected Preview.
 
 import { readFileSync } from "node:fs";
 import { promises as dns } from "node:dns";
 
 import {
   checkHealth,
-  checkPageMentions,
   checkRazorpayKeys,
   checkResendDns,
   deploymentOrigin,
@@ -34,9 +32,9 @@ import {
 
 const USAGE =
   "Usage: tsx scripts/open-donations-check.ts " +
-  "key-id <test|live> | razorpay-keys | origin <url> | health <origin> | " +
-  "webhook <origin> | resend-dns <domain> | vercel-env <name>... | " +
-  "mentions <origin> <path> <word>...";
+  "key-id <test|live> | razorpay-keys | origin <url> | " +
+  "health <origin> [--require-org-facts] | webhook <origin> | " +
+  "resend-dns <domain> | vercel-env <name>...";
 
 function usage(): never {
   console.error(USAGE);
@@ -81,8 +79,19 @@ async function runCheck(args: string[]): Promise<Check> {
         ? { ok: true, detail: origin }
         : { ok: false, detail: "Give the deployment's https:// address." };
     }
-    case "health":
-      return checkHealth(target(rest[0]));
+    case "health": {
+      const [origin, flag, extra] = rest;
+      if (
+        extra !== undefined ||
+        (flag !== undefined && flag !== "--require-org-facts")
+      ) {
+        usage();
+      }
+      return checkHealth({
+        ...target(origin),
+        requireOrgFacts: flag !== undefined,
+      });
+    }
     case "webhook":
       return probeWebhook({
         ...target(rest[0]),
@@ -97,11 +106,6 @@ async function runCheck(args: string[]): Promise<Check> {
       return missing.length === 0
         ? { ok: true, detail: "Every variable is set." }
         : { ok: false, detail: `Not set: ${missing.join(", ")}.` };
-    }
-    case "mentions": {
-      const [origin, path, ...words] = rest;
-      if (!path?.startsWith("/") || words.length === 0) usage();
-      return checkPageMentions(target(origin), path, words);
     }
     default:
       usage();
