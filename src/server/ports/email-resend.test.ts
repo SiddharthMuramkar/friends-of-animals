@@ -62,16 +62,19 @@ describe("resendEmailSender", () => {
     expect(api.requests[0]?.headers).not.toHaveProperty("idempotency-key");
   });
 
-  it("counts a retry whose body changed as already sent: Resend keeps only successes", async () => {
-    // A thank-you retried after an unclear failure mints a new receipt
-    // link, so its body differs from the first, accepted, attempt.
+  it("leaves a retry whose body changed uncertain: Resend may keep a refused request's key", async () => {
+    // A thank-you retried after a failure mints a new receipt link, so its
+    // body differs. Resend answers 409 invalid_idempotent_request whether
+    // the first attempt was sent or (its docs don't rule it out) refused.
     const { api, sender } = setup();
     await sender.send(message, { deliveryId: "delivery-1" });
-    await sender.send(
+    const retry = sender.send(
       { ...message, text: "Another link" },
       { deliveryId: "delivery-1" }
     );
 
+    await expect(retry).rejects.toThrow(/409 invalid_idempotent_request/);
+    await expect(retry).rejects.not.toBeInstanceOf(EmailNotSentError);
     expect(api.accepted).toHaveLength(1);
   });
 

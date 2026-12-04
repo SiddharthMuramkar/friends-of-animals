@@ -123,6 +123,7 @@ export function workerOutboxDeps(
     payments: paymentGatewayFor(
       {
         APP_ENV: config.appEnv,
+        ...config.vercel,
         RAZORPAY_KEY_ID: config.razorpay?.keyId,
         RAZORPAY_KEY_SECRET: config.razorpay?.keySecret,
         RAZORPAY_WEBHOOK_SECRET: config.razorpay?.webhookSecret,

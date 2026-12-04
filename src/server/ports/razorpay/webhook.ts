@@ -22,6 +22,20 @@ import { z } from "zod";
 import type { GatewayWebhook } from "../payment-gateway";
 import { isValidWebhookSignature } from "./signature";
 
+/**
+ * The events FOA's Razorpay webhook subscribes to (README go-live, the
+ * owner's wizard `WEBHOOK_EVENTS`; scripts/open-donations-wizard.test.ts
+ * pins both to this list).
+ */
+export const RAZORPAY_WEBHOOK_EVENTS = [
+  "payment.captured",
+  "payment.failed",
+  "order.paid",
+  "refund.created",
+  "refund.processed",
+  "refund.failed",
+] as const;
+
 const SIGNATURE_HEADER = "x-razorpay-signature";
 
 const entityWithId = z.object({ id: z.string().min(1) });

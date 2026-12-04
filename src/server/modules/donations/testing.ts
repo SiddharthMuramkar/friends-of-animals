@@ -11,7 +11,18 @@ import {
   verifiedGuardian,
   bornYearsAgo,
 } from "@/server/modules/guardians/testing";
+import type { RehearsalEnv } from "@/server/ports/preview-rehearsal";
 import type { Harness } from "@/test/harness";
+
+/**
+ * The protected Vercel Preview rehearsal (#504, ADR 0001): production-shaped
+ * on Vercel's Preview target, so Razorpay takes test keys only.
+ */
+export const PREVIEW_REHEARSAL_ENV = {
+  APP_ENV: "production",
+  VERCEL: "1",
+  VERCEL_ENV: "preview",
+} as const satisfies RehearsalEnv;
 
 import type { StartDonationInput } from "./start-donation";
 

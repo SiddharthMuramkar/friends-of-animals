@@ -14,6 +14,9 @@ WorkOS still needs a matching FOA User or an allowed FOA sign-up.
   notices, confirmations, and guardian or consent codes keep their own
   authorization and delivery contracts. The application email port is
   unavailable in production while these workflows await a delivery decision.
+  _Amended by [ADR-0011](0011-resend-for-application-email.md): production
+  sends the donation messages through Resend, and WorkOS delivers its codes
+  and invitations through the same Resend account and domain._
 - FOA reserves its IP and email allowances in Postgres, commits, then calls
   WorkOS. A provider outage can refund that request's allowance and gets one
   redacted report. Expected code and rate-limit refusals are ordinary
@@ -29,7 +32,8 @@ WorkOS still needs a matching FOA User or an allowed FOA sign-up.
 ## Separate WorkOS environments
 
 Use a staging environment and a different production environment. On each,
-keep the default Client ID issuer, native email delivery and Magic Auth.
+keep the default Client ID issuer, native email delivery (sent through
+Resend, see ADR-0011) and Magic Auth.
 WorkOS can create its provider identity when processing a code. Enable
 WorkOS sign-up for that flow while FOA sign-up stays invitation-only. Disable
 passwords, social login, WorkOS MFA/passkeys and Radar for the pilot. Set
