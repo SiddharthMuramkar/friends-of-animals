@@ -101,10 +101,9 @@ async function Child({
     ]);
   const child = await childFor(actor, id);
   if (!child) notFound();
-  const setupAvailable = await guardianFlowsActive(
-    productionDeps().db,
-    env().APP_ENV
-  );
+  const deps = productionDeps();
+  const setupAvailable = await guardianFlowsActive(deps.db, env().APP_ENV);
+  const invitationAvailable = setupAvailable && deps.emailReady;
   const name = child.fullName;
   const born = parseIsoDate(child.dateOfBirth);
   const done = isChildOutcome(query.done) ? query.done : undefined;
@@ -151,7 +150,7 @@ async function Child({
             {child.invitation?.status === "pending" ? (
               <>
                 <p className="text-ink wrap-anywhere">
-                  {setupAvailable
+                  {invitationAvailable
                     ? t("pending.body", {
                         address: child.invitation.sentTo,
                         date: format.dateTime(
@@ -172,7 +171,7 @@ async function Child({
                   </SubmitButton>
                 </form>
               </>
-            ) : setupAvailable ? (
+            ) : invitationAvailable ? (
               <>
                 <p className="text-ink">{t("invite.lead", { name })}</p>
                 {child.invitation?.status === "expired" ? (

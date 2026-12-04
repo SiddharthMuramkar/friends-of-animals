@@ -99,7 +99,7 @@ export async function subjectEvents(
       occurredAt: consentEvent.occurredAt,
     })
     .from(consentEvent)
-    .innerJoin(consentDocument, eq(consentDocument.id, consentEvent.documentId))
+    .leftJoin(consentDocument, eq(consentDocument.id, consentEvent.documentId))
     .where(
       and(
         eq(consentEvent.subjectType, subject.type),

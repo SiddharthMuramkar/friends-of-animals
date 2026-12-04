@@ -70,6 +70,46 @@ it("requires staff step-up before looking up or withdrawing a school enrolment",
   expect((await consentRows(h)).events).toHaveLength(0);
 });
 
+it("honours a staff-assisted withdrawal recorded before a school declaration was published", async () => {
+  const h = await createHarness();
+  await h.settings.set(SCHOOL_CHILD_ROUTE, false);
+  const school = await schoolWithStudents(h, {
+    students: 1,
+    declareParticipation: false,
+    publishDeclaration: false,
+    feePaise: 0n,
+  });
+  const staff = h.as((await signInReviewer(h)).actor);
+  const withdrawal = {
+    schoolReference: school.reference,
+    registrationId: school.registrationIds[0]!,
+    purpose: "participation" as const,
+    verification: "school_confirmed" as const,
+  };
+
+  expect(await staff.recordSchoolGuardianWithdrawal(withdrawal)).toEqual({
+    ok: true,
+    changed: true,
+  });
+  expect(await staff.recordSchoolGuardianWithdrawal(withdrawal)).toEqual({
+    ok: true,
+    changed: false,
+  });
+  const document = await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE);
+  await h.settings.set(SCHOOL_CHILD_ROUTE, true);
+  expect(
+    await h.as(school.coordinator.actor).declareParticipation({
+      institutionId: school.institutionId,
+      registrationId: school.registrationId,
+      documentId: document.id,
+    })
+  ).toMatchObject({ ok: true });
+  expect(await school.pay()).toEqual({
+    ok: false,
+    error: "participation_withdrawn",
+  });
+});
+
 it("records verified phone-only participation withdrawal while both routes are paused", async () => {
   const h = await createHarness();
   const school = await schoolWithStudents(h, { students: 2 });

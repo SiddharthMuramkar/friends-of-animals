@@ -219,7 +219,7 @@ async function givenConsents(
         competitionId: consentEvent.competitionId,
       })
       .from(consentEvent)
-      .innerJoin(
+      .leftJoin(
         consentDocument,
         eq(consentDocument.id, consentEvent.documentId)
       )

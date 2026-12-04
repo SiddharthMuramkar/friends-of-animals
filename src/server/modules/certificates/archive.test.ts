@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { createHarness, type Harness } from "@/test/harness";
+import { createApp } from "../../app";
 import {
   certificate,
   certificateArchive,
@@ -80,10 +81,27 @@ it("builds exactly the current institution's rendered certificates in the backgr
     error: "not_ready",
   });
   await h.drain();
+  const offline = createApp({
+    ...h.deps,
+    certificateProcessing: { storage: false, renderer: true },
+  }).as(school.coordinator.actor);
+  expect(await offline.getInstitutionCertificateArchive(ref)).toMatchObject({
+    readyCount: 2,
+    storageAvailable: false,
+    archive: null,
+  });
+  expect(await offline.requestInstitutionCertificateArchive(ref)).toEqual({
+    ok: false,
+    error: "storage_unavailable",
+  });
   const asked = await coord.requestInstitutionCertificateArchive(ref);
   expect(asked).toMatchObject({ ok: true, status: "pending" });
   if (!asked.ok) throw Error("No archive");
   expect(await coord.requestInstitutionCertificateArchive(ref)).toEqual(asked);
+  expect(await offline.getInstitutionCertificateArchive(ref)).toMatchObject({
+    storageAvailable: false,
+    archive: { status: "pending" },
+  });
   await expect(
     wrong.getInstitutionCertificateArchiveLink({ archiveId: asked.archiveId })
   ).rejects.toMatchObject({ code: "forbidden" });

@@ -126,10 +126,8 @@ export const consentEvent = pgTable(
      * holds everywhere. Each competition keeps its own log per purpose.
      */
     competitionId: uuid("competition_id").references(() => competition.id),
-    /** The version given, or the one whose consent was withdrawn. */
-    documentId: uuid("document_id")
-      .notNull()
-      .references(() => consentDocument.id),
+    /** School participation can be withdrawn before a declaration exists. */
+    documentId: uuid("document_id").references(() => consentDocument.id),
     action: consentEventActionEnum().notNull(),
     method: consentMethodEnum().notNull(),
     consentFormId: uuid("consent_form_id").references(() => consentForm.id),
@@ -153,6 +151,15 @@ export const consentEvent = pgTable(
     index("consent_event_giver_user_id_idx").on(table.giverUserId),
     index("consent_event_consent_form_id_idx").on(table.consentFormId),
     index("consent_event_reviewer_user_id_idx").on(table.reviewerUserId),
+    // Text comparison permits 0179 to add email_code in the same deploy.
+    check(
+      "consent_event_document_evidence",
+      sql`${table.documentId} IS NOT NULL OR (
+        ${table.action} = 'withdrawn' AND ${table.purpose} = 'participation'
+        AND ${table.subjectType} = 'participant_profile' AND ${table.competitionId} IS NOT NULL
+        AND ${table.method}::text IN ('staff_recorded', 'email_code')
+      )`
+    ),
     check(
       "consent_event_signed_form_evidence",
       sql`${table.consentFormId} IS NULL OR (${table.method} = 'paper_form' AND ${table.reviewerUserId} IS NOT NULL AND ${table.giverUserId} IS NULL)`

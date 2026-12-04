@@ -12,7 +12,7 @@ import {
   user,
 } from "../db/schema";
 import { normaliseEmailAddress } from "../ports/email";
-import { SIGNUP_MODE_KEY, signupMode } from "./signup-mode";
+import { SIGNUP_MODE_KEY, signupMode, type SignupMode } from "./signup-mode";
 
 export const SIGNUP_ALLOWLIST_EMAIL = "signup_allowlist_entry.email";
 
@@ -66,12 +66,50 @@ export async function hasPublishedSignupDocuments(db: AppDb, now: Date) {
   return rows.length === keys.length;
 }
 
+/** Omit hasNativeInvitation to read the site's status without checking a visitor. */
+export async function signupAccessMode(
+  db: AppDb,
+  {
+    appEnv,
+    now,
+    hasNativeInvitation,
+  }: {
+    appEnv: AppEnv;
+    now: Date;
+    hasNativeInvitation?: boolean;
+  }
+): Promise<SignupMode> {
+  const [policy] = await db
+    .select({ value: setting.value, signOffIssue: setting.signOffIssue })
+    .from(setting)
+    .where(eq(setting.key, SIGNUP_MODE_KEY));
+  const mode = signupMode(policy?.value, appEnv);
+  if (
+    appEnv === "production" &&
+    mode !== "closed" &&
+    ((mode === "listed" && hasNativeInvitation === false) ||
+      policy?.signOffIssue == null ||
+      !(await hasPublishedSignupDocuments(db, now)))
+  ) {
+    return "closed";
+  }
+  return mode;
+}
+
+type SignupEligibilityOptions = {
+  appEnv: AppEnv;
+  blindIndex: BlindIndex;
+  now: Date;
+  hasNativeInvitation?: boolean;
+  forAccountCreation?: boolean;
+};
+
 /**
  * Read-only before sending a code. Before creating an account, call inside
  * its transaction with forAccountCreation so the check holds through commit.
  * At that point, hasNativeInvitation means WorkOS authenticated with a token.
  */
-export async function isSignupAllowed(
+export async function allowedSignupMode(
   db: AppDb,
   address: string,
   {
@@ -80,35 +118,14 @@ export async function isSignupAllowed(
     now,
     hasNativeInvitation = false,
     forAccountCreation = false,
-  }: {
-    appEnv: AppEnv;
-    blindIndex: BlindIndex;
-    now: Date;
-    hasNativeInvitation?: boolean;
-    forAccountCreation?: boolean;
-  }
-): Promise<boolean> {
+  }: SignupEligibilityOptions
+): Promise<Exclude<SignupMode, "closed"> | null> {
   const email = signupEmail(address);
-  if (email === null) return false;
+  if (email === null) return null;
   if (forAccountCreation) await lockSignupPolicy(db, "share");
-  const [policy] = await db
-    .select({
-      value: setting.value,
-      signOffIssue: setting.signOffIssue,
-    })
-    .from(setting)
-    .where(eq(setting.key, SIGNUP_MODE_KEY));
-  const mode = signupMode(policy?.value, appEnv);
-  if (mode === "closed") return false;
-  if (
-    appEnv === "production" &&
-    ((mode === "listed" && !hasNativeInvitation) ||
-      policy?.signOffIssue == null ||
-      !(await hasPublishedSignupDocuments(db, now)))
-  ) {
-    return false;
-  }
-  if (mode === "open") return true;
+  const mode = await signupAccessMode(db, { appEnv, now, hasNativeInvitation });
+  if (mode === "closed") return null;
+  if (mode === "open") return mode;
   const lookup = db
     .select({ id: signupAllowlistEntry.id })
     .from(signupAllowlistEntry)
@@ -123,5 +140,13 @@ export async function isSignupAllowed(
       )
     );
   const [listed] = await (forAccountCreation ? lookup.for("share") : lookup);
-  return listed !== undefined;
+  return listed ? mode : null;
+}
+
+export async function isSignupAllowed(
+  db: AppDb,
+  address: string,
+  options: SignupEligibilityOptions
+): Promise<boolean> {
+  return (await allowedSignupMode(db, address, options)) !== null;
 }

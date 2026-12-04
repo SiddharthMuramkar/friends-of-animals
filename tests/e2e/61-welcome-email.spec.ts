@@ -23,7 +23,7 @@ test("a new member gets a welcome email after signing up", async ({
   await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(
-    `We've sent a code to ${email}.`
+    `If you can sign up with this address, you'll receive a code at ${email}.`
   );
   await page
     .getByRole("textbox", { name: "6-digit code" })

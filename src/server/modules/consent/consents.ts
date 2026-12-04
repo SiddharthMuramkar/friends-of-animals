@@ -108,7 +108,7 @@ function signedInUser(ctx: ConsentContext): string {
 export type ConsentEventToAppend = {
   purpose: ConsentPurpose;
   action: ConsentEventAction;
-  documentId: string;
+  documentId: string | null;
   /** The role that allowed it, for the audit log. */
   actorRole?: Role | null;
 } & (
@@ -140,8 +140,8 @@ export type ConsentEventToAppend = {
 
 /**
  * Appends one event for the subject, after `state` (what its log says
- * now, read under the subject's lock), with its audit entry; a withdrawal
- * also emits consent.withdrawn, so all three commit or none do. The entry
+ * now, read under the subject's lock), with its audit entry. A withdrawal
+ * with a document also emits consent.withdrawn for consumers of that version. The entry
  * and the event hold ids only: a consent record says nothing more about
  * the person. Callers have authorized the giver and locked the subject.
  */
@@ -205,13 +205,13 @@ export async function appendConsentEvent(
     documentId: event.documentId,
     competitionId: event.competitionId ?? null,
   };
-  if (event.action === "withdrawn") {
+  if (event.action === "withdrawn" && event.documentId !== null) {
     // Only a purpose someone gives can be withdrawn.
     const purpose = withdrawable(event.purpose);
     await emit(tx, ctx.clock, {
       type: "consent.withdrawn",
       aggregate: { type: "consent_event", id },
-      payload: { ...ids, purpose },
+      payload: { ...ids, purpose, documentId: event.documentId },
     });
   }
   await recordAudit(
@@ -419,7 +419,13 @@ export async function myConsents(ctx: ConsentContext): Promise<MyConsent[]> {
   const subject: ConsentSubject = { type: "user", id: signedInUser(ctx) };
   return Promise.all(
     GIVABLE_PURPOSES.map(async (purpose) => {
-      const history = await subjectEvents(ctx.db, subject, purpose);
+      const events = await subjectEvents(ctx.db, subject, purpose);
+      const history = events.flatMap(
+        ({ documentId, documentVersion, ...event }) =>
+          documentId === null || documentVersion === null
+            ? []
+            : [{ ...event, documentId, documentVersion }]
+      );
       return {
         purpose,
         state: currentConsent(history),

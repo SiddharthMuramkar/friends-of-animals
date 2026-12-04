@@ -485,6 +485,7 @@ export async function consumeOutboxWake(
     capabilities = new Set(),
     maxPasses = 8,
     claimBudgetMs = 45_000,
+    redelivered = false,
     errors,
     monitor,
   }: DrainMonitoring & {
@@ -492,6 +493,7 @@ export async function consumeOutboxWake(
     capabilities?: ReadonlySet<MediaCapability>;
     maxPasses?: number;
     claimBudgetMs?: number;
+    redelivered?: boolean;
   } = {}
 ): Promise<void> {
   const handlers = consumable(queue, capabilities);
@@ -527,6 +529,13 @@ export async function consumeOutboxWake(
     if (report.dispatched + report.retried + report.failed === 0) break;
   }
   for (const other of WAKE_QUEUES) {
+    if (other === queue) continue;
+    if (redelivered) {
+      // The previous callback may have committed this queue's deliveries
+      // before publication failed. Rediscover them before acknowledging.
+      await signalNextDelivery(deps, wake, { queue: other });
+      continue;
+    }
     const at = added.get(other);
     if (at !== undefined) await ring(wake, new Date(at), other);
   }

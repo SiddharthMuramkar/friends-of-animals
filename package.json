@@ -14,7 +14,7 @@
     "format:check": "oxfmt --check",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:pg": "vitest run --config vitest.pg.config.ts",
+    "test:pg": "VITEST_MAX_WORKERS=1 vitest run --config vitest.pg.config.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "db:generate": "drizzle-kit generate",
     "db:bootstrap": "tsx scripts/db-bootstrap.ts",

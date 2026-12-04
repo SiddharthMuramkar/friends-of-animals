@@ -81,7 +81,6 @@
         "invalid_input": "Check the reference, student and selected options.",
         "not_found": "No eligible minor enrolment matches. Confirm the school reference and exact name with the school.",
         "ambiguous": "The school must identify the exact enrolment before you can proceed.",
-        "no_declaration": "There is no published declaration version to attach. Ask the competition lead to resolve this.",
         "no_link_grant": "There is no current consent to public display given through a guardian link."
       }
     },

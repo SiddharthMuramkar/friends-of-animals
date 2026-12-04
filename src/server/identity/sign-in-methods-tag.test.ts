@@ -26,6 +26,12 @@ describe("signInMethodsTagsForSetting", () => {
     ]);
   });
 
+  it("refreshes the signup page when account creation mode changes", () => {
+    expect(signInMethodsTagsForSetting("auth.signupMode")).toEqual([
+      SIGN_IN_METHODS_TAG,
+    ]);
+  });
+
   it("leaves them for any other setting", () => {
     expect(signInMethodsTagsForSetting("donations.enabled")).toEqual([]);
   });

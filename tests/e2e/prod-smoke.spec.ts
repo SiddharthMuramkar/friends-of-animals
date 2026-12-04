@@ -33,6 +33,38 @@ for (const path of PUBLIC_PAGES) {
   });
 }
 
+test("the sign-in page matches the expected Google rollout state", async ({
+  page,
+}) => {
+  await page.goto(ROUTES.signIn.path);
+  const google = page.getByRole("link", { name: "Continue with Google" });
+  if (process.env.SMOKE_GOOGLE === "on") {
+    await expect(google).toBeVisible();
+    await expect(google).toHaveAttribute("href", "/sign-in/google");
+  } else {
+    await expect(google).toHaveCount(0);
+  }
+  await page.goto(ROUTES.signUp.path);
+  await expect(google).toHaveCount(0);
+});
+
+test("the donation page matches the expected checkout state", async ({
+  page,
+}) => {
+  await page.goto(ROUTES.donate.path);
+  const checkout = page.getByRole("button", { name: "Continue to payment" });
+  const closed = page.getByText("Online giving isn't open yet", {
+    exact: true,
+  });
+  if (process.env.SMOKE_DONATIONS === "on") {
+    await expect(checkout).toBeVisible();
+    await expect(closed).toHaveCount(0);
+  } else {
+    await expect(closed).toBeVisible();
+    await expect(checkout).toHaveCount(0);
+  }
+});
+
 test("/api/health answers 200 with status ok", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);

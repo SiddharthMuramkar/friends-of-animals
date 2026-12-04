@@ -8,7 +8,10 @@ import {
 } from "@/server/modules/payments/testing";
 import { createHarness } from "@/test/harness";
 
-import { backfillGuardianEmailHashes } from "./guardian-email-hashes";
+import {
+  backfillGuardianEmailHashes,
+  countUnindexedSchoolGuardians,
+} from "./guardian-email-hashes";
 import { guardianEmailHash } from "./student-profile";
 
 it("indexes the guardian emails of profiles enrolled before the index, once", async () => {
@@ -30,10 +33,12 @@ it("indexes the guardian emails of profiles enrolled before the index, once", as
 
   // As migration 0180 left them.
   await h.db.update(participantProfile).set({ guardianEmailHash: null });
+  expect(await countUnindexedSchoolGuardians(h.db)).toBe(3);
   expect(await backfillGuardianEmailHashes(h.deps, { batch: 2 })).toEqual({
     indexed: 3,
   });
   expect(await indexed()).toEqual(expected);
+  expect(await countUnindexedSchoolGuardians(h.db)).toBe(0);
 
   expect(await backfillGuardianEmailHashes(h.deps)).toEqual({ indexed: 0 });
 });

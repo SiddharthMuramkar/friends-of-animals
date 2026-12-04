@@ -31,7 +31,7 @@ it("allows enrolment during a pause, refuses a stale declaration and confirms on
     institutionId: school.institutionId,
     registrationId: school.registrationId,
   };
-  const first = school.declarationDocumentId;
+  const first = school.declarationDocumentId!;
 
   expect(await school.pay()).toEqual({
     ok: false,

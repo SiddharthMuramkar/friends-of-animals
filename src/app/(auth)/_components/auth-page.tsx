@@ -9,11 +9,15 @@ import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { authIntentPath, signInNext } from "@/lib/sign-in-next";
-import { as, currentActor } from "@/server/app";
+import { currentActor } from "@/server/app";
 import type { SignInMethods } from "@/server/identity";
+import type { SignupMode } from "@/server/identity/signup-mode";
 
 import { emailCodeAction } from "../_lib/actions";
-import { loadPublishedSignInMethods } from "../_lib/sign-in-methods";
+import {
+  loadPublishedSignInMethods,
+  readAuthPageOptions,
+} from "../_lib/sign-in-methods";
 import { CodeForm } from "./code-form";
 import { EmailOffCallout } from "./email-off-callout";
 
@@ -31,7 +35,7 @@ export async function AuthPage({
   searchParams?: SearchParams;
 }) {
   const t = await getTranslations("auth");
-  const published = await loadPublishedSignInMethods();
+  const published = await loadPublishedSignInMethods(intent);
   const page = await getTranslations(
     intent === "sign-up" ? "auth.signUp" : "auth.signIn"
   );
@@ -62,12 +66,12 @@ async function AuthMethod({
   intent: Intent;
   consentField?: ReactNode;
   searchParams?: SearchParams | undefined;
-  published: SignInMethods | null;
+  published: Awaited<ReturnType<typeof loadPublishedSignInMethods>>;
 }) {
   const [actor, params] = await Promise.all([currentActor(), searchParams]);
   const next = signInNext(params?.next);
   if (actor.kind === "user") redirect(next ?? APP_ROUTES.dashboard);
-  const methods = published ?? (await as(actor).signInMethods());
+  const options = published ?? (await readAuthPageOptions(actor, intent));
   const t = await getTranslations("auth");
   return (
     <>
@@ -81,7 +85,7 @@ async function AuthMethod({
       )}
       <AuthMethodView
         intent={intent}
-        methods={methods}
+        {...options}
         next={next}
         consentField={consentField}
       />
@@ -116,17 +120,36 @@ async function GoogleSignInError({ error }: { error: string }) {
 export async function AuthMethodView({
   intent,
   methods,
+  signupMode,
   next: rawNext,
   consentField,
 }: {
   intent: Intent;
   methods: SignInMethods;
+  signupMode?: SignupMode | null;
   next?: string | null;
   consentField?: ReactNode;
 }) {
   const google = intent === "sign-in" && methods.google;
-  if (!methods.email && !google) return <EmailOffCallout intent={intent} />;
   const next = signInNext(rawNext);
+  if (intent === "sign-up" && signupMode === "closed") {
+    const t = await getTranslations("auth.signUp");
+    return (
+      <div className="flex flex-col gap-3 text-ink-muted">
+        <p>{t("closed")}</p>
+        <p>
+          {t("other")}{" "}
+          <SiteLink
+            href={authIntentPath("sign-in", next)}
+            className={inlineLink}
+          >
+            {t("otherLink")}
+          </SiteLink>
+        </p>
+      </div>
+    );
+  }
+  if (!methods.email && !google) return <EmailOffCallout intent={intent} />;
   const [t, tf, tc, page] = await Promise.all([
     getTranslations("auth"),
     getTranslations("auth.form"),
@@ -152,6 +175,9 @@ export async function AuthMethodView({
       )}
       {methods.email && (
         <>
+          {intent === "sign-up" && signupMode === "listed" && (
+            <p className="text-ink-muted">{t("signUp.listed")}</p>
+          )}
           <CodeForm
             key={intent}
             action={emailCodeAction}
@@ -161,7 +187,12 @@ export async function AuthMethodView({
             consentField={consentField}
             labels={{
               name: { label: tf("name.label"), hint: tf("name.hint") },
-              contact: { label: tf("email.label"), hint: tf("email.hint") },
+              contact: {
+                label: tf("email.label"),
+                hint: tf(
+                  intent === "sign-up" ? "email.signUpHint" : "email.hint"
+                ),
+              },
               code: { label: tf("code.label") },
               sendCode: tf("sendCode"),
               sending: tf("sending"),
@@ -171,7 +202,7 @@ export async function AuthMethodView({
               changeContact: tf("changeEmail"),
               signUpInstead: tf("signUpInstead"),
               problem: tc("danger"),
-              done: tc("success"),
+              done: intent === "sign-up" ? tf("signUpStatus") : tc("success"),
               progress: {
                 contact: t("progress.contact"),
                 code: t("progress.code"),

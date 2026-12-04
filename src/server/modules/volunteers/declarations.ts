@@ -97,18 +97,19 @@ export async function declarationStates(
       // Newest first, in the order the consent log reads its state.
       const events = await subjectEvents(db, subject, purpose);
       const latest = events[0];
+      const documentId = latest?.documentId;
       const document = await latestDocument(db, purpose);
       const state: DeclarationState = {
         consent:
-          latest === undefined
+          latest === undefined || documentId == null
             ? { state: "never" }
             : latest.action === "given"
               ? {
                   state: "given",
-                  documentId: latest.documentId,
+                  documentId,
                   consentEventId: latest.id,
                 }
-              : { state: "withdrawn", documentId: latest.documentId },
+              : { state: "withdrawn", documentId },
         currentDocumentId: document?.id ?? null,
       };
       return [key, state] as const;

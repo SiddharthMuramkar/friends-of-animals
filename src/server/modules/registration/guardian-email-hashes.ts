@@ -7,7 +7,7 @@
 //
 // Loads under plain Node (scripts): relative imports only.
 
-import { and, asc, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNotNull, isNull } from "drizzle-orm";
 
 import type { BlindIndex } from "../../crypto/blind-index";
 import type { FieldCipher } from "../../crypto/field-cipher";
@@ -16,6 +16,22 @@ import { participantProfile } from "../../db/schema";
 import { guardianEmailHash, PROFILE_PURPOSE } from "./student-profile";
 
 const BATCH = 500;
+
+const unindexedSchoolGuardian = and(
+  eq(participantProfile.ownerKind, "institution"),
+  isNull(participantProfile.guardianEmailHash),
+  isNotNull(participantProfile.guardianEmailCiphertext)
+);
+
+export async function countUnindexedSchoolGuardians(
+  db: AppDb
+): Promise<number> {
+  const [row] = await db
+    .select({ profiles: count() })
+    .from(participantProfile)
+    .where(unindexedSchoolGuardian);
+  return row?.profiles ?? 0;
+}
 
 export async function backfillGuardianEmailHashes(
   deps: { db: AppDb; cipher: FieldCipher; blindIndex: BlindIndex },
@@ -33,14 +49,13 @@ export async function backfillGuardianEmailHashes(
         .from(participantProfile)
         .where(
           and(
-            isNull(participantProfile.guardianEmailHash),
-            isNotNull(participantProfile.guardianEmailCiphertext),
+            unindexedSchoolGuardian,
             after === undefined ? undefined : gt(participantProfile.id, after)
           )
         )
         .orderBy(asc(participantProfile.id))
         .limit(batch)
-        .for("update", { skipLocked: true });
+        .for("update");
       for (const { id, email } of rows) {
         const address = deps.cipher.decrypt(
           PROFILE_PURPOSE.guardianEmail,

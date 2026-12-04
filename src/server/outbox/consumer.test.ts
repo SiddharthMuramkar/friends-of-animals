@@ -212,6 +212,24 @@ it("a Scan consumer that can't scan claims nothing and does not signal, so nothi
   expect(await pending(h, "files.scan_file")).toEqual([{ attempts: 0 }]);
 });
 
+it("a redelivered Scan wake recovers committed downstream work after publication failed", async () => {
+  const h = await createHarness();
+  const fileId = await upload(h);
+  const scan = { queue: "scan" as const, capabilities: SCANNING };
+  const failMedia = vi.fn(async (_at: Date, queue?: WakeQueue) => {
+    if (queue === "media") throw new Error("media topic unavailable");
+  });
+  await expect(consumeOutboxWake(h.deps, failMedia, scan)).rejects.toThrow(
+    "media topic unavailable"
+  );
+  expect(await fileStatus(h, fileId)).toBe("clean");
+
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+  await consumeOutboxWake(h.deps, wake, { ...scan, redelivered: true });
+  expect(wake.mock.calls).toContainEqual([h.clock.now(), "media"]);
+  expect(await pending(h, "files.process_image")).toEqual([{ attempts: 0 }]);
+});
+
 it("the media consumer runs only set-up processing, and rings the default Worker for what follows", async () => {
   const h = await createHarness();
   const fileId = await upload(h);

@@ -21,7 +21,7 @@ import {
   type CompleteGoogleSignInInput,
   type StartGoogleSignInInput,
 } from "./google-sign-in";
-import { signInMethods } from "./sign-in-methods";
+import { signInMethods, signUpMode } from "./sign-in-methods";
 
 export type { Account } from "./account";
 export type { SessionSummary, SignOutSessionResult } from "./sessions";
@@ -46,6 +46,7 @@ export const identityUseCases = (ctx: UseCaseContext) => ({
   completeGoogleSignIn: (input: CompleteGoogleSignInInput) =>
     completeGoogleSignIn(ctx, input),
   signInMethods: () => signInMethods(ctx),
+  signUpMode: () => signUpMode(ctx),
   getAccount: () => getAccount(ctx),
   listSessions: () => listSessions(ctx),
   signOutSession: (input: SignOutSessionInput) => signOutSession(ctx, input),

@@ -15,6 +15,16 @@ on:
         description: Branch or commit whose tests to run
         required: true
         default: main
+      google:
+        description: Expected Google sign-in state
+        type: choice
+        options: ["off", "on"]
+        default: "off"
+      donations:
+        description: Expected online donation state
+        type: choice
+        options: ["off", "on"]
+        default: "off"
 
 run-name: Production smoke on ${{ inputs.url }} (tests from ${{ inputs.ref }})
 
@@ -46,6 +56,8 @@ jobs:
       - name: Run the smoke suite
         env:
           PLAYWRIGHT_BASE_URL: ${{ inputs.url }}
+          SMOKE_GOOGLE: ${{ inputs.google }}
+          SMOKE_DONATIONS: ${{ inputs.donations }}
         run: pnpm test:e2e --project=prod-smoke
 
       - name: Upload the report and traces

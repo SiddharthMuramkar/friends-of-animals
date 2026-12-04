@@ -17,6 +17,8 @@ import {
   adultForm,
   openToIndividuals,
 } from "@/server/modules/participants/testing";
+import { acceptSyntheticSchoolDeclaration } from "@/server/modules/registration/testing";
+import { SEED_COORDINATORS } from "@/server/seed/coordinators";
 import { SEED_PAYMENTS } from "@/server/seed/payments";
 import { SEED_REFUNDS } from "@/server/seed/refunds";
 import { createPgWorld, type PgWorld } from "@/test/pg";
@@ -141,6 +143,14 @@ async function waitingForReview(code: string) {
     id: institutionRegistrationId,
     competitionId,
     reference: `${code}-I-5EED2`,
+  });
+  // The shared seed may have run before the current declaration existed.
+  const coordinator = world.as(
+    await world.signedIn(SEED_COORDINATORS.coordinator)
+  );
+  await acceptSyntheticSchoolDeclaration(world, coordinator, {
+    institutionId: school.institutionId,
+    registrationId: institutionRegistrationId,
   });
   await world.db.insert(registration).values(
     [

@@ -63,7 +63,8 @@ function field(formData: FormData, name: string): string {
 /** The state plus its words, translated here on the server. */
 async function withText(
   { channel, messages, shown }: CodeFormChannel,
-  state: CodeFormState
+  state: CodeFormState,
+  intent: Entered["intent"]
 ): Promise<CodeFormView> {
   const t = await getTranslations(messages);
   const errors: CodeFormView["text"]["errors"] = {};
@@ -81,14 +82,17 @@ async function withText(
     alert = t(`alerts.${state.alert}`);
   }
   const contact = shown(state.contact);
+  const signUp = intent === "sign-up";
   return {
     ...state,
     text: {
       alert,
-      sent: state.sent ? t("sent", { contact }) : undefined,
+      sent: state.sent
+        ? t(signUp ? "signUpSent" : "sent", { contact })
+        : undefined,
       codeHint:
         state.step === "code"
-          ? t("code.hint", {
+          ? t(signUp ? "code.signUpHint" : "code.hint", {
               contact,
               minutes: SIGN_IN_CODE.lifetimeMinutes,
             })
@@ -127,7 +131,7 @@ export async function runCodeForm(
   const next = signInNext(field(formData, "next"));
   if (actor.kind !== "visitor") redirect(next ?? APP_ROUTES.dashboard);
   if (step === "restart") {
-    return withText(channel, { ...START, name: entered.name });
+    return withText(channel, { ...START, name: entered.name }, intent);
   }
 
   let consentNotRecorded = false;
@@ -138,7 +142,8 @@ export async function runCodeForm(
       if (!result.ok) {
         return withText(
           channel,
-          afterVerify(channel.channel, result, { step: "code", ...typed })
+          afterVerify(channel.channel, result, { step: "code", ...typed }),
+          intent
         );
       }
       // The box was ticked, but staff published a new version meanwhile:
@@ -150,7 +155,8 @@ export async function runCodeForm(
       const result = await channel.request(actor, entered);
       return withText(
         channel,
-        afterRequest(channel.channel, result, typed, from)
+        afterRequest(channel.channel, result, typed, from),
+        intent
       );
     }
   } catch (error) {
@@ -161,7 +167,8 @@ export async function runCodeForm(
     );
     return withText(
       channel,
-      afterFailure(step === "code" ? "code" : from, typed)
+      afterFailure(step === "code" ? "code" : from, typed),
+      intent
     );
   }
   // Signed in: the session cookie is set. Outside the try, because

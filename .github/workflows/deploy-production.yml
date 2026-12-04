@@ -28,6 +28,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   deploy:
@@ -66,6 +67,22 @@ jobs:
           fi
           echo "VERCEL_GIT_COMMIT_SHA=$sha" >> "$GITHUB_ENV"
           echo "Deploying $sha."
+
+      - name: CI passed for the exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GH_REPO/actions/workflows/ci.yml/runs" \
+            -f event=push -f branch=main -f head_sha="$VERCEL_GIT_COMMIT_SHA" -f per_page=1 |
+            jq -e --arg sha "$VERCEL_GIT_COMMIT_SHA" '
+              .workflow_runs[0] |
+              .head_sha == $sha and .status == "completed" and .conclusion == "success"
+            ' >/dev/null || {
+              echo "::error::Full main CI must pass for $VERCEL_GIT_COMMIT_SHA before deployment."
+              exit 1
+            }
 
       - uses: ./.github/actions/setup
         with:

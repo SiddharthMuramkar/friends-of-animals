@@ -451,7 +451,7 @@ async function childEvents(db: AppDb, childId: string, competitionId?: string) {
       competitionId: consentEvent.competitionId,
       competitionTitle: competition.name,
       action: consentEvent.action,
-      documentId: consentEvent.documentId,
+      documentId: consentDocument.id,
       documentVersion: consentDocument.version,
       documentTitle: consentDocument.title,
       giverName: user.name,

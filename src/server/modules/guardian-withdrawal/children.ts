@@ -87,7 +87,7 @@ function latestDisplayEvent(db: AppDb, childId: string, competitionId: string) {
       action: consentEvent.action,
       method: consentEvent.method,
       giverContactHash: consentEvent.giverContactHash,
-      documentId: consentEvent.documentId,
+      documentId: consentDocument.id,
       documentVersion: consentDocument.version,
     })
     .from(consentEvent)

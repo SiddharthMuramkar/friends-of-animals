@@ -22,7 +22,7 @@ export type FeesToPay = {
   reference: string;
   institution: { name: string };
   competition: { code: string; name: string };
-  /** Students enrolled and not yet confirmed. */
+  /** Students still waiting, excluding withdrawals from free confirmation. */
   students: number;
   /** The institution fee each; null while the competition hasn't set it. */
   fee: Money | null;
@@ -61,10 +61,14 @@ export async function getFeesToPay(
   });
   if (!facts) return { ok: false, error: "not_found" };
   const registered = facts.institutionRegistration;
-  const students = (await payableRegistrations(ctx.db, registered.id)).length;
   const fee =
     (await getRegistrationTerms(ctx.db, registered.competitionId))?.fees
       .institution ?? null;
+  const students = (
+    await payableRegistrations(ctx.db, registered.id, {
+      excludeWithdrawn: fee?.amountMinor === 0n,
+    })
+  ).length;
   const [lastPaid] = await ctx.db
     .select({ id: paymentBatch.id })
     .from(paymentBatch)

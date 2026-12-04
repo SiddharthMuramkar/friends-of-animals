@@ -46,7 +46,7 @@ export async function formWorld() {
   const formScope = {
     institutionId: school.institutionId,
     registrationId: school.registrationId,
-    documentId: school.declarationDocumentId,
+    documentId: school.declarationDocumentId!,
   };
   const target = {
     ...formScope,

@@ -53,10 +53,29 @@ async function readySignup(mode: "listed" | "open" = "listed") {
       ? { invitationToken: tokenByEmail(invites, ADDRESS) }
       : {}),
   };
-  return { h, admin, provider, visitor, input };
+  return { h, admin, provider, visitor, input, invites };
 }
 
 describe("Production FOA sign-up", () => {
+  it("reports closed before launch approval and the effective mode after it", async () => {
+    const h = await createHarness({ appEnv: "production" });
+    expect(await h.as(h.visitor()).signUpMode()).toBe("closed");
+    await expect(
+      h.as({ kind: "system", process: "seed" }).signUpMode()
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    const { visitor, admin } = await readySignup();
+    expect(await visitor.signUpMode()).toBe("listed");
+    expect(
+      await admin.changeSetting({
+        key: "auth.signupMode",
+        value: "open",
+        signOffIssue: "#439",
+      })
+    ).toMatchObject({ ok: true });
+    expect(await visitor.signUpMode()).toBe("open");
+  });
+
   it("sends only for the allowed address and consumes the provider invitation once", async () => {
     const { h, visitor, input } = await readySignup();
     expect(
@@ -114,6 +133,37 @@ describe("Production FOA sign-up", () => {
         .where(eq(user.email, input.email))
     ).toHaveLength(1);
   });
+
+  it.each(["stale", "mismatched"])(
+    "lets an open sign-up proceed with a %s invitation in the browser",
+    async (kind) => {
+      const { h, visitor, provider, input, invites } =
+        await readySignup("open");
+      const otherAddress = "other@example.test";
+      const invitation = await provider.sendInvitation(otherAddress);
+      if (!invitation.ok) throw new Error("The fake refused the invitation.");
+      const invitedInput = {
+        ...input,
+        invitationToken:
+          kind === "stale"
+            ? "synthetic-stale-invitation"
+            : tokenByEmail(invites, otherAddress),
+      };
+
+      expect(await visitor.requestEmailCode(invitedInput)).toEqual({
+        ok: true,
+      });
+      const code = h.email.codeFor(input.email);
+      if (!code)
+        throw new Error("The open sign-up did not get a synthetic code.");
+      expect(
+        await visitor.verifyEmailCode({ ...invitedInput, code })
+      ).toMatchObject({
+        ok: true,
+        isNewAccount: true,
+      });
+    }
+  );
 
   it.each([
     { before: "listed", after: "closed" },

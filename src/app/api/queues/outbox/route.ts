@@ -10,10 +10,13 @@ import {
 export const maxDuration = 180;
 export const POST = privateQueueCallback(
   "outbox",
-  async (message, monitoring) => {
+  async (message, monitoring, { deliveryCount }) => {
     if (!isOutboxSignal(message))
       return invalidQueueSignal("outbox", monitoring.errors);
     const deps = productionWorkerDeps(monitoring.errors);
-    await consumeOutboxWake(deps, productionWakeup(deps.clock), monitoring);
+    await consumeOutboxWake(deps, productionWakeup(deps.clock), {
+      ...monitoring,
+      redelivered: deliveryCount > 1,
+    });
   }
 );
