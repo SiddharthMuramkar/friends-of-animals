@@ -33,7 +33,7 @@ import {
 // repo's fakes of Razorpay's API and Resend's. The live run swaps the
 // fakes for Razorpay test mode and Resend on a real Preview; it needs the
 // owner's keys and a browser for Checkout, so it is a manual run
-// (scripts/open-donations-wizard.sh test, stages 11-12).
+// (scripts/open-donations-wizard.sh test, stages 11-13; stage 13 lets an unpaid gift expire).
 
 const KEYS = {
   keyId: "rzp_test_1DP5mmOlF5G5ag",

@@ -11,7 +11,7 @@
 // for the order, so the donation expires and its batch is cancelled. Paying,
 // the webhook, Resend's emails and the refund need Razorpay Checkout in a
 // browser on a real Preview: the manual run (README "Open online donations",
-// test mode, stages 11-12). The same path against fakes is
+// test mode, stages 11-13). The same path against fakes is
 // test-mode-path.test.ts. Resend's own live contract is
 // src/server/ports/email-resend.live.test.ts.
 
