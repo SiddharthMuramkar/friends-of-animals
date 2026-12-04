@@ -354,6 +354,14 @@ const RATE_LIMIT_WINDOW = {
   toConfirm: true,
 } as const;
 
+const GUARDIAN_WITHDRAWAL_CODE = {
+  policy: "guardianWithdrawalCodes",
+  periodKey: "guardianWithdrawalCodes",
+  basis:
+    "Proves the person withdrawing for a child holds the guardian email the school recorded, for 15 minutes after the code",
+  toConfirm: true,
+} as const;
+
 const WORKOS_RETENTION_COORDINATION = {
   policy: "workosRetentionCoordination",
   periodKey: "workosRetentionCoordination",
@@ -1120,13 +1128,14 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "delete_row",
   })("key_hash", "technical"),
   // A guardian's no-account withdrawal code and session (#408): keyed
-  // hashes only, deleted once expired (at most 15 minutes after a code).
+  // hashes only. An expired row stops working at once but is deleted only
+  // by the next code request, from anyone: no job sweeps the table.
   ...(
     ["email_hash", "contact_hash", "code_hash", "session_token_hash"] as const
   ).map((column) =>
     rowsOf("guardian_withdrawal_code", {
       subject: { kind: "visitor", via: "email_hash" },
-      retention: RATE_LIMIT_WINDOW,
+      retention: GUARDIAN_WITHDRAWAL_CODE,
       onExpiry: "delete_row",
     })(column, "technical")
   ),

@@ -220,17 +220,19 @@ gets a one-time code. `guardian_withdrawal_code` holds one row per address,
 keyed by a blind index of the address (never the address): two keyed
 hashes of it, the code's keyed digest, its wrong tries, and after a right
 code the digest of a 15-minute session token. A code lasts 10 minutes and
-five tries; a new code replaces the row's code, tries and session. Rows are
-deleted once expired, at most 15 minutes after the last code or
-verification, the next time anyone asks for a code. Requests count against
+five tries; a new code replaces the row's code, tries and session. An
+expired row stops working at once, but no job sweeps the table: the next
+code request, from anyone, deletes every expired row. Requests count against
 `form_rate_limit` (five per address and ten per network an hour, keyed
 hashes only).
 
 `participant_profile.guardian_email_hash` is a blind index of the guardian
 email a school recorded, so the verified address finds its children. It is
 cleared with the email (erasure) and follows the profile's retention. A
-profile enrolled before migration `0180` has no index until its school
-re-enrols the child; staff-assisted withdrawal still works for it.
+profile saved before migration `0180` gets its index from
+`pnpm registration:backfill-guardian-email-hashes`, which decrypts the
+recorded email in the app and stores only the index; until it runs, staff-
+assisted withdrawal still works for that child.
 
 The verified guardian sees only each matching child's first name and
 school. A withdrawal appends a consent event with method `email_code`, the

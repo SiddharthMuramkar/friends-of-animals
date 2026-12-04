@@ -866,13 +866,14 @@ School link consent: a coordinator sends a link to the guardian contact the scho
 
 A school-route guardian with no account withdraws a child's participation, or public display consent they gave through a code link, by an emailed code (#408). Staff record the same for phone-only families through `consent-forms/staff-guardian-withdrawal.ts`.
 
-- **Table:** `guardian_withdrawal_code` (keyed hashes only; one row per address, deleted once expired). `participant_profile.guardian_email_hash` is the guardian email's blind index.
+- **Table:** `guardian_withdrawal_code` (keyed hashes only; one row per address). An expired row stops working at once; the next code request, from anyone, deletes every expired row, and no job sweeps the table. `participant_profile.guardian_email_hash` is the guardian email's blind index, written with the profile.
+- **Backfill:** profiles saved before `0180` have no index, and SQL can't compute one (it is keyed with `FIELD_HMAC_KEY`). Run `pnpm registration:backfill-guardian-email-hashes [--target <host>/<database>]` (`registration/guardian-email-hashes.ts`) once on any database that held school enrolments before `0180`, with that database's field keys; rerunning it changes nothing.
 - **Use cases:** `guardianWithdrawalAvailable`, `requestGuardianWithdrawalCode`, `verifyGuardianWithdrawalCode`, `viewGuardianWithdrawal`, `withdrawAsGuardian`, `endGuardianWithdrawalSession`.
-- **Rules** (`domain/code.ts`): human check; five codes per address and ten per network an hour; a code lasts 10 minutes and 5 tries, a new one replaces it; a right code opens a 15-minute session. Every address gets the same answer and a code, matched or not, and send failures are hidden. The session shows only first name and school; participation is withdrawable for current enrolments of minors under that email, display consent only where that address gave it by link. Withdrawals are consent events with method `email_code`; repeating changes nothing. Works while child routes are paused.
+- **Rules** (`domain/code.ts`, `input.ts`): malformed fields are refused as `invalid_input` before any lookup, so no answer depends on what an address holds; human check; five codes per address and ten per network an hour; a code lasts 10 minutes and 5 tries, a new one replaces it; a right code opens a 15-minute session. Every address gets the same answer and a code, matched or not, and send failures are hidden. The session shows only first name and school; participation is withdrawable for current enrolments of minors under that email, display consent only where that address gave it by link. Withdrawals are consent events with method `email_code`; repeating changes nothing. Works while child routes are paused.
 - **Who may call:** anyone on the site; never the platform's own processes.
-- **Gated:** codes need `emailReady` (`emailSenderReady`), false in production until #388 approves the code email (template id `guardian_withdrawal.code`); the page then shows FOA contact facts.
+- **Gated:** codes need `emailReady` (`emailSenderReady`), false in production until #388 approves the code email; the page then shows FOA contact facts. The code is sent at once, not through the outbox, like a guardian's phone code, and names no template, so #502's production sender would refuse it too.
 - **Migrations:** `0179_408_pre_consent_method_email_code` (rule F2), `0180_408_guardian_withdrawal_codes`.
-- **Tests:** `self-withdrawal.test.ts`.
+- **Tests:** `self-withdrawal.test.ts`, `registration/guardian-email-hashes.test.ts`.
 
 ### contact
 

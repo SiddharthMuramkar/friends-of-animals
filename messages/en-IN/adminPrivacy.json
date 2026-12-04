@@ -93,6 +93,7 @@
         "readInboxItems": "365 days after the person reads it. Unread messages stay while the account is open",
         "dispatchedOutbox": "30 days after the job ran. A job that failed stays until staff resolve it",
         "rateLimitWindows": "Until its window ends (at most a day). The next request removes it",
+        "guardianWithdrawalCodes": "Until the code (10 minutes) or verified session (15 minutes) expires. It then stops working, and the next code request, from anyone, removes it; no job sweeps it",
         "workosRetentionCoordination": "The next scheduled scan removes expired sign-in markers and replaces the cursor. Pending deletions are kept until WorkOS confirms the outcome.",
         "consentRecords": {
           "general": "Kept as the proof of each consent given or withdrawn, while the person takes part and as long as FOA may need to show it",
@@ -1078,6 +1079,10 @@
         "rateLimitWindows": {
           "name": "Rate limits",
           "rule": "Removed by the next request once the window ends, within a day."
+        },
+        "guardianWithdrawalCodes": {
+          "name": "Guardian withdrawal codes",
+          "rule": "Stops working when the code or verified session expires, then removed by the next code request. No job sweeps it."
         },
         "cmsRevisionAuthorship": {
           "name": "Who wrote each post revision",
