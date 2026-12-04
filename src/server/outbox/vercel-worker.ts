@@ -99,7 +99,7 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
 }
 
 /**
- * The media consumer (/api/queues/media, #349): the same limited Worker
+ * The media worker (Scan and media routes, #349): the same limited Worker
  * database role, its own R2 key, and the processing it has set up. Its
  * Image processing uses the bundled child; missing processors leave
  * their Deliveries unclaimed. Scan and certificate runners are separate.

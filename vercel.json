@@ -16,14 +16,18 @@
         }
       ]
     },
-    "src/app/api/queues/media/route.ts": {
+    "src/app/api/queues/scan/route.ts": {
       "experimentalTriggers": [
         {
           "type": "queue/v2beta",
           "topic": "foa-scan",
           "retryAfterSeconds": 60,
           "maxConcurrency": 2
-        },
+        }
+      ]
+    },
+    "src/app/api/queues/media/route.ts": {
+      "experimentalTriggers": [
         {
           "type": "queue/v2beta",
           "topic": "foa-media",

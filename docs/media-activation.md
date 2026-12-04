@@ -4,9 +4,9 @@ The hosting cutover is **not** approval to turn on uploads or certificate render
 Production has no active R2 storage, Scan, media processor or PDF renderer. The
 app refuses uploads and signed downloads while `FILE_PROCESSING` is empty, even
 with R2 credentials. Public asset URLs stay unset. The default Worker never claims Scan or
-media Deliveries. The media consumer (#349, `/api/queues/media`) claims only
-work whose processing is set up. Its own storage key allows Institution
-certificate ZIP work. Scan needs the explicit `scan` switch and image
+media Deliveries. The media worker (#349) uses `/api/queues/scan` and
+`/api/queues/media` to claim only work whose processing is set up. Its own
+storage key allows Institution certificate ZIP work. Scan needs the explicit `scan` switch and image
 Derivatives also need the `images` switch and the bundled image processor.
 HEIC decoding and all resizes share one 30-second subprocess deadline. The
 consumer stops the subprocess before retrying a timeout, without publishing
