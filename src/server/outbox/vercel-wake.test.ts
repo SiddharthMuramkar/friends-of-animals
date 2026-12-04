@@ -160,21 +160,27 @@ it("reads a Scan or media signal only from its own topic, with its own queue nam
     expect(queueSignal(topic, message)).toBeUndefined();
 });
 
-it("routes the Scan and media topics to the media consumer in vercel.json", () => {
+it("registers one queue trigger per Vercel consumer route", () => {
   const config = JSON.parse(
     readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8")
   ) as {
     functions: Record<
       string,
-      { maxDuration?: number; experimentalTriggers: { topic: string }[] }
+      { experimentalTriggers: { type: string; topic: string }[] }
     >;
   };
-  const media = config.functions["src/app/api/queues/media/route.ts"];
-  expect(media?.experimentalTriggers.map((t) => t.topic).sort()).toEqual(
-    [MEDIA_TOPIC, SCAN_TOPIC].sort()
+  const topicsByRoute = Object.fromEntries(
+    Object.entries(config.functions).map(([route, fn]) => [
+      route,
+      fn.experimentalTriggers
+        .filter((trigger) => trigger.type === "queue/v2beta")
+        .map((trigger) => trigger.topic),
+    ])
   );
-  for (const [route, fn] of Object.entries(config.functions))
-    if (route !== "src/app/api/queues/media/route.ts")
-      for (const trigger of fn.experimentalTriggers)
-        expect([MEDIA_TOPIC, SCAN_TOPIC]).not.toContain(trigger.topic);
+  expect(topicsByRoute).toEqual({
+    "src/app/api/queues/outbox/route.ts": [OUTBOX_TOPIC],
+    "src/app/api/queues/scan/route.ts": [SCAN_TOPIC],
+    "src/app/api/queues/media/route.ts": [MEDIA_TOPIC],
+    "src/app/api/queues/nightly/route.ts": [NIGHTLY_TOPIC],
+  });
 });

@@ -6,7 +6,7 @@
 //     sign-ups and email;
 //   - media: Derivatives, certificate renders, the Institution certificate
 //     ZIP and stamps.
-// Scan and media are drained by the media consumer (/api/queues/media),
+// Scan and media are drained by the media worker's private routes,
 // which claims only the handlers whose processing is set up
 // (runnableHandlers). Local drains: /api/preview/drain takes default and
 // scan; the local media worker takes scan and media. The Seam 1 harness
@@ -49,7 +49,7 @@ export const HANDLER_LEASE_MS: Readonly<Partial<Record<HandlerName, number>>> =
     "files.process_video": 20 * MINUTE,
     // Placeholder until #354 measures a Sandbox Scan (cold start, signature
     // load, the scan itself). It must stay above the media consumer's
-    // maxDuration (src/app/api/queues/media/route.ts).
+    // maxDuration (src/app/api/queues/scan/route.ts).
     "files.scan_file": 10 * MINUTE,
   };
 
