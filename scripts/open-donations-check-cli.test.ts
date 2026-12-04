@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // The wizard (scripts/open-donations-wizard.sh) runs each check as
-// `tsx scripts/open-donations-check.ts <check> [args]`, secrets in the
+// `tsx scripts/open-donations-check-cli.ts <check> [args]`, secrets in the
 // environment, and moves on only on exit 0.
 
 const CLI = fileURLToPath(
-  new URL("./open-donations-check.ts", import.meta.url)
+  new URL("./open-donations-check-cli.ts", import.meta.url)
 );
 const TSX = fileURLToPath(new URL("../node_modules/.bin/tsx", import.meta.url));
 
@@ -33,7 +33,7 @@ function run(
   });
 }
 
-describe("open-donations-check", () => {
+describe("open-donations-check-cli", () => {
   it("passes a key id that fits the mode", async () => {
     const result = await run(["key-id", "test"], {
       RAZORPAY_KEY_ID: "rzp_test_AbCdEf1234567890",

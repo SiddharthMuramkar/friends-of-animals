@@ -209,11 +209,11 @@ finish() {
 # Run it from the repo root after `pnpm install`, with the Vercel CLI linked
 # to the right project (live: friends-of-animals; test: the rehearsal
 # project) and, for live, `gh` signed in. Each check runs
-# scripts/open-donations-check.ts. Secrets are typed hidden, passed to
+# scripts/open-donations-check-cli.ts. Secrets are typed hidden, passed to
 # Vercel and the checks through stdin or the environment, and never printed
 # or written to disk. Only non-secret answers (the origin, the key id, the
-# reply-to address, the Resend region) are kept, in .env.open-donations-<mode>
-# (git-ignored), so a re-run offers them again.
+# reply-to address, the Resend region or resource name) are kept, in
+# .env.open-donations-<mode> (git-ignored), so a re-run offers them again.
 
 SITE_DOMAIN="friendsofanimals.dev"
 LIVE_ORIGIN="https://friendsofanimals.dev"
@@ -225,11 +225,11 @@ RAZORPAY_VARIABLES=(RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET)
 RESEND_VARIABLES=(RESEND_API_KEY RESEND_REPLY_TO)
 RESEND_REGIONS=(us-east-1 eu-west-1 sa-east-1 ap-northeast-1)
 
-# check NAME [ARGS]: one check from scripts/open-donations-check.ts. Secrets
+# check NAME [ARGS]: one check from scripts/open-donations-check-cli.ts. Secrets
 # reach it only through the environment the caller sets.
 check() {
   local out rc=0
-  out=$(pnpm -s exec tsx scripts/open-donations-check.ts "$@" 2>&1) || rc=$?
+  out=$(pnpm -s exec tsx scripts/open-donations-check-cli.ts "$@" 2>&1) || rc=$?
   if (( rc == 0 )); then
     printf '  %s✓%s %s\n' "$GREEN" "$RESET" "$out"
   else
@@ -238,18 +238,11 @@ check() {
   return "$rc"
 }
 
-# until_ok CHECK [ARGS]: runs the check until it passes. Ctrl-C stops the
-# wizard; a re-run keeps the non-secret answers.
+# until_ok CMD...: runs CMD (usually `check …`, or `bypassed check …` for a
+# check of the deployment) until it passes. Ctrl-C stops the wizard; a
+# re-run keeps the non-secret answers.
 until_ok() {
-  until check "$@"; do
-    pause "Fix that, then press Enter to check again (Ctrl-C stops; re-run later)."
-  done
-}
-
-# until_ok_bypassed CHECK [ARGS]: until_ok for a check of the deployment,
-# with the Preview's bypass secret when there is one.
-until_ok_bypassed() {
-  until bypassed check "$@"; do
+  until "$@"; do
     pause "Fix that, then press Enter to check again (Ctrl-C stops; re-run later)."
   done
 }
@@ -261,8 +254,9 @@ need_secret() {
   while [[ -z "${!var:-}" ]]; do ask_secret "$var" "$prompt"; done
 }
 
-# need VAR "Prompt": asks (visible) until VAR has a value; kept for re-runs.
-need() {
+# ask_and_keep VAR "Prompt": asks (visible) until VAR has a value, then
+# writes it to ENV_FILE so a re-run offers it again. Non-secret answers only.
+ask_and_keep() {
   local var="$1" prompt="$2"
   ask "$var" "$prompt"
   while [[ -z "${!var:-}" ]]; do ask "$var" "$prompt"; done
@@ -277,6 +271,12 @@ bypassed() {
   else
     "$@"
   fi
+}
+
+# check_webhook ORIGIN: the signed probe, with the webhook secret (and the
+# Preview's bypass secret) in its environment only.
+check_webhook() {
+  RAZORPAY_WEBHOOK_SECRET="$RAZORPAY_WEBHOOK_SECRET" bypassed check webhook "$1"
 }
 
 # vercel_env_set NAME VALUE sensitive|plain: sets NAME on the target
@@ -299,7 +299,7 @@ if [[ "$MODE" != "test" && "$MODE" != "live" ]]; then
   printf 'Usage: bash scripts/open-donations-wizard.sh test|live\n' >&2
   exit 2
 fi
-if [[ ! -f scripts/open-donations-check.ts ]]; then
+if [[ ! -f scripts/open-donations-check-cli.ts ]]; then
   printf 'Run this from the repository root.\n' >&2
   exit 2
 fi
@@ -342,10 +342,10 @@ if [[ "$MODE" == "live" ]]; then
   ORIGIN="$LIVE_ORIGIN"
 else
   confirm "Is this checkout linked to the rehearsal project (not $LIVE_PROJECT)?" || { warn "Run \`vercel link\` to the rehearsal project, then re-run."; exit 1; }
-  need ORIGIN "The rehearsal Preview's https:// address:"
-  until ORIGIN=$(pnpm -s exec tsx scripts/open-donations-check.ts origin "$ORIGIN" 2>/dev/null); do
+  ask_and_keep ORIGIN "The rehearsal Preview's https:// address:"
+  until ORIGIN=$(pnpm -s exec tsx scripts/open-donations-check-cli.ts origin "$ORIGIN" 2>/dev/null); do
     warn "That isn't an https:// address."
-    need ORIGIN "The rehearsal Preview's https:// address:"
+    ask_and_keep ORIGIN "The rehearsal Preview's https:// address:"
   done
   write_env ORIGIN "$ORIGIN"
   step "Vercel → the rehearsal project → Settings → Deployment Protection →"
@@ -366,9 +366,9 @@ open_url "https://dashboard.razorpay.com/"
 step "Switch the Dashboard to $RAZORPAY_MODE_NAME Mode (top bar)."
 step "Account & Settings → API Keys (under Website and app settings) → Generate Key."
 step "Save the key id and secret in the password manager: Razorpay never shows the secret again."
-need RAZORPAY_KEY_ID "Paste the Key Id (rzp_${MODE}_…):"
+ask_and_keep RAZORPAY_KEY_ID "Paste the Key Id (rzp_${MODE}_…):"
 until RAZORPAY_KEY_ID="$RAZORPAY_KEY_ID" check key-id "$MODE"; do
-  need RAZORPAY_KEY_ID "Paste the Key Id (rzp_${MODE}_…):"
+  ask_and_keep RAZORPAY_KEY_ID "Paste the Key Id (rzp_${MODE}_…):"
 done
 need_secret RAZORPAY_KEY_SECRET "Paste the Key Secret (hidden):"
 until RAZORPAY_KEY_ID="$RAZORPAY_KEY_ID" RAZORPAY_KEY_SECRET="$RAZORPAY_KEY_SECRET" check razorpay-keys; do
@@ -413,10 +413,10 @@ if confirm "Is Resend already installed on this Vercel team (e.g. from an earlie
     || warn "couldn't connect it: connect the resource to this project's $VERCEL_TARGET in the Vercel dashboard"
 else
   RESEND_REGION=""
-  need RESEND_REGION "Sending region (${RESEND_REGIONS[*]}):"
+  ask_and_keep RESEND_REGION "Sending region (${RESEND_REGIONS[*]}):"
   until [[ " ${RESEND_REGIONS[*]} " == *" $RESEND_REGION "* ]]; do
     warn "Pick one of: ${RESEND_REGIONS[*]}"
-    need RESEND_REGION "Sending region:"
+    ask_and_keep RESEND_REGION "Sending region:"
   done
   say "Next: Vercel installs Resend. Choose the plan when asked and accept Resend's terms."
   confirm "Install Resend for $SITE_DOMAIN in $RESEND_REGION on Vercel $VERCEL_TARGET now?" || { warn "Stopped before installing."; exit 1; }
@@ -438,10 +438,13 @@ vercel integration open resend >/dev/null 2>&1 || open_url "https://resend.com/d
 step "Domains → $SITE_DOMAIN. $SITE_DOMAIN's DNS is on Vercel: click Auto configure"
 step "(or add the Records tab's DKIM, MX and SPF records exactly), then Verify DNS Records."
 step "Add a DMARC record too if Resend suggests one (Resend → Domains → DMARC)."
-until_ok resend-dns "$SITE_DOMAIN"
+until_ok check resend-dns "$SITE_DOMAIN"
 step "Wait until Resend shows the domain as Verified (minutes, at most 72 hours)."
 say "The site sends from: Friends of Animals <$SENDER>, with replies to FOA's contact address."
 confirm "Does Resend show $SITE_DOMAIN as Verified?" || { warn "Re-run once Resend shows Verified."; exit 1; }
+note "Optional: the adapter's live check sends one email to Resend's test inbox. With a"
+note "Resend key in your shell (Resend → API Keys; the Vercel one is sensitive), run only its file:"
+note "      RESEND_API_KEY=… pnpm test:live src/server/ports/email-resend.live.test.ts"
 pause
 
 # ── 6 ─────────────────────────────────────────────────────────────────────
@@ -472,7 +475,7 @@ say "Sets the three Razorpay values (sensitive) and RESEND_REPLY_TO on Vercel $V
 say "The website and the Worker read the same project variables."
 need_secret RAZORPAY_KEY_SECRET "Paste the Razorpay Key Secret (hidden):"
 need_secret RAZORPAY_WEBHOOK_SECRET "Paste the Razorpay webhook Secret (hidden):"
-need RESEND_REPLY_TO "FOA's contact address, where replies to donation emails go:"
+ask_and_keep RESEND_REPLY_TO "FOA's contact address, where replies to donation emails go:"
 confirm "Set ${RAZORPAY_VARIABLES[*]} and RESEND_REPLY_TO on Vercel $VERCEL_TARGET (replacing old values)?" || { warn "Stopped before changing Vercel."; exit 1; }
 vercel_env_set RAZORPAY_KEY_ID "$RAZORPAY_KEY_ID" sensitive || exit 1
 vercel_env_set RAZORPAY_KEY_SECRET "$RAZORPAY_KEY_SECRET" sensitive || exit 1
@@ -498,15 +501,26 @@ if [[ "$MODE" == "live" ]]; then
 else
   step "Build and deploy the reviewed revision as docs/pilot-rehearsal.md says:"
   note "      vercel pull --yes --environment=preview"
-  note "      vercel build && pnpm exec tsx scripts/check-vercel-output.ts"
+  note "      lockf -k /tmp/heavy.lock vercel build"
+  note "      pnpm exec tsx scripts/check-vercel-output.ts"
   note "      vercel deploy --prebuilt"
   step "Point the rehearsal's address at the new deployment if it doesn't follow it."
   pause "Deployed? Press Enter."
 fi
-until_ok_bypassed health "$ORIGIN"
-until RAZORPAY_WEBHOOK_SECRET="$RAZORPAY_WEBHOOK_SECRET" bypassed check webhook "$ORIGIN"; do
-  pause "Fix that (secret, keys, redeploy), then press Enter to check again (Ctrl-C stops)."
-done
+until_ok bypassed check health "$ORIGIN"
+# The probe is a signed foa.setup_probe event: the deployment stores it once as
+# an ignored gateway_webhook_event row. On the rehearsal that's throwaway
+# data; in live mode it is a row in the production database, so ask first.
+if [[ "$MODE" == "live" ]]; then
+  say "The webhook check posts one signed test event (foa.setup_probe). The site stores it"
+  say "once, as an ignored row in the production database's gateway_webhook_event table."
+fi
+if [[ "$MODE" == "test" ]] || confirm "Send the signed test event to $ORIGIN (adds that one production row)?"; then
+  until_ok check_webhook "$ORIGIN"
+else
+  SKIPPED+=("the webhook secret check: stage 11 checks Razorpay's deliveries answered 200")
+  note "Skipped. Stage 11 checks the webhook another way: Razorpay's deliveries answered 200."
+fi
 pause
 
 # ── 9 ─────────────────────────────────────────────────────────────────────
@@ -514,7 +528,7 @@ stage "Pre-flight checks"
 step "The accountant has seen a Receipt and its numbering and agrees (HR-47)."
 confirm "Has the accountant approved the Receipt?" || { warn "Get HR-47 first, then re-run."; exit 1; }
 step "The reviewed policy copy (#503) is published and names Razorpay and Resend:"
-until_ok_bypassed mentions "$ORIGIN" /privacy Razorpay Resend
+until_ok bypassed check mentions "$ORIGIN" /privacy Razorpay Resend
 open_url "$ORIGIN/refunds"
 step "Read /refunds and /terms: the donation lines are the reviewed wording."
 confirm "Do /refunds and /terms show the reviewed wording?" || { warn "Publish the reviewed copy (#503), then re-run."; exit 1; }

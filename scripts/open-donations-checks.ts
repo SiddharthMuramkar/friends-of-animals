@@ -109,6 +109,13 @@ function bypassHeaders(
   return bypassSecret ? { [BYPASS_HEADER]: bypassSecret } : {};
 }
 
+/** A deployment to check: its origin and, for a protected Preview, the bypass. */
+export type Target = { origin: string; bypassSecret?: string };
+
+function unreachable(target: Target): Check {
+  return { ok: false, detail: `Couldn't reach ${target.origin}; try again.` };
+}
+
 function protectedAnswer(status: number): Check | null {
   return status === 401 || status === 403
     ? {
@@ -126,7 +133,7 @@ function protectedAnswer(status: number): Check | null {
  * the same webhook secret.
  */
 export async function probeWebhook(
-  target: { origin: string; webhookSecret: string; bypassSecret?: string },
+  target: Target & { webhookSecret: string },
   fetchImpl: typeof fetch = fetch
 ): Promise<Check> {
   const signature = createHmac("sha256", target.webhookSecret)
@@ -141,9 +148,7 @@ export async function probeWebhook(
     },
     body: WEBHOOK_PROBE_BODY,
   });
-  if (!response) {
-    return { ok: false, detail: `Couldn't reach ${target.origin}; try again.` };
-  }
+  if (!response) return unreachable(target);
   if (response.status === 200) {
     return { ok: true, detail: "The deployment accepts the webhook secret." };
   }
@@ -241,20 +246,26 @@ export async function checkResendDns(
   return { ok: true, detail: `Resend's DNS records resolve.${dmarcAdvice}` };
 }
 
-/** A deployment to check: its origin and, for a protected Preview, the bypass. */
-export type Target = { origin: string; bypassSecret?: string };
-
+/**
+ * `path` on the deployment, or the failed Check when it can't be reached or
+ * its protection turned the request away.
+ */
 async function getPage(
   target: Target,
   path: string,
   fetchImpl: typeof fetch
-): Promise<{ status: number; body: string } | null> {
+): Promise<{ status: number; body: string } | Check> {
   const response = await reach(fetchImpl, `${target.origin}${path}`, {
     method: "GET",
     headers: bypassHeaders(target.bypassSecret),
   });
-  if (!response) return null;
-  return { status: response.status, body: await response.text() };
+  if (!response) return unreachable(target);
+  return (
+    protectedAnswer(response.status) ?? {
+      status: response.status,
+      body: await response.text(),
+    }
+  );
 }
 
 /** Whether the deployment's /api/health answers 200 with the database ready. */
@@ -263,11 +274,7 @@ export async function checkHealth(
   fetchImpl: typeof fetch = fetch
 ): Promise<Check> {
   const page = await getPage(target, "/api/health", fetchImpl);
-  if (!page) {
-    return { ok: false, detail: `Couldn't reach ${target.origin}; try again.` };
-  }
-  const blocked = protectedAnswer(page.status);
-  if (blocked) return blocked;
+  if ("ok" in page) return page;
   let ready = false;
   try {
     const health = JSON.parse(page.body) as {
@@ -294,11 +301,7 @@ export async function checkPageMentions(
   fetchImpl: typeof fetch = fetch
 ): Promise<Check> {
   const page = await getPage(target, path, fetchImpl);
-  if (!page) {
-    return { ok: false, detail: `Couldn't reach ${target.origin}; try again.` };
-  }
-  const blocked = protectedAnswer(page.status);
-  if (blocked) return blocked;
+  if ("ok" in page) return page;
   if (page.status !== 200) {
     return { ok: false, detail: `${path} answered ${page.status}.` };
   }
