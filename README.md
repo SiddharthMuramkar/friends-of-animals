@@ -548,9 +548,13 @@ The `payment-gateway` port has a Razorpay adapter (`ports/razorpay/`) and a fall
 | ---------- | ----------------- | ----------------------------------- |
 | production | `rzp_live_`       | Razorpay                            |
 | production | test keys or none | none: every payment is refused      |
+| rehearsal  | `rzp_test_`       | Razorpay in test mode (#504)        |
+| rehearsal  | live keys or none | none: a rehearsal takes no money    |
 | other      | `rzp_test_`       | Razorpay in test mode               |
 | other      | `rzp_live_`       | none: real money only in production |
 | other      | none              | fallback with the test checkout     |
+
+"Rehearsal" is the protected [Preview rehearsal](docs/pilot-rehearsal.md): `APP_ENV=production` on Vercel's Preview target (`VERCEL=1`, `VERCEL_ENV=preview`, `ports/preview-rehearsal.ts`), the website and the Worker alike. It proves donations end to end in Razorpay test mode; Vercel Production still refuses test keys.
 
 `POST /api/webhooks/razorpay` receives webhooks. The proxy does not match `/api`, so there is no session check there; the signature authorises it. Every signal (the Checkout return or a webhook) is checked against the gateway's own record of the order before anything is confirmed. Refunds go out from the worker. Captures and refunds are posted to the ledger by outbox handlers. Details: [`payments`](#payments), [`ledger`](#ledger).
 
@@ -572,7 +576,7 @@ next-intl runs without locale routing. One locale, `en-IN`, time zone `Asia/Kolk
 
 ### `APP_ENV`
 
-`APP_ENV` (`src/env.schema.ts`) selects application behaviour. A Vercel deployment uses `production`, including the protected pilot rehearsal. `local` is for development and CI's main E2E server. `ci` is a production-shaped loopback run with stand-in providers and closed launch gates. WorkOS checks Vercel's deployment target separately to keep staging keys and controlled inboxes out of production.
+`APP_ENV` (`src/env.schema.ts`) selects application behaviour. A Vercel deployment uses `production`, including the protected pilot rehearsal. `local` is for development and CI's main E2E server. `ci` is a production-shaped loopback run with stand-in providers and closed launch gates. WorkOS and Razorpay check Vercel's deployment target separately: the Preview rehearsal takes WorkOS staging keys, controlled inboxes and Razorpay test keys, and Production refuses all three.
 
 | Behaviour                                         | local                 | ci           | production                                                          |
 | ------------------------------------------------- | --------------------- | ------------ | ------------------------------------------------------------------- |
@@ -2045,7 +2049,7 @@ pnpm admin:bootstrap-super-admin --email <address> [--name "<name>"] [--target <
 | ---------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Email                  | Capture mailbox                                                    | WorkOS sends authentication email. Application email is unavailable.                                                                      |
 | SMS                    | Capture mailbox                                                    | MSG91, production only (`MSG91_*`); needs DLT templates                                                                                   |
-| Payments               | Test checkout                                                      | Razorpay; `rzp_test_` outside production, `rzp_live_` only in production                                                                  |
+| Payments               | Test checkout                                                      | Razorpay; `rzp_test_` outside production and on the Preview rehearsal, `rzp_live_` only in production                                     |
 | File storage           | Disk store                                                         | Deferred (HR-13); future private R2 and approved public post images                                                                       |
 | Malware scan           | EICAR-only stand-in (app drain only), optional local clamd         | Deferred; ClamAV in a Vercel Sandbox started from the approved Signatures snapshot (`SANDBOX_CLAMAV_SNAPSHOT_ID`), in the media consumer  |
 | PDFs (Gotenberg)       | Dedicated local renderer optional, fake in tests                   | Deferred; certificates only: Gotenberg in an offline Vercel Sandbox started from `SANDBOX_CERTIFICATE_SNAPSHOT_ID`, in the media consumer |
@@ -2479,7 +2483,10 @@ cancellations, certificates, and notices retain their delivery records, retry
 limits, and redacted exhaustion alerts. An existing in-app copy does not
 complete an email delivery. Keep workflows that require those emails closed
 until the owner resolves the delivery requirement in #388 and #428.
-Production never uses Capture. Retire the old mail credentials during the
+Production never uses Capture. The [Preview rehearsal](docs/pilot-rehearsal.md)
+runs `APP_ENV=production` too, so with its own Resend key it sends the same
+donation messages through Resend (#504).
+Retire the old mail credentials during the
 owner's deployment cutover (#323).
 
 ### SMS

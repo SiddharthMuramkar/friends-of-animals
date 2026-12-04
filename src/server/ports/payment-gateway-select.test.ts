@@ -70,6 +70,46 @@ describe("selectPaymentGateway", () => {
     expect(selectPaymentGateway(env)).toEqual(expected);
   });
 
+  // #504: the protected Preview rehearsal (ADR 0001) runs APP_ENV=production
+  // on Vercel's Preview target and proves donations in Razorpay test mode.
+  const PREVIEW = {
+    APP_ENV: "production",
+    VERCEL: "1",
+    VERCEL_ENV: "preview",
+  } as const;
+
+  it.each<[string, PaymentGatewayEnv, ReturnType<typeof selectPaymentGateway>]>(
+    [
+      [
+        "the Preview rehearsal with test keys: Razorpay test mode",
+        { ...PREVIEW, ...TEST_KEYS },
+        { kind: "razorpay", keys: keysOf(TEST_KEYS) },
+      ],
+      [
+        "the Preview rehearsal with live keys: nothing, a rehearsal never takes real money",
+        { ...PREVIEW, ...LIVE_KEYS },
+        { kind: "unconfigured", reason: "live_keys_outside_production" },
+      ],
+      [
+        "the Preview rehearsal without keys: nothing, never the test checkout",
+        { ...PREVIEW },
+        { kind: "unconfigured", reason: "no_keys" },
+      ],
+      [
+        "Vercel Production with test keys: still nothing",
+        { ...PREVIEW, VERCEL_ENV: "production", ...TEST_KEYS },
+        { kind: "unconfigured", reason: "test_keys_in_production" },
+      ],
+      [
+        "a Preview label off Vercel with test keys: still nothing",
+        { ...PREVIEW, VERCEL: undefined, ...TEST_KEYS },
+        { kind: "unconfigured", reason: "test_keys_in_production" },
+      ],
+    ]
+  )("%s", (_, env, expected) => {
+    expect(selectPaymentGateway(env)).toEqual(expected);
+  });
+
   it("treats half a key set as none", () => {
     expect(
       selectPaymentGateway({
