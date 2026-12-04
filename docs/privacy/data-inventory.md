@@ -224,6 +224,34 @@ staff-recorded method. Its audit entry records the enrolment ID and how
 authority was verified. These records follow consent-event and audit-log
 retention. The withdrawal page collects no contact or child details.
 
+### Guardian withdrawals without an account (#408)
+
+A school-route guardian enters an email address after the human check and
+gets a one-time code. `guardian_withdrawal_code` holds one row per address,
+keyed by a blind index of the address (never the address): two keyed
+hashes of it, the code's keyed digest, its wrong tries, and after a right
+code the digest of a 15-minute session token. A code lasts 10 minutes and
+five tries; a new code replaces the row's code, tries and session. An
+expired row stops working at once, but no job sweeps the table: the next
+code request, from anyone, deletes every expired row. Requests count against
+`form_rate_limit` (five per address and ten per network an hour, keyed
+hashes only).
+
+`participant_profile.guardian_email_hash` is a blind index of the guardian
+email a school recorded, so the verified address finds its children. It is
+cleared with the email (erasure) and follows the profile's retention. A
+profile saved before migration `0180` gets its index from
+`pnpm registration:backfill-guardian-email-hashes`, which decrypts the
+recorded email in the app and stores only the index; until it runs, staff-
+assisted withdrawal still works for that child.
+
+The verified guardian sees only each matching child's first name and
+school. A withdrawal appends a consent event with method `email_code`, the
+address's consent-link contact hash as the giver, no account, and the
+enrolment's declaration version (or the display consent version it
+withdraws). Its audit entry holds the competition, document and version,
+without IP or user agent. Both follow consent-event and audit-log retention.
+
 ## Blind judging
 
 The judge's score sheet identifies the assigned judge and contains private

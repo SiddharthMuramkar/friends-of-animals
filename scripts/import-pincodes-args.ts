@@ -47,12 +47,14 @@ export type ImportTarget =
   | { ok: false; error: string };
 
 /**
- * The host and database `url` writes to, if the import may. Messages name
- * the host and database, never the password or the URL's query.
+ * The host and database `url` writes to, if the import (or another data
+ * script, named by `task`) may. Messages name the host and database, never
+ * the password or the URL's query.
  */
 export function importTarget(
   url: string,
-  confirmed: string | undefined
+  confirmed: string | undefined,
+  task = { name: "an import", verb: "import into" }
 ): ImportTarget {
   const doubt = hostInDoubt(url);
   if (doubt) return { ok: false, error: doubt };
@@ -61,11 +63,11 @@ export function importTarget(
   const database = decodeURIComponent(parsed.pathname.slice(1));
   const named = `${host}/${database}`;
   if (confirmed === undefined) {
-    const refused = notLocal(url, "an import without --target");
+    const refused = notLocal(url, `${task.name} without --target`);
     return refused
       ? {
           ok: false,
-          error: `${refused} To import into that database on purpose, pass --target ${named}.`,
+          error: `${refused} To ${task.verb} that database on purpose, pass --target ${named}.`,
         }
       : { ok: true, host, database };
   }

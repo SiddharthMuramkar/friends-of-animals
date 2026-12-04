@@ -20,6 +20,7 @@ import { cmsUseCases } from "./modules/cms";
 import { consentLinksUseCases } from "./modules/consent-links";
 import { consentUseCases } from "./modules/consent";
 import { consentFormUseCases } from "./modules/consent-forms";
+import { guardianWithdrawalUseCases } from "./modules/guardian-withdrawal";
 import { productionDeps, type Deps } from "./deps";
 import { identityUseCases, resolveActor } from "./identity";
 import { competitionsUseCases } from "./modules/competitions";
@@ -81,6 +82,7 @@ const coreUseCases = composeUseCases(
   consentUseCases,
   consentFormUseCases,
   consentLinksUseCases,
+  guardianWithdrawalUseCases,
   competitionsUseCases,
   cmsUseCases,
   notificationsUseCases,

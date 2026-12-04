@@ -254,6 +254,7 @@ export function registrants(h: Harness, competition: OpenCompetition) {
               guardianRelationship: null,
               guardianPhoneCiphertext: null,
               guardianEmailCiphertext: null,
+              guardianEmailHash: null,
             })
             .where(eq(participantProfile.id, row!.profileId));
         }

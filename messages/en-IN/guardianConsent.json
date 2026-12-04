@@ -8,7 +8,57 @@
       "privacy": "Ask for a private way to verify that you are the guardian before sharing any details about your child.",
       "phone": "Phone Friends of Animals",
       "email": "Email Friends of Animals",
-      "contact": "Other ways to contact Friends of Animals"
+      "contact": "Other ways to contact Friends of Animals",
+      "online": {
+        "loading": "Loading withdrawal options…",
+        "intro": "If a child takes part in Friends of Animals competitions through their school, a parent or guardian can withdraw the child’s participation here. You can also withdraw consent to public display that you gave through a link we emailed you. You do not need an account.",
+        "emailStep": "Enter the email address the school recorded for you. We’ll send a six-digit code to it.",
+        "email": "Your email address",
+        "emailHint": "We send a code to any address entered here. Only the person who reads that inbox can see, with the code, which children are recorded under it.",
+        "sendCode": "Send a code",
+        "resendCode": "Send a new code",
+        "sending": "Sending…",
+        "codeSent": "We’ve sent a six-digit code to {email}. It works for 10 minutes. If it hasn’t arrived in a few minutes, check your spam folder or send a new code.",
+        "code": "Six-digit code",
+        "codeHint": "Enter the code from the email we sent you.",
+        "verify": "Verify code",
+        "verifying": "Verifying…",
+        "otherEmail": "Use a different email address",
+        "phoneOnly": "Gave the school only a phone number, or no email address? Contact the child’s school or Friends of Animals instead.",
+        "verified": {
+          "lead": "These children are recorded under your email address. Withdraw by <deadline>{expiresAt}</deadline>; after that, request a new code.",
+          "participation": "Withdraw {name} from school competitions",
+          "participationHint": "{name} stops taking part in Friends of Animals competitions through {school}.",
+          "publicDisplay": "Withdraw consent to show {name}’s work in public",
+          "publicDisplayHint": "Friends of Animals stops showing {name}’s work in public.",
+          "withdrawing": "Withdrawing…",
+          "nothingOpen": "Nothing is left to withdraw online for {name}.",
+          "finish": "Finish and forget this code",
+          "done": {
+            "participation": "Participation withdrawn. The child no longer takes part in Friends of Animals school competitions.",
+            "public_display": "Consent to public display withdrawn. Friends of Animals will stop showing this child’s work in public."
+          },
+          "none": {
+            "title": "No children found for online withdrawal",
+            "body": "Online withdrawal works only for children whose school recorded this email address, or whose public display consent you gave through a link sent to it. If the school has only your phone number, or a different email address, contact the child’s school or Friends of Animals and we will help."
+          }
+        },
+        "errors": {
+          "invalid_email": "Enter a valid email address.",
+          "human_check_failed": "We couldn’t confirm this request came from a person. Press Send a code again.",
+          "rate_limited": "Too many code requests. Try again at {retryTime}.",
+          "email_unavailable": "We cannot email a code right now. Contact the child’s school or Friends of Animals instead.",
+          "failed": "Something went wrong. Please try again.",
+          "invalid_code": "Enter the six-digit code and try again.",
+          "no_code": "Request a code first.",
+          "code_expired": "This code has expired or has already been used. Request a new code.",
+          "code_locked": "Too many wrong tries for this code. Request a new code.",
+          "wrong_code": "That code didn’t match. {attemptsLeft, plural, =0 {Request a new code.} one {# attempt left.} other {# attempts left.}}",
+          "not_verified": "Your time to withdraw has ended. Request a new code to continue.",
+          "not_found": "We couldn’t find that child under your email address. Reload the page and try again.",
+          "no_declaration": "We can’t record this withdrawal online. Contact the child’s school or Friends of Animals and we will record it."
+        }
+      }
     },
     "title": "Guardian consent",
     "loading": "Loading the consent request…",

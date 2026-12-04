@@ -93,6 +93,7 @@
         "readInboxItems": "365 days after the person reads it. Unread messages stay while the account is open",
         "dispatchedOutbox": "30 days after the job ran. A job that failed stays until staff resolve it",
         "rateLimitWindows": "Until its window ends (at most a day). The next request removes it",
+        "guardianWithdrawalCodes": "Until the code (10 minutes) or verified session (15 minutes) expires. It then stops working, and the next code request, from anyone, removes it; no job sweeps it",
         "workosRetentionCoordination": "The next scheduled scan removes expired sign-in markers and replaces the cursor. Pending deletions are kept until WorkOS confirms the outcome.",
         "consentRecords": {
           "general": "Kept as the proof of each consent given or withdrawn, while the person takes part and as long as FOA may need to show it",
@@ -498,7 +499,8 @@
           "pin_code": "Locates the participant for regional rounds and reports (an adult abroad gives their postal code)",
           "school_name": "The school or college an adult on their own names, if any, so FOA can invite it to take part",
           "state": "Locates the participant for regional rounds and reports",
-          "student_ref": "The school's own roll number, so the school recognises the student and FOA spots the same student entered twice"
+          "student_ref": "The school's own roll number, so the school recognises the student and FOA spots the same student entered twice",
+          "guardian_email_hash": "A keyed hash of the guardian's email, so a guardian with no account can find their child to withdraw; never the address"
         },
         "gateway_webhook_event": {
           "capture_payment_fingerprint": "Matches a signed capture snapshot to the provider-refetched payment without keeping raw webhook content or payer contact.",
@@ -911,6 +913,12 @@
           "user_id": "The person invited to answer once",
           "survey_id": "The competition survey they were invited to answer",
           "answers": "The person’s selected answers, reported only in aggregate"
+        },
+        "guardian_withdrawal_code": {
+          "email_hash": "A keyed hash of the email a guardian asked for a withdrawal code at; never the address",
+          "contact_hash": "A keyed hash of the same email, to match display consent given through a link sent to it",
+          "code_hash": "A keyed digest of the current one-time withdrawal code",
+          "session_token_hash": "A digest of the short verified session after a right code"
         }
       }
     },
@@ -1071,6 +1079,10 @@
         "rateLimitWindows": {
           "name": "Rate limits",
           "rule": "Removed by the next request once the window ends, within a day."
+        },
+        "guardianWithdrawalCodes": {
+          "name": "Guardian withdrawal codes",
+          "rule": "Stops working when the code or verified session expires, then removed by the next code request. No job sweeps it."
         },
         "cmsRevisionAuthorship": {
           "name": "Who wrote each post revision",

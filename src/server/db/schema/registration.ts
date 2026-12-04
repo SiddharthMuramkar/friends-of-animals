@@ -201,6 +201,12 @@ export const participantProfile = pgTable(
     guardianRelationship: guardianRelationshipEnum("guardian_relationship"),
     guardianPhoneCiphertext: encryptedText("guardian_phone_ciphertext"),
     guardianEmailCiphertext: encryptedText("guardian_email_ciphertext"),
+    /**
+     * Blind index of a school student's normalised guardian email
+     * (purpose "participant_profile.guardian_email"): how a guardian with
+     * no account finds the children recorded under their address (#408).
+     */
+    guardianEmailHash: text("guardian_email_hash"),
     addressCiphertext: encryptedText("address_ciphertext"),
     /** The student's, or else the institution's, location. */
     pinCode: text("pin_code"),
@@ -280,6 +286,14 @@ export const participantProfile = pgTable(
       .where(sql`${table.managingInstitutionId} IS NOT NULL`),
     // Deleting a user sets this to null; the index keeps that from scanning.
     index("participant_profile_created_by_idx").on(table.createdBy),
+    // A guardian's email index goes when the email does (erasure).
+    check(
+      "participant_profile_guardian_email_hash",
+      sql`${table.guardianEmailHash} IS NULL OR ${table.guardianEmailCiphertext} IS NOT NULL`
+    ),
+    index("participant_profile_guardian_email_hash_idx")
+      .on(table.guardianEmailHash)
+      .where(sql`${table.guardianEmailHash} IS NOT NULL`),
   ]
 );
 

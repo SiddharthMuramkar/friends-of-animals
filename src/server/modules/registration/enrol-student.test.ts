@@ -305,6 +305,7 @@ describe("enrolStudent", () => {
     ).toMatchObject(
       [
         "guardian_email_ciphertext",
+        "guardian_email_hash",
         "guardian_name_ciphertext",
         "guardian_phone_ciphertext",
         "guardian_relationship",
