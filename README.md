@@ -2453,8 +2453,9 @@ for the donation messages (`donation.thank_you`, `donation.receipt_link`,
 owner installs Resend on the Vercel project through the Marketplace
 (`vercel integration add resend/resend-email`, which provisions
 `RESEND_API_KEY`), verifies `friendsofanimals.dev` there, and sets
-`RESEND_REPLY_TO` to FOA's contact address, for the website and the Worker
-(#505). Mail goes from `Friends of Animals <receipts@friendsofanimals.dev>`.
+`RESEND_REPLY_TO` to FOA's contact address, for the website and the Worker.
+The [open-donations wizard](#open-online-donations-the-owners-wizard) walks
+through it. Mail goes from `Friends of Animals <receipts@friendsofanimals.dev>`.
 Every other email stays refused. Guardian verification and
 email consent codes fail before reserving a code. Queued confirmations, receipts,
 cancellations, certificates, and notices retain their delivery records, retry
@@ -2470,8 +2471,34 @@ FOA registers on DLT (India's SMS sender registry) through MSG91: the principal 
 
 ### Payments and accounting
 
-1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. The Worker reads the same three from Vercel Production to send refunds.
+1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. The Worker reads the same three from Vercel Production to send refunds. The [open-donations wizard](#open-online-donations-the-owners-wizard) does this with checks.
 2. **Tax and accounting:** 12A/80G registration (HR-16; `org.has80G` stays off until then); the accountant's rulings on the chart of accounts, receipts and export (HR-47); fee and refund defaults (HR-34).
+
+### Open online donations: the owner's wizard
+
+`scripts/open-donations-wizard.sh` (#505) walks the owner through every step of opening one-time online Donations (#501) that only the owner can do, and checks each before moving on. Run it from the repo root after `pnpm install`, with the Vercel CLI linked to the right project:
+
+```sh
+pnpm owner:open-donations test   # Razorpay test mode on the protected rehearsal Preview (#504)
+pnpm owner:open-donations live   # live keys on friendsofanimals.dev, after #323, #418 and KYC (#506)
+```
+
+| Stage | What the owner does                                                                                      | Checked by                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1     | Confirms the linked Vercel project and the deployment (test: the rehearsal origin and its bypass secret) | owner                                                                      |
+| 2     | Razorpay API keys for the mode (live: after KYC, HR-15)                                                  | key id prefix; Razorpay's API accepts the pair                             |
+| 3     | Razorpay webhook: URL, secret, the six events                                                            | stage 8's signed probe                                                     |
+| 4     | Installs Resend from the Vercel Marketplace (or connects the existing one), picks region and plan        | `vercel env ls` lists `RESEND_API_KEY`                                     |
+| 5     | Verifies `friendsofanimals.dev` in Resend                                                                | public DNS has the DKIM, MX and SPF records; owner sees Verified           |
+| 6     | WorkOS → Emails → Providers → Resend with a separate full-access key; sends a test                       | owner                                                                      |
+| 7     | Sets `RAZORPAY_*` (sensitive) and `RESEND_REPLY_TO` on Vercel                                            | `vercel env ls` lists all five                                             |
+| 8     | Redeploys (live: `Deploy production`; test: the rehearsal build)                                         | `/api/health`; a signed webhook probe answers 200                          |
+| 9     | Pre-flight: accountant's Receipt approval (HR-47), reviewed policy copy (#503), two finance staff (#418) | `/privacy` names Razorpay and Resend; owner                                |
+| 10    | Turns on `donations.enabled` at `/admin/settings` as super admin                                         | owner sees the form on `/donate`                                           |
+| 11    | Gives ₹100 as a guest                                                                                    | owner: thank-you page, email from `receipts@`, Receipt opens, webhook 200s |
+| 12    | Refunds it (one finance user requests, another approves)                                                 | owner: refund `refunded`, refund email, Receipt cancelled                  |
+
+Secrets are typed hidden and go to Vercel through stdin and to the checks (`scripts/open-donations-check.ts`) through the environment; they are never printed or saved. Non-secret answers are kept in `.env.open-donations-<mode>` (git-ignored) for re-runs. The webhook probe is the fixed body `{"event":"foa.setup_probe","payload":{}}`, stored once as an ignored `gateway_webhook_event` and a duplicate after that. Tests: `scripts/open-donations-checks.test.ts`, `open-donations-check.test.ts`, `open-donations-wizard.test.ts` (the wizard's names match the code).
 
 ### Uploads and media
 
