@@ -37,9 +37,15 @@ export class FakeResendApi {
   }
 
   readonly fetch: typeof fetch = async (input, init) => {
-    const url = typeof input === "string" ? input : input.toString();
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
     const headers = Object.fromEntries(new Headers(init?.headers).entries());
-    const raw = String(init?.body ?? "");
+    // The adapter always sends a JSON string.
+    const raw = typeof init?.body === "string" ? init.body : "{}";
     const request = { headers, body: JSON.parse(raw) as ResendRequest["body"] };
     this.requests.push(request);
     const failure = this.#failures.shift();
