@@ -454,3 +454,121 @@ it("defers production QR and unpublished signatory readiness without spending at
     })
   );
 });
+
+it("tells staff the reasons the renderer waits for, only to staff who may list the competition's certificates", async () => {
+  const h = await createHarness();
+  const { input, manager, adult } = await seeded(h);
+  const [c] = await h.as(adult).listMyCertificates();
+  if (!c) throw Error("Missing certificate fixture");
+  const competition = { competitionId: input.competitionId };
+  const publish = await signatoryDraft(h);
+  const production = { ...h.deps, appEnv: "production" as const };
+  const at = (baseUrl: string) =>
+    createApp({ ...production, auth: { ...production.auth, baseUrl } });
+
+  const transitional = at("https://foa.vercel.app");
+  expect(
+    await transitional.as(manager).getCertificateReadiness(competition)
+  ).toEqual({ pending: true, waits: ["address", "signatory"] });
+  await expect(
+    transitional.as(worker).renderCertificate({ certificateId: c.id })
+  ).rejects.toThrow("Certificate verification origin is not ready");
+
+  const canonical = at("https://friendsofanimals.dev");
+  expect(
+    await canonical.as(manager).getCertificateReadiness(competition)
+  ).toEqual({ pending: true, waits: ["signatory"] });
+  await expect(
+    canonical.as(worker).renderCertificate({ certificateId: c.id })
+  ).rejects.toThrow("Certificate signatory is not published");
+
+  expect(await publish()).toMatchObject({ ok: true });
+  expect(
+    await canonical.as(manager).getCertificateReadiness(competition)
+  ).toEqual({ pending: true, waits: [] });
+  await canonical.as(worker).renderCertificate({ certificateId: c.id });
+  expect(h.pdf.rendered).toHaveLength(1);
+  expect(
+    await h.db.select().from(certificate).where(eq(certificate.id, c.id))
+  ).toEqual([expect.objectContaining({ renderStatus: "rendered" })]);
+
+  const other = await signedInWith(
+    h,
+    managerOf("01938a00-0000-7000-8000-000000000001")
+  );
+  for (const refused of [adult, other, h.visitor()])
+    await expect(
+      h.as(refused).getCertificateReadiness(competition)
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+  await h.drain();
+  expect(await h.as(manager).getCertificateReadiness(competition)).toEqual({
+    pending: false,
+    waits: [],
+  });
+});
+
+it("waits for a missing PDF snapshot without spending attempts, renders once it is back, and still spends attempts on real failures", async () => {
+  const h = await createHarness();
+  const { adult } = await seeded(h);
+  const [c] = await h.as(adult).listMyCertificates();
+  if (!c) throw Error("Missing certificate fixture");
+  const render = () => h.as(worker).renderCertificate({ certificateId: c.id });
+  const row = async () =>
+    (await h.db.select().from(certificate).where(eq(certificate.id, c.id)))[0];
+  const sweeps = () =>
+    h.db
+      .select()
+      .from(outbox)
+      .where(
+        and(
+          eq(outbox.aggregateId, c.id),
+          eq(outbox.handler, "certificates.sweep_output")
+        )
+      );
+
+  h.pdf.notReady = true;
+  await expect(render()).rejects.toMatchObject({
+    message: "Certificate PDF renderer is not ready",
+    until: new Date(h.clock.now().getTime() + 6 * 60 * 60 * 1000),
+  });
+  expect(await row()).toMatchObject({
+    renderStatus: "pending",
+    renderAttempts: 0,
+  });
+  // The claim is given back, so the next run is not "already rendering".
+  expect((await sweeps()).every((s) => s.lockedUntil === null)).toBe(true);
+
+  const where = and(
+    eq(outbox.aggregateId, c.id),
+    eq(outbox.handler, "certificate.render")
+  );
+  await drainOutbox(h.deps, { queue: "media", only: ["certificate.render"] });
+  expect(await h.db.select().from(outbox).where(where)).toEqual([
+    expect.objectContaining({
+      status: "pending",
+      attempts: 0,
+      lastError: "Certificate PDF renderer is not ready",
+    }),
+  ]);
+  expect(await row()).toMatchObject({ renderAttempts: 0 });
+  expect(h.pdf.rendered).toEqual([]);
+
+  h.pdf.notReady = false;
+  h.pdf.failNext();
+  await expect(render()).rejects.toMatchObject({ name: "PdfRenderError" });
+  expect(await row()).toMatchObject({
+    renderStatus: "pending",
+    renderAttempts: 1,
+  });
+
+  h.clock.advance({ hours: 6 });
+  await drainOutbox(h.deps, { queue: "media", only: ["certificate.render"] });
+  expect(await h.db.select().from(outbox).where(where)).toEqual([
+    expect.objectContaining({ status: "dispatched", attempts: 1 }),
+  ]);
+  expect(await row()).toMatchObject({
+    renderStatus: "rendered",
+    renderAttempts: 2,
+  });
+});

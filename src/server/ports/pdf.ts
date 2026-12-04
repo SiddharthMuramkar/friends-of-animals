@@ -17,6 +17,17 @@ export class PdfRenderError extends Error {
     );
   }
 }
+/**
+ * The renderer is set up but can't start (#358): its Sandbox snapshot is
+ * missing or expired. Certificates wait for it without spending render
+ * attempts, as they do for the site's own settings.
+ */
+export class PdfNotReadyError extends Error {
+  override name = "PdfNotReadyError";
+  constructor() {
+    super("PDF renderer is not ready");
+  }
+}
 export const unconfiguredPdfRenderer: PdfRenderer = {
   render: async () => {
     throw new PdfRenderError();
