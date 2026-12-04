@@ -39,8 +39,12 @@
 //                                    without its own pair it has no storage
 //   CLAMD_HOST, CLAMD_PORT           clamd (3310), which the scan asks; without
 //                                    a host every scan fails and files wait
-//   MSG91_*                          legacy SMS configuration. Production
-//                                    refuses application email independently.
+//   MSG91_*                          legacy SMS configuration.
+//   RESEND_API_KEY, RESEND_REPLY_TO  the app's Resend key and FOA's reply-to
+//                                    address, both or neither (ADR-0011).
+//                                    Production sends only the donation
+//                                    messages through Resend and refuses
+//                                    every other email, as the app does
 //   WORKOS_API_KEY                   identity maintenance and session revocation;
 //                                    no browser credentials on the Worker.
 //   WORKOS_CLIENT_ID,                verify opaque WorkOS Production keys.
@@ -70,6 +74,7 @@ import {
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
+import type { ResendSettings } from "../server/ports/email-sender-for";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { r2ConfigFor } from "../server/ports/storage-for";
@@ -115,6 +120,8 @@ type Common = {
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
   msg91?: Msg91Settings;
+  /** Resend's key and FOA's reply-to address (ADR-0011); absent, neither. */
+  resend?: Required<ResendSettings>;
 };
 
 /**
@@ -297,6 +304,15 @@ export function workerConfig(
             otpTemplateId: env.MSG91_OTP_TEMPLATE_ID,
             coordinatorInvitationTemplateId:
               env.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID,
+          },
+        }
+      : {}),
+    // The schema takes both Resend variables or neither.
+    ...(env.RESEND_API_KEY && env.RESEND_REPLY_TO
+      ? {
+          resend: {
+            apiKey: env.RESEND_API_KEY,
+            replyTo: env.RESEND_REPLY_TO,
           },
         }
       : {}),

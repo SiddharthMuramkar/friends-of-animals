@@ -48,7 +48,10 @@ function blindIndexOnFirstUse(env: FieldKeyEnv): BlindIndex {
 export function workerOutboxDeps(
   db: AppDb,
   config: WorkerConfig,
-  io: Pick<WorkerIo, "clock" | "storage" | "scanner" | "errors" | "msg91Fetch">,
+  io: Pick<
+    WorkerIo,
+    "clock" | "storage" | "scanner" | "errors" | "msg91Fetch" | "resendFetch"
+  >,
   media: MediaProcessor = unconfiguredMedia
 ): OutboxDeps {
   const fieldKeys: FieldKeyEnv = {
@@ -84,7 +87,12 @@ export function workerOutboxDeps(
           ),
         }
       : {}),
-    email: emailSenderFor(config.appEnv, { db, clock: io.clock }),
+    email: emailSenderFor(
+      config.appEnv,
+      { db, clock: io.clock },
+      config.resend ?? {},
+      io.resendFetch
+    ),
     sms: smsSenderFor(
       config.appEnv,
       { db, clock: io.clock },
