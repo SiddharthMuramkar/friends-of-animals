@@ -364,6 +364,25 @@ describe("a single-database worker", () => {
     }
   });
 
+  it("refunds through Razorpay test mode on the Preview rehearsal, never on Vercel Production (#504)", async () => {
+    const h = await createHarness();
+    const { io } = fakeIo({ foa: h.db });
+    const hosted = {
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: DB_URL,
+      VERCEL: "1",
+      RAZORPAY_KEY_ID: "rzp_test_1DP5mmOlF5G5ag",
+      RAZORPAY_KEY_SECRET: "key-secret-for-the-test",
+      RAZORPAY_WEBHOOK_SECRET: "webhook-secret-for-the-test",
+    };
+    const gatewayOn = (VERCEL_ENV: string) =>
+      workerOutboxDeps(h.db, workerConfig({ ...hosted, VERCEL_ENV }), io)
+        .payments.name;
+
+    expect(gatewayOn("preview")).toBe("razorpay-test");
+    expect(gatewayOn("production")).toBe("unconfigured");
+  });
+
   it("ignores retired SES configuration and reports exhausted mail once without secrets", async () => {
     const h = await createHarness();
     const member = await h.seed.member({

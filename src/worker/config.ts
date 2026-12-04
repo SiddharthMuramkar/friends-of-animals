@@ -116,6 +116,11 @@ type Common = {
   /** WorkOS maintenance uses its API key in production only. */
   workosApiKey?: string;
   workosExclusiveWriter?: boolean;
+  /**
+   * Vercel's deployment target (VERCEL_ENV) when running on Vercel; the
+   * Preview rehearsal refunds with Razorpay test keys (#504).
+   */
+  vercelEnv?: string;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
@@ -315,6 +320,9 @@ export function workerConfig(
             replyTo: env.RESEND_REPLY_TO,
           },
         }
+      : {}),
+    ...(env.VERCEL === "1" && env.VERCEL_ENV
+      ? { vercelEnv: env.VERCEL_ENV }
       : {}),
     // The schema takes all three Razorpay variables or none.
     ...(env.RAZORPAY_KEY_ID &&
