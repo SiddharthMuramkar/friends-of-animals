@@ -201,7 +201,11 @@ function workerDepsFor(
   return certificatePdf
     ? {
         ...worker,
-        pdf: sandboxCertificateRenderer({ runner, ...certificatePdf }),
+        pdf: sandboxCertificateRenderer({
+          runner,
+          ...certificatePdf,
+          errors,
+        }),
       }
     : worker;
 }

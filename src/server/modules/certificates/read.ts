@@ -22,6 +22,8 @@ import { takeFormAllowance } from "../public-forms/rate-limit";
 import { normaliseCertificateNumber } from "./domain/number";
 import { indianDateAt } from "../registration/domain/calendar-date";
 import { queueCertificateRender } from "./issue";
+import { readCertificateReadiness } from "./render";
+import type { CertificateWait } from "./domain/readiness";
 import type { CertificateRenderStatus } from "./domain/status";
 import { DomainError } from "../../errors";
 import { STAMP_SETTINGS } from "../stamping/domain/variants";
@@ -91,6 +93,37 @@ export async function listCertificates(
       canCorrect && row.status === "issued" ? { recipientName } : null,
     revokedReason: canCorrect ? revokedReason : null,
   }));
+}
+/**
+ * Whether the competition has certificate PDFs still to be made and, if so,
+ * every reason the website can see that they wait for (#358): the site's
+ * address and the signatory. Storage and the PDF renderer belong to the
+ * media consumer, which this part can't see; the page says so instead.
+ */
+export async function getCertificateReadiness(
+  ctx: UseCaseContext,
+  { competitionId }: { competitionId: string }
+): Promise<{ pending: boolean; waits: CertificateWait[] }> {
+  await authorize(ctx, "certificates.list", scope(competitionId));
+  if (!z.uuid().safeParse(competitionId).success)
+    return { pending: false, waits: [] };
+  const [pending] = await ctx.db
+    .select({ id: certificate.id })
+    .from(certificate)
+    .where(
+      and(
+        eq(certificate.competitionId, competitionId),
+        eq(certificate.status, "issued"),
+        eq(certificate.renderStatus, "pending")
+      )
+    )
+    .limit(1);
+  if (!pending) return { pending: false, waits: [] };
+  const { readiness } = await readCertificateReadiness(ctx.db, {
+    appEnv: ctx.appEnv,
+    baseUrl: ctx.auth.baseUrl,
+  });
+  return { pending: true, waits: readiness.ready ? [] : readiness.waits };
 }
 export async function listVolunteerCertificates(ctx: UseCaseContext) {
   await authorize(ctx, "certificates.list_volunteer");

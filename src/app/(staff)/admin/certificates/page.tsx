@@ -8,6 +8,7 @@ import { adminCall } from "../_lib/boundary";
 import { AdminDenied } from "../_components/admin-denied";
 import { SubmitButton } from "@/components/form";
 import { ADMIN_CERTIFICATES } from "@/lib/app-routes";
+import { waitingMessages } from "./_lib/waiting";
 export const instant = false;
 export const metadata = {
   title: "Certificates",
@@ -68,12 +69,19 @@ export default async function Page({
   const selected = comps.ok
     ? (comps.value.find((c) => c.id === query.competition) ?? comps.value[0])
     : undefined;
-  const rows = selected
-    ? await adminCall(
-        () => app.listCertificates({ competitionId: selected.id }),
-        ADMIN_CERTIFICATES
-      )
-    : null;
+  const [rows, readiness] = selected
+    ? await Promise.all([
+        adminCall(
+          () => app.listCertificates({ competitionId: selected.id }),
+          ADMIN_CERTIFICATES
+        ),
+        adminCall(
+          () => app.getCertificateReadiness({ competitionId: selected.id }),
+          ADMIN_CERTIFICATES
+        ),
+      ])
+    : [null, null];
+  const waiting = readiness?.ok ? waitingMessages(readiness.value) : [];
   return (
     <Section width="wide" hue="green" className="pt-10 sm:pt-14">
       <PageHeader title={t("title")} lead={t("adminLead")} />
@@ -130,10 +138,15 @@ export default async function Page({
               </form>
             </search>
           )}
-          {rows?.ok &&
-            rows.value.some(
-              (row) => row.status === "issued" && row.renderStatus === "pending"
-            ) && <p>{t("renderPendingHelp")}</p>}
+          {waiting.length > 0 && (
+            <output className="grid gap-2 rounded-2xl border-2 border-border-strong p-4">
+              {waiting.map((key) => (
+                <span key={key} className="block">
+                  {t(`waiting.${key}`)}
+                </span>
+              ))}
+            </output>
+          )}
           {rows?.ok && rows.value.length > 0 ? (
             <ul className="grid gap-4 sm:grid-cols-2">
               {rows.value.map((c) => (

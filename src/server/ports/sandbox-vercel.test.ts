@@ -10,7 +10,7 @@ import { vercelSandboxProvider } from "./sandbox-vercel";
 const sdk = vi.hoisted(() => ({
   created: [] as Record<string, unknown>[],
   running: 0,
-  failNext: false,
+  failNext: false as false | "error" | "snapshot_not_found",
 }));
 
 vi.mock("@vercel/sandbox", () => {
@@ -20,10 +20,15 @@ vi.mock("@vercel/sandbox", () => {
     constructor(readonly params: Record<string, unknown>) {}
     static async create(params: Record<string, unknown>) {
       sdk.created.push(params);
-      if (sdk.failNext) {
-        sdk.failNext = false;
-        throw new Error("SDK: snapshot not found");
-      }
+      const failure = sdk.failNext;
+      sdk.failNext = false;
+      if (failure === "error") throw new Error("SDK: start failed");
+      // The SDK's APIError for a gone snapshot: HTTP 410, snapshot_not_found.
+      if (failure === "snapshot_not_found")
+        throw Object.assign(new Error("Gone"), {
+          response: { status: 410 },
+          json: { error: { code: "snapshot_not_found" } },
+        });
       sdk.running += 1;
       return new Sandbox(params);
     }
@@ -69,7 +74,10 @@ sandboxProviderContract("Vercel Sandbox adapter (SDK mocked)", () => {
         env: params.env as Record<string, string>,
       })),
     failNextStart: () => {
-      sdk.failNext = true;
+      sdk.failNext = "error";
+    },
+    snapshotMissingNextStart: () => {
+      sdk.failNext = "snapshot_not_found";
     },
   };
 });

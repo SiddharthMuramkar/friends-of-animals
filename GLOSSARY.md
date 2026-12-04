@@ -787,7 +787,7 @@ verified linked guardian's own session.
 **Certificate signatory**:
 The name and title printed on every Certificate, published in the site facts.
 While either is empty, production Certificate PDFs wait instead of printing a
-sample signatory.
+sample signatory, and the staff certificates page says so.
 
 **Certificate correction**:
 A Competition manager's reasoned revocation or reissue. Reissue corrects the

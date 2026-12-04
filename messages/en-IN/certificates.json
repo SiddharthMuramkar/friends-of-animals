@@ -64,7 +64,13 @@
       "error": "The ZIP could not be requested. Refresh this page and try again.",
       "tooLarge": "This ZIP is too large to prepare. Contact FOA for help."
     },
-    "renderPendingHelp": "Pending PDFs are generated automatically when certificate processing, the verification URL, and a published signatory are ready.",
+    "waiting": {
+      "address": "Certificate PDFs are waiting for the site's real https:// address, which the QR code on each certificate points to. The site owner sets it.",
+      "storage": "Certificate PDFs are waiting: storage for certificates is not set up yet.",
+      "renderer": "Certificate PDFs are waiting: the certificate renderer is not set up yet.",
+      "signatory": "Certificate PDFs are waiting for FOA's certificate signatory. A content manager enters the name and title in Site facts and publishes them.",
+      "generating": "Certificate PDFs are being made in the background. After a setting is fixed, they can take up to 6 hours to appear. If they still don't, the site owner can check that certificate storage and the certificate renderer are set up."
+    },
     "renderStatus": {
       "pending": "PDF pending",
       "failed": "PDF failed",

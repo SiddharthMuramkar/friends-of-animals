@@ -1,12 +1,15 @@
 import type { PdfJob, PdfRenderer } from "@/server/ports/pdf";
-import { PdfRenderError } from "@/server/ports/pdf";
+import { PdfNotReadyError, PdfRenderError } from "@/server/ports/pdf";
 export class FakePdfRenderer implements PdfRenderer {
   readonly rendered: PdfJob[] = [];
   private failures = 0;
+  /** While true, every render finds no snapshot to start from (#358). */
+  notReady = false;
   failNext(count = 1) {
     this.failures += count;
   }
   async render(job: PdfJob) {
+    if (this.notReady) throw new PdfNotReadyError();
     this.rendered.push(structuredClone(job));
     if (this.failures > 0) {
       this.failures--;

@@ -74,6 +74,8 @@ export type SandboxErrorCode =
   | "not_configured"
   | "region_not_allowed"
   | "start_failed"
+  /** The snapshot to start from is gone: expired, deleted or never made. */
+  | "snapshot_missing"
   | "wrong_region"
   | "timeout"
   | "job_failed"
@@ -119,6 +121,8 @@ export interface ProviderSession extends SandboxSession {
 }
 
 export interface SandboxProvider {
+  /** Rejects with `SandboxJobError("snapshot_missing")` when the provider
+   * says the snapshot is gone; any other failure is a failed start. */
   create(params: ProviderCreate, signal: AbortSignal): Promise<ProviderSession>;
 }
 
@@ -188,7 +192,7 @@ export function boundedSandboxRunner(provider: SandboxProvider): SandboxRunner {
         session = started;
       } catch (error) {
         clearTimeout(timer);
-        if (error instanceof SandboxJobError) throw error;
+        if (error instanceof SandboxJobError) throw fail(error.code);
         throw fail(controller.signal.aborted ? "timeout" : "start_failed");
       }
 

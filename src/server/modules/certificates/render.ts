@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { productionSiteOrigin } from "@/lib/canonical-site";
 import { authorize } from "../../access/can";
 import type { Actor } from "../../actor";
 import type { AppDb } from "../../db/app-db";
@@ -13,7 +12,11 @@ import {
 import { emit } from "../../outbox/emit";
 import type { OutboxDeps } from "../../outbox/handlers";
 import { DeferredDelivery } from "../../outbox/retry-policy";
-import { PdfRenderError, unconfiguredPdfRenderer } from "../../ports/pdf";
+import {
+  PdfNotReadyError,
+  PdfRenderError,
+  unconfiguredPdfRenderer,
+} from "../../ports/pdf";
 import { unconfiguredStorage } from "../../ports/storage";
 import { lockSubject } from "../privacy/requests/submit";
 import {
@@ -21,6 +24,12 @@ import {
   releaseCertificatePdfClaim,
 } from "./artifacts";
 import { certificateDocument, readCertificateSignatory } from "./document";
+import {
+  certificateReadiness,
+  READINESS_RETRY_MS,
+  type CertificateReadinessFacts,
+  type CertificateWait,
+} from "./domain/readiness";
 import { afterRenderFailure } from "./domain/status";
 import { readyCertificateRecipients } from "./messages";
 
@@ -33,8 +42,32 @@ export type RenderContext = Pick<
     Partial<Pick<OutboxDeps["storage"], "delete">>;
 };
 
-const READINESS_RETRY_MS = 6 * 60 * 60 * 1000;
 const RENDER_RECHECK_DELAY_MS = 60 * 1000;
+
+const WAITING: Record<CertificateWait, string> = {
+  address: "Certificate verification origin is not ready",
+  storage: "Certificate storage is not ready",
+  renderer: "Certificate PDF processing is not configured",
+  signatory: "Certificate signatory is not published",
+};
+
+/**
+ * Certificate readiness from the facts the caller knows plus the published
+ * signatory. The renderer and the staff page both use it (#358).
+ */
+export async function readCertificateReadiness(
+  db: AppDb,
+  facts: Omit<CertificateReadinessFacts, "signatory">
+) {
+  const signatory =
+    facts.appEnv === "production"
+      ? await readCertificateSignatory(db)
+      : undefined;
+  return {
+    signatory,
+    readiness: certificateReadiness({ ...facts, signatory }),
+  };
+}
 
 /** Lock in the same order for planning and committing, never during I/O. */
 async function pendingCertificate(tx: AppDb, id: string) {
@@ -68,6 +101,8 @@ export async function renderCertificate(
   { certificateId }: { certificateId: string }
 ) {
   await authorize(ctx, "certificates.render");
+  const readyAt = () =>
+    new Date(ctx.clock.now().getTime() + READINESS_RETRY_MS);
   const planned = await ctx.db.transaction(async (tx) => {
     const row = await pendingCertificate(tx, certificateId);
     if (!row) return;
@@ -77,29 +112,15 @@ export async function renderCertificate(
           .from(competition)
           .where(eq(competition.id, row.competitionId))
       : [];
-    const baseUrl = ctx.auth.baseUrl;
-    const production = ctx.appEnv === "production";
-    const readyAt = new Date(ctx.clock.now().getTime() + READINESS_RETRY_MS);
-    if (!baseUrl || (production && !productionSiteOrigin(baseUrl)))
-      throw new DeferredDelivery(
-        "Certificate verification origin is not ready",
-        readyAt
-      );
-    if (ctx.files.keyPrefix === null || ctx.storage === unconfiguredStorage)
-      throw new DeferredDelivery("Certificate storage is not ready", readyAt);
-    if (ctx.pdf === unconfiguredPdfRenderer)
-      throw new DeferredDelivery(
-        "Certificate PDF processing is not configured",
-        readyAt
-      );
-    const signatory = production
-      ? await readCertificateSignatory(tx)
-      : undefined;
-    if (production && !signatory)
-      throw new DeferredDelivery(
-        "Certificate signatory is not published",
-        readyAt
-      );
+    const { signatory, readiness } = await readCertificateReadiness(tx, {
+      appEnv: ctx.appEnv,
+      baseUrl: ctx.auth.baseUrl,
+      storage:
+        ctx.files.keyPrefix !== null && ctx.storage !== unconfiguredStorage,
+      renderer: ctx.pdf !== unconfiguredPdfRenderer,
+    });
+    if (!readiness.ready)
+      throw new DeferredDelivery(WAITING[readiness.waits[0]], readyAt());
     const claim = await claimCertificatePdfOutput({ ...ctx, db: tx }, row.id);
     if (!claim.claimed)
       throw new DeferredDelivery(
@@ -109,7 +130,12 @@ export async function renderCertificate(
     return {
       row,
       signatory,
-      document: certificateDocument(row, comp ?? null, baseUrl, signatory),
+      document: certificateDocument(
+        row,
+        comp ?? null,
+        readiness.baseUrl,
+        signatory
+      ),
       ...claim,
     };
   });
@@ -140,7 +166,19 @@ export async function renderCertificate(
       body: bytes,
       contentType: "application/pdf",
     });
-  } catch {
+  } catch (failure) {
+    if (failure instanceof PdfNotReadyError) {
+      // Nothing is wrong with the certificate: give back the claim, keep
+      // its attempts, and wait as for any other unready setting.
+      await ctx.db.transaction(async (tx) => {
+        await pendingCertificate(tx, certificateId);
+        await releaseCertificatePdfClaim(tx, output.artifactId, until);
+      });
+      throw new DeferredDelivery(
+        "Certificate PDF renderer is not ready",
+        readyAt()
+      );
+    }
     const retry = await ctx.db.transaction(async (tx) => {
       const row = await pendingCertificate(tx, certificateId);
       await releaseCertificatePdfClaim(tx, output.artifactId, until);
