@@ -1,6 +1,9 @@
 import { generateKeyPairSync, sign } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { identityProviderContract } from "./identity-provider.contract";
+import {
+  GOOGLE_SIGNER,
+  identityProviderContract,
+} from "./identity-provider.contract";
 import {
   workosIdentityMaintenance,
   workosIdentityProvider,
@@ -14,6 +17,7 @@ const config = {
 const providerUserId = "user_synthetic";
 const providerSessionId = "session_synthetic";
 const code = "492851";
+const oauthCode = "synthetic-google-code";
 const stamp = "2026-12-01T12:00:00.000Z";
 const { publicKey, privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -45,11 +49,13 @@ function setup({
   isVerified = true,
   alwaysRespond,
   rehearsalRecipients,
+  oauthMethod = "GoogleOAuth",
 }: {
   claims?: Record<string, unknown>;
   isVerified?: boolean;
   alwaysRespond?: () => Response;
   rehearsalRecipients?: ReadonlySet<string>;
+  oauthMethod?: string | null;
 } = {}) {
   const invitations: string[] = [];
   const used = new Set<string>();
@@ -75,8 +81,16 @@ function setup({
       });
     if (path === "/user_management/authenticate") {
       const refresh = body.grant_type === "refresh_token";
-      const email = refresh ? "signer@example.test" : body.email;
-      if (!refresh && (body.code !== code || used.has(email)))
+      const oauth = body.grant_type === "authorization_code";
+      const email = refresh
+        ? "signer@example.test"
+        : oauth
+          ? GOOGLE_SIGNER
+          : body.email;
+      if (
+        !refresh &&
+        (body.code !== (oauth ? oauthCode : code) || used.has(email))
+      )
         return Response.json(
           {
             error: "invalid_grant",
@@ -97,7 +111,7 @@ function setup({
         },
         access_token: accessToken(claims),
         refresh_token: "test-refresh",
-        authentication_method: "MagicAuth",
+        authentication_method: oauth ? (oauthMethod ?? undefined) : "MagicAuth",
       });
     }
     if (path === "/user_management/invitations") {
@@ -135,6 +149,18 @@ function setup({
     ),
     maintenance: workosIdentityMaintenance(config.apiKey, mockFetch),
     codeFor: () => code,
+    followGoogleAuthorization: (authorizationUrl: string) => {
+      const authorize = new URL(authorizationUrl);
+      expect(authorize.origin).toBe("https://api.workos.com");
+      expect(authorize.pathname).toBe("/user_management/authorize");
+      expect(authorize.searchParams.get("provider")).toBe("GoogleOAuth");
+      expect(authorize.searchParams.get("client_id")).toBe(config.clientId);
+      expect(authorize.searchParams.get("response_type")).toBe("code");
+      const callback = new URL(authorize.searchParams.get("redirect_uri")!);
+      callback.searchParams.set("state", authorize.searchParams.get("state")!);
+      callback.searchParams.set("code", oauthCode);
+      return callback;
+    },
     invites: () => invitations,
     requests,
   };
@@ -147,6 +173,56 @@ afterEach(() => {
 identityProviderContract("WorkOS SDK adapter", setup);
 
 describe("WorkOS server boundary", () => {
+  it("sends the OAuth code without application profile data", async () => {
+    const { identity, requests } = setup();
+    await expect(
+      identity.authenticateOAuthCode({ code: oauthCode })
+    ).resolves.toMatchObject({ ok: true, value: { email: GOOGLE_SIGNER } });
+    expect(requests).toEqual([
+      {
+        method: "POST",
+        path: "/user_management/authenticate",
+        body: {
+          code: oauthCode,
+          client_id: config.clientId,
+          client_secret: config.apiKey,
+          grant_type: "authorization_code",
+        },
+      },
+    ]);
+  });
+
+  it.each([{ oauthMethod: "GitHubOAuth" }, { isVerified: false }])(
+    "refuses an incompatible or unverified Google credential",
+    async (options) => {
+      const { identity } = setup(options);
+      await expect(
+        identity.authenticateOAuthCode({ code: oauthCode })
+      ).resolves.toEqual({ ok: false, error: "provider_unavailable" });
+    }
+  );
+
+  it("authenticates a verified OAuth code when WorkOS omits the method", async () => {
+    const { identity } = setup({ oauthMethod: null });
+    await expect(
+      identity.authenticateOAuthCode({ code: oauthCode })
+    ).resolves.toMatchObject({ ok: true, value: { email: GOOGLE_SIGNER } });
+  });
+
+  it("revokes a Google session outside the rehearsal list", async () => {
+    const { identity, requests } = setup({
+      rehearsalRecipients: new Set(["other@example.test"]),
+    });
+    await expect(
+      identity.authenticateOAuthCode({ code: oauthCode })
+    ).resolves.toEqual({ ok: false, error: "code_invalid" });
+    expect(requests.at(-1)).toEqual({
+      method: "POST",
+      path: "/user_management/sessions/revoke",
+      body: { session_id: providerSessionId },
+    });
+  });
+
   it("keeps rehearsal code, invitation and authentication requests inside the controlled list", async () => {
     const { identity, requests } = setup({
       rehearsalRecipients: new Set(["signer@example.test"]),

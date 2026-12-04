@@ -38,14 +38,17 @@ export async function workOSRetentionControlFor(
     : null;
 }
 
-/** A short database reservation commits before the website contacts WorkOS. */
+/**
+ * Check the shared key proof before contacting WorkOS. If the address is
+ * known, also hold it against cleanup. OAuth learns it only on exchange.
+ */
 export async function reserveWorkOSAuthentication(
   db: AppDb,
   blindIndex: BlindIndex,
-  email: string,
-  now: Date
+  email: string | undefined,
+  now: Date,
+  providerUserId?: string
 ): Promise<"reserved" | "cleanup_pending" | "configuration_changed"> {
-  const emailHash = workOSRetentionEmailHash(blindIndex, email);
   return db.transaction(async (tx) => {
     const control = await workOSRetentionControlFor(tx, blindIndex);
     if (!control) {
@@ -56,12 +59,19 @@ export async function reserveWorkOSAuthentication(
       if (!(await workOSRetentionControlFor(tx, blindIndex)))
         return "configuration_changed";
     }
+    if (email === undefined) return "reserved";
+    const emailHash = workOSRetentionEmailHash(blindIndex, email);
     await lockWorkOSRetentionEmail(tx, emailHash);
     const [row] = await tx
       .select()
       .from(workosRetentionGuard)
       .where(eq(workosRetentionGuard.emailHash, emailHash));
-    if (row?.providerUserId) return "cleanup_pending";
+    if (
+      row?.providerUserId ||
+      (providerUserId !== undefined &&
+        (await workOSRetentionDeletionPending(tx, providerUserId)))
+    )
+      return "cleanup_pending";
     const authUntil = new Date(now.getTime() + AUTH_HOLD_MS);
     await tx
       .insert(workosRetentionGuard)

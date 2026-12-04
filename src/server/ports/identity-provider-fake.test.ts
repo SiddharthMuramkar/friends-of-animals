@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { identityProviderContract } from "./identity-provider.contract";
+import {
+  GOOGLE_SIGNER,
+  identityProviderContract,
+} from "./identity-provider.contract";
 import { fakeIdentityProvider } from "./identity-provider-fake";
 
 const email = "signer@example.test";
@@ -12,6 +15,7 @@ function setup(accessTokenLifetimeMs?: number) {
   const identity = fakeIdentityProvider({
     ...(accessTokenLifetimeMs === undefined ? {} : { accessTokenLifetimeMs }),
     now: () => new Date(time),
+    googleEmail: GOOGLE_SIGNER,
     newCode: () => String(++number),
     captureCode: async (to, code) => {
       messages.set(to, code);
@@ -23,6 +27,7 @@ function setup(accessTokenLifetimeMs?: number) {
   return {
     identity,
     codeFor: (to: string) => messages.get(to)!,
+    followGoogleAuthorization: (url: string) => new URL(url),
     invites: () => invitations,
     advance: (ms: number) => {
       time += ms;

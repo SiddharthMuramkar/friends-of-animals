@@ -200,6 +200,50 @@ describe("nightly WorkOS retention", () => {
     ).resolves.toBe("reserved");
   });
 
+  it("refuses to link a Google session while the returned address is reserved for cleanup", async () => {
+    const email = "google-retention@example.test";
+    const h = await createHarness({ googleEmail: email });
+    await h.settings.set("auth.googleSignIn", true);
+    const visitor = h.as(h.visitor());
+    const started = await visitor.startGoogleSignIn({
+      state: "google-retention-state",
+      redirectUri: "https://foa.example.test/sign-in/google/callback",
+    });
+    if (!started.ok) throw new Error("Could not start fake Google sign-in");
+    const code = new URL(started.url).searchParams.get("code");
+    if (!code) throw new Error("Fake Google callback has no code");
+
+    const candidate = record(h, 0, { email });
+    const fake = directory([candidate]);
+    const inspection = Promise.withResolvers<void>();
+    const resume = Promise.withResolvers<void>();
+    fake.inspect.mockImplementation(async () => {
+      inspection.resolve();
+      await resume.promise;
+      return candidate;
+    });
+    const running = run(h, fake.port);
+    try {
+      await Promise.race([
+        inspection.promise,
+        running.then(() => {
+          throw new Error("The cleanup claim never reached inspection");
+        }),
+      ]);
+      await h.seed.member({ email });
+
+      expect(await visitor.completeGoogleSignIn({ code })).toEqual({
+        ok: false,
+        error: "no_account",
+      });
+      expect(await h.currentActor()).toMatchObject({ kind: "visitor" });
+    } finally {
+      resume.resolve();
+      await running;
+    }
+    expect(fake.remove).not.toHaveBeenCalled();
+  });
+
   it("keeps the same identity excluded until an interrupted delete can be confirmed", async () => {
     const h = await createHarness();
     await initialise(h);

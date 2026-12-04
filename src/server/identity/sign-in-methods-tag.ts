@@ -6,7 +6,9 @@ export const SIGN_IN_METHODS_TAG = "identity:sign-in-methods";
 
 /** The cached reads to refresh when the setting `key` changes. */
 export function signInMethodsTagsForSetting(key: string): string[] {
-  return key === "auth.emailSignIn" || key === "sms.enabled"
+  return key === "auth.emailSignIn" ||
+    key === "auth.googleSignIn" ||
+    key === "sms.enabled"
     ? [SIGN_IN_METHODS_TAG]
     : [];
 }

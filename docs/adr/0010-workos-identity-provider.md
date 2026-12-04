@@ -122,3 +122,29 @@ or tokens.
 [WorkOS native emails](https://workos.com/docs/authkit/custom-emails) ·
 [Magic Auth API](https://workos.com/docs/reference/authkit/magic-auth) ·
 [WorkOS Session tokens](https://workos.com/docs/reference/authkit/session-tokens)
+
+## Amendment on 2026-12-04 for Google sign-in (#509)
+
+FOA also accepts Google OAuth through WorkOS for sign-in. WorkOS must
+return a verified email that matches an existing, verified FOA User. FOA
+applies its session caps and staff second-factor rules. WorkOS may create a
+provider identity during OAuth. FOA account creation uses the email flow
+governed by `auth.signupMode`.
+
+`auth.googleSignIn` defaults to off. Leave it off until the owner and counsel
+approve the separate policy-page copy. The owner handles activation.
+
+1. Before enabling Google in either WorkOS environment, review
+   `WORKOS_UNUSED_IDENTITY_CLEANUP=exclusive` using the drain and pause
+   procedure above. Google can change WorkOS identities before FOA knows
+   their email and can reserve it. Keep the option unset unless the owner
+   re-verifies that the deployment meets the exclusive-writer conditions.
+2. In each of staging and production, enable Google OAuth in WorkOS with
+   FOA's own Google Cloud OAuth client for that environment. In Google
+   Cloud, authorize the callback URI supplied by WorkOS. Production
+   requires FOA's credentials. [WorkOS Google OAuth setup](https://workos.com/docs/integrations/google-oauth)
+3. In WorkOS, register the app return URI
+   `<APP_URL>/sign-in/google/callback` for that environment.
+4. After copy approval, enable `auth.googleSignIn` in staging. Verify an
+   existing account, the staff second-factor prompt, and refusal for an
+   unknown Gmail address before enabling the switch in production.

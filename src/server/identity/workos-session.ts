@@ -9,16 +9,24 @@ import type { AppDb, DbWithClock } from "../db/app-db";
 import { session, user } from "../db/schema";
 import { uuidv7 } from "../ids";
 import { SECOND_FACTOR_SETTINGS } from "../modules/second-factor/settings";
+import { emit } from "../outbox/emit";
 import { normaliseEmailAddress } from "../ports/email";
+import type {
+  IdentityMaintenance,
+  IdentitySession,
+} from "../ports/identity-provider";
 import type { UseCaseContext } from "../use-cases";
 import { createAccount, type NewAccount } from "./create-account";
 import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
+import { endSessions } from "./session-mutations";
+import { reportIdentityUnavailable } from "./sign-in-shared";
 import { isSignupAllowed } from "./signup-eligibility";
 import {
   erasedAccountIsRetained,
   lockWorkOSIdentity,
   workosDeletionRecorded,
 } from "./workos-erasure-lock";
+import { saveWorkosSessionCookie } from "./workos-session-cookie";
 
 /** A WorkOS session the identity adapter has already authenticated. */
 export type VerifiedWorkOSSession = {
@@ -33,6 +41,55 @@ export type LinkedSession = {
   sessionId: string;
   expiresAt: Date;
 };
+
+export async function revokeUnusedWorkOSSession(
+  ctx: Pick<UseCaseContext, "db" | "clock" | "errors">,
+  provider: IdentityMaintenance,
+  providerSessionId: string
+): Promise<void> {
+  try {
+    await provider.revokeSession(providerSessionId);
+  } catch {
+    await ctx.db.transaction((tx) =>
+      emit(tx, ctx.clock, {
+        type: "identity.session_ended",
+        aggregate: { type: "session", id: uuidv7(ctx.clock.now()) },
+        payload: { providerSessionId },
+      })
+    );
+    reportIdentityUnavailable(ctx, "identity.revoke_unused_session");
+  }
+}
+
+export async function saveLinkedWorkOSSession(
+  ctx: Pick<UseCaseContext, "appEnv" | "clock" | "cookies" | "db" | "errors">,
+  provider: IdentityMaintenance,
+  identity: IdentitySession,
+  { userId, sessionId, expiresAt }: LinkedSession
+): Promise<void> {
+  if (!identity.externalId) {
+    try {
+      await provider.setExternalId(identity.providerUserId, userId);
+    } catch {
+      // The local link remains authoritative. A later sign-in can repair
+      // the provider's opaque reference.
+      reportIdentityUnavailable(ctx, "identity.repair_external_id");
+    }
+  }
+  try {
+    await saveWorkosSessionCookie(
+      ctx.cookies,
+      ctx.appEnv,
+      identity.sealedSession,
+      expiresAt
+    );
+  } catch {
+    await ctx.db.transaction((tx) =>
+      endSessions(tx, ctx.clock, { userIds: [userId], sessionId })
+    );
+    throw new Error("Could not save the authenticated session cookie");
+  }
+}
 
 async function lookupLinkedSession(
   db: AppDb,
@@ -85,7 +142,7 @@ export function readLinkedWorkOSSession(
 }
 
 /**
- * Called only after verifying a fresh code with WorkOS. Login links an
+ * Called only after verifying a fresh code with WorkOS. Sign-in links an
  * existing verified FOA account and starts a local, role-capped session.
  * Neither reading a cookie nor signing in may create an account.
  */
