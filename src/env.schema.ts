@@ -296,6 +296,48 @@ function requireWholeRazorpayConfig(
 }
 
 /**
+ * Resend (ADR-0011): production's email provider, installed through the
+ * Vercel Marketplace, which provisions RESEND_API_KEY. RESEND_REPLY_TO is
+ * FOA's contact address, where a reply to a donation email goes. Both or
+ * neither. Without them production refuses every email; with them it
+ * sends only the donation messages (src/server/ports/email-sender-for.ts).
+ * Other environments never call Resend. Messages never repeat the key.
+ */
+const resendVariables = {
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_REPLY_TO: z
+    .email({ error: "must be a plain email address, e.g. hello@example.org" })
+    .optional(),
+};
+
+const RESEND_VARIABLES = ["RESEND_API_KEY", "RESEND_REPLY_TO"] as const;
+
+type ResendKeyVariables = Partial<
+  Record<(typeof RESEND_VARIABLES)[number], string>
+>;
+
+/** Resend's key and FOA's reply-to address come together or not at all. */
+function requireWholeResendConfig(
+  values: ResendKeyVariables,
+  ctx: z.RefinementCtx<ResendKeyVariables>
+) {
+  const missing = RESEND_VARIABLES.filter((name) => values[name] === undefined);
+  if (missing.length === 0 || missing.length === RESEND_VARIABLES.length) {
+    return;
+  }
+  for (const name of missing) {
+    ctx.issues.push({
+      code: "custom",
+      path: [name],
+      input: undefined,
+      message:
+        `${name} is not set. Resend needs ${RESEND_VARIABLES.join(" and ")}: ` +
+        "both or neither (neither: production sends no email).",
+    });
+  }
+}
+
+/**
  * Error tracking (#66). Read by the server at runtime; the browser gets
  * NEXT_PUBLIC_SENTRY_DSN baked in at build time.
  */
@@ -617,6 +659,7 @@ export const envSchema = z
     ...storageVariables,
     ...fileProcessingVariables,
     ...razorpayVariables,
+    ...resendVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
     ...diagnosticVariables,
@@ -628,6 +671,7 @@ export const envSchema = z
   .superRefine(requireFieldKeys, always)
   .superRefine(requireWholeStorageConfig(["website"]), always)
   .superRefine(requireWholeRazorpayConfig, always)
+  .superRefine(requireWholeResendConfig, always)
   .superRefine(requireSentryInProduction, always)
   .superRefine((env, ctx) => {
     if (
@@ -731,8 +775,13 @@ export const refundJobEnvSchema = z
   .object(razorpayVariables)
   .superRefine(requireWholeRazorpayConfig);
 
-/** The default worker uses the same legacy SMS configuration as the app. */
-export const notificationJobEnvSchema = z.object(msg91Variables);
+/**
+ * The default worker uses the same legacy SMS configuration as the app,
+ * and the same Resend key and reply-to address (both or neither).
+ */
+export const notificationJobEnvSchema = z
+  .object({ ...msg91Variables, ...resendVariables })
+  .superRefine(requireWholeResendConfig);
 
 /**
  * Parses an env-like object, usually process.env, against `schema`. Empty

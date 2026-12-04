@@ -6,7 +6,8 @@
 // overlapping run of the same event leaves it alone and retries later; a
 // claim older than SENDING_LEASE_MINUTES is taken over, as its run died.
 // A worker that dies between the port call and marking the row sent sends
-// that message again; the ports take no idempotency key yet.
+// that message again, except where the adapter deduplicates on the
+// delivery row's id (Resend's idempotency key, 24 hours; ADR-0011).
 //
 // Its thrown messages name ids only, never an address or a number.
 //
@@ -366,15 +367,22 @@ async function deliver(
   try {
     if (channel === "email") {
       const body = renderTemplate(template.body, message.values);
-      await deps.email.send({
-        to: message.email!,
-        subject:
-          template.subject === null
-            ? ""
-            : oneLineSubject(renderTemplate(template.subject, message.values)),
-        text: body,
-        html: renderEmailHtml(body),
-      });
+      // The row's id stays the same across retries: production's sender
+      // gives it to Resend as the idempotency key.
+      await deps.email.send(
+        {
+          to: message.email!,
+          subject:
+            template.subject === null
+              ? ""
+              : oneLineSubject(
+                  renderTemplate(template.subject, message.values)
+                ),
+          text: body,
+          html: renderEmailHtml(body),
+        },
+        { deliveryId: claimed.id, templateKey: message.route.templateKey }
+      );
     } else {
       const vars = Object.fromEntries(
         templatePlaceholders(template.body)

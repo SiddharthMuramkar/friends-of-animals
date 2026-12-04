@@ -338,6 +338,32 @@ describe("a single-database worker", () => {
     expect(delivery?.lastError).toContain("EmailNotConfiguredError");
   });
 
+  it("refuses non-donation email in production even with Resend set up", async () => {
+    const h = await createHarness();
+    const member = await h.seed.member();
+    await emitUserSignedUp(h, member.id);
+    const { io } = fakeIo({ foa: h.db });
+    const resend = vi.fn(async () => Response.json({ id: "never" }));
+    const config = workerConfig({
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: DB_URL,
+      RESEND_API_KEY: "re_synthetic_resend_key_for_tests",
+      RESEND_REPLY_TO: "hello@friendsofanimals.example",
+    });
+
+    const worker = createWorker(config, { ...io, resendFetch: resend });
+    await worker.start();
+    try {
+      await worker.tick();
+      expect(resend).not.toHaveBeenCalled();
+      const [delivery] = await h.db.select().from(outbox);
+      expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
+      expect(delivery?.lastError).toContain("EmailNotConfiguredError");
+    } finally {
+      await worker.stop();
+    }
+  });
+
   it("ignores retired SES configuration and reports exhausted mail once without secrets", async () => {
     const h = await createHarness();
     const member = await h.seed.member({

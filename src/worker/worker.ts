@@ -19,6 +19,7 @@ export type WorkerIo = {
   storage: ObjectStorage;
   scanner: MalwareScanner;
   msg91Fetch?: typeof fetch;
+  resendFetch?: typeof fetch;
   makeMediaProcessor: (options: {
     timeoutSeconds: number;
   }) => Promise<MediaProcessor>;
