@@ -5,7 +5,9 @@
 // (the seed script): relative imports only, no "server-only".
 
 import { parsePhoneNumber } from "../../../lib/phone";
+import type { BlindIndex } from "../../crypto/blind-index";
 import type { Ciphertext, FieldCipher } from "../../crypto/field-cipher";
+import { normaliseEmailAddress } from "../../ports/email";
 import { formatIsoDate } from "./domain/calendar-date";
 import type {
   GuardianRelationship,
@@ -40,15 +42,30 @@ export type StudentColumns = {
   guardianRelationship: GuardianRelationship | null;
   guardianPhoneCiphertext: Ciphertext | null;
   guardianEmailCiphertext: Ciphertext | null;
+  guardianEmailHash: string | null;
   addressCiphertext: Ciphertext | null;
   pinCode: string | null;
   city: string | null;
   state: string | null;
 };
 
+/**
+ * The blind index a guardian email is found by (#408): the same purpose
+ * as its encrypted column, of the address trimmed and lower-cased.
+ */
+export function guardianEmailHash(
+  blindIndex: BlindIndex,
+  email: string
+): string {
+  return blindIndex.of(
+    PROFILE_PURPOSE.guardianEmail,
+    normaliseEmailAddress(email)
+  );
+}
+
 /** The profile columns that hold `details`. */
 export function studentColumns(
-  { cipher }: { cipher: FieldCipher },
+  { cipher, blindIndex }: { cipher: FieldCipher; blindIndex: BlindIndex },
   details: StudentDetails
 ): StudentColumns {
   const encrypt = (
@@ -73,6 +90,9 @@ export function studentColumns(
     guardianRelationship: guardian?.relationship ?? null,
     guardianPhoneCiphertext: encrypt("guardianPhone", guardian?.phone ?? null),
     guardianEmailCiphertext: encrypt("guardianEmail", guardian?.email ?? null),
+    guardianEmailHash: guardian?.email
+      ? guardianEmailHash(blindIndex, guardian.email)
+      : null,
     addressCiphertext: encrypt("address", details.address),
     pinCode: details.pinCode,
     city: details.city,

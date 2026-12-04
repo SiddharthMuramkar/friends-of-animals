@@ -124,6 +124,11 @@ export const LIFECYCLE_POLICY_KEYS = [
   "ledgerCategories",
   /** Removed by the next request once the window ends. */
   "rateLimitWindows",
+  /**
+   * Guardian withdrawal codes and sessions (#408): removed by the next
+   * code request once expired; no job sweeps them.
+   */
+  "guardianWithdrawalCodes",
   "workosRetentionCoordination",
   /** Competition entries (#85): the entries module's own cleanup. */
   "entries",

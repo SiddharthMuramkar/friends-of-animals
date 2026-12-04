@@ -808,6 +808,7 @@ function anonymisedProfile(cipher: FieldCipher, profileId: string) {
     guardianRelationship: null,
     guardianPhoneCiphertext: null,
     guardianEmailCiphertext: null,
+    guardianEmailHash: null,
     addressCiphertext: null,
     pinCode: null,
     city: null,

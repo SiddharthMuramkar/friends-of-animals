@@ -354,6 +354,14 @@ const RATE_LIMIT_WINDOW = {
   toConfirm: true,
 } as const;
 
+const GUARDIAN_WITHDRAWAL_CODE = {
+  policy: "guardianWithdrawalCodes",
+  periodKey: "guardianWithdrawalCodes",
+  basis:
+    "Proves the person withdrawing for a child holds the guardian email the school recorded, for 15 minutes after the code",
+  toConfirm: true,
+} as const;
+
 const WORKOS_RETENTION_COORDINATION = {
   policy: "workosRetentionCoordination",
   periodKey: "workosRetentionCoordination",
@@ -1119,6 +1127,18 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: RATE_LIMIT_WINDOW,
     onExpiry: "delete_row",
   })("key_hash", "technical"),
+  // A guardian's no-account withdrawal code and session (#408): keyed
+  // hashes only. An expired row stops working at once but is deleted only
+  // by the next code request, from anyone: no job sweeps the table.
+  ...(
+    ["email_hash", "contact_hash", "code_hash", "session_token_hash"] as const
+  ).map((column) =>
+    rowsOf("guardian_withdrawal_code", {
+      subject: { kind: "visitor", via: "email_hash" },
+      retention: GUARDIAN_WITHDRAWAL_CODE,
+      onExpiry: "delete_row",
+    })(column, "technical")
+  ),
   workosRetentionGuard("email_hash", "technical"),
   workosRetentionGuard("provider_user_id", "technical"),
   rowsOf("workos_retention_control", {
@@ -1509,6 +1529,9 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     subject: PROFILE_GUARDIAN_CONTACT,
   }),
   profile("guardian_email_ciphertext", "contact", {
+    subject: PROFILE_GUARDIAN_CONTACT,
+  }),
+  profile("guardian_email_hash", "technical", {
     subject: PROFILE_GUARDIAN_CONTACT,
   }),
   profile("address_ciphertext", "contact"),

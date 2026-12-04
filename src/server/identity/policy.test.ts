@@ -37,7 +37,12 @@ async function allowed(actor: Actor, action: Action) {
 
 describe("can, for the identity use cases", () => {
   it("lets only a visitor sign up or sign in", async () => {
-    for (const action of ["requestEmailCode", "verifyEmailCode"] as const) {
+    for (const action of [
+      "requestEmailCode",
+      "verifyEmailCode",
+      "startGoogleSignIn",
+      "completeGoogleSignIn",
+    ] as const) {
       expect(await allowed(visitor, action)).toBe(true);
       expect(await allowed(user, action)).toBe(false);
       expect(await allowed(system, action)).toBe(false);

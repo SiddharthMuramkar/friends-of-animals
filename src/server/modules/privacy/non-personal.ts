@@ -792,6 +792,13 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "source_last_modified",
   ],
   otp_rate_limit: ["count", "scope", "window_start"],
+  guardian_withdrawal_code: [
+    "code_attempts",
+    "code_expires_at",
+    "created_at",
+    "expires_at",
+    "updated_at",
+  ],
   outbox: [
     "aggregate_type",
     "attempts",

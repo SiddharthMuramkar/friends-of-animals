@@ -1,12 +1,15 @@
 import { eq } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, expect, it, vi } from "vitest";
 
+import { createApp } from "@/server/app";
 import { auditLog, workosRetentionGuard } from "@/server/db/schema";
 import {
+  lockWorkOSRetentionEmail,
   reserveWorkOSAuthentication,
   workOSRetentionEmailHash,
 } from "@/server/identity/workos-retention-guard";
+import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
 import { createPgWorld } from "@/test/pg";
 import { runWorkOSIdentityRetention } from "./workos-identity-retention";
 
@@ -97,5 +100,60 @@ it("serializes two workers and an authentication across separate PostgreSQL pool
           .where(eq(auditLog.entityId, eventId))
       ).toHaveLength(1);
     }
+  }
+});
+
+it("waits for a concurrent cleanup claim before linking a Google session", async () => {
+  const email = web.uniqueEmail();
+  const emailHash = workOSRetentionEmailHash(web.deps.blindIndex, email);
+  const now = web.clock.now();
+  const auth = { ...web.deps.auth, secret: randomUUID() };
+  const identityProvider = fakeIdentityProvider({
+    googleEmail: email,
+    now: () => web.clock.now(),
+    captureCode: async () => {},
+  });
+  const visitor = createApp({ ...web.deps, auth, identityProvider }).as({
+    kind: "visitor",
+    meta: { ip: "203.0.113.20", userAgent: "pg concurrency test" },
+  });
+  const oldSetting = await web.deps.settings.get("auth.googleSignIn");
+  let completing: ReturnType<typeof visitor.completeGoogleSignIn> | undefined;
+  try {
+    await web.deps.settings.set("auth.googleSignIn", true);
+    const started = await visitor.startGoogleSignIn({
+      state: randomBytes(32).toString("base64url"),
+      redirectUri: new URL("/sign-in/google/callback", auth.baseUrl).href,
+    });
+    if (!started.ok) throw new Error("Could not start fake Google sign-in");
+    const code = new URL(started.url).searchParams.get("code");
+    if (!code) throw new Error("Fake Google callback has no code");
+
+    await worker.db.transaction(async (tx) => {
+      await lockWorkOSRetentionEmail(tx, emailHash);
+      await tx.insert(workosRetentionGuard).values({
+        emailHash,
+        authUntil: now,
+        providerUserId: `user_${randomUUID()}`,
+        claimToken: randomUUID(),
+        claimUntil: new Date(now.getTime() + 5 * 60_000),
+      });
+      // An account can appear after cleanup finds a candidate. The web
+      // pool must wait for the worker's uncommitted claim before linking.
+      await web.seed.member({ email });
+      completing = visitor.completeGoogleSignIn({ code });
+      void completing.catch(() => {});
+      await web.waitForLockWaiters(1);
+    });
+
+    expect(await completing).toEqual({ ok: false, error: "no_account" });
+    expect(web.deps.cookies.header()).toBe("");
+  } finally {
+    await Promise.allSettled([completing]);
+    await web.db
+      .delete(workosRetentionGuard)
+      .where(eq(workosRetentionGuard.emailHash, emailHash));
+    await web.deps.settings.set("auth.googleSignIn", oldSetting);
+    web.deps.cookies.clear();
   }
 });

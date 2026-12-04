@@ -97,6 +97,8 @@ export const CONSENT_METHODS = [
   "otp_link",
   "paper_form",
   "staff_recorded",
+  // A guardian with no account, verified by an emailed code (#408).
+  "email_code",
 ] as const;
 export type ConsentMethod = (typeof CONSENT_METHODS)[number];
 

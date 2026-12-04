@@ -32,12 +32,13 @@ _Avoid_: Login, token
 
 **Sign-in code**:
 A short-lived number emailed to a User to prove they hold that address; it
-is how people sign up and sign in, with no password.
+is used for sign-up and can also be used for sign-in.
 _Avoid_: OTP (in copy), password, token
 
 **Sign-in method**:
-The way to receive sign-in codes: email only. General SMS delivery is
-separate and stays off until FOA's SMS sender registration is approved.
+The way to authenticate: email code, or Google for existing Users when
+enabled. General SMS delivery stays off until FOA's SMS sender registration
+is approved.
 _Avoid_: Login type, provider
 
 **Role**:
@@ -60,9 +61,9 @@ Judges, coordinators and volunteers are not Staff.
 _Avoid_: Admins, employees, team
 
 **Second factor**:
-A second proof that a User is who they say, after the Sign-in code: a code from
-an authenticator app or a passkey on their device. Staff must add one and pass
-it once in each Session before any staff page or staff action.
+A second proof that a User is who they say, after their first sign-in method:
+a code from an authenticator app or a passkey on their device. Staff must add
+one and pass it once in each Session before any staff page or staff action.
 _Avoid_: 2FA (in copy), MFA, OTP
 
 **Step-up**:

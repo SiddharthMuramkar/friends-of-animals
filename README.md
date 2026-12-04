@@ -42,6 +42,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | Public pages (home, about, impact, competitions, blog, legal) | Works                                          | -                                                                                                                                                                     |
 | `/api/health`                                                 | Works; health says `"facts":"incomplete"`      | FOA's real facts are not entered (HR-21)                                                                                                                              |
 | Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon" | WorkOS production configuration and rehearsal (HR-12)                                                                                                                 |
+| Google sign-in                                                | **Off** by default                             | Existing verified users only. Requires WorkOS Google OAuth setup and policy-copy approval (#509).                                                                     |
 | Staff area (`/admin/*`)                                       | Nobody can use it                              | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                                                              |
 | Phone (SMS) sign-in                                           | Removed (#333)                                 | `sms.enabled` remains for unrelated notifications                                                                                                                     |
 | Payments, refunds                                             | Every payment refused                          | No live Razorpay keys (HR-15)                                                                                                                                         |
@@ -481,6 +482,7 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 
 - **WorkOS handles authentication** ([ADR 0010](docs/adr/0010-workos-identity-provider.md)). WorkOS sends sign-in codes and authentication invitations. FOA verifies the resulting WorkOS identity, retains the account, consent and role checks, and never creates an account from sign-in. FOA signs up an account, saves any consent and records the welcome event and WorkOS link in one transaction.
 - **Email codes:** WorkOS delivers six digits valid for 10 minutes, with three wrong guesses and three requests per minute per address. FOA also enforces its address, IP-network and daily limits in Postgres. Local and CI use a fake capture-only provider. FOA’s general sender continues to deliver app notices and guardian/consent codes.
+- **Google sign-in** (#509) uses WorkOS OAuth for existing verified FOA accounts. `auth.googleSignIn` defaults to off pending policy-copy approval and owner setup. FOA account creation uses the email flow governed by `auth.signupMode`. [ADR 0010 amendment](docs/adr/0010-workos-identity-provider.md#amendment-on-2026-12-04-for-google-sign-in-509)
 - **Email-only identity** (#333, ADR 0006): every User must have an email. Optional phones remain encrypted contact data with their blind index. Phone sign-up, sign-in and related limits are removed. General SMS delivery is separate. FOA-owned guardian confirmation codes remain 6 digits, 10 minutes, five wrong guesses, with their existing request allowances and the same stored hashes and secret.
 - **Sessions** link each WorkOS session to one FOA session, capped at 30 days. Staff sessions use `auth.staffSessionHours` (12 by default). Refresh does not extend the FOA cap. Signing out or ending a device session deletes it locally and queues WorkOS revocation.
 - **Second factor:** staff roles must enrol a TOTP app or a passkey and pass it once per session ([`second-factor`](#second-factor)). **Step-up** means passing it again within the last 10 minutes. Actions marked `stepUp(...)` in a policy need it: granting and revoking roles, changing settings, resetting a second factor, setting fees, deciding refunds.
@@ -863,6 +865,19 @@ School link consent: a coordinator sends a link to the guardian contact the scho
 - **Pages:** `/institution/registrations/[ref]/consents`, public `/consent/[token]`.
 - **Events:** `consent.link_sent` → `consent_links.deliver`. **Gated:** `consentLinksActive()` is true only in `local` (`repository.ts`).
 - **Tests:** `send-link.test.ts`, `answer-link.test.ts`, `answer-link.pg.test.ts`, `verify-link.test.ts`; E2E `83-code-link-consent.spec.ts`.
+
+### guardian-withdrawal
+
+A school-route guardian with no account withdraws a child's participation, or public display consent they gave through a code link, by an emailed code (#408). Staff record the same for phone-only families through `consent-forms/staff-guardian-withdrawal.ts`.
+
+- **Table:** `guardian_withdrawal_code` (keyed hashes only; one row per address). An expired row stops working at once; the next code request, from anyone, deletes every expired row, and no job sweeps the table. `participant_profile.guardian_email_hash` is the guardian email's blind index, written with the profile.
+- **Backfill:** profiles saved before `0180` have no index, and SQL can't compute one (it is keyed with `FIELD_HMAC_KEY`). Run `pnpm registration:backfill-guardian-email-hashes [--target <host>/<database>]` (`registration/guardian-email-hashes.ts`) once on any database that held school enrolments before `0180`, with that database's field keys; rerunning it changes nothing.
+- **Use cases:** `guardianWithdrawalAvailable`, `requestGuardianWithdrawalCode`, `verifyGuardianWithdrawalCode`, `viewGuardianWithdrawal`, `withdrawAsGuardian`, `endGuardianWithdrawalSession`.
+- **Rules** (`domain/code.ts`, `input.ts`): malformed fields are refused as `invalid_input` before any lookup, so no answer depends on what an address holds; human check; five codes per address and ten per network an hour; a code lasts 10 minutes and 5 tries, a new one replaces it; a right code opens a 15-minute session. Every address gets the same answer and a code, matched or not, and send failures are hidden. The session shows only first name and school; participation is withdrawable for current enrolments of minors under that email, display consent only where that address gave it by link. Withdrawals are consent events with method `email_code`; repeating changes nothing. Works while child routes are paused.
+- **Who may call:** anyone on the site; never the platform's own processes.
+- **Gated:** codes need `emailReady` (`emailSenderReady`), false in production until #388 approves the code email; the page then shows FOA contact facts. The code is sent at once, not through the outbox, like a guardian's phone code, and names no template, so #502's production sender would refuse it too.
+- **Migrations:** `0179_408_pre_consent_method_email_code` (rule F2), `0180_408_guardian_withdrawal_codes`.
+- **Tests:** `self-withdrawal.test.ts`, `registration/guardian-email-hashes.test.ts`.
 
 ### contact
 
@@ -1457,13 +1472,14 @@ Runtime settings a super admin changes without a deploy.
 
 - **Table:** `setting`. **Use cases:** `listSettings` (super admin), `changeSetting` (`stepUp(super_admin)`). `readSetting` and `databaseSettings` back the `settings` port.
 - **Page:** `/admin/settings`.
-- **Sign-up (#343):** `auth.signupMode` is closed, listed addresses only, or open. Local and CI default open. Production defaults to listed and stays closed until the privacy notice and terms have published revisions and a super admin records an owner sign-off issue after Step-up. Closing or narrowing access requires no sign-off. Settings changes audit previous and new values and any sign-off by issue number. The allowlist stores normalized addresses encrypted with a separate blind index; added addresses expire after 30 days and removal revokes access immediately. Sign-in is separate.
+- **Sign-up (#343):** `auth.signupMode` is closed, listed addresses only, or open. Local and CI default open. Production defaults to listed and stays closed until the privacy notice and terms have published revisions and a super admin records an owner sign-off issue after Step-up. Production listed sign-up requires a matching WorkOS invitation and FOA allowlist entry. Approved open sign-up accepts a verified WorkOS email without an invitation. Closing or narrowing access requires no sign-off. Settings changes audit previous and new values and any sign-off by issue number. The allowlist stores normalized addresses encrypted with a separate blind index; added addresses expire after 30 days and removal revokes access immediately. Sign-in is separate.
 - **Catalogue** (`catalogue.ts`):
 
   | Key                                                                          | Default    | Note                                                  |
   | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
   | `auth.staffSessionHours`                                                     | 12         | 1 to 24                                               |
   | `auth.emailSignIn`                                                           | true       | production also needs WorkOS ready                    |
+  | `auth.googleSignIn`                                                          | false      | requires WorkOS Google OAuth and policy-copy approval |
   | `sms.enabled`                                                                | false      | waits for HR-14                                       |
   | `org.has80G`, `org.fcraEnabled`                                              | false      | HR-16                                                 |
   | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty      | HR-21                                                 |

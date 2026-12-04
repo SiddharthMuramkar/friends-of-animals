@@ -14,6 +14,8 @@ export const IDENTITY_POLICY = {
   // Signing up and signing in are for people who aren't signed in.
   requestEmailCode: signedOut,
   verifyEmailCode: signedOut,
+  startGoogleSignIn: signedOut,
+  completeGoogleSignIn: signedOut,
   // Which ways in are on is no secret: the sign-in pages ask for whoever
   // is looking at them. Not the platform itself, which never signs in.
   signInMethods: anyOf(signedOut, signedIn),

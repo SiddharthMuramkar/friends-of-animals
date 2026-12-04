@@ -29,6 +29,7 @@
     "ops:production": "tsx scripts/production-operations.ts",
     "offsite:restore": "tsx scripts/offsite-restore.ts",
     "directory:import-pincodes": "tsx scripts/import-pincodes.ts",
+    "registration:backfill-guardian-email-hashes": "tsx scripts/backfill-guardian-email-hashes.ts",
     "worker:dev": "APP_ENV=local tsx watch src/worker/main.ts",
     "brand:assets": "tsx scripts/brand-assets.ts",
     "art:build": "tsx scripts/site-art/build.ts",

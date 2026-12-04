@@ -3,32 +3,26 @@
 import { z } from "zod";
 
 import { authorize } from "../access/can";
-import { uuidv7 } from "../ids";
 import { invalidInput, type InvalidInput } from "../input";
 import { errorSummaryForLogs } from "../errors";
 import type { SignUpConsentOutcome } from "../modules/consent";
-import { emit } from "../outbox/emit";
-import {
-  IdentityUnavailableError,
-  type IdentityProvider,
-  type IdentitySession,
-} from "../ports/identity-provider";
 import type { UseCaseContext } from "../use-cases";
 import { reserveCodeAllowance } from "./rate-limit";
-import { endSessions } from "./session-mutations";
 import { isSignupAllowed } from "./signup-eligibility";
 import {
   codeInput as code,
   nameInput as name,
+  reportIdentityUnavailable,
   visitorMeta,
 } from "./sign-in-shared";
 import {
   openLinkedWorkOSSession,
   type LinkedSession,
   registerLinkedWorkOSAccount,
+  revokeUnusedWorkOSSession,
+  saveLinkedWorkOSSession,
 } from "./workos-session";
 import { reserveWorkOSAuthentication } from "./workos-retention-guard";
-import { saveWorkosSessionCookie } from "./workos-session-cookie";
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const invitationToken = z.string().trim().min(1).max(2048).optional();
@@ -97,16 +91,12 @@ async function allowedToSignUp(
   ctx: UseCaseContext,
   data: { email: string; invitationToken?: string | undefined }
 ): Promise<boolean> {
-  if (ctx.appEnv === "production" && !data.invitationToken) return false;
   return isSignupAllowed(ctx.db, data.email, {
     appEnv: ctx.appEnv,
     blindIndex: ctx.blindIndex,
     now: ctx.clock.now(),
+    hasNativeInvitation: data.invitationToken !== undefined,
   });
-}
-
-function reportUnavailable(ctx: UseCaseContext, where: string): void {
-  ctx.errors.report(new IdentityUnavailableError(), { where });
 }
 
 export async function requestEmailCode(
@@ -152,7 +142,7 @@ export async function requestEmailCode(
   if (reserved !== "reserved") {
     await allowance.refund();
     if (reserved === "cleanup_pending") return { ok: true };
-    reportUnavailable(ctx, "identity.retention_guard");
+    reportIdentityUnavailable(ctx, "identity.retention_guard");
     return PROVIDER_UNAVAILABLE;
   }
   if (data.intent === "sign-up" && data.invitationToken) {
@@ -162,7 +152,7 @@ export async function requestEmailCode(
     if (!invitation.ok || !invitation.value) {
       await allowance.refund();
       if (!invitation.ok && invitation.error === "provider_unavailable") {
-        reportUnavailable(ctx, "identity.check_invitation");
+        reportIdentityUnavailable(ctx, "identity.check_invitation");
       }
       return { ok: true };
     }
@@ -179,27 +169,8 @@ export async function requestEmailCode(
     };
   }
   await allowance.refund();
-  reportUnavailable(ctx, "identity.request_code");
+  reportIdentityUnavailable(ctx, "identity.request_code");
   return PROVIDER_UNAVAILABLE;
-}
-
-async function revokeUnusedSession(
-  ctx: UseCaseContext,
-  provider: IdentityProvider,
-  identity: IdentitySession
-): Promise<void> {
-  try {
-    await provider.revokeSession(identity.providerSessionId);
-  } catch {
-    await ctx.db.transaction((tx) =>
-      emit(tx, ctx.clock, {
-        type: "identity.session_ended",
-        aggregate: { type: "session", id: uuidv7(ctx.clock.now()) },
-        payload: { providerSessionId: identity.providerSessionId },
-      })
-    );
-    reportUnavailable(ctx, "identity.revoke_unused_session");
-  }
 }
 
 export async function verifyEmailCode(
@@ -226,7 +197,7 @@ export async function verifyEmailCode(
   if (reserved === "cleanup_pending")
     return { ok: false, error: "code_invalid" };
   if (reserved !== "reserved") {
-    reportUnavailable(ctx, "identity.retention_guard");
+    reportIdentityUnavailable(ctx, "identity.retention_guard");
     return PROVIDER_UNAVAILABLE;
   }
   const verified = await provider.authenticateCode({
@@ -238,7 +209,7 @@ export async function verifyEmailCode(
   });
   if (!verified.ok) {
     if (verified.error === "provider_unavailable") {
-      reportUnavailable(ctx, "identity.verify_code");
+      reportIdentityUnavailable(ctx, "identity.verify_code");
       return PROVIDER_UNAVAILABLE;
     }
     return {
@@ -265,6 +236,7 @@ export async function verifyEmailCode(
           {
             name: data.name,
             email: data.email,
+            hasNativeInvitation: data.invitationToken !== undefined,
             ...(data.messagesConsent
               ? { messagesConsent: data.messagesConsent }
               : {}),
@@ -273,44 +245,25 @@ export async function verifyEmailCode(
         )
       : openLinkedWorkOSSession(ctx, identity, data.email, meta));
   } catch (error) {
-    await revokeUnusedSession(ctx, provider, identity).catch(() =>
-      reportUnavailable(ctx, "identity.cleanup_failed_login")
+    await revokeUnusedWorkOSSession(
+      ctx,
+      provider,
+      identity.providerSessionId
+    ).catch(() =>
+      reportIdentityUnavailable(ctx, "identity.cleanup_failed_login")
     );
     throw new Error(
       `Could not bind the WorkOS session: ${errorSummaryForLogs(error)}`
     );
   }
   if (!linked) {
-    await revokeUnusedSession(ctx, provider, identity);
+    await revokeUnusedWorkOSSession(ctx, provider, identity.providerSessionId);
     return {
       ok: false,
       error: data.intent === "sign-up" ? "code_invalid" : "no_account",
     };
   }
-  if (!identity.externalId) {
-    try {
-      await provider.setExternalId(identity.providerUserId, linked.userId);
-    } catch {
-      // The verified email and local link stay authoritative. A subsequent
-      // successful sign-in repairs the provider's opaque reference.
-      reportUnavailable(ctx, "identity.repair_external_id");
-    }
-  }
-
-  const { userId, sessionId, expiresAt } = linked;
-  try {
-    await saveWorkosSessionCookie(
-      ctx.cookies,
-      ctx.appEnv,
-      identity.sealedSession,
-      expiresAt
-    );
-  } catch {
-    await ctx.db.transaction((tx) =>
-      endSessions(tx, ctx.clock, { userIds: [userId], sessionId })
-    );
-    throw new Error("Could not save the authenticated session cookie");
-  }
+  await saveLinkedWorkOSSession(ctx, provider, identity, linked);
   return {
     ok: true,
     userId: linked.userId,

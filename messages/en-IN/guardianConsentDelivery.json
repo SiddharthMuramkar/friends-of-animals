@@ -9,6 +9,10 @@
     "code": {
       "subject": "Your guardian consent code",
       "text": "Your Friends of Animals guardian consent code is {code}. It expires on {expiresAt}."
+    },
+    "withdrawalCode": {
+      "subject": "Your Friends of Animals withdrawal code",
+      "text": "Someone asked to withdraw a child's school competition consent using this email address. Your code is {code}. It expires on {expiresAt}.\n\nIf no children are recorded under this address, the page will say so after you enter the code. If you did not ask, you can ignore this email.\n\nFriends of Animals"
     }
   }
 }

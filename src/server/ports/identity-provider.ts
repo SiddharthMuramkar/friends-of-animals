@@ -72,6 +72,13 @@ export interface IdentityProvider extends IdentityMaintenance {
     code: string;
     invitationToken?: string | undefined;
   }): Promise<IdentityResult<IdentitySession>>;
+  googleAuthorizationUrl(input: {
+    state: string;
+    redirectUri: string;
+  }): Promise<IdentityResult<string>>;
+  authenticateOAuthCode(input: {
+    code: string;
+  }): Promise<IdentityResult<IdentitySession>>;
   readSession(sealedSession: string): Promise<IdentitySession | null>;
   refreshSession(sealedSession: string): Promise<IdentitySession | null>;
   sendInvitation(

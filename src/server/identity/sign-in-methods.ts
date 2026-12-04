@@ -1,12 +1,15 @@
 import { authorize } from "../access/can";
 import type { UseCaseContext } from "../use-cases";
 
-/** Email is the only sign-in method. */
-export type SignInMethods = { email: boolean };
+export type SignInMethods = { email: boolean; google: boolean };
 
 export async function signInMethods(
   ctx: UseCaseContext
 ): Promise<SignInMethods> {
   await authorize(ctx, "signInMethods");
-  return { email: await ctx.settings.get("auth.emailSignIn") };
+  const [email, google] = await Promise.all([
+    ctx.settings.get("auth.emailSignIn"),
+    ctx.settings.get("auth.googleSignIn"),
+  ]);
+  return { email, google };
 }
