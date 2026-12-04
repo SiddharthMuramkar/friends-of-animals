@@ -38,7 +38,7 @@ import { ExplainState } from "@/components/site/explain-state";
 import { Photo } from "@/components/site/photo";
 import { SampleTag } from "@/components/site/sample-tag";
 import { Section } from "@/components/site/section";
-import { TileMarker } from "@/components/site/tile";
+import { type TileHue, TileMarker } from "@/components/site/tile";
 import { getSampleCompetitions } from "@/content/sample";
 import { homeCompetitions } from "@/content/sample/selectors";
 import type { SiteImageId } from "@/lib/images";
@@ -231,6 +231,32 @@ function Hero({ home }: { home: HomeLayout }) {
   );
 }
 
+// One logo tile colour per card, all six different. Where it is free, a card
+// keeps its destination's own hue (competitions pink, schools green).
+const QUICK_LINKS = [
+  {
+    route: ROUTES.competitions,
+    icon: Trophy,
+    key: "competitions",
+    hue: "pink",
+  },
+  { route: ROUTES.schools, icon: School, key: "schools", hue: "green" },
+  { route: ROUTES.events, icon: CalendarDays, key: "events", hue: "teal" },
+  { route: ROUTES.gallery, icon: Palette, key: "gallery", hue: "yellow" },
+  { route: ROUTES.ngos, icon: PawPrint, key: "ngos", hue: "blue" },
+  { route: ROUTES.adopt, icon: Heart, key: "adopt", hue: "red" },
+] as const;
+
+// Static class strings so Tailwind sees every one.
+const QUICK_LINK_ICON: Record<TileHue, string> = {
+  red: "bg-section-red text-section-red-heading",
+  green: "bg-section-green text-section-green-heading",
+  blue: "bg-section-blue text-section-blue-heading",
+  yellow: "bg-section-yellow text-section-yellow-heading",
+  teal: "bg-section-teal text-section-teal-heading",
+  pink: "bg-section-pink text-section-pink-heading",
+};
+
 /** The busiest visitor journeys are discoverable before the long CMS
  * sections, including modules whose content may be empty at launch. */
 async function QuickLinks() {
@@ -238,50 +264,45 @@ async function QuickLinks() {
     getTranslations("home.quickLinks"),
     getTranslations("nav.links"),
   ]);
-  const entries = [
-    { route: ROUTES.competitions, icon: Trophy, key: "competitions" },
-    { route: ROUTES.schools, icon: School, key: "schools" },
-    { route: ROUTES.events, icon: CalendarDays, key: "events" },
-    { route: ROUTES.gallery, icon: Palette, key: "gallery" },
-    { route: ROUTES.ngos, icon: PawPrint, key: "ngos" },
-    { route: ROUTES.adopt, icon: Heart, key: "adopt" },
-  ] as const;
   return (
-    <section
-      className="border-y border-border bg-surface py-7 sm:py-10"
-      aria-label={t("title")}
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <h2 className="text-h3 text-ink">{t("title")}</h2>
-        <p className="mt-2 max-w-prose text-ink-muted">{t("lead")}</p>
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {entries.map(({ route, icon: Icon, key }) => (
-            <li key={key} className="min-w-0">
-              <SiteLink
-                href={route.path}
-                className="group flex h-full min-w-0 items-start gap-3 rounded-2xl border border-border bg-background p-4 hover:border-border-strong hover:bg-surface-muted"
+    <Section labelledBy="home-next" width="wide">
+      <SectionHeading
+        id="home-next"
+        eyebrow={t("eyebrow")}
+        tile="blue"
+        title={t("title")}
+        lead={t("lead")}
+      />
+      <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        {QUICK_LINKS.map(({ route, icon: Icon, key, hue }) => (
+          <li key={key} className="flex min-w-0">
+            <SiteLink
+              href={route.path}
+              className="group flex w-full min-w-0 items-start gap-3 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 sm:gap-4 sm:p-6"
+            >
+              <span
+                className={cn(
+                  "hidden size-10 shrink-0 items-center justify-center rounded-[22%] min-[22rem]:flex sm:size-12",
+                  QUICK_LINK_ICON[hue]
+                )}
               >
-                <span className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-section-blue text-section-blue-heading min-[24rem]:flex">
-                  <Icon aria-hidden="true" className="size-5" />
+                <Icon aria-hidden="true" className="size-5 sm:size-6" />
+              </span>
+              <span className="min-w-0 flex-1 wrap-anywhere">
+                <span className="block font-display text-h4 leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline">
+                  {tn(key)}
                 </span>
-                <span className="min-w-0 flex-1 wrap-anywhere">
-                  <span className="block font-bold text-ink group-hover:underline">
-                    {tn(key)}
-                  </span>
-                  <span className="mt-1 block text-sm text-ink-muted">
-                    {t(key)}
-                  </span>
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="mt-2 hidden size-4 shrink-0 text-link sm:block"
-                />
-              </SiteLink>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+                <span className="mt-1.5 block text-ink-muted">{t(key)}</span>
+              </span>
+              <ArrowRight
+                aria-hidden="true"
+                className="mt-1 hidden size-5 shrink-0 text-link transition-transform motion-safe:group-hover:translate-x-1 sm:block"
+              />
+            </SiteLink>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
