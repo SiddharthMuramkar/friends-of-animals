@@ -228,7 +228,7 @@ describe("envSchema", () => {
   });
 });
 
-describe("envSchema: WorkOS rehearsal", () => {
+describe("envSchema: WorkOS configuration", () => {
   const fixture = {
     APP_ENV: "production",
     APP_URL: "https://rehearsal.friendsofanimals.dev",
@@ -249,6 +249,22 @@ describe("envSchema: WorkOS rehearsal", () => {
     });
     expect(parseEnv(buildEnvSchema, fixture)).not.toHaveProperty(
       "WORKOS_STAGING_RECIPIENTS"
+    );
+  });
+
+  it("passes the Production credentials fingerprint only to the runtime schema", () => {
+    const configured = {
+      ...fixture,
+      APP_URL: "https://friendsofanimals.dev",
+      VERCEL_ENV: "production",
+      WORKOS_STAGING_RECIPIENTS: undefined,
+      WORKOS_PRODUCTION_CREDENTIALS_SHA256: "a".repeat(64),
+    };
+    expect(
+      parseEnv(envSchema, configured).WORKOS_PRODUCTION_CREDENTIALS_SHA256
+    ).toBe(configured.WORKOS_PRODUCTION_CREDENTIALS_SHA256);
+    expect(parseEnv(buildEnvSchema, configured)).not.toHaveProperty(
+      "WORKOS_PRODUCTION_CREDENTIALS_SHA256"
     );
   });
 

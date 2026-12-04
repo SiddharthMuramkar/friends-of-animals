@@ -47,8 +47,18 @@ invitation on authenticated sign-up.
 
 The website requires all of `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and a
 unique `WORKOS_COOKIE_PASSWORD` of at least 32 characters per environment.
-The Worker needs only `WORKOS_API_KEY`. Keep secrets in the approved
-environment store. Production activation is tracked separately in
+In Production, an opaque `sk_` key also requires
+`WORKOS_PRODUCTION_CREDENTIALS_SHA256`. The owner verifies that the key and
+Client ID were issued by the same FOA Production environment, then stores
+the lowercase hex SHA-256 of the trimmed Client ID, one LF, and the trimmed
+API key, with no final LF. Store the digest separately in Vercel Production
+with the other credentials. Recompute it from the verified pair when either
+value changes. A configured digest must match; legacy `sk_live_` keys work
+without a digest. Preview still requires an `sk_test_` key.
+
+The Worker checks the same key and digest when applicable. It uses only
+the API key to call WorkOS. Keep secrets in the approved environment store.
+Production activation is tracked separately in
 [owner activation](https://github.com/SiddharthMuramkar/friends-of-animals/issues/418).
 
 ## Nightly WorkOS identity retention

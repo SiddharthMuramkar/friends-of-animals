@@ -42,6 +42,15 @@ it("requires an allowlisted address and a target separate from all supplied live
   expect(() =>
     rehearsalScope(draft, { ...env, GITHUB_ACTIONS: "true" })
   ).toThrow("isolated local shell");
+  expect(() =>
+    rehearsalScope(draft, { ...env, WORKOS_API_KEY: "sk_opaque_synthetic" })
+  ).toThrow("isolated local shell");
+  expect(() =>
+    rehearsalScope(draft, {
+      ...env,
+      WORKOS_PRODUCTION_CREDENTIALS_SHA256: "synthetic",
+    })
+  ).toThrow("isolated local shell");
   for (const field of ["projectId", "branchId", "endpointId"] as const) {
     expect(() =>
       rehearsalScope(
