@@ -541,7 +541,7 @@ if [[ "$MODE" == "live" ]]; then
 else
   open_url "https://razorpay.com/docs/payments/payments/test-card-details/"
   step "Pay with a Razorpay test card or the test UPI id from that page."
-  note "If Checkout says payments aren't set up, the Preview refuses test keys (see #504)."
+  note "If Checkout says payments aren't set up, check the three RAZORPAY_* are rzp_test_ keys on the Preview target and the build includes #504."
 fi
 open_url "$ORIGIN/donate"
 step "Give ₹100 as a guest, to an inbox you control. Pay in Razorpay Checkout."
@@ -550,6 +550,11 @@ step "The thank-you email arrives from $SENDER with a Receipt link."
 confirm "Did the email arrive?" || { warn "Check Resend → Emails, and the outbox (notifications)."; exit 1; }
 step "Open the Receipt link: it shows a FOA-RCPT-… number and ₹100."
 confirm "Does the Receipt open?" || exit 1
+if [[ "$MODE" == "test" ]]; then
+  open_url "$ORIGIN/receipts/request"
+  step "Ask for a new link with the same email and the FOA-RCPT-… number."
+  confirm "Did a second email arrive, and does its link open the Receipt?" || { warn "Check Resend → Emails and the outbox."; exit 1; }
+fi
 step "Razorpay → Webhooks → this webhook: the deliveries answered 200."
 confirm "Did the webhook deliveries succeed?" || { warn "Check the URL, the events and the secret (stage 3)."; exit 1; }
 pause
