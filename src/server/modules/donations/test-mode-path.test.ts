@@ -115,9 +115,9 @@ function previewRehearsal(h: Harness) {
   };
 }
 
-async function staff(h: Harness, role: "finance", email: string) {
+async function financeStaff(h: Harness, email: string) {
   const account = await h.seed.member({ email });
-  await h.seed.grant(account, { role, scope: { type: "global" } });
+  await h.seed.grant(account, { role: "finance", scope: { type: "global" } });
   return h.signIn(account);
 }
 
@@ -179,8 +179,8 @@ describe("donations on the Preview rehearsal, Razorpay test mode and Resend (#50
       ).ok
     ).toBe(true);
 
-    const asker = await staff(h, "finance", "finance-a@example.test");
-    const approver = await staff(h, "finance", "finance-b@example.test");
+    const asker = await financeStaff(h, "finance-a@example.test");
+    const approver = await financeStaff(h, "finance-b@example.test");
     const requested = await preview.app.as(asker).requestDonationRefund({
       donationId,
       reason: "The donor gave twice by mistake and asked us to return one.",
