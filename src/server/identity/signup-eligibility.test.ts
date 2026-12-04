@@ -19,6 +19,7 @@ function eligibility(h: Harness) {
     blindIndex: h.deps.blindIndex,
     now: h.clock.now(),
     appEnv: "production" as const,
+    hasNativeInvitation: true,
   };
 }
 

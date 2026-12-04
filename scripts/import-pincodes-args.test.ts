@@ -53,4 +53,18 @@ describe("importTarget", () => {
       error: expect.stringContaining("doesn't match DIRECT_URL"),
     });
   });
+
+  it("names another data script in its refusal", () => {
+    expect(
+      importTarget("postgres://foa:foa@db.example.org/foa", undefined, {
+        name: "a guardian email backfill",
+        verb: "backfill",
+      })
+    ).toEqual({
+      ok: false,
+      error: expect.stringMatching(
+        /a guardian email backfill without --target.* To backfill that database on purpose, pass --target db\.example\.org\/foa\.$/s
+      ),
+    });
+  });
 });

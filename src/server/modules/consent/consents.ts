@@ -113,7 +113,7 @@ export type ConsentEventToAppend = {
   actorRole?: Role | null;
 } & (
   | {
-      method: Exclude<ConsentMethod, "otp_link">;
+      method: Exclude<ConsentMethod, "otp_link" | "email_code">;
       subject: ConsentSubject;
       giverUserId: string;
       /** Set for guardian or adult publication consent in a competition. */
@@ -128,6 +128,13 @@ export type ConsentEventToAppend = {
         contactHash: string;
         consentLinkId: string;
       };
+    }
+  | {
+      /** A guardian with no account withdraws by an emailed code (#408). */
+      method: "email_code";
+      subject: { type: "participant_profile"; id: string };
+      competitionId: string;
+      giver: { kind: "guardian_email"; contactHash: string };
     }
 );
 
@@ -171,14 +178,18 @@ export async function appendConsentEvent(
     occurredAt = nextEventTime(state, now);
     id = nextEventId(occurredAt);
   }
-  const contact = event.method === "otp_link" ? event.giver : null;
+  const contact =
+    event.method === "otp_link" || event.method === "email_code"
+      ? event.giver
+      : null;
+  const link = event.method === "otp_link" ? event.giver : null;
   await tx.insert(consentEvent).values({
     id,
     subjectType: event.subject.type,
     subjectId: event.subject.id,
-    giverUserId: event.method === "otp_link" ? null : event.giverUserId,
+    giverUserId: "giverUserId" in event ? event.giverUserId : null,
     giverContactHash: contact?.contactHash ?? null,
-    consentLinkId: contact?.consentLinkId ?? null,
+    consentLinkId: link?.consentLinkId ?? null,
     purpose: event.purpose,
     documentId: event.documentId,
     action: event.action,
@@ -210,7 +221,7 @@ export async function appendConsentEvent(
       action: `consent.${event.action}`,
       entity: { type: "consent_event", id },
       before: null,
-      after: contact ? { ...ids, consentLinkId: contact.consentLinkId } : ids,
+      after: link ? { ...ids, consentLinkId: link.consentLinkId } : ids,
       // Giving and withdrawing one's own consent needs no role; a
       // guardian's for a child is allowed by their guardian role.
       actorRole: event.actorRole ?? null,

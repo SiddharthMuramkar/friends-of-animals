@@ -38,9 +38,13 @@ inventory shows WorkOS processing and the active retention period.
 In production Resend (ADR-0011) receives each donation message FOA sends:
 the donor's email address, the subject and the rendered body, which holds
 the donor's name, the amount, the Receipt number and, for a thank-you or a
-receipt link, a 7-day Receipt link. No other workflow sends through it.
-Resend keeps its own sending logs; the sending region is chosen when the
-owner installs the integration (#505). FOA stores no Resend message ID.
+receipt link, a 7-day Receipt link. No other FOA workflow sends through it.
+Once the owner points WorkOS's custom email provider at the same Resend
+account (#505 wizard, stage 6), WorkOS's sign-in codes and invitations go
+through it too: the recipient's address, the code or invitation link, and
+FOA's WorkOS environment name. Resend keeps its own sending logs; the
+sending region is the owner's choice at install (#505). FOA stores no
+Resend message ID.
 Counsel must confirm the legal basis, transfers and disclosure before
 real-data activation (pending; no wording here is approved).
 
@@ -223,6 +227,34 @@ The existing consent event records the enrolment’s consent scope, version and
 staff-recorded method. Its audit entry records the enrolment ID and how
 authority was verified. These records follow consent-event and audit-log
 retention. The withdrawal page collects no contact or child details.
+
+### Guardian withdrawals without an account (#408)
+
+A school-route guardian enters an email address after the human check and
+gets a one-time code. `guardian_withdrawal_code` holds one row per address,
+keyed by a blind index of the address (never the address): two keyed
+hashes of it, the code's keyed digest, its wrong tries, and after a right
+code the digest of a 15-minute session token. A code lasts 10 minutes and
+five tries; a new code replaces the row's code, tries and session. An
+expired row stops working at once, but no job sweeps the table: the next
+code request, from anyone, deletes every expired row. Requests count against
+`form_rate_limit` (five per address and ten per network an hour, keyed
+hashes only).
+
+`participant_profile.guardian_email_hash` is a blind index of the guardian
+email a school recorded, so the verified address finds its children. It is
+cleared with the email (erasure) and follows the profile's retention. A
+profile saved before migration `0180` gets its index from
+`pnpm registration:backfill-guardian-email-hashes`, which decrypts the
+recorded email in the app and stores only the index; until it runs, staff-
+assisted withdrawal still works for that child.
+
+The verified guardian sees only each matching child's first name and
+school. A withdrawal appends a consent event with method `email_code`, the
+address's consent-link contact hash as the giver, no account, and the
+enrolment's declaration version (or the display consent version it
+withdraws). Its audit entry holds the competition, document and version,
+without IP or user agent. Both follow consent-event and audit-log retention.
 
 ## Blind judging
 

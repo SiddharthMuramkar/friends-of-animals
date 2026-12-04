@@ -36,6 +36,7 @@ import { emailSenderFor, emailSenderReady } from "./ports/email-sender-for";
 import { captureEmailSender } from "./ports/email-capture";
 import type { IdentityProvider } from "./ports/identity-provider";
 import { fakeIdentityProvider } from "./ports/identity-provider-fake";
+import { SEED_ACCOUNTS } from "./seed/accounts";
 import {
   identityProviderFor,
   websiteWorkosConfig,
@@ -175,18 +176,17 @@ export function scannerFor(
 }
 
 /**
- * The runtime settings use cases read: `settings`, except that email
- * sign-in (`auth.emailSignIn`) stays off while it can't work here, however
- * it is switched. Switching it off works everywhere.
+ * Email and Google sign-in stay off when the identity provider is unavailable.
  */
 export function settingsFor(
   settings: Settings,
-  { emailSignInReady: ready }: { emailSignInReady: boolean }
+  { identityProviderReady }: { identityProviderReady: boolean }
 ): Settings {
-  if (ready) return settings;
+  if (identityProviderReady) return settings;
   return {
     async get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {
-      if (key === "auth.emailSignIn") return false as SettingValue<K>;
+      if (key === "auth.emailSignIn" || key === "auth.googleSignIn")
+        return false as SettingValue<K>;
       return settings.get(key);
     },
   };
@@ -223,7 +223,7 @@ const LOCAL_IDENTITY = Symbol.for("foa.localIdentityProvider");
  * Next.js bundles server actions and route handlers separately. Share the
  * local/CI fake so both can read the same in-memory sessions.
  */
-function localIdentityProvider(): IdentityProvider {
+function localIdentityProvider(googleEmail?: string): IdentityProvider {
   const server = globalThis as { [LOCAL_IDENTITY]?: IdentityProvider };
   if (!server[LOCAL_IDENTITY]) {
     const mailbox = captureEmailSender({ db, clock: systemClock });
@@ -231,6 +231,7 @@ function localIdentityProvider(): IdentityProvider {
       now: () => systemClock.now(),
       accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
       captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
+      ...(googleEmail ? { googleEmail } : {}),
     });
   }
   return server[LOCAL_IDENTITY];
@@ -244,10 +245,20 @@ export function productionDeps(): Deps {
     const config = env();
     const secret = config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
     const emailReady = emailSenderReady(config.APP_ENV);
+    const useGoogleFixture =
+      config.APP_ENV === "local" &&
+      Boolean(config.CAPTURE_MAILBOX_TOKEN) &&
+      ["localhost", "127.0.0.1", "[::1]"].includes(
+        new URL(config.APP_URL).hostname
+      );
     const identityProvider = identityProviderFor({
       appEnv: config.APP_ENV,
       workos: websiteWorkosConfig(config),
-      fake: localIdentityProvider,
+      // Only the local loopback fake can supply a seeded Google account.
+      fake: () =>
+        localIdentityProvider(
+          useGoogleFixture ? SEED_ACCOUNTS.members[2].email : undefined
+        ),
     });
     production = {
       appEnv: config.APP_ENV,
@@ -280,7 +291,7 @@ export function productionDeps(): Deps {
       files: filesConfigFor(config),
       // Settings may turn off sign-in even when WorkOS is available.
       settings: settingsFor(databaseSettings(db), {
-        emailSignInReady: identityProvider !== null,
+        identityProviderReady: identityProvider !== null,
       }),
       humanCheck: proofOfWorkHumanCheck({
         secret,

@@ -69,6 +69,7 @@ export async function hasPublishedSignupDocuments(db: AppDb, now: Date) {
 /**
  * Read-only before sending a code. Before creating an account, call inside
  * its transaction with forAccountCreation so the check holds through commit.
+ * At that point, hasNativeInvitation means WorkOS authenticated with a token.
  */
 export async function isSignupAllowed(
   db: AppDb,
@@ -77,11 +78,13 @@ export async function isSignupAllowed(
     appEnv,
     blindIndex,
     now,
+    hasNativeInvitation = false,
     forAccountCreation = false,
   }: {
     appEnv: AppEnv;
     blindIndex: BlindIndex;
     now: Date;
+    hasNativeInvitation?: boolean;
     forAccountCreation?: boolean;
   }
 ): Promise<boolean> {
@@ -99,7 +102,8 @@ export async function isSignupAllowed(
   if (mode === "closed") return false;
   if (
     appEnv === "production" &&
-    (policy?.signOffIssue == null ||
+    ((mode === "listed" && !hasNativeInvitation) ||
+      policy?.signOffIssue == null ||
       !(await hasPublishedSignupDocuments(db, now)))
   ) {
     return false;

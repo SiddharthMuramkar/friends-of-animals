@@ -43,7 +43,8 @@
       "web_form": "on this website",
       "otp_link": "by a link we emailed",
       "paper_form": "on a paper form",
-      "staff_recorded": "recorded by our staff"
+      "staff_recorded": "recorded by our staff",
+      "email_code": "by a code we emailed"
     },
     "historyWhen": "{date}, {method}",
     "publicUse": {

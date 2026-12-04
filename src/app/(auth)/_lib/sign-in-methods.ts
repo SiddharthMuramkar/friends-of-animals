@@ -1,8 +1,8 @@
-// The ways in (email, phone) for the sign-in and sign-up pages' static
+// The ways in for the sign-in and sign-up pages' static
 // shell (#324 round 3). The server reads them when it regenerates a page
 // after the build, so opening the page then needs no database and doesn't
 // wait for a sleeping one. Cached under SIGN_IN_METHODS_TAG: switching
-// email sign-in or SMS refreshes them.
+// email or Google sign-in refreshes them.
 
 import "server-only";
 

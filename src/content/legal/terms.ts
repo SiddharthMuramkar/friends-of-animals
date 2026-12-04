@@ -1,7 +1,9 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
 // Covers registration, consent and minors. The pilot is free (#370): no
-// fees and no donations, so this says so instead of describing them.
+// fees, so this says so instead of describing them. One-time online
+// donations go through Razorpay (#501, #503); refunds of gifts beyond what
+// the code does wait for FOA's lawyer.
 export const terms: LegalDoc = {
   updated: POLICIES_UPDATED,
   short: [
@@ -16,7 +18,7 @@ export const terms: LegalDoc = {
       "Judges see an entry code, not your name, school or city. Every participant whose entry is accepted gets a participation certificate.",
     ],
     [
-      "Competitions in this pilot are free: there are no fees, and donations are not open.",
+      "Competitions in this pilot are free: there are no fees. When online giving is open, you can choose to donate once through Razorpay.",
     ],
   ],
   sections: [
@@ -136,7 +138,19 @@ export const terms: LegalDoc = {
       title: "Donations",
       blocks: [
         {
-          p: ["Donations are not open during this pilot."],
+          p: [
+            "When online giving is open, you can give once, in rupees, through Razorpay, our payment provider. You must be 18 or over and give your own money, paid from India.",
+          ],
+        },
+        {
+          p: [
+            "Every gift gets a receipt with its own number, and we email you a link to it that works for 7 days. Until our tax status is confirmed, receipts don’t carry a tax section.",
+          ],
+        },
+        {
+          p: [
+            "We can’t accept money from outside India: if a gift is paid from outside India, we refund it in full and issue no receipt. Refunds of other gifts are pending legal review.",
+          ],
         },
       ],
     },

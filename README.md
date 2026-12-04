@@ -42,6 +42,7 @@ The documented production snapshot on 2026-11-24 was `375eb35d`, on the VPS-back
 | Public pages (home, about, impact, competitions, blog, legal) | Works                                          | -                                                                                                                                                                     |
 | `/api/health`                                                 | Works; health says `"facts":"incomplete"`      | FOA's real facts are not entered (HR-21)                                                                                                                              |
 | Email sign-in                                                 | **Off**: `/sign-in` shows "Sign-in opens soon" | WorkOS production configuration and rehearsal (HR-12)                                                                                                                 |
+| Google sign-in                                                | **Off** by default                             | Existing verified users only. Requires WorkOS Google OAuth setup and policy-copy approval (#509).                                                                     |
 | Staff area (`/admin/*`)                                       | Nobody can use it                              | Needs sign-in, then the first super admin (HR-17, HR-18)                                                                                                              |
 | Phone (SMS) sign-in                                           | Removed (#333)                                 | `sms.enabled` remains for unrelated notifications                                                                                                                     |
 | Payments, refunds                                             | Every payment refused                          | No live Razorpay keys (HR-15)                                                                                                                                         |
@@ -481,6 +482,7 @@ Each port has a `*.contract.ts` suite. The real adapter and its fake in `src/tes
 
 - **WorkOS handles authentication** ([ADR 0010](docs/adr/0010-workos-identity-provider.md)). WorkOS sends sign-in codes and authentication invitations. FOA verifies the resulting WorkOS identity, retains the account, consent and role checks, and never creates an account from sign-in. FOA signs up an account, saves any consent and records the welcome event and WorkOS link in one transaction.
 - **Email codes:** WorkOS delivers six digits valid for 10 minutes, with three wrong guesses and three requests per minute per address. FOA also enforces its address, IP-network and daily limits in Postgres. Local and CI use a fake capture-only provider. FOA’s general sender continues to deliver app notices and guardian/consent codes.
+- **Google sign-in** (#509) uses WorkOS OAuth for existing verified FOA accounts. `auth.googleSignIn` defaults to off pending policy-copy approval and owner setup. FOA account creation uses the email flow governed by `auth.signupMode`. [ADR 0010 amendment](docs/adr/0010-workos-identity-provider.md#amendment-on-2026-12-04-for-google-sign-in-509)
 - **Email-only identity** (#333, ADR 0006): every User must have an email. Optional phones remain encrypted contact data with their blind index. Phone sign-up, sign-in and related limits are removed. General SMS delivery is separate. FOA-owned guardian confirmation codes remain 6 digits, 10 minutes, five wrong guesses, with their existing request allowances and the same stored hashes and secret.
 - **Sessions** link each WorkOS session to one FOA session, capped at 30 days. Staff sessions use `auth.staffSessionHours` (12 by default). Refresh does not extend the FOA cap. Signing out or ending a device session deletes it locally and queues WorkOS revocation.
 - **Second factor:** staff roles must enrol a TOTP app or a passkey and pass it once per session ([`second-factor`](#second-factor)). **Step-up** means passing it again within the last 10 minutes. Actions marked `stepUp(...)` in a policy need it: granting and revoking roles, changing settings, resetting a second factor, setting fees, deciding refunds.
@@ -780,7 +782,7 @@ Content documents and revisions (#111) and posts (#112).
 
 - **Privacy notice and terms (#370):** publishing either also publishes the next Version of its Consent document, which can never change. So a content manager writes and saves the Draft, and a **super admin** publishes it (`cms.publish_consent_page`: Step-up within 10 minutes), after recording counsel’s approval of that exact draft and ticking a confirmation that names the version it creates. `publishRevision` refuses an unreviewed draft or a confirmation for another version. The confirmed number is the page's next CMS version, which matches the Consent document's while only the CMS publishes them. Every other Content document keeps content-manager publishing.
 - **Legal review (#370, `legal-review.ts`, table `legal_review`):** each policy page and `/refunds` shows "Draft: This page has not yet been reviewed by a lawyer" until a super admin records, after Step-up, that FOA's lawyer approved the exact text the page shows, with where the approval is recorded (counsel's answers live on #392). For privacy and terms, approval names the draft revision and its text fingerprint, so an edit requires fresh approval before publication; for the other CMS policy pages, the notice follows the review of the published revision; `/refunds` (not in the CMS) is reviewed by a fingerprint of `messages/en-IN/refunds.json`, so any copy change does the same. The repo fallback text shown before version 1 is never reviewed. Recording and withdrawing are audited (`legal_review.recorded`, `legal_review.withdrawn`: page, version, reference). The line is decided at request time (`src/components/legal/review-line.tsx`); the static shell, a Draft preview and a failed read all show it. Super admins record reviews in the "Legal review" section of `/admin/cms`; there is no separate legal dashboard. Use cases: `isLegalPageReviewed` (anyone), `listLegalReviews` (content manager, super admin), `recordLegalReview`, `withdrawLegalReview` (super admin, Step-up).
-- **Pilot wording (#370):** the policy pages make no promise the pilot can't keep: no analytics, SMS or payment providers, "aim to reply within 48 hours", breach reports "as the law requires", the safeguarding cases seen only by the Safeguarding lead and deputy, named providers and their locations, WorkOS native email, and pending notices, storage and archive decisions, certificates for accepted entries, and a free pilot (no fees, donations not open). The school-route consent paragraph stays "pending legal review" until counsel's exact wording arrives (#392); agents write no legal wording. `src/content/legal/pilot-claims.test.ts` holds the removed claims out and the legal duties in.
+- **Pilot wording (#370):** the policy pages make no promise the pilot can't keep: no analytics or SMS provider, "aim to reply within 48 hours", breach reports "as the law requires", the safeguarding cases seen only by the Safeguarding lead and deputy, named providers and their locations, WorkOS native email, and pending notices, storage and archive decisions, certificates for accepted entries, and a free pilot (no fees). **Donations (#503):** privacy names Razorpay (donation payments, India) and Resend (donation email, United States) and lists what donors give; terms, `/refunds` and `/pricing` offer one-time giving through Razorpay "when online giving is open", promise no tax section, and say only what the code does about refunds (a gift paid from outside India is refunded in full; other donation refunds "pending legal review"). The school-route consent paragraph stays "pending legal review" until counsel's exact wording arrives (#392); agents write no legal wording. `src/content/legal/pilot-claims.test.ts` holds the removed claims out and the legal duties in.
 - **Pages:** staff `/admin/cms`, `/admin/cms/[key]`, `/admin/blog`, `/admin/blog/new`, `/admin/blog/[id]`; public `/`, `/about`, `/impact`, `/blog`, `/blog/[slug]`, the legal pages, `sitemap.ts`. Public pages read through `cached.ts` with cache tags.
 - **Events:** `cms.post_scheduled` (delayed to the publish instant) → `cms.publish_scheduled_post`; `files.file_processed` → `cms.publish_post_image` (copies derivatives to the public bucket); `cms.post_published` goes to dispatch, but no route sends anything yet.
 - **Open:** FOA's org facts (HR-21, `facts.ts`); how posts and stories differ on screen (HR-51).
@@ -867,6 +869,19 @@ School link consent: a coordinator sends a link to the guardian contact the scho
 - **Pages:** `/institution/registrations/[ref]/consents`, public `/consent/[token]`.
 - **Events:** `consent.link_sent` → `consent_links.deliver`. **Gated:** `consentLinksActive()` is true only in `local` (`repository.ts`).
 - **Tests:** `send-link.test.ts`, `answer-link.test.ts`, `answer-link.pg.test.ts`, `verify-link.test.ts`; E2E `83-code-link-consent.spec.ts`.
+
+### guardian-withdrawal
+
+A school-route guardian with no account withdraws a child's participation, or public display consent they gave through a code link, by an emailed code (#408). Staff record the same for phone-only families through `consent-forms/staff-guardian-withdrawal.ts`.
+
+- **Table:** `guardian_withdrawal_code` (keyed hashes only; one row per address). An expired row stops working at once; the next code request, from anyone, deletes every expired row, and no job sweeps the table. `participant_profile.guardian_email_hash` is the guardian email's blind index, written with the profile.
+- **Backfill:** profiles saved before `0180` have no index, and SQL can't compute one (it is keyed with `FIELD_HMAC_KEY`). Run `pnpm registration:backfill-guardian-email-hashes [--target <host>/<database>]` (`registration/guardian-email-hashes.ts`) once on any database that held school enrolments before `0180`, with that database's field keys; rerunning it changes nothing.
+- **Use cases:** `guardianWithdrawalAvailable`, `requestGuardianWithdrawalCode`, `verifyGuardianWithdrawalCode`, `viewGuardianWithdrawal`, `withdrawAsGuardian`, `endGuardianWithdrawalSession`.
+- **Rules** (`domain/code.ts`, `input.ts`): malformed fields are refused as `invalid_input` before any lookup, so no answer depends on what an address holds; human check; five codes per address and ten per network an hour; a code lasts 10 minutes and 5 tries, a new one replaces it; a right code opens a 15-minute session. Every address gets the same answer and a code, matched or not, and send failures are hidden. The session shows only first name and school; participation is withdrawable for current enrolments of minors under that email, display consent only where that address gave it by link. Withdrawals are consent events with method `email_code`; repeating changes nothing. Works while child routes are paused.
+- **Who may call:** anyone on the site; never the platform's own processes.
+- **Gated:** codes need `emailReady` (`emailSenderReady`), false in production until #388 approves the code email; the page then shows FOA contact facts. The code is sent at once, not through the outbox, like a guardian's phone code, and names no template, so #502's production sender would refuse it too.
+- **Migrations:** `0179_408_pre_consent_method_email_code` (rule F2), `0180_408_guardian_withdrawal_codes`.
+- **Tests:** `self-withdrawal.test.ts`, `registration/guardian-email-hashes.test.ts`.
 
 ### contact
 
@@ -1461,13 +1476,14 @@ Runtime settings a super admin changes without a deploy.
 
 - **Table:** `setting`. **Use cases:** `listSettings` (super admin), `changeSetting` (`stepUp(super_admin)`). `readSetting` and `databaseSettings` back the `settings` port.
 - **Page:** `/admin/settings`.
-- **Sign-up (#343):** `auth.signupMode` is closed, listed addresses only, or open. Local and CI default open. Production defaults to listed and stays closed until the privacy notice and terms have published revisions and a super admin records an owner sign-off issue after Step-up. Closing or narrowing access requires no sign-off. Settings changes audit previous and new values and any sign-off by issue number. The allowlist stores normalized addresses encrypted with a separate blind index; added addresses expire after 30 days and removal revokes access immediately. Sign-in is separate.
+- **Sign-up (#343):** `auth.signupMode` is closed, listed addresses only, or open. Local and CI default open. Production defaults to listed and stays closed until the privacy notice and terms have published revisions and a super admin records an owner sign-off issue after Step-up. Production listed sign-up requires a matching WorkOS invitation and FOA allowlist entry. Approved open sign-up accepts a verified WorkOS email without an invitation. Closing or narrowing access requires no sign-off. Settings changes audit previous and new values and any sign-off by issue number. The allowlist stores normalized addresses encrypted with a separate blind index; added addresses expire after 30 days and removal revokes access immediately. Sign-in is separate.
 - **Catalogue** (`catalogue.ts`):
 
   | Key                                                                          | Default    | Note                                                  |
   | ---------------------------------------------------------------------------- | ---------- | ----------------------------------------------------- |
   | `auth.staffSessionHours`                                                     | 12         | 1 to 24                                               |
   | `auth.emailSignIn`                                                           | true       | production also needs WorkOS ready                    |
+  | `auth.googleSignIn`                                                          | false      | requires WorkOS Google OAuth and policy-copy approval |
   | `sms.enabled`                                                                | false      | waits for HR-14                                       |
   | `org.has80G`, `org.fcraEnabled`                                              | false      | HR-16                                                 |
   | `org.legalName`, `org.registrationType`, `org.registrationNumber`, `org.pan` | empty      | HR-21                                                 |
@@ -2421,7 +2437,7 @@ WorkOS ready ─► email sign-in works ─► bootstrap the first super admin �
 4. **Name FOA's staff** (HR-17): super admins, two finance approvers, the safeguarding lead and a deputy, a grievance officer, two results approvers. Each enrols a second factor.
 5. **Bootstrap the first super admin** (HR-18) through [protected production operations](docs/production-operations.md). The owner verifies the target, runs a rollback rehearsal and then approves the first-admin transaction. Grant the other roles at `/admin/roles`.
 6. **Enter FOA's real facts** (HR-21). A super admin sets the legal name, registration type and number and the PAN at `/admin/settings`. A content manager publishes the email, phone, address, grievance officer and social links in the `site_facts` document at `/admin/cms`. Then `/api/health` stops saying `"facts":"incomplete"`.
-7. **Turn on donation email** (ADR-0011, #505): install Resend on the Vercel project from the Marketplace, verify `friendsofanimals.dev` in Resend and set `RESEND_REPLY_TO` ([Email](#email)). Until then production refuses all application email, the donation messages included.
+7. **Turn on donation email** (ADR-0011, #505): install Resend on the Vercel project from the Marketplace, verify `friendsofanimals.dev` in Resend and set `RESEND_REPLY_TO` ([Email](#email)); the [open-donations wizard](#open-online-donations-the-owners-wizard) stages 4-7 do it. Until then production refuses all application email, the donation messages included.
 
 ### Canonical domain smoke
 
@@ -2458,8 +2474,9 @@ for the donation messages (`donation.thank_you`, `donation.receipt_link`,
 owner installs Resend on the Vercel project through the Marketplace
 (`vercel integration add resend/resend-email`, which provisions
 `RESEND_API_KEY`), verifies `friendsofanimals.dev` there, and sets
-`RESEND_REPLY_TO` to FOA's contact address, for the website and the Worker
-(#505). Mail goes from `Friends of Animals <receipts@friendsofanimals.dev>`.
+`RESEND_REPLY_TO` to FOA's contact address, for the website and the Worker.
+The [open-donations wizard](#open-online-donations-the-owners-wizard) walks
+through it. Mail goes from `Friends of Animals <receipts@friendsofanimals.dev>`.
 Every other email stays refused. Guardian verification and
 email consent codes fail before reserving a code. Queued confirmations, receipts,
 cancellations, certificates, and notices retain their delivery records, retry
@@ -2478,8 +2495,34 @@ FOA registers on DLT (India's SMS sender registry) through MSG91: the principal 
 
 ### Payments and accounting
 
-1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. The Worker reads the same three from Vercel Production to send refunds.
+1. **Razorpay live** (HR-15): NGO KYC and the signatory's video KYC. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` (all three, `rzp_live_` only) in Vercel Production. Point a webhook at `https://friendsofanimals.dev/api/webhooks/razorpay` for `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed` and `refund.failed`. The Worker reads the same three from Vercel Production to send refunds. The [open-donations wizard](#open-online-donations-the-owners-wizard) does this with checks.
 2. **Tax and accounting:** 12A/80G registration (HR-16; `org.has80G` stays off until then); the accountant's rulings on the chart of accounts, receipts and export (HR-47); fee and refund defaults (HR-34).
+
+### Open online donations: the owner's wizard
+
+`scripts/open-donations-wizard.sh` (#505) walks the owner through every step of opening one-time online Donations (#501) that only the owner can do, and checks each before moving on. Run it from the repo root after `pnpm install`, with the Vercel CLI linked to the right project:
+
+```sh
+pnpm owner:open-donations test   # Razorpay test mode on the protected rehearsal Preview (#504)
+pnpm owner:open-donations live   # live keys on friendsofanimals.dev, after #323, #418 and KYC (#506)
+```
+
+| Stage | What the owner does                                                                                      | Checked by                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1     | Confirms the linked Vercel project and the deployment (test: the rehearsal origin and its bypass secret) | owner                                                                      |
+| 2     | Razorpay API keys for the mode (live: after KYC, HR-15)                                                  | key id prefix; Razorpay's API accepts the pair                             |
+| 3     | Razorpay webhook: URL, secret, the six events                                                            | stage 8's signed probe                                                     |
+| 4     | Installs Resend from the Vercel Marketplace (or connects the existing one), picks region and plan        | `vercel env ls` lists `RESEND_API_KEY`                                     |
+| 5     | Verifies `friendsofanimals.dev` in Resend                                                                | public DNS has the DKIM, MX and SPF records; owner sees Verified           |
+| 6     | WorkOS → Emails → Providers → Resend with a separate full-access key; sends a test                       | owner                                                                      |
+| 7     | Sets `RAZORPAY_*` (sensitive) and `RESEND_REPLY_TO` on Vercel                                            | `vercel env ls` lists all five                                             |
+| 8     | Redeploys (live: `Deploy production`; test: the rehearsal build)                                         | `/api/health`; a signed webhook probe answers 200                          |
+| 9     | Pre-flight: accountant's Receipt approval (HR-47), reviewed policy copy (#503), two finance staff (#418) | `/privacy` names Razorpay and Resend; owner                                |
+| 10    | Turns on `donations.enabled` at `/admin/settings` as super admin                                         | owner sees the form on `/donate`                                           |
+| 11    | Gives ₹100 as a guest                                                                                    | owner: thank-you page, email from `receipts@`, Receipt opens, webhook 200s |
+| 12    | Refunds it (one finance user requests, another approves)                                                 | owner: refund `refunded`, refund email, Receipt cancelled                  |
+
+Secrets are typed hidden and go to Vercel through stdin and to the checks (`scripts/open-donations-check.ts`) through the environment; they are never printed or saved. Non-secret answers are kept in `.env.open-donations-<mode>` (git-ignored) for re-runs. The webhook probe is the fixed body `{"event":"foa.setup_probe","payload":{}}`, stored once as an ignored `gateway_webhook_event` and a duplicate after that. Tests: `scripts/open-donations-checks.test.ts`, `open-donations-check.test.ts`, `open-donations-wizard.test.ts` (the wizard's names match the code).
 
 ### Uploads and media
 

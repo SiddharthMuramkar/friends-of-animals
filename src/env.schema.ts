@@ -261,7 +261,7 @@ const razorpayVariables = {
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
 };
 
-const RAZORPAY_VARIABLES = [
+export const RAZORPAY_VARIABLES = [
   "RAZORPAY_KEY_ID",
   "RAZORPAY_KEY_SECRET",
   "RAZORPAY_WEBHOOK_SECRET",
@@ -310,7 +310,7 @@ const resendVariables = {
     .optional(),
 };
 
-const RESEND_VARIABLES = ["RESEND_API_KEY", "RESEND_REPLY_TO"] as const;
+export const RESEND_VARIABLES = ["RESEND_API_KEY", "RESEND_REPLY_TO"] as const;
 
 type ResendKeyVariables = Partial<
   Record<(typeof RESEND_VARIABLES)[number], string>
