@@ -1,6 +1,6 @@
 // One check of the owner's open-donations wizard (#505), run by
 // scripts/open-donations-wizard.sh as
-//   tsx scripts/open-donations-check.ts <check> [args]
+//   tsx scripts/open-donations-check-cli.ts <check> [args]
 // Secrets come only from the environment, never the command line, and are
 // never printed. Exit 0: passed. 1: failed (the reason is printed). 2: usage.
 //
@@ -33,7 +33,7 @@ import {
 } from "./open-donations-checks";
 
 const USAGE =
-  "Usage: tsx scripts/open-donations-check.ts " +
+  "Usage: tsx scripts/open-donations-check-cli.ts " +
   "key-id <test|live> | razorpay-keys | origin <url> | health <origin> | " +
   "webhook <origin> | resend-dns <domain> | vercel-env <name>... | " +
   "mentions <origin> <path> <word>...";

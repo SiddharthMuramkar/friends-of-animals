@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { RAZORPAY_VARIABLES, RESEND_VARIABLES } from "../src/env.schema";
 import { PRODUCTION_EMAIL_FROM } from "../src/server/ports/email-sender-for";
+import { RAZORPAY_WEBHOOK_EVENTS } from "../src/server/ports/razorpay/webhook";
 import { WEBHOOK_PATH } from "./open-donations-checks";
 
 // The owner's wizard (#505) names the variables, the sender and the
@@ -79,17 +80,21 @@ describe("open-donations wizard", () => {
     ).toBe(true);
   });
 
-  it("subscribes to the payment, order and refund events the webhook reads", () => {
-    const events = bashArray("WEBHOOK_EVENTS");
-    expect(events).toEqual(
-      expect.arrayContaining([
-        "payment.captured",
-        "order.paid",
-        "refund.processed",
-      ])
+  it("subscribes to exactly the events the webhook reads", () => {
+    expect(bashArray("WEBHOOK_EVENTS")).toEqual([...RAZORPAY_WEBHOOK_EVENTS]);
+  });
+
+  it("lists the same webhook events in the README's go-live step", () => {
+    const readme = readFileSync(
+      fileURLToPath(new URL("../README.md", import.meta.url)),
+      "utf8"
     );
-    for (const event of events) {
-      expect(event).toMatch(/^(payment|order|refund)\.[a-z_]+$/);
-    }
+    const step = readme
+      .split("\n")
+      .find((line) => line.startsWith("1. **Razorpay live**"));
+    const named = [...(step ?? "").matchAll(/`([a-z]+\.[a-z_]+)`/g)].map(
+      (match) => match[1]
+    );
+    expect(named).toEqual([...RAZORPAY_WEBHOOK_EVENTS]);
   });
 });
