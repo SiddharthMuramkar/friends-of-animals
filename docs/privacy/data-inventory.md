@@ -38,9 +38,13 @@ inventory shows WorkOS processing and the active retention period.
 In production Resend (ADR-0011) receives each donation message FOA sends:
 the donor's email address, the subject and the rendered body, which holds
 the donor's name, the amount, the Receipt number and, for a thank-you or a
-receipt link, a 7-day Receipt link. No other workflow sends through it.
-Resend keeps its own sending logs; the sending region is chosen when the
-owner installs the integration (#505). FOA stores no Resend message ID.
+receipt link, a 7-day Receipt link. No other FOA workflow sends through it.
+Once the owner points WorkOS's custom email provider at the same Resend
+account (#505 wizard, stage 6), WorkOS's sign-in codes and invitations go
+through it too: the recipient's address, the code or invitation link, and
+FOA's WorkOS environment name. Resend keeps its own sending logs; the
+sending region is the owner's choice at install (#505). FOA stores no
+Resend message ID.
 Counsel must confirm the legal basis, transfers and disclosure before
 real-data activation (pending; no wording here is approved).
 
