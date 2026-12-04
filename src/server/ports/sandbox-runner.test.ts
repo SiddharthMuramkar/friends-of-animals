@@ -54,6 +54,8 @@ sandboxProviderContract("Fake Sandbox provider", () => {
         env: {},
       })),
     failNextStart: () => provider.failNextStart(),
+    snapshotMissingNextStart: () =>
+      provider.failNextStart(1, "snapshot_missing"),
   };
 });
 

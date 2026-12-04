@@ -1,21 +1,33 @@
 import { certificateHtml } from "../modules/certificates/template/certificate-html";
-import { PdfRenderError, type PdfRenderer } from "./pdf";
-import type { SandboxRegion, SandboxRunner } from "./sandbox-runner";
+import type { ErrorReporter } from "./errors";
+import { PdfNotReadyError, PdfRenderError, type PdfRenderer } from "./pdf";
+import {
+  SandboxJobError,
+  type SandboxRegion,
+  type SandboxRunner,
+} from "./sandbox-runner";
 
 const INPUT = "/vercel/sandbox/index.html";
 const OUTPUT = "/vercel/sandbox/certificate.pdf";
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const TIMEOUT_MS = 90_000;
 
-/** Run the immutable renderer with no network or object storage credentials. */
+/**
+ * Run the immutable renderer with no network or object storage credentials.
+ * A missing or expired snapshot is not a failed render (#358): it throws
+ * PdfNotReadyError, so the Certificate waits without spending attempts,
+ * and tells Sentry each time a render finds it gone.
+ */
 export function sandboxCertificateRenderer({
   runner,
   region,
   snapshotId,
+  errors,
 }: {
   runner: SandboxRunner;
   region: SandboxRegion;
   snapshotId: string;
+  errors: ErrorReporter;
 }): PdfRenderer {
   return {
     async render(job) {
@@ -61,7 +73,17 @@ export function sandboxCertificateRenderer({
             return bytes;
           }
         );
-      } catch {
+      } catch (failure) {
+        if (
+          failure instanceof SandboxJobError &&
+          failure.code === "snapshot_missing"
+        ) {
+          errors.report(
+            new Error("Certificate PDF snapshot is missing or expired"),
+            { where: "certificates.snapshot" }
+          );
+          throw new PdfNotReadyError();
+        }
         throw new PdfRenderError();
       }
     },

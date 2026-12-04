@@ -25,8 +25,10 @@ export type SandboxProviderContractSetup = () => {
     network: SandboxNetwork;
     env: Record<string, string>;
   }[];
-  /** The next start fails, as a missing snapshot would. */
+  /** The next start fails for a reason other than its snapshot. */
   failNextStart: () => void;
+  /** The next start finds its snapshot missing or expired (#358). */
+  snapshotMissingNextStart: () => void;
 };
 
 export const CONTRACT_SPEC: SandboxJobSpec = {
@@ -100,6 +102,18 @@ export function sandboxProviderContract(
       await expect(
         boundedSandboxRunner(provider).run(CONTRACT_SPEC, async () => 1)
       ).rejects.toMatchObject({ code: "start_failed" });
+      expect(running()).toBe(0);
+    });
+
+    it("tells a missing or expired snapshot apart from other failed starts", async () => {
+      const { provider, running, snapshotMissingNextStart } = setup();
+      snapshotMissingNextStart();
+      await expect(
+        boundedSandboxRunner(provider).run(CONTRACT_SPEC, async () => 1)
+      ).rejects.toMatchObject({
+        code: "snapshot_missing",
+        message: "Sandbox contract snapshot_missing",
+      });
       expect(running()).toBe(0);
     });
   });

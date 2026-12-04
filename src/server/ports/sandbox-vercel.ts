@@ -5,6 +5,7 @@ import { SIGNATURE_MIRRORS, type SignaturesBuilder } from "./clamav-signatures";
 import {
   PROVIDER_BACKSTOP_MS,
   SANDBOX_REGIONS,
+  SandboxJobError,
   stopSandbox,
   type CommandResult,
   type ProviderCreate,
@@ -37,19 +38,39 @@ export function vercelSandboxProvider(
         tags: { app: "foa" },
         signal,
       };
-      const sandbox =
-        "snapshotId" in params.source
-          ? await Sandbox.create({
-              ...common,
-              source: {
-                type: "snapshot",
-                snapshotId: params.source.snapshotId,
-              },
-            })
-          : await Sandbox.create({ ...common, image: params.source.image });
-      return session(sandbox);
+      if (!("snapshotId" in params.source))
+        return session(
+          await Sandbox.create({ ...common, image: params.source.image })
+        );
+      const { snapshotId } = params.source;
+      try {
+        return session(
+          await Sandbox.create({
+            ...common,
+            source: { type: "snapshot", snapshotId },
+          })
+        );
+      } catch (error) {
+        if (snapshotNotFound(error))
+          throw new SandboxJobError("snapshot_missing");
+        throw error;
+      }
     },
   };
+}
+
+/**
+ * The SDK's own test for a gone snapshot (expired, deleted or never made):
+ * its APIError with HTTP 410 and code `snapshot_not_found`. Vercel documents
+ * this for `Sandbox.create` from a snapshot (docs/errors/snapshot_not_found).
+ */
+function snapshotNotFound(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const { response, json } = error as {
+    response?: { status?: unknown };
+    json?: { error?: { code?: unknown } };
+  };
+  return response?.status === 410 && json?.error?.code === "snapshot_not_found";
 }
 
 function session(sandbox: Sandbox): ProviderSession {

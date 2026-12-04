@@ -147,7 +147,11 @@ activated by this change.
    pending without spending render attempts. Configured processing rechecks
    readiness within six hours. When processing is unset, a normal queue wake
    or the nightly repair resumes it after configuration. Staff can retry
-   failed renders. The delivery records the readiness reason.
+   failed renders. The delivery records the readiness reason, and
+   `/admin/certificates` shows staff the address and signatory reasons.
+   Repeat with an expired or deleted snapshot ID: Vercel answers
+   `snapshot_not_found`, the render waits without spending attempts and
+   Sentry gets a `certificates.snapshot` alert for each render.
 4. Record cold/hot render time and cost. Verify offline rendering, scoped PDF
    and school ZIP downloads, retries, correction, revocation and orphan cleanup
    before any production activation. Readiness notices retain one intent per
