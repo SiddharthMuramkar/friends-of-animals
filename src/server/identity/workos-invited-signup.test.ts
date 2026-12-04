@@ -129,7 +129,7 @@ describe("Production FOA sign-up", () => {
           ok: true,
         });
       }
-      const revokeSession = vi.fn(provider.revokeSession);
+      const revokeSession = vi.fn((id: string) => provider.revokeSession(id));
       const saveCookie = vi.fn(async () => {});
       let providerSessionId: string | undefined;
       const identityProvider = {
