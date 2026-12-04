@@ -224,6 +224,7 @@ WEBHOOK_EVENTS=(payment.captured payment.failed order.paid refund.created refund
 RAZORPAY_VARIABLES=(RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET)
 RESEND_VARIABLES=(RESEND_API_KEY RESEND_REPLY_TO)
 RESEND_REGIONS=(us-east-1 eu-west-1 sa-east-1 ap-northeast-1)
+EXPIRY_SCHEDULE="nightly-repair"
 
 # check NAME [ARGS]: one check from scripts/open-donations-check-cli.ts. Secrets
 # reach it only through the environment the caller sets.
@@ -292,6 +293,16 @@ vercel_env_set() {
   fi
 }
 
+# ask_resend_region: asks for (and keeps) one of Resend's sending regions.
+ask_resend_region() {
+  RESEND_REGION=""
+  ask_and_keep RESEND_REGION "Sending region (${RESEND_REGIONS[*]}):"
+  until [[ " ${RESEND_REGIONS[*]} " == *" $RESEND_REGION "* ]]; do
+    warn "Pick one of: ${RESEND_REGIONS[*]}"
+    ask_and_keep RESEND_REGION "Sending region:"
+  done
+}
+
 run_wizard() {
 
 MODE="${1:-}"
@@ -316,7 +327,8 @@ else
 fi
 ENV_FILE=".env.open-donations-$MODE"
 
-TOTAL_STAGES=12
+# Test mode adds stage 13: an unpaid donation expires (#504).
+if [[ "$MODE" == "test" ]]; then TOTAL_STAGES=13; else TOTAL_STAGES=12; fi
 
 banner "Open online donations ($MODE mode)"
 
@@ -400,34 +412,58 @@ pause
 # ── 4 ─────────────────────────────────────────────────────────────────────
 stage "Resend: install it on Vercel"
 say "Resend sends the donation emails (ADR-0011). It comes from the Vercel Marketplace,"
-say "which creates the Resend account, connects $SITE_DOMAIN and provisions RESEND_API_KEY."
+say "which creates the Resend account, adds $SITE_DOMAIN and provisions production's RESEND_API_KEY."
 say "Its sending region is where Resend processes the emails: an owner decision"
 say "(ap-northeast-1, Tokyo, is the nearest to India; check it against counsel's data-location"
 say "answer). Pick the plan at install: Free covers the pilot's volume."
-if confirm "Is Resend already installed on this Vercel team (e.g. from an earlier run)?"; then
-  step "Your Resend resources:"
-  vercel integration list 2>/dev/null | sed 's/^/      /' || true
-  ask RESEND_RESOURCE "The Resend resource's name, as listed:"
-  write_env RESEND_RESOURCE "$RESEND_RESOURCE"
-  vercel integration resource connect "$RESEND_RESOURCE" --environment "$VERCEL_TARGET" \
-    || warn "couldn't connect it: connect the resource to this project's $VERCEL_TARGET in the Vercel dashboard"
+if [[ "$MODE" == "live" ]]; then
+  if confirm "Is Resend already installed on this Vercel team (e.g. from an earlier run)?"; then
+    step "Your Resend resources:"
+    vercel integration list 2>/dev/null | sed 's/^/      /' || true
+    ask RESEND_RESOURCE "The Resend resource's name, as listed:"
+    write_env RESEND_RESOURCE "$RESEND_RESOURCE"
+    vercel integration resource connect "$RESEND_RESOURCE" --environment "$VERCEL_TARGET" \
+      || warn "couldn't connect it: connect the resource to this project's $VERCEL_TARGET in the Vercel dashboard"
+  else
+    ask_resend_region
+    say "Next: Vercel installs Resend. Choose the plan when asked and accept Resend's terms."
+    confirm "Install Resend for $SITE_DOMAIN in $RESEND_REGION on Vercel $VERCEL_TARGET now?" || { warn "Stopped before installing."; exit 1; }
+    vercel integration add resend/resend-email \
+      --meta "domain=$SITE_DOMAIN" --meta "region=$RESEND_REGION" \
+      --environment "$VERCEL_TARGET" --no-env-pull \
+      || warn "the install didn't finish: complete it in the Vercel dashboard (Integrations → Resend)"
+  fi
 else
-  RESEND_REGION=""
-  ask_and_keep RESEND_REGION "Sending region (${RESEND_REGIONS[*]}):"
-  until [[ " ${RESEND_REGIONS[*]} " == *" $RESEND_REGION "* ]]; do
-    warn "Pick one of: ${RESEND_REGIONS[*]}"
-    ask_and_keep RESEND_REGION "Sending region:"
-  done
-  say "Next: Vercel installs Resend. Choose the plan when asked and accept Resend's terms."
-  confirm "Install Resend for $SITE_DOMAIN in $RESEND_REGION on Vercel $VERCEL_TARGET now?" || { warn "Stopped before installing."; exit 1; }
-  vercel integration add resend/resend-email \
-    --meta "domain=$SITE_DOMAIN" --meta "region=$RESEND_REGION" \
-    --environment "$VERCEL_TARGET" --no-env-pull \
-    || warn "the install didn't finish: complete it in the Vercel dashboard (Integrations → Resend)"
+  # ADR 0001: the rehearsal has its own provider credentials. The Marketplace
+  # resource's RESEND_API_KEY is production's, so it never reaches the Preview.
+  say "The rehearsal never gets production's Resend key (ADR 0001: rehearsal-only"
+  say "credentials). It sends with its own key, on the same Resend account and domain."
+  if ! confirm "Is Resend already installed on this Vercel team (e.g. from an earlier run)?"; then
+    ask_resend_region
+    say "Next: Vercel installs Resend on the team, connected to no project. Choose the plan"
+    say "when asked and accept Resend's terms. Live mode connects it to production later."
+    confirm "Install Resend for $SITE_DOMAIN in $RESEND_REGION on the Vercel team now?" || { warn "Stopped before installing."; exit 1; }
+    vercel integration add resend/resend-email \
+      --meta "domain=$SITE_DOMAIN" --meta "region=$RESEND_REGION" --no-connect \
+      || warn "the install didn't finish: complete it in the Vercel dashboard (Integrations → Resend), connected to no project"
+  fi
+  note "If an earlier run connected the Resend resource to this project, disconnect it first:"
+  note "      vercel integration resource disconnect <the resource's name>"
+  step "Opening Resend (signed in through Vercel)…"
+  vercel integration open resend >/dev/null 2>&1 || open_url "https://resend.com/api-keys"
+  step "API Keys → Create API Key. Name: rehearsal. Permission: Sending access."
+  step "Domain: $SITE_DOMAIN. Add. Copy the key (Resend shows it once)."
+  need_secret RESEND_API_KEY "Paste the rehearsal's Resend key (hidden):"
+  confirm "Set RESEND_API_KEY on Vercel $VERCEL_TARGET (replacing any old value)?" || { warn "Stopped before changing Vercel."; exit 1; }
+  vercel_env_set RESEND_API_KEY "$RESEND_API_KEY" sensitive || exit 1
 fi
 step "Checking that Vercel $VERCEL_TARGET now has RESEND_API_KEY:"
 until vercel env ls "$VERCEL_TARGET" 2>&1 | check vercel-env RESEND_API_KEY; do
-  pause "Connect Resend to this project's $VERCEL_TARGET environment, then press Enter."
+  if [[ "$MODE" == "live" ]]; then
+    pause "Connect Resend to this project's $VERCEL_TARGET environment, then press Enter."
+  else
+    pause "Set the rehearsal's own RESEND_API_KEY on $VERCEL_TARGET (Vercel → Settings → Environment Variables), then press Enter."
+  fi
 done
 pause
 
@@ -542,6 +578,9 @@ stage "Open donations"
 open_url "$ORIGIN/admin/settings"
 step "Sign in as the super admin. Settings → donations.enabled → on (asks for Step-up)."
 step "Leave donations.recurringEnabled and org.has80G off: the launch is one-time gifts only."
+if [[ "$MODE" == "test" ]]; then
+  step "Also donations.pendingExpiryHours → 1, the shortest, so stage 13 sees a donation expire."
+fi
 pause "Turned on? Press Enter to open /donate."
 open_url "$ORIGIN/donate"
 confirm "Does /donate show the donation form (not \"Online giving isn't open yet\")?" || { warn "Check the setting, then re-run."; exit 1; }
@@ -558,6 +597,12 @@ else
   note "If Checkout says payments aren't set up, check the three RAZORPAY_* are rzp_test_ keys on the Preview target and the build includes #504."
 fi
 open_url "$ORIGIN/donate"
+if [[ "$MODE" == "test" ]]; then
+  step "First, for stage 13: start a ₹100 gift, then close Checkout without paying."
+  EXPIRY_STARTED=$(date '+%H:%M')
+  note "Started about $EXPIRY_STARTED. It stays pending; leave it."
+  pause "Closed Checkout unpaid? Press Enter."
+fi
 step "Give ₹100 as a guest, to an inbox you control. Pay in Razorpay Checkout."
 confirm "Does the thank-you page say the gift was received?" || { warn "Check /admin/donations and payment review (#79)."; exit 1; }
 step "The thank-you email arrives from $SENDER with a Receipt link."
@@ -582,9 +627,31 @@ step "Wait until the refund shows refunded (Razorpay may take a few minutes)."
 confirm "Is the refund refunded?" || { warn "Check /admin/refunds and Razorpay → Refunds."; exit 1; }
 step "The refund notice email arrives, and the Receipt link now shows it cancelled."
 confirm "Did the refund email arrive and the Receipt show cancelled?" || { warn "Check Resend → Emails and the outbox."; exit 1; }
-step "Record the date, commit and pass/fail on the ticket (#504 test, #506 live): no names,"
-step "addresses, payment ids or secrets."
+if [[ "$MODE" == "live" ]]; then
+  step "Record the date, commit and pass/fail on #506: no names, addresses, payment ids or secrets."
+fi
 pause
+
+if [[ "$MODE" == "test" ]]; then
+# ── 13 (test mode) ────────────────────────────────────────────────────────
+stage "An unpaid donation expires"
+say "The gift you left unpaid in stage 11 expires an hour after it started, at the next run"
+say "of the $EXPIRY_SCHEDULE schedule. The rehearsal's schedules are off, so run it once yourself."
+note "A wrong-amount payment can't be made through Checkout: it is proven against the fakes"
+note "only (src/server/modules/donations/test-mode-path.test.ts)."
+pause "Wait until an hour after ${EXPIRY_STARTED:-it started}, then press Enter."
+step "Run $EXPIRY_SCHEDULE once on the rehearsal: Vercel → the rehearsal project → Observability →"
+step "Schedules → the Preview's environment → $EXPIRY_SCHEDULE → Run Schedule. Or, from this checkout:"
+note "      vercel schedules invoke $EXPIRY_SCHEDULE --user <your Vercel user id>"
+note "  (the rehearsal is a CLI deployment, so its schedules are your user's; never production's)"
+open_url "$ORIGIN/admin/donations"
+step "After a minute or two: the unpaid gift shows expired; the paid one is still refunded."
+confirm "Does the unpaid gift show expired?" || { warn "Check the schedule's execution and the Worker's errors, then run it again."; exit 1; }
+open_url "$ORIGIN/admin/settings"
+step "Set donations.pendingExpiryHours → 24 again (the default)."
+step "Record the date, commit and pass/fail on #504: no names, addresses, payment ids or secrets."
+pause
+fi
 
 finish
 }

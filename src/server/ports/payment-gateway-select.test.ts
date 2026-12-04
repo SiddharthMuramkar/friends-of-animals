@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PREVIEW_REHEARSAL_ENV as PREVIEW } from "@/server/modules/donations/testing";
 import { createHarness } from "@/test/harness";
 
 import { PaymentGatewayNotConfiguredError } from "./payment-gateway";
@@ -72,12 +73,6 @@ describe("selectPaymentGateway", () => {
 
   // #504: the protected Preview rehearsal (ADR 0001) runs APP_ENV=production
   // on Vercel's Preview target and proves donations in Razorpay test mode.
-  const PREVIEW = {
-    APP_ENV: "production",
-    VERCEL: "1",
-    VERCEL_ENV: "preview",
-  } as const;
-
   it.each<[string, PaymentGatewayEnv, ReturnType<typeof selectPaymentGateway>]>(
     [
       [
@@ -88,7 +83,7 @@ describe("selectPaymentGateway", () => {
       [
         "the Preview rehearsal with live keys: nothing, a rehearsal never takes real money",
         { ...PREVIEW, ...LIVE_KEYS },
-        { kind: "unconfigured", reason: "live_keys_outside_production" },
+        { kind: "unconfigured", reason: "live_keys_in_rehearsal" },
       ],
       [
         "the Preview rehearsal without keys: nothing, never the test checkout",
@@ -158,5 +153,24 @@ describe("paymentGatewayFor", () => {
       })
     ).toBe(false);
     expect(gateway.readWebhook("{}", new Headers())).toBeNull();
+  });
+
+  it("refuses live keys off production and names only the way out that works there", async () => {
+    const h = await createHarness();
+    const refusal = (env: PaymentGatewayEnv) =>
+      paymentGatewayFor(env, { db: h.db, clock: h.clock }).createOrder({
+        amount: { amountMinor: 50_000n, currency: "INR" },
+        receipt: "batch",
+        notes: {},
+      });
+
+    // Locally, no keys at all gives the test checkout.
+    await expect(refusal({ APP_ENV: "local", ...LIVE_KEYS })).rejects.toThrow(
+      "Set test keys (rzp_test_) here, or none for the fallback."
+    );
+    // The rehearsal never falls back: without keys it refuses every payment.
+    const rehearsal = refusal({ ...PREVIEW, ...LIVE_KEYS });
+    await expect(rehearsal).rejects.toThrow("Set test keys (rzp_test_) here.");
+    await expect(rehearsal).rejects.not.toThrow(/fallback/);
   });
 });

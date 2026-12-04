@@ -19,7 +19,13 @@ import {
 import { FakeResendApi } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 
-import { batchOf, donationRow, donationForm, openDonations } from "./testing";
+import {
+  batchOf,
+  donationRow,
+  donationForm,
+  openDonations,
+  PREVIEW_REHEARSAL_ENV,
+} from "./testing";
 
 // #504: the ticket's path on the protected Vercel Preview rehearsal, built
 // the way the deployment builds it (APP_ENV=production, VERCEL=1,
@@ -27,7 +33,7 @@ import { batchOf, donationRow, donationForm, openDonations } from "./testing";
 // repo's fakes of Razorpay's API and Resend's. The live run swaps the
 // fakes for Razorpay test mode and Resend on a real Preview; it needs the
 // owner's keys and a browser for Checkout, so it is a manual run
-// (scripts/open-donations-wizard.sh test, stages 11-12).
+// (scripts/open-donations-wizard.sh test, stages 11-13; stage 13 lets an unpaid gift expire).
 
 const KEYS = {
   keyId: "rzp_test_1DP5mmOlF5G5ag",
@@ -50,9 +56,7 @@ function previewRehearsal(h: Harness) {
     appEnv: "production" as const,
     payments: paymentGatewayFor(
       {
-        APP_ENV: "production",
-        VERCEL: "1",
-        VERCEL_ENV: "preview",
+        ...PREVIEW_REHEARSAL_ENV,
         RAZORPAY_KEY_ID: KEYS.keyId,
         RAZORPAY_KEY_SECRET: KEYS.keySecret,
         RAZORPAY_WEBHOOK_SECRET: KEYS.webhookSecret,
@@ -111,9 +115,9 @@ function previewRehearsal(h: Harness) {
   };
 }
 
-async function staff(h: Harness, role: "finance", email: string) {
+async function financeStaff(h: Harness, email: string) {
   const account = await h.seed.member({ email });
-  await h.seed.grant(account, { role, scope: { type: "global" } });
+  await h.seed.grant(account, { role: "finance", scope: { type: "global" } });
   return h.signIn(account);
 }
 
@@ -175,8 +179,8 @@ describe("donations on the Preview rehearsal, Razorpay test mode and Resend (#50
       ).ok
     ).toBe(true);
 
-    const asker = await staff(h, "finance", "finance-a@example.test");
-    const approver = await staff(h, "finance", "finance-b@example.test");
+    const asker = await financeStaff(h, "finance-a@example.test");
+    const approver = await financeStaff(h, "finance-b@example.test");
     const requested = await preview.app.as(asker).requestDonationRefund({
       donationId,
       reason: "The donor gave twice by mistake and asked us to return one.",

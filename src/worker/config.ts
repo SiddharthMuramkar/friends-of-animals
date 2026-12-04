@@ -75,6 +75,7 @@ import {
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
 import type { ResendSettings } from "../server/ports/email-sender-for";
+import type { RehearsalEnv } from "../server/ports/preview-rehearsal";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
 import { r2ConfigFor } from "../server/ports/storage-for";
@@ -117,10 +118,10 @@ type Common = {
   workosApiKey?: string;
   workosExclusiveWriter?: boolean;
   /**
-   * Vercel's deployment target (VERCEL_ENV) when running on Vercel; the
-   * Preview rehearsal refunds with Razorpay test keys (#504).
+   * On Vercel, VERCEL and VERCEL_ENV as read, so the payment gateway can
+   * tell the Preview rehearsal (refunds with Razorpay test keys, #504) apart.
    */
-  vercelEnv?: string;
+  vercel?: Pick<RehearsalEnv, "VERCEL" | "VERCEL_ENV">;
   /** Razorpay's keys, to send refunds (#80); absent, none are set. */
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
@@ -321,8 +322,8 @@ export function workerConfig(
           },
         }
       : {}),
-    ...(env.VERCEL === "1" && env.VERCEL_ENV
-      ? { vercelEnv: env.VERCEL_ENV }
+    ...(env.VERCEL === "1"
+      ? { vercel: { VERCEL: env.VERCEL, VERCEL_ENV: env.VERCEL_ENV } }
       : {}),
     // The schema takes all three Razorpay variables or none.
     ...(env.RAZORPAY_KEY_ID &&

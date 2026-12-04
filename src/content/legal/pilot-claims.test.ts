@@ -132,6 +132,15 @@ describe("the service providers", () => {
     expect(privacy).toMatch(pattern);
   });
 
+  // ADR-0011: WorkOS sends its sign-in codes and invitations through FOA's
+  // Resend account, so Resend holds those emails too.
+  it("says that Resend also sends WorkOS's sign-in codes and invitations", () => {
+    expect(privacy).toMatch(/WorkOS[^\n]*sends them through Resend/);
+    expect(privacy).toMatch(
+      /Resend sends[^\n]*WorkOS’s sign-in codes and invitations[^\n]*United States/
+    );
+  });
+
   it("says where a provider or location is still undecided", () => {
     expect(privacy).toMatch(
       /app email is unavailable[^\n]*pending legal review/i

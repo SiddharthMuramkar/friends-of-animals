@@ -44,7 +44,8 @@ export type PaymentGatewaySelection =
       reason:
         | "no_keys"
         | "test_keys_in_production"
-        | "live_keys_outside_production";
+        | "live_keys_outside_production"
+        | "live_keys_in_rehearsal";
     };
 
 const REASONS = {
@@ -55,6 +56,10 @@ const REASONS = {
   test_keys_in_production:
     "RAZORPAY_KEY_ID is a test key; production needs a rzp_live_ key.",
   live_keys_outside_production:
+    "RAZORPAY_KEY_ID is a live key; only production may use rzp_live_ keys. " +
+    "Set test keys (rzp_test_) here, or none for the fallback.",
+  // The rehearsal never falls back (no keys refuses every payment there).
+  live_keys_in_rehearsal:
     "RAZORPAY_KEY_ID is a live key; only production may use rzp_live_ keys. " +
     "Set test keys (rzp_test_) here.",
 } as const;
@@ -78,7 +83,7 @@ export function selectPaymentGateway(
   const live = keyId.startsWith("rzp_live_");
   if (isPreviewRehearsal(env)) {
     return live
-      ? { kind: "unconfigured", reason: "live_keys_outside_production" }
+      ? { kind: "unconfigured", reason: "live_keys_in_rehearsal" }
       : { kind: "razorpay", keys: { keyId, keySecret, webhookSecret } };
   }
   if (production && !live) {

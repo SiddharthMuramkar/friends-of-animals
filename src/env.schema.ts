@@ -10,7 +10,7 @@ import { parseKeyRing } from "./server/crypto/field-cipher";
 import { parseDsn } from "./lib/observability/config";
 import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
-import { isWorkosRehearsal } from "./server/ports/workos-environment";
+import { isPreviewRehearsal } from "./server/ports/preview-rehearsal";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
 function postgresUrl(whenUnset: string) {
@@ -676,7 +676,7 @@ export const envSchema = z
   .superRefine((env, ctx) => {
     if (
       env.WORKOS_STAGING_RECIPIENTS !== undefined &&
-      !isWorkosRehearsal(env)
+      !isPreviewRehearsal(env)
     ) {
       ctx.addIssue({
         code: "custom",

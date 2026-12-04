@@ -11,7 +11,7 @@
 // for the order, so the donation expires and its batch is cancelled. Paying,
 // the webhook, Resend's emails and the refund need Razorpay Checkout in a
 // browser on a real Preview: the manual run (README "Open online donations",
-// test mode, stages 11-12). The same path against fakes is
+// test mode, stages 11-13). The same path against fakes is
 // test-mode-path.test.ts. Resend's own live contract is
 // src/server/ports/email-resend.live.test.ts.
 
@@ -21,7 +21,13 @@ import { createApp } from "@/server/app";
 import { paymentGatewayFor } from "@/server/ports/payment-gateway-select";
 import { createHarness } from "@/test/harness";
 
-import { batchOf, donationForm, donationRow, openDonations } from "./testing";
+import {
+  batchOf,
+  donationForm,
+  donationRow,
+  openDonations,
+  PREVIEW_REHEARSAL_ENV,
+} from "./testing";
 
 const keyId = process.env.RAZORPAY_KEY_ID;
 const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -41,9 +47,7 @@ describe("donations on the Preview rehearsal (live Razorpay test mode)", () => {
       appEnv: "production" as const,
       payments: paymentGatewayFor(
         {
-          APP_ENV: "production",
-          VERCEL: "1",
-          VERCEL_ENV: "preview",
+          ...PREVIEW_REHEARSAL_ENV,
           RAZORPAY_KEY_ID: keyId,
           RAZORPAY_KEY_SECRET: keySecret,
           // Signs only webhooks, which this test receives none of.
