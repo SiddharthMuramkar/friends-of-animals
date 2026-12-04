@@ -233,11 +233,14 @@ async function linkWorkOSSession(
 
 class SignUpLinkRefused extends Error {}
 
-/** Invited sign-up: account, consent, welcome, link and session commit together. */
+/** Sign-up: account, consent, welcome, link and session commit together. */
 export async function registerLinkedWorkOSAccount(
   ctx: Pick<UseCaseContext, "db" | "clock" | "actor" | "appEnv" | "blindIndex">,
   identity: VerifiedWorkOSSession,
-  input: NewAccount,
+  {
+    hasNativeInvitation,
+    ...input
+  }: NewAccount & { hasNativeInvitation: boolean },
   meta: RequestMeta
 ) {
   const address = normaliseEmailAddress(identity.email);
@@ -251,6 +254,7 @@ export async function registerLinkedWorkOSAccount(
         appEnv: ctx.appEnv,
         blindIndex: ctx.blindIndex,
         now: ctx.clock.now(),
+        hasNativeInvitation,
         forAccountCreation: true,
       });
       if (!allowed) return null;

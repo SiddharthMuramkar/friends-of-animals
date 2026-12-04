@@ -264,7 +264,11 @@ export function productionDeps(): Deps {
       appEnv: config.APP_ENV,
       db,
       clock: systemClock,
-      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }),
+      email: emailSenderFor(
+        config.APP_ENV,
+        { db, clock: systemClock },
+        { apiKey: config.RESEND_API_KEY, replyTo: config.RESEND_REPLY_TO }
+      ),
       emailReady,
       sms: smsSenderFor(
         config.APP_ENV,

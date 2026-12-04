@@ -88,6 +88,23 @@ describe("workerConfig", () => {
     expect(media.sandboxScan).toBeUndefined();
   });
 
+  it("reads Resend's key and FOA's reply-to address, both or neither", () => {
+    const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
+    const resend = {
+      RESEND_API_KEY: "re_synthetic_resend_key_for_tests",
+      RESEND_REPLY_TO: "hello@friendsofanimals.example",
+    };
+
+    expect(workerConfig({ ...base, ...resend }).resend).toEqual({
+      apiKey: resend.RESEND_API_KEY,
+      replyTo: resend.RESEND_REPLY_TO,
+    });
+    expect(workerConfig(base).resend).toBeUndefined();
+    expect(() =>
+      workerConfig({ ...base, RESEND_API_KEY: resend.RESEND_API_KEY })
+    ).toThrow(/RESEND_REPLY_TO is not set/);
+  });
+
   it("reads Razorpay's keys for refunds (#80), all three or none", () => {
     const base = {
       APP_ENV: "production",

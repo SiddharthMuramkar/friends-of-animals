@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 import { messageDelivery, messageTemplate } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import type { Delivery } from "@/server/outbox";
+import { EmailNotConfiguredError } from "@/server/ports/email";
+import { emailSenderFor } from "@/server/ports/email-sender-for";
+import { FakeResendApi, resendError } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 
 import {
@@ -74,6 +77,85 @@ async function rows(h: Harness) {
     .orderBy(messageDelivery.channel);
 }
 
+/** The harness, sending email as production does through a fake Resend. */
+async function productionEmail() {
+  const h = await createHarness();
+  const apiKey = "re_synthetic_key_for_tests_0123456789";
+  const resend = new FakeResendApi(h.clock, apiKey);
+  const deps = {
+    ...h.deps,
+    email: emailSenderFor(
+      "production",
+      h,
+      { apiKey, replyTo: "hello@friendsofanimals.example" },
+      resend.fetch
+    ),
+  };
+  return { h, deps, resend };
+}
+
+describe("sendToContact in production", () => {
+  const donation = {
+    templateKey: "donation.thank_you",
+    channels: ["email" as const],
+    requiredByLaw: false,
+  };
+
+  it("sends a donation message through Resend, keyed by its delivery row", async () => {
+    const { h, deps, resend } = await productionEmail();
+    const sent = await message(h, { route: donation, phone: null });
+
+    expect(await sendToContact(deps, sent, false)).toBeNull();
+
+    const [row] = await h.db
+      .select({ id: messageDelivery.id, status: messageDelivery.status })
+      .from(messageDelivery);
+    expect(row?.status).toBe("sent");
+    expect(resend.accepted).toHaveLength(1);
+    expect(resend.accepted[0]?.headers["idempotency-key"]).toBe(row?.id);
+  });
+
+  it("sends once when a retry follows an uncertain failure", async () => {
+    const { h, deps, resend } = await productionEmail();
+    const sent = await message(h, { route: donation, phone: null });
+    // Resend took the message, but the answer was lost.
+    const lost = resend.fetch;
+    let first = true;
+    const flaky: typeof fetch = async (input, init) => {
+      const response = await lost(input, init);
+      if (!first) return response;
+      first = false;
+      return resendError(500, "application_error", "lost");
+    };
+    const retryDeps = {
+      ...deps,
+      email: emailSenderFor(
+        "production",
+        h,
+        {
+          apiKey: "re_synthetic_key_for_tests_0123456789",
+          replyTo: "hello@friendsofanimals.example",
+        },
+        flaky
+      ),
+    };
+
+    expect(await sendToContact(retryDeps, sent, false)).toBeInstanceOf(Error);
+    expect(await sendToContact(retryDeps, sent, false)).toBeNull();
+    expect(resend.accepted).toHaveLength(1);
+  });
+
+  it("refuses any other template without calling Resend", async () => {
+    const { h, deps, resend } = await productionEmail();
+    const sent = await message(h, { phone: null });
+
+    expect(await sendToContact(deps, sent, false)).toBeInstanceOf(
+      EmailNotConfiguredError
+    );
+    expect(resend.requests).toEqual([]);
+  });
+});
+
 describe("sendToContact", () => {
   it("emails the contact once however often it runs, and keeps only a blind index of them", async () => {
     const h = await createHarness();
@@ -123,7 +205,11 @@ describe("sendToContact", () => {
     expect(retried).toBeNull();
     expect(h.email.sent).toHaveLength(1);
     expect(await rows(h)).toContainEqual(
-      expect.objectContaining({ channel: "email", status: "sent", attempts: 2 })
+      expect.objectContaining({
+        channel: "email",
+        status: "sent",
+        attempts: 2,
+      })
     );
   });
 

@@ -41,9 +41,12 @@ its canonical FOA origin plus `/sign-up/invitation` during the owner-run
 staging setup. FOA accepts WorkOS's `invitation_token` on that same origin,
 stores it in a private 15-minute cookie, and redirects to the clean
 `/sign-up` URL. FOA verifies the pending invitation belongs to the supplied
-address before sending a sign-up code. Before creating the User, FOA
-rechecks the launch gate in the account transaction. WorkOS consumes the
-invitation on authenticated sign-up.
+address before sending a sign-up code. Listed sign-up requires a native
+invitation and an active FOA allowlist entry. Open sign-up lets people verify
+their email without an invitation after the owner records sign-off and
+publishes the legal pages. Before creating the User, FOA rechecks the signup
+policy inside the account transaction. WorkOS consumes supplied invitations
+on authenticated sign-up.
 
 The website requires all of `WORKOS_API_KEY`, `WORKOS_CLIENT_ID` and a
 unique `WORKOS_COOKIE_PASSWORD` of at least 32 characters per environment.
@@ -125,8 +128,8 @@ or tokens.
 FOA also accepts Google OAuth through WorkOS for sign-in. WorkOS must
 return a verified email that matches an existing, verified FOA User. FOA
 applies its session caps and staff second-factor rules. WorkOS may create a
-provider identity during OAuth. Only invitation-only email sign-up creates
-a FOA User.
+provider identity during OAuth. FOA account creation uses the email flow
+governed by `auth.signupMode`.
 
 `auth.googleSignIn` defaults to off. Leave it off until the owner and counsel
 approve the separate policy-page copy. The owner handles activation.
