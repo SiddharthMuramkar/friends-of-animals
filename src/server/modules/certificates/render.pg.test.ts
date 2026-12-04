@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import { createPgWorld, type PgWorld } from "@/test/pg";
-import { certificate, outbox } from "../../db/schema";
+import { certificate, outbox, resultRelease } from "../../db/schema";
 import { PdfNotReadyError } from "../../ports/pdf";
+import { SEED_RESULTS } from "../../seed/results";
 let world: PgWorld;
 beforeAll(() => {
   world = createPgWorld();
@@ -12,11 +13,30 @@ const worker = { kind: "system", process: "worker" } as const;
 it("a render that finds no PDF snapshot gives back its claim and attempts, so the next run renders", async () => {
   await world.seed.preview();
   const api = world.as(worker);
+  // Other files share this database and may already have rendered every
+  // seeded Certificate, so issue this release's Certificates afresh.
+  const [release] = await world.db
+    .select()
+    .from(resultRelease)
+    .where(eq(resultRelease.id, SEED_RESULTS.releaseId));
+  if (!release?.publishedAt) throw new Error("missing release");
+  const prior = await world.db
+    .delete(certificate)
+    .where(eq(certificate.sourceReleaseId, release.id))
+    .returning();
+  for (const c of prior)
+    await world.db.delete(outbox).where(eq(outbox.aggregateId, c.id));
+  await api.issueCertificates({
+    competitionId: release.competitionId,
+    releaseId: release.id,
+    publishedAt: release.publishedAt.toISOString(),
+  });
   const [pending] = await world.db
     .select()
     .from(certificate)
     .where(
       and(
+        eq(certificate.sourceReleaseId, release.id),
         eq(certificate.status, "issued"),
         eq(certificate.renderStatus, "pending")
       )
