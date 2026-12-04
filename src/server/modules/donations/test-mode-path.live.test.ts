@@ -58,7 +58,10 @@ describe("donations on the Preview rehearsal (live Razorpay test mode)", () => {
 
     const started = await visitor.startDonation(donationForm());
     if (!started.ok) throw new Error(`Start failed: ${started.error}`);
-    const paying = await visitor.payForDonation(started);
+    const paying = await visitor.payForDonation({
+      donationId: started.donationId,
+      checkoutToken: started.checkoutToken,
+    });
     expect(paying).toMatchObject({
       ok: true,
       kind: "checkout",
