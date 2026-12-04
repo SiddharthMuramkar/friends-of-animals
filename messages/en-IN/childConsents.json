@@ -59,7 +59,8 @@
         "web_form": "On this website",
         "otp_link": "By verification link",
         "paper_form": "On a signed form",
-        "staff_recorded": "Recorded by staff"
+        "staff_recorded": "Recorded by staff",
+        "email_code": "By a code sent to the guardian's email"
       }
     }
   }
