@@ -119,10 +119,10 @@ const foaAuthSecretVariables = {
 
 const secretVariables = {
   ...foaAuthSecretVariables,
-  // The website selects WorkOS only when all three are present and the
-  // cookie password is long enough. A partial setup leaves sign-in closed.
+  // A partial or mismatched WorkOS setup leaves sign-in closed.
   WORKOS_API_KEY: z.string().optional(),
   WORKOS_CLIENT_ID: z.string().optional(),
+  WORKOS_PRODUCTION_CREDENTIALS_SHA256: z.string().optional(),
   WORKOS_COOKIE_PASSWORD: z.string().optional(),
   WORKOS_STAGING_RECIPIENTS: z.string().optional(),
   /**

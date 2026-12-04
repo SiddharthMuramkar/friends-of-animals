@@ -128,6 +128,28 @@ describe("workerConfig", () => {
     expect(config).not.toHaveProperty("workosCookiePassword");
   });
 
+  it("checks the Production credentials before passing an opaque key to identity maintenance", () => {
+    const inputs = {
+      APP_ENV: "production",
+      VERCEL: "1",
+      VERCEL_ENV: "production",
+      WORKER_DATABASE_URL: PROD_URL,
+      WORKOS_API_KEY: "sk_opaque_synthetic",
+      WORKOS_CLIENT_ID: "client_synthetic",
+      WORKOS_PRODUCTION_CREDENTIALS_SHA256:
+        "2baa35ba58aa53f45900fd1ea736bfc969795e0698b53d1ba6a3565d24aa6030",
+    };
+    const config = workerConfig(inputs);
+    expect(config.workosApiKey).toBe(inputs.WORKOS_API_KEY);
+    expect(config).not.toHaveProperty("workosClientId");
+    expect(
+      workerConfig({ ...inputs, WORKOS_CLIENT_ID: "client_other" }).workosApiKey
+    ).toBeUndefined();
+    expect(
+      workerConfig({ ...inputs, VERCEL_ENV: "preview" }).workosApiKey
+    ).toBeUndefined();
+  });
+
   it.each([
     {
       APP_ENV: "local",

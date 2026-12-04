@@ -24,6 +24,13 @@ const rehearsal = {
   WORKOS_STAGING_RECIPIENTS: " Signer@Example.TEST , helper@example.test",
 } satisfies WorkosVariables;
 
+const opaqueProduction = {
+  ...production,
+  WORKOS_API_KEY: "sk_opaque_synthetic",
+  WORKOS_PRODUCTION_CREDENTIALS_SHA256:
+    "2baa35ba58aa53f45900fd1ea736bfc969795e0698b53d1ba6a3565d24aa6030",
+};
+
 const fake = fakeIdentityProvider({
   now: () => new Date(),
   captureCode: async () => {},
@@ -49,6 +56,7 @@ describe("identity provider selection", () => {
     { VERCEL_ENV: "development" },
     { WORKOS_API_KEY: undefined },
     { WORKOS_API_KEY: "sk_test_synthetic" },
+    { WORKOS_PRODUCTION_CREDENTIALS_SHA256: "invalid" },
     { WORKOS_CLIENT_ID: undefined },
     { WORKOS_COOKIE_PASSWORD: "too short" },
     { WORKOS_STAGING_RECIPIENTS: "signer@example.test" },
@@ -73,6 +81,38 @@ describe("identity provider selection", () => {
     { WORKOS_API_KEY: "sk_live_synthetic" },
   ])("closes rehearsal sign-in for invalid configuration %#", (overrides) => {
     expect(websiteWorkosConfig({ ...rehearsal, ...overrides })).toBeNull();
+  });
+
+  it("uses an opaque Production key only with the verified credentials", () => {
+    expect(
+      websiteWorkosConfig({
+        ...opaqueProduction,
+        WORKOS_API_KEY: ` ${opaqueProduction.WORKOS_API_KEY} `,
+        WORKOS_CLIENT_ID: ` ${opaqueProduction.WORKOS_CLIENT_ID} `,
+      })
+    ).toMatchObject({
+      apiKey: opaqueProduction.WORKOS_API_KEY,
+      clientId: opaqueProduction.WORKOS_CLIENT_ID,
+    });
+    for (const overrides of [
+      { WORKOS_PRODUCTION_CREDENTIALS_SHA256: undefined },
+      { WORKOS_PRODUCTION_CREDENTIALS_SHA256: "invalid" },
+      { WORKOS_PRODUCTION_CREDENTIALS_SHA256: "a".repeat(64) },
+      { WORKOS_API_KEY: "sk_other" },
+      { WORKOS_CLIENT_ID: "client_other" },
+      {
+        WORKOS_API_KEY: "sk_test_synthetic",
+        WORKOS_PRODUCTION_CREDENTIALS_SHA256:
+          "598a1e62f80cfdca344b1bd08febf853eda9f2b9a455e703c076e7f5c3ecb374",
+      },
+      {
+        VERCEL_ENV: "preview",
+        WORKOS_STAGING_RECIPIENTS: rehearsal.WORKOS_STAGING_RECIPIENTS,
+      },
+    ])
+      expect(
+        websiteWorkosConfig({ ...opaqueProduction, ...overrides })
+      ).toBeNull();
   });
 
   it("selects real WorkOS for each configured target and keeps the list Preview-only", () => {

@@ -7,7 +7,10 @@ import {
   verifiesFullTls,
 } from "../src/server/db/database-url";
 import { normaliseEmailAddress } from "../src/server/ports/email";
-import { workosStagingRecipients } from "../src/server/ports/workos-environment";
+import {
+  isLegacyWorkosStagingKey,
+  workosStagingRecipients,
+} from "../src/server/ports/workos-environment";
 import { hostInDoubt } from "../src/server/seed/target";
 
 export class RehearsalBootstrapError extends Error {}
@@ -63,6 +66,7 @@ export function rehearsalScope(
   raw: unknown,
   env: Record<string, string | undefined>
 ): Scope {
+  const workosApiKey = env.WORKOS_API_KEY?.trim();
   if (
     (env.APP_ENV !== undefined && env.APP_ENV !== "local") ||
     env.NODE_TLS_REJECT_UNAUTHORIZED === "0" ||
@@ -72,7 +76,8 @@ export function rehearsalScope(
     env.GITHUB_ACTIONS === "true" ||
     env.FOA_PRODUCTION_TARGET !== undefined ||
     env.PROD_OPS_DATABASE_URL !== undefined ||
-    env.WORKOS_API_KEY?.startsWith("sk_live_")
+    env.WORKOS_PRODUCTION_CREDENTIALS_SHA256 !== undefined ||
+    (workosApiKey && !isLegacyWorkosStagingKey(workosApiKey))
   )
     throw new RehearsalBootstrapError(
       "Run the rehearsal bootstrap in an isolated local shell."

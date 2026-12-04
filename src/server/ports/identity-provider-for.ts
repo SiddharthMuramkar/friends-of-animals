@@ -17,7 +17,6 @@ import {
 export type WorkosVariables = WorkosEnvironment & {
   APP_URL?: string | undefined;
   WORKOS_STAGING_RECIPIENTS?: string | undefined;
-  WORKOS_CLIENT_ID?: string | undefined;
   WORKOS_COOKIE_PASSWORD?: string | undefined;
 };
 

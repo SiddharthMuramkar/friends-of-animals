@@ -43,6 +43,8 @@
 //                                    refuses application email independently.
 //   WORKOS_API_KEY                   identity maintenance and session revocation;
 //                                    no browser credentials on the Worker.
+//   WORKOS_CLIENT_ID,                verify opaque WorkOS Production keys.
+//   WORKOS_PRODUCTION_CREDENTIALS_SHA256
 //   WORKOS_UNUSED_IDENTITY_CLEANUP   optional exclusive-writer attestation
 //                                    for unused WorkOS identity deletion.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
@@ -195,6 +197,8 @@ const schema = z
     VERCEL: z.string().optional(),
     VERCEL_ENV: z.string().optional(),
     WORKOS_API_KEY: z.string().optional(),
+    WORKOS_CLIENT_ID: z.string().optional(),
+    WORKOS_PRODUCTION_CREDENTIALS_SHA256: z.string().optional(),
     WORKOS_UNUSED_IDENTITY_CLEANUP: z.literal("exclusive").optional(),
   })
   .superRefine((env, ctx) => {
