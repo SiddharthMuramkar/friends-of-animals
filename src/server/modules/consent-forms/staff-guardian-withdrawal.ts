@@ -38,7 +38,8 @@ const recordInput = z.object({
   verification: z.enum(["school_confirmed", "staff_verified"]),
 });
 
-function eligibleSchoolRegistrations(db: AppDb) {
+/** School-route registrations with what a guardian withdrawal needs (#408 reuses it). */
+export function eligibleSchoolRegistrations(db: AppDb) {
   return db
     .select({
       registrationId: registration.id,
@@ -147,7 +148,8 @@ export async function findSchoolStudentsForWithdrawal(
   } as const;
 }
 
-async function declarationEvidence(db: AppDb, id: string | null) {
+/** The declaration version a school enrolment was made under, else the latest. */
+export async function declarationEvidence(db: AppDb, id: string | null) {
   if (id === null) return latestDocument(db, SCHOOL_DECLARATION_PURPOSE);
   const [document] = await db
     .select({ id: consentDocument.id, version: consentDocument.version })

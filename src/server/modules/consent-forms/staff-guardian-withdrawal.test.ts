@@ -86,7 +86,7 @@ it("records verified phone-only participation withdrawal while both routes are p
   if (!student) throw new Error("Missing synthetic enrolment");
   await h.db
     .update(participantProfile)
-    .set({ guardianEmailCiphertext: null })
+    .set({ guardianEmailCiphertext: null, guardianEmailHash: null })
     .where(eq(participantProfile.id, student.participantProfileId));
   // The latest declaration must not replace earlier scope evidence.
   const later = await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE);

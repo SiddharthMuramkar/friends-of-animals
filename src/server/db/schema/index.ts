@@ -87,3 +87,4 @@ export * from "./ambassadors";
 
 export * from "./social-snapshots";
 export * from "./workos-retention";
+export * from "./guardian-withdrawal";
