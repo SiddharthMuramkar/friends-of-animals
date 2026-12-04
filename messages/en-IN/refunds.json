@@ -2,16 +2,16 @@
   "refunds": {
     "meta": {
       "title": "Refunds and cancellations",
-      "description": "Competitions in this pilot are free: Friends of Animals charges no fees and takes no donations."
+      "description": "Competitions in this pilot are free: Friends of Animals charges no fees. How refunds work for donations."
     },
     "eyebrow": "Policies",
     "title": "Refunds and cancellations",
-    "updated": "Last updated 3 December 2026",
+    "updated": "Last updated 4 December 2026",
     "short": {
       "title": "The short version",
       "items": {
         "free": "Competitions in this pilot are free. We charge no fees, so there is nothing to refund.",
-        "donations": "Donations are not open.",
+        "donations": "If a donation is paid from outside India, we refund it in full. Refunds of other donations are pending legal review.",
         "ask": "Something went wrong? Ask us."
       }
     },
@@ -24,7 +24,7 @@
     "pricingLink": "See how fees work",
     "pilot": {
       "title": "During the pilot",
-      "body": "This first competition is a free pilot: there are no fees, and donations are not open."
+      "body": "This first competition is a free pilot: there are no fees. When online giving is open, donations are paid through Razorpay, our payment provider. We can't accept money from outside India, so if a donation is paid from outside India, we refund it in full and issue no receipt."
     }
   }
 }

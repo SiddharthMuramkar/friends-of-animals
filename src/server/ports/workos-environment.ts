@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../../lib/site";
 import { normaliseEmailAddress } from "./email";
+import { isPreviewRehearsal } from "./preview-rehearsal";
 
 export type WorkosEnvironment = {
   APP_ENV?: AppEnv | undefined;
@@ -15,11 +16,7 @@ export type WorkosEnvironment = {
 
 /** A rehearsal uses production-shaped behaviour on a private Preview target. */
 export function isWorkosRehearsal(env: WorkosEnvironment): boolean {
-  return (
-    env.APP_ENV === "production" &&
-    env.VERCEL === "1" &&
-    env.VERCEL_ENV === "preview"
-  );
+  return isPreviewRehearsal(env);
 }
 
 /** Refuse cross-environment keys and hosted calls without a known target. */
