@@ -97,11 +97,11 @@ async function allowedToSignUp(
   ctx: UseCaseContext,
   data: { email: string; invitationToken?: string | undefined }
 ): Promise<boolean> {
-  if (ctx.appEnv === "production" && !data.invitationToken) return false;
   return isSignupAllowed(ctx.db, data.email, {
     appEnv: ctx.appEnv,
     blindIndex: ctx.blindIndex,
     now: ctx.clock.now(),
+    hasNativeInvitation: data.invitationToken !== undefined,
   });
 }
 
@@ -265,6 +265,7 @@ export async function verifyEmailCode(
           {
             name: data.name,
             email: data.email,
+            hasNativeInvitation: data.invitationToken !== undefined,
             ...(data.messagesConsent
               ? { messagesConsent: data.messagesConsent }
               : {}),
