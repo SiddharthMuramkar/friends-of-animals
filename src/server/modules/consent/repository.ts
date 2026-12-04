@@ -96,7 +96,6 @@ export async function subjectEvents(
       documentId: consentEvent.documentId,
       documentVersion: consentDocument.version,
       method: consentEvent.method,
-      giverContactHash: consentEvent.giverContactHash,
       occurredAt: consentEvent.occurredAt,
     })
     .from(consentEvent)
