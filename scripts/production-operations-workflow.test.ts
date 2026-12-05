@@ -31,7 +31,13 @@ describe("protected production operations", () => {
       "github.triggering_actor == github.repository_owner"
     );
     expect(config).toMatch(/permissions:\n  contents: read\n\njobs:/);
-    expect(config).toMatch(/environment:\n      name: production\n    steps:/);
+    expect(config).toMatch(
+      /environment:\n      name: production-operations\n    steps:/
+    );
+    expect(config).toMatch(
+      /operate:[\s\S]*needs: approve[\s\S]*name: production\n    steps:/
+    );
+    expect(config.split(/^  operate:/m)[0]).not.toContain("secrets.");
     expect(config).toContain("persist-credentials: false");
   });
 

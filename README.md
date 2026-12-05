@@ -1823,7 +1823,7 @@ Postgres refuses to use an enum value in the same transaction that added it ("un
 
 The danger is per deploy, not per PR. On 2026-11-24 production had 14 migrations and the deploy of `375eb35d` had 54 pending. `0056_82_pre_enum_consent` added a value to `consent_subject_type` (a type production had since `0011`), and `0060_83_consent_links` used it in a `CHECK`. The run failed and rolled back. The fix was **two deploys**: `4d85f7b7` (up to `0059`), then `375eb35d`.
 
-Before every deploy, list the values pending migrations add and use (a helper, not in the repo):
+Before merging migrations, list the values pending migrations add and use (a helper, not in the repo):
 
 ```sh
 # n = migrations production has applied: the last deploy log's "Applied migrations: N"
@@ -1834,7 +1834,7 @@ pending=$(jq -r --argjson n "$n" '.entries[$n:][].tag | "drizzle/\(.).sql"' driz
 done
 ```
 
-Check each hit. It is safe only if the enum type is created in the same batch, or the match isn't enum use. Otherwise **split the deploy**: deploy a `main` commit that has the `ADD VALUE` but not its first use (`gh workflow run deploy-production.yml -f ref=<sha>`), then deploy `main`. **The next production deploy** applies `0068`-`0078` in one transaction. Two of them add enum values: `0068_84_pre_enum_message_delivery` (`message_delivery_status` gains `sending`) and `0073_80_pre_cancel_enum_values` (`competition_status` and `registration_status` gain `cancelled`). No other migration in `0068`-`0078` names `sending` or `cancelled` (the helper with `n=68` prints nothing), and only app code uses them, after the run commits. So one deploy of `main` is safe; no split is needed. Run the check again if anything lands after `0078`.
+Check each hit. It is safe only if the enum type is created in the same batch, or the match isn't enum use. Otherwise **split the deploy**. Merge and verify the release that adds the enum value before merging the migration that first uses it. If both are already on `main`, manually deploy the earlier commit (`gh workflow run deploy-production.yml -f ref=<sha>`), then deploy `main`. **The next production deploy** applies `0068`-`0078` in one transaction. Two of them add enum values: `0068_84_pre_enum_message_delivery` (`message_delivery_status` gains `sending`) and `0073_80_pre_cancel_enum_values` (`competition_status` and `registration_status` gain `cancelled`). No other migration in `0068`-`0078` names `sending` or `cancelled` (the helper with `n=68` prints nothing), and only app code uses them, after the run commits. So one deploy of `main` is safe; no split is needed. Run the check again if anything lands after `0078`.
 
 ### #333: local phone-only account migration
 
@@ -2297,7 +2297,7 @@ flowchart LR
 
 ### Production deploys
 
-`vercel.json` pins functions to `sin1`, declares the private Queue triggers and the nightly Schedule, and turns off Git deployments. Vercel never builds a push or a PR. CI runs on loopback. The [pilot rehearsal](docs/pilot-rehearsal.md) is an owner-run temporary Preview in a separate project (ADR 0001). The only way to production is `.github/workflows/deploy-production.yml`, run by hand. The Vercel project lives in the ACME team (moved there on 2026-11-24).
+`vercel.json` pins functions to `sin1`, declares the private Queue triggers and the nightly Schedule, and turns off Git deployments. Vercel never builds a push or a PR. CI runs on loopback. The [pilot rehearsal](docs/pilot-rehearsal.md) is an owner-run temporary Preview in a separate project (ADR 0001). `.github/workflows/deploy-production.yml` automatically deploys the current `main` commit after its full CI passes. Manual dispatch is available for retries and split deploys. The Vercel project lives in the ACME team (moved there on 2026-11-24).
 
 ```sh
 gh workflow run "Deploy production" --ref main          # the tip of main
@@ -2305,7 +2305,7 @@ gh workflow run deploy-production.yml -f ref=<sha>      # an older commit main c
 gh run watch
 ```
 
-Only one deploy runs at a time. Run the [F2 check](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) first. The deploy requires a successful full main-branch CI run for the exact commit before it builds or migrates. `scripts/deploy-production.test.ts` and `scripts/vercel-config.test.ts` pin the step order, the credential scoping and `vercel.json`.
+Only one deploy runs at a time. Automatic runs skip commits that have been superseded on `main`. Check [rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it) before merging enum migrations. The deploy requires a successful full main-branch CI run for the exact commit before it builds or migrates. `scripts/deploy-production.test.ts` and `scripts/vercel-config.test.ts` pin the step order, the credential scoping and `vercel.json`.
 
 For a gated feature, link the owner, prerequisites and expected public state in its GitHub rollout issue. After activation run [Production smoke](.github/workflows/e2e.yml) with the intended Google and donations states. Record the exact production SHA, smoke run and the result of the real user journey before marking activation complete.
 
