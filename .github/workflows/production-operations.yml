@@ -31,15 +31,24 @@ permissions:
   contents: read
 
 jobs:
-  operate:
-    name: Verify and operate on the confirmed database
+  approve:
+    name: Approve the production operation
     if: >-
       github.ref == 'refs/heads/main' &&
       github.actor_id == github.repository_owner_id &&
       github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
+    timeout-minutes: 2
+    environment:
+      name: production-operations
+    steps:
+      - run: echo "Owner approved the production operation."
+
+  operate:
+    name: Verify and operate on the confirmed database
+    needs: approve
+    runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Configure the owner reviewer and main-only access before adding secrets.
     environment:
       name: production
     steps:

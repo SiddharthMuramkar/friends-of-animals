@@ -10,10 +10,12 @@ A ledger mismatch refuses the operation.
 ## Owner setup
 
 Follow [production access protection](https://github.com/SiddharthMuramkar/friends-of-animals/issues/396)
-before provisioning credentials. Restrict the GitHub `production` environment to
-`main`, require the repository owner's review and restrict Actions,
-Deployments, and environment administration writes to the owner. Agent
-credentials must have only the access needed for ordinary repository work.
+before provisioning credentials. Restrict both GitHub environments to `main`.
+The `production-operations` environment requires the repository owner's review
+and holds no secrets. The operation accesses the `production` environment only
+after this approval. Restrict Actions, Deployments, and environment administration
+writes to the owner. Agent credentials must have only the access needed for
+ordinary repository work.
 
 Store these secrets in the GitHub `production` environment:
 
