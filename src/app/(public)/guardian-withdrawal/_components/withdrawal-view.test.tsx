@@ -28,15 +28,21 @@ async function sessionFor(h: Harness, email: string) {
   return verified.sessionToken;
 }
 
-it("shows today's FOA contact facts, and no form, where codes can't be emailed", async () => {
+it("directs guardians to the school when codes and FOA contacts are unavailable", async () => {
   const h = await createHarness({ appEnv: "production", emailReady: false });
   const state = await loadGuardianWithdrawal(h.as(h.visitor()), undefined);
   const html = await renderHtml(<GuardianWithdrawalView state={state} />);
   const text = visibleText(html);
 
-  for (const line of [words.intro, words.school, words.privacy, words.contact])
+  for (const line of [
+    words.intro,
+    words.school,
+    words.privacy,
+    words.unavailable,
+  ])
     expect(text).toContain(line);
   expect(html).not.toContain("<form");
+  expect(html).not.toContain('href="/contact"');
   expect(text).not.toContain(words.online.emailStep);
 });
 
@@ -52,7 +58,7 @@ it("asks for the guardian's email, and sends phone-only families to the school o
   );
   expect(text).toContain(words.online.sendCode);
   expect(text).toContain(words.online.phoneOnly);
-  expect(text).toContain(words.contact);
+  expect(text).toContain(words.school);
 });
 
 it("shows a verified guardian only each child's first name and school, with what can be withdrawn", async () => {
@@ -112,6 +118,6 @@ it("tells an address with no children to ask the school or FOA", async () => {
   const text = visibleText(html);
   expect(text).toContain(words.online.verified.none.title);
   expect(text).toContain(words.online.verified.none.body);
-  expect(text).toContain(words.contact);
+  expect(text).toContain(words.school);
   expect(html).not.toContain('name="childId"');
 });

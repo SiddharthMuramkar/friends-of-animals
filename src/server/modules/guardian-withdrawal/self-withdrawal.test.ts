@@ -104,6 +104,34 @@ it("lets a guardian with no account withdraw a school enrolment by emailed code"
   ).toEqual({ allowed: false, reason: "withdrawn" });
 });
 
+it("lets a guardian withdraw by email before the school declaration is published", async () => {
+  const h = await createHarness();
+  await h.settings.set(SCHOOL_CHILD_ROUTE, false);
+  const school = await schoolWithStudents(h, {
+    students: 1,
+    declareParticipation: false,
+    publishDeclaration: false,
+  });
+  const visitor = h.visitor();
+  const sessionToken = await verify(h, visitor, guardianEmail(1));
+  const childId = await profileOf(h, school.registrationIds[0]!);
+  const withdrawal = { sessionToken, childId, purpose: "participation" };
+  expect(await h.as(visitor).withdrawAsGuardian(withdrawal)).toEqual({
+    ok: true,
+    changed: true,
+  });
+  expect(await h.as(visitor).withdrawAsGuardian(withdrawal)).toEqual({
+    ok: true,
+    changed: false,
+  });
+  expect(
+    await h.as(visitor).viewGuardianWithdrawal({ sessionToken })
+  ).toMatchObject({
+    ok: true,
+    children: [{ childId, participation: false }],
+  });
+});
+
 it("answers every address alike and shows a verified address only its own children", async () => {
   const h = await createHarness();
   const school = await schoolWithStudents(h, { students: 2 });

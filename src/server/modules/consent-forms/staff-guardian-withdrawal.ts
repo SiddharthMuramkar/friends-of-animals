@@ -17,11 +17,7 @@ import type { UseCaseContext } from "../../use-cases";
 import { appendConsentEvent } from "../consent/consents";
 import { currentConsent } from "../consent/domain/consent-state";
 import { lockParticipationWithdrawal } from "../consent/participation-withdrawal";
-import {
-  latestDocument,
-  lockProfileSubject,
-  subjectEvents,
-} from "../consent/repository";
+import { lockProfileSubject, subjectEvents } from "../consent/repository";
 import { SCHOOL_DECLARATION_PURPOSE } from "../consent/school-declaration-version";
 import { parseInstitutionRegistrationReference } from "../registration/domain/institution-registration-reference";
 import { isEnrolledMinor } from "./scope";
@@ -148,9 +144,9 @@ export async function findSchoolStudentsForWithdrawal(
   } as const;
 }
 
-/** The declaration version a school enrolment was made under, else the latest. */
+/** The declaration the school actually accepted, if there is one. */
 export async function declarationEvidence(db: AppDb, id: string | null) {
-  if (id === null) return latestDocument(db, SCHOOL_DECLARATION_PURPOSE);
+  if (id === null) return null;
   const [document] = await db
     .select({ id: consentDocument.id, version: consentDocument.version })
     .from(consentDocument)
@@ -229,14 +225,12 @@ export async function recordSchoolGuardianWithdrawal(
       purpose === "public_display" && latest
         ? { id: latest.documentId, version: latest.documentVersion }
         : await declarationEvidence(tx, student.declarationId);
-    if (!document) return { ok: false, error: "no_declaration" } as const;
-
     const id = await appendConsentEvent(tx, ctx, state, {
       subject,
       giverUserId: staffId,
       purpose,
       action: "withdrawn",
-      documentId: document.id,
+      documentId: document?.id ?? null,
       method: "staff_recorded",
       competitionId: student.competitionId,
       actorRole: role,
@@ -247,8 +241,8 @@ export async function recordSchoolGuardianWithdrawal(
       before: null,
       after: {
         registrationId,
-        documentId: document.id,
-        documentVersion: document.version,
+        documentId: document?.id ?? null,
+        documentVersion: document?.version ?? null,
         purpose,
         method: "staff_recorded",
         verification,

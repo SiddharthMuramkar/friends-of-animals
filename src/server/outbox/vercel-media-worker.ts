@@ -18,7 +18,7 @@ export function mediaQueueCallback(
 ) {
   return privateQueueCallback(
     "media",
-    async (message, monitoring, { topicName }) => {
+    async (message, monitoring, { topicName, deliveryCount }) => {
       if (queueSignal(topicName, message) !== queue)
         return invalidQueueSignal("media", monitoring.errors);
       const { deps, capabilities } = productionMediaDeps(
@@ -31,6 +31,7 @@ export function mediaQueueCallback(
         capabilities,
         maxPasses: 4,
         claimBudgetMs: 60_000,
+        redelivered: deliveryCount > 1,
       });
     }
   );

@@ -194,6 +194,12 @@ async function matchingArchive(
   return matching.find((a) => a.status !== "failed") ?? matching[0];
 }
 
+function archiveStorageAvailable(ctx: UseCaseContext): boolean {
+  return (
+    ctx.files.keyPrefix !== null && ctx.certificateProcessing?.storage !== false
+  );
+}
+
 export async function getInstitutionCertificateArchive(
   ctx: UseCaseContext,
   ref: ArchiveRef
@@ -210,6 +216,7 @@ export async function getInstitutionCertificateArchive(
     const archive = await matchingArchive({ ...ctx, db: tx }, school!, rows);
     return {
       ok: true,
+      storageAvailable: archiveStorageAvailable(ctx),
       count: rows.length,
       readyCount: rows.filter(
         (row) => row.renderStatus === "rendered" && row.fileId
@@ -245,14 +252,14 @@ export async function requestInstitutionCertificateArchive(
     if (rows.reduce((n, row) => n + (row.size ?? 0), 0) > MAX_ARCHIVE_BYTES)
       return { ok: false, error: "too_large" } as const;
     const existing = await matchingArchive({ ...ctx, db: tx }, school, rows);
+    if (!archiveStorageAvailable(ctx) && existing?.status !== "ready")
+      return { ok: false, error: "storage_unavailable" } as const;
     if (existing && existing.status !== "failed")
       return {
         ok: true,
         archiveId: existing.id,
         status: existing.status,
       } as const;
-    if (ctx.files.keyPrefix === null)
-      return { ok: false, error: "not_ready" } as const;
     const now = ctx.clock.now(),
       id = uuidv7(now);
     await tx.insert(certificateArchive).values({

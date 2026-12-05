@@ -6,9 +6,10 @@ import { authorize } from "../access/can";
 import { invalidInput, type InvalidInput } from "../input";
 import { errorSummaryForLogs } from "../errors";
 import type { SignUpConsentOutcome } from "../modules/consent";
+import type { IdentityProvider } from "../ports/identity-provider";
 import type { UseCaseContext } from "../use-cases";
 import { reserveCodeAllowance } from "./rate-limit";
-import { isSignupAllowed } from "./signup-eligibility";
+import { allowedSignupMode } from "./signup-eligibility";
 import {
   codeInput as code,
   nameInput as name,
@@ -87,16 +88,31 @@ export type VerifyEmailCodeResult =
         | "no_account";
     };
 
-async function allowedToSignUp(
+async function signupModeFor(
   ctx: UseCaseContext,
   data: { email: string; invitationToken?: string | undefined }
-): Promise<boolean> {
-  return isSignupAllowed(ctx.db, data.email, {
+) {
+  return allowedSignupMode(ctx.db, data.email, {
     appEnv: ctx.appEnv,
     blindIndex: ctx.blindIndex,
     now: ctx.clock.now(),
     hasNativeInvitation: data.invitationToken !== undefined,
   });
+}
+
+async function acceptsSignupInvitation(
+  ctx: UseCaseContext,
+  provider: IdentityProvider,
+  email: string,
+  token: string
+): Promise<boolean> {
+  const invitation = await provider
+    .acceptsInvitation(email, token)
+    .catch(() => PROVIDER_UNAVAILABLE);
+  if (!invitation.ok && invitation.error === "provider_unavailable") {
+    reportIdentityUnavailable(ctx, "identity.check_invitation");
+  }
+  return invitation.ok && invitation.value;
 }
 
 export async function requestEmailCode(
@@ -114,7 +130,9 @@ export async function requestEmailCode(
   });
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
-  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+  const signupMode =
+    data.intent === "sign-up" ? await signupModeFor(ctx, data) : null;
+  if (data.intent === "sign-up" && !signupMode) {
     return { ok: true };
   }
 
@@ -145,17 +163,19 @@ export async function requestEmailCode(
     reportIdentityUnavailable(ctx, "identity.retention_guard");
     return PROVIDER_UNAVAILABLE;
   }
-  if (data.intent === "sign-up" && data.invitationToken) {
-    const invitation = await provider
-      .acceptsInvitation(data.email, data.invitationToken)
-      .catch(() => PROVIDER_UNAVAILABLE);
-    if (!invitation.ok || !invitation.value) {
-      await allowance.refund();
-      if (!invitation.ok && invitation.error === "provider_unavailable") {
-        reportIdentityUnavailable(ctx, "identity.check_invitation");
-      }
-      return { ok: true };
-    }
+  if (
+    data.intent === "sign-up" &&
+    signupMode === "listed" &&
+    data.invitationToken &&
+    !(await acceptsSignupInvitation(
+      ctx,
+      provider,
+      data.email,
+      data.invitationToken
+    ))
+  ) {
+    await allowance.refund();
+    return { ok: true };
   }
   const requested = await provider
     .requestCode(data.email)
@@ -185,7 +205,9 @@ export async function verifyEmailCode(
   const parsed = verifyEmailCodeInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
-  if (data.intent === "sign-up" && !(await allowedToSignUp(ctx, data))) {
+  const signupMode =
+    data.intent === "sign-up" ? await signupModeFor(ctx, data) : null;
+  if (data.intent === "sign-up" && !signupMode) {
     return { ok: false, error: "code_invalid" };
   }
   const reserved = await reserveWorkOSAuthentication(
@@ -200,12 +222,19 @@ export async function verifyEmailCode(
     reportIdentityUnavailable(ctx, "identity.retention_guard");
     return PROVIDER_UNAVAILABLE;
   }
+  let invitationToken =
+    data.intent === "sign-up" ? data.invitationToken : undefined;
+  if (
+    signupMode === "open" &&
+    invitationToken &&
+    !(await acceptsSignupInvitation(ctx, provider, data.email, invitationToken))
+  ) {
+    invitationToken = undefined;
+  }
   const verified = await provider.authenticateCode({
     email: data.email,
     code: data.code,
-    ...(data.intent === "sign-up"
-      ? { invitationToken: data.invitationToken }
-      : {}),
+    ...(invitationToken ? { invitationToken } : {}),
   });
   if (!verified.ok) {
     if (verified.error === "provider_unavailable") {
@@ -236,7 +265,7 @@ export async function verifyEmailCode(
           {
             name: data.name,
             email: data.email,
-            hasNativeInvitation: data.invitationToken !== undefined,
+            hasNativeInvitation: invitationToken !== undefined,
             ...(data.messagesConsent
               ? { messagesConsent: data.messagesConsent }
               : {}),

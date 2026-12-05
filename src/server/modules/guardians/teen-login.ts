@@ -248,7 +248,7 @@ export async function inviteTeenLogin(
     "guardian.child.manage",
     resource
   );
-  if (!(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
+  if (!ctx.emailReady || !(await guardianFlowsActive(ctx.db, ctx.appEnv))) {
     return { ok: false, error: "unavailable" };
   }
   if (ctx.actor.kind !== "user") throw new Error("unreachable");

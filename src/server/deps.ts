@@ -9,7 +9,12 @@
 import "server-only";
 
 import { env } from "@/env";
-import type { Env, ScannerEnv } from "@/env.schema";
+import {
+  sandboxMediaEnvSchema,
+  STORAGE_KEYS,
+  type Env,
+  type ScannerEnv,
+} from "@/env.schema";
 
 import type { BlindIndex } from "./crypto/blind-index";
 import type { FieldCipher } from "./crypto/field-cipher";
@@ -108,6 +113,8 @@ export interface Deps extends DbWithClock {
   /** Processes derivatives on the media queue in worker-media. */
   media: MediaProcessor;
   pdf: PdfRenderer;
+  /** Configuration presence only. Certificate storage and rendering run elsewhere. */
+  certificateProcessing?: { storage: boolean; renderer: boolean };
   cdn: CdnPurger;
   /** The human check on public forms (proof of work, signed by the secret). */
   humanCheck: HumanCheck;
@@ -243,6 +250,7 @@ let production: Deps | undefined;
 export function productionDeps(): Deps {
   if (!production) {
     const config = env();
+    const sandbox = sandboxMediaEnvSchema.safeParse(process.env);
     const secret = config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
     const emailReady = emailSenderReady(config.APP_ENV);
     const useGoogleFixture =
@@ -304,6 +312,21 @@ export function productionDeps(): Deps {
       scanner: scannerFor(config),
       media: unconfiguredMedia,
       pdf: unconfiguredPdfRenderer,
+      ...(config.APP_ENV === "production"
+        ? {
+            certificateProcessing: {
+              storage: Boolean(
+                config.R2_ACCOUNT_ID &&
+                config.R2_BUCKET &&
+                STORAGE_KEYS.media.every((key) => process.env[key])
+              ),
+              renderer: Boolean(
+                sandbox.data?.SANDBOX_REGION &&
+                sandbox.data.SANDBOX_CERTIFICATE_SNAPSHOT_ID
+              ),
+            },
+          }
+        : {}),
       cdn: noStoreCdnPurger,
       // Razorpay where its keys are set (live in production, test
       // elsewhere), the test checkout's fallback where none are, and a

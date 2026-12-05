@@ -4,15 +4,14 @@
 // nothing about the Certificate is wrong, the site is not ready yet.
 //
 // Each part passes only what it can know. The media consumer knows its own
-// storage key and PDF renderer; the website holds neither, so it leaves
-// `storage` and `renderer` out and they are never reported from there.
-// Whether the renderer's Sandbox snapshot still exists is only known by
-// starting it, so it is not a reason here (the render waits on its own).
+// storage and PDF renderer adapters; the staff page sees configuration
+// presence and whether the last attempt reported a missing snapshot.
 
 import { productionSiteOrigin } from "../../../../lib/canonical-site";
 
 /** How long a waiting render sleeps before it checks again: 6 hours. */
 export const READINESS_RETRY_MS = 6 * 60 * 60 * 1000;
+export const PDF_SNAPSHOT_UNAVAILABLE = "Certificate PDF renderer is not ready";
 
 /** In the order the renderer checks them. */
 export const CERTIFICATE_WAITS = [
@@ -20,6 +19,7 @@ export const CERTIFICATE_WAITS = [
   "storage",
   "renderer",
   "signatory",
+  "snapshot",
 ] as const;
 export type CertificateWait = (typeof CERTIFICATE_WAITS)[number];
 
@@ -31,6 +31,8 @@ export type CertificateReadinessFacts = {
   storage?: boolean | undefined;
   /** Whether a PDF renderer is set up; absent when not known here. */
   renderer?: boolean | undefined;
+  /** Whether the last render could load its configured snapshot. */
+  snapshot?: boolean | undefined;
   /** The published Certificate signatory, if both name and title are set. */
   signatory: { name: string; title: string } | undefined;
 };
@@ -50,6 +52,7 @@ export function certificateReadiness(
   if (facts.storage === false) waits.push("storage");
   if (facts.renderer === false) waits.push("renderer");
   if (production && !facts.signatory) waits.push("signatory");
+  if (facts.snapshot === false) waits.push("snapshot");
   const [first, ...rest] = waits;
   if (!first && baseUrl) return { ready: true, baseUrl };
   return { ready: false, waits: [first ?? "address", ...rest] };

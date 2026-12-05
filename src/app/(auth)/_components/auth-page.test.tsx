@@ -71,4 +71,31 @@ describe("passwordless authentication", () => {
     expect(visibleText(html)).toContain("Email me a code");
     expect(visibleText(html)).not.toContain("Continue with Google");
   });
+
+  it("shows that signup is by invitation only and keeps the code form available", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-up"
+        methods={{ email: true, google: false }}
+        signupMode="listed"
+      />
+    );
+    expect(visibleText(html)).toContain("Sign-up is by invitation only.");
+    expect(visibleText(html)).toContain("Email me a code");
+  });
+
+  it("offers sign-in without a signup form when account creation is closed", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-up"
+        methods={{ email: true, google: true }}
+        signupMode="closed"
+      />
+    );
+    expect(visibleText(html)).toContain(
+      "Account creation is currently closed."
+    );
+    expect(html).toContain('href="/sign-in"');
+    expect(html).not.toContain("<form");
+  });
 });

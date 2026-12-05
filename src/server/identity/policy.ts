@@ -19,6 +19,7 @@ export const IDENTITY_POLICY = {
   // Which ways in are on is no secret: the sign-in pages ask for whoever
   // is looking at them. Not the platform itself, which never signs in.
   signInMethods: anyOf(signedOut, signedIn),
+  signUpMode: anyOf(signedOut, signedIn),
   // A signed-in user, for their own account and sessions only. Most of
   // these take no id; signOutSession takes a session id, and its query
   // matches only the actor's own sessions (session.user_id), so another

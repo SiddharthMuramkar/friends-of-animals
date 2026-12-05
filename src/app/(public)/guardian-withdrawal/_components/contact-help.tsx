@@ -1,15 +1,14 @@
 import { getTranslations } from "next-intl/server";
 
 import { ContactFact } from "@/components/site/contact-fact";
-import { SiteLink } from "@/components/site/site-link";
 import { WithOrgFacts } from "@/components/site/with-org-facts";
-import { ROUTES } from "@/lib/routes";
 
-/** FOA's phone and email, and a link to the other ways to reach it. */
+/** Offer the school and any published FOA contact channels. */
 export async function ContactHelp() {
   const t = await getTranslations("guardianConsent.withdrawal");
   return (
-    <>
+    <div className="grid gap-4">
+      <p>{t("school")}</p>
       <WithOrgFacts>
         {({ email, phone }) => (
           <>
@@ -26,15 +25,7 @@ export async function ContactHelp() {
           </>
         )}
       </WithOrgFacts>
-      <p>
-        <SiteLink
-          href={ROUTES.contact.path}
-          className="text-link underline underline-offset-4"
-        >
-          {t("contact")}
-        </SiteLink>
-      </p>
-    </>
+    </div>
   );
 }
 
@@ -47,7 +38,7 @@ export async function OfflineWithdrawal() {
   return (
     <div className="mt-8 grid gap-4">
       <p>{t("intro")}</p>
-      <p>{t("school")}</p>
+      <p>{t("unavailable")}</p>
       <p>{t("privacy")}</p>
       <ContactHelp />
     </div>

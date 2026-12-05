@@ -212,7 +212,7 @@ describe("a single-database worker", () => {
   });
 
   it.each(["local", "ci", "production"] as const)(
-    "settles queued guardian setup deliveries in %s with the configured capability",
+    "handles queued guardian setup deliveries in %s with the configured capability",
     async (appEnv) => {
       const h = await createHarness();
       const deps = {
@@ -251,12 +251,22 @@ describe("a single-database worker", () => {
       const events = ["guardian.guardian_requested", "guardian.teen_invited"];
       const setupDeliveries = () =>
         h.db
-          .select({ eventType: outbox.eventType, status: outbox.status })
+          .select({
+            eventType: outbox.eventType,
+            status: outbox.status,
+            attempts: outbox.attempts,
+            lastError: outbox.lastError,
+          })
           .from(outbox)
           .where(inArray(outbox.eventType, events))
           .orderBy(outbox.eventType);
       expect(await setupDeliveries()).toEqual(
-        events.map((eventType) => ({ eventType, status: "pending" }))
+        events.map((eventType) => ({
+          eventType,
+          status: "pending",
+          attempts: 0,
+          lastError: null,
+        }))
       );
 
       const { io } = fakeIo({ foa: h.db }, { clock: h.clock });
@@ -277,7 +287,15 @@ describe("a single-database worker", () => {
       }
 
       expect(await setupDeliveries()).toEqual(
-        events.map((eventType) => ({ eventType, status: "dispatched" }))
+        events.map((eventType) => ({
+          eventType,
+          status: appEnv === "production" ? "pending" : "dispatched",
+          attempts: 1,
+          lastError:
+            appEnv === "production"
+              ? expect.stringMatching(/^EmailNotConfiguredError:/)
+              : null,
+        }))
       );
       const setupMessages = await h.db
         .select({ address: capturedMessage.toAddress })

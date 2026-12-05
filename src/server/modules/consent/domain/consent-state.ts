@@ -12,18 +12,23 @@ export type ConsentEventRecord = {
   /** UUIDv7, so ids made in the same millisecond still sort in order. */
   id: string;
   action: ConsentEventAction;
-  documentId: string;
-  documentVersion: number;
+  documentId: string | null;
+  documentVersion: number | null;
   occurredAt: Date;
 };
 
 export type ConsentState =
   | { status: "never" }
   | {
-      status: "given" | "withdrawn";
-      /** The document version given, or the one whose consent was withdrawn. */
+      status: "given";
       documentId: string;
       documentVersion: number;
+      since: Date;
+    }
+  | {
+      status: "withdrawn";
+      documentId: string | null;
+      documentVersion: number | null;
       since: Date;
     };
 
@@ -55,8 +60,15 @@ export function currentConsent(
     }
   }
   if (!latest) return { status: "never" };
+  if (latest.action === "given") {
+    const { documentId, documentVersion, occurredAt: since } = latest;
+    if (documentId === null || documentVersion === null) {
+      throw new Error("A consent grant must name a published version");
+    }
+    return { status: "given", documentId, documentVersion, since };
+  }
   return {
-    status: latest.action,
+    status: "withdrawn",
     documentId: latest.documentId,
     documentVersion: latest.documentVersion,
     since: latest.occurredAt,

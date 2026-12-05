@@ -27,6 +27,7 @@
       "confirmFree": "Confirm {count, plural, one {# student} other {# students}}",
       "confirmingFree": "Confirming…",
       "confirmedFree": "{count, plural, one {# student is} other {# students are}} confirmed.",
+      "confirmedFreeWithWithdrawals": "{count, plural, one {# student is} other {# students are}} confirmed. {withdrawn, plural, one {# withdrawal was} other {# withdrawals were}} skipped.",
       "lastPaid": "See your last payment",
       "link": "Pay fees for {count, plural, one {# student} other {# students}}",
       "back": "Back to your students",

@@ -561,13 +561,40 @@ pause
 
 # ── 9 ─────────────────────────────────────────────────────────────────────
 stage "Pre-flight checks"
-step "The accountant has seen a Receipt and its numbering and agrees (HR-47)."
-confirm "Has the accountant approved the Receipt?" || { warn "Get HR-47 first, then re-run."; exit 1; }
-step "The reviewed policy copy (#503) is published and names Razorpay and Resend:"
-until_ok bypassed check mentions "$ORIGIN" /privacy Razorpay Resend
-open_url "$ORIGIN/refunds"
-step "Read /refunds and /terms: the donation lines are the reviewed wording."
-confirm "Do /refunds and /terms show the reviewed wording?" || { warn "Publish the reviewed copy (#503), then re-run."; exit 1; }
+if [[ "$MODE" == "live" ]]; then
+  confirm "Did the protected Preview pass #504 and #505 with Razorpay test mode and Resend?" || { warn "Record the test rehearsal before opening live donations."; exit 1; }
+  open_url "$ORIGIN/admin/settings"
+  step "Set FOA's confirmed legal name, registration type and number, and PAN."
+  step "In /admin/cms, publish the confirmed address, contact and grievance officer details (HR-21)."
+  until_ok bypassed check health "$ORIGIN" --require-org-facts
+  step "Show the accountant a sample Receipt with these facts and its numbering (HR-47)."
+  confirm "Has the accountant approved the Receipt?" || { warn "Get HR-47 first, then re-run."; exit 1; }
+
+  open_url "$ORIGIN/contact"
+  confirm "Is RESEND_REPLY_TO the published FOA contact email shown on /contact?" || { warn "Make the Reply-To and public contact email match, then re-run."; exit 1; }
+
+  open_url "$ORIGIN/admin/cms#legal-review"
+  step "Record counsel's approval for the exact #503 Privacy and Terms revisions and current Refunds text."
+  step "Publish the approved Privacy and Terms versions using Step-up."
+  APPROVED_POLICY_VERSIONS=()
+  for policy in privacy terms; do
+    ask POLICY_VERSION "The approved /$policy version shown in CMS:"
+    if [[ ! "$POLICY_VERSION" =~ ^[1-9][0-9]*$ ]]; then
+      warn "Enter a published version number, then re-run."
+      exit 1
+    fi
+    open_url "$ORIGIN/$policy"
+    step "Wait for the public page to load. Compare its donation wording with the approved text."
+    confirm "Does /$policy show Version $POLICY_VERSION and the approved wording, with no Draft notice?" || { warn "Publish the exact approved version, then re-run."; exit 1; }
+    APPROVED_POLICY_VERSIONS+=("$policy=$POLICY_VERSION")
+  done
+  open_url "$ORIGIN/refunds"
+  confirm "Does /refunds show the exact approved donation wording, with no Draft notice?" || { warn "Deploy and record counsel review of the current Refunds text, then re-run."; exit 1; }
+else
+  step "Use the protected Preview's synthetic organisation facts and test inbox."
+fi
+step "From a separate controlled inbox, send a test message to the RESEND_REPLY_TO address."
+confirm "Did the staff member responsible for replies receive the test message?" || { warn "Verify the Reply-To inbox before opening donations, then re-run."; exit 1; }
 step "Two finance staff can sign in with their second factor: one requests a refund, the"
 step "other approves it (nobody may decide their own request)."
 confirm "Are two finance staff ready (#418)?" || { warn "Invite them first (#418), then re-run."; exit 1; }
@@ -607,8 +634,8 @@ step "Give ₹100 as a guest, to an inbox you control. Pay in Razorpay Checkout.
 confirm "Does the thank-you page say the gift was received?" || { warn "Check /admin/donations and payment review (#79)."; exit 1; }
 step "The thank-you email arrives from $SENDER with a Receipt link."
 confirm "Did the email arrive?" || { warn "Check Resend → Emails, and the outbox (notifications)."; exit 1; }
-step "Open the Receipt link: it shows a FOA-RCPT-… number and ₹100."
-confirm "Does the Receipt open?" || exit 1
+step "Open the Receipt link. Check the FOA-RCPT-… number, ₹100 and organisation details."
+confirm "Does the Receipt open with those details and no 80G section?" || exit 1
 if [[ "$MODE" == "test" ]]; then
   open_url "$ORIGIN/receipts/request"
   step "Ask for a new link with the same email and the FOA-RCPT-… number."
@@ -628,7 +655,8 @@ confirm "Is the refund refunded?" || { warn "Check /admin/refunds and Razorpay �
 step "The refund notice email arrives, and the Receipt link now shows it cancelled."
 confirm "Did the refund email arrive and the Receipt show cancelled?" || { warn "Check Resend → Emails and the outbox."; exit 1; }
 if [[ "$MODE" == "live" ]]; then
-  step "Record the date, commit and pass/fail on #506: no names, addresses, payment ids or secrets."
+  step "Record the date, commit, ${APPROVED_POLICY_VERSIONS[*]}, the Refunds review and reply inbox result on #506."
+  step "Leave out names, addresses, payment ids and secrets."
 fi
 pause
 

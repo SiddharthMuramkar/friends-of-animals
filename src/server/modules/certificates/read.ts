@@ -9,6 +9,7 @@ import {
   fileDerivative,
   guardian,
   guardianLink,
+  outbox,
   participantProfile,
 } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
@@ -23,7 +24,10 @@ import { normaliseCertificateNumber } from "./domain/number";
 import { indianDateAt } from "../registration/domain/calendar-date";
 import { queueCertificateRender } from "./issue";
 import { readCertificateReadiness } from "./render";
-import type { CertificateWait } from "./domain/readiness";
+import {
+  PDF_SNAPSHOT_UNAVAILABLE,
+  type CertificateWait,
+} from "./domain/readiness";
 import type { CertificateRenderStatus } from "./domain/status";
 import { DomainError } from "../../errors";
 import { STAMP_SETTINGS } from "../stamping/domain/variants";
@@ -96,9 +100,8 @@ export async function listCertificates(
 }
 /**
  * Whether the competition has certificate PDFs still to be made and, if so,
- * every reason the website can see that they wait for (#358): the site's
- * address and the signatory. Storage and the PDF renderer belong to the
- * media consumer, which this part can't see; the page says so instead.
+ * why staff are still waiting (#358). Read the media consumer's last
+ * reported snapshot wait without asking it to render or exposing its config.
  */
 export async function getCertificateReadiness(
   ctx: UseCaseContext,
@@ -108,8 +111,22 @@ export async function getCertificateReadiness(
   if (!z.uuid().safeParse(competitionId).success)
     return { pending: false, waits: [] };
   const [pending] = await ctx.db
-    .select({ id: certificate.id })
+    .select({
+      snapshotUnavailable: sql<boolean>`${outbox.id} is not null`.as(
+        "snapshot_unavailable"
+      ),
+    })
     .from(certificate)
+    .leftJoin(
+      outbox,
+      and(
+        eq(outbox.aggregateType, "certificate"),
+        eq(outbox.aggregateId, certificate.id),
+        eq(outbox.handler, "certificate.render"),
+        eq(outbox.status, "pending"),
+        eq(outbox.lastError, PDF_SNAPSHOT_UNAVAILABLE)
+      )
+    )
     .where(
       and(
         eq(certificate.competitionId, competitionId),
@@ -117,11 +134,14 @@ export async function getCertificateReadiness(
         eq(certificate.renderStatus, "pending")
       )
     )
+    .orderBy(sql`snapshot_unavailable desc`)
     .limit(1);
   if (!pending) return { pending: false, waits: [] };
   const { readiness } = await readCertificateReadiness(ctx.db, {
     appEnv: ctx.appEnv,
     baseUrl: ctx.auth.baseUrl,
+    ...ctx.certificateProcessing,
+    snapshot: !pending.snapshotUnavailable,
   });
   return { pending: true, waits: readiness.ready ? [] : readiness.waits };
 }

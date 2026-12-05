@@ -443,7 +443,9 @@ async function requestCertificateArchive(
       ? "requested"
       : result.error === "too_large"
         ? "tooLarge"
-        : "error";
+        : result.error === "storage_unavailable"
+          ? "storageUnavailable"
+          : "error";
   } catch (error) {
     if (!(error instanceof DomainError) || error.code !== "forbidden")
       throw new Error(
@@ -492,7 +494,9 @@ async function CertificateArchive({
               ? "requested"
               : result === "tooLarge"
                 ? "tooLarge"
-                : "error"
+                : result === "storageUnavailable"
+                  ? "storageUnavailable"
+                  : "error"
           )}
         </output>
       )}
@@ -504,7 +508,13 @@ async function CertificateArchive({
       {view.count > 0 && view.count !== view.readyCount && (
         <p>{t("waiting")}</p>
       )}
-      {view.archive?.status === "pending" && <p>{t("pending")}</p>}
+      {view.count > 0 &&
+        !view.storageAvailable &&
+        view.archive?.status !== "ready" &&
+        result !== "storageUnavailable" && <p>{t("storageUnavailable")}</p>}
+      {view.storageAvailable && view.archive?.status === "pending" && (
+        <p>{t("pending")}</p>
+      )}
       {view.archive?.status === "failed" && <p>{t("failed")}</p>}
       {view.archive?.status === "ready" && (
         <>
@@ -517,7 +527,8 @@ async function CertificateArchive({
           </a>
         </>
       )}
-      {view.count > 0 &&
+      {view.storageAvailable &&
+        view.count > 0 &&
         view.count === view.readyCount &&
         (!view.archive || view.archive.status === "failed") && (
           <form

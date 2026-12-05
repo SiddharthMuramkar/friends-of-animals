@@ -217,7 +217,7 @@ export function privateQueueCallback(
   run: (
     message: unknown,
     monitoring: QueueMonitoring,
-    metadata: Pick<MessageMetadata, "topicName">
+    metadata: Pick<MessageMetadata, "topicName" | "deliveryCount">
   ) => Promise<void>
 ): (request: Request) => Promise<Response> {
   const handle = handleCallback<unknown>(
@@ -225,7 +225,7 @@ export function privateQueueCallback(
       let monitoring: QueueMonitoring = { errors: silentErrorReporter };
       try {
         monitoring = await productionMonitoring();
-        await run(message, monitoring, { topicName: metadata.topicName });
+        await run(message, monitoring, metadata);
         await monitoring.errors.flush();
         console.info(JSON.stringify({ event: `worker.${kind}_handled` }));
       } catch {

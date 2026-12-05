@@ -76,7 +76,7 @@ export type WithdrawAsGuardianInput = {
 
 export type WithdrawAsGuardianResult =
   | { ok: true; changed: boolean }
-  | { ok: false; error: "not_verified" | "not_found" | "no_declaration" }
+  | { ok: false; error: "not_verified" | "not_found" }
   | InvalidInput;
 
 /**
@@ -120,9 +120,6 @@ export async function withdrawAsGuardian(
             competitionId: each.competitionId,
             document: { id: each.documentId, version: each.documentVersion },
           }));
-    if (open.some(({ document }) => !document)) {
-      return { ok: false, error: "no_declaration" } as const;
-    }
     let changed = false;
     for (const { competitionId, document } of open) {
       const state = currentConsent(
@@ -136,7 +133,7 @@ export async function withdrawAsGuardian(
         purpose,
         competitionId,
         action: "withdrawn",
-        documentId: document!.id,
+        documentId: document?.id ?? null,
         method: "email_code",
         giver: { kind: "guardian_email", contactHash: session.contactHash },
       });
@@ -149,8 +146,8 @@ export async function withdrawAsGuardian(
           before: null,
           after: {
             competitionId,
-            documentId: document!.id,
-            documentVersion: document!.version,
+            documentId: document?.id ?? null,
+            documentVersion: document?.version ?? null,
             purpose,
             method: "email_code",
           },

@@ -7,6 +7,7 @@ import {
   guardian,
   guardianInvitation,
   guardianLink,
+  outbox,
   participantProfile,
   registration,
 } from "@/server/db/schema";
@@ -90,6 +91,26 @@ async function heldTeen(
 }
 
 describe("a registration held for a guardian", () => {
+  it("does not register an unlinked teen when the required guardian email is unavailable", async () => {
+    const h = await createHarness();
+    const competition = await openToIndividuals(h);
+    const actor = await h.signIn(await h.seed.member({ name: "Meera Iyer" }));
+    const before = await participantRows(h);
+    const app = createApp({ ...h.deps, emailReady: false });
+
+    expect(
+      await app.as(actor).registerAsIndividual({
+        ...adultForm(competition, { dateOfBirth: bornYearsAgo(h, 15, 30) }),
+        guardian: {
+          fullName: "Lakshmi Iyer",
+          relationship: "parent",
+          email: MOTHER_EMAIL,
+        },
+      })
+    ).toEqual({ ok: false, error: "unavailable" });
+    expect(await participantRows(h)).toEqual(before);
+  });
+
   it("catalogues the requested guardian independently of the teen before the guardian joins", async () => {
     const h = await createHarness();
     const meera = await heldTeen(h);
@@ -137,6 +158,18 @@ describe("a registration held for a guardian", () => {
     expect(h.email.sent.some((message) => message.to === MOTHER_EMAIL)).toBe(
       false
     );
+    expect(
+      await h.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.handler, "guardians.send_guardian_request"))
+    ).toMatchObject([
+      {
+        status: "pending",
+        attempts: 1,
+        lastError: expect.stringMatching(/^EmailNotConfiguredError:/),
+      },
+    ]);
     const before = await paymentRows(h);
     expect
       .soft(await mine.listMyRegistrations())

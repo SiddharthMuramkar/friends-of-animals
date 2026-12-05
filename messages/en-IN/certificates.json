@@ -56,6 +56,7 @@
       "prepare": "Prepare certificate ZIP",
       "preparing": "Requesting ZIP…",
       "pending": "The ZIP is being prepared in the background. Check again shortly.",
+      "storageUnavailable": "Certificate ZIPs cannot be prepared until Friends of Animals sets up archive storage.",
       "ready": "The ZIP is ready. It is available for up to 24 hours after requesting it.",
       "failed": "The ZIP could not be prepared. You can try again.",
       "refresh": "Check ZIP status",
@@ -69,6 +70,7 @@
       "storage": "Certificate PDFs are waiting: storage for certificates is not set up yet.",
       "renderer": "Certificate PDFs are waiting: the certificate renderer is not set up yet.",
       "signatory": "Certificate PDFs are waiting for FOA's certificate signatory. A content manager enters the name and title in Site facts and publishes them.",
+      "snapshot": "The last attempt could not load the certificate renderer snapshot. The site owner can check the snapshot. Rendering will retry automatically.",
       "generating": "Certificate PDFs are being made in the background. After a setting is fixed, they can take up to 6 hours to appear. If they still don't, the site owner can check that certificate storage and the certificate renderer are set up."
     },
     "renderStatus": {

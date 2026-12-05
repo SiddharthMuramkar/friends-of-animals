@@ -26,6 +26,7 @@ import {
 import { certificateDocument, readCertificateSignatory } from "./document";
 import {
   certificateReadiness,
+  PDF_SNAPSHOT_UNAVAILABLE,
   READINESS_RETRY_MS,
   type CertificateReadinessFacts,
   type CertificateWait,
@@ -49,6 +50,7 @@ const WAITING: Record<CertificateWait, string> = {
   storage: "Certificate storage is not ready",
   renderer: "Certificate PDF processing is not configured",
   signatory: "Certificate signatory is not published",
+  snapshot: PDF_SNAPSHOT_UNAVAILABLE,
 };
 
 /**
@@ -174,10 +176,7 @@ export async function renderCertificate(
         await pendingCertificate(tx, certificateId);
         await releaseCertificatePdfClaim(tx, output.artifactId, until);
       });
-      throw new DeferredDelivery(
-        "Certificate PDF renderer is not ready",
-        readyAt()
-      );
+      throw new DeferredDelivery(PDF_SNAPSHOT_UNAVAILABLE, readyAt());
     }
     const retry = await ctx.db.transaction(async (tx) => {
       const row = await pendingCertificate(tx, certificateId);

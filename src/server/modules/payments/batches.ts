@@ -6,7 +6,7 @@
 // Loads under plain Node (the seed script): relative imports only, no
 // "server-only".
 
-import { and, asc, eq, inArray, isNull, notExists } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 
 import type { Role } from "../../access/domain/roles";
 import type { Actor } from "../../actor";
@@ -21,6 +21,7 @@ import {
 } from "../../db/schema";
 import type { Clock } from "../../ports/clock";
 import { lockRegistrationsForPayment } from "../consent/participation-gate";
+import { participationWithdrawn } from "../consent/participation-withdrawal";
 import {
   nextPaymentBatchStatus,
   type PaymentBatchEvent,
@@ -36,7 +37,8 @@ type AuditContext = { clock: Clock; actor: Actor };
  */
 export async function payableRegistrations(
   db: AppDb,
-  institutionRegistrationId: string
+  institutionRegistrationId: string,
+  { excludeWithdrawn = false }: { excludeWithdrawn?: boolean } = {}
 ): Promise<string[]> {
   const rows = await db
     .select({ id: registration.id })
@@ -45,6 +47,9 @@ export async function payableRegistrations(
       and(
         eq(registration.institutionRegistrationId, institutionRegistrationId),
         eq(registration.status, "enrolled"),
+        excludeWithdrawn
+          ? sql`NOT ${participationWithdrawn(registration.participantProfileId, registration.competitionId)}`
+          : undefined,
         notExists(heldInReview(db, registration.id))
       )
     )

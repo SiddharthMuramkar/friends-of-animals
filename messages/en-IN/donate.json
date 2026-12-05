@@ -14,7 +14,7 @@
     },
     "notLive": {
       "title": "Online giving isn't open yet",
-      "body": "We are setting up payments and receipts properly before we take a single rupee. When giving opens, you will be able to give once, or monthly from an account, in rupees.",
+      "body": "We are setting up payments and receipts properly before we take a single rupee. When giving opens, you can make a one-time donation in rupees.",
       "rules": "For now we can only accept gifts from Indian citizens, paid from India. We cannot accept foreign contributions.",
       "back": "Write to us"
     },

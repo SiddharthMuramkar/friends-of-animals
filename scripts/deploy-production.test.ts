@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 // proxy doesn't match.
 
 const NO_RUNTIME_MIGRATOR = "Vercel holds no migration credential";
+const EXACT_CI = "CI passed for the exact commit";
 const BUILD = "Build";
 const MIGRATE = "Apply the migrations";
 const COUNT = "Every migration is applied";
@@ -80,6 +81,37 @@ function bashExitCode(
     );
   });
 }
+
+describe(EXACT_CI, () => {
+  const sha = "76f390dd883966eeef639505b948ab7343426719";
+  const verify = (runs: object) =>
+    bashExitCode(
+      `gh() { printf '%s\\n' "$CI_RESPONSE"; };\n${runScript(EXACT_CI)}`,
+      {
+        VERCEL_GIT_COMMIT_SHA: sha,
+        GH_REPO: "owner/repo",
+        CI_RESPONSE: JSON.stringify({ workflow_runs: runs }),
+      }
+    );
+
+  it("runs before migrations and accepts only successful CI for the requested SHA", async () => {
+    expect(stepNames().indexOf(EXACT_CI)).toBeGreaterThan(-1);
+    expect(stepNames().indexOf(EXACT_CI)).toBeLessThan(
+      stepNames().indexOf(MIGRATE)
+    );
+    const successful = {
+      head_sha: sha,
+      status: "completed",
+      conclusion: "success",
+    };
+    expect(await verify([successful])).toBe(0);
+    expect(await verify([{ ...successful, head_sha: "another-commit" }])).toBe(
+      1
+    );
+    expect(await verify([{ ...successful, conclusion: "failure" }])).toBe(1);
+    expect(await verify([])).toBe(1);
+  });
+});
 
 type Seen = { path: string; bypass: string | undefined };
 

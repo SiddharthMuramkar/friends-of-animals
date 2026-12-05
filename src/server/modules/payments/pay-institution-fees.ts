@@ -66,7 +66,7 @@ export type PayInstitutionFeesResult =
   /** Open `checkout` in the browser to pay batch `batchId`. */
   | { ok: true; kind: "checkout"; batchId: string; checkout: CheckoutParams }
   /** The competition is free: `confirmed` registrations are confirmed. */
-  | { ok: true; kind: "confirmed_free"; confirmed: number }
+  | { ok: true; kind: "confirmed_free"; confirmed: number; withdrawn?: number }
   | InvalidInput
   | {
       ok: false;
@@ -110,22 +110,23 @@ type Plan =
 /** Plans tried before giving way to payers who keep replacing the batch. */
 const MAX_PLANS = 3;
 
-async function schoolPaymentRefusal(
+async function schoolPaymentParticipation(
   tx: AppDb,
   ctx: UseCaseContext,
-  registrationIds: string[]
-): Promise<SchoolParticipationRefusal | undefined> {
+  registrationIds: string[],
+  free = false
+) {
   await lockRegistrationsForPayment(tx, registrationIds);
-  for (const error of (
-    await participationRefusals(tx, ctx, registrationIds)
-  ).values()) {
+  const refusals = await participationRefusals(tx, ctx, registrationIds);
+  for (const error of refusals.values()) {
     if (
-      error === "participation_withdrawn" ||
       error === "school_consent_paused" ||
-      error === "school_declaration_required"
+      error === "school_declaration_required" ||
+      (!free && error === "participation_withdrawn")
     )
-      return error;
+      return { refusals, error };
   }
+  return { refusals };
 }
 
 export async function payInstitutionFees(
@@ -208,7 +209,13 @@ async function planPayment(
     if (askable && open.id !== checked) {
       return { kind: "check", batchId: open.id };
     }
-    const refusal = await schoolPaymentRefusal(tx, ctx, payable);
+    const free = fee.amountMinor === 0n;
+    const { refusals, error: refusal } = await schoolPaymentParticipation(
+      tx,
+      ctx,
+      payable,
+      free
+    );
     if (refusal) {
       if (open) await endUnpaidBatch(tx, ctx, open, "superseded", actorRole);
       return done({ ok: false, error: refusal });
@@ -244,9 +251,15 @@ async function planPayment(
       await endUnpaidBatch(tx, ctx, open, "superseded", actorRole);
     }
 
-    if (fee.amountMinor === 0n) {
+    if (free) {
+      const eligible = payable.filter(
+        (id) => refusals.get(id) !== "participation_withdrawn"
+      );
+      if (eligible.length === 0)
+        return done({ ok: false, error: "participation_withdrawn" });
+      const withdrawn = payable.length - eligible.length;
       const { confirmed, error } = await confirmRegistrations(tx, ctx, {
-        registrationIds: payable,
+        registrationIds: eligible,
         competitionCode: facts.competition.code,
         batchId: null,
         actorRole,
@@ -257,6 +270,7 @@ async function planPayment(
         ok: true,
         kind: "confirmed_free",
         confirmed: confirmed.length,
+        ...(withdrawn ? { withdrawn } : {}),
       });
     }
 
@@ -353,7 +367,7 @@ async function openOrder(
       },
       actorRole,
     });
-    const refusal = await schoolPaymentRefusal(
+    const { error: refusal } = await schoolPaymentParticipation(
       tx,
       ctx,
       held.map(({ registrationId }) => registrationId)

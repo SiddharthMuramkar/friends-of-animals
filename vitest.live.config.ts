@@ -1,5 +1,5 @@
-// `pnpm test:live`: provider contracts against real services (the R2
-// bucket), run by hand with credentials. `pnpm test` never runs them.
+// `pnpm test:live`: provider contracts against real services, run by hand
+// with credentials. `pnpm test` never runs them.
 
 import { defineConfig } from "vitest/config";
 
@@ -10,7 +10,8 @@ export default defineConfig({
   test: {
     include: ["src/**/*.live.test.ts"],
     environment: "node",
-    setupFiles: ["./src/test/setup.ts"],
+    globalSetup: base.test?.globalSetup,
+    setupFiles: base.test?.setupFiles,
     // Real network round trips, and the expiry checks wait for real.
     testTimeout: 30_000,
   },

@@ -486,6 +486,17 @@ it("tells staff the reasons the renderer waits for, only to staff who may list t
   expect(
     await canonical.as(manager).getCertificateReadiness(competition)
   ).toEqual({ pending: true, waits: [] });
+  const disabled = createApp({
+    ...production,
+    auth: { ...production.auth, baseUrl: "https://friendsofanimals.dev" },
+    certificateProcessing: { storage: false, renderer: false },
+  });
+  expect(
+    await disabled.as(manager).getCertificateReadiness(competition)
+  ).toEqual({
+    pending: true,
+    waits: ["storage", "renderer"],
+  });
   await canonical.as(worker).renderCertificate({ certificateId: c.id });
   expect(h.pdf.rendered).toHaveLength(1);
   expect(
@@ -508,9 +519,9 @@ it("tells staff the reasons the renderer waits for, only to staff who may list t
   });
 });
 
-it("waits for a missing PDF snapshot without spending attempts, renders once it is back, and still spends attempts on real failures", async () => {
+it("reports a missing PDF snapshot without spending attempts, renders once it is back, and still spends attempts on real failures", async () => {
   const h = await createHarness();
-  const { adult } = await seeded(h);
+  const { adult, manager, input } = await seeded(h);
   const [c] = await h.as(adult).listMyCertificates();
   if (!c) throw Error("Missing certificate fixture");
   const render = () => h.as(worker).renderCertificate({ certificateId: c.id });
@@ -552,6 +563,11 @@ it("waits for a missing PDF snapshot without spending attempts, renders once it 
     }),
   ]);
   expect(await row()).toMatchObject({ renderAttempts: 0 });
+  expect(
+    await h.as(manager).getCertificateReadiness({
+      competitionId: input.competitionId,
+    })
+  ).toEqual({ pending: true, waits: ["snapshot"] });
   expect(h.pdf.rendered).toEqual([]);
 
   h.pdf.notReady = false;

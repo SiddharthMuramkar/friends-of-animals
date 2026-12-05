@@ -14,11 +14,17 @@ import { freshEmail, readCode } from "./support/mailbox";
 // against one preview database.) Seeded accounts signing in is proved at
 // Seam 1, and vercel-build fails if the seed does.
 
-async function askForCode(page: Page, email: string) {
+async function askForCode(
+  page: Page,
+  email: string,
+  intent: "sign-in" | "sign-up" = "sign-in"
+) {
   await page.getByRole("textbox", { name: "Email address" }).fill(email);
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("status")).toContainText(
-    `We've sent a code to ${email}.`
+    intent === "sign-up"
+      ? `If you can sign up with this address, you'll receive a code at ${email}.`
+      : `We've sent a code to ${email}.`
   );
 }
 
@@ -36,7 +42,7 @@ test("a visitor signs up by email code, signs out and signs back in", async ({
   await expectRendersAccessibly(page, "/sign-up");
   await expectAccessibleInDark(page, "/sign-up");
   await page.getByRole("textbox", { name: "Your name" }).fill("Asha Rao");
-  await askForCode(page, email);
+  await askForCode(page, email, "sign-up");
   await expectAccessible(page, "/sign-up, code step");
 
   const signUpCode = await readCode(request, email);
@@ -104,7 +110,7 @@ test("sign-in and sign-up keep a recognised return path through intent switches"
   await expect(page).toHaveURL(`/sign-up${query}`);
   const email = freshEmail(testInfo.project.name);
   await page.getByRole("textbox", { name: "Your name" }).fill("Asha Rao");
-  await askForCode(page, email);
+  await askForCode(page, email, "sign-up");
   const code = page.getByRole("textbox", { name: "6-digit code" });
   await expect(code).toHaveAttribute("autocomplete", "one-time-code");
   await expect(code).toBeFocused();

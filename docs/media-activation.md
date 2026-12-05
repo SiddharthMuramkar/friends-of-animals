@@ -148,7 +148,8 @@ activated by this change.
    readiness within six hours. When processing is unset, a normal queue wake
    or the nightly repair resumes it after configuration. Staff can retry
    failed renders. The delivery records the readiness reason, and
-   `/admin/certificates` shows staff the address and signatory reasons.
+   `/admin/certificates` shows staff missing address, signatory, storage or
+   renderer configuration and whether the last render found its snapshot missing.
    Repeat with an expired or deleted snapshot ID: Vercel answers
    `snapshot_not_found`, the render waits without spending attempts and
    Sentry gets a `certificates.snapshot` alert for each render.

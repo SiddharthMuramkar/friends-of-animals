@@ -246,70 +246,44 @@ export async function checkResendDns(
   return { ok: true, detail: `Resend's DNS records resolve.${dmarcAdvice}` };
 }
 
-/**
- * `path` on the deployment, or the failed Check when it can't be reached or
- * its protection turned the request away.
- */
-async function getPage(
-  target: Target,
-  path: string,
-  fetchImpl: typeof fetch
-): Promise<{ status: number; body: string } | Check> {
-  const response = await reach(fetchImpl, `${target.origin}${path}`, {
+/** Whether /api/health reports a ready database and, when required, confirmed facts. */
+export async function checkHealth(
+  target: Target & { requireOrgFacts?: boolean },
+  fetchImpl: typeof fetch = fetch
+): Promise<Check> {
+  const response = await reach(fetchImpl, `${target.origin}/api/health`, {
     method: "GET",
     headers: bypassHeaders(target.bypassSecret),
   });
   if (!response) return unreachable(target);
-  return (
-    protectedAnswer(response.status) ?? {
-      status: response.status,
-      body: await response.text(),
-    }
-  );
-}
-
-/** Whether the deployment's /api/health answers 200 with the database ready. */
-export async function checkHealth(
-  target: Target,
-  fetchImpl: typeof fetch = fetch
-): Promise<Check> {
-  const page = await getPage(target, "/api/health", fetchImpl);
-  if ("ok" in page) return page;
-  let ready = false;
-  try {
-    const health = JSON.parse(page.body) as {
-      status?: unknown;
-      db?: { ok?: unknown };
+  const blocked = protectedAnswer(response.status);
+  if (blocked) return blocked;
+  const health = (await response.json().catch(() => null)) as {
+    status?: unknown;
+    db?: { ok?: unknown };
+    facts?: unknown;
+  } | null;
+  if (
+    response.status !== 200 ||
+    health?.status !== "ok" ||
+    health.db?.ok !== true
+  ) {
+    return {
+      ok: false,
+      detail: `/api/health answered ${response.status} without a ready database; check the deployment.`,
     };
-    ready = health.status === "ok" && health.db?.ok === true;
-  } catch {
-    ready = false;
   }
-  return page.status === 200 && ready
-    ? { ok: true, detail: `${target.origin} is up and its database ready.` }
-    : {
-        ok: false,
-        detail: `/api/health answered ${page.status} without a ready database; check the deployment.`,
-      };
-}
-
-/** Whether `path` on the deployment answers 200 and names every word. */
-export async function checkPageMentions(
-  target: Target,
-  path: string,
-  words: readonly string[],
-  fetchImpl: typeof fetch = fetch
-): Promise<Check> {
-  const page = await getPage(target, path, fetchImpl);
-  if ("ok" in page) return page;
-  if (page.status !== 200) {
-    return { ok: false, detail: `${path} answered ${page.status}.` };
+  if (target.requireOrgFacts && health.facts !== "complete") {
+    return {
+      ok: false,
+      detail:
+        "Publish FOA's confirmed organisation facts (HR-21) before opening donations.",
+    };
   }
-  const missing = words.filter((word) => !page.body.includes(word));
-  return missing.length === 0
-    ? { ok: true, detail: `${path} names ${words.join(" and ")}.` }
-    : {
-        ok: false,
-        detail: `${path} doesn't name ${missing.join(" or ")} yet: publish the reviewed copy (#503) first.`,
-      };
+  return {
+    ok: true,
+    detail: target.requireOrgFacts
+      ? "FOA's published organisation facts are complete."
+      : `${target.origin} is up and its database ready.`,
+  };
 }

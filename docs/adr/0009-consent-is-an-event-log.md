@@ -4,14 +4,20 @@ Status: accepted
 
 # Consent is an event log that points at immutable versions
 
-Every give and every withdrawal of consent is one `consent_event` row: whose
-consent, who gave it, the purpose, the exact document version, the method and
-the time. The current state is the latest event for a subject and purpose.
+Every give and every withdrawal of consent is one `consent_event` row. It
+records whose consent it is, who acted, the purpose, method and time, and the
+exact document version when one was accepted. The current state is the latest
+event for a subject and purpose.
 Published `consent_document` versions never change (a trigger refuses UPDATE,
 DELETE and TRUNCATE, for the migrator too), and giving consent is refused on
 anything but the current version, so a consent always points at the text the
 person saw. Guardian consent (#82) needs exactly this for each purpose: who
 gave it, how, on which text, and the whole history.
+
+A school-route guardian can stop participation before the school has accepted
+a declaration. That withdrawal is recorded with no document version through
+the authorized staff or verified-email flow. It has no grant version for
+downstream consumers to invalidate.
 
 ## Considered options
 

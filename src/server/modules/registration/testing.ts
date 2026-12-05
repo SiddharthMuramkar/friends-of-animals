@@ -90,6 +90,7 @@ export async function registeredSchool(
     name?: string;
     coordinatorMeta?: { ip?: string; userAgent?: string };
     declareParticipation?: boolean;
+    publishDeclaration?: boolean;
     competition?: SeedCompetitionOptions;
   } = {}
 ) {
@@ -116,9 +117,12 @@ export async function registeredSchool(
   if (!registered.ok)
     throw new Error(`Could not register: ${registered.error}`);
   const declaration =
-    (await latestDocument(h.db, SCHOOL_DECLARATION_PURPOSE)) ??
-    (await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE));
+    options.publishDeclaration === false
+      ? null
+      : ((await latestDocument(h.db, SCHOOL_DECLARATION_PURPOSE)) ??
+        (await publishNextVersion(h, SCHOOL_DECLARATION_PURPOSE)));
   if (options.declareParticipation !== false) {
+    if (!declaration) throw new Error("No declaration to accept");
     const accepted = await h.as(coordinator.actor).declareParticipation({
       institutionId: institution.id,
       registrationId: registered.registrationId,
@@ -142,7 +146,7 @@ export async function registeredSchool(
     competition,
     reference: registered.reference,
     registrationId: registered.registrationId,
-    declarationDocumentId: declaration.id,
+    declarationDocumentId: declaration?.id ?? null,
     group,
   };
 }

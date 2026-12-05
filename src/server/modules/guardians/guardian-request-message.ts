@@ -18,6 +18,8 @@ import guardianMessages from "../../../../messages/en-IN/guardian.json";
 import { formats, LOCALE } from "../../../i18n/formats";
 import { invitationPath } from "../../../lib/app-routes";
 import { guardianInvitation, participantProfile } from "../../db/schema";
+import { EmailNotConfiguredError } from "../../ports/email";
+import { emailSenderReady } from "../../ports/email-sender-for";
 import { invitationStatus } from "../institutions/domain/invitation";
 import { guardianFlowsActive } from "./availability";
 import {
@@ -42,7 +44,6 @@ export async function sendGuardianRequest(
   deps: TeenInvitationMessageDeps,
   payload: { requestId: string }
 ): Promise<void> {
-  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   const [row] = await deps.db
     .select({
       channel: guardianInvitation.channel,
@@ -67,6 +68,8 @@ export async function sendGuardianRequest(
   ) {
     return;
   }
+  if (!emailSenderReady(deps.appEnv)) throw new EmailNotConfiguredError();
+  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   if (!deps.auth.baseUrl) {
     // Thrown, so the outbox retries once the worker has APP_URL.
     throw new Error(

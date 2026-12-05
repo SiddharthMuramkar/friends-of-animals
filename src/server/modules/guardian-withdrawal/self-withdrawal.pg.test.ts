@@ -11,9 +11,15 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { solveProofOfWork } from "@/lib/proof-of-work";
 import type { Actor } from "@/server/actor";
-import { auditLog, consentEvent, registration } from "@/server/db/schema";
+import {
+  auditLog,
+  consentEvent,
+  participantProfile,
+  registration,
+} from "@/server/db/schema";
 import { validRegistration } from "@/server/modules/institutions/testing";
 import { guardianEmailHash } from "@/server/modules/registration/student-profile";
+import { backfillGuardianEmailHashes } from "@/server/modules/registration/guardian-email-hashes";
 import {
   AANYA,
   acceptSyntheticSchoolDeclaration,
@@ -142,6 +148,39 @@ async function verifiedSession(guardian: Guardian, email: string) {
 }
 
 const wrongFor = (code: string) => (code === "000000" ? "000001" : "000000");
+
+it("indexes a legacy school profile even when another transaction locks it first", async () => {
+  const { email, childId, guardian } = await enrolledChild();
+  await world.db
+    .update(participantProfile)
+    .set({ guardianEmailHash: null })
+    .where(eq(participantProfile.id, childId));
+  const blocker = await world.sql.reserve();
+  try {
+    await blocker`begin`;
+    await blocker`select 1 from participant_profile where id = ${childId} for update`;
+    const backfill = backfillGuardianEmailHashes(world.deps);
+    await Promise.race([
+      world.waitForLockWaiters(1),
+      backfill.then(() => {
+        throw new Error("Backfill skipped a locked school profile");
+      }),
+    ]);
+    await blocker`commit`;
+    await backfill;
+  } finally {
+    await blocker`rollback`;
+    blocker.release();
+  }
+
+  const sessionToken = await verifiedSession(guardian, email);
+  expect(await guardian.viewGuardianWithdrawal({ sessionToken })).toMatchObject(
+    {
+      ok: true,
+      children: [{ childId, participation: true }],
+    }
+  );
+});
 
 it("counts every wrong guess at one code made at once, then locks it", async () => {
   const { email, emailHash, guardian } = await enrolledChild();

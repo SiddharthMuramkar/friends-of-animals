@@ -103,6 +103,45 @@ async function rolesOf(h: Harness, actor: Actor) {
 }
 
 describe("inviteTeenLogin", () => {
+  it("refuses a new teen invitation while application email is unavailable", async () => {
+    const h = await createHarness();
+    const { actor, teenId } = await family(h);
+    const app = createApp({ ...h.deps, emailReady: false });
+
+    expect(
+      await app.as(actor).inviteTeenLogin({
+        childId: teenId,
+        email: ARJUN.email,
+      })
+    ).toEqual({ ok: false, error: "unavailable" });
+    await h.drain();
+    expect(h.email.lastTo(ARJUN.email)).toBeUndefined();
+  });
+
+  it("retries a still-valid teen invitation when the production sender is unavailable", async () => {
+    const h = await createHarness();
+    const { actor, teenId } = await family(h);
+    expect(
+      await h.as(actor).inviteTeenLogin({ childId: teenId, email: ARJUN.email })
+    ).toMatchObject({ ok: true });
+
+    await drainUntilIdle({ ...h.deps, appEnv: "production" });
+
+    expect(h.email.lastTo(ARJUN.email)).toBeUndefined();
+    expect(
+      await h.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.handler, "guardians.send_teen_invitation"))
+    ).toMatchObject([
+      {
+        status: "pending",
+        attempts: 1,
+        lastError: expect.stringMatching(/^EmailNotConfiguredError:/),
+      },
+    ]);
+  });
+
   it("blocks child creation and teen invitation changes in production while retaining existing links and withdrawals", async () => {
     const h = await createHarness();
     const { actor, teenId, invitationId, token } = await invited(h);

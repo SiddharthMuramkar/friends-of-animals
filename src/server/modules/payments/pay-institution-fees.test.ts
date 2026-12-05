@@ -5,6 +5,7 @@ import { auditLog, paymentBatch, paymentBatchItem } from "@/server/db/schema";
 import { createApp } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import { unconfiguredPaymentGateway } from "@/server/ports/payment-gateway";
+import { signInReviewer } from "@/server/modules/consent-forms/testing";
 import { createHarness } from "@/test/harness";
 
 import {
@@ -15,6 +16,48 @@ import {
 } from "./testing";
 
 describe("payInstitutionFees", () => {
+  it("skips a pupil whose guardian withdrew and confirms the rest of the free school cohort", async () => {
+    const h = await createHarness();
+    const school = await schoolWithStudents(h, { students: 2, feePaise: 0n });
+    const [withdrawn, continuing] = school.registrationIds;
+    const staff = h.as((await signInReviewer(h)).actor);
+    expect(
+      await staff.recordSchoolGuardianWithdrawal({
+        schoolReference: school.reference,
+        registrationId: withdrawn!,
+        purpose: "participation",
+        verification: "school_confirmed",
+      })
+    ).toEqual({ ok: true, changed: true });
+
+    const coordinator = h.as(school.coordinator.actor);
+    expect(await coordinator.getFeesToPay(school.ids)).toMatchObject({
+      ok: true,
+      fees: { students: 1 },
+    });
+    expect(await school.pay()).toEqual({
+      ok: true,
+      kind: "confirmed_free",
+      confirmed: 1,
+      withdrawn: 1,
+    });
+    expect(await registrationsOf(h, school.registrationIds)).toEqual(
+      expect.arrayContaining([
+        { id: withdrawn, status: "enrolled", registrationNumber: null },
+        {
+          id: continuing,
+          status: "confirmed",
+          registrationNumber: expect.any(String),
+        },
+      ])
+    );
+    expect(h.gateway.orders).toEqual([]);
+    expect(await coordinator.getFeesToPay(school.ids)).toMatchObject({
+      ok: true,
+      fees: { students: 0 },
+    });
+  });
+
   it("opens one gateway order for the sum of every unpaid student's fee, with one batch item per registration", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 3 });

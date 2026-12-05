@@ -105,7 +105,12 @@ export async function startPaymentAction(
     const t = await getTranslations("payments.pay");
     return {
       kind: "confirmed_free",
-      message: t("confirmedFree", { count: result.confirmed }),
+      message: result.withdrawn
+        ? t("confirmedFreeWithWithdrawals", {
+            count: result.confirmed,
+            withdrawn: result.withdrawn,
+          })
+        : t("confirmedFree", { count: result.confirmed }),
     };
   }
   return {

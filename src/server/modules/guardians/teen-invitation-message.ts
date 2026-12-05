@@ -22,7 +22,8 @@ import {
   participantProfile,
 } from "../../db/schema";
 import type { Clock } from "../../ports/clock";
-import type { EmailSender } from "../../ports/email";
+import { EmailNotConfiguredError, type EmailSender } from "../../ports/email";
+import { emailSenderReady } from "../../ports/email-sender-for";
 import { invitationStatus } from "../institutions/domain/invitation";
 import { guardianFlowsActive } from "./availability";
 import { guardianName } from "./guardian-record";
@@ -53,7 +54,6 @@ export async function sendTeenInvitation(
   deps: TeenInvitationMessageDeps,
   payload: { invitationId: string }
 ): Promise<void> {
-  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   const [row] = await deps.db
     .select({
       channel: guardianInvitation.channel,
@@ -78,6 +78,8 @@ export async function sendTeenInvitation(
   ) {
     return;
   }
+  if (!emailSenderReady(deps.appEnv)) throw new EmailNotConfiguredError();
+  if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   if (!deps.auth.baseUrl) {
     // Thrown, so the outbox retries once the worker has APP_URL.
     throw new Error(

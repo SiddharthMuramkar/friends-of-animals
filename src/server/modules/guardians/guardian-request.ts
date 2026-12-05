@@ -182,7 +182,10 @@ export type GuardianAskDecision =
       /** Writes the request (or nothing, for "reuse") for the saved profile. */
       write: (profileId: string) => Promise<void>;
     }
-  | { ok: false; error: GuardianRequestRefusal | "rate_limited" };
+  | {
+      ok: false;
+      error: GuardianRequestRefusal | "rate_limited" | "unavailable";
+    };
 
 /**
  * Decides, in the registering transaction (under the teen's user row
@@ -221,6 +224,7 @@ export async function askGuardianFor(
   if (decision.action === "reuse") {
     return { ok: true, write: async () => {} };
   }
+  if (!ctx.emailReady) return { ok: false, error: "unavailable" };
   const details = ask.details;
   if (!details) throw new Error("unreachable");
   const allowance = await takeCodeAllowance(tx, {
