@@ -7,8 +7,8 @@ import {
   workosIdentityProvider,
   type WorkosWebsiteConfig,
 } from "./identity-provider-workos";
+import { isPreviewRehearsal } from "./preview-rehearsal";
 import {
-  isWorkosRehearsal,
   workosApiKeyFor,
   workosStagingRecipients,
   type WorkosEnvironment,
@@ -36,7 +36,7 @@ export function websiteWorkosConfig(
   )
     return null;
   const config = { apiKey, clientId: clientId.trim(), cookiePassword };
-  if (!isWorkosRehearsal(env)) {
+  if (!isPreviewRehearsal(env)) {
     return env.WORKOS_STAGING_RECIPIENTS === undefined ? config : null;
   }
   const rehearsalRecipients = workosStagingRecipients(

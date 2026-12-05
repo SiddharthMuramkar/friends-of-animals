@@ -22,3 +22,14 @@ messages first; every other workflow stays refused until #388 approves it.
 - **WorkOS only**: cannot send Receipts or any FOA notice.
 - **Amazon SES** (removed in #386/#428): FOA does not operate AWS services.
 - **Resend**: the Marketplace's messaging provider, and a WorkOS preset.
+
+## Retries and Resend's idempotency key
+
+The adapter sends the delivery row's id as Resend's `Idempotency-Key`. Resend
+keeps a key for 24 hours and replays its answer for the same body
+([Idempotency Keys](https://resend.com/docs/dashboard/emails/idempotency-keys)).
+A retry with a different body answers 409 `invalid_idempotent_request`
+([Errors](https://resend.com/docs/api-reference/errors)). The docs don't say
+whether a refused request keeps its key, so that 409 counts as uncertain, not
+sent: the delivery retries and ends in its redacted exhaustion alert, never a
+silent "sent" (`src/server/ports/email-resend.ts`).

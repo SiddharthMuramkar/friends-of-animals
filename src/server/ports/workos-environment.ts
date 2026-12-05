@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { AppEnv } from "../../lib/site";
 import { normaliseEmailAddress } from "./email";
+import { isPreviewRehearsal } from "./preview-rehearsal";
 
 export type WorkosEnvironment = {
   APP_ENV?: AppEnv | undefined;
@@ -13,21 +14,12 @@ export type WorkosEnvironment = {
   WORKOS_PRODUCTION_CREDENTIALS_SHA256?: string | undefined;
 };
 
-/** A rehearsal uses production-shaped behaviour on a private Preview target. */
-export function isWorkosRehearsal(env: WorkosEnvironment): boolean {
-  return (
-    env.APP_ENV === "production" &&
-    env.VERCEL === "1" &&
-    env.VERCEL_ENV === "preview"
-  );
-}
-
 /** Refuse cross-environment keys and hosted calls without a known target. */
 export function workosApiKeyFor(env: WorkosEnvironment): string | undefined {
   if (env.APP_ENV !== "production" || env.VERCEL !== "1") return;
   const key = env.WORKOS_API_KEY?.trim();
   if (!key) return;
-  if (isWorkosRehearsal(env))
+  if (isPreviewRehearsal(env))
     return isLegacyWorkosStagingKey(key) ? key : undefined;
   if (env.VERCEL_ENV !== "production") return;
 

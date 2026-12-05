@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import pricingMessages from "../../../messages/en-IN/pricing.json";
 import refundsMessages from "../../../messages/en-IN/refunds.json";
 import { LEGAL_DOCS, type LegalDoc, type LegalInline } from ".";
 
@@ -37,6 +38,7 @@ const safeguarding = textOf(LEGAL_DOCS.safeguarding);
 const childProtection = textOf(LEGAL_DOCS.childProtection);
 const allPolicies = [privacy, terms, safeguarding, childProtection].join("\n");
 const refunds = JSON.stringify(refundsMessages);
+const pricing = JSON.stringify(pricingMessages);
 
 describe("claims the pilot can't keep are gone", () => {
   it("promises no guaranteed reply time: FOA aims to reply within 48 hours", () => {
@@ -55,9 +57,8 @@ describe("claims the pilot can't keep are gone", () => {
     expect(allPolicies).not.toMatch(/most senior administrator/i);
   });
 
-  it("names no SMS or payment provider", () => {
+  it("names no SMS provider", () => {
     expect(privacy).not.toMatch(/email and SMS/i);
-    expect(privacy).not.toMatch(/payments\)/i);
   });
 
   it("makes no school-route promise of signed forms or SMS confirmation", () => {
@@ -74,13 +75,49 @@ describe("claims the pilot can't keep are gone", () => {
     expect(terms).toMatch(/entry is accepted[^.]*participation certificate/i);
   });
 
-  it("says the pilot charges no fees and takes no donations", () => {
+  it("says the pilot charges no fees (#370)", () => {
     expect(terms).toMatch(/no fees/i);
-    expect(terms).toMatch(/donations are not open/i);
     expect(refunds).toMatch(/no fees/i);
-    expect(refunds).toMatch(/donations are not open/i);
+    expect(pricing).toMatch(/no fee/i);
     expect(refunds).not.toMatch(/fee back in full/i);
     expect(refunds).not.toMatch(/monthly gift/i);
+  });
+});
+
+describe("donations open in the copy (#503)", () => {
+  it("no longer says donations are closed or that the site takes no payments", () => {
+    for (const text of [terms, refunds, pricing]) {
+      expect(text).not.toMatch(/donations are not open/i);
+      expect(text).not.toMatch(/takes no donations/i);
+    }
+    expect(pricing).not.toMatch(/don't take payments/i);
+  });
+
+  it("offers one-time online giving through Razorpay, only once it is open", () => {
+    for (const text of [terms, refunds, pricing])
+      expect(text).toMatch(/when online giving is open[^.]*Razorpay/i);
+    expect(terms).not.toMatch(/monthly/i);
+  });
+
+  it("refunds a gift paid from outside India and leaves other refunds to counsel", () => {
+    for (const text of [terms, refunds]) {
+      expect(text).toMatch(/outside India[^.]*refund it in full/i);
+      expect(text).toMatch(
+        /refunds? of other (gifts|donations)[^.]*pending legal review/i
+      );
+    }
+  });
+
+  it("promises no tax benefit on a receipt", () => {
+    expect(terms).toMatch(/receipts? (don’t|do not) carry a tax section/i);
+    expect(terms).not.toMatch(/tax deduction|tax benefit|tax exempt/i);
+  });
+
+  it("tells donors what we collect, and that card and bank details stay with Razorpay", () => {
+    expect(privacy).toMatch(/Donors:[^\n]*name[^\n]*email/);
+    expect(privacy).toMatch(
+      /card, UPI or bank details[^.]*Razorpay[^.]*we don’t keep them/i
+    );
   });
 });
 
@@ -89,8 +126,19 @@ describe("the service providers", () => {
     ["WorkOS", /WorkOS[^\n]*sign-in codes and invitations[^\n]*United States/],
     ["Neon", /Neon[^.\n]*Singapore/],
     ["Sentry", /Sentry[^.\n]*European Union/],
+    ["Razorpay", /Razorpay processes donation payments[^\n]*India/],
+    ["Resend", /Resend sends[^\n]*receipt[^\n]*United States/],
   ])("names %s and where it keeps data", (_name, pattern) => {
     expect(privacy).toMatch(pattern);
+  });
+
+  // ADR-0011: WorkOS sends its sign-in codes and invitations through FOA's
+  // Resend account, so Resend holds those emails too.
+  it("says that Resend also sends WorkOS's sign-in codes and invitations", () => {
+    expect(privacy).toMatch(/WorkOS[^\n]*sends them through Resend/);
+    expect(privacy).toMatch(
+      /Resend sends[^\n]*WorkOS’s sign-in codes and invitations[^\n]*United States/
+    );
   });
 
   it("says where a provider or location is still undecided", () => {

@@ -22,9 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-// The pilot is free (#370): no fees and no donations, so there is nothing
-// to refund. The rules for fee and donation refunds come back with paid
-// competitions, in words FOA's lawyer has reviewed.
+// The pilot is free (#370): no fees, so there is nothing to refund. For
+// donations (#503) the page says only what the code does (a gift paid from
+// outside India is refunded in full); the rest of the donation and fee
+// refund rules wait for words FOA's lawyer has reviewed.
 const SHORT = ["free", "donations", "ask"] as const;
 
 export default async function Page() {

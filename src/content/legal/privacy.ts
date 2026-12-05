@@ -2,9 +2,12 @@ import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
 // Covers personal data, consent and rights. Periods are the published
 // defaults: FOA aims to reply to a grievance in 48 hours and to resolve it
-// in 30 days (an aim, not a guarantee: counsel question A11). #370 took out what the pilot can't keep (analytics, SMS, payment
-// providers, a promised reply time, a fixed breach-report deadline); the rest
-// waits for FOA's lawyer (#392). Never add legal wording here by hand.
+// in 30 days (an aim, not a guarantee: counsel question A11). #370 took out what the pilot can't keep (analytics, SMS,
+// a promised reply time, a fixed breach-report deadline); #503 names Razorpay
+// and Resend for one-time online donations (#501), and Resend for WorkOS's
+// sign-in email (ADR-0011); the rest waits for FOA's lawyer (#392). Agents
+// may draft wording here; the owner approves it before it merges (#503), and
+// counsel before it is published (#370, #392).
 export const privacy: LegalDoc = {
   updated: POLICIES_UPDATED,
   short: [
@@ -89,6 +92,10 @@ export const privacy: LegalDoc = {
               " the institution’s details and address, and the names and work contact details of the principal and the coordinator.",
             ],
             [
+              { strong: "Donors:" },
+              " your name and email address, or for a company its name and a contact person’s name and email; whether a company may be named in public; whether to show the gift on the donor wall, and under what name; and your declarations that you are 18 or over and are giving your own money from India.",
+            ],
+            [
               { strong: "Judges and volunteers:" },
               " name, contact details, declarations of any conflict of interest, and the safeguarding checks described in our ",
               {
@@ -120,6 +127,7 @@ export const privacy: LegalDoc = {
               "To contact a participant, or the guardian of a participant under 18, about their entry.",
             ],
             ["To verify schools and coordinators."],
+            ["To take donations and send their receipts."],
             ["To keep the financial records the law requires."],
             ["To keep children safe and respond to safeguarding concerns."],
             [
@@ -190,14 +198,20 @@ export const privacy: LegalDoc = {
               "Neon is the planned pilot database in Singapore. The production move is pending.",
             ],
             [
-              "WorkOS handles sign-in codes and invitations. Its processing is in the United States.",
+              "WorkOS handles sign-in codes and invitations, and sends them through Resend. Its processing is in the United States.",
             ],
             ["Sentry receives error reports, stored in the European Union."],
+            [
+              "Razorpay processes donation payments, and keeps payment data in India. The card, UPI or bank details you enter go to Razorpay; we don’t keep them.",
+            ],
+            [
+              "Resend sends our donation emails, such as a donor’s thank-you and receipt link, and WorkOS’s sign-in codes and invitations. It stores email data in the United States.",
+            ],
             [
               "The private log archive provider and location are pending legal review.",
             ],
             [
-              "General app email is unavailable during setup. How we handle required notices is pending legal review.",
+              "Other app email is unavailable during setup. How we handle required notices is pending legal review.",
             ],
             [
               "Where uploaded files are stored and processed: pending legal review.",

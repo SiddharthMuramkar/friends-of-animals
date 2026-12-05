@@ -1,8 +1,10 @@
 // The Resend adapter against Resend itself. Not part of `pnpm test`: it
 // needs a Resend API key (owner step, #505). Run it by hand with
 //
-//   RESEND_API_KEY=… pnpm test:live
+//   RESEND_API_KEY=… pnpm test:live src/server/ports/email-resend.live.test.ts
 //
+// (the path matters: the other live files need R2 or B2 credentials and
+// fail without them).
 // It sends only to Resend's test inbox (delivered@resend.dev), from
 // RESEND_LIVE_FROM (default Resend's own onboarding@resend.dev; set
 // "Friends of Animals <receipts@friendsofanimals.dev>" once that domain is
