@@ -9,7 +9,7 @@ import { SiteLink } from "@/components/site/site-link";
 import { SkipLink } from "@/components/site/skip-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { NAV_GROUPS, ROUTES } from "@/lib/routes";
+import { PRIMARY_NAV, ROUTES } from "@/lib/routes";
 import { currentActor } from "@/server/app";
 
 import { DesktopNav, MobileMenu } from "./header-nav";
@@ -47,21 +47,16 @@ export async function SiteHeader({
 }: { anonymous?: boolean } = {}) {
   const t = await getTranslations("nav");
   const tc = await getTranslations("common");
-  const groups = NAV_GROUPS.map((group) => ({
-    id: group.id,
-    label: t(`groups.${group.id}`),
-    items: group.routes.map((route) => ({
-      href: route.path,
-      label: t(`links.${route.id}`),
-    })),
+  const items = PRIMARY_NAV.map(({ id, route }) => ({
+    href: route.path,
+    label: t(`primary.${id}`),
   }));
   const account = { signIn: t("links.signIn"), workspace: t("workspace") };
   const menu = {
-    groups,
+    items,
     donateHref: ROUTES.donate.path,
     labels: {
       menu: t("menu"),
-      title: t("menuTitle"),
       close: t("closeMenu"),
       nav: t("label"),
       donate: t("donate"),
@@ -86,7 +81,7 @@ export async function SiteHeader({
         >
           <Logo className="h-10 w-auto max-w-full object-contain object-left sm:h-12" />
         </SiteLink>
-        <DesktopNav groups={groups} label={t("label")} />
+        <DesktopNav items={items} label={t("label")} />
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
           {anonymous ? (
             <AccountLink labels={account} />

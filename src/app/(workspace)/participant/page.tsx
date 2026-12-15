@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-const HUE = ROUTES.participate.hue;
+const HUE = "green";
 
 const STATUS_TONE = {
   enrolled: "green",
@@ -82,7 +82,7 @@ async function Registrations() {
       <div className={`${CARD} mt-8`}>
         <p className="text-ink">{t("empty")}</p>
         <div className="mt-4">
-          <ButtonLink href={ROUTES.participate.path}>
+          <ButtonLink href={ROUTES.competitions.path}>
             {t("findCompetition")}
           </ButtonLink>
         </div>

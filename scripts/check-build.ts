@@ -25,6 +25,7 @@ import { ROUTES } from "../src/lib/routes";
 import {
   INITIAL_JS_BUDGET,
   initialScripts,
+  isClientChunk,
   newerSyntax,
   prerenderedPage,
 } from "./client-bundle";
@@ -36,7 +37,7 @@ import {
 } from "./vercel-output";
 
 const NEXT_DIR = path.resolve(process.argv[2] ?? ".next");
-const CHUNKS_DIR = path.join(NEXT_DIR, "static", "chunks");
+const STATIC_DIR = path.join(NEXT_DIR, "static");
 const SERVER_DIR = path.join(NEXT_DIR, "server");
 
 /** Every file under `dir` whose name ends with `ext`, recursively. */
@@ -50,8 +51,10 @@ const kB = (bytes: number) => `${(bytes / 1000).toFixed(1)} kB`;
 
 function checkSyntax(): string[] {
   const failures: string[] = [];
-  const chunks = filesUnder(CHUNKS_DIR, ".js");
-  if (chunks.length === 0) failures.push(`No client chunks in ${CHUNKS_DIR}.`);
+  const chunks = filesUnder(STATIC_DIR, ".js").filter((file) =>
+    isClientChunk(path.relative(STATIC_DIR, file).split(path.sep).join("/"))
+  );
+  if (chunks.length === 0) failures.push(`No client chunks in ${STATIC_DIR}.`);
   for (const file of chunks) {
     for (const name of newerSyntax(readFileSync(file, "utf8"))) {
       failures.push(

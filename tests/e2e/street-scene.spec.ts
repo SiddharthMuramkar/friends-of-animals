@@ -67,9 +67,15 @@ for (const width of [768, 1280]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const scene = await openScene(page);
+    // Hit-testing needs the entire picture in view after the layout settles.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    await scene.scrollIntoViewIfNeeded();
     await scene.evaluate((list) =>
       list.scrollIntoView({ block: "center", behavior: "instant" })
     );
+    await expect(scene).toBeInViewport({ ratio: 1 });
     const rings = scene.getByRole("link");
     const count = await rings.count();
     expect(count).toBe(10);

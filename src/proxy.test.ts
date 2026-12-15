@@ -6,8 +6,12 @@ import {
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { individualLink } from "@/app/(public)/participate/_lib/individual-link";
-import { ADMIN_HOME, APP_ROUTES, SIGNED_IN_PREFIXES } from "@/lib/app-routes";
+import {
+  ADMIN_HOME,
+  APP_ROUTES,
+  individualRegisterPath,
+  SIGNED_IN_PREFIXES,
+} from "@/lib/app-routes";
 import { publicCsp } from "@/lib/csp";
 import { PATH_HEADER } from "@/lib/second-factor-routes";
 import { cspContext } from "@/lib/csp-sources";
@@ -471,8 +475,8 @@ describe("proxy: the individual register form", () => {
       slug === "neighbours-on-my-street",
     isPublicPostSlug: async () => false,
   });
-  /** Where the chooser's "Register as an individual" button leads. */
-  const form = (slug: string) => individualLink(slug).href;
+  /** Where the "Register as an individual" button leads. */
+  const form = (slug: string) => individualRegisterPath(slug);
   const MISSING = "https://foa.example.test/__not-found";
 
   it("runs on the form of any competition", () => {

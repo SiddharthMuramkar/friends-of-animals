@@ -4,7 +4,8 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
-import { buttonStyles } from "@/components/site/button-link";
+import { ButtonLink, buttonStyles } from "@/components/site/button-link";
+import { ROUTES } from "@/lib/routes";
 import { as } from "@/server/app";
 import { PUBLIC_READER } from "../competitions/_lib/public-reader";
 import { ArtworkCards } from "./_artwork";
@@ -26,6 +27,14 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
       className="min-h-svh pt-10 sm:pt-14"
     >
       <PageHeader title={t("title")} lead={t("lead")} />
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-5 py-4">
+        <p className="max-w-prose text-sm text-ink-muted">
+          {t("auctionsNote")}
+        </p>
+        <ButtonLink href={ROUTES.auctions.path} variant="secondary">
+          {t("auctionsLink")}
+        </ButtonLink>
+      </div>
       <Suspense
         fallback={
           <output className="mt-8 block min-h-120 text-ink-muted">

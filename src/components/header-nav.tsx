@@ -1,30 +1,29 @@
 "use client";
 
-import { ChevronDown, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import {
   type ReactNode,
   Suspense,
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
 } from "react";
 
 import { buttonStyles } from "@/components/site/button-styles";
+import { SiteLink } from "@/components/site/site-link";
 import { clsx } from "clsx";
 
 import styles from "./header-nav.module.css";
-import { isCurrent, NavLink } from "./nav-link";
+import { isCurrent, NavLink, PendingDot } from "./nav-link";
 import { ThemeSwitch } from "./theme-toggle";
 
-type Item = { href: string; label: string };
-export type NavigationGroup = { id: string; label: string; items: Item[] };
+export type NavItem = { href: string; label: string };
 
-/** One current destination even when a group contains nested paths. */
+/** One current destination even when links share a prefix. */
 export function currentDestination(
-  items: readonly Item[],
+  items: readonly NavItem[],
   pathname: string | null
 ): string | undefined {
   return items
@@ -32,126 +31,37 @@ export function currentDestination(
     .toSorted((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
-const DESKTOP_TRIGGER =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink aria-expanded:bg-surface-muted data-[active=true]:text-link data-[active=true]:underline data-[active=true]:decoration-2 data-[active=true]:underline-offset-6";
+const DESKTOP_LINK =
+  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink aria-[current=page]:text-link aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
 const MENU_LINK =
   "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere hover:bg-surface-muted aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
 
-function GroupLinks({
-  group,
-  pathname,
-  close,
-}: {
-  group: NavigationGroup;
-  pathname: string | null;
-  close?: () => void;
-}) {
-  const active = currentDestination(group.items, pathname);
-  return group.items.map((item) => (
-    <li key={item.href}>
-      <NavLink
-        href={item.href}
-        pathname={pathname}
-        aria-current={active === item.href ? "page" : undefined}
-        onNavigate={item.href === pathname ? close : undefined}
-        className={MENU_LINK}
-      >
-        {item.label}
-      </NavLink>
-    </li>
-  ));
-}
-
-/** Desktop disclosure navigation: ordinary links, not an ARIA application
- * menu. Buttons reveal their lists for keyboard, touch and mouse alike.
- * The absolutely positioned list and native button work on Safari 16 too.
- */
+/** Flat desktop navigation: ordinary links, zero dropdowns or hover menus. */
 export function DesktopNavView({
-  groups,
+  items,
   label,
   pathname,
 }: {
-  groups: NavigationGroup[];
+  items: readonly NavItem[];
   label: string;
   pathname: string | null;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const [shownAt, setShownAt] = useState(pathname);
-  const nav = useRef<HTMLElement>(null);
-  const prefix = useId();
-  const close = useCallback(() => setOpen(null), []);
-
-  // A new route closes the open disclosure; learning the first URL does not,
-  // so a disclosure opened before then stays open.
-  if (shownAt !== pathname) {
-    setShownAt(pathname);
-    if (shownAt !== null) setOpen(null);
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        !nav.current?.contains(event.target)
-      ) {
-        close();
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [open, close]);
-
+  const active = currentDestination(items, pathname);
   return (
-    <nav
-      ref={nav}
-      aria-label={label}
-      data-desktop-nav
-      className="hidden lg:block"
-    >
-      <ul className="flex items-center gap-0.5">
-        {groups.map((group) => {
-          const panel = `${prefix}-${group.id}`;
-          return (
-            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- delegate focus and Escape from the contained interactive links and button
-            <li
-              key={group.id}
-              className="relative"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                  setOpen((current) => (current === group.id ? null : current));
-                }
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape" || open !== group.id) return;
-                event.preventDefault();
-                event.currentTarget.querySelector("button")?.focus();
-                close();
-              }}
+    <nav aria-label={label} data-desktop-nav className="hidden lg:block">
+      <ul className="flex flex-wrap items-center gap-0.5">
+        {items.map((item) => (
+          <li key={item.href}>
+            <SiteLink
+              href={item.href}
+              aria-current={active === item.href ? "page" : undefined}
+              className={DESKTOP_LINK}
             >
-              <button
-                type="button"
-                aria-expanded={open === group.id}
-                aria-controls={panel}
-                data-active={!!currentDestination(group.items, pathname)}
-                onClick={() =>
-                  setOpen((current) => (current === group.id ? null : group.id))
-                }
-                className={DESKTOP_TRIGGER}
-              >
-                {group.label}
-                <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
-              </button>
-              <ul
-                id={panel}
-                hidden={open !== group.id}
-                className="absolute start-0 top-full z-10 mt-2 min-w-56 rounded-2xl border border-border bg-surface p-2 shadow-warm"
-              >
-                <GroupLinks group={group} pathname={pathname} close={close} />
-              </ul>
-            </li>
-          );
-        })}
+              {item.label}
+              <PendingDot className="absolute end-1 top-1/2 -translate-y-1/2" />
+            </SiteLink>
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -169,13 +79,13 @@ function PathnameReporter({
   return null;
 }
 
-/** The disclosures never wait for the URL: they are part of the static
- * shell and hydrate with it. Were they inside a Suspense boundary, its
- * fallback copy would show until React revealed the streamed one, and a
- * key press or focus in between would be lost with the replaced button.
- * Only the current-page marks arrive with the URL, on the same elements. */
+/** The links never wait for the URL: they are part of the static shell and
+ * hydrate with it. Were they inside a Suspense boundary, its fallback copy
+ * would show until React revealed the streamed one, and a key press or focus
+ * in between would be lost with the replaced link. Only the current-page mark
+ * arrives with the URL, on the same elements. */
 export function DesktopNav(props: {
-  groups: NavigationGroup[];
+  items: readonly NavItem[];
   label: string;
 }) {
   const [pathname, setPathname] = useState<string | null>(null);
@@ -191,7 +101,6 @@ export function DesktopNav(props: {
 
 type MenuLabels = {
   menu: string;
-  title: string;
   close: string;
   nav: string;
   donate: string;
@@ -202,23 +111,27 @@ const MENU_ID = "mobile-menu";
 const DESKTOP_MEDIA = "(min-width: 64rem)";
 
 type MenuLinksProps = {
-  groups: NavigationGroup[];
+  items: readonly NavItem[];
   donateHref: string;
   pathname: string | null;
   close: () => void;
 };
 
-export function MenuLinksView({ groups, pathname, close }: MenuLinksProps) {
+export function MenuLinksView({ items, pathname, close }: MenuLinksProps) {
+  const active = currentDestination(items, pathname);
   return (
-    <ul className="flex flex-col divide-y divide-border">
-      {groups.map((group) => (
-        <li key={group.id} className="py-3 first:pt-0 last:pb-0">
-          <p className="px-3 pb-1 text-sm font-bold tracking-wide text-ink-muted">
-            {group.label}
-          </p>
-          <ul className="flex flex-col gap-0.5">
-            <GroupLinks group={group} pathname={pathname} close={close} />
-          </ul>
+    <ul className="flex flex-col gap-0.5">
+      {items.map((item) => (
+        <li key={item.href}>
+          <NavLink
+            href={item.href}
+            pathname={pathname}
+            aria-current={active === item.href ? "page" : undefined}
+            onNavigate={item.href === pathname ? close : undefined}
+            className={MENU_LINK}
+          >
+            {item.label}
+          </NavLink>
         </li>
       ))}
     </ul>
@@ -243,7 +156,7 @@ function DonateLinkView({
   pathname,
   close,
   children,
-}: Omit<MenuLinksProps, "groups"> & { children: ReactNode }) {
+}: Omit<MenuLinksProps, "items"> & { children: ReactNode }) {
   return (
     <NavLink
       href={donateHref}
@@ -257,7 +170,7 @@ function DonateLinkView({
 }
 
 function DonateLink(
-  props: Omit<MenuLinksProps, "groups" | "pathname"> & { children: ReactNode }
+  props: Omit<MenuLinksProps, "items" | "pathname"> & { children: ReactNode }
 ) {
   return <DonateLinkView {...props} pathname={usePathname()} />;
 }
@@ -266,17 +179,17 @@ function DonateLink(
  * tap made before hydration is never dismissed by a streaming replacement.
  * Links alone read the pathname under Suspense. */
 export function MobileMenu({
-  groups,
+  items,
   labels,
   donateHref,
 }: {
-  groups: NavigationGroup[];
+  items: readonly NavItem[];
   labels: MenuLabels;
   donateHref: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const close = useCallback(() => dialog.current?.close(), []);
-  const links = { groups, donateHref, close };
+  const links = { items, donateHref, close };
 
   useEffect(() => {
     const mountedDialog = dialog.current;
@@ -287,8 +200,8 @@ export function MobileMenu({
       menu.close();
       const nav = menu.closest("header")?.querySelector("[data-desktop-nav]");
       const control =
-        nav?.querySelector<HTMLButtonElement>('button[data-active="true"]') ??
-        nav?.querySelector<HTMLButtonElement>("button");
+        nav?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ??
+        nav?.querySelector<HTMLAnchorElement>("a");
       control?.focus({ preventScroll: true });
     };
     closeOnDesktop();
@@ -325,20 +238,14 @@ export function MobileMenu({
       <dialog
         ref={dialog}
         id={MENU_ID}
-        aria-labelledby="mobile-menu-title"
+        aria-label={labels.menu}
         closedby="any"
         className={clsx(
           styles.dialog,
           "m-0 ms-auto h-dvh max-h-dvh w-[min(24rem,100%)] max-w-none overflow-y-auto overscroll-contain border-s border-border bg-background p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[rgb(23_21_17/0.5)] open:flex open:flex-col"
         )}
       >
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-3 py-3 sm:px-5">
-          <p
-            id="mobile-menu-title"
-            className="font-display text-h4 font-bold wrap-anywhere"
-          >
-            {labels.title}
-          </p>
+        <div className="flex shrink-0 items-center justify-end border-b border-border px-3 py-3 sm:px-5">
           <button
             type="button"
             {...({ command: "close", commandfor: MENU_ID } as object)}

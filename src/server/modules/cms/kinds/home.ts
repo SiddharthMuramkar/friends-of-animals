@@ -39,9 +39,13 @@ export const CTA_PATHS = Object.values(ROUTES)
 
 const ctaSchema = z.strictObject({
   label: plainText(40),
-  href: z.enum(CTA_PATHS as [string, ...string[]], {
-    error: "pick one of the site's public pages",
-  }),
+  // Preserve saved buttons after the old participation page became a redirect.
+  href: z.preprocess(
+    (href) => (href === "/participate" ? ROUTES.competitions.path : href),
+    z.enum(CTA_PATHS as [string, ...string[]], {
+      error: "pick one of the site's public pages",
+    })
+  ),
 });
 
 const counterKeysSchema = z
@@ -115,8 +119,8 @@ const HOME_SEED: HomeBody = {
   ],
   sections: HOME_SECTION_KEYS.map((key) => ({
     key,
-    // Needs the events module, not built yet.
-    visible: key !== "events",
+    // Events self-hides on the homepage when there are no published events.
+    visible: true,
   })),
 };
 

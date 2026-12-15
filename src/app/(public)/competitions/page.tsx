@@ -11,6 +11,7 @@ import { CompetitionCard } from "@/components/showcase/competition-card";
 import { HappyMosaic } from "@/components/showcase/happy-mosaic";
 import { TwoDoors } from "@/components/showcase/two-doors";
 import { ButtonLink } from "@/components/site/button-link";
+import { Chip } from "@/components/site/chip";
 import { Disclosure } from "@/components/site/disclosure";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
@@ -138,7 +139,10 @@ async function OpenCompetitionsFallback() {
 }
 
 export default async function Page() {
-  const t = await getTranslations("competitions");
+  const [t, note] = await Promise.all([
+    getTranslations("competitions"),
+    getTranslations("participant.schoolNote"),
+  ]);
 
   return (
     <>
@@ -228,7 +232,39 @@ export default async function Page() {
       </Section>
 
       <Section hue={HUE}>
+        <article
+          aria-labelledby="route-school"
+          className="mb-10 flex flex-col rounded-3xl border-2 border-green-700 bg-surface p-6 shadow-warm dark:border-green-400"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="route-school" className="text-h4 leading-tight">
+              {note("heading")}
+            </h2>
+            <Chip tone="green">{note("recommended")}</Chip>
+          </div>
+          <p className="mt-3 font-semibold text-ink">{note("title")}</p>
+          <p className="mt-2 max-w-prose text-ink-muted">{note("body")}</p>
+          <p className="mt-2 max-w-prose text-ink-muted">{note("ask")}</p>
+          <div className="mt-6">
+            <ButtonLink href={ROUTES.schools.path}>{note("link")}</ButtonLink>
+          </div>
+        </article>
         <TwoDoors id="doors-competitions" />
+      </Section>
+
+      <Section labelledBy="schools-card-title" hue="green" tone="tint">
+        <div className="rounded-3xl border-2 border-border-strong bg-surface p-6 shadow-warm sm:p-8">
+          <SectionHeading
+            id="schools-card-title"
+            eyebrow={t("schools.eyebrow")}
+            tile="green"
+            title={t("schools.title")}
+            lead={t("schools.body")}
+          />
+          <ButtonLink href={ROUTES.schools.path} className="mt-6">
+            {t("schools.cta")}
+          </ButtonLink>
+        </div>
       </Section>
     </>
   );

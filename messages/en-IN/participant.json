@@ -1,26 +1,8 @@
 {
   "participant": {
-    "participate": {
-      "meta": {
-        "title": "Take part in a competition",
-        "description": "Enter a Friends of Animals competition through your school, or as an individual adult."
-      },
-      "eyebrow": "Take part",
-      "title": "How would you like to take part?",
-      "lead": "Most participants enter through their school. Adults can also enter on their own.",
-      "recommended": "Recommended",
-      "school": {
-        "title": "Enter through your school"
-      },
-      "individual": {
-        "title": "Participate as an Individual",
-        "body": "If you are 18 or over, register yourself for a competition that takes individual entries, and pay the fee online.",
-        "under18": "Under 18? Enter through your school for now. Entry with a parent or guardian opens soon.",
-        "register": "Register as an individual",
-        "choose": "Choose a competition"
-      }
-    },
     "schoolNote": {
+      "heading": "Enter through your school",
+      "recommended": "Recommended",
       "title": "We encourage you to enter through your school",
       "body": "Schools judge their own students' work first, so every entry gets a fair first look, and your school can enter many students in one go.",
       "ask": "Ask your teacher whether your school is taking part.",

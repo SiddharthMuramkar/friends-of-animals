@@ -52,7 +52,7 @@ describe("the home page document", () => {
     const home = homeKind.sanitize(read?.body);
     expect(home.hero.heading).toBe("Kindness starts on your street");
     expect(visibleSections(home)).not.toContain("seasonal");
-    expect(visibleSections(home)).not.toContain("events");
+    expect(visibleSections(home)).toContain("events");
   });
 
   it("stores hero and button text without markup", async () => {

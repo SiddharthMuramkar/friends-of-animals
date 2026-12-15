@@ -46,7 +46,11 @@ export async function GET(request: NextRequest) {
 
     const codes = params.getAll("code");
     const [code] = codes;
-    if (params.has("error") || codes.length !== 1 || !code) {
+    const errors = params.getAll("error");
+    if (errors.length === 1 && errors[0] === "access_denied" && !codes.length) {
+      return googleSignInFailure("cancelled", state.next);
+    }
+    if (errors.length || codes.length !== 1 || !code) {
       return googleSignInFailure("provider_error", state.next);
     }
 

@@ -43,10 +43,15 @@ async function checkBothThemes(page: Page, label: string) {
   await expectAccessibleInDark(page, label);
 }
 
-test("the chooser puts the school route first, recommended, and says why", async ({
+test("entering through a school is recommended on /competitions and /participate redirects 301", async ({
   page,
+  request,
 }) => {
-  await expectRendersAccessibly(page, `/participate?competition=${OPEN.slug}`);
+  const redirect = await request.get("/participate", { maxRedirects: 0 });
+  expect(redirect.status()).toBe(301);
+  expect(redirect.headers().location).toMatch(/\/competitions$/);
+
+  await expectRendersAccessibly(page, "/competitions");
   const main = page.getByRole("main");
 
   const school = main.getByRole("article", {
@@ -57,11 +62,9 @@ test("the chooser puts the school route first, recommended, and says why", async
     school.getByText("We encourage you to enter through your school")
   ).toBeVisible();
   await expect(
-    main
-      .getByRole("article", { name: "Participate as an Individual" })
-      .getByRole("link", { name: "Register as an individual" })
-  ).toHaveAttribute("href", `/participant/register/${OPEN.slug}`);
-  await expectAccessibleInDark(page, "/participate");
+    school.getByRole("link", { name: "Read about entering through a school" })
+  ).toHaveAttribute("href", "/schools");
+  await expectAccessibleInDark(page, "/competitions");
 });
 
 test("an adult registers for a competition on their own and sees it on their dashboard", async ({
@@ -72,23 +75,16 @@ test("an adult registers for a competition on their own and sees it on their das
   const email = await seedAccount({ name: "E2E Individual Adult", grants: [] });
   await signInByCode(page, request, email);
 
-  // From the competition's page, through the chooser.
+  // From the competition's page straight to individual registration.
   await page.goto(`/competitions/${OPEN.slug}`);
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Register as an individual" })
-    .click();
-  await expect(page).toHaveURL(`/participate?competition=${OPEN.slug}`);
-  await page
-    .getByRole("article", { name: "Participate as an Individual" })
     .getByRole("link", { name: "Register as an individual" })
     .click();
 
   await expect(
     page.getByRole("heading", { level: 1, name: `Register for ${OPEN.name}` })
   ).toBeVisible();
-  // The note, as a heading here. Next keeps the chooser mounted and
-  // hidden after the click, so text checks below look at what is shown.
   await expect(
     page.getByRole("heading", {
       name: "We encourage you to enter through your school",
