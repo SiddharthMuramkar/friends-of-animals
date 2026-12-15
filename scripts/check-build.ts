@@ -29,6 +29,11 @@ import {
   prerenderedPage,
 } from "./client-bundle";
 import { cspOutputFailures, type PrerenderManifest } from "./csp-output";
+import {
+  COMMONJS_MARKER,
+  ensureMiddlewareTraceHasCommonJsMarker,
+  MIDDLEWARE_NFT_TRACE,
+} from "./vercel-output";
 
 const NEXT_DIR = path.resolve(process.argv[2] ?? ".next");
 const CHUNKS_DIR = path.join(NEXT_DIR, "static", "chunks");
@@ -135,7 +140,26 @@ function checkCsp(): string[] {
   });
 }
 
-const failures = [...checkSyntax(), ...checkInitialJs(), ...checkCsp()];
+function checkMiddlewareTrace(): string[] {
+  try {
+    const { added } = ensureMiddlewareTraceHasCommonJsMarker(NEXT_DIR);
+    console.log(
+      added
+        ? `Added ${COMMONJS_MARKER} to .next/${MIDDLEWARE_NFT_TRACE}: the proxy loads as CommonJS.`
+        : `.next/${MIDDLEWARE_NFT_TRACE} already includes ${COMMONJS_MARKER}.`
+    );
+    return [];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
+const failures = [
+  ...checkSyntax(),
+  ...checkInitialJs(),
+  ...checkCsp(),
+  ...checkMiddlewareTrace(),
+];
 if (failures.length > 0) {
   console.error(`\nBuild check failed:\n- ${failures.join("\n- ")}`);
   process.exitCode = 1;
