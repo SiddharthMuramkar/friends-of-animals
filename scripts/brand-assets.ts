@@ -1,9 +1,11 @@
-// Derives every raster, icon and single-colour SVG in public/brand/ from the
-// vector master (SITE.logo.src). The logo is a registered mark: this script
-// scales it and centres it on a canvas. The only other changes are the two FOA
-// approved in issue #17 (see scripts/brand-logo.ts):
-//   - the tiles alone, without the wordmark, at favicon and touch-icon sizes;
-//   - all-white and all-black versions.
+// Derives every raster, icon, dark-mode and single-colour SVG in public/brand/
+// from the vector master (SITE.logo.src) plus the site's browser tab and app
+// icons (scripts/brand-logo.ts):
+//   - full-colour PNGs, transparent watermarks and OG card from foa-logo.svg;
+//   - dark-mode full-colour SVG (foa-logo-dark.svg) with white wordmark;
+//   - all-white and all-black flat knockouts (#17);
+//   - modern dark squircle + 3 RGB bars favicon.svg, favicon.ico and
+//     apple-touch-icon.png.
 //
 //   pnpm brand:assets
 import { readFileSync, writeFileSync } from "node:fs";
@@ -11,15 +13,15 @@ import { Resvg } from "@resvg/resvg-js";
 import { SITE } from "../src/lib/site";
 import {
   type Artwork,
+  appIconSvg,
   type Canvas,
   canvasSvg,
-  FAVICON_GRIDS,
+  darkModeLogo,
+  FAVICON_SIZES,
   fullLogo,
-  hintedTiles,
   parseMaster,
   singleColour,
   standaloneSvg,
-  tilesOnly,
 } from "./brand-logo";
 
 const PUBLIC_DIR = new URL("../public/", import.meta.url);
@@ -28,7 +30,6 @@ const publicFile = (path: string) =>
 
 const master = parseMaster(readFileSync(publicFile(SITE.logo.src), "utf8"));
 const logo = fullLogo(master);
-const tiles = tilesOnly(master);
 
 const WHITE = "#FFFFFF";
 const BLACK = "#000000";
@@ -46,16 +47,13 @@ const renderPng = (art: Artwork, canvas: Canvas): Buffer =>
     .render()
     .asPng();
 
-/**
- * A transparent square with the artwork filling its width. The tile row is
- * about 2:1, so an opaque square would show bands above and below it: a white
- * box on grey and dark browser tabs.
- */
-const square = (size: number): Canvas => ({
-  width: size,
-  height: size,
-  logoWidth: size,
-});
+const renderSvgAt = (svg: string, width: number): Buffer =>
+  new Resvg(svg, {
+    fitTo: { mode: "width", value: width },
+    font: { loadSystemFonts: false },
+  })
+    .render()
+    .asPng();
 
 /** ICO container holding PNG-encoded frames (supported by every current browser). */
 function ico(frames: { size: number; png: Buffer }[]): Buffer {
@@ -95,6 +93,13 @@ for (const width of [256, 512, 1024, 2048]) {
   );
 }
 
+// Dark-mode full-colour logo: keeps the RGB tiles and white letters, setting
+// the wordmark to white so it reads crisply on dark UI surfaces.
+write(
+  "/brand/foa-logo-dark.svg",
+  standaloneSvg(darkModeLogo(master, WHITE), SITE.name) + "\n"
+);
+
 // Transparent watermarks for stamping onto photos.
 const watermark = (art: Artwork): Canvas => ({
   width: 1024,
@@ -114,29 +119,27 @@ for (const [name, fill] of Object.entries(SINGLE_COLOURS)) {
   );
 }
 
-// Favicon: the tiles alone (#17) on a transparent square, with whole-pixel
-// gutters, outer margins and size-specific lettering. The wordmark is
-// unreadable at 16–48 px. Browsers pick the bitmap ICO frame for the screen's
-// pixel density, retaining these optical adjustments.
+// Browser tab icon: scalable SVG for modern high-DPI tabs, plus multi-size ICO
+// fallback with optically tuned 16 px and 24 px frames.
+write("/brand/favicon.svg", appIconSvg("favicon", SITE.name) + "\n");
+
 const favicon = ico(
-  FAVICON_GRIDS.map((grid) => ({
-    size: grid.size,
-    png: renderPng(hintedTiles(master, grid), square(grid.size)),
+  FAVICON_SIZES.map((size) => ({
+    size,
+    png: renderSvgAt(
+      appIconSvg("favicon", SITE.name, { opticalSmall: size <= 24 }),
+      size
+    ),
   }))
 );
 write("/brand/favicon.ico", favicon);
 write("/favicon.ico", favicon); // browsers and crawlers request /favicon.ico
 
-// iOS home-screen icon: the tiles alone (#17), opaque, with a margin because
-// iOS rounds the corners.
+// iOS / iPadOS home-screen icon: fully opaque dark ground with the recessed
+// inner squircle and three FOA RGB bars centred inside iOS's squircle mask.
 write(
   "/brand/apple-touch-icon.png",
-  renderPng(tiles, {
-    width: 180,
-    height: 180,
-    logoWidth: 156,
-    background: WHITE,
-  })
+  renderSvgAt(appIconSvg("apple-touch", SITE.name), 180)
 );
 
 // Open Graph / Twitter card preview: the full logo.

@@ -50,11 +50,13 @@ export const SITE = {
   tagline:
     "Nurturing compassion for animals among children and young adults through creative competitions, community and awareness.",
   /**
-   * The registered logo's vector master, and its all-white version for dark
-   * backgrounds (approved by FOA in #17); see public/brand/README.md.
+   * The registered logo's vector master, its dark-mode colour variant (white
+   * wordmark on dark UI), and its all-white knockout version for dark
+   * backgrounds/photos (approved by FOA in #17); see public/brand/README.md.
    */
   logo: {
     src: "/brand/foa-logo.svg",
+    darkSrc: "/brand/foa-logo-dark.svg",
     whiteSrc: "/brand/foa-logo-white.svg",
     width: 294,
     height: 170,
