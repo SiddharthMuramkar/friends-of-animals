@@ -1,4 +1,4 @@
-// getPaymentBatchForStaff({ batchId }) (#79): a payment batch as finance,
+// getPaymentBatchForStaff({ batchId }): a payment batch as finance,
 // staff admins and super admins see it: what it is for and who pays it,
 // its status and how it was paid, its students' standing (numbers, not
 // names: finance matches money, not children), the offline payment it
@@ -132,7 +132,7 @@ export async function getPaymentBatchForStaff(
     )
     .leftJoin(payerUser, eq(payerUser.id, paymentBatch.payerUserId))
     .where(eq(paymentBatch.id, batchId));
-  // A donation's batch (#106) is read on the donation's own page.
+  // A donation's batch is read on the donation's own page.
   const route = row?.route ?? null;
   if (!row || route === null) return { ok: false, error: "not_found" };
 

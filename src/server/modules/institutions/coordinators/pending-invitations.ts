@@ -1,4 +1,4 @@
-// Invitations still waiting at one institution (#74), matched by verified
+// Invitations still waiting at one institution, matched by verified
 // email. A removed coordinator's pending email links are withdrawn.
 //
 // Loads under plain Node: relative imports only, no "server-only".

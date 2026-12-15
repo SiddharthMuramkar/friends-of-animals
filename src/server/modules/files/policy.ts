@@ -1,4 +1,4 @@
-// Who may upload and read files (#63). The status gate on top of these
+// Who may upload and read files. The status gate on top of these
 // rules (only the uploader opens an unscanned file; nobody opens a
 // quarantined one) is in ./domain/delivery.ts.
 //

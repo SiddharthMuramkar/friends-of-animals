@@ -27,7 +27,7 @@ type Props = Omit<
 
 const KINDS = ["image", "video", "document"] as const satisfies UploadKind[];
 
-/** Errors whose words name the kind of file (#86); the rest are shared. */
+/** Errors whose words name the kind of file; the rest are shared.*/
 const KIND_ERRORS = [
   "empty",
   "wrong_type",

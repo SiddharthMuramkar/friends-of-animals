@@ -1,4 +1,4 @@
-// The one way into a breach use case (#116). `withBreachStaff` checks the
+// The one way into a breach use case. `withBreachStaff` checks the
 // actor may take the action, opens the transaction the work runs in, and
 // writes the audit row the work asks for in that same transaction. A step
 // that refuses (or finds nothing) returns no audit row and writes nothing,
@@ -36,7 +36,7 @@ export type BreachStaff = { userId: string; role: Role | null };
 
 /**
  * Runs `step` as a signed-in member of breach staff, in one transaction
- * that also holds its audit row. Throws DomainError("forbidden"), or #60's
+ * that also holds its audit row. Throws DomainError("forbidden"), or the
  * second-factor refusal, for anyone else, before any work.
  */
 export async function withBreachStaff<T>(

@@ -1,4 +1,4 @@
-// Second-factor seed data (#60): every seeded staff account gets an
+// Second-factor seed data: every seeded staff account gets an
 // authenticator app with one known secret, so a preview's journeys (and a
 // person trying a preview) can type its codes. Seeds run only on previews
 // and local databases (./target.ts), never staging or production, so the

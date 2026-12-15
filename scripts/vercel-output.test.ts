@@ -103,7 +103,7 @@ describe("governingPackage", () => {
   });
 
   it("is the root package.json when the function has no closer one", () => {
-    // The bundle `vercel build` makes today (#291): Node then reads this
+    // The bundle `vercel build` makes today: Node then reads this
     // repo's "type": "module" and won't require() the proxy.
     const files = new Set(["package.json", PROXY_ENTRY]);
     expect(governingPackage(files, PROXY_ENTRY)).toBe("package.json");
@@ -227,8 +227,8 @@ describe("wholeProjectTraces", () => {
   });
 
   it("names each function the build traced the whole repository into", () => {
-    // A dynamic fs path in server code (#324 round 2) made every function
-    // carry the README, the docs and the migration snapshots: ~115 MB each.
+    // A dynamic fs path in server code made every function carry the README
+    // and the migration snapshots: ~115 MB each.
     const { root } = buildOutput({
       filePathMap: {
         "package.json": "package.json",
@@ -238,7 +238,7 @@ describe("wholeProjectTraces", () => {
     });
     withFunction(root, "index.func", [
       ".next/server/app/page.js",
-      "docs/adr/0001-ci-e2e-and-prebuilt-deploys.md",
+      "drizzle/meta/0000_snapshot.json",
     ]);
     withFunction(root, "api/ok.func", [".next/server/app/api/ok.js"]);
     expect(wholeProjectTraces(root).toSorted()).toEqual([

@@ -1,5 +1,5 @@
 // Removes personal data from error-tracking events before they leave the
-// process (#66): no emails, phone numbers, names, request bodies, cookies,
+// process: no emails, phone numbers, names, request bodies, cookies,
 // auth headers or query strings, and the user reduced to a hashed id.
 //
 // It runs as Sentry's `beforeSend` and `beforeBreadcrumb` in the server,
@@ -10,7 +10,7 @@
 // Names in free text can't be recognised. They are caught by key instead
 // (PERSONAL_KEYS), so code that attaches data to an event names its fields.
 // Sentry's own server-side scrubbing and "Prevent Storing of IP Addresses"
-// stay on as a second line (HR-22).
+// stay on as a second line.
 
 /** What a removed value becomes. */
 export const REDACTED = "[redacted]";
@@ -245,8 +245,8 @@ function truncateText(text: string): string {
  * Paths whose last segment is a credential or names a person's record,
  * each with the route template it becomes, and the static pages that
  * share the prefix. Link tokens (receipts, consent, invitations,
- * withdrawal, feedback, judge invitations, #320) open someone's record
- * without signing in; an Entry ID (#85) and a certificate number identify
+ * withdrawal, feedback, judge invitations,) open someone's record
+ * without signing in; an Entry ID and a certificate number identify
  * a participant's work. Kept in step with src/lib/app-routes.ts by
  * scrub.test.ts.
  */

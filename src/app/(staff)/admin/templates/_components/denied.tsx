@@ -5,7 +5,7 @@ import { ROUTES } from "@/lib/routes";
 
 /**
  * Why someone who isn't a content manager sees no templates. (Staff short
- * of their second step are sent to enter it instead, #60.)
+ * of their second step are sent to enter it instead.)
  */
 export async function Denied({ className }: { className?: string }) {
   const t = await getTranslations("adminTemplates");

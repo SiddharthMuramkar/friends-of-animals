@@ -1,14 +1,14 @@
-// The NGO directory (#127). An animal-welfare organisation or an
+// The NGO directory. An animal-welfare organisation or an
 // individual (an independent rescuer, a foster caregiver) registers a
 // listing; it stays private until FOA staff verify it, and staff can also
 // reject, suspend and reinstate it, always with a reason. The listing is
 // the organisation: `organisation_representative` grants are scoped to its
-// id, and adoption listings (#129) will point at it.
+// id, and adoption listings will point at it.
 //
 // The address, contact phone and contact email are encrypted with the
 // field cipher: an individual's listing holds their home and their own
 // number. City, state and pin code stay plain, because the public page
-// shows them and search by distance (#128) reads the pin code.
+// shows them and search by distance reads the pin code.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -49,7 +49,7 @@ export const directoryListingType = pgEnum(
 /** A new service is a new value, added in a migration of its own (F2). */
 export const directoryService = pgEnum("directory_service", DIRECTORY_SERVICES);
 
-/** Every status from the start (ADR 0004). */
+/** Every status from the start.*/
 export const directoryListingStatus = pgEnum(
   "directory_listing_status",
   LISTING_STATUSES
@@ -76,15 +76,15 @@ export const directoryListing = pgTable(
     slug: text().notNull(),
     type: directoryListingType().notNull(),
     name: text().notNull(),
-    /** Plain text until #111's sanitiser allows rich text. */
+    /** Plain text sanitiser allows rich text.*/
     description: text().notNull(),
-    /** In catalogue order; at least one. #128 searches by these. */
+    /** In catalogue order; at least one. searches by these.*/
     services: directoryService().array().notNull(),
     /** Never public: the public page shows city, state and pin code only. */
     addressCiphertext: encryptedText("address_ciphertext").notNull(),
     city: text().notNull(),
     state: text().notNull(),
-    /** An Indian PIN code; #128 measures distance from it. */
+    /** An Indian PIN code; measures distance from it.*/
     pinCode: text("pin_code").notNull(),
     /** E.164, encrypted for purpose "directory_listing.contact_phone". */
     contactPhoneCiphertext: encryptedText("contact_phone_ciphertext").notNull(),
@@ -111,7 +111,7 @@ export const directoryListing = pgTable(
      * Who registered it (or the representative it was handed to at erasure).
      * Closed listings may lose this reference at erasure; live listings
      * always have an accountable person. No ON DELETE, so erasure must
-     * explicitly deal with the listing first (#115).
+     * explicitly deal with the listing first.
      */
     ownerUserId: uuid("owner_user_id").references(() => user.id),
     createdAt: timestamptz("created_at").notNull(),
@@ -158,7 +158,7 @@ export const directoryListing = pgTable(
       table.id
     ),
     index("directory_listing_owner_user_id_idx").on(table.ownerUserId),
-    // Search by service (#128): `services @> ARRAY[...]`.
+    // Search by service: `services @> ARRAY[...]`.
     index("directory_listing_services_idx").using("gin", table.services),
     // Deleting a staff account sets this to null; the index keeps that
     // from scanning.
@@ -202,9 +202,9 @@ export type DirectoryListingDocumentRow =
   typeof directoryListingDocument.$inferSelect;
 
 /**
- * Where a pin code is (#128): the centre of its post offices, from India
+ * Where a pin code is: the centre of its post offices, from India
  * Post's open pin-code directory (`scripts/import-pincodes.ts`; the licence
- * and the import wait on HR-59). The directory search measures distance
+ * and the import wait on). The directory search measures distance
  * from a searched pin code, and to each listing's pin code, through it. A
  * listing whose pin code isn't here can't be found by distance.
  *

@@ -1,8 +1,8 @@
-// listEnrolledStudents({ institutionId, reference }) (#75): the
+// listEnrolledStudents({ institutionId, reference }): the
 // coordinator dashboard of one institution registration. Its students by
 // name, each with grade, age group and status, counts by status, and
 // whether more can be added now, and each confirmed student's registration
-// number (#77). Names and grades only: no date of birth and no contact
+// number. Names and grades only: no date of birth and no contact
 // details, which stay encrypted and unread here.
 
 import { asc, eq } from "drizzle-orm";
@@ -30,7 +30,7 @@ export type EnrolledStudent = {
   grade: string | null;
   ageGroupLabel: string;
   status: RegistrationStatus;
-  /** Given once the student is confirmed (#77); null until then. */
+  /** Given once the student is confirmed; null until then.*/
   registrationNumber: string | null;
 };
 

@@ -1,9 +1,9 @@
-// The participants module (#78): an adult takes part on their own. They
+// The participants module: an adult takes part on their own. They
 // register themselves for a competition (a profile of their own with an
 // FOA Participant ID), pay its fee as a payment batch of one on the
-// payments module's machinery (#77), and see their registrations on the
+// payments module's machinery, and see their registrations on the
 // participant dashboard. Its use cases join `as(actor)` through
-// `participantsUseCases`. Minors and guardians arrive with #81.
+// `participantsUseCases`. Minors and guardians arrive.
 
 import type { UseCaseContext } from "../../use-cases";
 import {

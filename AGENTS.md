@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Branches and worktrees
 
-Every branch and worktree lives as a direct child of `.claude/worktrees/<dir>`, where `<dir>` is the branch name with `/` replaced by `-` (for example, `ticket/123-fix-ledger` → `.claude/worktrees/ticket-123-fix-ledger`).
+Every branch and worktree lives as a direct child of `.claude/worktrees/<dir>`, where `<dir>` is the branch name with `/` replaced by `-` (for example, `feat/fix-ledger` → `.claude/worktrees/feat-fix-ledger`).
 
 - Keep the primary repository checkout on `main`. Always create or check out non-`main` branches in a worktree under `.claude/worktrees/<dir>` instead of switching branches in the primary checkout or placing worktrees outside `.claude/worktrees/`.
 - Run `git worktree add` from the primary repository root (never from inside another worktree, so worktrees stay direct children of `.claude/worktrees/`):

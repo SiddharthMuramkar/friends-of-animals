@@ -1,4 +1,4 @@
-// The children a verified guardian email may withdraw for (#408), and
+// The children a verified guardian email may withdraw for, and
 // nothing else: school-route enrolments whose guardian email is that
 // address, and public display consent given through a code link sent to
 // it. Shared by the page view and the withdrawal, so both see one list.

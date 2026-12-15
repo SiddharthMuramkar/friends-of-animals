@@ -1,5 +1,5 @@
-// The accountant's ledger export as a download (#109), as a plain function
-// over the use cases so it is tested at Seam 1; the route handler only
+// The accountant's ledger export as a download, as a plain function
+// over the use cases so it is tested at unit-test; the route handler only
 // resolves the actor and passes the query in.
 //
 //   GET /admin/ledger/export.csv?from=YYYY-MM-DD&to=YYYY-MM-DD

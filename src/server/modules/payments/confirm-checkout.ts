@@ -1,4 +1,4 @@
-// confirmCheckout({ institutionId, batchId, paymentId, signature }) (#77):
+// confirmCheckout({ institutionId, batchId, paymentId, signature }):
 // what the coordinator's browser posts back after the gateway's Checkout.
 // The signature is checked against the order id stored with the batch,
 // never one the browser sends, so it proves this payment was made on this

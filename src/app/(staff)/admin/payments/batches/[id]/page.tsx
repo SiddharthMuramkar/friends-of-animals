@@ -73,7 +73,7 @@ const PROOF_ERRORS = [
 type Props = PageProps<"/admin/payments/batches/[id]">;
 
 /**
- * One payment batch as finance sees it (#79): what it is for, how it was
+ * One payment batch as finance sees it: what it is for, how it was
  * paid, its registrations, any payments in review, and, while nobody has
  * paid it, the form to record a cheque, bank transfer or cash against it.
  */
@@ -149,7 +149,7 @@ async function Batch({
       ) : null}
       <Details batch={batch} />
       {batch.status === "captured" ? (
-        // Refunds (#80): asking for one, and its progress, on its own page.
+        // Refunds: asking for one, and its progress, on its own page.
         <p>
           <SiteLink href={adminBatchRefundPath(batch.id)} className={LINK}>
             {t("batch.refundLink")}

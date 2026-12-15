@@ -55,7 +55,7 @@ const WAITING: Record<CertificateWait, string> = {
 
 /**
  * Certificate readiness from the facts the caller knows plus the published
- * signatory. The renderer and the staff page both use it (#358).
+ * signatory. The renderer and the staff page both use it.
  */
 export async function readCertificateReadiness(
   db: AppDb,

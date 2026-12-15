@@ -1,4 +1,4 @@
-// Physical artwork custody rules (#94): what verifying a received work,
+// Physical artwork custody rules: what verifying a received work,
 // raising or resolving a discrepancy, exhibiting, storing, moving,
 // retaining, a family's return request and recording a return do to one
 // artwork. Pure: the use cases load the artwork, call `decideCustody`,
@@ -8,7 +8,7 @@
 // and the photos' scan states come in.
 //
 // The single "physically ready for judging" check that FOA rounds rely on
-// lives here too, so rounds (#95, #97, #98) and auctions (#131) share one
+// lives here too, so rounds and auctions share one
 // definition.
 //
 // Loads under plain Node: no "server-only", no `@/` imports.
@@ -17,7 +17,7 @@ import type { PhysicalArtworkStatus } from "./status";
 
 /**
  * The status changes custody commands make, one row per pair, in the shape
- * of #93's `ARTWORK_TRANSITIONS` so they can be appended to it. `via` names
+ * of the `ARTWORK_TRANSITIONS` so they can be appended to it. `via` names
  * the command; on_exhibition → retained is also reached by `store` for a
  * work FOA had already retained.
  */

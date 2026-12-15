@@ -1,4 +1,4 @@
-// getDonationTerms() (#106): what the donate page needs to know before
+// getDonationTerms: what the donate page needs to know before
 // anyone gives: whether online giving is open, whether a guest may give,
 // and the amounts allowed. Public: the page shows them to everyone.
 

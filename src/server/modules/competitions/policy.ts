@@ -1,9 +1,9 @@
-// Who may run the competition use cases (#70). Competition managers create
+// Who may run the competition use cases. Competition managers create
 // (global grant only), list, edit, preview and publish; a grant scoped to
 // one competition covers that competition alone. Super admin is not a
 // wildcard. Anyone, signed in or not, reads published competitions. Only
-// the worker moves a status on schedule (#71): nobody opens or closes
-// registration by hand. Only a super admin cancels a competition (#80).
+// the worker moves a status on schedule: nobody opens or closes
+// registration by hand. Only a super admin cancels a competition.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -39,13 +39,13 @@ export const COMPETITIONS_POLICY = {
   "competition.preview": role("competition_manager"),
   "competition.publish": role("competition_manager"),
   "competition.read_published": anyone,
-  /** A status job arriving at its key date (#71). */
+  /** A status job arriving at its key date.*/
   "competition.advance_status": system("worker"),
   /**
-   * Cancelling a competition (#80) refunds every paid fee with nobody
+   * Cancelling a competition refunds every paid fee with nobody
    * else approving, so only a super admin may, behind a second factor
    * passed in the last 10 minutes. Not a competition manager, staff admin
-   * or finance (HR-34).
+   * or finance.
    */
   "competition.cancel": stepUp(role("super_admin")),
   /** Reading what cancelling would do, on the cancel page. */

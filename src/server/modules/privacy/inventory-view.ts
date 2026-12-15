@@ -1,4 +1,4 @@
-// The data inventory as staff read it (#114): every personal-data column
+// The data inventory as staff read it: every personal-data column
 // with its purpose, subject and default retention, and every retention
 // policy with the period that applies now. The privacy page
 // (/admin/privacy) shows it; a staff admin or super admin reads it.

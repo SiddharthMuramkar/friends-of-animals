@@ -1,4 +1,4 @@
-// Shared set-up for the breach log's Seam 1 tests: staff who passed their
+// Shared set-up for the breach log's unit-test tests: staff who passed their
 // second factor, a breach as staff would type it, and readers for the rows
 // a compliance rule cares about (audit, timeline, notices). Test code only;
 // nothing in the app imports it.

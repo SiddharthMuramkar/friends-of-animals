@@ -142,7 +142,7 @@ it("counts fee captures per batch, completed refunds once, and real issued certi
   const manager = h.as(
     await signedInWith(h, { role: "finance", scope: { type: "global" } })
   );
-  // Historical compatibility fixture (#80): an accepted receipt recorded
+  // Historical compatibility fixture: an accepted receipt recorded
   // in USD is not recognised as fee income by the ledger. A report in INR
   // must not fail or treat its minor units as paise.
   const [original] = await h.db

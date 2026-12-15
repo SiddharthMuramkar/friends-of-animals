@@ -142,7 +142,7 @@ export function darkModeLogo(
   };
 }
 
-/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved in #17). */
+/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved). */
 export function tilesOnly({
   inner,
   viewBox,
@@ -163,9 +163,9 @@ export function tilesOnly({
 }
 
 /**
- * The whole logo in one colour (approved in #17): flat tiles and wordmark in
- * `fill`, the letters and paw cut out of the tiles so the background shows
- * through. Preserves rounded tile corners while stripping gradients and sheen.
+ * The whole logo in one colour (approved): flat tiles and wordmark in `fill`,
+ * the letters and paw cut out of the tiles so the background shows through.
+ * Preserves rounded tile corners while stripping gradients and sheen.
  */
 export function singleColour(
   { viewBox, tiles, letters, wordmark }: Master,

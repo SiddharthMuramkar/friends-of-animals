@@ -83,7 +83,7 @@ const wait = (ms: number) =>
 
 /**
  * The "report a concern" island on the prerendered /safeguarding/report
- * page (#116). When the form first gets focus it fetches a human-check
+ * page. When the form first gets focus it fetches a human-check
  * challenge and solves it in the background (src/lib/proof-of-work.ts).
  *
  * A real report must never meet the bot screen, which drops a form sent

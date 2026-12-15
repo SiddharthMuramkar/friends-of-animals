@@ -410,7 +410,7 @@ describe("authorization and isolation", () => {
 
 describe("an institution that isn't verified", () => {
   it("lets its authorised person list, remove and withdraw only while it is verified", async () => {
-    // #73 keeps the authorised person's institution_admin grant through a
+    //  keeps the authorised person's institution_admin grant through a
     // suspension, so the status, not the role, must stop them.
     const h = await createHarness();
     const { institution: x, admin } = await seedInstitution(h);

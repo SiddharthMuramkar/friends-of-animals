@@ -205,7 +205,7 @@ describe("stripQuery", () => {
     );
   });
 
-  it("replaces an entry page's Entry ID and keeps the new-entry form (#85)", () => {
+  it("replaces an entry page's Entry ID and keeps the new-entry form", () => {
     expect(
       stripQuery(
         "https://friendsofanimals.dev/participant/entries/NEIGH27-E-7K3QZ9"
@@ -220,7 +220,7 @@ describe("stripQuery", () => {
     expect(stripQuery("/participant/entries")).toBe("/participant/entries");
   });
 
-  it("replaces every link token and certificate number with its route template (#320)", () => {
+  it("replaces every link token and certificate number with its route template", () => {
     const token = "Zm9vYmFyLXN5bnRoZXRpYy10b2tlbi0xMjM0NTY3ODkw";
     expect(stripQuery(`/receipts/${token}`)).toBe("/receipts/[token]");
     expect(stripQuery(`/invitations/${token}`)).toBe("/invitations/[token]");
@@ -237,7 +237,7 @@ describe("stripQuery", () => {
     );
   });
 
-  it("keeps the static pages beside token routes (#320)", () => {
+  it("keeps the static pages beside token routes", () => {
     expect(stripQuery("/receipts/request")).toBe("/receipts/request");
     expect(stripQuery("/verify/lookup?number=x")).toBe("/verify/lookup");
     expect(stripQuery("/verify")).toBe("/verify");
@@ -516,7 +516,7 @@ describe("scrubBreadcrumb", () => {
 });
 
 describe("SENSITIVE_PATH_TEMPLATES", () => {
-  it("covers every [token] page in src/app (#320)", () => {
+  it("covers every [token] page in src/app", () => {
     const appDir = fileURLToPath(new URL("../../app", import.meta.url));
     const tokenPages = readdirSync(appDir, { recursive: true })
       .map(String)

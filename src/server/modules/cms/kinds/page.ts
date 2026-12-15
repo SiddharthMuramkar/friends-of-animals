@@ -1,4 +1,4 @@
-// The about page as a CMS document (#111), kind `page`. Its fields mirror
+// The about page as a CMS document, kind `page`. Its fields mirror
 // the designed page section by section: headings, leads, the three "how it
 // works" steps, the people and objectives lists, and the longer paragraphs
 // as rich-text blocks. Photos, quotes, tiles and layout stay in code, so an

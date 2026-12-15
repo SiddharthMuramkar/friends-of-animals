@@ -40,7 +40,7 @@ const viewHref = (view: View) =>
     : ADMIN_PAYMENTS_REVIEW;
 
 /**
- * Payments needing review (#79): money the gateway captured that its batch
+ * Payments needing review: money the gateway captured that its batch
  * couldn't accept, open by default, resolved ones with `?view=resolved`.
  * Finance, staff admins and super admins.
  */

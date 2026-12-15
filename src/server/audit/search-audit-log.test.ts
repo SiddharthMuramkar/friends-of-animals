@@ -85,7 +85,7 @@ describe("searchAuditLog", () => {
       before: [],
       after: [coordinatorOfA],
       ip: expect.any(String),
-      userAgent: "Seam 1 test",
+      userAgent: "Test harness",
     });
     expect(result.ok && result.entries[0]?.actor).toEqual({
       kind: "system",

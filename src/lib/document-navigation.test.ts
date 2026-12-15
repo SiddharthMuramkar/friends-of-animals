@@ -51,7 +51,7 @@ describe("links that are never prefetched", () => {
     "/gallery-report?entry=1",
     // An open form's document links are re-prefetched while it sits idle,
     // and the route's prefetch reads the session: an idle tab kept the
-    // database awake (#324).
+    // database awake.
     "/documents/privacy-notice/1",
     "/documents/competition-terms/2",
   ])("never prefetches %s", (href) => {

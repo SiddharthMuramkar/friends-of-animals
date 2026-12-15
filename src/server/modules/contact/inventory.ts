@@ -1,9 +1,9 @@
 // The contact inbox's entries in the data inventory, and its retention
-// policy (#113). Every column holding what a sender wrote, how to reach
+// policy. Every column holding what a sender wrote, how to reach
 // them, the keyed hash of their network, or what staff noted while
 // handling the message is listed with its purpose and how long it stays:
 // 24 months after the message closes, a default FOA's counsel still has to
-// confirm (HR-31).
+// confirm.
 //
 // The platform's data inventory includes CONTACT_INVENTORY. The contact
 // module owns the inbox's field descriptions and retention metadata.
@@ -22,7 +22,7 @@ import type {
 } from "../privacy/domain/coverage";
 import { CONTACT_RETENTION } from "../privacy/domain/periods";
 
-/** How long a message stays once it is closed by default (HR-31). */
+/** How long a message stays once it is closed by default.*/
 export const MONTHS_AFTER_CLOSE = CONTACT_RETENTION.defaultMonths;
 
 /** The platform's inventory entry, for the inbox's two tables. */
@@ -90,7 +90,7 @@ export const CONTACT_INVENTORY: readonly ContactInventoryEntry[] = [
   note("author_user_id", "identity", { kind: "user", via: "author_user_id" }),
 ];
 
-/** The policy #114's engine registers: delete closed messages, notes and all. */
+/** The policy the engine registers: delete closed messages, notes and all.*/
 export const CONTACT_RETENTION_POLICY = {
   key: "contactMessages",
   table: "contact_message",

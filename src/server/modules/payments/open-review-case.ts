@@ -1,7 +1,7 @@
-// Opening review cases (#79): captured payments a batch can't accept. The
+// Opening review cases: captured payments a batch can't accept. The
 // batch moves to needs_review, and each payment gets one case, with why
 // and where the batch stood, so resolving it knows where the batch goes
-// back to. A captured batch paid again stays captured (#80, from #79's
+// back to. A captured batch paid again stays captured (,
 // review): its students are confirmed, and only the second payment is in
 // review. Nothing is confirmed or refunded here.
 //

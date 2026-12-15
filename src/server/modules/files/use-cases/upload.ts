@@ -1,4 +1,4 @@
-// Uploading a file (#63).
+// Uploading a file.
 //
 //   requestUpload({ purpose, contentType, sizeBytes })  → any signed-in user
 //   completeUpload({ fileId })                          → the uploader

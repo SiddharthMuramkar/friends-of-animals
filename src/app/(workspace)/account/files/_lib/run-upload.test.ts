@@ -1,4 +1,4 @@
-// The upload island's flow (#63), over steps that stand in for the Server
+// The upload island's flow, over steps that stand in for the Server
 // Actions, the browser's PUT and the timer.
 
 import { describe, expect, it } from "vitest";

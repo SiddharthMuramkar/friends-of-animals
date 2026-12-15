@@ -1,7 +1,7 @@
-// The Entry ID (#85): the competition's code, "E" and six random Crockford
+// The Entry ID: the competition's code, "E" and six random Crockford
 // base32 symbols (PAWS27-E-7K3QZ9), given when an entry is created.
 // Participants quote it to FOA; judges and the gallery show it instead of a
-// name. Built with the codes module (#73), which retries an ID that is
+// name. Built with the codes module, which retries an ID that is
 // already taken.
 //
 // Pure: no I/O, no "server-only".

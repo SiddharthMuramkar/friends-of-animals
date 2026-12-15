@@ -1,5 +1,5 @@
 // What a pay page's Checkout island and its server actions pass each other
-// (#77): a school's pay page and an adult's (#78) alike. Plain JSON: paise
+// a school's pay page and an adult's alike. Plain JSON: paise
 // travel as digits. No server code at run time, so the island can use it.
 
 import type { CheckoutParams } from "@/server/ports/payment-gateway";

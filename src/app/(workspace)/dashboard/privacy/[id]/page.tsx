@@ -39,7 +39,7 @@ const LINK =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
- * One of a user's privacy requests (#115): where it stands, what was
+ * One of a user's privacy requests: where it stands, what was
  * asked and answered, what an erasure kept and why, and the download of a
  * copy of the data while its link works. Only whoever filed it cancels it
  * or downloads the copy.

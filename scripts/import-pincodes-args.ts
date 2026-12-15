@@ -1,4 +1,4 @@
-// The arguments of `pnpm directory:import-pincodes` (#128) and the database
+// The arguments of `pnpm directory:import-pincodes` and the database
 // it may write to, kept apart from the script so they can be tested without
 // a database. Same rule as the super-admin bootstrap: a local database as
 // it is, any other only when --target names the same host and database.

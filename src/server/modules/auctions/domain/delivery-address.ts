@@ -1,8 +1,8 @@
-// The address a sold artwork is sent to (#133). Checks and tidies what the
+// The address a sold artwork is sent to. Checks and tidies what the
 // buyer typed: a recipient, one or two address lines, a city, an Indian
 // state or union territory, and a six-digit PIN code that doesn't start
 // with 0. The phone number is checked separately with the shared Indian
-// phone normaliser (#58). The use case stores every field encrypted.
+// phone normaliser. The use case stores every field encrypted.
 //
 // Pure. Loads under plain Node: no imports.
 

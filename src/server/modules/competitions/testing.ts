@@ -1,4 +1,4 @@
-// Shared set-up for the competitions module's Seam 1 tests: actors holding
+// Shared set-up for the competitions module's unit-test tests: actors holding
 // competition roles, and a competition manager's complete form. Test code
 // only; nothing in the app imports it.
 

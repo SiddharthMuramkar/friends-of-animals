@@ -1,5 +1,5 @@
 // Whether error tracking is on, and the options every Sentry SDK in the
-// app starts with (#66). With no DSN it is off, so a local run, CI and
+// app starts with. With no DSN it is off, so a local run, CI and
 // `next build` need no Sentry secret; with one, every event carries
 // APP_ENV as its environment and passes through the scrubber first.
 //

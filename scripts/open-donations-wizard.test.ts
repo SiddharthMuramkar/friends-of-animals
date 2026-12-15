@@ -19,7 +19,7 @@ import { PRODUCTION_EMAIL_FROM } from "../src/server/ports/email-sender-for";
 import { RAZORPAY_WEBHOOK_EVENTS } from "../src/server/ports/razorpay/webhook";
 import { WEBHOOK_PATH } from "./open-donations-checks";
 
-// The owner's wizard (#505) names the variables, the sender and the
+// The owner's wizard names the variables, the sender and the
 // webhook the code uses. Its words drift from the code silently, so these
 // pin them; the stages themselves need a human and are traced by hand.
 
@@ -172,22 +172,8 @@ describe("open-donations wizard", () => {
     expect(bashArray("WEBHOOK_EVENTS")).toEqual([...RAZORPAY_WEBHOOK_EVENTS]);
   });
 
-  it("lists the same webhook events in the README's go-live step", () => {
-    const readme = readFileSync(
-      fileURLToPath(new URL("../README.md", import.meta.url)),
-      "utf8"
-    );
-    const step = readme
-      .split("\n")
-      .find((line) => line.startsWith("1. **Razorpay live**"));
-    const named = [...(step ?? "").matchAll(/`([a-z]+\.[a-z_]+)`/g)].map(
-      (match) => match[1]
-    );
-    expect(named).toEqual([...RAZORPAY_WEBHOOK_EVENTS]);
-  });
-
-  // ADR 0001: the rehearsal has its own provider credentials, so it never
-  // gets the team's Marketplace Resend key, which production uses (c1).
+  // The rehearsal has its own provider credentials, so it never gets the
+  // team's Marketplace Resend key, which production uses.
   describe("test mode gives the rehearsal its own Resend key", () => {
     it("sets a sending key it asks for on the Preview, and connects nothing", async () => {
       const run = await rehearsalResendStage(true);
@@ -214,9 +200,9 @@ describe("open-donations wizard", () => {
     });
   });
 
-  // #504 asks for an expired pending donation on the rehearsal. Test mode
-  // gets one with what exists: the shortest expiry the setting allows and
-  // one run of the nightly schedule, which expires due donations.
+  // Test mode checks an expired pending donation on the rehearsal using the
+  // shortest expiry the setting allows and one run of the nightly schedule,
+  // which expires due donations.
   it("expires an unpaid donation in test mode with the real setting and schedule", () => {
     const text = wizard();
     const expiry = SETTINGS["donations.pendingExpiryHours"];

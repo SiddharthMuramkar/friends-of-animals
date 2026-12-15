@@ -1,4 +1,4 @@
-// Refunds as staff read them (#80).
+// Refunds as staff read them.
 //
 //   listRefunds({ state })          → finance, staff admins, super admins,
 //                                     competition managers of every
@@ -9,7 +9,7 @@
 //                                     the request page needs
 //
 // Students are named by registration number and standing, never by name:
-// finance matches money, not children (as #79's batch page does). The
+// finance matches money, not children (batch page does). The
 // requester's reason and finance's note are on the refund's own page only.
 
 import {

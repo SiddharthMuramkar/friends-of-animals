@@ -72,7 +72,7 @@ describe("listMyRegistrations", () => {
     ]);
   });
 
-  it("says what a held registration waits for: a guardian to confirm, or the guardian's consent (#82)", async () => {
+  it("says what a held registration waits for: a guardian to confirm, or the guardian's consent", async () => {
     const h = await createHarness();
     const competition = await openToIndividuals(h, { name: "Paws on Paper" });
     const teen = await h.seed.member({ name: "Rohan Desai" });

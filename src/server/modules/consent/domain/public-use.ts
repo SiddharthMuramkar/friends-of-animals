@@ -1,4 +1,4 @@
-// What a school-route student's work may be used for (#83). An
+// What a school-route student's work may be used for. An
 // institution's declaration covers participation and judging only. Any
 // public use (gallery, credit fields, social media, auction) needs a
 // guardian's consent given by a code link or an accepted signed form.

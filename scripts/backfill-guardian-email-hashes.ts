@@ -1,5 +1,5 @@
 // Indexes the guardian emails of school enrolments saved before migration
-// 0180 (#408), so a guardian with no account can find those children:
+// 0180, so a guardian with no account can find those children:
 // `pnpm registration:backfill-guardian-email-hashes [--dry-run] [--target <host>/<database>]`.
 // Run it once on every database that held school enrolments before 0180
 // was applied; rerunning it changes nothing. It needs the database's own

@@ -33,7 +33,7 @@ export type SeedVerifiedInstitution = (details: {
 }) => Promise<VerifiedInstitution>;
 
 /**
- * `seedVerifiedInstitution` (#75): a fresh account (through `seedAccount`)
+ * `seedVerifiedInstitution`: a fresh account (through `seedAccount`)
  * holding institution_admin at a fresh verified institution, written as
  * the preview seed writes its verified institution
  * (src/server/seed/institutions.ts). The seeded institution is already
@@ -114,7 +114,7 @@ export const test = base.extend<{
     } finally {
       try {
         if (institutionIds.length > 0) {
-          // Students enrolled under its registrations (#75) first.
+          // Students enrolled under its registrations first.
           const registrations = await db
             .select({ id: schema.institutionRegistration.id })
             .from(schema.institutionRegistration)
@@ -125,7 +125,7 @@ export const test = base.extend<{
               )
             );
           if (registrations.length > 0) {
-            // Their payment batches (#77) hold the registrations, and the
+            // Their payment batches hold the registrations, and the
             // fallback gateway's test orders back the batches' orders.
             const batches = await db
               .select({

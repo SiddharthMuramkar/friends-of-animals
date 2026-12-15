@@ -1,4 +1,4 @@
-// The invitee's side of a coordinator invitation (#74):
+// The invitee's side of a coordinator invitation:
 //
 //   viewInvitation({ token })    → the institution and a masked address,
 //                                   for anyone holding the link
@@ -135,7 +135,7 @@ export async function acceptInvitation(
   const now = ctx.clock.now();
 
   return ctx.db.transaction(async (tx) => {
-    // The acceptor's row first, as role changes lock users (#59) and
+    // The acceptor's row first, as role changes lock users and
     // removeCoordinator does before touching invitations: a removal and
     // this accept queue in one order, and neither waits on the other's
     // invitation rows.

@@ -16,7 +16,7 @@ import {
   type CapturedBatch,
 } from "./testing";
 
-// #80 slice 5 (messages): once a refund's money is back, whoever paid the
+//  slice 5 (messages): once a refund's money is back, whoever paid the
 // batch is told, by email and in the app (refund.processed, emitted in
 // the transaction that marks it refunded). When the gateway fails one,
 // the finance team is told (refund.failed).

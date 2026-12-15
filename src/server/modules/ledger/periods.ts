@@ -1,10 +1,10 @@
-// Ledger periods (#109): finance locks a reconciled month so its figures
+// Ledger periods: finance locks a reconciled month so its figures
 // never change silently, and a second finance user approves every lock and
 // unlock (./approvals.ts runs them). From the lock line back, nothing posts:
 // finance's own entries and reversals are refused, and an automatic posting
 // (a capture or refund the platform can't refuse) lands in the first open
 // month after the lock line as a late adjustment. The rules are pure, in
-// ./domain/period-lock.ts; drizzle/*_109_ledger_period_guard.sql refuses a
+// /domain/period-lock.ts; drizzle/*_109_ledger_period_guard.sql refuses a
 // posting into a closed month in the database too.
 //
 // Serialisation: every posting takes ROW EXCLUSIVE on `ledger_period`

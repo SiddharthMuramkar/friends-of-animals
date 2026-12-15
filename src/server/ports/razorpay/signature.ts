@@ -1,4 +1,4 @@
-// Razorpay's two signatures (#77), checked as Razorpay's docs define them:
+// Razorpay's two signatures, checked as Razorpay's docs define them:
 //   - Checkout return: hex HMAC-SHA256 of `${orderId}|${paymentId}` under the
 //     key secret. The order id must be the one stored with the batch, never
 //     the one the browser sent back.

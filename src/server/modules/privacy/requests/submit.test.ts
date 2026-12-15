@@ -1,4 +1,4 @@
-// #115a: a signed-in user files an access, correction or erasure request
+// a signed-in user files an access, correction or erasure request
 // about their own data; a verified guardian files one for a linked child.
 // Each lands `submitted`, due after the type's period, with an audit row
 // that holds no personal data.

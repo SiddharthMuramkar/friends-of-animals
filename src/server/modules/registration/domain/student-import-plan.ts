@@ -1,5 +1,5 @@
-// Which rows of a student import get enrolled (#76). Each row has already
-// been checked by the single-student rules (#75); this decides the rest:
+// Which rows of a student import get enrolled. Each row has already
+// been checked by the single-student rules; this decides the rest:
 // a student already enrolled is skipped, and when the file holds the same
 // student twice the first row is enrolled and every later one is reported
 // against it, so nobody is added twice.

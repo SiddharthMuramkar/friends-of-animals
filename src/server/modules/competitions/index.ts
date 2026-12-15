@@ -1,6 +1,6 @@
-// The competitions module (#70): competition managers create, edit,
+// The competitions module: competition managers create, edit,
 // preview and publish competitions; the public pages read the published
-// ones; a super admin cancels one (#80). Its use cases join `as(actor)`
+// ones; a super admin cancels one. Its use cases join `as(actor)`
 // through `competitionsUseCases`.
 
 import type { UseCaseContext } from "../../use-cases";

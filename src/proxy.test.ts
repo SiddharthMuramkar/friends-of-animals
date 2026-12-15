@@ -15,8 +15,8 @@ import { createProxy } from "@/request-proxy";
 
 import { config } from "./proxy";
 
-// Competition and post slugs are checked against the database (#70,
-// #112); here no competition is published and one story is.
+// Competition and post slugs are checked against the database (,
+// here no competition is published and one story is.
 // src/proxy.competitions.test.ts and src/proxy.blog.test.ts cover them.
 const proxy = createProxy({
   isPublishedCompetitionSlug: async () => false,
@@ -264,7 +264,7 @@ describe("proxy: the signed-in nonce policy", () => {
     }
   });
 
-  it("serves a template's editor, a page with a dynamic segment, but no deeper path (#69)", async () => {
+  it("serves a template's editor, a page with a dynamic segment, but no deeper path", async () => {
     vi.stubEnv("APP_ENV", "local");
     const editor = await proxy(
       request("/admin/templates/identity.welcome", SESSION)
@@ -396,7 +396,7 @@ describe("proxy: the signed-in nonce policy", () => {
     );
   });
 
-  it("serves a donation's checkout to a visitor under the nonce policy, with Razorpay's origins (#106)", async () => {
+  it("serves a donation's checkout to a visitor under the nonce policy, with Razorpay's origins", async () => {
     vi.stubEnv("APP_ENV", "local");
     vi.stubEnv("RAZORPAY_KEY_ID", "rzp_test_1DP5mmOlF5G5ag");
     const path = "/donate/checkout/0193a8f0-0000-7000-8000-000000000001";
@@ -461,7 +461,7 @@ describe("proxy: the signed-in nonce policy", () => {
   });
 });
 
-describe("proxy: the individual register form (#78)", () => {
+describe("proxy: the individual register form", () => {
   // The form takes a signed-in adult's date of birth, phone and address,
   // so it renders per request under the nonce policy, like the school
   // form; and an unknown or draft competition gets a real 404 before
@@ -563,7 +563,7 @@ describe("proxy: the file upload demo", () => {
   });
 });
 
-describe("proxy: the page's path, for the staff gate (#60)", () => {
+describe("proxy: the page's path, for the staff gate", () => {
   it.each([
     APP_ROUTES.accountSecurity,
     APP_ROUTES.secondFactor,

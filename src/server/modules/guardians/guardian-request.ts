@@ -1,4 +1,4 @@
-// A teen's guardian request (#81): a 13- to 17-year-old with no guardian on
+// A teen's guardian request: a 13- to 17-year-old with no guardian on
 // the platform who registers for a competition names a parent or guardian,
 // and FOA asks that person to verify and accept. Until a verified guardian
 // accepts, the teen's registrations are held as pending_guardian.
@@ -16,7 +16,7 @@
 //       signed in with the requested address becomes the teen's guardian:
 //       the teen's profile becomes theirs (the teen's account its login);
 //       each registration held for a guardian waits for payment once they
-//       give its participation consent (#82)
+//       give its participation consent
 //
 // A child's login holds no guardian, staff, school or judge role, so it
 // never adds or manages other children (./policy.ts): asking refuses an
@@ -660,7 +660,7 @@ export async function acceptGuardianRequest(
     async (tx): Promise<AcceptGuardianRequestResult> => {
       // Both accounts' rows first, the accepter's and the teen's who asked
       // (a request's requester never changes): role changes lock users
-      // (#59), as do declaring as a guardian and the teen registering, so
+      // as do declaring as a guardian and the teen registering, so
       // the teen's roles and own profile hold still until this commits.
       const [asked] = await tx
         .select({ requesterUserId: guardianInvitation.requestedByUserId })
@@ -807,7 +807,7 @@ export async function acceptGuardianRequest(
         },
         actorRole: null,
       });
-      // Held still until the guardian gives participation for each (#82).
+      // Held still until the guardian gives participation for each.
       const released = await releaseHeldRegistrations(tx, ctx, {
         profileId: childId,
         actorRole: null,

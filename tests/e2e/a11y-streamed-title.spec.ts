@@ -15,7 +15,7 @@ import { signInByCode } from "./support/sign-in";
 // client-side navigation, server action redirect or refresh: every response
 // mounts a new metadata boundary (keyed by its request id), so React drops
 // the old <title> in the commit that shows the new page, and the new one
-// streams in a commit or more later (#55's flake). These pages stand in for
+// streams in a commit or more later (flake). These pages stand in for
 // that moment, without a server. A full page load is different: the
 // title comes in the <head> of the first HTML, request-time pages included.
 

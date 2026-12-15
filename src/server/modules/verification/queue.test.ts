@@ -22,10 +22,10 @@ import {
   submittedIndividualEntry,
 } from "./testing";
 
-// #92: entries reach FOA from both routes. An individual entry skips the
+// entries reach FOA from both routes. An individual entry skips the
 // school round: once submissions close it goes on to FOA by itself (an
 // entry still being checked then goes as soon as it is submitted). A
-// school's shortlisted entries arrive when its round is finalised (#89).
+// school's shortlisted entries arrive when its round is finalised.
 // The verifier's queue lists every entry waiting for verification, oldest
 // arrival first.
 

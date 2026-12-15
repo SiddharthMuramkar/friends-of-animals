@@ -330,7 +330,10 @@ describe("checkHealth", () => {
       });
       expect(
         await checkHealth({ origin, requireOrgFacts: true }, fetchImpl)
-      ).toMatchObject({ ok: false, detail: expect.stringContaining("HR-21") });
+      ).toMatchObject({
+        ok: false,
+        detail: expect.stringContaining("organisation facts"),
+      });
     }
   });
 

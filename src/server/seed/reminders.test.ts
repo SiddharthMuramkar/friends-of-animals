@@ -11,7 +11,7 @@ import {
 import { SEED_EVENTS } from "./events";
 import { SEED_SCHOOL_ROUND } from "./school-round";
 
-// #84 84b AC11: the preview seed plans the seeded live competitions'
+//  84b AC11: the preview seed plans the seeded live competitions'
 // submission reminders, as publishing would, sends nothing now, and runs
 // again safely.
 
@@ -44,7 +44,7 @@ describe("the reminders seed", () => {
       ...SEED_ENTRY_COMPETITIONS.map(({ id }) => id),
       // Already judging, so only the future shortlist deadline remains.
       SEED_SCHOOL_ROUND.competitionId,
-      // Open for the school's submissions (#87).
+      // Open for the school's submissions.
       SEED_SCHOOL_SUBMISSIONS_COMPETITION.id,
     ].toSorted();
     expect(

@@ -1,4 +1,4 @@
-// #86 made an uploaded essay live as soon as its scan passed. #96 requires
+//  made an uploaded essay live as soon as its scan passed. requires
 // a separate raster-only copy for judges. Queue the same media work for
 // previously clean PDFs, without reopening their entry or resending a
 // submission receipt. Existing processing rows make this safe to rerun.
@@ -56,7 +56,7 @@ export async function queueMissingEssayPdfWork({
   });
 }
 
-// Retained manual/test capability; not scheduled in production (#318).
+// Retained manual/test capability; not scheduled in production.
 export const essayPdfBackfillSchedule: ScheduleDefinition = {
   name: "files.backfill_essay_pdfs",
   async run(deps) {

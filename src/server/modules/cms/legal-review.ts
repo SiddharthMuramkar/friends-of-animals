@@ -1,4 +1,4 @@
-// Counsel reviews record the exact text approved for publication (#370).
+// Counsel reviews record the exact text approved for publication.
 // Drafts can be edited in place, so the review names the revision and body.
 // A record remains in the audit trail if the body changes or approval is withdrawn.
 // Loads under plain Node: relative imports only.

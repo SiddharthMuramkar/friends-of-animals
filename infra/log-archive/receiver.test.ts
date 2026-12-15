@@ -308,7 +308,7 @@ describe("receiveDrain", () => {
     expect(JSON.stringify(line)).not.toContain("sensitive provider text");
   });
 
-  it("keeps only the operational label for a media consumer callback (#349)", async () => {
+  it("keeps only the operational label for a media consumer callback", async () => {
     const archive = memoryStore();
     await deliver(
       JSON.stringify([

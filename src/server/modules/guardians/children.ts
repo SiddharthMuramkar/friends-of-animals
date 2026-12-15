@@ -1,4 +1,4 @@
-// A verified guardian's children (#81):
+// A verified guardian's children:
 //
 //   addChild({ fullName, dateOfBirth, relationship })  → a profile the
 //       guardian owns, linked to them: under 13 managed (no login), 13 to

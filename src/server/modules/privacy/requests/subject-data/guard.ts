@@ -1,4 +1,4 @@
-// The last check before a row goes into someone's data export (#115b):
+// The last check before a row goes into someone's data export:
 // every row must name one of the person's accounts or profiles, or a row
 // an earlier section of the same export holds (their entry, their
 // payment). A row that names neither is someone else's: the export fails

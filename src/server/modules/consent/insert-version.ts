@@ -1,5 +1,5 @@
-// Inserting the next version of a consent document: #64's publish and the
-// CMS's mirror of the privacy and terms pages (#111) both go through here,
+// Inserting the next version of a consent document: the publish and the
+// CMS's mirror of the privacy and terms pages both go through here,
 // so versions number the same way. The caller authorises, opens the
 // transaction and writes its own audit entry.
 //
@@ -45,7 +45,7 @@ export type ConsentVersionInput = {
   /** null keeps the latest version's title (or the purpose's first title). */
   title: string | null;
   body: ConsentDocumentBody;
-  /** The policy page revision this version rests on (#111), if any. */
+  /** The policy page revision this version rests on, if any.*/
   legalRevisionId: string | null;
 };
 

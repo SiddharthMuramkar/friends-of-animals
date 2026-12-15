@@ -164,7 +164,7 @@ export async function latestProfileEventId(tx: AppDb, profileId: string) {
 }
 
 /**
- * Locks a child's profile row until the transaction ends (#82), so two
+ * Locks a child's profile row until the transaction ends, so two
  * changes to one child's consents, and a registration of the child, queue
  * and each decides on the latest state.
  */

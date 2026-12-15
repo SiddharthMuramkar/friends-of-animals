@@ -1,6 +1,6 @@
 // What happens to an outbox delivery after the relay ran its handler: done,
 // tried again later with a growing delay, or kept as failed for staff to see.
-// Pure, so the worker, the preview drain route and the Seam 1 drain settle
+// Pure, so the worker, the preview drain route and the unit-test drain settle
 // deliveries the same way, with times from the injected clock only.
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.

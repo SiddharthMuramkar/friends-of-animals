@@ -1,4 +1,4 @@
-// The seeded illustrations' resized copies (#85 entry pictures, #129
+// The seeded illustrations' resized copies (entry pictures,
 // adoption photos), made with sharp once per machine rather than once per
 // process: every test file that seeds a preview runs in its own process,
 // and decoding and resizing the same pictures in each took a quarter of

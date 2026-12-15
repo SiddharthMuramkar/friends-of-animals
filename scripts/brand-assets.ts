@@ -3,7 +3,7 @@
 // icons (scripts/brand-logo.ts):
 //   - full-colour PNGs, transparent watermarks and OG card from foa-logo.svg;
 //   - dark-mode full-colour SVG (foa-logo-dark.svg) with white wordmark;
-//   - all-white and all-black flat knockouts (#17);
+//   - all-white and all-black flat knockouts;
 //   - modern dark squircle + 3 RGB bars favicon.svg, favicon.ico and
 //     apple-touch-icon.png.
 //
@@ -33,7 +33,7 @@ const logo = fullLogo(master);
 
 const WHITE = "#FFFFFF";
 const BLACK = "#000000";
-/** File-name suffix → fill of the single-colour versions FOA approved (#17). */
+/** File-name suffix → fill of the single-colour versions FOA approved.*/
 const SINGLE_COLOURS = { white: WHITE, black: BLACK } as const;
 
 /** Canvas height that fits the artwork exactly when it fills `width`. */
@@ -108,7 +108,7 @@ const watermark = (art: Artwork): Canvas => ({
 });
 write("/brand/foa-logo-watermark.png", renderPng(logo, watermark(logo)));
 
-// All-white and all-black logos (#17): transparent, letters and paw cut out.
+// All-white and all-black logos: transparent, letters and paw cut out.
 // Each comes as a vector and as a watermark (white for dark photos).
 for (const [name, fill] of Object.entries(SINGLE_COLOURS)) {
   const art = singleColour(master, fill);
@@ -122,7 +122,6 @@ for (const [name, fill] of Object.entries(SINGLE_COLOURS)) {
 // Browser tab icon: scalable SVG for modern high-DPI tabs, plus multi-size ICO
 // fallback with optically tuned 16 px and 24 px frames.
 write("/brand/favicon.svg", appIconSvg("favicon", SITE.name) + "\n");
-
 const favicon = ico(
   FAVICON_SIZES.map((size) => ({
     size,

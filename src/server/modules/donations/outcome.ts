@@ -1,4 +1,4 @@
-// getDonationOutcome({ donationId, checkoutToken }) (#106): what the
+// getDonationOutcome({ donationId, checkoutToken }): what the
 // thank-you page tells whoever holds the donation's checkout token. A
 // donation still waiting for its payment is synced with the gateway once,
 // so the page is right even before a webhook arrives (and on previews,

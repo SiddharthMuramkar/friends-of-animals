@@ -144,10 +144,10 @@ export type OutboxDeps = {
   settings: Settings;
   /**
    * Reads a recipient's stored phone number, and an invitation's address
-   * and link (#74).
+   * and link.
    */
   cipher: FieldCipher;
-  /** Keys an external announcement destination for its delivery claim (#84). */
+  /** Keys an external announcement destination for its delivery claim.*/
   blindIndex: BlindIndex;
   /**
    * The site's base URL, for links in messages. A worker started without
@@ -161,7 +161,7 @@ export type OutboxDeps = {
   /** Used only by the media queue's handlers, in worker-media. */
   media: MediaProcessor;
   pdf: PdfRenderer;
-  /** Sends approved refunds and reads them back (#80). */
+  /** Sends approved refunds and reads them back.*/
   payments: PaymentGateway;
 } & Pick<Deps, "appEnv">;
 
@@ -272,7 +272,7 @@ export const HANDLERS: Handlers = {
   "ledger.post_refund": async (deps, { payload }) => {
     await postRefund({ ...deps, actor: ledgerWorker }, payload);
   },
-  // Donations (#106): their postings, and the donor's messages.
+  // Donations: their postings, and the donor's messages.
   "ledger.post_donation": async (deps, { payload }) => {
     await postDonation({ ...deps, actor: ledgerWorker }, payload);
   },
@@ -289,7 +289,7 @@ export const HANDLERS: Handlers = {
   "recurring_donations.send_notice": sendRecurringNotice,
   "donations.send_receipt_link": sendReceiptLink,
   "donations.send_refund_notice": sendRefundNotice,
-  // Sends the messages the event's route rows name (#69).
+  // Sends the messages the event's route rows name.
   "notifications.dispatch": dispatchEvent,
   "consent_links.deliver": (deps, { payload }) =>
     deliverConsentLink(deps, payload),
@@ -303,36 +303,36 @@ export const HANDLERS: Handlers = {
     sendJudgeInvitation(deps, payload),
   "institutions.send_coordinator_invitation": (deps, { payload }) =>
     sendCoordinatorInvitation(deps, payload),
-  // Emails a contact message's sender their reference (#113).
+  // Emails a contact message's sender their reference.
   "contact.send_acknowledgement": sendContactAcknowledgement,
   "cms.publish_post_image": (deps, { payload }) =>
     publishPostImage(deps, payload),
   "cms.publish_scheduled_post": (deps, { payload }) =>
     publishScheduledPost(deps, payload),
-  // Tries a refused move again after an event its guard names (#88).
+  // Tries a refused move again after an event its guard names.
   "competitions.retry_blocked_moves": (deps, { payload }) =>
     retryBlockedMoves(deps, payload),
   "registration.notify_principal": (deps, { payload }) =>
     notifyPrincipal(deps, payload),
-  // Emails a confirmed registration's family its number (#77).
+  // Emails a confirmed registration's family its number.
   "registration.send_confirmation": sendRegistrationConfirmation,
-  // Emails a guardian's invitation to their teen's own login (#81).
+  // Emails a guardian's invitation to their teen's own login.
   "guardians.send_teen_invitation": (deps, { payload }) =>
     sendTeenInvitation(deps, payload),
   // Sends an approved refund to the gateway, or adopts the one it holds
-  // (#80). Safe to repeat: the gateway's refund is found by its notes.
+  // Safe to repeat: the gateway's refund is found by its notes.
   "refunds.send": (deps, { payload }) => sendApprovedRefund(deps, payload),
-  // Emails a teen's request to the guardian they named (#81).
+  // Emails a teen's request to the guardian they named.
   "guardians.send_guardian_request": (deps, { payload }) =>
     sendGuardianRequest(deps, payload),
-  // Sends a competition's announcement to its registrants (#84).
+  // Sends a competition's announcement to its registrants.
   "announcements.fan_out": fanOutAnnouncement,
-  // Emails each family that its competition was cancelled (#80).
+  // Emails each family that its competition was cancelled.
   "registration.send_cancellation": sendCancellationToFamily,
-  // Brings an entry's file up to date with its scan and derivatives (#85).
+  // Brings an entry's file up to date with its scan and derivatives.
   "entries.apply_file_outcome": (deps, { payload }) =>
     applyEntryFileOutcome(deps, payload),
-  // Emails a school's student's family that their entry arrived (#87).
+  // Emails a school's student's family that their entry arrived.
   "entries.send_family_receipt": sendEntryReceiptToFamily,
   "entries.expire_upload_grant": (deps, { payload }) =>
     expireUploadGrant(deps, payload),
@@ -349,23 +349,23 @@ export const HANDLERS: Handlers = {
     });
   },
   // Plans one page of a breach's notices to every account, and saves the
-  // next page (#116). Safe to repeat: a notice already queued is skipped.
+  // next page. Safe to repeat: a notice already queued is skipped.
   "breaches.fan_out": (deps, { payload }) => fanOutBreachNotices(deps, payload),
-  // Emails the authority about a breach, once (#116).
+  // Emails the authority about a breach, once.
   "breaches.send_authority_notice": (deps, { payload }) =>
     sendAuthorityNotice(deps, payload),
-  // Builds and stores an access request's data export (#115b). Safe to
+  // Builds and stores an access request's data export. Safe to
   // repeat: a request no longer waiting for its export is left alone.
   "privacy.build_export": (deps, { payload }) => runBuildExport(deps, payload),
-  // Deletes an export once its link has expired (#115b).
+  // Deletes an export once its link has expired.
   "privacy.expire_export": (deps, { payload }) =>
     runExpireExport(deps, payload),
-  // Carries out an approved erasure (#115b). Safe to repeat: a closed
+  // Carries out an approved erasure. Safe to repeat: a closed
   // request is left alone, and a changed plan is refused.
   "privacy.execute_erasure": (deps, { payload }) =>
     runExecuteErasure(deps, payload),
   // Brings a competition's reminders in step after it is published, its
-  // key dates change or it is cancelled (#84). Safe to repeat.
+  // key dates change or it is cancelled. Safe to repeat.
   "reminders.schedule": async (deps, { payload }) => {
     const result = await scheduleReminders(
       { ...deps, actor: { kind: "system", process: "worker" } },
@@ -418,10 +418,10 @@ export const HANDLERS: Handlers = {
       { subjectType: "physical_artwork", subjectId: payload.artworkId }
     );
   },
-  // Reminds whoever owes the deadline now (#84). Safe to repeat: each
+  // Reminds whoever owes the deadline now. Safe to repeat: each
   // message is claimed under the reminder's id.
   "reminders.run": (deps, { payload }) => runReminderJob(deps, payload),
-  // One recipient's campaign message, on the consent it rests on (#126).
+  // One recipient's campaign message, on the consent it rests on.
   "surveys.deliver_invitation": deliverSurveyInvitation,
   "invitations.deliver": deliverCompetitionInvitation,
   "invitations.queue_published": async (deps, { payload }) => {
@@ -431,19 +431,19 @@ export const HANDLERS: Handlers = {
     );
   },
   "campaigns.deliver_message": deliverCampaignMessage,
-  // Opens the competition's school rounds (#89). Safe to repeat.
+  // Opens the competition's school rounds. Safe to repeat.
   "school_round.open_rounds": async (deps, { payload }) => {
     await openSchoolRounds(deps, payload);
-    // A refused move to FOA judging counted these rounds as missing (#90).
+    // A refused move to FOA judging counted these rounds as missing.
     await retryBlockedMoves(deps, payload);
   },
-  // Queues one outcome message per entry of a finalised round (#89), once.
+  // Queues one outcome message per entry of a finalised round, once.
   "school_round.queue_family_outcomes": (deps, { payload }) =>
     queueFamilyOutcomes(deps, payload),
-  // Emails one entry's family its school round outcome (#89).
+  // Emails one entry's family its school round outcome.
   "school_round.send_family_outcome": sendFamilyOutcome,
   // At the shortlist deadline, makes unfinished school rounds overdue
-  // (#90). Safe to repeat: only open rounds move.
+  // Safe to repeat: only open rounds move.
   "school_round.mark_overdue": (deps, { payload }) =>
     runRoundDeadlineJob(deps, payload),
 };

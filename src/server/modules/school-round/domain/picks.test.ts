@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkCategoryPicks, type PickCandidate } from "./picks";
 
-// #55's defaults: 5 shortlisted entries and 3 school positions per category.
+// the defaults: 5 shortlisted entries and 3 school positions per category.
 const LIMITS = { shortlistSize: 5, positions: 3 };
 
 const DRAWING = "drawing:9-12";

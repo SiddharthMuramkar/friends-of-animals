@@ -1,6 +1,6 @@
 // Who each person a breach touched is, as the notice planner
 // (./domain/notice-recipients.ts) needs them: their own account, whether
-// they are a child now, and their active guardians (#116).
+// they are a child now, and their active guardians.
 //
 // - An account is a child's when it is a teen's own login (81a) or holds a
 //   profile of its own whose date of birth says under 18 (81b); any other

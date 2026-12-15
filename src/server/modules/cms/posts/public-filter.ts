@@ -3,7 +3,7 @@
 // publish instant, and a scheduled post from the instant it is scheduled
 // for, even before the publish job has run, so a busy or stopped worker
 // never holds a post back. Drafts and archived posts never match. Every
-// public read of posts (#112b) filters with this.
+// public read of posts filters with this.
 //
 // Loads under plain Node (the worker): relative imports only.
 

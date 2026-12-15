@@ -15,7 +15,7 @@ import {
 import { adminCall } from "../../_lib/boundary";
 import type { ReviewNoticeReason } from "./review-notice";
 
-// The legal review forms on /admin/cms (#370). Each calls one use case,
+// The legal review forms on /admin/cms. Each calls one use case,
 // which authorises again (super admin, Step-up): a stale Step-up is sent
 // to pass it and comes back here. The page then says what happened.
 

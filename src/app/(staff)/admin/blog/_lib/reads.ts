@@ -4,7 +4,7 @@ import type { UseCases } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import type { GetPostForEditResult, PostSummary } from "@/server/modules/cms";
 
-// The admin blog pages' reads (#112). Each answers null (or false) when the
+// The admin blog pages' reads. Each answers null (or false) when the
 // actor may not edit posts, so the page shows its "only content managers"
 // state; anything else a use case throws is a bug and propagates.
 

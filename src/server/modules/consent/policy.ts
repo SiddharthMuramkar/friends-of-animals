@@ -1,11 +1,11 @@
-// Who may run the consent use cases (#64). Publishing a consent document
+// Who may run the consent use cases. Publishing a consent document
 // and reading its history is for staff admins and super admins with a
-// global grant (FOA confirms the list: HR-17). The current version of a
+// global grant (FOA confirms the list:). The current version of a
 // document is public: the legal pages and the sign-up form show it. Each
 // signed-in user gives, withdraws and reads their own consent only: the
 // use cases take no user id, so there is no way to name another.
 //
-// A child's consents (#82) are their verified guardian's to give, withdraw
+// A child's consents are their verified guardian's to give, withdraw
 // and read: the guardian role (verifying grants it) acting on a child an
 // active link joins them to, which the use case reports as the child's
 // owner (../guardians/child-access.ts). A teen's own login holds no

@@ -1,5 +1,5 @@
-// An adopter's two consents (#130), through the consent module's event log
-// (ADR 0009): sharing their contact details with the listing organisation,
+// An adopter's two consents, through the consent module's event log
+// sharing their contact details with the listing organisation,
 // given when they apply, and sharing their success story, given when they
 // write it. Each is given by web form on the version the adopter was
 // shown, which must be the current one. Loads under plain Node: relative

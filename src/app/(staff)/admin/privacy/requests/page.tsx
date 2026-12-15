@@ -49,7 +49,7 @@ function viewHref(view: View): string {
 }
 
 /**
- * The grievance officer's queue (#115): open requests earliest due first,
+ * The grievance officer's queue: open requests earliest due first,
  * overdue ones flagged with an icon and a word. It shows no free text.
  */
 export default async function Page({

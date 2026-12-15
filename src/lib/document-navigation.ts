@@ -27,7 +27,7 @@ export const isGalleryPath = (path: string) =>
  * Links SiteLink never prefetches: galleries (above), and published
  * document versions. An open form's document links are prefetched again
  * whenever the prefetch goes stale; that prefetch reached the database,
- * so a tab left open on a registration form kept it from sleeping (#324).
+ * so a tab left open on a registration form kept it from sleeping.
  * Documents are read rarely, and their page is a plain read.
  */
 export const neverPrefetched = (href: string) =>

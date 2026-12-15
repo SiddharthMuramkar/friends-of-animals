@@ -1,5 +1,5 @@
 // External delivery for service messages that can reach accounts and
-// contact details (#84, F13). Both paths claim the delivery for the same
+// contact details (F13). Both paths claim the delivery for the same
 // event, template, channel and recipient, even when their address changes.
 // The claim stores only blind indexes of recipient keys. Before calling the port, a run
 // claims the row by moving it to `sending` (compare-and-set), so an
@@ -7,7 +7,7 @@
 // claim older than SENDING_LEASE_MINUTES is taken over, as its run died.
 // A worker that dies between the port call and marking the row sent sends
 // that message again, except where the adapter deduplicates on the
-// delivery row's id (Resend's idempotency key, 24 hours; ADR-0011).
+// delivery row's id (Resend's idempotency key, 24 hours).
 //
 // Its thrown messages name ids only, never an address or a number.
 //

@@ -1,4 +1,4 @@
-// Rubrics (#88): a competition manager writes one per discipline, as a
+// Rubrics: a competition manager writes one per discipline, as a
 // draft, and publishes it. A published rubric never changes again; a
 // revision is a new draft (the next version) that supersedes it when
 // published. Each use case checks `can()` first, for the competition the

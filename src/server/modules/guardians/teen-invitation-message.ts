@@ -1,4 +1,4 @@
-// The teen-login invitation message (#81), sent by the outbox handler
+// The teen-login invitation message, sent by the outbox handler
 // guardians.send_teen_invitation after guardian.teen_invited: an email to
 // the invited address. The event carries only the invitation's id; the
 // address, the names and the link's token are decrypted here, at send

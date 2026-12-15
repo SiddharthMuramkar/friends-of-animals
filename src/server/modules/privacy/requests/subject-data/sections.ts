@@ -1,5 +1,5 @@
 import { AMBASSADOR_DECLINE_PURPOSE } from "../../../community/ambassadors/fields";
-// What a subject data export holds (#115b), table by table.
+// What a subject data export holds, table by table.
 //
 // The data inventory (../../inventory.ts) says which columns of which
 // tables are a person's. Each such table is one of three things here:
@@ -12,7 +12,7 @@ import { AMBASSADOR_DECLINE_PURPOSE } from "../../../community/ambassadors/field
 //                   directly (who created, decided or wrote a record): the
 //                   export lists the ids of the rows that name the person
 //
-// ./sections.test.ts fails while an inventory table about a person is none
+// /sections.test.ts fails while an inventory table about a person is none
 // of the three, so a ticket that adds personal data decides here too.
 //
 // Loads under plain Node: relative imports only, no "server-only".
@@ -814,13 +814,13 @@ export const NOT_EXPORTED: Readonly<Record<string, string>> = {
   competition_consent_document: "staff_last_change",
   competition_fee: "staff_last_change",
   setting: "staff_last_change",
-  // Which finance user last locked or reopened a ledger month (#109):
+  // Which finance user last locked or reopened a ledger month:
   // rows keyed by month, with no id to list.
   ledger_period: "staff_last_change",
-  // Which coordinator picked an entry for a school's shortlist (#89): keyed
+  // Which coordinator picked an entry for a school's shortlist: keyed
   // by the entry, with no id of its own to list.
   school_round_pick: "coordinator_pick",
-  // Which coordinator declared a shortlisted entry they created (#91):
+  // Which coordinator declared a shortlisted entry they created:
   // keyed by the entry, with no id of its own to list.
   school_round_declaration: "coordinator_pick",
   // Private judging assessments can name both a judge and a participant.
@@ -829,7 +829,7 @@ export const NOT_EXPORTED: Readonly<Record<string, string>> = {
   score_sheet: "confidential_judging_assessment",
   criterion_score: "confidential_judging_assessment",
   // Locking a round freezes the internal assessment; it does not publish
-  // a result. #99's two-person release can expose approved outcomes only.
+  // a result. the two-person release can expose approved outcomes only.
   round_result: "unpublished_judging_result",
   // Written when a person's data is erased: there is nothing left to export.
   erasure_record: "erasure_proof",

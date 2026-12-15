@@ -1,4 +1,4 @@
-// Shared set-up for the donations module's Seam 1 tests: donations started
+// Shared set-up for the donations module's unit-test tests: donations started
 // and paid through the real use cases, the fake gateway and its webhook
 // simulator. Test code only; nothing in the app imports it.
 
@@ -15,7 +15,7 @@ import type { RehearsalEnv } from "@/server/ports/preview-rehearsal";
 import type { Harness } from "@/test/harness";
 
 /**
- * The protected Vercel Preview rehearsal (#504, ADR 0001): production-shaped
+ * The protected Vercel Preview rehearsal: production-shaped
  * on Vercel's Preview target, so Razorpay takes test keys only.
  */
 export const PREVIEW_REHEARSAL_ENV = {
@@ -135,7 +135,7 @@ export function receiptTokenSentTo(h: Harness, to: string): string {
 }
 
 /**
- * A guardian with a 17-year-old who signs in with their own login (#81),
+ * A guardian with a 17-year-old who signs in with their own login,
  * through the real use cases. They turn 18 two days after the clock.
  */
 export async function teenWithLogin(h: Harness) {

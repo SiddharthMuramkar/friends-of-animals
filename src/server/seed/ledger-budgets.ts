@@ -1,4 +1,4 @@
-// Budget seed data (#109): a budget for every month of the current
+// Budget seed data: a budget for every month of the current
 // financial year on a few income and expense categories, so a preview's
 // budget report shows variances against the seeded postings. Loads under
 // plain Node (the seed script): relative imports only, no "server-only".

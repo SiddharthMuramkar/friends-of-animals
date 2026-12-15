@@ -1,4 +1,4 @@
-// Coordinators seed data (#74): on the seeded verified institution, a
+// Coordinators seed data: on the seeded verified institution, a
 // coordinator and one invitation still waiting, under fixed ids so links
 // and journeys can name them. Loads under plain Node (the seed script):
 // relative imports only, no "server-only".

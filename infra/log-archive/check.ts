@@ -1,5 +1,5 @@
 /**
- * Checks an isolated log archive receiver (#453) with synthetic data only:
+ * Checks an isolated log archive receiver with synthetic data only:
  * a signed batch must be accepted (200), a forged signature and another
  * project's batch refused (403). The accepted batch carries a request id
  * to find it in the bucket, and fake tokens in its path, query, referrer

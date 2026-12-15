@@ -1,4 +1,4 @@
-// What the guardian withdrawal page shows (#408), from what its use cases
+// What the guardian withdrawal page shows, from what its use cases
 // answer. Kept apart from the Server Actions, so it is tested without a
 // request. Every address gets the same answer to a code request: whether a
 // child is recorded under it shows only after the code, to its inbox.

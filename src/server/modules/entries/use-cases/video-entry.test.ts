@@ -27,7 +27,7 @@ import {
   type Participant,
 } from "../testing";
 
-// #86, unit 86a: a videography entry. Phone formats within the size and
+// a videography entry. Phone formats within the size and
 // length limits are taken, checked in the browser (the same rule), when
 // the upload starts and completes, and by worker-media's ffprobe (the
 // media processor, faked at its port, runs the same length rule). After a

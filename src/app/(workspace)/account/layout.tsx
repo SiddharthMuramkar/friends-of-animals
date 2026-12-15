@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 
-// Signed-in pages carry a per-request CSP nonce (src/proxy.ts, #65), and
+// Signed-in pages carry a per-request CSP nonce (src/proxy.ts), and
 // Next puts it only on the scripts it renders for that request. A static
 // shell keeps the scripts it was built with, which the nonce policy blocks.
 // Waiting for the request here, above every Suspense boundary, leaves the

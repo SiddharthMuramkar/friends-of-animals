@@ -6,9 +6,9 @@
 // package.json says "type": "module". The Vercel builder (@vercel/next,
 // through vercel 68.0.0) ships it with every page's function but not with
 // the proxy's. There Node finds only the root package.json, takes
-// .next/server/middleware.js for an ES module, and Vercel's launcher can't
+// next/server/middleware.js for an ES module, and Vercel's launcher can't
 // require() it: every route src/proxy.ts matches answers 500
-// (MIDDLEWARE_INVOCATION_FAILED, ERR_REQUIRE_ESM; #291).
+// (MIDDLEWARE_INVOCATION_FAILED, ERR_REQUIRE_ESM).
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -117,17 +117,13 @@ export function checkHostedImageJobBundle(root: string): void {
  * Files only a trace of the whole repository puts in a function. Server
  * code that reads the file system at a path Turbopack can't scope makes it
  * trace everything (the build warns "Dynamic filesystem access causes
- * tracing of the whole project"): every function then carries the README,
- * the docs and the migration snapshots, about 115 MB each, and each cold
- * start pays for it (#324 round 2). Mark such a call
+ * tracing of the whole project"): every function then carries the README
+ * and the migration snapshots, about 115 MB each, and each cold
+ * start pays for it. Mark such a call
  * `/* turbopackIgnore: true *\/`.
  */
 function isWholeProjectFile(file: string): boolean {
-  return (
-    file === "README.md" ||
-    file.startsWith("docs/") ||
-    file.startsWith("drizzle/meta/")
-  );
+  return file === "README.md" || file.startsWith("drizzle/meta/");
 }
 
 /**

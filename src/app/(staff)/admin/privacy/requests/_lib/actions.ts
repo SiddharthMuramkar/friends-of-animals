@@ -9,7 +9,7 @@ import { as, currentActor } from "@/server/app";
 import { adminCall } from "../../../_lib/boundary";
 import { outcomeHref, outcomeOf, type OfficerOutcome } from "./outcome";
 
-// The grievance officer's steps on one request (#115). Each runs its use
+// The grievance officer's steps on one request. Each runs its use
 // case, which checks the officer (global grant and this session's second
 // factor; a fresh one to carry out an erasure) and writes the audit row,
 // then sends the officer back to the request with the outcome in its

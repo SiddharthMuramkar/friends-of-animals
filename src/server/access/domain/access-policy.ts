@@ -1,5 +1,5 @@
-// Who may manage roles and read access (#59). Only a super admin grants or
-// revokes, after a fresh second factor (#60). The operator's command line
+// Who may manage roles and read access. Only a super admin grants or
+// revokes, after a fresh second factor. The operator's command line
 // may grant, so the first production super admin can be bootstrapped
 // (`pnpm admin:bootstrap-super-admin`). Staff admins read roles, users and
 // the audit log.

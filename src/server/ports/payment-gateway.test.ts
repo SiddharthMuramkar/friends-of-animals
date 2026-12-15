@@ -20,7 +20,7 @@ describe("unconfiguredPaymentGateway", () => {
     );
   });
 
-  it("refunds nothing and reads no refunds (#80)", async () => {
+  it("refunds nothing and reads no refunds", async () => {
     await expect(
       gateway.refund({
         paymentId: "pay",

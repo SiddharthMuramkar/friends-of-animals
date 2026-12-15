@@ -9,7 +9,7 @@ import { waitingMessages } from "./waiting";
 
 const waiting: Record<string, string> = en.certificates.waiting;
 
-describe("why certificate PDFs wait (#358)", () => {
+describe("why certificate PDFs wait", () => {
   it("says nothing when no PDF is still to be made", () => {
     expect(waitingMessages({ pending: false, waits: [] })).toEqual([]);
   });

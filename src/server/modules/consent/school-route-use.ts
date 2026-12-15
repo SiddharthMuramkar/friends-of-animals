@@ -175,7 +175,7 @@ export async function schoolPublicConsents(
   );
 }
 
-/** Public credit from current evidence, using the same field limits as #82. */
+/** Public credit from current evidence, using the same field limits as.*/
 export async function schoolPublicCredit(
   db: AppDb,
   {

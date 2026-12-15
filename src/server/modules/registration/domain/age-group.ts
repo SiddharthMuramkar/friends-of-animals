@@ -1,4 +1,4 @@
-// Which age group a participant belongs to in a competition (#75). The age
+// Which age group a participant belongs to in a competition. The age
 // is completed years on the competition's cut-off date, and a group takes
 // every age from its minimum to its maximum, both included. We store the
 // date of birth and the group, never the age.
@@ -7,7 +7,7 @@
 
 import { type CalendarDate, completedYearsOn } from "./calendar-date";
 
-/** One of a competition's age groups (#70a). */
+/** One of a competition's age groups.*/
 export type AgeGroup = {
   id: string;
   label: string;

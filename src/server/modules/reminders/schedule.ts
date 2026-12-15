@@ -1,4 +1,4 @@
-// Manual full reminder repair (#84). Production runs the same planning
+// Manual full reminder repair. Production runs the same planning
 // logic in bounded Outbox pages nightly (or after a setting change).
 // The historic schedule metadata remains for the disposition test.
 

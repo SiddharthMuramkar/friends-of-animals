@@ -1,4 +1,4 @@
-// The video media job (#86): the files.process_video handler, on the media
+// The video media job: the files.process_video handler, on the media
 // queue that only worker-media drains (src/server/outbox/queues.ts). It
 // streams the clean original to the MediaProcessor's ffmpeg half, which
 // refuses a clip longer than its purpose takes (by ffprobe's measure, the

@@ -275,7 +275,7 @@ export function MediaViewer({
         />
       ) : null}
       {media.kind === "video" ? (
-        // oxlint-disable-next-line jsx-a11y/media-has-caption -- Submitted videos have no captions upload yet (#86); judges play the participant's own work.
+        // oxlint-disable-next-line jsx-a11y/media-has-caption -- Submitted videos have no captions upload yet; judges play the participant's own work.
         <video
           key={media.url}
           controls

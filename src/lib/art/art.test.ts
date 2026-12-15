@@ -33,7 +33,7 @@ function sourceText(): string {
   );
 }
 
-describe("art.json (site illustrations, ADR 0003)", () => {
+describe("art.json (site illustrations)", () => {
   it("parses against the schema", () => {
     expect(art.length).toBe(rawArt.length);
     for (const entry of rawArt) artSchema.parse(entry);

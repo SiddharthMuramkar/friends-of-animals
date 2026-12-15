@@ -1,4 +1,4 @@
-// Writing posts (#112): drafts at the use-case seam. A content manager
+// Writing posts: drafts at the use-case seam. A content manager
 // creates and edits drafts; the body is sanitised on every save and every
 // read, so a stored body never holds markup, whatever was sent or written
 // to the row behind the use case's back.

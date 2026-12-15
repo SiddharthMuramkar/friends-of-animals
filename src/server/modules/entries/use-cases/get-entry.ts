@@ -1,4 +1,4 @@
-// getEntry({ code }) (#85, #86): one entry's page, for the participant it
+// getEntry({ code }): one entry's page, for the participant it
 // belongs to, a teen with their own login, or the child's guardian. It
 // shows the entry's live work until a replacement has passed its checks,
 // each through a short-lived signed URL: a picture's large derivative, a
@@ -68,7 +68,7 @@ export type EntryDetail = {
   /** The live picture's large copy; null until one is live. */
   picture: { url: string; width: number; height: number } | null;
   /**
-   * The live video's watchable copy and its poster (#86); null until one
+   * The live video's watchable copy and its poster; null until one
    * is live. The original is never served.
    */
   video: {
@@ -78,7 +78,7 @@ export type EntryDetail = {
     height: number;
     durationMs: number | null;
   } | null;
-  /** The live essay (#86): typed text, or a PDF; null until one is live. */
+  /** The live essay: typed text, or a PDF; null until one is live.*/
   essay:
     | { kind: "text"; body: EssayBody; wordCount: number }
     | { kind: "document"; url: string }
@@ -88,7 +88,7 @@ export type EntryDetail = {
     EntryFileStatus,
     "pending" | "processing" | "rejected" | "failed"
   > | null;
-  /** Why the newest upload failed, when its media job said (#86). */
+  /** Why the newest upload failed, when its media job said.*/
   latestProblem: FileProcessingErrorCode | null;
   /**
    * The rule a new upload must meet when the individual submission is open

@@ -36,7 +36,7 @@ describe("scanOutcome", () => {
     ).toMatchObject({ status: "rejected" });
   });
 
-  it("takes MP4, QuickTime and 3GP for each other, but WebM or an image only for itself (#86)", () => {
+  it("takes MP4, QuickTime and 3GP for each other, but WebM or an image only for itself", () => {
     const clean = (declaredType: string, sniffedType: SniffedContentType) =>
       scanOutcome({ declaredType, sniffedType, verdict: { verdict: "clean" } });
     for (const [declared, sniffed] of [

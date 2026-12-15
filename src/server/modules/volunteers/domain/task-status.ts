@@ -1,4 +1,4 @@
-// A volunteer task's status machine (#124). A community manager creates a
+// A volunteer task's status machine. A community manager creates a
 // task as a draft, publishes it, assigns volunteers and can cancel it; an
 // assigned volunteer starts and completes it. Pure: no imports, so the
 // schema file (which loads under plain Node) can build its pgEnum from the

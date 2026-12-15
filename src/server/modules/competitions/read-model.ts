@@ -1,4 +1,4 @@
-// The public read model (#70): published competitions for the public
+// The public read model: published competitions for the public
 // pages and the proxy's slug check. Anyone may read it; a draft is never
 // in it. Loads under plain Node: relative imports only.
 
@@ -15,7 +15,7 @@ import {
   type PublicCompetitionTerms,
 } from "./terms/read";
 
-/** One published competition with its fees, prizes and documents (#72). */
+/** One published competition with its fees, prizes and documents.*/
 export type PublishedCompetition = PublicCompetition & {
   terms: PublicCompetitionTerms;
 };

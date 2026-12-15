@@ -1,4 +1,4 @@
-// Reads a directory search (#128) from the /ngos search form's query
+// Reads a directory search from the /ngos search form's query
 // string: where from (a pin code, or the browser's location), which
 // service, how far. Every bad field gets its own error code, so the form
 // can show them all at once.
@@ -12,7 +12,7 @@ import { coarsenLocation, isInIndia, type GeoPoint } from "./geo";
 
 /**
  * The radii the form offers, in kilometres. A constant until FOA asks to
- * tune them; then they move to the settings screen (#62).
+ * tune them; then they move to the settings screen.
  */
 export const RADIUS_OPTIONS_KM = [5, 10, 25, 50] as const;
 

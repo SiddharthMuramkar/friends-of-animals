@@ -26,7 +26,7 @@ import { AdminDenied } from "../../_components/admin-denied";
 import { adminCall } from "../../_lib/boundary";
 import { moveApplicationAction, publishStoryAction } from "../_lib/actions";
 
-// One adoption application as the coordinator handles it (#130): the
+// One adoption application as the coordinator handles it: the
 // applicant, their contact and answers; the moves the transition table
 // allows from its status; and after an adoption, the adopter's success
 // story, which is published only while they consent.

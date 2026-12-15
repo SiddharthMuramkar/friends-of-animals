@@ -1,4 +1,4 @@
-// The safeguarding module (#116): the public "report a concern" form and
+// The safeguarding module: the public "report a concern" form and
 // the safeguarding lead's queue. Its use cases join `as(actor)` through
 // `safeguardingUseCases`.
 

@@ -15,14 +15,14 @@ const ALLOWED: Record<string, TransitionCause> = {
   "draft->published": "manager",
   "published->registration_open": "schedule",
   "registration_open->registration_closed": "schedule",
-  // Only once every enabled discipline has a published rubric (#88): the
+  // Only once every enabled discipline has a published rubric: the
   // guard runs where the move is made (../transition-guards.ts).
   "registration_closed->school_judging": "schedule",
   // At the shortlist deadline, only once every school round is finished
-  // (#90): the guard runs where the move is made.
+  // the guard runs where the move is made.
   "school_judging->foa_judging": "schedule",
   // A super admin cancels a competition from any status but cancelled
-  // (#80); nothing leaves cancelled.
+  // nothing leaves cancelled.
   "draft->cancelled": "cancellation",
   "published->cancelled": "cancellation",
   "registration_open->cancelled": "cancellation",

@@ -322,7 +322,7 @@ it("omits physical works that become unavailable after admission, including from
       .update(physicalArtwork)
       .set({ status: "returned" })
       .where(eq(physicalArtwork.artworkCode, code));
-  // Simulates a changed custody record independent of judging, as #96 does.
+  // Simulates a changed custody record independent of judging, as does.
   await hide("ORIG27-A-5EED06");
   expect(await staff.getRoundRankings(input)).toMatchObject({
     ok: true,

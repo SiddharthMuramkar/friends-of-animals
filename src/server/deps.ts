@@ -1,7 +1,7 @@
 // What use cases run against: the database, the clock and the provider
 // ports. `productionDeps()` wires the real ones for server actions and route
-// handlers; the Seam 1 harness (src/test/harness.ts) wires PGlite, a fake
-// clock and in-memory fakes. Later ports (storage #63) are appended here
+// handlers; the unit-test harness (src/test/harness.ts) wires PGlite, a fake
+// clock and in-memory fakes. Later ports (storage) are appended here
 // and in the harness by the ticket that adds them. Background
 // work is not a port: use cases emit outbox events (src/server/outbox), and
 // the relay delivers them with these deps (`h.drain()` in the harness).
@@ -100,15 +100,15 @@ export interface Deps extends DbWithClock {
   blindIndex: BlindIndex;
   /**
    * Runtime settings a super admin changes without a deploy, such as
-   * whether codes go by SMS (#62).
+   * whether codes go by SMS.
    */
   settings: Settings;
-  /** The private buckets uploaded files go to (#63). */
+  /** The private buckets uploaded files go to.*/
   storage: ObjectStorage;
   files: FilesConfig;
   /** Errors a use case catches but can't handle (Sentry, scrubbed). */
   errors: ErrorReporter;
-  /** Scans each upload before anyone but its uploader may open it (#63). */
+  /** Scans each upload before anyone but its uploader may open it.*/
   scanner: MalwareScanner;
   /** Processes derivatives on the media queue in worker-media. */
   media: MediaProcessor;
@@ -122,7 +122,7 @@ export interface Deps extends DbWithClock {
   contactLimits: ContactRateLimits;
   /** The sign-in code limits per address, and per IP. */
   codeRequestLimits: CodeRequestLimits;
-  /** Takes fee payments: orders, Checkout and webhooks (#77). */
+  /** Takes fee payments: orders, Checkout and webhooks.*/
   payments: PaymentGateway;
 }
 
@@ -140,7 +140,7 @@ export type FilesConfig = FileProcessingConfig & {
 };
 
 // Which SMS adapter an environment uses: shared with the Worker,
-// which sends messages the same way (#69).
+// which sends messages the same way.
 export { smsSenderFor, storageFor };
 export {
   LOCAL_STORAGE_ROOT,
@@ -168,7 +168,7 @@ export function filesConfigFor(
 }
 
 /**
- * Production cannot scan until the managed media path is activated (#309).
+ * Production cannot scan until the managed media path is activated.
  * Elsewhere clamd may be configured. The stand-in scanner is used only
  * on the offline local disk store, never for real R2 files.
  */
@@ -200,7 +200,7 @@ export function settingsFor(
 }
 
 /**
- * The contact form's limits until #62's settings hold them (HR-51). Local
+ * The contact form's limits settings hold them. Local
  * runs let one IP send many more: every E2E run reaches the app from the
  * CI runner's one address.
  */
@@ -211,7 +211,7 @@ export function contactLimitsFor(appEnv: Env["APP_ENV"]): ContactRateLimits {
 }
 
 /**
- * The sign-in code limits (HR-19). Local runs let one IP ask for many more
+ * The sign-in code limits. Local runs let one IP ask for many more
  * codes: every E2E run asks from the CI runner's one address, and a shard
  * signs in more than 20 times in 15 minutes. CI's production-shaped server
  * (APP_ENV=ci) and production keep FOA's 20.

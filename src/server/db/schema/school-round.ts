@@ -1,14 +1,14 @@
-// The school round (#89): one per confirmed institution registration,
+// The school round: one per confirmed institution registration,
 // opened when its competition enters school judging. The coordinator
 // records the judging panel, picks a shortlist per category (a pick row
 // exists exactly when the entry is shortlisted; its school position is an
 // optional attribute of the pick), attests the judging and finalises.
 // Every status the round will ever need is in the enum from the start
-// (ADR 0004, rule F2): overdue and closed-on-behalf come with #90.
+// overdue and closed-on-behalf come.
 //
 // Personal data (listed in src/server/modules/privacy/inventory.ts): the
 // panel members' names and designations, and the user ids of who picked,
-// attested, finalised and declared (#91).
+// attested, finalised and declared.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -79,7 +79,7 @@ export const schoolRound = pgTable(
     familiesNotifiedAt: timestamptz("families_notified_at"),
     /**
      * A competition manager closed the overdue round on the school's
-     * behalf (#90): who, when and why. Cleared when the round is reopened.
+     * behalf: who, when and why. Cleared when the round is reopened.
      */
     closedByUserId: uuid("closed_by_user_id").references(() => user.id, {
       onDelete: "set null",
@@ -171,7 +171,7 @@ export const schoolRoundPick = pgTable(
 
 /**
  * What the coordinator declared when creating a shortlisted entry under the
- * shortlist-only scope (#91): the keys of SHORTLIST_ONLY_DECLARATIONS, all
+ * shortlist-only scope: the keys of SHORTLIST_ONLY_DECLARATIONS, all
  * of them, with the wording's version. Uploading again records them again.
  */
 export const schoolRoundDeclaration = pgTable(
@@ -214,7 +214,7 @@ export const schoolRoundTransition = pgTable(
     actorUserId: uuid("actor_user_id").references(() => user.id, {
       onDelete: "set null",
     }),
-    /** Why, when a person gave a reason (closing on behalf, reopening: #90). */
+    /** Why, when a person gave a reason (closing on behalf, reopening).*/
     reason: text(),
     at: timestamptz("at").notNull(),
   },
@@ -243,7 +243,7 @@ export const schoolRoundOutcome = pgEnum(
 );
 
 /**
- * What each entry's family was last told about its school round (#90), so
+ * What each entry's family was last told about its school round, so
  * that after a reopen and a second decision only the families whose
  * outcome (or school position) changed are told again. No personal data:
  * ids, the outcome and the position.

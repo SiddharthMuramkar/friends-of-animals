@@ -1,4 +1,4 @@
-// An adoption listing's photos (#129). A representative uploads each one
+// An adoption listing's photos. A representative uploads each one
 // as a private original (purpose `adoption_photo`); the Files module scans
 // it and makes resized copies with the metadata stripped. Only those
 // derived copies are ever public, and only while the listing is: the public

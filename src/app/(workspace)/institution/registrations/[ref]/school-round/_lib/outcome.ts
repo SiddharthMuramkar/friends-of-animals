@@ -1,5 +1,5 @@
 // What the school round page says after a coordinator saves the panel or
-// a shortlist, or finalises (#89), from the use case's result or the error
+// a shortlist, or finalises, from the use case's result or the error
 // it threw. A shortlist's problems travel in the address after the
 // redirect, so the page can name each one. Pure, so the mapping is tested
 // without a page; the page translates the keys.

@@ -1,4 +1,4 @@
-// #115a: the grievance officer works a request through the transition
+// the grievance officer works a request through the transition
 // table: assign, start, note, refuse, complete a correction. Each step
 // writes one audit row holding no personal data, and the requester hears
 // of a refusal and a completion.

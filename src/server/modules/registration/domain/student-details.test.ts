@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseStudentDetails, type StudentInput } from "./student-details";
 
-// Stands in for #58's E.164 normaliser: ten digits from 6-9, +91 optional.
+// Stands in E.164 normaliser: ten digits from 6-9, +91 optional.
 function normalisePhone(raw: string): string | null {
   const digits = raw.replace(/[\s-]/g, "").replace(/^\+91/, "");
   return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;

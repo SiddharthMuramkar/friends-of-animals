@@ -106,7 +106,7 @@ export async function createEntryAction(
     const { error } = result.value;
     return { error: error === "invalid_source_type" ? "invalid_input" : error };
   }
-  // A large entry waits for a second finance user (#109).
+  // A large entry waits for a second finance user.
   if (result.value.status === "pending_approval")
     return { postingPath: `${ADMIN_LEDGER_APPROVALS}?requested=entry` };
   return { postingPath: adminLedgerPostingPath(result.value.seq) };

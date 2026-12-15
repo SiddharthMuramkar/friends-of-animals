@@ -60,10 +60,10 @@ const nextConfig: NextConfig = {
     ];
   },
   // The security headers on every route, HTML and static assets alike,
-  // with the pay page's two overrides after them (#77); the public CSP
-  // outside the signed-in tree, whose nonce CSP comes from src/proxy.ts
-  // (#65); and X-Robots-Tag: noindex on every response outside production
-  // (#29). All are evaluated at build time, so APP_ENV must be set for
+  // with the pay page's two overrides after them; the public CSP
+  // outside the signed-in tree, whose nonce CSP comes from src/proxy.ts;
+  // and X-Robots-Tag: noindex on every response outside production.
+  // All are evaluated at build time, so APP_ENV must be set for
   // `next build` (Vercel sets it).
   headers() {
     return [

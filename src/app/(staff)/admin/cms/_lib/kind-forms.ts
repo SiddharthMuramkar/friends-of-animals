@@ -1,5 +1,5 @@
 // The CMS editor's form for each kind of document that isn't a policy
-// page (#111): home, about, impact and site facts. A form is a list of
+// page: home, about, impact and site facts. A form is a list of
 // groups of fields named by their path in the body ("hero.heading"), so
 // the issues a kind's parse reports ("hero.heading: write some text") land
 // beside the field that caused them. `valuesOf` fills the form from a
@@ -30,7 +30,7 @@ export type FieldInput =
   | "select"
   /** One item per line. */
   | "lines"
-  /** Paragraphs and lists in #64's plain-text markup. */
+  /** Paragraphs and lists plain-text markup.*/
   | "markup"
   /** Items of a title line and a body, a blank line between items. */
   | "titled"

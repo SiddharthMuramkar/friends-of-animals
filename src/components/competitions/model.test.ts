@@ -345,7 +345,7 @@ describe("fromPublic", () => {
     expect(ageRange(view.ageGroups)).toEqual({ min: 5, max: 12 });
   });
 
-  it("keeps a cancelled competition listed, labelled cancelled, with nothing to register for (#80)", () => {
+  it("keeps a cancelled competition listed, labelled cancelled, with nothing to register for", () => {
     const view = fromPublic({ ...published, status: "cancelled" });
     expect(view.status).toBe("CANCELLED");
     expect(statusChip(view.status)).toEqual({

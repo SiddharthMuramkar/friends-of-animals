@@ -17,7 +17,7 @@ export type LinkFormLabels = {
 };
 
 /**
- * Finance makes a new 7-day receipt link (#106). It shows here, to open
+ * Finance makes a new 7-day receipt link. It shows here, to open
  * or pass on by hand; nothing is emailed and the URL never holds it.
  */
 export function LinkForm({

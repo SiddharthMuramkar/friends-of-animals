@@ -1,4 +1,4 @@
-// The first super admin (#59). Only a super admin grants roles, so the
+// The first super admin. Only a super admin grants roles, so the
 // first one comes from the operator's command line
 // (`pnpm admin:bootstrap-super-admin`), acting as the platform. It goes
 // through grantRole like any grant, so the audit log records it, and it

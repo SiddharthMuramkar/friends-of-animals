@@ -14,7 +14,7 @@ const TIMEOUT_MS = 90_000;
 
 /**
  * Run the immutable renderer with no network or object storage credentials.
- * A missing or expired snapshot is not a failed render (#358): it throws
+ * A missing or expired snapshot is not a failed render: it throws
  * PdfNotReadyError, so the Certificate waits without spending attempts,
  * and tells Sentry each time a render finds it gone.
  */

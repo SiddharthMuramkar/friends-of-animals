@@ -1,4 +1,4 @@
-// startShortlistedEntry and completeShortlistedEntry (#91): under the
+// startShortlistedEntry and completeShortlistedEntry: under the
 // shortlist-only digital submission scope students upload nothing. The
 // school judges the physical work, and in the open school round the
 // coordinator creates an entry for each shortlisted student: a photo or

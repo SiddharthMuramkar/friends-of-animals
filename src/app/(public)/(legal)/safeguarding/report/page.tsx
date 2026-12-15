@@ -58,7 +58,7 @@ async function loadSafeguardingAvailability() {
 const AGES = Array.from({ length: SUBJECT_AGE_MAX + 1 }, (_, age) => age);
 
 /**
- * The public "report a concern" form (#116): prerendered, with the form as
+ * The public "report a concern" form: prerendered, with the form as
  * an island. It works without an account and without a name. The Quick
  * exit bar comes from the @exit slot (src/app/@exit/safeguarding/report).
  * No attachments: images of abuse go to cybercrime.gov.in instead.

@@ -1,4 +1,4 @@
-// What FOA's messages about a listing decision may say (#127): the
+// What FOA's messages about a listing decision may say: the
 // listing's name and the reason staff gave, read when the message goes.
 // Used by the notifications dispatcher (src/server/modules/notifications/
 // audiences.ts) for the directory.listing_* routes.

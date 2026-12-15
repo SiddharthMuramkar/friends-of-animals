@@ -51,7 +51,7 @@ export const ledgerUseCases = (ctx: UseCaseContext) => ({
   listPostings: (input: ListPostingsInput) => listPostings(ctx, input),
   getPosting: (seq: string | bigint) => getPosting(ctx, seq),
   listLedgerAccounts: () => listLedgerAccounts(ctx),
-  // Period lock and the two-approver rule (#109).
+  // Period lock and the two-approver rule.
   listLedgerPeriods: () => listLedgerPeriods(ctx),
   requestPeriodLock: (input: { month: string }) =>
     requestPeriodLock(ctx, input),
@@ -65,7 +65,7 @@ export const ledgerUseCases = (ctx: UseCaseContext) => ({
   cancelFinanceRequest: (input: { requestId: string }) =>
     cancelFinanceRequest(ctx, input),
   expireFinanceRequests: () => expireFinanceRequests(ctx),
-  // Budgets and the accountant's export (#109).
+  // Budgets and the accountant's export.
   setBudget: (input: {
     accountCode: string;
     periodMonth: string;

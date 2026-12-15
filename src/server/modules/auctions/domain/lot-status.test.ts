@@ -11,7 +11,7 @@ import {
 
 describe("lot status transitions", () => {
   // The whole table: every move not listed here is refused, including the
-  // ones bidding (#132) and payment (#133) add later.
+  // ones bidding and payment add later.
   const allowed = {
     "draft schedule": { to: "scheduled", event: null, restoresArtwork: false },
     "draft cancel": {
@@ -156,7 +156,7 @@ describe("which lots", () => {
     ]);
   });
 
-  it("withdrawing auction consent cancels, among those #131 runs", () => {
+  it("withdrawing auction consent cancels active auction lots", () => {
     expect(LOT_STATUSES.filter(cancelsOnConsentWithdrawal)).toEqual([
       "draft",
       "scheduled",

@@ -1,9 +1,9 @@
-// What a campaign message says (#126): the `campaigns.message` template
+// What a campaign message says: the `campaigns.message` template
 // (drizzle/*_126_campaign_messages.sql, edited at /admin/templates) filled
 // with the campaign's subject and body and the recipient's name, then the
 // withdrawal notice with the recipient's own link. The notice is added
 // here, after the editable wording, so no edit can leave a message without
-// a way out. Everything is plain text: #69's renderer escapes it for the
+// a way out. Everything is plain text: the renderer escapes it for the
 // email's HTML part.
 //
 // Loads under plain Node (the worker): relative imports only.

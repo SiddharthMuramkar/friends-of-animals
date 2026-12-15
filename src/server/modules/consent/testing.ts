@@ -1,4 +1,4 @@
-// Shared set-up for guardian consent's Seam 1 tests (#82): a verified
+// Shared set-up for guardian consent's unit-test tests: a verified
 // guardian with a child registered for a competition open to individuals,
 // with the guardian consent documents attached, and the rows to assert on.
 // Test code only; nothing in the app imports it.

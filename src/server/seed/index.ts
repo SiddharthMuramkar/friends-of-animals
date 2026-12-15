@@ -1,5 +1,5 @@
 // Seed builders and the preview seed. Builders are server code shared by
-// Seam 1 tests (through the harness) and `pnpm db:seed` (scripts/seed.ts);
+// unit-test tests (through the harness) and `pnpm db:seed` (scripts/seed.ts);
 // they never import Vitest. Loads under plain Node: relative imports only,
 // no "server-only". The logic is in ./builders.ts; this file holds only
 // import and list lines.
@@ -96,12 +96,12 @@ const seeders: readonly Seeder[] = [
   seedSecondFactor,
   seedSettings,
   seedSafeguarding,
-  // After the identity and access seeds: the seeded members (#116).
+  // After the identity and access seeds: the seeded members.
   seedBreaches,
   seedInstitutions,
-  // After the identity and access seeds: its own seeded members (#127).
+  // After the identity and access seeds: its own seeded members.
   seedDirectory,
-  // After the directory seed: its listings offer the animals (#129).
+  // After the directory seed: its listings offer the animals.
   seedAdoption,
   seedPrivacy,
   // After the institutions seed: it needs the verified institution.
@@ -112,37 +112,37 @@ const seeders: readonly Seeder[] = [
   // After the registration seed: its batches hold those students.
   seedPayments,
   // After the payments seed: a refund waiting for finance on its paid
-  // batch, and one refunded (#80).
+  // batch, and one refunded.
   seedRefunds,
   // After the registration seed: a cancelled competition with one of its
-  // students refunded and one cancelled (#80).
+  // students refunded and one cancelled.
   seedCancelledCompetition,
   // After the competitions, their terms and the accounts: adults who
   // registered themselves for NEIGH27, one paid.
   seedParticipants,
-  // After the participants seed: Asha's entries, one per outcome (#85).
+  // After the participants seed: Asha's entries, one per outcome.
   seedEntries,
   // After the institutions, competitions and entries seeds: the school's
-  // TREES27 students and their entries, for the coordinator roster (#87).
+  // TREES27 students and their entries, for the coordinator roster.
   seedInstitutionSubmissions,
   // After the payments, refunds and judging seeds: Kinder Skies' paid
-  // students' entries and the school's open round (#89).
+  // students' entries and the school's open round.
   seedSchoolRound,
   // After the participants seed: a guardian, their under-13 child and a
-  // teen whose own login is linked to them (#81).
+  // teen whose own login is linked to them.
   seedGuardians,
-  // Before the ledger seed, whose reconcile posts its donations (#106).
+  // Before the ledger seed, whose reconcile posts its donations.
   seedDonations,
   seedOfflineDonations,
   seedRecurringDonations,
   seedTransparencyDonations,
   seedObjectiveDonation,
   seedLedger,
-  // After the ledger seed: its postings are in open months (#109).
+  // After the ledger seed: its postings are in open months.
   seedLedgerPeriods,
   seedBudgets,
   // After the guardians seed: their children's consents, registered for
-  // NEIGH27 (#82).
+  // NEIGH27.
   seedChildConsents,
   seedPhysicalArtwork,
   seedAuctions,
@@ -159,18 +159,18 @@ const seeders: readonly Seeder[] = [
   seedScoring,
   seedJudgingRounds,
   // After the consent and guardians seeds: the declarations and the
-  // linked teen (#123).
+  // linked teen.
   seedVolunteers,
   seedVolunteerWork,
   seedAmbassadors,
   seedObjectives,
   // After the adoption and consent seeds: applications on the seeded
-  // animals, on version 1 of the adopter's consents (#130).
+  // animals, on version 1 of the adopter's consents.
   seedAdoptionApplications,
   seedConsentLinks,
   // After every registration seed: the sent one's count comes from them.
   seedAnnouncements,
-  // After every competition seed: their reminders, as publishing plans them (#84).
+  // After every competition seed: their reminders, as publishing plans them.
   seedReminders,
   seedNotifications,
   seedContact,

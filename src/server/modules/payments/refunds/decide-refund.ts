@@ -1,6 +1,6 @@
 // approveRefund({ refundId, note? }) and rejectRefund({ refundId, note })
-// (#80): finance decides a requested refund, behind a second factor passed
-// in the last 10 minutes (#60), and never their own request, even when
+// finance decides a requested refund, behind a second factor passed
+// in the last 10 minutes, and never their own request, even when
 // they also hold a role that may ask for one.
 //
 // - approve: the refund is approved. A gateway refund goes out from the

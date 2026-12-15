@@ -1,4 +1,4 @@
-// Notifications seed data (#69): each seeded member's inbox (one message
+// Notifications seed data: each seeded member's inbox (one message
 // read, one unread) and channel choices, and two template editors with the
 // seed authenticator for the journeys. The templates and routes are not
 // seed: a migration holds them (drizzle/*_69_notification_defaults.sql),

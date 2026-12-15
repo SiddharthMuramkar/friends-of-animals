@@ -1,4 +1,4 @@
-// The payment batch rows the payment use cases share (#77): which
+// The payment batch rows the payment use cases share: which
 // registrations are waiting to be paid, the batch that holds them, and the
 // moves that let a batch's registrations go. Not use cases: callers have
 // authorised their actor and pass their transaction.
@@ -32,7 +32,7 @@ type AuditContext = { clock: Clock; actor: Actor };
 /**
  * The registrations of an institution registration that still wait for
  * their fee: enrolled, not yet confirmed, in id order. One held by a batch
- * whose payment is in review (#79) waits for staff instead, so nobody pays
+ * whose payment is in review waits for staff instead, so nobody pays
  * for it twice.
  */
 export async function payableRegistrations(

@@ -13,9 +13,9 @@ import { PURPOSE_RULES } from "@/server/modules/files";
 import { UploadForm } from "./_components/upload-form";
 import { typeNameKeys } from "./_lib/upload";
 
-// The file upload demo (#63): a signed-in user uploads one file straight
+// The file upload demo: a signed-in user uploads one file straight
 // to private storage and fetches it back once the virus check passes. It
-// is the Seam 2 round trip for the Files module, so it exists everywhere
+// is the E2E round trip for the Files module, so it exists everywhere
 // but production (src/proxy.ts answers 404 there).
 
 export async function generateMetadata(): Promise<Metadata> {

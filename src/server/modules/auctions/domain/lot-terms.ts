@@ -1,4 +1,4 @@
-// A lot's price and dates (#131). Prices are bigint paise in INR; the base
+// A lot's price and dates. Prices are bigint paise in INR; the base
 // price is where bidding starts and the reserve, never disclosed, is the
 // least the lot sells for. Checked when a lot is created and again when it
 // is scheduled, since time passes while it is a draft.

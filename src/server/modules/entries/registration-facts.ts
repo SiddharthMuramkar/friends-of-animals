@@ -1,14 +1,14 @@
-// What submitting an entry needs to know about a registration (#85): whose
+// What submitting an entry needs to know about a registration: whose
 // it is, whether it is confirmed, and its competition's code, disciplines
 // and submission window. The window opens with registration and closes at
-// the competition's `submissions_close` key date (#71).
+// the competition's `submissions_close` key date.
 //
 // The participant who can see their individual registration, or the child's
 // verified guardian with an active link, may submit once it is confirmed.
-// On the school route (#87) a coordinator or the authorised person of the
+// On the school route a coordinator or the authorised person of the
 // student's institution submits instead, while the competition's digital
 // submission scope is all participants (under shortlist only, the school
-// round's own use cases create the shortlist's entries, #91). An unknown registration, someone
+// round's own use cases create the shortlist's entries,). An unknown registration, someone
 // else's and another institution's student are refused the same way, before
 // anything about the registration is checked.
 //
@@ -56,7 +56,7 @@ export type SubmissionFacts = {
  * student (`student`). `scopeRefusal` says why the school route takes no
  * upload from a coordinator now: its competition takes digital work from
  * the school shortlist only, and the coordinator creates those entries in
- * the school round instead (#91, school-round's startShortlistedEntry).
+ * the school round instead (school-round's startShortlistedEntry).
  */
 export type EntrySubmitter = {
   role: Role | null;
@@ -66,7 +66,7 @@ export type EntrySubmitter = {
 
 /**
  * Authorizes submission for the actor's own or their ward's individual
- * registration, or for a student of an institution they act for (#87).
+ * registration, or for a student of an institution they act for.
  */
 export async function authorizeEntrySubmission(
   ctx: UseCaseContext,

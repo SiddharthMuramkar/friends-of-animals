@@ -3,7 +3,7 @@ import type { CookieJar, CookieOptions } from "@/server/ports/cookies";
 import type { FakeClock } from "./clock";
 
 /**
- * A browser's cookie store for Seam 1: it keeps what use cases set, drops
+ * A browser's cookie store for unit-test: it keeps what use cases set, drops
  * expired cookies, and sends the rest back as a Cookie header, so a test can
  * make the "next request" as the same browser.
  */

@@ -16,7 +16,7 @@ import {
   type LeadOutcome,
 } from "./outcome";
 
-// The lead's steps on one report (#116). Each runs its use case, which
+// The lead's steps on one report. Each runs its use case, which
 // checks the lead (global grant and this session's second factor) and
 // writes the audit row, then sends the lead back to the report with the
 // outcome in its address (./outcome.ts). A second-factor refusal sends the

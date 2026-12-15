@@ -18,7 +18,7 @@ import {
   statusOf,
 } from "./testing";
 
-// #82: a minor's registration can't be paid for or confirmed without their
+// a minor's registration can't be paid for or confirmed without their
 // guardian's participation consent, given on the competition's attached
 // version. A guardian registering their child gives it on the form; a
 // registration without it is held, and giving it releases the

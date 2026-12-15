@@ -1,9 +1,9 @@
-// importStudents({ institutionId, reference, file }) (#76): a coordinator,
+// importStudents({ institutionId, reference, file }): a coordinator,
 // or the authorised person, of an institution registered for a
 // competition enrols many students at once from a CSV file while
 // registration is open. Every row is held to the rules of adding one
-// student (#75's prepareStudent, its duplicate rule and its insert, in
-// ./enrolment.ts); good rows are enrolled, and every other row comes back
+// student (the prepareStudent, its duplicate rule and its insert, in
+// /enrolment.ts); good rows are enrolled, and every other row comes back
 // with its cells and why, for a report the coordinator fixes and uploads
 // again.
 //

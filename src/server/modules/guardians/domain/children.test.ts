@@ -199,7 +199,7 @@ describe("decideTeenAcceptance", () => {
     });
   });
 
-  it("refuses an account that registered itself as an adult (#78)", () => {
+  it("refuses an account that registered itself as an adult", () => {
     const accepter = { ...ready.accepter, ownProfile: "adult" as const };
     expect(decideTeenAcceptance({ ...ready, accepter })).toEqual({
       ok: false,
@@ -207,7 +207,7 @@ describe("decideTeenAcceptance", () => {
     });
   });
 
-  it("refuses a teen with a profile of their own, held for a guardian they asked (#81)", () => {
+  it("refuses a teen with a profile of their own, held for a guardian they asked", () => {
     const accepter = { ...ready.accepter, ownProfile: "minor" as const };
     expect(decideTeenAcceptance({ ...ready, accepter })).toEqual({
       ok: false,

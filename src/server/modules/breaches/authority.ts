@@ -1,4 +1,4 @@
-// Telling the authority about a breach (#116).
+// Telling the authority about a breach.
 //
 //   notifyAuthority({ breachId, manualReference? })
 //
@@ -6,7 +6,7 @@
 // `breach.authorityEmail` set, a `breach.authority_notice` event is saved
 // and the outbox emails that address (./authority-message.ts). While it is
 // unset, staff file the notice by hand (until FOA's counsel names the
-// channel, HR-49) and record the reference the authority gave them, kept
+// channel) and record the reference the authority gave them, kept
 // encrypted. With neither, nothing is recorded. The authority is told once
 // per breach.
 //

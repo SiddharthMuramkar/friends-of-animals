@@ -52,7 +52,7 @@ export const SITE = {
   /**
    * The registered logo's vector master, its dark-mode colour variant (white
    * wordmark on dark UI), and its all-white knockout version for dark
-   * backgrounds/photos (approved by FOA in #17); see public/brand/README.md.
+   * backgrounds/photos (approved by FOA); see public/brand/README.md.
    */
   logo: {
     src: "/brand/foa-logo.svg",

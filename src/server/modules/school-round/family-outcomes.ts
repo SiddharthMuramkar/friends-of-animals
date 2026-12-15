@@ -1,4 +1,4 @@
-// Telling families the school round's outcome (#89), in two outbox steps
+// Telling families the school round's outcome, in two outbox steps
 // after school_round.shortlist_finalised:
 //
 // 1. school_round.queue_family_outcomes: one entry.school_shortlisted or
@@ -11,9 +11,9 @@
 //    profile, not a user) with the template of that event's `family_contact`
 //    route, as the entry receipt does (entries/family-receipt.ts). A minor
 //    is never told directly. Email only: SMS waits for registered DLT
-//    templates (HR-14). The wording waits for FOA (HR-36).
+//    templates. The wording waits for FOA.
 //
-// Closing a round on the school's behalf (#90) reuses both.
+// Closing a round on the school's behalf reuses both.
 //
 // Loads under plain Node (the worker): relative imports only.
 

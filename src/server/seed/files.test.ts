@@ -13,7 +13,7 @@ describe("the files seed", () => {
     await h.seed.preview();
     await h.seed.preview();
 
-    // The demo files; the payments seed adds a cheque's proof (#79).
+    // The demo files; the payments seed adds a cheque's proof.
     const rows = await h.db
       .select()
       .from(fileAsset)

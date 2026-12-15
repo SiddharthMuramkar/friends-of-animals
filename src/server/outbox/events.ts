@@ -36,7 +36,7 @@ import { workosSessionId, workosUserId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
- * FOA staff decided about an institution (#73). `userId` is its authorised
+ * FOA staff decided about an institution. `userId` is its authorised
  * person, who registered it.
  */
 type InstitutionDecided<T extends `institution.${string}`> = {
@@ -46,7 +46,7 @@ type InstitutionDecided<T extends `institution.${string}`> = {
 };
 
 /**
- * Something happened to an NGO directory listing (#127). `userId` is the
+ * Something happened to an NGO directory listing. `userId` is the
  * person who registered it, who hears of FOA's decisions.
  */
 type DirectoryListingEvent<T extends `directory.${string}`> = {
@@ -55,7 +55,7 @@ type DirectoryListingEvent<T extends `directory.${string}`> = {
   payload: { listingId: string; userId: string };
 };
 
-/** One verification decision on an entry (#92). */
+/** One verification decision on an entry.*/
 type EntryVerificationPayload = {
   entryId: string;
   registrationId: string;
@@ -131,8 +131,8 @@ export type DomainEvent =
     }
   | {
       /**
-       * Someone withdrew consent (#64), or a guardian withdrew a child's
-       * (#82); later modules (gallery, social, auction) stop what it
+       * Someone withdrew consent, or a guardian withdrew a child's
+       *later modules (gallery, social, auction) stop what it
        * allowed.
        */
       type: "consent.withdrawn";
@@ -148,19 +148,19 @@ export type DomainEvent =
       };
     }
   | {
-      /** A clean file has derivatives to make: worker-media's job (#85). */
+      /** A clean file has derivatives to make: worker-media's job.*/
       type: "files.processing_requested";
       aggregate: { type: "file_asset"; id: string };
       payload: { fileId: string };
     }
   | {
-      /** A clean video has a copy and a poster to make: worker-media's job (#86). */
+      /** A clean video has a copy and a poster to make: worker-media's job.*/
       type: "files.video_processing_requested";
       aggregate: { type: "file_asset"; id: string };
       payload: { fileId: string };
     }
   | {
-      /** A clean essay PDF needs a safe blind-judging copy (#96). */
+      /** A clean essay PDF needs a safe blind-judging copy.*/
       type: "files.pdf_processing_requested";
       aggregate: { type: "file_asset"; id: string };
       payload: { fileId: string };
@@ -190,13 +190,13 @@ export type DomainEvent =
       };
     }
   | {
-      /** The malware scan flagged the file: it is never delivered (#85). */
+      /** The malware scan flagged the file: it is never delivered.*/
       type: "files.file_quarantined";
       aggregate: { type: "file_asset"; id: string };
       payload: { fileId: string };
     }
   | {
-      /** Its bytes aren't the type it was declared as: deleted (#85). */
+      /** Its bytes aren't the type it was declared as: deleted.*/
       type: "files.file_rejected";
       aggregate: { type: "file_asset"; id: string };
       payload: { fileId: string };
@@ -215,7 +215,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * An entry's first file passed its checks (#85): the entry is
+       * An entry's first file passed its checks: the entry is
        * submitted and its participant, or their guardian, is told.
        */
       type: "entry.submitted";
@@ -224,7 +224,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * An entry's upload was flagged by the malware scan (#85). The first
+       * An entry's upload was flagged by the malware scan. The first
        * file's rejects the entry; a replacement's leaves it as it was.
        */
       type: "entry.file_rejected";
@@ -238,7 +238,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * An entry's upload couldn't be processed (#85): corrupt, or not
+       * An entry's upload couldn't be processed: corrupt, or not
        * really a picture. The first file's fails the entry; a
        * replacement's leaves it as it was.
        */
@@ -261,7 +261,7 @@ export type DomainEvent =
   | InstitutionDecided<"institution.reinstated">
   | {
       /**
-       * A published competition's key date was set for `dueAt` (#71), on
+       * A published competition's key date was set for `dueAt`, on
        * publishing or by an edit. Saved with `availableAt: dueAt`, so its
        * status job runs once the date arrives.
        */
@@ -271,8 +271,8 @@ export type DomainEvent =
     }
   | {
       /**
-       * A competition manager published a competition (#70). Its reminders
-       * are scheduled from its key dates (#84).
+       * A competition manager published a competition. Its reminders
+       * are scheduled from its key dates.
        */
       type: "competition.published";
       aggregate: { type: "competition"; id: string };
@@ -280,22 +280,22 @@ export type DomainEvent =
     }
   | {
       /**
-       * A published competition's key dates were edited (#71): its
-       * reminders follow the new dates (#84).
+       * A published competition's key dates were edited: its
+       * reminders follow the new dates.
        */
       type: "competition.key_dates_changed";
       aggregate: { type: "competition"; id: string };
       payload: { competitionId: string };
     }
   | {
-      /** A competition was cancelled (#80): its reminders are cancelled (#84). */
+      /** A competition was cancelled: its reminders are cancelled.*/
       type: "competition.cancelled";
       aggregate: { type: "competition"; id: string };
       payload: { competitionId: string };
     }
   | {
       /**
-       * A planned reminder's fire time (#84). Saved with `availableAt:
+       * A planned reminder's fire time. Saved with `availableAt:
        * fire_at`; the run checks the reminder_job row and who owes its
        * deadline then.
        */
@@ -309,20 +309,20 @@ export type DomainEvent =
       payload: { invitationId: string };
     }
   | {
-      /** An authorised person invited a coordinator (#74). */
+      /** An authorised person invited a coordinator.*/
       type: "institution.coordinator_invited";
       aggregate: { type: "institution_invitation"; id: string };
       payload: { invitationId: string };
     }
   | {
-      /** A message arrived through the contact form (#113). */
+      /** A message arrived through the contact form.*/
       type: "contact_message.received";
       aggregate: { type: "contact_message"; id: string };
       payload: { messageId: string };
     }
   | {
       /**
-       * Someone reported a safeguarding concern (#116). The leads' alert
+       * Someone reported a safeguarding concern. The leads' alert
        * says only that one came in: nothing of the report travels here.
        */
       type: "safeguarding.report_submitted";
@@ -331,7 +331,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A post was scheduled for `publishAt` (#112). Saved with
+       * A post was scheduled for `publishAt`. Saved with
        * `availableAt: publishAt`, so its publish job runs at the instant.
        */
       type: "cms.post_scheduled";
@@ -339,14 +339,14 @@ export type DomainEvent =
       payload: { postId: string; publishAt: string };
     }
   | {
-      /** A post went live, by hand or at its scheduled instant (#112). */
+      /** A post went live, by hand or at its scheduled instant.*/
       type: "cms.post_published";
       aggregate: { type: "cms_post"; id: string };
       payload: { postId: string };
     }
   | {
       /**
-       * A guard refused a scheduled move of the competition (#88): the
+       * A guard refused a scheduled move of the competition: the
        * open competition_transition_block row `blockId` says why. Emitted
        * once per refused move, so its managers are told once.
        */
@@ -356,7 +356,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A competition manager published a rubric (#88). A move of its
+       * A competition manager published a rubric. A move of its
        * competition the guards refused is tried again.
        */
       type: "rubric.published";
@@ -371,7 +371,7 @@ export type DomainEvent =
   | {
       /**
        * A competition manager changed the disciplines of a competition
-       * whose move a guard refused (#88). The move is tried again, since
+       * whose move a guard refused. The move is tried again, since
        * the disciplines are what the school-judging guard checks. Not
        * emitted while no move is refused: nothing else needs it yet.
        */
@@ -381,7 +381,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A competition entered school judging (#89): its school rounds
+       * A competition entered school judging: its school rounds
        * open.
        */
       type: "competition.school_judging_started";
@@ -390,7 +390,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A coordinator finalised their school round (#89). The only
+       * A coordinator finalised their school round. The only
        * producer is finaliseSchoolRound: each entry of the round is now
        * school-shortlisted (and, under all-participants scope, submitted to
        * FOA) or not shortlisted, and its family is told which.
@@ -406,7 +406,7 @@ export type DomainEvent =
   | {
       /**
        * A competition manager closed an overdue school round on the
-       * school's behalf (#90), applying its saved picks. Not
+       * school's behalf, applying its saved picks. Not
        * shortlist-finalised: only the school finalises. Each family is
        * told the outcome as after finalising.
        */
@@ -421,7 +421,7 @@ export type DomainEvent =
   | {
       /**
        * The shortlist deadline passed with the school round unfinished
-       * (#90): its coordinators are told it is overdue.
+       *its coordinators are told it is overdue.
        */
       type: "school_round.overdue";
       aggregate: { type: "school_round"; id: string };
@@ -433,7 +433,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A competition's submissions closed (#92): its status job for the
+       * A competition's submissions closed: its status job for the
        * submissions_close key date ran. Individual entries go on to FOA.
        */
       type: "competition.submissions_closed";
@@ -511,7 +511,7 @@ export type DomainEvent =
       };
     }
   | {
-      /** Actual public release, emitted transactionally by Results (#99). */
+      /** Actual public release, emitted transactionally by Results.*/
       type: "results.published";
       aggregate: { type: "competition"; id: string };
       payload: {
@@ -636,7 +636,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * An FOA verifier verified an entry (#92). The participant or their
+       * An FOA verifier verified an entry. The participant or their
        * guardian is told; on the school route, its coordinators.
        */
       type: "entry.foa_verified";
@@ -645,7 +645,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * An FOA verifier sent an entry back with a reason (#92); whoever can
+       * An FOA verifier sent an entry back with a reason; whoever can
        * resubmit it is told the reason and the deadline.
        */
       type: "entry.sent_back";
@@ -654,7 +654,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A replacement file of a sent-back entry went live (#92): the entry
+       * A replacement file of a sent-back entry went live: the entry
        * returns to FOA if it was resubmitted with that file.
        */
       type: "entry.replacement_live";
@@ -662,7 +662,7 @@ export type DomainEvent =
       payload: { entryId: string; entryFileId: string };
     }
   | {
-      /** An entry was shortlisted in a finalised school round (#89). */
+      /** An entry was shortlisted in a finalised school round.*/
       type: "entry.school_shortlisted";
       aggregate: { type: "entry"; id: string };
       payload: {
@@ -673,7 +673,7 @@ export type DomainEvent =
       };
     }
   | {
-      /** An entry was not shortlisted in a finalised school round (#89). */
+      /** An entry was not shortlisted in a finalised school round.*/
       type: "entry.not_shortlisted";
       aggregate: { type: "entry"; id: string };
       payload: {
@@ -684,13 +684,13 @@ export type DomainEvent =
       };
     }
   | {
-      /** A confirmed student was not shortlisted, and had no entry (#91). */
+      /** A confirmed student was not shortlisted, and had no entry.*/
       type: "registration.not_shortlisted";
       aggregate: { type: "registration"; id: string };
       payload: { registrationId: string; roundId: string };
     }
   | {
-      /** An institution registered for a competition (#75). */
+      /** An institution registered for a competition.*/
       type: "registration.institution_registered";
       aggregate: { type: "institution_registration"; id: string };
       payload: { institutionRegistrationId: string };
@@ -698,7 +698,7 @@ export type DomainEvent =
   | {
       /**
        * A registration was confirmed, paid or free, and has its number
-       * (#77). Its family contact is told.
+       *. Its family contact is told.
        */
       type: "registration.confirmed";
       aggregate: { type: "registration"; id: string };
@@ -706,7 +706,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * The gateway captured a batch's payment in full (#77). `payerUserId`
+       * The gateway captured a batch's payment in full. `payerUserId`
        * started the payment and gets the receipt; null once their account
        * is gone.
        */
@@ -715,14 +715,14 @@ export type DomainEvent =
       payload: { batchId: string; payerUserId: string | null };
     }
   | {
-      /** A donation was captured with its receipt (#106): the donor's
+      /** A donation was captured with its receipt: the donor's
        * thank-you with the first receipt link, and the ledger. */
       type: "donation.captured";
       aggregate: { type: "donation"; id: string };
       payload: { donationId: string };
     }
   | {
-      /** Foreign money arrived for a donation while FCRA is off (#106):
+      /** Foreign money arrived for a donation while FCRA is off:
        * it is held as owed back until its refund goes out. */
       type: "donation.foreign_payment_received";
       aggregate: { type: "donation"; id: string };
@@ -730,7 +730,7 @@ export type DomainEvent =
       payload: { donationId: string; refundId: string };
     }
   | {
-      /** A refund of a donation's batch was processed (#106): the donor is
+      /** A refund of a donation's batch was processed: the donor is
        * told, in words for a foreign payment or a donation refunded. */
       type: "donation.refunded";
       aggregate: { type: "donation"; id: string };
@@ -767,21 +767,21 @@ export type DomainEvent =
       payload: { id: string };
     }
   | {
-      /** A donor asked for a new receipt link by email (#106). The token
+      /** A donor asked for a new receipt link by email. The token
        * is minted when the email goes, never stored here. */
       type: "receipt.link_requested";
       aggregate: { type: "receipt"; id: string };
       payload: { receiptId: string };
     }
   | {
-      /** A guardian invited their 13- to 17-year-old to an own login (#81). */
+      /** A guardian invited their 13- to 17-year-old to an own login.*/
       type: "guardian.teen_invited";
       aggregate: { type: "guardian_invitation"; id: string };
       payload: { invitationId: string };
     }
   | {
       /**
-       * A refund was approved (#80): by finance, by its kind (a
+       * A refund was approved: by finance, by its kind (a
        * cancellation or a duplicate), or again on a retry. Its gateway
        * refund goes out from here (refunds.send).
        */
@@ -791,7 +791,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * A refund's money is back with the payer (#80). `payerUserId` started
+       * A refund's money is back with the payer. `payerUserId` started
        * the batch's payment and is told; null once their account is gone.
        */
       type: "refund.processed";
@@ -801,27 +801,27 @@ export type DomainEvent =
   | {
       /**
        * Finance recorded the gateway dashboard's refund of an accepted
-       * receipt in another currency (#80); the payer is told.
+       * receipt in another currency; the payer is told.
        */
       type: "refund.dashboard_processed";
       aggregate: { type: "payment_review_case"; id: string };
       payload: { reviewCaseId: string; payerUserId: string | null };
     }
   | {
-      /** The gateway gave up on a refund (#80); finance is told to act. */
+      /** The gateway gave up on a refund; finance is told to act.*/
       type: "refund.failed";
       aggregate: { type: "refund"; id: string };
       payload: { refundId: string };
     }
   | {
-      /** A teen with no guardian yet asked one to verify and accept (#81). */
+      /** A teen with no guardian yet asked one to verify and accept.*/
       type: "guardian.guardian_requested";
       aggregate: { type: "guardian_invitation"; id: string };
       payload: { requestId: string };
     }
   | {
       /**
-       * A competition manager sent an announcement (#84): its confirmed
+       * A competition manager sent an announcement: its confirmed
        * registrants are told. Ids only: who they are is planned again when
        * it goes.
        */
@@ -831,7 +831,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * One person is to be told of a breach (#116). The dispatcher reads
+       * One person is to be told of a breach. The dispatcher reads
        * their saved scope in the breach log and checks it before each send.
        */
       type: "breach.principal_notice";
@@ -843,7 +843,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * Every account is to be told of a breach (#116): the fan-out job
+       * Every account is to be told of a breach: the fan-out job
        * plans the next `pageSize` accounts after `afterUserId` (null: from
        * the first), then saves itself again for the page after.
        */
@@ -856,14 +856,14 @@ export type DomainEvent =
       };
     }
   | {
-      /** The authority is to be emailed about a breach (#116). */
+      /** The authority is to be emailed about a breach.*/
       type: "breach.authority_notice";
       aggregate: { type: "breach"; id: string };
       payload: { breachId: string };
     }
   | {
       /**
-       * A privacy rights request was filed (#115): the requester's receipt
+       * A privacy rights request was filed: the requester's receipt
        * and the grievance officers' in-app note go by route row.
        */
       type: "privacy_request.submitted";
@@ -883,7 +883,7 @@ export type DomainEvent =
       payload: { requestId: string };
     }
   | {
-      /** The grievance officer asked for an access request's export (#115b). */
+      /** The grievance officer asked for an access request's export.*/
       type: "privacy_request.export_requested";
       aggregate: { type: "privacy_request"; id: string };
       payload: { requestId: string };
@@ -895,14 +895,14 @@ export type DomainEvent =
       payload: { requestId: string };
     }
   | {
-      /** The grievance officer approved an erasure's plan (#115b). */
+      /** The grievance officer approved an erasure's plan.*/
       type: "privacy_request.erasure_approved";
       aggregate: { type: "privacy_request"; id: string };
       payload: { requestId: string };
     }
   | {
       /**
-       * The daily overdue digest for one grievance officer (#115): counts
+       * The daily overdue digest for one grievance officer: counts
        * only, never who a request is about.
        */
       type: "privacy_request.overdue_digest";
@@ -926,7 +926,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * One recipient's message of a sent campaign (#126) is due. The
+       * One recipient's message of a sent campaign is due. The
        * handler checks the consent it rests on again before it goes.
        */
       type: "campaign.message_due";
@@ -935,7 +935,7 @@ export type DomainEvent =
     }
   | {
       /**
-       * The registration's competition was cancelled (#80). Its family
+       * The registration's competition was cancelled. Its family
        * contact (or the adult whose own it is) is told, with how its fee
        * comes back: `refund` says through the gateway, by hand, from the
        * gateway's dashboard, or none.
@@ -946,14 +946,14 @@ export type DomainEvent =
         registrationId: string;
         competitionId: string;
         refund: FeeReturn;
-        /** It was held for a guardian (#81) when it was cancelled. */
+        /** It was held for a guardian when it was cancelled.*/
         awaitingGuardian?: boolean;
       };
     }
   | {
       /**
        * The competition an institution registered for was cancelled
-       * (#80); its coordinators and authorised person are told.
+       *its coordinators and authorised person are told.
        */
       type: "institution_registration.competition_cancelled";
       aggregate: { type: "institution_registration"; id: string };
@@ -1003,7 +1003,7 @@ export type DomainEvent =
       aggregate: { type: "event_registration"; id: string };
       payload: { registrationId: string };
     }
-  // Volunteer applications (#123): a 14- to 17-year-old applied and their
+  // Volunteer applications: a 14- to 17-year-old applied and their
   // guardians are asked; an application reached the community team; a
   // community manager approved it (the volunteer role is granted) or
   // declined it with a reason.
@@ -1034,7 +1034,7 @@ export type DomainEvent =
       aggregate: { type: "volunteer_hours_entry"; id: string };
       payload: { entryId: string };
     }
-  // Adoption applications (#130): one was made, the coordinator moved it,
+  // Adoption applications: one was made, the coordinator moved it,
   // the applicant withdrew it, or the animal's listing closed. The
   // applicant, the listing organisation and the coordinators are told.
   | AdoptionApplicationEvent<"adoption.application_submitted">
@@ -1052,14 +1052,14 @@ type AmbassadorApplicationEvent<T extends `ambassador.${string}`> = {
   payload: { applicationId: string };
 };
 
-/** Something happened to a volunteer application (#123). Ids only. */
+/** Something happened to a volunteer application. Ids only.*/
 type VolunteerApplicationEvent<T extends `volunteer.${string}`> = {
   type: T;
   aggregate: { type: "volunteer_application"; id: string };
   payload: { applicationId: string };
 };
 
-/** Something happened to an adoption application (#130). Ids only. */
+/** Something happened to an adoption application. Ids only.*/
 type AdoptionApplicationEvent<T extends `adoption.${string}`> = {
   type: T;
   aggregate: { type: "adoption_application"; id: string };
@@ -1412,7 +1412,7 @@ export const EVENT_PAYLOADS = {
   "adoption.application_listing_closed": ADOPTION_APPLICATION,
 } satisfies { [T in EventType]: z.ZodType<EventOf<T>["payload"]> };
 
-/** Validate a stored event, including withdrawals written before #82. */
+/** Validate a stored event, including withdrawals written.*/
 export function parseStoredEventPayload(
   type: EventType,
   payload: Record<string, unknown>
@@ -1454,7 +1454,7 @@ export const SUBSCRIBERS = {
   "identity.workos_erasure_approved": ["identity.erase_workos_user"],
   "files.file_uploaded": ["files.scan_file"],
   // The modules that act on a withdrawal (gallery, social, auctions,
-  // campaigns: #119, #126, #131) add their handlers here.
+  // campaigns:,,) add their handlers here.
   "consent.withdrawn": [
     "notifications.dispatch",
     "auctions.withdraw_consent",
@@ -1463,26 +1463,26 @@ export const SUBSCRIBERS = {
   ],
   "consent.link_sent": ["consent_links.deliver"],
   // files.process_image runs in worker-media only: the media queue
-  // (./queues.ts). An entry's file follows each step of its own (#85):
+  // (./queues.ts). An entry's file follows each step of its own:
   // entries.apply_file_outcome reads where the file stands, so the order
   // these arrive in doesn't matter.
   "files.processing_requested": [
     "files.process_image",
     "entries.apply_file_outcome",
   ],
-  // files.process_video runs in worker-media only, like process_image (#86).
+  // files.process_video runs in worker-media only, like process_image.
   "files.video_processing_requested": [
     "files.process_video",
     "entries.apply_file_outcome",
   ],
-  // Essay PDF rasterisation also runs only in worker-media (#96).
+  // Essay PDF rasterisation also runs only in worker-media.
   "files.pdf_processing_requested": [
     "files.process_pdf",
     "entries.apply_file_outcome",
   ],
-  // A file that needs no derivatives is ready once its scan passes (#86).
+  // A file that needs no derivatives is ready once its scan passes.
   "files.file_ready": ["entries.apply_file_outcome"],
-  // A post image's public copies follow its derivatives (#112).
+  // A post image's public copies follow its derivatives.
   "files.file_processed": [
     "cms.publish_post_image",
     "entries.apply_file_outcome",
@@ -1492,11 +1492,11 @@ export const SUBSCRIBERS = {
   "files.file_rejected": ["entries.apply_file_outcome"],
   "entry.upload_grant_issued": ["entries.expire_upload_grant"],
   "entry.sweep_staged_upload": ["entries.sweep_staged_upload"],
-  // The participant's, or their guardian's, messages go by route row (#85).
+  // The participant's, or their guardian's, messages go by route row.
   // A school's student's family contact isn't a user: their receipt goes
-  // by its own handler (#87).
+  // by its own handler.
   // An individual entry submitted after submissions closed goes on to FOA
-  // at once (#92).
+  // at once.
   "entry.submitted": [
     "notifications.dispatch",
     "entries.send_family_receipt",
@@ -1504,7 +1504,7 @@ export const SUBSCRIBERS = {
   ],
   "entry.file_rejected": ["notifications.dispatch"],
   "entry.file_failed": ["notifications.dispatch"],
-  // The owner hears FOA's decisions by route row (#127). No route names
+  // The owner hears FOA's decisions by route row. No route names
   // a submission yet: staff find it in the review queue.
   "directory.listing_submitted": ["notifications.dispatch"],
   "directory.listing_verified": ["notifications.dispatch"],
@@ -1515,16 +1515,16 @@ export const SUBSCRIBERS = {
   "institution.rejected": ["notifications.dispatch"],
   "institution.suspended": ["notifications.dispatch"],
   "institution.reinstated": ["notifications.dispatch"],
-  // The shortlist deadline also makes unfinished school rounds overdue (#90).
+  // The shortlist deadline also makes unfinished school rounds overdue.
   "competitions.key_date_scheduled": [
     "competitions.advance_status",
     "school_round.mark_overdue",
   ],
-  // Each keeps the competition's reminders in step with it (#84).
+  // Each keeps the competition's reminders in step with it.
   "competition.published": ["reminders.schedule"],
   "competition.key_dates_changed": ["reminders.schedule"],
   "competition.cancelled": ["reminders.schedule"],
-  // One handler reminds whoever owes the deadline when it runs (#84).
+  // One handler reminds whoever owes the deadline when it runs.
   "nightly.ledger_reconcile": ["nightly.ledger_reconcile"],
   "nightly.ledger_expire_approvals": ["nightly.ledger_expire_approvals"],
   "nightly.privacy_retention": ["nightly.privacy_retention"],
@@ -1535,7 +1535,7 @@ export const SUBSCRIBERS = {
   "nightly.reminders_sync": ["nightly.reminders_sync"],
   "reminder.due": ["reminders.run"],
   // An invitee has no account yet, so no route row can name them: the
-  // invitation goes to the invited address itself (#74).
+  // invitation goes to the invited address itself.
   "judging.judge_invited": ["judging.send_invitation"],
   "institution.coordinator_invited": [
     "institutions.send_coordinator_invitation",
@@ -1546,7 +1546,7 @@ export const SUBSCRIBERS = {
     "notifications.dispatch",
     "contact.send_acknowledgement",
   ],
-  // The safeguarding leads' alert (#116).
+  // The safeguarding leads' alert.
   "safeguarding.report_submitted": ["notifications.dispatch"],
   "cms.post_scheduled": ["cms.publish_scheduled_post"],
   // No route sends anything for it yet; a "new story" message can follow it.
@@ -1555,11 +1555,11 @@ export const SUBSCRIBERS = {
   // Each guard's retryOn events (modules/competitions/transition-guards.ts).
   "rubric.published": ["competitions.retry_blocked_moves"],
   "competition.disciplines_changed": ["competitions.retry_blocked_moves"],
-  // The competition's school rounds open (#89).
+  // The competition's school rounds open.
   "competition.school_judging_started": ["school_round.open_rounds"],
-  // Individual entries go on to FOA when submissions close (#92).
+  // Individual entries go on to FOA when submissions close.
   "competition.submissions_closed": ["verification.forward_individual_entries"],
-  // The participant, guardian or coordinators hear by route row (#92).
+  // The participant, guardian or coordinators hear by route row.
   "artwork.requested": ["notifications.dispatch", "reminders.schedule_artwork"],
   "artwork.dispatched": ["reminders.schedule_artwork"],
   "artwork.received": ["notifications.dispatch", "reminders.schedule_artwork"],
@@ -1613,10 +1613,10 @@ export const SUBSCRIBERS = {
 
   "entry.foa_verified": ["notifications.dispatch"],
   "entry.sent_back": ["notifications.dispatch"],
-  // A resubmitted file went live: the entry returns to FOA (#92).
+  // A resubmitted file went live: the entry returns to FOA.
   "entry.replacement_live": ["verification.return_resubmission"],
-  // Each family is told the outcome, one event per entry (#89).
-  // A finished round also retries the refused move to FOA judging (#90).
+  // Each family is told the outcome, one event per entry.
+  // A finished round also retries the refused move to FOA judging.
   "school_round.shortlist_finalised": [
     "school_round.queue_family_outcomes",
     "competitions.retry_blocked_moves",
@@ -1625,28 +1625,28 @@ export const SUBSCRIBERS = {
     "school_round.queue_family_outcomes",
     "competitions.retry_blocked_moves",
   ],
-  // Its coordinators hear by route row (`institution_coordinators`, #90).
+  // Its coordinators hear by route row (`institution_coordinators`).
   "school_round.overdue": ["notifications.dispatch"],
   // The family contact isn't a user: the message goes by the school
-  // round's own handler, by its `family_contact` route (#89).
+  // round's own handler, by its `family_contact` route.
   "entry.school_shortlisted": ["school_round.send_family_outcome"],
   "entry.not_shortlisted": ["school_round.send_family_outcome"],
   "registration.not_shortlisted": ["school_round.send_family_outcome"],
   // The principal is a contact on the institution, not a user, so no
-  // route row can name them: the message goes by its own handler (#75).
+  // route row can name them: the message goes by its own handler.
   "registration.institution_registered": ["registration.notify_principal"],
   // The family contact isn't a user, so no route row can name them: the
-  // confirmation goes by its own handler (#77). An adult's own goes by
-  // route row (#78).
+  // confirmation goes by its own handler. An adult's own goes by
+  // route row.
   "registration.confirmed": [
     "registration.send_confirmation",
     "notifications.dispatch",
   ],
-  // The payer's receipt goes by route row (#77).
+  // The payer's receipt goes by route row.
   "payment.batch_captured": ["notifications.dispatch", "ledger.post_capture"],
   // A guest donor has no account, so no route row can name them: the
   // donations module emails the address they gave, with its route's
-  // template, and minting each receipt link as the message goes (#106).
+  // template, and minting each receipt link as the message goes.
   "donation.captured": ["donations.send_thank_you", "ledger.post_donation"],
   "donation.foreign_payment_received": ["ledger.post_foreign_donation"],
   "donation.refunded": ["donations.send_refund_notice"],
@@ -1658,53 +1658,53 @@ export const SUBSCRIBERS = {
   "recurring_donation.cancel_requested": ["recurring_donations.cancel"],
   "receipt.link_requested": ["donations.send_receipt_link"],
   // The teen may have no account yet, so no route row can name them: the
-  // invitation goes to the invited address by its own handler (#81).
+  // invitation goes to the invited address by its own handler.
   "guardian.teen_invited": ["guardians.send_teen_invitation"],
-  // The one funnel to the gateway (#80): approval, system refunds, retries.
+  // The one funnel to the gateway: approval, system refunds, retries.
   "refund.approved": ["refunds.send"],
-  // The payer's notice and finance's alert go by route row (#80).
+  // The payer's notice and finance's alert go by route row.
   "refund.processed": ["notifications.dispatch", "ledger.post_refund"],
   "refund.dashboard_processed": ["notifications.dispatch"],
   "refund.failed": ["notifications.dispatch"],
   // The guardian a teen names may have no account yet: the request goes to
-  // the address the teen gave by its own handler (#81).
+  // the address the teen gave by its own handler.
   "guardian.guardian_requested": ["guardians.send_guardian_request"],
-  // One handler reaches accounts and contact details from one roster (#84).
+  // One handler reaches accounts and contact details from one roster.
   "competition.announcement_sent": ["announcements.fan_out"],
-  // A breach notice goes by route row (audience `breach_recipient`, #116).
+  // A breach notice goes by route row (audience `breach_recipient`).
   "breach.principal_notice": ["notifications.dispatch"],
   // Plans one page of a breach's notices to every account, in the worker.
   "breach.fan_out_requested": ["breaches.fan_out"],
   // The authority is an address, not a user, so no route row can name it:
-  // the email goes by its own handler, with its route's template (#116).
+  // the email goes by its own handler, with its route's template.
   "breach.authority_notice": ["breaches.send_authority_notice"],
   // The requester's receipt and outcome, and the grievance officers'
-  // notes, go by route row (#115).
+  // notes, go by route row.
   "privacy_request.submitted": ["notifications.dispatch"],
   "privacy_request.rejected": ["notifications.dispatch"],
   "privacy_request.completed": ["notifications.dispatch"],
   "privacy_request.overdue_digest": ["notifications.dispatch"],
-  // The export and erasure jobs, in the worker (#115b). Each is safe to
+  // The export and erasure jobs, in the worker. Each is safe to
   // repeat: a finished export or erasure is left alone.
   "privacy_request.export_requested": ["privacy.build_export"],
   "privacy_request.export_expired": ["privacy.expire_export"],
   "privacy_request.erasure_approved": ["privacy.execute_erasure"],
   // The campaigns module plans its own channels on the consent each
-  // message rests on, with its route's template (#126).
+  // message rests on, with its route's template.
   "survey.invitation_due": ["surveys.deliver_invitation"],
   "competition_invitation.due": ["invitations.deliver"],
   "campaign.message_due": ["campaigns.deliver_message"],
   // The family contact isn't a user: their message goes by its own
   // handler, as the confirmation's does; an adult's own and a minor's
-  // guardians' go by route row (#80).
+  // guardians' go by route row.
   "registration.competition_cancelled": [
     "registration.send_cancellation",
     "notifications.dispatch",
   ],
-  // The coordinators' notice goes by route row (#80).
+  // The coordinators' notice goes by route row.
   "institution_registration.competition_cancelled": ["notifications.dispatch"],
   // The applicant, their guardians and the community team are told by
-  // route row (#123).
+  // route row.
   "club.decision_recorded": ["notifications.dispatch"],
   "volunteer.guardian_approval_requested": ["notifications.dispatch"],
   "volunteer.application_submitted": ["notifications.dispatch"],
@@ -1714,7 +1714,7 @@ export const SUBSCRIBERS = {
   "volunteer.hours_approved": ["notifications.dispatch"],
   "volunteer.hours_rejected": ["notifications.dispatch"],
   // The applicant, the listing organisation's representatives and the
-  // coordinators are told by route row (#130).
+  // coordinators are told by route row.
   "adoption.application_submitted": ["notifications.dispatch"],
   "adoption.application_under_review": ["notifications.dispatch"],
   "adoption.application_in_contact": ["notifications.dispatch"],

@@ -1,4 +1,4 @@
-// Typed essays (#86): how the text is cleaned up, counted and limited. The
+// Typed essays: how the text is cleaned up, counted and limited. The
 // essay form counts and checks as the participant types, and
 // submitEssayText checks again; the text is then stored through the
 // rich-text sanitiser's `essay` profile (src/server/rich-text/essay.ts) as
@@ -21,7 +21,7 @@ export type EssayRule = {
   maxChars: number;
 };
 
-/** Until FOA sets its own (HR-37): 1500 words. */
+/** Until FOA sets its own: 1500 words.*/
 export const DEFAULT_ESSAY_RULE: EssayRule = {
   maxWords: 1500,
   maxChars: ESSAY_MAX_CHARS,

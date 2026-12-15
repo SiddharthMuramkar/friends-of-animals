@@ -22,7 +22,7 @@ export default function Page({ searchParams }: PageProps<"/sign-up">) {
   return (
     <>
       {/* The form opens without the database; wake a sleeping one for
-          the code request while the Visitor types (#324 round 3). */}
+          the code request while the Visitor types.*/}
       <DatabaseWake />
       <AuthPage
         intent="sign-up"

@@ -1,4 +1,4 @@
-// withdrawStudent({ institutionId, reference, registrationId }) (#75): a
+// withdrawStudent({ institutionId, reference, registrationId }): a
 // coordinator, or the authorised person, withdraws a student enrolled
 // under the institution's registration while registration is open. The
 // registration stays, withdrawn, as history; enrolling the child again

@@ -1,4 +1,4 @@
-// The second-factor module (#60): staff two-factor authentication and
+// The second-factor module: staff two-factor authentication and
 // step-up. Its use cases join `as(actor)` through `secondFactorUseCases`.
 
 import type { UseCaseContext } from "../../use-cases";

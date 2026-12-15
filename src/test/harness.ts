@@ -1,4 +1,4 @@
-// The Seam 1 harness (#55 "Testing Decisions"). A test builds one harness,
+// The unit-test harness ("Testing Decisions"). A test builds one harness,
 // sets up its world with seed builders, calls use cases exactly as server
 // actions do, and asserts on what came back, what the fakes received and
 // which rows exist:
@@ -11,7 +11,7 @@
 // Each harness has its own PGlite database (real migrations), fake clock and
 // fakes, so tests share nothing. Tickets that add a port append its fake
 // here and in src/server/deps.ts. Outbox events are not a port: `drain()`
-// runs the real relay over these deps. See README.md, "Testing and CI".
+// runs the real relay over these deps.
 
 import { randomBytes } from "node:crypto";
 import { onTestFinished, vi } from "vitest";
@@ -149,11 +149,11 @@ export interface Harness {
 /** Documentation addresses (RFC 5737) and an obvious user agent. */
 const DEFAULT_META: RequestMeta = {
   ip: "203.0.113.10",
-  userAgent: "Seam 1 test",
+  userAgent: "Test harness",
 };
 
 export const TEST_AUTH = {
-  secret: "seam-1-test-secret-0123456789abcdef",
+  secret: "unit-test-secret-0123456789abcdef0123",
   baseUrl: "http://localhost:3000",
 };
 
@@ -165,7 +165,7 @@ export const TEST_FILES = {
   bucket: "foa-files-test",
   keyPrefix: "local/",
   appEnv: "local",
-  /** Where the public bucket's objects are served (#112b). */
+  /** Where the public bucket's objects are served.*/
   publicBaseUrl: "https://assets.foa.example.test/",
 } as const;
 

@@ -1,4 +1,4 @@
-// registerAsGuardian({ fullName, phone?, adultDeclared }) (#81): a signed-in
+// registerAsGuardian({ fullName, phone?, adultDeclared }): a signed-in
 // member declares "I am 18 or older and the parent or lawful guardian" and
 // gives their name and, if they like, a phone. That makes them an
 // unverified guardian: the code that verifies them comes next
@@ -11,7 +11,7 @@
 // An account known to be a minor's can't declare itself a guardian: a
 // teen whose login is linked to a child's profile, or one who registered
 // alone with a date of birth under 18 (./own-profile.ts), whose profile
-// is held for the guardian they asked (#81).
+// is held for the guardian they asked.
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";

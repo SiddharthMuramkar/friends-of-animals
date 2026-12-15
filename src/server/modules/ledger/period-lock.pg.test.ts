@@ -12,7 +12,7 @@ import { createPgWorld, type PgWorld } from "@/test/pg";
 
 import { nextPeriodMonth, periodStart } from "./domain/period";
 
-// #109 on real Postgres: a lock approved while a posting into the same
+//  on real Postgres: a lock approved while a posting into the same
 // month is in flight waits for that posting (the posting holds ROW
 // EXCLUSIVE on ledger_period from before it reads the lock line; the lock
 // needs SHARE ROW EXCLUSIVE), so the posting either counts in the month

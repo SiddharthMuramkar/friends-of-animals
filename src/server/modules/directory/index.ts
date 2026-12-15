@@ -1,7 +1,7 @@
-// The directory module (#127): NGO directory listings, their registration
+// The directory module: NGO directory listings, their registration
 // by an organisation or an individual rescuer, FOA staff's verification,
 // the public read of a verified listing, and search by service and
-// distance (#128). Adoption listings (#129) build on it. Its use cases
+// distance. Adoption listings build on it. Its use cases
 // join `as(actor)` through `directoryUseCases`.
 
 import type { UseCaseContext } from "../../use-cases";

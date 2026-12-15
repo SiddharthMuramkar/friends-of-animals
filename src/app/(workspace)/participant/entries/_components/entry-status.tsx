@@ -11,7 +11,7 @@ const TONES: Partial<Record<EntryStatus, "green" | "marigold" | "pink">> = {
   failed: "pink",
 };
 
-/** The checks an entry is still in name its kind of work (#86). */
+/** The checks an entry is still in name its kind of work.*/
 const BY_FORMAT = new Set<EntryStatus>(["processing", "rejected", "failed"]);
 
 export async function EntryStatusChip({

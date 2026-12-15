@@ -1,4 +1,4 @@
-// The safeguarding module's use cases, as `as(actor)` exposes them (#116).
+// The safeguarding module's use cases, as `as(actor)` exposes them.
 
 import type { UseCaseContext } from "../../use-cases";
 import {

@@ -1,6 +1,6 @@
 // The R2 adapter for ObjectStorage, through R2's S3-compatible API with the
 // AWS SDK. Path-style URLs on the account and bucket jurisdiction endpoint.
-// the bucket's CORS rules (owner residue HR-06/HR-13) must allow PUT from
+// the bucket's CORS rules (owner residue/) must allow PUT from
 // the site's origins for browser uploads. Another S3-compatible store
 // (S3 Mumbai) needs only another endpoint, region and credentials.
 //

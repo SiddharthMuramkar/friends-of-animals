@@ -19,7 +19,7 @@ import {
   statusesOf,
 } from "./testing";
 
-// #80 slice 3: what the gateway makes of a refund, however its signals
+//  slice 3: what the gateway makes of a refund, however its signals
 // arrive. A pending refund waits (processing) until a refund webhook says
 // it is processed or failed; a failed one can be retried by finance; a
 // refund whose answer was lost is adopted, never sent twice. A batch paid

@@ -202,7 +202,7 @@ export default async function Page() {
               title={t("hero.title")}
               lead={t("hero.lead")}
             />
-            {/* Site facts preview here (#111): in Draft Mode, say so. */}
+            {/* Site facts preview here: in Draft Mode, say so.*/}
             <Live fallback={null} load={loadFactsPreview}>
               {(preview) => (preview ? <CmsDraftPreview {...preview} /> : null)}
             </Live>
@@ -241,7 +241,7 @@ export default async function Page() {
           {/* On phones a half-width print, smaller than the safety note's
               text, so text stays the LCP element (see /donate). LcpPhoto,
               not Photo: next/image's client code would cost this page
-              about 5.7 kB of its JS budget (#55). */}
+              about 5.7 kB of its JS budget.*/}
           <LcpPhoto
             id="dog-thrissur-happy-white"
             sizes="(min-width: 1024px) min(40vw, 512px), (min-width: 640px) min(92vw, 512px), 46vw"

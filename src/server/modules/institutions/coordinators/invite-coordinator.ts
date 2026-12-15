@@ -1,4 +1,4 @@
-// inviteCoordinator({ institutionId, identifier }) (#74): the authorised
+// inviteCoordinator({ institutionId, identifier }): the authorised
 // person of a verified institution invites a teacher, by email, to
 // coordinate for it. The invitation and its outbox event commit together;
 // the message goes out when the outbox delivers the event

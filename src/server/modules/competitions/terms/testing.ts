@@ -1,4 +1,4 @@
-// Shared set-up for the competition terms' Seam 1 tests: competitions in
+// Shared set-up for the competition terms' unit-test tests: competitions in
 // any status and participation, the people who act on them, and the rows
 // to assert on. Test code only; nothing in the app imports it.
 
@@ -22,7 +22,7 @@ let competitions = 0;
 
 /**
  * A competition straight in the table, in any status (the use cases that
- * publish and open registration belong to #70 and #71).
+ * publish and open registration belong to and).
  */
 export async function seedCompetition(
   h: Harness,
@@ -70,7 +70,7 @@ export async function signInWith(
   return h.signIn(user);
 }
 
-/** A consent document source in #64's markup, with a marker per version. */
+/** A consent document source markup, with a marker per version.*/
 export function documentSource(marker: string): string {
   return `## Taking part\n\nDraft competition terms, ${marker}. Not FOA's words.`;
 }
@@ -78,7 +78,7 @@ export function documentSource(marker: string): string {
 /**
  * Publishes the next version of `purpose`; returns it. The privacy notice
  * is the privacy page's text, so a content manager publishes that page
- * (#111); staff admins publish the others on #64's screen.
+ *staff admins publish the others on the screen.
  */
 export async function publishDocument(
   h: Harness,

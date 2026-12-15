@@ -1,5 +1,5 @@
-// The student import's two downloads (#76), as a plain function over the
-// use cases so they are tested at Seam 1; the route handlers only resolve
+// The student import's two downloads, as a plain function over the
+// use cases so they are tested at unit-test; the route handlers only resolve
 // the actor and pass the request in.
 //
 //   GET .../import/template.csv?institution=<id>  the blank template

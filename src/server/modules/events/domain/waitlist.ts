@@ -1,4 +1,4 @@
-// Places and the waitlist (#125). An event has a capacity (or none, for
+// Places and the waitlist. An event has a capacity (or none, for
 // unlimited places). Registering takes a place while one is left, else
 // joins the waitlist, else is refused. A freed place, or a raised capacity,
 // promotes the people waiting longest, in the same transaction that freed

@@ -1,7 +1,7 @@
 // Which clean files get derived copies, of which kinds, and where those
 // copies are stored. A module whose uploads need derivatives adds its
 // purpose to its derivative registry (85a owns this
-// registry; #85's entries, #86 video, #102 stamping, #103 gallery and #129
+// registry; the entries, video, stamping, gallery and
 // adoption append to it). A file with no kinds here gets no media job at
 // all: it is ready as soon as its scan passes (a payment proof, for example).
 //
@@ -24,24 +24,24 @@ import {
 export const IMAGE_DERIVATIVES: {
   readonly [P in FilePurpose]?: readonly DerivativeKind[];
 } = {
-  /** Lets the test uploads prove the media job end to end (Seam 1, previews). */
+  /** Lets the test uploads prove the media job end to end (unit-test, previews).*/
   test_upload: ["thumb_320", "display_1600"],
-  /** A post's images: only these copies are ever public (#112). */
+  /** A post's images: only these copies are ever public.*/
   cms_image: ["post_cover_1200", "post_inline_960"],
   /**
-   * An entry's picture (#85): the thumbnail on the participant's own
+   * An entry's picture: the thumbnail on the participant's own
    * pages, the large copy for staff, verifiers and judges.
    */
   entry_image: ["thumb_320", "display_1600"],
   /**
-   * An adoptable animal's photo (#129): cards, the animal's page on a
+   * An adoptable animal's photo: cards, the animal's page on a
    * phone and on a wide screen. Only these copies are ever public, through
    * /media/adoption/<photoId>/<kind>.
    */
   adoption_photo: ["thumb_320", "display_800", "display_1600"],
 };
 
-/** The derived copies each purpose's videos get (#86). */
+/** The derived copies each purpose's videos get.*/
 export const VIDEO_DERIVATIVES: {
   readonly [P in FilePurpose]?: readonly VideoDerivativeKind[];
 } = {

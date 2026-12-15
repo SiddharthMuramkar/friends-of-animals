@@ -1,4 +1,4 @@
-// listInstitutionSubmissions({ institutionId, reference }) (#87): the
+// listInstitutionSubmissions({ institutionId, reference }): the
 // coordinator's submission roster for one institution registration. Every
 // student enrolled in it, by name, with their registration number, their
 // entry's Entry ID and status, and the next step (submit, replace, retry)

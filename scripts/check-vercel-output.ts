@@ -5,9 +5,9 @@
 // ran in. Exits non-zero on a failure, which stops the deploy.
 //
 // - The proxy's function must load as CommonJS. The builder leaves out the
-//   file that says so; this adds it (#291, ./vercel-output.ts).
+//   file that says so; this adds it (./vercel-output.ts).
 // - No function may carry the whole repository: a cold start loads what a
-//   function carries (#324 round 2).
+//   function carries.
 
 import {
   checkHostedImageJobBundle,

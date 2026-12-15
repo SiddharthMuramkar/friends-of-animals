@@ -1,4 +1,4 @@
-// Who may run the directory use cases (#127): their rules in the platform
+// Who may run the directory use cases: their rules in the platform
 // policy (src/server/access/policies.ts). Anyone signed in may register a
 // listing. The listing's own people act for it: the person who registered
 // it until FOA first verifies it, then its organisation representatives

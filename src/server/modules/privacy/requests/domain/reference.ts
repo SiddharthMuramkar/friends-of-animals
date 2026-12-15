@@ -1,9 +1,9 @@
-// The human reference of a rights request (#115), such as `PR-27-8H3TZQ`:
+// The human reference of a rights request, such as `PR-27-8H3TZQ`:
 // "PR", the two-digit year it was filed in (India's calendar), then six
 // random Crockford base32 symbols. Requesters quote it to the grievance
 // officer; it is never derived from personal data, and the internal id
 // stays a UUIDv7. The returned format plugs into the shared code generator
-// (#73's `withUniqueCode`), which draws the symbols and retries on a clash.
+// (`withUniqueCode`), which draws the symbols and retries on a clash.
 //
 // Pure, and loads under plain Node.
 

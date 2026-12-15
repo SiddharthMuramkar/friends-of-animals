@@ -38,7 +38,7 @@ const viewHref = (view: RefundListState) =>
   view === "waiting" ? ADMIN_REFUNDS : `${ADMIN_REFUNDS}?view=${view}`;
 
 /**
- * The refunds queue (#80): refunds waiting for finance by default, those
+ * The refunds queue: refunds waiting for finance by default, those
  * on their way with `?view=in_progress`, and done ones with `?view=done`.
  * Finance, staff admins, super admins and global competition managers.
  */

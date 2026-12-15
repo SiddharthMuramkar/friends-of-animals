@@ -1,5 +1,5 @@
 // What the "report a concern" form shows after each try, from the use
-// case's result (#116). Pure, so the mapping is tested without a page.
+// case's result. Pure, so the mapping is tested without a page.
 // A sent report leaves the form for /safeguarding/report/sent, which shows
 // nothing of it.
 

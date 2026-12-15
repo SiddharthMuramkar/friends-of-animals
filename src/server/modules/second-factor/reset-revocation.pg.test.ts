@@ -1,4 +1,4 @@
-// HR-19's administrative reset against a revocation of the initiating
+//'s administrative reset against a revocation of the initiating
 // administrator's session, from separate connections on real PostgreSQL
 // (`pnpm test:pg`). The reset must authorize and commit under a lock that
 // a revocation of that session waits for, so a revoked initiator never

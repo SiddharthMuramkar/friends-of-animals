@@ -1,4 +1,4 @@
-// Who a rights request involves (#115): the requester's age, the children a
+// Who a rights request involves: the requester's age, the children a
 // guardian may file for and see, and the grievance officers. Use cases read
 // these facts and the pure rules in ./domain decide.
 //
@@ -33,8 +33,8 @@ function ageOf(cipher: FieldCipher, dobCiphertext: string, now: Date): number {
 }
 
 /**
- * The requester's age from their own participant profile (#78) or the
- * child profile their teen login belongs to (#81); null when they have
+ * The requester's age from their own participant profile or the
+ * child profile their teen login belongs to; null when they have
  * neither, as an adult who never registered.
  */
 export async function requesterAge(
@@ -105,7 +105,7 @@ export async function childFacts(
 /** A child a verified guardian looks after, as rights requests name them. */
 export type GuardedChild = {
   profileId: string;
-  /** A teen's own login (#81), whose own requests the guardian sees. */
+  /** A teen's own login, whose own requests the guardian sees.*/
   loginUserId: string | null;
   name: string;
 };

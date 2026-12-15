@@ -1,4 +1,4 @@
-// #115a: the grievance officer's queue, with due dates, overdue flags and
+// the grievance officer's queue, with due dates, overdue flags and
 // assignment, and the request page. Only a grievance officer opens it.
 
 import { eq } from "drizzle-orm";

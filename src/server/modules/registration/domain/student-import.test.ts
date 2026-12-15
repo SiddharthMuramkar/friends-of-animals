@@ -26,7 +26,7 @@ const CONTEXT: EnrolmentContext = {
   },
 };
 
-/** #75's rules, with a blind index that shows what it hashed. */
+/** the rules, with a blind index that shows what it hashed.*/
 const prepare = (input: StudentInput) =>
   prepareStudent(CONTEXT, input, {
     normalisePhone: normaliseStudentPhone,
@@ -65,7 +65,7 @@ describe("prepareImportRows", () => {
     ]);
   });
 
-  it("reports a row the student rules refuse, with #75's problems", () => {
+  it("reports a row the student rules refuse, with student validation problems", () => {
     const file = readFile(
       "full_name,date_of_birth,guardian_name,guardian_relationship,guardian_phone\r\n" +
         ",31/02/2016,,,\r\n" +

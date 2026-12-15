@@ -8,8 +8,8 @@ import { createHarness } from "@/test/harness";
 import { REMINDERS } from "./registry";
 import { REMINDER_OFFSET_SETTINGS } from "./offset-settings";
 
-// #84 84b: what each reminder in the registry needs, so a later one (#90,
-// #93, #125) that forgets a part fails here: a unique name the table
+//  84b: what each reminder in the registry needs, so a later one (,
+// that forgets a part fails here: a unique name the table
 // accepts, hour settings in the catalogue, and its template with routes
 // on `reminder.due` for accounts and for contacts without one.
 

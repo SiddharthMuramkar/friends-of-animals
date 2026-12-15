@@ -1,4 +1,4 @@
-// Editing and publishing CMS documents (#111).
+// Editing and publishing CMS documents.
 //
 //   listCmsDocuments()               → content manager
 //   listRevisions({ key })           → content manager
@@ -6,7 +6,7 @@
 //   publishRevision({ revisionId, confirmVersion? })
 //                                    → content manager; for the privacy
 //                                      notice and the terms, super admin
-//                                      after Step-up, confirmed (#370)
+//                                      after Step-up, confirmed
 //
 // A document has at most one open draft, edited in place, and at most one
 // published revision. Publishing numbers the draft and supersedes the one
@@ -214,7 +214,7 @@ export async function saveDraft(
 
 /**
  * Who may publish the revision: a content manager, or for the privacy
- * notice and terms a super admin after Step-up (#370). A revision that
+ * notice and terms a super admin after Step-up. A revision that
  * doesn't exist is checked as an ordinary document, so nobody else learns
  * whether it does.
  */

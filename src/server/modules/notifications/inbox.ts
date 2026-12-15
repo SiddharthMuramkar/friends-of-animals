@@ -1,4 +1,4 @@
-// The in-app inbox (#69): a signed-in user's own messages.
+// The in-app inbox: a signed-in user's own messages.
 //
 //   listInbox({ limit? })        → newest first
 //   countUnread()                → for the header badge

@@ -5,7 +5,7 @@ import { as } from "@/server/app";
 import type { PublicListing } from "@/server/modules/directory";
 import { isListingSlug } from "@/server/modules/directory/domain/slug";
 
-// The public listing page's read (#127). Privacy erasure runs in the
+// The public listing page's read. Privacy erasure runs in the
 // worker, which cannot invalidate Next.js cache tags. Read current data
 // in the page's Suspense boundary so a withdrawn contact cannot be served
 // from a previously cached public projection.

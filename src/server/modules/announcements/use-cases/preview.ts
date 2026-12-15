@@ -1,5 +1,5 @@
 // previewAnnouncement({ id }): what an announcement will say and who it
-// will reach, before it is sent (#84). It renders the email and the inbox
+// will reach, before it is sent. It renders the email and the inbox
 // message from the current templates for a sample recipient, and counts
 // the recipients from the registrations as they are now. It sends nothing
 // and writes nothing.

@@ -1,4 +1,4 @@
-// getPaymentBatch({ institutionId, batchId }) (#77): one batch as its
+// getPaymentBatch({ institutionId, batchId }): one batch as its
 // institution's coordinators see it: what it charges, its status, the
 // students it paid (or pays) for with their registration numbers once
 // confirmed, and, while it waits for payment, the checkout to open again.

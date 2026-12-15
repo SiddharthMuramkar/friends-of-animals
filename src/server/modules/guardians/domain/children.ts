@@ -10,7 +10,7 @@
 
 import { ADULT_AGE } from "../../participants/domain/age";
 
-/** The age from which a person is an adult and registers themselves (#78). */
+/** The age from which a person is an adult and registers themselves.*/
 export { ADULT_AGE };
 
 /** The age from which a child may have an own login. */
@@ -128,8 +128,8 @@ export function decideTeenAcceptance(input: {
     /** Holds any role beyond member and participant. */
     holdsOtherRole: boolean;
     /**
-     * A profile of their own: an adult's (#78), so the login can't be a
-     * child's; or a teen's held for a guardian they asked (#81).
+     * A profile of their own: an adult's, so the login can't be a
+     * child's; or a teen's held for a guardian they asked.
      */
     ownProfile: "none" | "adult" | "minor";
     linkedToAnotherChild: boolean;

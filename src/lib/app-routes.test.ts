@@ -67,7 +67,7 @@ describe("isSignedInPage", () => {
     );
   });
 
-  it("knows the payments pages (#79), though the review list isn't in APP_ROUTES", () => {
+  it("knows the payments pages, though the review list isn't in APP_ROUTES", () => {
     expect(isSignedInPage(ADMIN_PAYMENTS_REVIEW)).toBe(true);
     expect(isSignedInPage(adminPaymentReviewCasePath(COMPETITION_ID))).toBe(
       true
@@ -77,7 +77,7 @@ describe("isSignedInPage", () => {
     expect(isSignedInPage("/admin/payments/batches")).toBe(false);
   });
 
-  it("knows the refunds pages (#80)", () => {
+  it("knows the refunds pages", () => {
     expect(isSignedInPage(ADMIN_REFUNDS)).toBe(true);
     expect(isSignedInPage(adminRefundPath(COMPETITION_ID))).toBe(true);
     expect(isSignedInPage(adminBatchRefundPath(COMPETITION_ID))).toBe(true);
@@ -86,7 +86,7 @@ describe("isSignedInPage", () => {
     );
   });
 
-  it("serves the breach log and its detail page in the signed-in tree (#116)", () => {
+  it("serves the breach log and its detail page in the signed-in tree", () => {
     for (const path of [
       "/admin/breaches",
       `/admin/breaches/${COMPETITION_ID}`,
@@ -99,7 +99,7 @@ describe("isSignedInPage", () => {
     );
   });
 
-  it("keeps the ledger pages behind sign-in (#105)", () => {
+  it("keeps the ledger pages behind sign-in", () => {
     const paths = [
       ADMIN_LEDGER,
       ADMIN_LEDGER_ACCOUNTS,
@@ -113,7 +113,7 @@ describe("isSignedInPage", () => {
     expect(paths[3]).toBe("/admin/ledger/9007199254740993");
   });
 
-  it("knows a competition's cancel page, whatever its id (#80)", () => {
+  it("knows a competition's cancel page, whatever its id", () => {
     expect(adminCompetitionCancelPath(COMPETITION_ID)).toBe(
       `/admin/competitions/${COMPETITION_ID}/cancel`
     );
@@ -132,7 +132,7 @@ describe("isSignedInPage", () => {
     ).toBe(true);
   });
 
-  it("knows a competition's rubric pages, whatever its id (#88)", () => {
+  it("knows a competition's rubric pages, whatever its id", () => {
     expect(
       isSignedInPage(`/admin/competitions/${COMPETITION_ID}/rubrics`)
     ).toBe(true);
@@ -141,14 +141,14 @@ describe("isSignedInPage", () => {
     ).toBe(true);
   });
 
-  it("knows a competition's judging guide for institutions, whatever its code (#88)", () => {
+  it("knows a competition's judging guide for institutions, whatever its code", () => {
     expect(isSignedInPage(judgingGuidePath("NEIGH27"))).toBe(true);
     expect(judgingGuidePath("NEIGH27")).toBe(
       "/institution/competitions/NEIGH27/judging-guide"
     );
   });
 
-  it("knows the pay page of an adult's own registration, whatever its id (#78)", () => {
+  it("knows the pay page of an adult's own registration, whatever its id", () => {
     const path = payMyRegistrationPath("01938a00-0000-7000-8000-000000009001");
     expect(path).toBe(
       "/participant/registrations/01938a00-0000-7000-8000-000000009001/pay"
@@ -162,7 +162,7 @@ describe("isSignedInPage", () => {
     ).toBe(false);
   });
 
-  it("knows an adult's register form for any competition, in the signed-in tree (#78)", () => {
+  it("knows an adult's register form for any competition, in the signed-in tree", () => {
     const path = individualRegisterPath("neighbours-on-my-street");
     expect(path).toBe("/participant/register/neighbours-on-my-street");
     expect(isSignedInPage(path)).toBe(true);
@@ -241,7 +241,7 @@ describe("isSignedInPage", () => {
     ).toBe(false);
   });
 
-  it("knows a registration's student import page and its two CSV files (#76)", () => {
+  it("knows a registration's student import page and its two CSV files", () => {
     const institutionId = "01938a00-0000-7000-8000-000000001001";
     const page = studentImportPath("NEIGH27-I-5EED1", institutionId);
     const template = studentImportFilePath(
@@ -327,7 +327,7 @@ describe("isSignedInPath", () => {
     expect(isSignedInPath("/administrators")).toBe(false);
   });
 
-  it("puts the guardian pages behind sign-in, one child's page per id (#81)", () => {
+  it("puts the guardian pages behind sign-in, one child's page per id", () => {
     const child = guardianChildPath("01938a00-0000-7000-8000-000000008121");
 
     expect(child).toBe(

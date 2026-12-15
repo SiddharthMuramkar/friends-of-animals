@@ -27,7 +27,7 @@ import {
   signInManager,
 } from "./testing";
 
-// #80 slice 1: a competition manager or staff admin asks for a refund of a
+//  slice 1: a competition manager or staff admin asks for a refund of a
 // captured batch, whole or for some of its students. Nothing is sent: the
 // refund waits for finance.
 

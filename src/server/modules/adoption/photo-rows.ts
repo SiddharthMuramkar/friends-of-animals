@@ -1,4 +1,4 @@
-// Reading adoption listings' photos (#129): each photo's place, text
+// Reading adoption listings' photos: each photo's place, text
 // alternative and how far its file has got (upload, scan, resized
 // copies), and the sizes of its ready copies. Never a storage key: what
 // leaves here names a photo by its id, and the public loads its copies

@@ -1,14 +1,14 @@
-// Registration (#75). An institution registers for a competition once; the
+// Registration. An institution registers for a competition once; the
 // registration gets a reference made of the competition's code, "I" and
 // five random Crockford base32 symbols (PAWS27-I-Q2W9R), which its
 // coordinators and FOA quote. Its coordinators then enrol students: each
 // student is a participant profile the institution manages, with one
 // registration per competition in the age group their date of birth puts
-// them in. Paying confirms it with a registration number (#77). On the
-// individual route (#78) an adult registers themselves: their own profile
+// them in. Paying confirms it with a registration number. On the
+// individual route an adult registers themselves: their own profile
 // (`owner_kind` self, one per user) carries their FOA Participant ID, and
 // each registration waits for its fee as `pending_payment`. A guardian
-// (#81) owns their children's profiles (`owner_kind` guardian); a 13- to
+// owns their children's profiles (`owner_kind` guardian); a 13- to
 // 17-year-old's profile carries the teen's own login.
 //
 // Personal data: `registered_by`, a student's details and an adult's own on
@@ -50,7 +50,7 @@ const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
 /**
- * Active only, for now. Withdrawing (#77) and cancelling (#80) append
+ * Active only, for now. Withdrawing and cancelling append
  * their values in migrations of their own (rule F2).
  */
 export const institutionRegistrationStatusEnum = pgEnum(
@@ -86,7 +86,7 @@ export const institutionRegistration = pgTable(
     registeredBy: uuid("registered_by").references(() => user.id, {
       onDelete: "set null",
     }),
-    /** The institution's declaration for participation and judging (#83). */
+    /** The institution's declaration for participation and judging.*/
     participationDeclaredAt: timestamptz("participation_declared_at"),
     participationDeclarationDocumentId: uuid(
       "participation_declaration_document_id"
@@ -110,7 +110,7 @@ export const institutionRegistration = pgTable(
       "institution_registration_reference_format",
       sql`${table.reference} ~ '^[A-Z]{3,6}[0-9]{2}-I-[0-9A-HJKMNP-TV-Z]{5}$'`
     ),
-    // FOA lists a competition's registrations (#77, #87).
+    // FOA lists a competition's registrations.
     index("institution_registration_competition_id_idx").on(
       table.competitionId
     ),
@@ -153,7 +153,7 @@ export const guardianRelationshipEnum = pgEnum(
  * school's student is one profile per institution, found again by
  * `identity_hash` when they are enrolled in another competition: the
  * latest details the school gives replace the old ones. An adult keeps
- * one profile of their own (#78), found by `owner_user_id`; the details
+ * one profile of their own, found by `owner_user_id`; the details
  * they give on a later registration replace the old ones too.
  */
 export const participantProfile = pgTable(
@@ -166,7 +166,7 @@ export const participantProfile = pgTable(
       () => institution.id
     ),
     /**
-     * The account of an adult who keeps their own profile (#78); null for
+     * The account of an adult who keeps their own profile; null for
      * a school's student, or once that account is gone.
      */
     ownerUserId: uuid("owner_user_id").references(() => user.id, {
@@ -174,7 +174,7 @@ export const participantProfile = pgTable(
     }),
     /**
      * A 13- to 17-year-old's own account, linked to the guardian who owns
-     * the profile (#81); null for everyone else, and for a child under 13,
+     * the profile; null for everyone else, and for a child under 13,
      * who has no login.
      */
     loginUserId: uuid("login_user_id").references(() => user.id, {
@@ -182,7 +182,7 @@ export const participantProfile = pgTable(
     }),
     /**
      * The FOA Participant ID of an adult's own profile, e.g. FOA-P-277K3M9Q
-     * (#78): never a sign-in credential.
+     *never a sign-in credential.
      */
     participantCode: text("participant_code"),
     /** Plain: the dashboard sorts and shows it. */
@@ -204,7 +204,7 @@ export const participantProfile = pgTable(
     /**
      * Blind index of a school student's normalised guardian email
      * (purpose "participant_profile.guardian_email"): how a guardian with
-     * no account finds the children recorded under their address (#408).
+     * no account finds the children recorded under their address.
      */
     guardianEmailHash: text("guardian_email_hash"),
     addressCiphertext: encryptedText("address_ciphertext"),
@@ -213,11 +213,11 @@ export const participantProfile = pgTable(
     city: text(),
     state: text(),
     /**
-     * ISO 3166-1 alpha-2, as an adult gives it (#78); null for a school's
+     * ISO 3166-1 alpha-2, as an adult gives it; null for a school's
      * student, who is in India.
      */
     country: text(),
-    /** The school an adult names, if any (#78); free text. */
+    /** The school an adult names, if any; free text.*/
     schoolName: text("school_name"),
     /**
      * Blind index of the student's normalised name and date of birth
@@ -243,7 +243,7 @@ export const participantProfile = pgTable(
       sql`(${table.guardianNameCiphertext} IS NULL) = (${table.guardianRelationship} IS NULL) AND (${table.guardianNameCiphertext} IS NULL) = (${table.guardianPhoneCiphertext} IS NULL)`
     ),
     // An Indian PIN code is six digits, none starting with 0; an adult
-    // abroad (#78) gives their own country's postal code.
+    // abroad gives their own country's postal code.
     check(
       "participant_profile_pin_code_format",
       sql`${table.pinCode} ~ '^[1-9][0-9]{5}$' OR (${table.country} IS NOT NULL AND ${table.country} <> 'IN' AND ${table.pinCode} ~ '^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$')`
@@ -264,13 +264,13 @@ export const participantProfile = pgTable(
     ),
     unique(PARTICIPANT_CODE_UNIQUE).on(table.participantCode),
     // Only a guardian's child has a login of its own, and one account is
-    // the login of one profile at most (#81).
+    // the login of one profile at most.
     check(
       "participant_profile_login_user",
       sql`${table.loginUserId} IS NULL OR ${table.ownerKind} = 'guardian'`
     ),
     uniqueIndex("participant_profile_login_user_unique").on(table.loginUserId),
-    // A guardian adds each child once (#81).
+    // A guardian adds each child once.
     uniqueIndex("participant_profile_guardian_identity_unique")
       .on(table.ownerUserId, table.identityHash)
       .where(sql`${table.ownerKind} = 'guardian'`),
@@ -305,8 +305,8 @@ export const registrationRouteEnum = pgEnum(
 );
 
 /**
- * Enrolled, confirmed (paid or free, #77) and withdrawn. Refunds (#80) and
- * guardians (#81) append their values in migrations of their own (rule
+ * Enrolled, confirmed (paid or free) and withdrawn. Refunds and
+ * guardians append their values in migrations of their own (rule
  * F2); the machine is in
  * src/server/modules/registration/domain/registration-status.ts.
  */
@@ -345,7 +345,7 @@ export const registration = pgTable(
     status: registrationStatusEnum().notNull(),
     /**
      * `{competition code}-R-{6 Crockford base32}`, e.g. PAWS27-R-7KQ2M9:
-     * given when the registration is confirmed (#77), never changed.
+     * given when the registration is confirmed, never changed.
      */
     registrationNumber: text("registration_number"),
     createdAt: timestamptz("created_at").notNull(),

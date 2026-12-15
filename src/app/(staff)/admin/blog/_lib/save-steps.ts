@@ -1,5 +1,5 @@
-// The post editor's save (#112), as a plain function over the use cases so
-// it is tested at Seam 1; the Server Actions in ./actions.ts only resolve
+// The post editor's save, as a plain function over the use cases so
+// it is tested at unit-test; the Server Actions in./actions.ts only resolve
 // the actor, refresh the tags and redirect. A Server Action can be called
 // by anyone signed in, whatever the page showed, so the step asks whether
 // the actor may write posts before it reads the body's markup: someone

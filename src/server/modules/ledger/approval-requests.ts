@@ -1,4 +1,4 @@
-// Making a two-approver request (#109): a money operation that waits as a
+// Making a two-approver request: a money operation that waits as a
 // pending `finance_approval` row until a second, different finance user
 // approves it (./approvals.ts). Its expiry is fixed when it is made, from
 // the `ledger.approvalExpiryDays` setting then.

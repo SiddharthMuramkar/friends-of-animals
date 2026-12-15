@@ -1,4 +1,4 @@
-// Identity seed data (#57, #58): accounts, member1 with a phone. Loads
+// Identity seed data: accounts, member1 with a phone. Loads
 // under plain Node (the seed script): relative imports only, no
 // "server-only".
 

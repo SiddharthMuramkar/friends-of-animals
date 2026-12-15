@@ -1,4 +1,4 @@
-// Finance's donations (#106).
+// Finance's donations.
 //
 //   listDonations          the newest donations, filtered by status, donor
 //                          type and IST dates: finance only.

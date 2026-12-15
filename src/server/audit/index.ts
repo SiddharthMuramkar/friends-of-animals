@@ -1,4 +1,4 @@
-// The audit module (#59): the append-only log and its search. Other modules
+// The audit module: the append-only log and its search. Other modules
 // write entries with `recordAudit` inside their own transactions; reading
 // joins `as(actor)` through `auditUseCases`.
 

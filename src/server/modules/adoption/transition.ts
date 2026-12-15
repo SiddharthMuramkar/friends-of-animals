@@ -1,8 +1,8 @@
-// The one writer of an adoption listing's status (#129). Every move goes
+// The one writer of an adoption listing's status. Every move goes
 // through here: it locks the row, checks the move against the transition
 // table (./domain/status.ts), stamps the times and writes the audit row,
 // all in the caller's transaction. The caller has authorized the actor.
-// #130's coordinator records an adoption with `by: "coordinator"`.
+// the coordinator records an adoption with `by: "coordinator"`.
 
 import { eq } from "drizzle-orm";
 

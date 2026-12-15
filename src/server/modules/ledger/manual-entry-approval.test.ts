@@ -13,7 +13,7 @@ import {
   twoFinanceUsers,
 } from "./testing";
 
-// #109: a manual entry moving more than the threshold in settings (Rs
+// a manual entry moving more than the threshold in settings (Rs
 // 50,000 by default) waits for a second finance user; one at or below it
 // posts at once.
 

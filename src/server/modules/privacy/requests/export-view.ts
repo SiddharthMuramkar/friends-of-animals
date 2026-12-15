@@ -1,5 +1,5 @@
 // Where an access request's data export stands, as its requester sees it
-// (#115b). The export is a ZIP in the private bucket; its link works until
+// The export is a ZIP in the private bucket; its link works until
 // `export_expires_at` (privacy.exportLinkHours after it was ready), and
 // the object is deleted then. Only whoever filed the request is shown it:
 // a guardian reading their teen's own request sees no link.

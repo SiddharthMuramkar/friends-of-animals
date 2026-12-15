@@ -1,4 +1,4 @@
-// What a rights request's audit rows may say (#115). The audit log is
+// What a rights request's audit rows may say. The audit log is
 // append-only and outlives erasure, so a request's `before` and `after`
 // carry its lifecycle fields and the assignee's id only: never the
 // correction details, the rejection reason, a note, or who the request is

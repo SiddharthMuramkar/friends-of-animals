@@ -34,7 +34,7 @@ const TERMS: CompetitionTermsView = {
 };
 
 // The public competition page's fees, prizes and the exact document
-// versions registering agrees to (#72).
+// versions registering agrees to.
 describe("<CompetitionTerms>", () => {
   it("shows each route's fee exactly, the prizes per round, and links to the pinned versions", async () => {
     const html = await renderHtml(<CompetitionTerms terms={TERMS} />);

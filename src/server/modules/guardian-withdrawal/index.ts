@@ -1,5 +1,5 @@
 // A guardian withdraws a school-route child's participation, or public
-// display consent they gave through a code link, with no account (#408).
+// display consent they gave through a code link, with no account.
 //
 //   guardianWithdrawalAvailable()            → whether codes can be emailed
 //   requestGuardianWithdrawalCode({ email, humanCheck })
@@ -29,7 +29,7 @@ import {
   type WithdrawAsGuardianInput,
 } from "./withdraw";
 
-/** Codes go only where FOA's application email may be sent (#388). */
+/** Codes go only where FOA's application email may be sent.*/
 async function guardianWithdrawalAvailable(ctx: UseCaseContext) {
   await authorize(ctx, "guardian_withdrawal.view");
   return ctx.emailReady;

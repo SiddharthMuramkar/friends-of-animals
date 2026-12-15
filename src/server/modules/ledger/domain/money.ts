@@ -1,5 +1,5 @@
 // Amounts finance types into a manual entry. The ledger keeps money as a
-// bigint of paise in INR (#55), so a typed rupee amount is read digit by
+// bigint of paise in INR, so a typed rupee amount is read digit by
 // digit, never through a float.
 
 import { parseRupeesToPaise } from "../../competitions/domain/fees";
@@ -7,7 +7,7 @@ import { parseRupeesToPaise } from "../../competitions/domain/fees";
 /**
  * The largest amount one line may carry: Rs 100 crore. Far above anything
  * FOA posts, so it only catches typos (an extra row of zeros). A default;
- * HR-47 may change it.
+ * may change it.
  */
 export const MAX_ENTRY_AMOUNT_MINOR = 100_000_000_000n;
 

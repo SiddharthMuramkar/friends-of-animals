@@ -58,7 +58,7 @@ describe("proxy: adoptable animals", () => {
     expect(animals.asked).toEqual([]);
   });
 
-  it("lets the success stories page through without asking (#130)", async () => {
+  it("lets the success stories page through without asking", async () => {
     const { animals, proxy } = proxyOverAnimals();
     expect(getRewrittenUrl(await proxy(request("/adopt/stories")))).toBeNull();
     expect(animals.asked).toEqual([]);

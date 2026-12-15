@@ -1,4 +1,4 @@
-// A fresh database set up the way production's Neon database is (#316):
+// A fresh database set up the way production's Neon database is:
 // `pnpm db:bootstrap` as an owner role that, like Neon's, may create roles
 // and databases but is no superuser, then every migration as foa_migrator,
 // then the website and Worker as their own limited logins. Real roles on

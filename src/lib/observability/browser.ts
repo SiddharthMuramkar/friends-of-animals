@@ -1,4 +1,4 @@
-// Browser error tracking (#66), started by src/instrumentation-client.ts.
+// Browser error tracking, started by src/instrumentation-client.ts.
 // It costs every page almost nothing: two listeners, until the first
 // error. Only then does it load the Sentry SDK (a separate chunk, never in
 // a page's initial JS), start it with the scrubber and the same-origin

@@ -13,7 +13,7 @@ export type LockoutPolicy = {
   lockMs: number;
 };
 
-/** HR-19 defaults, to be confirmed by FOA. */
+/** defaults, to be confirmed by FOA.*/
 export const LOCKOUT_DEFAULTS: LockoutPolicy = {
   maxFailures: 5,
   windowMs: 15 * MINUTE,

@@ -1,4 +1,4 @@
-// Giving and withdrawing consent (#64), and reading one's own.
+// Giving and withdrawing consent, and reading one's own.
 //
 //   giveConsent({ purpose, documentId }) → the signed-in user, for themselves
 //   withdrawConsent({ purpose })         → the signed-in user, for themselves
@@ -130,7 +130,7 @@ export type ConsentEventToAppend = {
       };
     }
   | {
-      /** A guardian with no account withdraws by an emailed code (#408). */
+      /** A guardian with no account withdraws by an emailed code.*/
       method: "email_code";
       subject: { type: "participant_profile"; id: string };
       competitionId: string;
@@ -272,9 +272,9 @@ export async function recordSignUpConsent(
 
 /**
  * Records the documents a person agreed to while registering for a
- * competition (#78), in the registration's transaction (the register use
+ * competition, in the registration's transaction (the register use
  * case has authorized them): each one given by web form to the exact
- * version the competition pinned (#72), which may be older than the
+ * version the competition pinned, which may be older than the
  * latest. A document they already agreed to, at that version, records
  * nothing again.
  */
@@ -308,14 +308,14 @@ export async function recordRegistrationConsents(
   }
 }
 
-/** A consent a campaign message rested on (#126), to withdraw by its link. */
+/** A consent a campaign message rested on, to withdraw by its link.*/
 export type MessageLinkConsent =
   | { purpose: "messages"; userId: string }
   | { purpose: "communications"; childId: string; guardianUserId: string };
 
 /**
  * Withdraws one consent by the withdrawal link of a message sent on it
- * (#126): a person's own consent to News and updates, or the consent their
+ *a person's own consent to News and updates, or the consent their
  * guardian gave to messages about a child, withdrawn by that guardian. The
  * caller has authorized the link's holder and checked the guardian still
  * looks after the child. Records nothing when the consent isn't given, and

@@ -1,4 +1,4 @@
-// The FOA-judging guard (#90): a competition moves from school judging to
+// The FOA-judging guard: a competition moves from school judging to
 // FOA judging (at its shortlist deadline) only once every confirmed
 // school's round is finished: finalised by the school, or closed on its
 // behalf by a competition manager. A confirmed school whose round never

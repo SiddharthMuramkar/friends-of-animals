@@ -1,5 +1,5 @@
-// The Privacy module's use cases (#114): the data inventory, the retention
-// sweep and legal holds. Export and erasure (#115a, #115b) join here.
+// The Privacy module's use cases: the data inventory, the retention
+// sweep and legal holds. Export and erasure join here.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 

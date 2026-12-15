@@ -1,6 +1,6 @@
 // Summarises the database timing a FOA_LATENCY_TRACE=1 deployment logged
 // (src/server/db/latency-trace.ts), per request, from `vercel logs --json`
-// output (docs/vps-exit/latency.md). Prints one JSON line per request:
+// output. Prints one JSON line per request:
 // route, new connections and their setup time, query count and the time
 // spent waiting on the database, with no SQL parameters or personal data.
 //

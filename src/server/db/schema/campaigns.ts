@@ -1,4 +1,4 @@
-// Campaigns (#126): a message a community manager writes once and sends to
+// Campaigns: a message a community manager writes once and sends to
 // a segment, in plain text (never HTML). Sending stamps who sent it, when,
 // and the counts the plan had; it then holds one `campaign_recipient` row
 // per person a message goes to, with the consents it rests on and the hash

@@ -40,7 +40,7 @@ import { postFormOf } from "../_lib/post-form";
 import { previewBody } from "../_lib/preview";
 import { postFor } from "../_lib/reads";
 
-// One post's editor (#112): its fields and text, its images, publishing
+// One post's editor: its fields and text, its images, publishing
 // (now, at a time, back to a draft, archive, restore) and a preview of the
 // saved text, rendered on the server by the blog's own article view.
 

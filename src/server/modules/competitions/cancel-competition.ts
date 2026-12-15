@@ -1,4 +1,4 @@
-// Cancelling a competition (#80).
+// Cancelling a competition.
 //
 //   cancelCompetition({ competitionId, reason })     → a super admin, step-up
 //   getCompetitionCancellation({ competitionId })    → a super admin
@@ -133,7 +133,7 @@ function standingOf(status: RegistrationStatus): RegistrationStanding {
   switch (status) {
     case "enrolled":
     case "pending_payment":
-    // A minor's, held for their guardian (#81): nothing was paid yet.
+    // A minor's, held for their guardian: nothing was paid yet.
     case "pending_guardian":
       return "unpaid";
     case "confirmed":
@@ -548,7 +548,7 @@ export async function cancelCompetition(
       });
     }
 
-    // Its reminders never go (#84).
+    // Its reminders never go.
     await emit(tx, ctx.clock, {
       type: "competition.cancelled",
       aggregate: { type: "competition", id: competitionId },

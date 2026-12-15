@@ -1,4 +1,4 @@
-// Finding a user to manage their roles (#59): by the start of their email
+// Finding a user to manage their roles: by the start of their email
 // address or any part of their name.
 
 import { asc, ilike, like, or } from "drizzle-orm";

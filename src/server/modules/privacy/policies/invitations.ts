@@ -1,8 +1,8 @@
-// Retention for invitations (#74, #81). An invitation's link secret is
+// Retention for invitations. An invitation's link secret is
 // kept readable only while the link works: the use cases clear it when an
 // invitation is accepted or withdrawn, and these policies clear it a day
 // after one expires unanswered ("expired" is never stored, finding carried
-// from #74). The invitations themselves go 90 days (coordinators) or 30
+// The invitations themselves go 90 days (coordinators) or 30
 // days (a guardian's teen, a teen's guardian request) after they close.
 //
 // Loads under plain Node: relative imports only, no "server-only".

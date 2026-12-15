@@ -1,4 +1,4 @@
-// An adoption application's states and the moves between them (#130).
+// An adoption application's states and the moves between them.
 //
 // FOA facilitates adoption; it doesn't run a shelter. So one actor moves an
 // application on: the adoption coordinator reviews it, puts the applicant

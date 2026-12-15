@@ -7,7 +7,7 @@
 //   - R2 (./storage-r2.ts), through the S3 API: any deployment with the R2_*
 //     variables set. Moving to another S3-compatible store (S3 Mumbai) is a
 //     change of endpoint and credentials.
-//   - the in-memory fake (src/test/fakes/storage.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/storage.ts): unit-test tests.
 //   - disk (./storage-disk.ts): a local run without the R2_* variables, as
 //     on a laptop and in CI's E2E job. Files on this machine, signed URLs
 //     on the app's own /api/local-storage route.
@@ -63,7 +63,7 @@ export interface ObjectStorage {
 
   /**
    * Stores `body` at the key with `contentType`, replacing any object
-   * there. For objects the server makes (#85's derivatives); a browser
+   * there. For objects the server makes (derivatives); a browser
    * uploads through `presignPut` instead.
    */
   write(
@@ -144,8 +144,7 @@ export class StorageNotConfiguredError extends Error {
   constructor(detail?: string) {
     super(
       detail ??
-        "Object storage is unavailable. Production uploads are deferred; " +
-          "see docs/media-activation.md for the go-live gate."
+        "Object storage is unavailable. Production uploads are deferred."
     );
     this.name = "StorageNotConfiguredError";
   }

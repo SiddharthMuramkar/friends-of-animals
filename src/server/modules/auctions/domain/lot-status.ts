@@ -1,11 +1,11 @@
-// The auction lot status machine (#131). A manager drafts a lot from an
+// The auction lot status machine. A manager drafts a lot from an
 // eligible artwork, then schedules it; jobs open it at `opens_at` and close
 // it at `closes_at`. A closed lot with no winning bid is settled as unsold.
 // A manager may cancel a lot until it closes, and withdrawing auction
 // consent cancels any lot that hasn't been settled. Cancelling, or settling
 // as unsold, gives the artwork back the status it had before listing.
 //
-// The enum is defined in full now, so bidding (#132) and payment (#133)
+// The enum is defined in full now, so bidding and payment
 // add transitions, never enum values. Until they land, moves into and out
 // of awaiting_payment, sold and relisted are refused.
 //

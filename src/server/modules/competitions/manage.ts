@@ -1,4 +1,4 @@
-// Creating and opening competitions in the admin area (#70).
+// Creating and opening competitions in the admin area.
 //
 //   createCompetition({ code, name, ... })            → a global competition manager
 //   getCompetitionForEdit({ competitionId })          → a manager covering it
@@ -227,9 +227,9 @@ export type CompetitionForEdit = {
   status: CompetitionStatus;
   publishedAt: Date | null;
   fields: CompetitionFields;
-  /** The schedule's next move, for the countdown under the status (#71). */
+  /** The schedule's next move, for the countdown under the status.*/
   nextChange: UpcomingChange;
-  /** Whether the reader may cancel it (#80): a super admin, until it is. */
+  /** Whether the reader may cancel it: a super admin, until it is.*/
   mayCancel: boolean;
 };
 
@@ -296,8 +296,8 @@ export type UpdateCompetitionResult =
  * Once published, a competition keeps its code (registration numbers are
  * made from it: `code_locked`) and must stay publishable (`not_ready`),
  * and each key date added or moved gets a status job for its new instant
- * (#71); the jobs of the old instants do nothing when they run. Changing
- * the disciplines while a move is refused tries the move again (#88):
+ *the jobs of the old instants do nothing when they run. Changing
+ * the disciplines while a move is refused tries the move again:
  * the school-judging guard checks them.
  */
 export async function updateCompetition(
@@ -373,7 +373,7 @@ export async function updateCompetition(
             values.keyDates
           )
         );
-        // Its reminders follow the new dates (#84); a draft has none yet.
+        // Its reminders follow the new dates; a draft has none yet.
         if (stored.row.status !== "draft") {
           await emit(tx, ctx.clock, {
             type: "competition.key_dates_changed",

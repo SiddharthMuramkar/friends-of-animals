@@ -1,5 +1,5 @@
 // Test helpers for the ledger's period lock, two-approver rule, budgets
-// and export (#109). Seam 1 only: app code never imports this file.
+// and export. unit-test only: app code never imports this file.
 
 import { asc, eq, like, or } from "drizzle-orm";
 

@@ -1,4 +1,4 @@
-// Reading listings (#127).
+// Reading listings.
 //
 //   listMyListings()                     → the listings the signed-in user acts for
 //   getMyListing({ listingId })          → one of them in full, with its documents

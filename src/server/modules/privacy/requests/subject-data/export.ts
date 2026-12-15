@@ -1,4 +1,4 @@
-// An access request's data export (#115b).
+// An access request's data export.
 //
 //   buildSubjectExport({ id })    the grievance officer asks for it, on a
 //                                 started access request

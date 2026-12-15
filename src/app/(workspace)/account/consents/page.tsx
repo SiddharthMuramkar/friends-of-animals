@@ -95,7 +95,7 @@ async function Consents({ searchParams }: { searchParams: SearchParams }) {
     as(actor).myConsents(),
     as(actor).myAuctionConsents(),
     as(actor).myPublicUseConsents(),
-    // The messages consent rests on the privacy policy (#111).
+    // The messages consent rests on the privacy policy.
     loadLegalVersion(legalKeyForConsentPurpose("messages")),
     searchParams,
   ]);

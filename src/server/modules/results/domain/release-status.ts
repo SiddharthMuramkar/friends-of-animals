@@ -1,4 +1,4 @@
-// The results release status machine (#99): which statuses a release of a
+// The results release status machine: which statuses a release of a
 // competition's results passes through, and who may move it. A competition
 // manager prepares and submits; a second staff member approves or rejects;
 // only the system publishes, at the approved instant. Every value is defined

@@ -1,4 +1,4 @@
-// What the CMS needs from each kind of document (#111): how to check a
+// What the CMS needs from each kind of document: how to check a
 // submitted body, how to make any stored value safe to render, and the
 // body a document starts with in the seed. One file per kind next to
 // this one; ./index.ts lists them.

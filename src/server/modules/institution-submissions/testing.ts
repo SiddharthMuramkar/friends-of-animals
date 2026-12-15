@@ -1,4 +1,4 @@
-// Shared set-up for #87's Seam 1 tests: a verified school registered for a
+// Shared set-up unit-test tests: a verified school registered for a
 // free competition with students its coordinator enrolled and confirmed,
 // and a second school with its own coordinator. Test code only; nothing in
 // the app imports it.

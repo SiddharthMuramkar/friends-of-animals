@@ -66,7 +66,7 @@ async function statuses(h: Harness, childId: string) {
   };
 }
 
-describe("the guardian consents seed (#82)", () => {
+describe("the guardian consents seed", () => {
   it("attaches draft guardian documents to the seeded competitions", async () => {
     const h = await createHarness();
     await seedGuardianDocuments(h.deps);

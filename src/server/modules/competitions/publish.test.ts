@@ -28,7 +28,7 @@ const DEFAULT_BANDS = [
 ];
 
 /**
- * The terms (#72) before a manager sets any: fees to come, the default
+ * The terms before a manager sets any: fees to come, the default
  * scheme for both rounds, no documents.
  */
 const NO_TERMS_YET = {

@@ -197,7 +197,7 @@ describe("decideIndividualRegistration", () => {
     });
   });
 
-  it("holds a minor's registration for their guardian's participation consent (#82)", () => {
+  it("holds a minor's registration for their guardian's participation consent", () => {
     expect(
       decide({
         competition: {

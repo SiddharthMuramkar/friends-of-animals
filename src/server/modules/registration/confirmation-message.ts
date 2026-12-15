@@ -1,16 +1,16 @@
-// The registration confirmation (#77), sent by the outbox handler
+// The registration confirmation, sent by the outbox handler
 // registration.send_confirmation after registration.confirmed: an email to
 // the student's family contact naming the student, the competition, the
 // institution and the registration number. The contact is a minor's
 // guardian, or an adult student themself, kept encrypted on the participant
-// profile (#75), not a user, so #69's dispatcher can't reach them: their
+// profile, not a user, so the dispatcher can't reach them: their
 // route row (audience `family_contact`) resolves to nobody. This handler
 // reads that row instead and, while it is enabled with email, renders its
 // template (staff edit the wording) and sends it to the decrypted address.
 // The event carries only the registration's id.
 //
 // Email only, and only to a contact with an email: SMS waits for registered
-// DLT templates (HR-14). A retried delivery sends the same message again.
+// DLT templates. A retried delivery sends the same message again.
 //
 // Loads under plain Node (the worker): relative imports only.
 
@@ -91,7 +91,7 @@ export async function sendRegistrationConfirmation(
   const message = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId,
-    // Gone, or no longer confirmed (a refund, #80): nothing to send.
+    // Gone, or no longer confirmed (a refund): nothing to send.
     sendWhile: (status) => status === "confirmed",
     values: () => confirmationValues(deps.db, registrationId),
   });
@@ -103,7 +103,7 @@ export async function sendRegistrationConfirmation(
  * student) with the template of the event's enabled `family_contact`
  * route, while that route sends email and the registration is in a status
  * `sendWhile` accepts. `values` gives the template's variables beyond the
- * recipient's name. Also the cancellation's (#80).
+ * recipient's name. Also the cancellation's.
  */
 export async function familyContactEmail(
   deps: OutboxDeps,

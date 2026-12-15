@@ -1,4 +1,4 @@
-// Volunteers seed data (#123): a community manager with the seed
+// Volunteers seed data: a community manager with the seed
 // authenticator, an approved adult volunteer, an adult's application
 // waiting for the community team, and the seeded teen's (Rohan Desai's)
 // application waiting for his guardian, Kavita Desai. Each applicant has

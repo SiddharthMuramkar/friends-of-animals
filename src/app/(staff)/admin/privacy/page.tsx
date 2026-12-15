@@ -29,7 +29,7 @@ import { AdminDenied } from "../_components/admin-denied";
 import { adminCall } from "../_lib/boundary";
 import { PlaceHoldForm, ReleaseHoldForm } from "./_components/hold-forms";
 
-// The data inventory, retention and legal holds (#114): whether the daily
+// The data inventory, retention and legal holds: whether the daily
 // sweep deletes or only counts, each retention policy with the period that
 // applies now, the holds in force, and every column of personal data with
 // why FOA holds it. Staff admins and super admins read it; only a super

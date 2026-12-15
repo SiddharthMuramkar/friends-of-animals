@@ -14,7 +14,7 @@ import {
   type NewRequestError,
 } from "./outcome";
 
-// A requester's steps (#115): make a request, cancel one, download a
+// A requester's steps: make a request, cancel one, download a
 // copy of the data. Each runs its use case, which checks who may, then
 // sends the browser on with the outcome in the address (./outcome.ts).
 

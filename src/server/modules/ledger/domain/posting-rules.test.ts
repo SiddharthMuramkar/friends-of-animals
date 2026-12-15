@@ -129,7 +129,7 @@ describe("refundLines()", () => {
   });
 });
 
-describe("donation postings (#106)", () => {
+describe("donation postings", () => {
   it.each([
     ["individual", "4200"],
     ["corporate", "4210"],

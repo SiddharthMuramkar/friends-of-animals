@@ -306,7 +306,7 @@ export function registrants(h: Harness, competition: OpenCompetition) {
 export const SAMPLE_SUBJECT = "Paws for Thought: Phase 3: the drawing day";
 
 /**
- * The #84 brief's Seam 1 world on the world's competition: two confirmed
+ * The brief's unit-test world on the world's competition: two confirmed
  * adults (Vikram has turned SMS off), a confirmed 15-year-old with their
  * own login and a guardian account, a confirmed school registration with
  * two coordinators and its students (an adult with their own contact, two

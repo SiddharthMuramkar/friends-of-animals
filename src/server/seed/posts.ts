@@ -1,7 +1,7 @@
-// Posts seed data (#112): one draft, one scheduled and one published blog
+// Posts seed data: one draft, one scheduled and one published blog
 // post, so a preview shows every state of the blog's admin screens and the
 // public blog has something to list. No uploaded images: previews have no
-// public bucket yet (HR-06), so the published post uses a photo from the
+// public bucket yet, so the published post uses a photo from the
 // site's library and the others show the tile pattern. The scheduled post
 // is due a week after seeding, with its publish delivery saved as
 // schedulePost saves it. Seed data, not a staff action: no audit entry. A

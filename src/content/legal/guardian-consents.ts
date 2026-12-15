@@ -1,9 +1,9 @@
 import type { LegalDoc, LegalSection } from "./model";
 
-// DRAFT copy for the consents a parent or guardian gives for a child (#82)
+// DRAFT copy for the consents a parent or guardian gives for a child
 // and the publication consents an adult entrant can give for themselves.
-// Counsel and FOA approve the final words (HR-33,
-// HR-30) and staff publish them through /admin/consent-documents;
+// Counsel and FOA approve the final words (,
+// and staff publish them through /admin/consent-documents;
 // previews seed this text as version 1 and attach it to the seeded
 // competitions. They are not policy pages, so they are not in LEGAL_DOCS.
 //

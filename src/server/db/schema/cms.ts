@@ -1,4 +1,4 @@
-// The CMS (#111): the site's editable documents and their revisions.
+// The CMS: the site's editable documents and their revisions.
 //
 // A document is one fixed page or block of site copy, named by its key
 // (src/server/modules/cms/domain/documents.ts). Its text lives in

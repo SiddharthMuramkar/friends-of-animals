@@ -3,7 +3,7 @@ import { productionDeps } from "@/server/deps";
 
 import { receiveWebhookRequest, webhookActor } from "./_lib/gateway-webhook";
 
-// Razorpay's webhook (#77): rules in ./_lib/gateway-webhook.ts. No session
+// Razorpay's webhook: rules in./_lib/gateway-webhook.ts. No session
 // and no proxy: src/proxy.ts doesn't match /api, so nothing redirects it.
 // A POST handler is never prerendered.
 

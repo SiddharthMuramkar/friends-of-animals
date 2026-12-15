@@ -1,4 +1,4 @@
-// The public pages' cached reads of published posts (#112b). Each is a
+// The public pages' cached reads of published posts. Each is a
 // `use cache` function tagged `posts` (and `post:<slug>` for one post), so
 // it is read once into the prerendered page and read again when a hand
 // publish, edit or archive refreshes the tag (the Server Action's

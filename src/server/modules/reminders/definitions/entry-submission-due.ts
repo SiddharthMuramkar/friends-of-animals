@@ -1,15 +1,15 @@
-// entry_submission_due (#84): before a competition's submissions close
+// entry_submission_due: before a competition's submissions close
 // (its `submissions_close` key date), whoever still owes an entry is
 // reminded. A confirmed registration owes one while it has no entry, or
 // only one whose upload was rejected or failed; one still being checked
-// (`processing`) counts as made (HR-37).
+// (`processing`) counts as made.
 //
 // An individual's reminder goes to the adult, or to a minor's guardians.
-// A school's students are submitted by its coordinators (#87), and only
+// A school's students are submitted by its coordinators, and only
 // while the competition takes every participant's work digitally
 // (`all_participants`): each coordinator of a school with a student who
 // owes one gets one reminder per run. Under `shortlist_only`, school
-// students owe nothing here; #90's shortlist reminder covers schools.
+// students owe nothing here; the shortlist reminder covers schools.
 //
 // Loads under plain Node (the worker): relative imports only.
 

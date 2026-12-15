@@ -1,4 +1,4 @@
-// FOA's display facts as a CMS document (#111), kind `facts`, key
+// FOA's display facts as a CMS document, kind `facts`, key
 // `site_facts`: how to reach FOA (email, phone, address, social profiles)
 // and the grievance officer's name and email. Content managers keep them
 // up to date. Tax and registration facts (legal name, registration, PAN)

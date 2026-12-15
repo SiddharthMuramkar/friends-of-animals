@@ -5,7 +5,7 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { ledgerAudit, signInAs, type Staff } from "./testing";
 
-// #109 unit 109b: finance sets budgets per category per month and reads
+// finance sets budgets per category per month and reads
 // budget versus actual. The harness clock starts on 15 January 2027 (IST),
 // in the financial year April 2026 to March 2027.
 

@@ -82,8 +82,8 @@ function loadCheckout(nonce: string | null): Promise<void> {
 }
 
 /**
- * A pay page's Checkout island (#77): a school's pay page and an adult's
- * (#78). Its button asks the server for the batch's order (`start`), then
+ * A pay page's Checkout island: a school's pay page and an adult's
+ *. Its button asks the server for the batch's order (`start`), then
  * opens the gateway's checkout: Razorpay's Checkout, or the fallback's test
  * checkout below the button (`answerTestCheckout`). What Checkout hands
  * back goes to the server (`confirm`), which checks it against the gateway

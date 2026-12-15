@@ -1,4 +1,4 @@
-// Shared guards for public forms (#113; reused by #116 and later public
+// Shared guards for public forms (; reused and later public
 // forms): per-sender rate limits and spent human-check challenges.
 // `form_rate_limit` keys are keyed hashes, never an address or an IP.
 //

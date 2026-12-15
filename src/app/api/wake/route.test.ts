@@ -4,7 +4,7 @@ import { createTestDb } from "@/test/db";
 
 import { wakeResponse } from "./_lib/wake-response";
 
-// POST /api/wake (#324 round 3): a flow page asks for it once when a
+// POST /api/wake: a flow page asks for it once when a
 // Visitor opens it, so a sleeping database starts waking while the Visitor
 // fills the form. The route answers with `wakeResponse` for the app's
 // database; these tests hand it theirs.

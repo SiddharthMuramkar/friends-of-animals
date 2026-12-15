@@ -7,7 +7,7 @@ export type Loaded<T> =
 /**
  * Runs `load`. An actor the use case refuses gets why instead of the
  * error: not a content manager (`forbidden`), or a staff member who hasn't
- * passed this session's second factor (#60). Any other error goes on.
+ * passed this session's second factor. Any other error goes on.
  */
 export async function unlessRefused<T>(
   load: () => Promise<T>

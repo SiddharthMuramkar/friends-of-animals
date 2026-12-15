@@ -1,4 +1,4 @@
-// The payment offer a lot's winner gets when it closes (#133). An offer is
+// The payment offer a lot's winner gets when it closes. An offer is
 // open for the payment window; paying it sells the lot. If the window
 // passes unpaid it expires and the lot may pass to the next bidder (see
 // award.ts). If the lot is cancelled while the offer is open (the creator

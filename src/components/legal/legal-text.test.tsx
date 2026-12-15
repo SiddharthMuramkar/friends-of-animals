@@ -7,7 +7,7 @@ import { LegalSectionsText } from "./legal-text";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 
-/** A policy page body as a content manager saves it in the CMS (#111). */
+/** A policy page body as a content manager saves it in the CMS.*/
 const CMS_BODY = {
   short: [["We keep children safe."]],
   sections: [

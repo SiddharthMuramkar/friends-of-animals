@@ -1,4 +1,4 @@
-// Entries (#85). A confirmed registration has at most one entry: the work a
+// Entries. A confirmed registration has at most one entry: the work a
 // participant submits, with its Entry ID, its words and its status. Each
 // upload is an entry file with a status of its own, so a replacement is
 // checked while the entry stays submitted and its current file stays live
@@ -148,10 +148,10 @@ export const entryFile = pgTable(
     /** Acceptance order within the entry, assigned under its lock. */
     attemptNumber: integer("attempt_number").notNull(),
     kind: entryFileKind().notNull(),
-    /** The uploaded file (#63); null only for a typed essay (#86). */
+    /** The uploaded file; null only for a typed essay.*/
     fileAssetId: uuid("file_asset_id").references(() => fileAsset.id),
     /**
-     * A typed essay (#86), through the rich-text sanitiser's `essay`
+     * A typed essay, through the rich-text sanitiser's `essay`
      * profile (src/server/rich-text/essay.ts): paragraphs of plain text,
      * never HTML. Null for every other kind.
      */

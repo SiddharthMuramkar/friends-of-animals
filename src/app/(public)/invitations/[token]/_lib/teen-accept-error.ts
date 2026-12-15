@@ -1,5 +1,5 @@
 // Why a teen's accept failed, as the invitation page reads it back from the
-// address bar (#81): only reasons acceptTeenInvitation returns are shown.
+// address bar: only reasons acceptTeenInvitation returns are shown.
 
 import type { AcceptTeenInvitationResult } from "@/server/modules/guardians";
 

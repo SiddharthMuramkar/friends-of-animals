@@ -1,4 +1,4 @@
-// The shapes the Files module's use cases take (#63). An edge (the files
+// The shapes the Files module's use cases take. An edge (the files
 // API) parses a request with these before calling a use case, and each use
 // case parses its input again, so neither trusts the other.
 //

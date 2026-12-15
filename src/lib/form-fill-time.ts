@@ -1,4 +1,4 @@
-// The bot screen's clock on a public form (#116): a form sent within
+// The bot screen's clock on a public form: a form sent within
 // MIN_FILL_MS of its human check being issued looks like a bot's, so the
 // server answers as if it worked and keeps nothing. A person must never
 // land there: one who fixes a field fast, or sends again after a refused

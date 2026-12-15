@@ -1,6 +1,6 @@
 # Friends of Animals logo assets
 
-The FOA logo is a **registered mark**. Use these files as they are. Don't recolour, re-font, crop, stretch or rearrange them. Scale them only. The derivations in this folder follow the uses FOA approved in [#17](https://github.com/SiddharthMuramkar/friends-of-animals/issues/17) (see [Uses FOA approved](#uses-foa-approved)).
+The FOA logo is a **registered mark**. Use these files as they are. Don't recolour, re-font, crop, stretch or rearrange them. Scale them only. The derivations in this folder follow the uses FOA approved (see [Uses FOA approved](#uses-foa-approved)).
 
 ## Files
 
@@ -45,7 +45,7 @@ The only source is a 368 × 219 screenshot (`foa-logo-source.png`). The 5 px dar
 - **Letters (`F`, `O`, `A`):** straight-edged polygons for `F` and `A` (shifted −1.30 and +1.30 to stay optically centred inside the widened tile gaps), two superellipses for `O`, and the traced paw-in-cupped-hands emblem inside `O`.
 - **Wordmark:** Helvetica letterforms (outlines from URW Nimbus Sans, a Helvetica clone), fitted to the source for position, width and weight, with shared cap height (21.37) and x-height (13.82).
 
-FOA has no original artwork file (AI, CDR, EPS or PDF) and doesn't know the wordmark's font (#17), so this trace is the master. If an original turns up, replace `foa-logo.svg` with an export of it and regenerate the rest.
+FOA has no original artwork file (AI, CDR, EPS or PDF) and doesn't know the wordmark's font, so this trace is the master. If an original turns up, replace `foa-logo.svg` with an export of it and regenerate the rest.
 
 ## Regenerating
 
@@ -73,7 +73,7 @@ At 16–48 px the full F-O-A letterforms and paw detail collapse into unreadable
 
 ## Uses FOA approved
 
-FOA answered in [#17](https://github.com/SiddharthMuramkar/friends-of-animals/issues/17):
+FOA approved:
 
 1. **The three tiles may appear without the "Friends of Animals" wordmark at small sizes.** Small-size icons omit the wordmark; everywhere else uses the full logo.
 2. **All-white and all-black versions are allowed.** They are for dark photos, monochrome dark surfaces, and one-colour printing.

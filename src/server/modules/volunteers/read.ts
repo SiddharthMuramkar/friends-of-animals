@@ -1,4 +1,4 @@
-// Reading volunteer applications (#123).
+// Reading volunteer applications.
 //
 //   myVolunteerApplication()                    → the signed-in member's own
 //   childVolunteerApplication({ childId })      → the child's verified guardian

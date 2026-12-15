@@ -1,6 +1,6 @@
 // When rubrics stop changing. Once a competition enters school judging,
 // schools score against the published rubrics, so no discipline gets a new
-// draft, revision or published version from then on (HR-37: FOA to
+// draft, revision or published version from then on (: FOA to
 // confirm). Statuses added later in the timeline (FOA judging, results)
 // lock them too.
 //

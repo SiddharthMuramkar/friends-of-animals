@@ -1,4 +1,4 @@
-// Which rubric versions an FOA round judges on (#95): the published
+// Which rubric versions an FOA round judges on: the published
 // version of every discipline the competition enables. A round is pinned
 // when it is created and again when it opens, then never changes, so a
 // later revision of a rubric doesn't move a round that is being judged.

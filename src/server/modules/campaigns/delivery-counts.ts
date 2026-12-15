@@ -1,4 +1,4 @@
-// How a sent campaign's messages stand (#126): numbers only, never who.
+// How a sent campaign's messages stand: numbers only, never who.
 //
 // Loads under plain Node (the worker): relative imports only.
 

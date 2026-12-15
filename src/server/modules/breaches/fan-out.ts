@@ -1,4 +1,4 @@
-// The outbox handler breaches.fan_out (#116 AC5): tells every account of a
+// The outbox handler breaches.fan_out (AC5): tells every account of a
 // breach, one page at a time, in the worker rather than a request.
 //
 // Each delivery handles the next `pageSize` accounts after `afterUserId`.

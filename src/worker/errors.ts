@@ -1,4 +1,4 @@
-// Worker error tracking (#66): `@sentry/node` behind the ErrorReporter
+// Worker error tracking: `@sentry/node` behind the ErrorReporter
 // port, started from SENTRY_DSN. Without a DSN the worker never loads the
 // SDK and reports nowhere. Events carry APP_ENV as their environment and
 // pass the same scrubber as the app's (src/lib/observability/config.ts).

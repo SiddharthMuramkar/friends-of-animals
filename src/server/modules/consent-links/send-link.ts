@@ -89,7 +89,7 @@ export async function sendConsentLink(
   return ctx.db.transaction(async (tx) => {
     if (!(await consentLinksActive(tx, ctx.appEnv, "share")))
       return { ok: false, error: "unavailable" } as const;
-    // Competition and profile locks follow the order used by #82. The
+    // Competition and profile locks follow the order used. The
     // profile lock also serialises replacing pending links for this child.
     await tx
       .select({ id: competition.id })

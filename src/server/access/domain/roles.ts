@@ -1,4 +1,4 @@
-// Roles and their scopes (#59). A user holds any number of grants; each
+// Roles and their scopes. A user holds any number of grants; each
 // grant is one role at one scope: global, or one institution, competition
 // or organisation. The role and scope enums in the schema are built from
 // these lists, so this file loads under plain Node (drizzle-kit, the seed
@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 
-/** Every role on the platform, as #55 lists them. */
+/** Every role on the platform, as lists them.*/
 export const ROLES = [
   "member",
   "participant",
@@ -24,11 +24,11 @@ export const ROLES = [
   "finance",
   "auction_manager",
   "adoption_coordinator",
-  /** FOA's designated safeguarding lead and deputy (#116); global only. */
+  /** FOA's designated safeguarding lead and deputy; global only.*/
   "safeguarding_lead",
-  /** FOA's grievance officer (#115): answers privacy rights requests; global only. */
+  /** FOA's grievance officer: answers privacy rights requests; global only.*/
   "grievance_officer",
-  /** Checks entries that reach FOA and verifies them or sends them back (#92); global only. */
+  /** Checks entries that reach FOA and verifies them or sends them back; global only.*/
   "foa_verifier",
 ] as const;
 
@@ -58,7 +58,7 @@ export type Grant = { role: Role; scope: Scope };
  * The scope types each role may be granted at. A grant outside these is
  * refused, so a super admin can't be "scoped" to one school by mistake.
  * Defaults until FOA rules otherwise; the round scope for judges arrives
- * with #95.
+ * .
  */
 export const ROLE_SCOPE_TYPES: Readonly<Record<Role, readonly ScopeType[]>> = {
   member: ["global"],
@@ -82,7 +82,7 @@ export const ROLE_SCOPE_TYPES: Readonly<Record<Role, readonly ScopeType[]>> = {
   foa_verifier: ["global"],
 };
 
-/** FOA's own people. Staff roles need a second factor (#60). */
+/** FOA's own people. Staff roles need a second factor.*/
 const STAFF_ROLES: ReadonlySet<Role> = new Set<Role>([
   "staff_admin",
   "super_admin",

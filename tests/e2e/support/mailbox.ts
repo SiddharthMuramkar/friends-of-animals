@@ -37,7 +37,7 @@ async function inbox(
 
 /**
  * The newest sign-in code sent to `email`, or undefined if none was sent.
- * Other mail (the welcome email, #61) may have arrived since, so this
+ * Other mail (the welcome email) may have arrived since, so this
  * reads the newest message that holds a code, not just the newest one.
  */
 async function latestCode(

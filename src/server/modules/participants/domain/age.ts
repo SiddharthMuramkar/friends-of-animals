@@ -2,7 +2,7 @@
 // never an age: the age is worked out when it is needed, from the injected
 // clock's instant, on the Indian calendar (IST, UTC+05:30, no daylight
 // saving), because that is the date the person and FOA see. The calendar
-// arithmetic is the registration module's (#75), so both routes count a
+// arithmetic is the registration module's, so both routes count a
 // birthday the same way.
 //
 // Pure: no database, no clock of its own. Loads under plain Node.

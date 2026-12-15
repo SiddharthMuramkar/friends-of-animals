@@ -1,4 +1,4 @@
-// Reading and writing FOA verification records (#92) inside a transaction.
+// Reading and writing FOA verification records inside a transaction.
 // The use cases lock the school round (school route, F15) and the entry,
 // read the latest record, ask the pure rules (./domain/decide.ts), and
 // write the answer: a record, the entry's move (through the entries
@@ -101,7 +101,7 @@ export async function routeOfEntry(
 
 /**
  * F15: a decision on a school-route entry locks its school round first, so
- * it waits for (and is waited on by) a reopening of that round (#90).
+ * it waits for (and is waited on by) a reopening of that round.
  */
 export async function lockRoundOf(tx: AppDb, route: EntryRoute): Promise<void> {
   if (!route.institutionRegistrationId) return;

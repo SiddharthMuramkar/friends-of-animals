@@ -1,4 +1,4 @@
-// Reading adoption applications (#130):
+// Reading adoption applications:
 //
 //   myAdoptionApplications()                  → the applicant's own, newest first
 //   myAdoptionApplication({ applicationId })  → one of them, with its story

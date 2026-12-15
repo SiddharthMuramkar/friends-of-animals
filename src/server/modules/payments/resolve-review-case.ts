@@ -1,4 +1,4 @@
-// resolvePaymentReviewCase({ caseId, outcome, reason }) (#79): staff
+// resolvePaymentReviewCase({ caseId, outcome, reason }): staff
 // decide a payment in review, with a reason (10 to 2,000 characters).
 // Finance, staff admins and super admins, behind a fresh second factor.
 //
@@ -8,7 +8,7 @@
 //   their fee; a newer batch still waiting for its payment that took them
 //   over is cancelled and lets them go.
 // - refund: the payer gets that payment back in full. A duplicate refund
-//   (#80, ./refunds/start-system-refund.ts) is approved at once, with no
+// (./refunds/start-system-refund.ts) is approved at once, with no
 //   finance approval, and goes to the gateway from the outbox; the case
 //   is marked `refund_due`. A captured batch stays captured.
 // - keep: no money moves through the platform; the reason says why.
@@ -128,7 +128,7 @@ export async function resolvePaymentReviewCase(
           .where(eq(paymentReviewCase.id, caseId));
         if (!found) return { ok: false, error: "not_found" };
         // Confirmation can turn a review batch into a paid batch. Lock the
-        // competition first, in cancellation's order (#80).
+        // competition first, in cancellation's order.
         const [target] =
           outcome === "confirm" && found.competitionId !== null
             ? await tx
@@ -179,7 +179,7 @@ export async function resolvePaymentReviewCase(
           plan.confirmsRegistrations &&
           batch.purpose !== "registration_fee"
         ) {
-          // A donation's late money (#106): its module captures the
+          // A donation's late money: its module captures the
           // donation, with its receipt.
           if (!reviewCase.gatewayPaymentId) throw new NotPayable();
           await purposeHandler(batch.purpose).acceptReviewed(
@@ -191,7 +191,7 @@ export async function resolvePaymentReviewCase(
           );
           batchStatus = "captured";
         } else if (plan.confirmsRegistrations) {
-          // A cancelled competition takes no more payments (#80).
+          // A cancelled competition takes no more payments.
           if (target?.status === "cancelled") {
             return { ok: false, error: "registration_not_payable" };
           }
@@ -210,7 +210,7 @@ export async function resolvePaymentReviewCase(
           if (!capture.ok) throw new NotPayable();
           batchStatus = "captured";
         } else if (plan.batchEvent && batch.status !== "captured") {
-          // A captured batch paid again never left captured (#80).
+          // A captured batch paid again never left captured.
           const move = nextPaymentBatchStatus(batch.status, plan.batchEvent);
           if (!move.ok) throw new Error(`Batch ${batch.id} can't leave review`);
           batchStatus = move.to;

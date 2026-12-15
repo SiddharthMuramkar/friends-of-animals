@@ -11,7 +11,7 @@ import {
 } from "react";
 
 // From their own files, not the kit's index, which also brings
-// SelectField: this page sits close to its JS budget (#55).
+// SelectField: this page sits close to its JS budget.
 import { FormAlert } from "@/components/form/form-alert";
 import { SubmitButton } from "@/components/form/submit-button";
 import { TextAreaField } from "@/components/form/text-area-field";

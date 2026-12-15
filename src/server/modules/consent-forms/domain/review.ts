@@ -1,4 +1,4 @@
-// Signed paper consent forms (#83). A coordinator uploads a scan of the
+// Signed paper consent forms. A coordinator uploads a scan of the
 // form a guardian signed, as a private file, and records which public uses
 // the guardian ticked. An FOA admin then accepts or rejects it. Only an
 // accepted form counts as consent: nothing is recorded in the consent log

@@ -29,7 +29,7 @@ const FIELDSET =
   "flex flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 /**
- * The guardian's declaration (#81): their name, an optional phone and the
+ * The guardian's declaration: their name, an optional phone and the
  * adult-and-guardian box. Every word comes in `labels`; the action emails
  * the code and moves on, or returns what to fix with what was typed.
  */

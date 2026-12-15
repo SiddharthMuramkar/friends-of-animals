@@ -1,5 +1,5 @@
-// POST /api/webhooks/razorpay (#77), as a plain function over the use
-// cases so it is tested at Seam 1; the route handler only wires it up.
+// POST /api/webhooks/razorpay, as a plain function over the use
+// cases so it is tested at unit-test; the route handler only wires it up.
 //
 // The gateway posts with no session: the signature over the raw body is
 // what authorises it, so the use case runs as a visitor built from the

@@ -1,4 +1,4 @@
-// Returning a resubmitted entry to FOA once its new file is live (#92), by
+// Returning a resubmitted entry to FOA once its new file is live, by
 // the outbox handler verification.return_resubmission after
 // entry.replacement_live. A sent-back entry resubmitted with a new file
 // stays sent back while the file is checked; when it goes live the entry

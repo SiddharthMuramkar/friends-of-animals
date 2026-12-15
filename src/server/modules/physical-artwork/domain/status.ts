@@ -1,4 +1,4 @@
-// The physical artwork status machine (#93). Every status an artwork can
+// The physical artwork status machine. Every status an artwork can
 // hold is listed here up front, because a Postgres enum value added in the
 // same migration run as DDL that uses it fails: the schema's
 // `physical_artwork_status` enum is built from this list once, and later

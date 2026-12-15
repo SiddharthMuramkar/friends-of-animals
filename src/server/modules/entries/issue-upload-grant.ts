@@ -1,6 +1,6 @@
-// Issuing an entry file's upload grant (#85): the tail every entry upload
+// Issuing an entry file's upload grant: the tail every entry upload
 // shares, the participant's (startEntryUpload) and the coordinator's for a
-// shortlisted entry (#91, the school round module). With the uploader and
+// shortlisted entry (the school round module). With the uploader and
 // the registration locked: retire the grant the uploader is replacing,
 // check the uploader's grant limits, presign a private upload under the
 // purpose for the kind of file, record the grant and schedule its cleanup.

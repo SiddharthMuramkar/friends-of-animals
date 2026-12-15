@@ -14,7 +14,7 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 
 // The animals a signed-in user applied to adopt, newest first, and where
-// each application stands (#130).
+// each application stands.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adoptionApplications.mine.meta");

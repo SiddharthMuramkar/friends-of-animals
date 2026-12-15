@@ -1,5 +1,5 @@
 // Whether an institution's coordinators can enrol or withdraw students
-// right now (#75): while the competition's registration is open and the
+// right now: while the competition's registration is open and the
 // institution is verified. One answer, so enrolling, withdrawing and the
 // dashboard's "Add a student" agree, with the same reason when they can't.
 //
@@ -15,7 +15,7 @@ export type EnrolmentState =
 
 export function enrolmentState(facts: {
   window: RegistrationWindow;
-  /** The institution's status (#73); only "verified" may enrol. */
+  /** The institution's status; only "verified" may enrol.*/
   institutionStatus: string;
 }): EnrolmentState {
   // As for registering (./institution-registration.ts): the institution

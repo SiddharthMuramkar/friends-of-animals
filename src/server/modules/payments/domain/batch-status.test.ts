@@ -19,7 +19,7 @@ const ALLOWED: ReadonlyArray<
   ["order_created", "captured", "captured"],
   ["order_created", "superseded", "cancelled"],
   // Offline payments and the review of captures that can't be accepted
-  // (#79). A created batch has no order yet, so no capture can reach it.
+  // A created batch has no order yet, so no capture can reach it.
   ["created", "offline_recorded", "captured"],
   ["order_created", "offline_recorded", "captured"],
   ["order_created", "review_opened", "needs_review"],
@@ -29,12 +29,12 @@ const ALLOWED: ReadonlyArray<
   ["needs_review", "review_confirmed", "captured"],
   ["needs_review", "review_cleared", "captured"],
   ["needs_review", "review_dismissed", "cancelled"],
-  // Its competition was cancelled before anyone paid (#80). A payment that
+  // Its competition was cancelled before anyone paid. A payment that
   // still arrives on its order opens a review case, as for any cancelled
   // batch.
   ["created", "competition_cancelled", "cancelled"],
   ["order_created", "competition_cancelled", "cancelled"],
-  // #106: a donation that expired before anyone paid.
+  // a donation that expired before anyone paid.
   ["created", "expired", "cancelled"],
   ["order_created", "expired", "cancelled"],
 ];
@@ -71,7 +71,7 @@ describe("nextPaymentBatchStatus()", () => {
     );
   });
 
-  it("never moves a captured batch: a second payment's case opens beside it, and refunds are rows of their own (#80)", () => {
+  it("never moves a captured batch: a second payment's case opens beside it, and refunds are rows of their own", () => {
     for (const event of PAYMENT_BATCH_EVENTS) {
       expect(nextPaymentBatchStatus("captured", event)).toEqual({
         ok: false,

@@ -1,4 +1,4 @@
-// Publication is an internal domain event, emitted by #99 from the
+// Publication is an internal domain event, emitted from the
 // transaction that makes the release public. No browser use case can
 // open or reset a return window.
 import { artworkResultsWindow } from "../../db/schema";

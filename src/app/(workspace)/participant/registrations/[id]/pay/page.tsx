@@ -23,8 +23,8 @@ import {
 } from "./_lib/actions";
 import { isPayOutcome } from "./_lib/pay-outcome";
 
-// Paying for an adult's own registration (#78), or a guardian's child's
-// (#81): the fee, and the Checkout island (#77) that opens a payment batch
+// Paying for an adult's own registration, or a guardian's child's
+// the fee, and the Checkout island that opens a payment batch
 // of one and the gateway's checkout, or the button that confirms a free
 // place at once. A registration waiting for a guardian, or one a teen's
 // guardian pays, says so instead. Its CSP (Razorpay's origins) and
@@ -34,7 +34,7 @@ import { isPayOutcome } from "./_lib/pay-outcome";
 
 // Renders in one piece, with no Suspense fallback: React shows streamed
 // content no sooner than 300 ms after a fallback, which held back the fee
-// a visitor waits for after registering by up to that long (#324 round 2).
+// a visitor waits for after registering by up to that long.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -1,4 +1,4 @@
-// Creating an adoption listing (#129): only a verified directory listing's
+// Creating an adoption listing: only a verified directory listing's
 // representatives, as a private draft.
 
 import { eq } from "drizzle-orm";

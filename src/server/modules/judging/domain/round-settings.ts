@@ -1,4 +1,4 @@
-// What a competition manager chooses for an FOA judging round (#95): its
+// What a competition manager chooses for an FOA judging round: its
 // name, level, whether it judges the physical artwork, and where its
 // entries come from. The award scheme is added from the competition's
 // award-scheme setting when the round is created.

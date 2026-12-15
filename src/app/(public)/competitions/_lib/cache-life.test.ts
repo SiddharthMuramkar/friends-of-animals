@@ -25,7 +25,7 @@ import { publicCacheLife } from "./cache-life";
 import { PUBLIC_READER } from "./public-reader";
 
 // How long the public pages keep a cached read of published competitions.
-// The worker moves statuses on the schedule (#71) and can't refresh Next's
+// The worker moves statuses on the schedule and can't refresh Next's
 // cache, so a read must not outlive the next move it would miss.
 
 const NOW = new Date("2027-01-15T04:30:00.000Z");
@@ -97,7 +97,7 @@ describe("the public pages' cache life", () => {
     expect(publicCacheLife([judging], NOW)).toEqual(HOURS);
   });
 
-  it("refreshes when the shortlist deadline arrives (#90) and checks each minute while the competition waits", () => {
+  it("refreshes when the shortlist deadline arrives and checks each minute while the competition waits", () => {
     const judging: Scheduled = {
       status: "school_judging",
       keyDates: [
@@ -115,7 +115,7 @@ describe("the public pages' cache life", () => {
     expect(publicCacheLife([judging], at(11 * MINUTE_MS)).revalidate).toBe(60);
   });
 
-  it("refreshes when submissions close and school judging starts (#88)", () => {
+  it("refreshes when submissions close and school judging starts", () => {
     const closed: Scheduled = {
       status: "registration_closed",
       keyDates: [

@@ -7,7 +7,7 @@
 //     encodes the pixels. Prebuilt sharp has no HEVC decoder (it's
 //     patent-encumbered), and building one would mean a global libvips in
 //     the image that `pnpm test` can't exercise. libheif's WASM build is
-//     LGPL-3.0 and decodes HEVC in software: HR-36 records both.
+//     LGPL-3.0 and decodes HEVC in software: records both.
 // The decoder is chosen by the bytes (sniffImageType), never by the type
 // the upload declared.
 //

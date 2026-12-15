@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Where a sent report lands (#116). The same for every report: no
+ * Where a sent report lands. The same for every report: no
  * reference, category or words, so whoever sees this screen afterwards
  * learns only that a report was sent. Prerendered; the Quick exit bar
  * comes from the @exit slot.

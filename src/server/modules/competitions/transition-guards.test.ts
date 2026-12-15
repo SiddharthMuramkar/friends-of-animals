@@ -18,7 +18,7 @@ import { TRANSITION_GUARDS } from "./transition-guards";
 
 // The schedule moves a competition into school judging when submissions
 // close, but only once every discipline it runs has a published rubric
-// (#88). Otherwise the move is refused: the competition stays where it
+// Otherwise the move is refused: the competition stays where it
 // is, the refusal is recorded, and its competition managers are told
 // which disciplines still lack a rubric. Times are IST in the form and
 // UTC here.

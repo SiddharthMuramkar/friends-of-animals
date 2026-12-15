@@ -1,4 +1,4 @@
-// What the grievance officer does with a request (#115a).
+// What the grievance officer does with a request.
 //
 //   assignPrivacyRequest({ id, assigneeUserId }) → give it to an officer;
 //                                                  starts it if new

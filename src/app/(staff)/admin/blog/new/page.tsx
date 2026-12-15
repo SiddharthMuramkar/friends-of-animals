@@ -18,7 +18,7 @@ import { postFormLabels, postFormOptions } from "../_lib/labels";
 import { emptyPostForm } from "../_lib/post-form";
 import { mayWritePosts } from "../_lib/reads";
 
-// A new blog post or story (#112): saved as a draft, then edited, given
+// A new blog post or story: saved as a draft, then edited, given
 // images and published from its own editor page.
 
 export async function generateMetadata(): Promise<Metadata> {

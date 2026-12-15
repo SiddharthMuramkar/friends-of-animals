@@ -130,16 +130,16 @@ export function seedFunctions(seeders: readonly Seeder[]) {
       /** An institution registered for a competition: no checks, no message. */
       institutionRegistration: institutionRegistrationBuilder(deps),
       /**
-       * A verified guardian (#81) with the children asked for, by name and
+       * A verified guardian with the children asked for, by name and
        * age today; none with a login. No code, no audit entry.
        */
       guardian: guardianBuilder(deps),
       /**
-       * A directory listing (#127), verified unless told, by a new member
+       * A directory listing, verified unless told, by a new member
        * who represents it. No audit entry, no message.
        */
       directoryListing: directoryListingBuilder(deps),
-      /** Pin-code centres for the directory search (#128), saved as given. */
+      /** Pin-code centres for the directory search, saved as given.*/
       pincodeCentres: pincodeCentresBuilder(deps),
       /** Everything `pnpm db:seed` puts in a preview database. */
       preview: () => seedPreview(deps),

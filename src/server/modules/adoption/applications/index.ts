@@ -1,4 +1,4 @@
-// Adoption applications and the coordinator's workflow (#130): applying,
+// Adoption applications and the coordinator's workflow: applying,
 // the coordinator's review, contact and outcome, the listing
 // organisation's view, and success stories. Its use cases join
 // `as(actor)` through `adoptionApplicationsUseCases`.

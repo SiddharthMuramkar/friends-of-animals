@@ -1,4 +1,4 @@
-// Retention for messages (#57, #69) and background jobs (#61): captured
+// Retention for messages and background jobs: captured
 // messages in local and CI runs, the log of each message sent, the
 // in-app messages a person has read, and outbox jobs that ran. A job that
 // failed stays until staff resolve it.

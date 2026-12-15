@@ -100,7 +100,7 @@ export default async function EntryPage({
         ) : null}
         {kind === "video" ? (
           entry.video ? (
-            // The transcoded copy, never the original (#86).
+            // The transcoded copy, never the original.
             // oxlint-disable-next-line jsx-a11y/media-has-caption -- A participant's own clip comes with no captions; a captions upload is a follow-up.
             <video
               controls

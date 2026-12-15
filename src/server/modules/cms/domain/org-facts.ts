@@ -1,4 +1,4 @@
-// FOA's organisation facts (#111), in the shape the pages have always read
+// FOA's organisation facts, in the shape the pages have always read
 // them: each one a value, or a placeholder while FOA hasn't confirmed it.
 // Two owners feed them. Tax and registration facts are runtime settings (a
 // super admin, with step-up): they drive receipts. Contact and grievance
@@ -48,7 +48,7 @@ export const TAX_FACT_KEYS: readonly PlaceholderKey[] = [
   "pan",
 ];
 
-/** The runtime settings (#62) that hold the tax facts. */
+/** The runtime settings that hold the tax facts.*/
 export const ORG_FACT_SETTINGS: ReadonlySet<string> = new Set([
   "org.legalName",
   "org.registrationType",

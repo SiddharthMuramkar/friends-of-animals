@@ -1,4 +1,4 @@
-// The impact counters as a CMS document (#111): the counted values and the
+// The impact counters as a CMS document: the counted values and the
 // date they were counted, shown on /impact and in the home page's counters.
 // Funds raised is not one of them: it is computed from the accounts on the
 // transparency page, never typed in. Small counts stay hidden when shown

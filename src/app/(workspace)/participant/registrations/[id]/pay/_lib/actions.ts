@@ -19,8 +19,8 @@ import type { PayForMyRegistrationResult } from "@/server/modules/participants";
 
 import { payOutcome } from "./pay-outcome";
 
-// An adult's pay page's server actions (#78): confirm a free place, and
-// the Checkout island's three (#77), which the page binds to the
+// An adult's pay page's server actions: confirm a free place, and
+// the Checkout island's three, which the page binds to the
 // registration: open the order, the fallback's test checkout, and confirm
 // what Checkout hands back. Every message is translated here, so the
 // island ships no catalogue. A use case that throws is never shown to the

@@ -1,4 +1,4 @@
-// Which dashboards a user's grants open (#59). One account, several roles:
+// Which dashboards a user's grants open. One account, several roles:
 // the dashboard switcher lists these areas, and the URL says which one is
 // open, so there is no "active role" to store.
 //

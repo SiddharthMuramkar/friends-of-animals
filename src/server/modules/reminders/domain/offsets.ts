@@ -1,7 +1,7 @@
-// When reminders fire (#84: "Reminder timing lives in runtime settings").
+// When reminders fire (: "Reminder timing lives in runtime settings").
 // Each reminder reads one or more whole-number settings, each the hours
 // before the deadline one reminder goes out at, with 0 turning that one
-// off. The defaults (72 h and 24 h for submissions) wait for FOA (HR-37).
+// off. The defaults (72 h and 24 h for submissions) wait for FOA.
 //
 // Pure: no I/O, no "server-only".
 

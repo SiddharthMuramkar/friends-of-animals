@@ -1,6 +1,6 @@
 // A wake-up is only a hint to read the Outbox. No event identity or
 // payload leaves the database, and local drains don't require a wake-up.
-// Each Wake-up names its queue (./queues.ts, #349): the default queue is
+// Each Wake-up names its queue (./queues.ts): the default queue is
 // the implicit one, so its signals look as they did before.
 import type { AppDb } from "../db/app-db";
 import type { ErrorReporter } from "../ports/errors";

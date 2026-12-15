@@ -1,4 +1,4 @@
-// CSV as spreadsheets write it (RFC 4180), for the student import (#76):
+// CSV as spreadsheets write it (RFC 4180), for the student import:
 // reading an uploaded file and writing the template and the error report.
 // Lenient where spreadsheets differ (any line ending, a stray quote inside
 // an unquoted field), strict where a file is broken (a quote that never

@@ -7,7 +7,7 @@
 // The creator's share is a liability until finance pays it out by hand; it
 // is never income.
 //
-// Pure: money is bigint paise (#55). Loads under plain Node: no imports.
+// Pure: money is bigint paise. Loads under plain Node: no imports.
 
 /** 100 %, in basis points. */
 export const MAX_CREATOR_SHARE_BPS = 10_000;
@@ -47,7 +47,7 @@ export function splitProceeds(
 
 /**
  * The ledger accounts an auction capture posts to. 1100 is the ledger's
- * system account for money the gateway holds (#105); 4300 and 2200 are
+ * system account for money the gateway holds; 4300 and 2200 are
  * seeded by the auction payment unit. Finance confirms the codes and names.
  */
 export const AUCTION_ACCOUNT_CODES = {

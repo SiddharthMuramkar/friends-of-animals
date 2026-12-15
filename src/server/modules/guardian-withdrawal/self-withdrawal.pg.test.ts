@@ -1,4 +1,4 @@
-// Races on a guardian's no-account withdrawal (#408), from separate
+// Races on a guardian's no-account withdrawal, from separate
 // connections on real PostgreSQL (`pnpm test:pg`). Guesses at one code
 // queue on its row (verify-code.ts, `for update`), so none is lost and a
 // right code opens one session only. A withdrawal holds its session row

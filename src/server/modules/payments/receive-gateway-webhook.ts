@@ -1,4 +1,4 @@
-// receiveGatewayWebhook({ rawBody, headers }) (#77): what the webhook route
+// receiveGatewayWebhook({ rawBody, headers }): what the webhook route
 // (77b) hands over, exactly as it arrived. It runs as a visitor: the
 // signature over the raw body is the only thing that authorises it, so a
 // webhook whose signature is missing or wrong is rejected and leaves no
@@ -8,7 +8,7 @@
 // carries the payer's email and phone), so a replay is answered as a
 // duplicate and changes nothing. One about an order of ours syncs its
 // batch against the gateway's record (./sync-batch.ts), whatever event it
-// is: the webhook is only a hint. A refund event (#80) syncs our refunds
+// is: the webhook is only a hint. A refund event syncs our refunds
 // of that payment instead (./refunds/sync-refund.ts). The stored row keeps
 // what it led to.
 

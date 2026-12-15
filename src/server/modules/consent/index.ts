@@ -1,6 +1,6 @@
-// The consent module (#64): versioned consent documents, and consent given
+// The consent module: versioned consent documents, and consent given
 // and withdrawn as an event log. A verified guardian gives and withdraws
-// each purpose for a child on its own (#82). Its use cases join
+// each purpose for a child on its own. Its use cases join
 // `as(actor)` through `consentUseCases`.
 
 import {
@@ -51,10 +51,10 @@ export type {
 // after verifyEmailCode has authorized the visitor. Any other caller
 // must authorize first.
 export { recordSignUpConsent } from "./consents";
-// Not a use case either: registerAsIndividual (#78) calls it inside the
+// Not a use case either: registerAsIndividual calls it inside the
 // transaction that saves the registration, after authorizing the member.
 export { recordRegistrationConsents } from "./consents";
-// Not a use case either (#126): a campaign message's withdrawal link calls
+// Not a use case either: a campaign message's withdrawal link calls
 // it, after authorizing the link's holder.
 export { withdrawByMessageLink, type MessageLinkConsent } from "./consents";
 export {
@@ -62,7 +62,7 @@ export {
   publicUse,
   withdrawChildConsentInput,
 } from "./child-consent";
-// Not use cases either (#82): the registration use cases call them inside
+// Not use cases either: the registration use cases call them inside
 // their transactions, after authorizing their actor.
 export {
   participationRefusals,

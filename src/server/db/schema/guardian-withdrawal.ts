@@ -1,4 +1,4 @@
-// A guardian's no-account withdrawal (#408): one row per guardian email
+// A guardian's no-account withdrawal: one row per guardian email
 // that asked for a code in the last few minutes. It holds keyed hashes
 // only, never the address: the one-time code's digest, its tries, and
 // after a right code the short verified session's digest. A row is

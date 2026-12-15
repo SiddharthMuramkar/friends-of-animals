@@ -1,4 +1,4 @@
-// Physical artwork custody records (#94). Current physicalArtwork.status is
+// Physical artwork custody records. Current physicalArtwork.status is
 // authoritative; the append-only trail records receipt and each custody move.
 import { sql } from "drizzle-orm";
 import {

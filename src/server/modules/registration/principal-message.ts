@@ -1,11 +1,11 @@
-// The principal's message (#75), sent by the outbox handler
+// The principal's message, sent by the outbox handler
 // registration.notify_principal after registration.institution_registered:
 // an email to the institution's principal naming the institution, the
 // competition, the reference and who registered. The principal is a
-// contact on the institution (#73), not a user, so #69's route rows can't
+// contact on the institution, not a user, so the route rows can't
 // name them; the event carries only the registration's id, and the
 // principal's address is decrypted here, at send time. Email only: SMS
-// waits for registered DLT templates (HR-14).
+// waits for registered DLT templates.
 //
 // Loads under plain Node (the worker): relative imports only, no
 // "server-only", no Next imports (next-intl's createTranslator is plain).

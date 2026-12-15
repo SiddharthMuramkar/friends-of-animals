@@ -1,4 +1,4 @@
-// A volunteer application's row (#123): how its encrypted fields are named
+// A volunteer application's row: how its encrypted fields are named
 // for the field cipher, where the applicant's date of birth comes from,
 // and loading and locking one application. Loads under plain Node (the
 // worker and the seed script): relative imports only, no "server-only".

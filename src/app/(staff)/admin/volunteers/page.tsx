@@ -22,7 +22,7 @@ import { VOLUNTEER_APPLICATION_STATUSES } from "@/server/modules/volunteers/doma
 import { AdminDenied } from "../_components/admin-denied";
 import { adminCall } from "../_lib/boundary";
 
-// The community team's queue of volunteer applications (#123): by default
+// The community team's queue of volunteer applications: by default
 // those waiting for a decision, oldest first; a filter shows the others.
 // Community managers and super admins with their second factor.
 

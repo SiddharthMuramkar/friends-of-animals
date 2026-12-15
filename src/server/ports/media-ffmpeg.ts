@@ -1,6 +1,6 @@
-// The ffmpeg video processor (the VideoProcessor half of ./media.ts, #86).
+// The ffmpeg video processor (the VideoProcessor half of./media.ts).
 // The local media worker runs it with ffmpeg and ffprobe on PATH.
-// Production is deferred; see docs/media-activation.md.
+// Production is deferred.
 //
 // One call per video, in a private temporary folder it always removes:
 //   1. the original is streamed to a file there (ffmpeg needs to seek: a

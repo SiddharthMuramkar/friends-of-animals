@@ -1,4 +1,4 @@
-// Privacy rights requests (#115). A signed-in user files an access,
+// Privacy rights requests. A signed-in user files an access,
 // correction or erasure request about their own data, or a verified
 // guardian files one for a linked child; FOA's grievance officer works the
 // queue (src/server/modules/privacy/requests). The request names whose data
@@ -47,7 +47,7 @@ export const privacyRequestTypeEnum = pgEnum(
   PRIVACY_REQUEST_TYPES
 );
 
-/** Every status from the start (ADR 0004): no later value, no rule F2 step. */
+/** Every status from the start: no later value, no rule F2 step.*/
 export const privacyRequestStatusEnum = pgEnum(
   "privacy_request_status",
   PRIVACY_REQUEST_STATUSES
@@ -106,7 +106,7 @@ export const privacyRequest = pgTable(
     rejectionReason: encryptedText("rejection_reason_ciphertext"),
     /** What the officer did about a correction, encrypted. */
     resolution: encryptedText("resolution_ciphertext"),
-    // The data export of an access request (#115b). The ZIP is in the
+    // The data export of an access request. The ZIP is in the
     // private bucket under a key made from this row's id, and only the
     // requester downloads it, never staff.
     exportRequestedAt: timestamptz("export_requested_at"),
@@ -115,7 +115,7 @@ export const privacyRequest = pgTable(
     /** The link stops working, and the object is deleted, at this instant. */
     exportExpiresAt: timestamptz("export_expires_at"),
     exportDeletedAt: timestamptz("export_deleted_at"),
-    // An erasure the officer approved (#115b): the plan's fingerprint they
+    // An erasure the officer approved: the plan's fingerprint they
     // saw, which the job must find unchanged before it erases anything.
     erasureFingerprint: text("erasure_fingerprint"),
     erasureApprovedByUserId: uuid("erasure_approved_by_user_id").references(
@@ -220,7 +220,7 @@ export const privacyRequestNote = pgTable(
 );
 
 /**
- * One row per India day the overdue digest went out (#115), so a second
+ * One row per India day the overdue digest went out, so a second
  * run that day sends nothing. Counts only.
  */
 export const privacyOverdueDigest = pgTable("privacy_overdue_digest", {
@@ -230,7 +230,7 @@ export const privacyOverdueDigest = pgTable("privacy_overdue_digest", {
   sentAt: timestamptz("sent_at").notNull(),
 });
 
-/** One kind of record and what an erasure did with it (#115b). */
+/** One kind of record and what an erasure did with it.*/
 export type ErasureCategoryRecord = {
   key: string;
   action: "withdraw" | "delete" | "anonymise" | "retain";
@@ -240,9 +240,9 @@ export type ErasureCategoryRecord = {
 };
 
 /**
- * The record of an erasure (#115b): whose, when, what was done with each
+ * The record of an erasure: whose, when, what was done with each
  * kind of record and what was kept. It outlives the request, so a backup
- * restored later can be erased again (an owner procedure, HR-30), and
+ * restored later can be erased again (an owner procedure), and
  * holds ids only, never a name or a contact.
  */
 export const erasureRecord = pgTable(

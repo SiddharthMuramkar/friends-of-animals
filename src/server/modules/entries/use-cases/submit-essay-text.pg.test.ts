@@ -11,7 +11,7 @@ import { createPgWorld, type PgWorld } from "@/test/pg";
 
 import { ENTRY_TEXT } from "../testing";
 
-// #86: two typed essays for one registration at once (two tabs, a double
+// two typed essays for one registration at once (two tabs, a double
 // click) on separate connections. The registration lock serializes them:
 // the first creates the entry, submitted; the second replaces its essay.
 // One entry, one live essay, one receipt.

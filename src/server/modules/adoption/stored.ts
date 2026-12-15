@@ -1,4 +1,4 @@
-// How an adoption listing's details are stored and read back (#129). The
+// How an adoption listing's details are stored and read back. The
 // form's estimated age becomes a birth month on the way in and an age
 // again, as of now, on the way out; the city is kept as typed and as a
 // key for the browse filter.

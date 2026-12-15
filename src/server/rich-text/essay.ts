@@ -1,4 +1,4 @@
-// The `essay` profile of the rich-text sanitiser (#86): a participant's
+// The `essay` profile of the rich-text sanitiser: a participant's
 // typed essay. Like the other profiles (./blocks.ts, ./post-body.ts), an
 // essay is never stored or rendered as HTML. It is paragraphs of lines of
 // plain text, and React renders each line as a text node, so nothing a

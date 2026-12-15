@@ -114,7 +114,7 @@ describe("the entries seed", () => {
     ).toEqual(["display_1600", "thumb_320"]);
   });
 
-  it("shows Ravi a submitted video, playing from its copy and poster, and a typed essay (#86)", async () => {
+  it("shows Ravi a submitted video, playing from its copy and poster, and a typed essay", async () => {
     const h = await createHarness();
     await h.seed.preview();
     await h.seed.preview();

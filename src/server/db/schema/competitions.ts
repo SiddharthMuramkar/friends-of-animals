@@ -1,8 +1,8 @@
-// Competitions (#70). A competition is a draft until a competition manager
+// Competitions. A competition is a draft until a competition manager
 // publishes it; only then do the public pages show it. Its age groups,
 // categories (one discipline for one age group) and key dates are rows of
 // their own, so later tickets can point at them: entries at a category,
-// #71's status schedule at the key dates.
+// the status schedule at the key dates.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -36,9 +36,9 @@ import { user } from "./identity";
 import { outbox } from "./outbox";
 
 /**
- * The status machine's statuses. #71 added the ones the schedule moves to
- * (registration open and closed) in a migration of their own; #80 adds
- * cancelled the same way, and #90 foa_judging. A value is never used in the migration that adds
+ * The status machine's statuses. added the ones the schedule moves to
+ * (registration open and closed) in a migration of their own; adds
+ * cancelled the same way, and foa_judging. A value is never used in the migration that adds
  * it (rule F2).
  */
 export const competitionStatusEnum = pgEnum(
@@ -112,7 +112,7 @@ export const competition = pgTable(
       .default(0),
     status: competitionStatusEnum().notNull().default("draft"),
     publishedAt: timestamptz("published_at"),
-    /** When a super admin cancelled it (#80); null unless cancelled. */
+    /** When a super admin cancelled it; null unless cancelled.*/
     cancelledAt: timestamptz("cancelled_at"),
     /** Why, as the super admin wrote it: 1 to 500 characters, shown to
      * staff and in the audit log; set with `cancelled_at`. */
@@ -145,7 +145,7 @@ export const competition = pgTable(
       sql`${table.shortlistPerCategory} >= 0 AND ${table.schoolPositions} >= 0`
     ),
     // A draft was never published, and a competition that left draft was,
-    // unless it was cancelled as a draft (#80). Written with cancelled_at,
+    // unless it was cancelled as a draft. Written with cancelled_at,
     // not the cancelled status: a value is never used by DDL in the PR that
     // adds it (rule F2).
     check(
@@ -154,7 +154,7 @@ export const competition = pgTable(
     ),
     // Only a cancelled competition carries cancellation metadata. Compared
     // as text, so no enum value is looked up and a status added later
-    // (#90's foa_judging) needs no change here (rule F2).
+    // (foa_judging) needs no change here (rule F2).
     check(
       "competition_cancellation_complete",
       sql`(${table.status}::text = 'cancelled') = (${table.cancelledAt} IS NOT NULL)

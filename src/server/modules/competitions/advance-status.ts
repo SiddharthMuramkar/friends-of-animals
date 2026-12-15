@@ -1,4 +1,4 @@
-// Moving a competition's status when its status job arrives (#71).
+// Moving a competition's status when its status job arrives.
 //
 //   advanceCompetitionStatus({ competitionId, kind, dueAt })  → the worker only
 //   retryBlockedMoves(deps, { competitionId })                → the worker only
@@ -104,7 +104,7 @@ export async function advanceCompetitionStatus(
       plan.transitions
     );
     // Submissions have closed, whether or not a guard holds the move to
-    // school judging back: individual entries go on to FOA (#92).
+    // school judging back: individual entries go on to FOA.
     if (kind === "submissions_close") {
       await emit(tx, ctx.clock, {
         type: "competition.submissions_closed",
@@ -139,7 +139,7 @@ export async function runStatusJob(
 }
 
 /**
- * The outbox handler for each guard's `retryOn` events (#88): tries the
+ * The outbox handler for each guard's `retryOn` events: tries the
  * competition's refused moves again, as the worker, making every move due
  * by now that the guards allow. It does nothing unless a move is refused,
  * so a rubric published before its date moves nothing early, and nothing

@@ -1,14 +1,14 @@
-// The payment gateway's subscription methods (#107): monthly donations run
+// The payment gateway's subscription methods: monthly donations run
 // on gateway subscriptions, and use cases reach them only through this port.
 // Adapters:
 //   - Razorpay Subscriptions (src/server/ports/razorpay/subscriptions.ts),
 //     over fetch with the key id and secret.
-//   - the in-memory fake (src/test/fakes/subscription-gateway.ts): Seam 1.
+//   - the in-memory fake (src/test/fakes/subscription-gateway.ts): unit-test.
 //   - `unconfiguredSubscriptionGateway`: what production gets until the
-//     Razorpay keys are wired (#77's adapter work), so nothing is charged by
+//     Razorpay keys are wired (adapter work), so nothing is charged by
 //     accident.
 // Every adapter passes ./subscription-gateway.contract.ts. These methods
-// join #77's PaymentGateway port once it exists.
+// join the PaymentGateway port once it exists.
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
 
@@ -133,7 +133,7 @@ export class SubscriptionGatewayNotConfiguredError extends Error {
   constructor() {
     super(
       "No payment gateway is configured for subscriptions. The Razorpay " +
-        "adapter is wired once the Razorpay keys exist (#77)."
+        "adapter is wired once the Razorpay keys exist."
     );
     this.name = "SubscriptionGatewayNotConfiguredError";
   }

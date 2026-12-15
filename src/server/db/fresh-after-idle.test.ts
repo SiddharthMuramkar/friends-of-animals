@@ -37,7 +37,7 @@ describe("freshAfterIdle", () => {
 
   it("starts a new client after a quiet spell and ends the old one", () => {
     // A frozen Vercel instance resumes with connections left mid-connect by
-    // abandoned work; queries queued on them fail (#324).
+    // abandoned work; queries queued on them fail.
     const { current, made, advance } = setup();
     const first = current();
     advance(5 * 60_000);
@@ -55,7 +55,7 @@ describe("freshAfterIdle's default clock", () => {
   });
 
   // Next.js counts Date.now() in a prerender as request data and fails the
-  // shell's revalidation (#324 round 2), so the default is performance.now(),
+  // shell's revalidation, so the default is performance.now,
   // which also keeps running while a Vercel instance is frozen.
   it("never reads Date.now()", () => {
     const dateNow = vi.spyOn(Date, "now");

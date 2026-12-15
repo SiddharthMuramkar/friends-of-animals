@@ -1,4 +1,4 @@
-// Recording a breach and moving it through its life (#116).
+// Recording a breach and moving it through its life.
 //
 //   recordBreach(details)                   → a new open breach, led by the actor
 //   updateBreach({ breachId, ...fields })   → corrects what staff recorded

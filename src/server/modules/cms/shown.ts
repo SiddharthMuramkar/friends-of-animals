@@ -1,4 +1,4 @@
-// What a public CMS-backed page shows (#111): the published revision,
+// What a public CMS-backed page shows: the published revision,
 // cached; or, in Draft Mode, the open draft for someone allowed to
 // preview it. The actor is read from the session on every draft request,
 // so a content manager whose role was revoked stops previewing at once.

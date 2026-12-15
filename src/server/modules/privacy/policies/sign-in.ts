@@ -1,4 +1,4 @@
-// Retention for signing in (#57, #58): sign-in codes and links once they
+// Retention for signing in: sign-in codes and links once they
 // have expired, and sessions (with the network address and browser they
 // recorded) 30 days after they expired.
 //

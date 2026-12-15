@@ -1,4 +1,4 @@
-// Human-facing codes (#73): random Crockford base32 symbols after a fixed
+// Human-facing codes: random Crockford base32 symbols after a fixed
 // prefix, such as the Institution ID `FOA-I-8H3TZ`. Internal ids stay
 // UUIDv7 (src/server/ids.ts); a code is never derived from personal data.
 // Later codes reuse this module with their own format, for example

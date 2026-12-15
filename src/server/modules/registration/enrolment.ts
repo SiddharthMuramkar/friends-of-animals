@@ -1,4 +1,4 @@
-// What enrolling one student (#75) and importing many (#76) share, so an
+// What enrolling one student and importing many share, so an
 // imported row is enrolled exactly as a student added by hand: which
 // children an institution registration already has, and writing one
 // enrolment whole (the profile, the registration and its audit entry).

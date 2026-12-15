@@ -1,4 +1,4 @@
-// Who may run the volunteers module's use cases (#123): their rules in the
+// Who may run the volunteers module's use cases: their rules in the
 // platform policy (src/server/access/policies.ts).
 //
 // Any signed-in member may apply, read their own application and accept a

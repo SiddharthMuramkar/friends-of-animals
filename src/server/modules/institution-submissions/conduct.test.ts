@@ -15,10 +15,10 @@ import {
 import { CONDUCT_STATEMENT_VERSION } from "./domain/conduct-statement";
 import { confirmedSchool, otherSchool } from "./testing";
 
-// #87: once per institution registration, a coordinator certifies that the
+// once per institution registration, a coordinator certifies that the
 // competition was run in the school according to FOA's guidelines. The
 // certification records who and when, is audit-logged, and finalising the
-// school round (#89) requires it.
+// school round requires it.
 
 describe("certifyConduct", () => {
   it("records who certified and when, once, with an audit entry carrying the request", async () => {
@@ -201,7 +201,7 @@ describe("who may certify conduct and read it", () => {
   });
 });
 
-describe("requireConductCertified, for finalising the school round (#89)", () => {
+describe("requireConductCertified, for finalising the school round", () => {
   it("throws conduct_not_certified until the registration is certified, then passes", async () => {
     const h = await createHarness();
     const school = await confirmedSchool(h);

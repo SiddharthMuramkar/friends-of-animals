@@ -1,4 +1,4 @@
-// When people may register for an event (#125). Staff may set an opening
+// When people may register for an event. Staff may set an opening
 // and a closing time; without them registration opens when the event is
 // published and closes when it starts. The public page shows the state and
 // the registration use case (125b) refuses outside the window.

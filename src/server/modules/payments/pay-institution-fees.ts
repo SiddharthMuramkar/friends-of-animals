@@ -1,4 +1,4 @@
-// payInstitutionFees({ institutionId, reference }) (#77): a coordinator, or
+// payInstitutionFees({ institutionId, reference }): a coordinator, or
 // the institution's authorised person, pays every unpaid student's fee in
 // one go. One payment batch holds the registrations, with the fee each is
 // charged, and the gateway gets one order for their sum (bigint paise),
@@ -14,7 +14,7 @@
 //   a paid order is captured there, its students are confirmed, and only
 //   the students still unpaid are charged. While the gateway can't answer,
 //   the open order is kept as it is. (Money that reaches an order after it
-//   was replaced is recorded as not payable, for #79 to review.)
+//   was replaced is recorded as not payable, to review.)
 // - Paying again over the same students reuses the open order. A changed
 //   set (a student added or withdrawn) cancels the old batch, lets its
 //   students go and opens a new one.

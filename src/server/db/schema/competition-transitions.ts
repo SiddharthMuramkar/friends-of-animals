@@ -1,4 +1,4 @@
-// Moves the schedule refused (#88). A guard on the competition status
+// Moves the schedule refused. A guard on the competition status
 // machine (src/server/modules/competitions/transition-guards.ts) can hold
 // a scheduled move back: the competition stays where it is, and one open
 // row here records why, until a later attempt makes the move and

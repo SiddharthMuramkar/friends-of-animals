@@ -1,4 +1,4 @@
-// Planning reminders (#84).
+// Planning reminders.
 //
 //   scheduleReminders({ subjectType, subjectId })  → the worker (or the seed)
 //   syncReminders()                                → manual full repair

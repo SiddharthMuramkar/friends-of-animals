@@ -37,7 +37,7 @@ const LINK =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
- * Making a privacy request (#115): what the person wants, and whose data
+ * Making a privacy request: what the person wants, and whose data
  * it is about (themselves, or a child they look after as a verified
  * guardian). The use case decides who may ask for what.
  */

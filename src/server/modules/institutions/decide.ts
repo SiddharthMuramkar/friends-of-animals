@@ -1,4 +1,4 @@
-// FOA staff decide about an institution (#73): verify, reject or suspend
+// FOA staff decide about an institution: verify, reject or suspend
 // it, always with a reason. The status table (./domain/status.ts) says
 // which moves exist. The first verification gives the Institution ID and
 // makes the authorised person the institution's admin; verifying a
@@ -159,7 +159,7 @@ export async function decideInstitution(
         : { status: change.to, reason: change.reason },
       actorRole,
     });
-    // The authorised person is told the outcome (#69's dispatcher).
+    // The authorised person is told the outcome (dispatcher).
     await emit(tx, ctx.clock, {
       type: `institution.${change.outcome}`,
       aggregate: { type: "institution", id: institutionId },

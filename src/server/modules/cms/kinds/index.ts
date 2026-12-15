@@ -1,4 +1,4 @@
-// The kinds of CMS document, one line each (#111). A document whose kind
+// The kinds of CMS document, one line each. A document whose kind
 // has no line yet is listed but can't be edited.
 //
 // Loads under plain Node (seed): relative imports only.

@@ -1,4 +1,4 @@
-// The guardians module's stored vocabularies (#81): the schema's enums are
+// The guardians module's stored vocabularies: the schema's enums are
 // built from these lists. Plain TypeScript with no imports, so the schema
 // file and the seed script can load it under plain Node.
 
@@ -12,7 +12,7 @@ export type GuardianVerificationMethod =
   (typeof GUARDIAN_VERIFICATION_METHODS)[number];
 
 /**
- * A guardian inviting a teen to an own login (#81), and a teen asking a
+ * A guardian inviting a teen to an own login, and a teen asking a
  * guardian to look after their profile (81b).
  */
 export const GUARDIAN_INVITATION_KINDS = [

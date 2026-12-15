@@ -1,4 +1,4 @@
-// The ffmpeg adapter against real ffmpeg and ffprobe (#86): `pnpm
+// The ffmpeg adapter against real ffmpeg and ffprobe: `pnpm
 // test:media`, with the binaries on PATH (vitest.media.config.ts).
 // The shared contract, then what only real
 // ffmpeg can show: the copy is H.264 and AAC, upright, and keeps nothing

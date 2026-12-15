@@ -5,10 +5,10 @@ import type { ReceiptSnapshot } from "@/server/modules/donations";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 
 /**
- * A donation's receipt as issued (#106), from its frozen snapshot: what
+ * A donation's receipt as issued, from its frozen snapshot: what
  * the screen shows and what prints on one A4 page. A fact FOA hadn't
  * confirmed when it was issued prints "To be confirmed". No 80G section
- * while FOA has no 80G (HR-16); the layout waits on the accountant (HR-47).
+ * while FOA has no 80G; the layout waits on the accountant.
  */
 export async function ReceiptSheet({
   snapshot,

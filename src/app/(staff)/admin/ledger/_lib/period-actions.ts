@@ -14,7 +14,7 @@ import { as, currentActor, type UseCases } from "@/server/app";
 import { adminCall } from "../../_lib/boundary";
 import { periodOutcomeHref, type PeriodOutcome } from "./period-outcome";
 
-// Period locks and two-approver decisions (#109). Each use case authorizes
+// Period locks and two-approver decisions. Each use case authorizes
 // itself; only an outcome code travels back in the address, never the
 // reason finance typed.
 

@@ -45,7 +45,7 @@ type Props = {
 );
 
 /**
- * A living illustration (GLOSSARY): an animal drawn from a short AI video
+ * A living illustration: an animal drawn from a short AI video
  * that wakes up as you scroll. Still (on its last, awake frame) under reduced
  * motion and in browsers without scroll-driven animations. Adds no
  * JavaScript.

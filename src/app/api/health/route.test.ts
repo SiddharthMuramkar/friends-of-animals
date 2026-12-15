@@ -68,7 +68,7 @@ describe("GET /api/health", () => {
     const text = await response.text();
     expect(JSON.parse(text)).toEqual({ status: "error", db: { ok: false } });
     expect(text).not.toContain("password");
-    // Only the error's class reaches the logs, never its message (#320).
+    // Only the error's class reaches the logs, never its message.
     expect(logged.mock.calls).toEqual([
       ["Health check: the database query failed: Error"],
     ]);

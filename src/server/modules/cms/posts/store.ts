@@ -1,4 +1,4 @@
-// Reading and locking posts and their images (#112). Loads under plain Node
+// Reading and locking posts and their images. Loads under plain Node
 // (the worker): relative imports only.
 
 import { and, desc, eq, inArray, ne } from "drizzle-orm";

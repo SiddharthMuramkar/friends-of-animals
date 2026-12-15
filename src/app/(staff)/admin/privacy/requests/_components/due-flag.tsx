@@ -5,7 +5,7 @@ import { Chip } from "@/components/site/chip";
 
 /**
  * How a request stands against its due date: an icon and a word when it
- * is overdue, never colour alone; days left otherwise (#115).
+ * is overdue, never colour alone; days left otherwise.
  */
 export async function DueFlag({
   overdue,

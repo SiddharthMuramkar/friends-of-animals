@@ -6,7 +6,7 @@
 //   v1.<iv>.<ciphertext>.<tag>   (base64url parts)
 //
 // Rotating FOA_AUTH_SECRET makes every sealed secret unreadable: the
-// owners then enrol again (HR-01 notes this). Loads under plain Node (the
+// owners then enrol again (notes this). Loads under plain Node (the
 // seed script): no "server-only".
 
 import {

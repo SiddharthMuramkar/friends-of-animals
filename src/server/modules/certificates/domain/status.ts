@@ -4,7 +4,7 @@
 //
 // Every value the module will ever need is declared now, because adding an
 // enum value later and using it in the same migration run fails. That is
-// why `volunteer_service` is here before #124 issues one.
+// why `volunteer_service` is here issues one.
 //
 // Validity and rendering are separate on purpose: a certificate is valid
 // (and verifiable) the moment it is issued, whether or not worker-media
@@ -48,7 +48,7 @@ type Transition<S> = {
 export const CERTIFICATE_TRANSITIONS: readonly Transition<CertificateStatus>[] =
   [
     { from: null, to: "issued" },
-    // Revoking and reissuing are #101's use cases; both end the old
+    // Revoking and reissuing are the use cases; both end the old
     // certificate for good.
     { from: "issued", to: "revoked" },
     { from: "issued", to: "superseded" },

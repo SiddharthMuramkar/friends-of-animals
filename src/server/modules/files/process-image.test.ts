@@ -1,4 +1,4 @@
-// The media job (#85): once the scan passes, worker-media makes each image's
+// The media job: once the scan passes, worker-media makes each image's
 // derivatives. Driven through `h.drain()` after a real upload, with the
 // scanner, storage and media fakes.
 //
@@ -286,7 +286,7 @@ describe("the media job", () => {
       await h.drain();
 
       await requestAgain(h, fileId);
-      // The media job, and the entries handler, which finds no entry (#85).
+      // The media job, and the entries handler, which finds no entry.
       expect(await h.drain()).toMatchObject({ dispatched: 2, failed: 0 });
 
       expect(h.media.processed).toEqual([]);

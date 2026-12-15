@@ -1,7 +1,7 @@
 import { env } from "@/env";
 import { handleTunnelRequest } from "@/server/observability/tunnel";
 
-// The browser's Sentry tunnel (#66): src/instrumentation-client.ts sends
+// The browser's Sentry tunnel: src/instrumentation-client.ts sends
 // its error envelopes here, and src/server/observability/tunnel.ts passes
 // on the ones for our project, scrubbed. Answers 404 without a DSN.
 

@@ -1,4 +1,4 @@
-// The /adopt filters and pages (#129). Filters live in the query string so
+// The /adopt filters and pages. Filters live in the query string so
 // a filtered list can be shared and bookmarked. Anything the parser doesn't
 // recognise is dropped, never an error: a stale or hand-edited link still
 // shows animals. Pages are keyset cursors over (published_at, id), newest

@@ -77,7 +77,7 @@ describe("initialRefundStatus()", () => {
     expect(initialRefundStatus("duplicate")).toBe("approved");
   });
 
-  it("approves a donation's foreign payment refund at once (#106)", () => {
+  it("approves a donation's foreign payment refund at once", () => {
     expect(initialRefundStatus("foreign_payment")).toBe("approved");
   });
 

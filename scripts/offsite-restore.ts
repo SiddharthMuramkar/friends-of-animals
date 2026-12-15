@@ -2,7 +2,7 @@
 //
 //   pnpm offsite:restore --bucket <r2 bucket> --key <key> [--to <r2 bucket>] [--overwrite]
 //
-// Operator-only, separate approval for a restore; see docs/media-activation.md.
+// Operator-only, separate approval for a restore.
 // It reads B2's settings like the deferred copy, plus an R2 key that
 // may write (OFFSITE_RESTORE_R2_*), which the operator passes for this run
 // only. It needs no database: B2's copy says what the object was.
@@ -29,9 +29,7 @@ loadEnvFiles();
 
 const settings = readRestoreSettings(process.env);
 if (!settings.ok) {
-  console.error(
-    `Can't restore: ${settings.problems.join("; ")}. See docs/media-activation.md.`
-  );
+  console.error(`Can't restore: ${settings.problems.join("; ")}.`);
   process.exit(1);
 }
 

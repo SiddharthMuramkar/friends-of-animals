@@ -1,4 +1,4 @@
-// getSchoolRound({ institutionId, reference }) (#89): the coordinator's
+// getSchoolRound({ institutionId, reference }): the coordinator's
 // school round page for one institution registration. Its status, the
 // competition's shortlist size and school positions, the judging panel,
 // each category's entries with what is picked, and what still stands in
@@ -87,7 +87,7 @@ export type SchoolRoundView = {
   /** Categories that have entries, by discipline then age group. */
   categories: RoundCategoryView[];
   /**
-   * Shortlist-only scope (#91): every confirmed student, with the entry
+   * Shortlist-only scope: every confirmed student, with the entry
    * the coordinator created for them, if any. Empty under all participants.
    */
   students: RoundStudent[];

@@ -1,4 +1,4 @@
-// #93: realistic examples on a separate, already-judging competition.
+// realistic examples on a separate, already-judging competition.
 // Other preview competitions and their entry workflows remain unchanged.
 import { and, eq } from "drizzle-orm";
 import {

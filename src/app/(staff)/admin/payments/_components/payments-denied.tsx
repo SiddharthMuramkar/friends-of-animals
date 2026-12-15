@@ -5,7 +5,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 
 /**
  * What anyone but finance, a staff admin or a super admin sees on the
- * payments pages (#79): the use case refused, so there is nothing to show.
+ * payments pages: the use case refused, so there is nothing to show.
  * A page never calls forbidden(): authInterrupts is off. `headingLevel`
  * is "h1" on a page with no heading of its own.
  */

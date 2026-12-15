@@ -55,7 +55,7 @@ export function resolvePublicCredit(
 }
 
 /**
- * A profile keeps one full name (#75, #81): its first word is the first
+ * A profile keeps one full name: its first word is the first
  * name and its last word the surname. Middle names are left out of both,
  * so a minor's credit never shows more than first name and initial.
  */

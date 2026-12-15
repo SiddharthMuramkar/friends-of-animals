@@ -34,7 +34,7 @@ const FIELDSET =
 
 /**
  * A child's name, date of birth and how the guardian is related to them
- * (#81). The action opens the child's page, or returns what to fix.
+ *. The action opens the child's page, or returns what to fix.
  */
 export function AddChildForm({ labels }: { labels: AddChildFormLabels }) {
   const [state, formAction] = useActionState(addChildAction, ADD_CHILD_START);

@@ -1,4 +1,4 @@
-// Who may run the entries module's use cases (#85): their rules in the
+// Who may run the entries module's use cases: their rules in the
 // platform policy (src/server/access/policies.ts).
 //
 // A participant submits and reads their own entry; a guardian, their
@@ -7,7 +7,7 @@
 // verified guardian with an active link). Staff see a
 // competition's entries only once their files have passed the checks, and
 // only competition managers of that competition, or global ones. On the
-// school route (#87) the student's institution submits: its coordinators
+// school route the student's institution submits: its coordinators
 // and its authorised person, at that institution's scope.
 //
 // Loads under plain Node: relative imports only, no "server-only".

@@ -12,7 +12,7 @@ const LINK =
 
 /**
  * A published competition's fees, prizes and the exact versions of the
- * documents registering agrees to (#72). The public detail page (#70)
+ * documents registering agrees to. The public detail page
  * and the admin preview render it from the read model's `terms`.
  */
 export async function CompetitionTerms({

@@ -1,5 +1,5 @@
 // completeEntryUpload({ registrationId, discipline?, fileId, title,
-// description, statement? }) (#85, #86): the browser's PUT has finished;
+// description, statement? }): the browser's PUT has finished;
 // take the file (a picture, a video or an essay's PDF) and record it
 // against the registration's entry.
 //
@@ -158,7 +158,7 @@ export async function completeEntryUpload(
 /**
  * Takes and checks the bytes of `request.fileId` for its grant, outside the
  * registration's lock; a refusal if the upload cannot be taken. Shared
- * with the school round's shortlisted entries (#91).
+ * with the school round's shortlisted entries.
  */
 export async function prepareEntryUpload(
   tx: AppDb,

@@ -1,6 +1,6 @@
-// Which work each discipline takes (#85, #86). A code registry rather than
+// Which work each discipline takes. A code registry rather than
 // a table: no screen edits it yet, and FOA's own limits arrive through
-// HR-37.
+//
 //
 //   drawing, painting, art, craft, photography  a picture (DEFAULT_IMAGE_RULE)
 //   videography                                 a video (DEFAULT_VIDEO_RULE)

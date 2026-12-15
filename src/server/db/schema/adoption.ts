@@ -1,11 +1,11 @@
-// Adoption listings (#129). A verified directory listing (#127) lists an
+// Adoption listings. A verified directory listing lists an
 // animal for adoption: who it is, its age as a birth month (never an age,
 // which goes stale), its health and vaccination notes, the adoption
 // conditions, and where it is. Its photos are private files of purpose
 // adoption_photo; the public sees only their resized copies, and only
 // while the animal and its directory listing are public.
 //
-// Applications and the coordinator's workflow (#130) build on these rows.
+// Applications and the coordinator's workflow build on these rows.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -38,7 +38,7 @@ import { user } from "./identity";
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
-/** Every status from the start (ADR 0004); #130 adds moves, not values. */
+/** Every status from the start; adds moves, not values.*/
 export const adoptionListingStatus = pgEnum(
   "adoption_listing_status",
   ADOPTION_LISTING_STATUSES

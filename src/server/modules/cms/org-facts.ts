@@ -1,6 +1,6 @@
-// The one read of FOA's organisation facts (#111) for pages and JSON-LD:
+// The one read of FOA's organisation facts for pages and JSON-LD:
 // the tax settings merged with the published `site_facts` document (see
-// ./facts.ts), cached under ORG_FACTS_TAG. Publishing site facts and
+// /facts.ts), cached under ORG_FACTS_TAG. Publishing site facts and
 // changing an org.* setting both refresh that tag. In Draft Mode a content
 // manager sees the open site facts draft instead (loadShownOrgFacts), so
 // she can check it on the contact page before it goes public. Like every

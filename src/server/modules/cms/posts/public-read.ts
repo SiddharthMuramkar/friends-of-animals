@@ -1,4 +1,4 @@
-// What the public site reads of blog posts and stories (#112b):
+// What the public site reads of blog posts and stories:
 //
 //   listPublishedPosts({ kind? })      → visitor: every public post, newest first
 //   latestPublishedPosts({ limit })    → visitor: featured first, then newest

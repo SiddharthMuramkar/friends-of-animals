@@ -1,4 +1,4 @@
-// A software passkey for Seam 1: an ES256 authenticator built from
+// A software passkey for unit-test: an ES256 authenticator built from
 // node:crypto that answers WebAuthn registration and authentication
 // challenges the way a browser and platform authenticator do, so passkey
 // use cases are tested with real signatures and no browser.

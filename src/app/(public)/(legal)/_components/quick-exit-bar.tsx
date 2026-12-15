@@ -7,8 +7,8 @@ const HINT_ID = "quick-exit-hint";
 /**
  * /safeguarding's sticky Quick exit bar. It renders through the root
  * layout's @exit slot, first in <body> so Quick exit is the first thing Tab
- * reaches (#48); `order-1` shows it under the header, above the content
- * (`order-2`), and it stays on screen over the footer too (#52).
+ * reaches; `order-1` shows it under the header, above the content
+ * (`order-2`), and it stays on screen over the footer too.
  * `data-quick-exit-bar` adds its height to the scroll padding (globals.css).
  */
 export async function QuickExitBar() {

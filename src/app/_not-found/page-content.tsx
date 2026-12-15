@@ -37,7 +37,7 @@ const WAYS_BACK: {
  * A 404 you can draw on. Unmatched URLs get a real 404. Next.js sends this
  * tree, and loads its client components, with every route, so keep it light:
  * no next/image, no CSS module (every page would preload its stylesheet,
- * unused), and the launcher loads lazily (#45). The pad's own code loads
+ * unused), and the launcher loads lazily. The pad's own code loads
  * only after the tap.
  */
 export async function NotFoundContent() {

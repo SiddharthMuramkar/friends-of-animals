@@ -1,4 +1,4 @@
-// Who may use the contact form and the staff inbox (#113). Anyone on the
+// Who may use the contact form and the staff inbox. Anyone on the
 // site may send a message. The inbox is for its teams (each a global staff
 // role, ./domain/routing.ts) and the two admin roles; which messages each
 // of them sees is the inbox's own check (`inboxAccess`). Pure, so the

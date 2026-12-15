@@ -1,4 +1,4 @@
-// listCompetitionEntries({ competitionId }) (#85): the entries staff may see
+// listCompetitionEntries({ competitionId }): the entries staff may see
 // in one competition, for its competition managers (scoped to it, or
 // global). An entry shows only once a file of it has passed the scan and
 // processing: never while it is `processing`, `rejected` or `failed`. It is

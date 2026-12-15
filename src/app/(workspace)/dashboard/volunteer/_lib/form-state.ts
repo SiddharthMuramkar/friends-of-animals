@@ -1,4 +1,4 @@
-// What the volunteer application form shows after it sends (#123): the
+// What the volunteer application form shows after it sends: the
 // problem in words the page looks up, the fields at fault, and everything
 // that was ticked or typed, so nothing is lost. Pure, so the action stays
 // small.

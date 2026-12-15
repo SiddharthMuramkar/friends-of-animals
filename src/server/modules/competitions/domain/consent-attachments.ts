@@ -1,7 +1,7 @@
-// Consent documents attached to a competition (#72). A competition pins one
+// Consent documents attached to a competition. A competition pins one
 // published version per purpose, so every consent given for it points at
 // the exact text agreed. Publishing a newer version in the Consent module
-// (#64) changes nothing here until a manager re-attaches.
+// changes nothing here until a manager re-attaches.
 //
 // Pure TypeScript, so the schema file and the seed script
 // can load it under plain Node.
@@ -14,7 +14,7 @@ import {
 /**
  * Purposes a competition can attach, from the Consent module's
  * `consent_purpose`: the documents a registrant agrees to, then the ones a
- * guardian gives one by one for a child (#82). Showing the school and the
+ * guardian gives one by one for a child. Showing the school and the
  * city are options of public display, with no document of their own.
  */
 export const ATTACHABLE_PURPOSES = [

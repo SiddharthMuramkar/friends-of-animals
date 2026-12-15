@@ -1,4 +1,4 @@
-// Values a payment journey (#77) reads off a page. Pure, so Vitest checks
+// Values a payment journey reads off a page. Pure, so Vitest checks
 // it beside the journeys (payment-values.test.ts).
 
 /**

@@ -7,7 +7,7 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { refund, refundItem } from "./refunds";
 
-// #80: what the refund tables refuse whatever the use cases do: money
+// what the refund tables refuse whatever the use cases do: money
 // that isn't positive rupees, a gateway refund with no payment, the
 // requester deciding, timestamps out of step with the status, and a
 // registration held by two live refunds.

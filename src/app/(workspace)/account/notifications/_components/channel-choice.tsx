@@ -4,7 +4,7 @@ const CHECKBOX =
   "size-6 shrink-0 rounded-md border-2 border-border-strong accent-primary";
 
 /**
- * One channel a user can choose for their messages (#69): its box, its
+ * One channel a user can choose for their messages: its box, its
  * name, and a hint the box points at, such as the address it reaches.
  */
 export function ChannelChoice({

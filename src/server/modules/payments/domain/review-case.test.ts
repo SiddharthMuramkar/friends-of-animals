@@ -123,7 +123,7 @@ describe("allowedOutcomes()", () => {
     "amount_mismatch",
     "registration_closed",
     "batch_superseded",
-    // #80, from #79's review: a full payment while another was in review.
+    // review: a full payment while another was in review.
     "paid_while_in_review",
     "participation_consent_required",
   ];
@@ -161,7 +161,7 @@ describe("allowedOutcomes()", () => {
     }
   });
 
-  it("offers a donation's batch confirm only for late money on an expired donation (#106)", () => {
+  it("offers a donation's batch confirm only for late money on an expired donation", () => {
     for (const reason of PAYMENT_REVIEW_REASONS) {
       expect(
         allowedOutcomes({

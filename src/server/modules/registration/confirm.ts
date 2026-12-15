@@ -1,4 +1,4 @@
-// confirmRegistrations(tx, ctx, input) (#77): confirms registrations whose
+// confirmRegistrations(tx, ctx, input): confirms registrations whose
 // fee is paid, or whose competition is free, and gives each its
 // registration number. Not a use case: the payments module calls it inside
 // the transaction that records the capture (or finds the fee is zero), so
@@ -7,7 +7,7 @@
 //
 // Only a registration the machine lets the payment confirm is confirmed
 // (enrolled, not withdrawn or already confirmed), and a minor's only with
-// their guardian's participation consent (#82); the others come back as
+// their guardian's participation consent; the others come back as
 // refused, unchanged. Each number is drawn in a savepoint, so a number
 // that is already taken draws another without aborting the capture.
 //

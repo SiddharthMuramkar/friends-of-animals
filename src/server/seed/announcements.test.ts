@@ -7,7 +7,7 @@ import { createHarness } from "@/test/harness";
 import { SEED_ANNOUNCEMENTS } from "./announcements";
 import { SEED_COMPETITION_MANAGER } from "./index";
 
-// #84 AC12: the preview seed gives the open competition (NEIGH27) one
+//  AC12: the preview seed gives the open competition (NEIGH27) one
 // draft and one sent announcement, sends nothing, and runs again safely.
 
 describe("the announcements seed", () => {

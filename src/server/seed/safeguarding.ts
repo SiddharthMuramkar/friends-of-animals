@@ -1,4 +1,4 @@
-// Safeguarding seed data (#116): a safeguarding lead, and three reports a
+// Safeguarding seed data: a safeguarding lead, and three reports a
 // preview's lead queue can show: one new, one under investigation with a
 // note, one resolved. Ids are fixed, so seeding again changes nothing, and
 // the text is plainly made up. Seed data writes no audit rows. Loads under
@@ -16,7 +16,7 @@ import type {
 import { ensureGrant } from "./access";
 import type { SeedDeps } from "./types";
 
-/** The designated safeguarding lead every preview has (HR-17). */
+/** The designated safeguarding lead every preview has.*/
 export const SEED_SAFEGUARDING_LEAD = {
   id: "01938a00-0000-7000-8000-000000000116",
   name: "Seed Safeguarding Lead",

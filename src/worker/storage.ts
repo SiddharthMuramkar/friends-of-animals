@@ -9,7 +9,7 @@ import type { WorkerConfig } from "./config";
 
 /**
  * The default Worker's or the media consumer's storage: R2 with its own
- * key pair (config.r2, #349), a local run's disk store, or none, which
+ * key pair (config.r2), a local run's disk store, or none, which
  * refuses every call naming the missing variables. Never another part's key.
  */
 export function workerStorage(

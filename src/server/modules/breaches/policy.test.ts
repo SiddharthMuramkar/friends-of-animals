@@ -14,7 +14,7 @@ import {
   staffActor,
 } from "./testing";
 
-// #116 AC "Every new use case has authorization tests". The breach log is
+//  AC "Every new use case has authorization tests". The breach log is
 // for FOA's administrators: a super admin and a staff admin (G5 default),
 // with their second factor. Everyone else is refused before any work, and a
 // refusal writes nothing.

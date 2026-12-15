@@ -204,7 +204,7 @@ export function fileRules(disciplines: readonly Discipline[]): FileRule[] {
 type TermsFee = PublicCompetitionTerms["fees"][number];
 
 /**
- * A competition's fees, prizes and pinned documents (#72) as its page
+ * A competition's fees, prizes and pinned documents as its page
  * shows them. Paise are digits, not a bigint, so the view survives JSON.
  */
 export type CompetitionTermsView = {
@@ -265,7 +265,7 @@ const STATUS: Record<PublicCompetition["status"], CompetitionStatus> = {
 const toDiscipline = (d: StoredDiscipline) => d.toUpperCase() as Discipline;
 
 /**
- * Schools first, as the page recommends them. Fees arrive with #72; until
+ * Schools first, as the page recommends them. Fees arrive; until
  * then each shows as still to be confirmed, never an invented amount.
  */
 const ROUTES: Record<Participation, CompetitionCardModel["routes"]> = {

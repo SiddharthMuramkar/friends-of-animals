@@ -18,7 +18,7 @@ import {
   type Participant,
 } from "../testing";
 
-// #85: replacing an entry's picture before the deadline. A replacement is
+// replacing an entry's picture before the deadline. A replacement is
 // pending: the entry stays submitted and keeps showing its current picture
 // until the new one has passed its checks; one that fails them changes
 // nothing but a message. Uploads stop at the deadline; one completed before

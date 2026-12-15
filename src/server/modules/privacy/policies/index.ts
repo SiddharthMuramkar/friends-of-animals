@@ -1,4 +1,4 @@
-// The retention policy registry (#114). Every inventory entry names one of
+// The retention policy registry. Every inventory entry names one of
 // these keys (./../inventory.ts; the coverage test checks it).
 //
 // Swept policies are the ones the daily sweep enforces, in the order it
@@ -79,11 +79,11 @@ export const SWEPT_POLICIES: readonly RetentionPolicy[] = [
 
 /** Data the sweep never touches, and what governs it instead. */
 export const LIFECYCLE_POLICY_KEYS = [
-  /** Deleted with the account (ON DELETE CASCADE); erasure is #115b. */
+  /** Deleted with the account (ON DELETE CASCADE); erasure is.*/
   "accounts",
-  /** Kept while the institution takes part; no job yet (HR-31). */
+  /** Kept while the institution takes part; no job yet.*/
   "institutions",
-  /** Kept while the listing is in the directory; no job yet (HR-31). */
+  /** Kept while the listing is in the directory; no job yet.*/
   "directoryListings",
   /** Deleted with the post. */
   "posts",
@@ -91,26 +91,26 @@ export const LIFECYCLE_POLICY_KEYS = [
   "cmsRevisionAuthorship",
   /** Kept with the revision; published revisions are immutable. */
   "cmsRevisionContent",
-  /** Kept while the institution's registration is; no job yet (HR-31). */
+  /** Kept while the institution's registration is; no job yet.*/
   "registrations",
-  /** Kept while the participant takes part; no job yet (HR-31). */
+  /** Kept while the participant takes part; no job yet.*/
   "participants",
   /** Kept while a linked child is; deleted with the guardian's account. */
   "guardians",
   /** Who on staff did something: cleared when their account is deleted. */
   "staffRecords",
-  /** Judge records, scheduled retention awaits results and counsel (HR-31). */
+  /** Judge records, scheduled retention awaits results and counsel.*/
   "judgingRecords",
-  /** The append-only audit log, kept by design (HR-30). */
+  /** The append-only audit log, kept by design.*/
   "auditLog",
-  /** Consent given and withdrawn: proof FOA must keep (HR-30, HR-31). */
+  /** Consent given and withdrawn: proof FOA must keep.*/
   "consentRecords",
   /** Kept with the published consent version, which is immutable. */
   "consentDocumentAuthorship",
   "consentDocumentContent",
-  /** Signed consent forms (#83): kept with the consent they record. */
+  /** Signed consent forms: kept with the consent they record.*/
   "signedConsentForms",
-  /** Consent links (#83): the consent module clears them. */
+  /** Consent links: the consent module clears them.*/
   "consentLinkContacts",
   "consentLinkSecrets",
   /** Kept while the file is; the Files module deletes files. */
@@ -125,29 +125,29 @@ export const LIFECYCLE_POLICY_KEYS = [
   /** Removed by the next request once the window ends. */
   "rateLimitWindows",
   /**
-   * Guardian withdrawal codes and sessions (#408): removed by the next
+   * Guardian withdrawal codes and sessions: removed by the next
    * code request once expired; no job sweeps them.
    */
   "guardianWithdrawalCodes",
   "workosRetentionCoordination",
-  /** Competition entries (#85): the entries module's own cleanup. */
+  /** Competition entries: the entries module's own cleanup.*/
   "entries",
   "entryMedia",
   "entryUploadGrants",
   "entryPendingText",
   /** Auction bids remain with their lot; the bidder link is cleared on erasure. */
   "auctionBids",
-  /** Announcements (#84): kept while the competition's records are. */
+  /** Announcements: kept while the competition's records are.*/
   "announcements",
   /**
-   * Donations (#106): the donor, the donation and its receipt, kept as
+   * Donations: the donor, the donation and its receipt, kept as
    * financial records for 8 years after the end of their financial year
-   * (a statutory floor, HR-31, HR-47); no job yet. A receipt is frozen.
+   * (a statutory floor); no job yet. A receipt is frozen.
    */
   "donationRecords",
-  /** Erasure records (#115b): kept as the proof of an erasure (HR-30). */
+  /** Erasure records: kept as the proof of an erasure.*/
   "erasureRecords",
-  /** Campaigns (#126): kept with the campaign's record. */
+  /** Campaigns: kept with the campaign's record.*/
   "campaigns",
   "communityHistory",
   "volunteerService",

@@ -1,6 +1,6 @@
-// The withdrawal receipt (#69) says "You withdrew your consent to
+// The withdrawal receipt says "You withdrew your consent to
 // messages": it answers a person's own messages consent only. Once
-// guardian purposes exist (#82), consent.withdrawn also carries a child's
+// guardian purposes exist, consent.withdrawn also carries a child's
 // purposes, which the receipt must not answer.
 import { describe, expect, it } from "vitest";
 

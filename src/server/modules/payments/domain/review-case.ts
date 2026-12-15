@@ -1,4 +1,4 @@
-// Payments needing review (#79). When the gateway captures money that can't
+// Payments needing review. When the gateway captures money that can't
 // be accepted for a batch's registrations, nothing is confirmed and nothing
 // is refunded automatically: the batch moves to `needs_review` and a review
 // case opens for that captured payment. Staff then resolve the case with an
@@ -29,13 +29,13 @@ export const PAYMENT_REVIEW_REASONS = [
    * holds them, so this batch's order should no longer have been paid. */
   "batch_superseded",
   /** A full payment arrived while the batch's earlier one was in review,
-   * and nothing rules it out (#80, from #79's review): staff may accept it
+   * and nothing rules it out: staff may accept it
    * once the other case is resolved. Never from `reviewReasonFor`: the
    * capture funnel picks it when that finds nothing wrong. */
   "paid_while_in_review",
   /** A guardian must give consent on the attached participation version. */
   "participation_consent_required",
-  /** A donation's money arrived after the donation expired (#106): staff
+  /** A donation's money arrived after the donation expired: staff
    * may accept it, which captures the donation with its receipt. */
   "donation_expired",
   /** Full auction capture exists, but the cutoff cannot yet be proven. */
@@ -93,7 +93,7 @@ export function reviewReasonFor(capture: {
 export const PAYMENT_REVIEW_OUTCOMES = [
   /** Accept the money: confirm the registrations as a capture would. */
   "confirm",
-  /** Give the money back: the refunds ticket (#80) acts on `refundDue`. */
+  /** Give the money back: the refunds ticket acts on `refundDue`.*/
   "refund",
   /** No money moves through the platform, e.g. it was settled outside it.
    * The reason must say how. */
@@ -135,7 +135,7 @@ const CONFIRMABLE: ReadonlySet<PaymentReviewReason> = new Set([
   "participation_consent_required",
 ]);
 
-/** A donation's batch (#106) confirms only late money for its amount: any
+/** A donation's batch confirms only late money for its amount: any
  * other confirmation would turn a different sum into the donation. */
 const DONATION_CONFIRMABLE: ReadonlySet<PaymentReviewReason> = new Set([
   "donation_expired",

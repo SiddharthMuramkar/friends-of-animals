@@ -1,10 +1,10 @@
-// What the donate form posts (#106), read into what startDonation takes,
+// What the donate form posts, read into what startDonation takes,
 // and what the form shows back. Pure, so the server action and its test
 // share it without a page.
 
 import type { StartDonationInput } from "@/server/modules/donations";
 
-/** The amounts offered as chips, in whole rupees (HR-51 confirms them). */
+/** The amounts offered as chips, in whole rupees (confirms them).*/
 export const PRESET_RUPEES = [500, 1000, 2500, 5000] as const;
 
 /** Rupees, with at most two decimals (paise), digits only. */

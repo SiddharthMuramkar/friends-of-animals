@@ -1,4 +1,4 @@
-// The malware scan when the scanner or storage fails (#63). Without a
+// The malware scan when the scanner or storage fails. Without a
 // verdict the file stays `scanning`, which only its uploader may open, the
 // relay retries with backoff, and a scanner that never comes back ends in
 // the failed list. A verdict that denies the file is recorded before the
@@ -126,8 +126,8 @@ describe("a scanner outage", () => {
     });
 
     h.clock.advance({ seconds: 30 });
-    // The scan, then the clean image's media job (#85), and the entries
-    // handler hearing of the job's request and of its outcome (#85).
+    // The scan, then the clean image's media job, and the entries
+    // handler hearing of the job's request and of its outcome.
     expect(await h.drain()).toEqual({ ...NOTHING, dispatched: 4 });
 
     expect(await fileRow(h, fileId)).toMatchObject({
@@ -205,7 +205,7 @@ describe("storage failing during the scan", () => {
     const storage = h.deps.storage;
     h.deps.storage = withFailingMove(storage);
 
-    // The verdict is committed, so the entries handler hears of it (#85).
+    // The verdict is committed, so the entries handler hears of it.
     expect(await h.drain()).toEqual({ ...NOTHING, dispatched: 1, retried: 1 });
     expect(await fileRow(h, fileId)).toMatchObject({
       status: "quarantined",
@@ -246,7 +246,7 @@ describe("storage failing during the scan", () => {
       },
     });
 
-    // The verdict is committed, so the entries handler hears of it (#85).
+    // The verdict is committed, so the entries handler hears of it.
     expect(await h.drain()).toEqual({ ...NOTHING, dispatched: 1, retried: 1 });
     expect((await fileRow(h, fileId)).status).toBe("quarantined");
 
@@ -280,7 +280,7 @@ describe("storage failing during the scan", () => {
       },
     });
 
-    // The verdict is committed, so the entries handler hears of it (#85).
+    // The verdict is committed, so the entries handler hears of it.
     expect(await h.drain()).toEqual({ ...NOTHING, dispatched: 1, retried: 1 });
 
     h.deps.storage = storage;
@@ -302,7 +302,7 @@ describe("storage failing during the scan", () => {
       delete: () => Promise.reject(new Error("storage delete failed")),
     });
 
-    // The verdict is committed, so the entries handler hears of it (#85).
+    // The verdict is committed, so the entries handler hears of it.
     expect(await h.drain()).toEqual({ ...NOTHING, dispatched: 1, retried: 1 });
     expect((await fileRow(h, fileId)).status).toBe("rejected");
     expect(await h.as(owner).getFileDownloadUrl({ fileId })).toEqual({

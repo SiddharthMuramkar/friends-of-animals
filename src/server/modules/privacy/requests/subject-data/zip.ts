@@ -1,4 +1,4 @@
-// A store-only ZIP writer for subject data exports (#115b). Every entry is
+// A store-only ZIP writer for subject data exports. Every entry is
 // stored uncompressed: the uploads are already-compressed images and PDFs
 // and the JSON is small, so a hundred lines here beat a new dependency.
 // Names are UTF-8 (general purpose bit 11). No ZIP64: an export stays far

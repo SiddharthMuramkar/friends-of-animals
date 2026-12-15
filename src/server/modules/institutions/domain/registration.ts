@@ -1,4 +1,4 @@
-// What an authorised person sends to register an institution (#73), and
+// What an authorised person sends to register an institution, and
 // the rules each field must meet. The schema's enums and checks are built
 // from these constants, so this file loads under plain Node (drizzle-kit,
 // the seed script): relative imports only, no "server-only".

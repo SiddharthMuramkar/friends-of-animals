@@ -1,4 +1,4 @@
-// Creating an adoption listing (#129). A representative of a verified
+// Creating an adoption listing. A representative of a verified
 // directory listing writes a draft about one animal; it stays private
 // until they publish it (./lifecycle.ts) with at least one ready photo.
 

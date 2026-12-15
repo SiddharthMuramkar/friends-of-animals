@@ -1,8 +1,8 @@
-// The invitation message (#74), sent by the outbox handler
+// The invitation message, sent by the outbox handler
 // institutions.send_coordinator_invitation after
 // institution.coordinator_invited: an email invitation. The event carries only the invitation's id; the address and
 // the link's token are decrypted here, at send time. Words live in
-// messages/en-IN/coordinators.json until #69 moves templates into the
+// messages/en-IN/coordinators.json moves templates into the
 // database.
 //
 // Loads under plain Node (the worker): relative imports only, no

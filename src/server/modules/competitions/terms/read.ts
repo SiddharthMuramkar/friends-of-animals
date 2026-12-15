@@ -1,8 +1,8 @@
-// Reading a competition's terms (#72).
+// Reading a competition's terms.
 //
 //   getCompetitionTermsForEdit({ competitionId }) → a competition manager
-//   publicCompetitionTerms(db, competition)      → the public read model (#70)
-//   getRegistrationTerms(db, competitionId)      → registration (#75, #77, #78)
+//   publicCompetitionTerms(db, competition) → the public read model
+//   getRegistrationTerms(db, competitionId) → registration
 //
 // Loads under plain Node: relative imports only.
 
@@ -189,7 +189,7 @@ export type RegistrationTerms = {
   }[];
   /**
    * The pinned participation document, which a guardian registering a
-   * child may consent to on the same form (#82); null when none is
+   * child may consent to on the same form; null when none is
    * attached, so a minor's registration stays held.
    */
   participationDocument: { documentId: string; version: number } | null;
@@ -203,7 +203,7 @@ export type RegistrationTerms = {
 };
 
 /**
- * The fees and documents registration snapshots (#75, #77, #78), or null
+ * The fees and documents registration snapshots, or null
  * when there is no such competition. Not a use case: the registration use
  * case has already authorised its caller, and passes its transaction.
  */

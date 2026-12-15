@@ -11,7 +11,7 @@ import {
   SEED_PENDING_LOCK_MONTH,
 } from "./ledger-periods";
 
-describe("the ledger periods seed (#109)", () => {
+describe("the ledger periods seed", () => {
   it("locks March 2026, leaves a lock and a large entry waiting, and changes nothing the second time", async () => {
     const h = await createHarness();
     const state = async () => ({

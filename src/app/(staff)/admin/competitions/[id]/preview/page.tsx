@@ -180,7 +180,7 @@ async function PreviewCompetition({ params, searchParams }: Props) {
           </section>
         ) : null}
       </AdminSection>
-      {/* The public page's body, as it will go live (#70, 70b). */}
+      {/* The public page's body, as it will go live (70b).*/}
       {result.competition ? (
         <CompetitionDetail
           competition={fromPublic(result.competition)}

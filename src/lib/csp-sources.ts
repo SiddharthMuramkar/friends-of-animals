@@ -15,9 +15,9 @@ import { r2Origin } from "./r2-origin";
 export const CSP_SOURCES: readonly CspSources[] = [];
 
 /**
- * File storage (#63): browsers PUT uploads to the R2 account's origin, an
+ * File storage: browsers PUT uploads to the R2 account's origin, an
  * <img> of /api/files/[id] follows the redirect there, and an entry's
- * <video> plays its signed copy from there (#86). Its host is the account
+ * <video> plays its signed copy from there. Its host is the account
  * id, so this source comes from the environment.
  */
 function fileStorageSources(
@@ -38,7 +38,7 @@ function fileStorageSources(
 }
 
 /**
- * Public post images (#112): pages show uploaded images' resized copies
+ * Public post images: pages show uploaded images' resized copies
  * from the public bucket's own domain, PUBLIC_ASSET_BASE_URL. Images only.
  */
 function publicAssetSources(
@@ -52,15 +52,15 @@ function publicAssetSources(
 }
 
 /**
- * Razorpay Checkout (#77), on the pay pages alone (a school's, and an
- * adult's own, #78) and only while Razorpay
+ * Razorpay Checkout, on the pay pages alone (a school's, and an
+ * adult's own,) and only while Razorpay
  * keys are set (the fallback's test checkout is on our own origin). The
  * page's nonce'd island loads checkout.js ('strict-dynamic' then trusts
  * it; the script origin is only for browsers without 'strict-dynamic'),
  * which frames Razorpay's checkout, calls its API, sends telemetry and
  * shows its images. Razorpay publishes no CSP list: these are the hosts
  * Standard Checkout uses, checked against staging's violation reports
- * once its keys are set (HR-09, HR-27).
+ * once its keys are set.
  */
 function razorpayCheckoutSources(
   env: Record<string, string | undefined>

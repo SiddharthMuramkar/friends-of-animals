@@ -1,4 +1,4 @@
-// Who may file and answer privacy rights requests (#115): their rules in
+// Who may file and answer privacy rights requests: their rules in
 // the platform policy (src/server/access/policies.ts).
 //
 // A signed-in user files a request about their own data, or a verified
@@ -10,7 +10,7 @@
 // Everything else is for the grievance officer alone: the queue, a
 // request's page, assigning, notes, refusing and completing. No other role
 // is named, super admin included (the policy has no wildcard), and the
-// role is a staff role, so #60's second factor guards it too. Carrying out
+// role is a staff role, so the second factor guards it too. Carrying out
 // an erasure can't be undone, so it also needs a fresh second factor.
 //
 // Loads under plain Node (the bootstrap command reads the platform

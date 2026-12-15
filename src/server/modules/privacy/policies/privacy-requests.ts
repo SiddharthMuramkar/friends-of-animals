@@ -1,4 +1,4 @@
-// Retention for privacy rights requests (#115): a closed request, with the
+// Retention for privacy rights requests: a closed request, with the
 // grievance officer's notes (ON DELETE CASCADE), stays as the record of
 // what was asked and answered, then goes. An open one is never touched.
 // A legal hold on the person it is about, or on whoever filed it, keeps it.

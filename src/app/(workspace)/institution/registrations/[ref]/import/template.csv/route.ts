@@ -4,7 +4,7 @@ import { as, currentActor } from "@/server/app";
 
 import { studentImportDownload, toResponse } from "../_lib/csv-downloads";
 
-// The student import's blank template (#76), for whoever may import into
+// The student import's blank template, for whoever may import into
 // the registration. Rules in ../_lib/csv-downloads.ts.
 
 export async function GET(

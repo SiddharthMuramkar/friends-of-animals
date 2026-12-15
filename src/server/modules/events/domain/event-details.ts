@@ -1,11 +1,11 @@
-// What staff enter for an event or campaign (#125): when, where, how many
+// What staff enter for an event or campaign: when, where, how many
 // places and who may register. The admin form's Server Action converts IST
 // date-times to instants and hands the rest over as typed; this schema
 // checks every field and the rules between them. Problems are reported as
 // codes on the field they belong to, for the form to show next to it.
 //
 // The description is plain multiline text. The use case passes every
-// public string through the shared markup sanitiser (#111) on writing.
+// public string through the shared markup sanitiser on writing.
 //
 // Pure: no I/O, no "server-only", no `@/` imports.
 

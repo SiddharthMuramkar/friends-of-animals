@@ -1,4 +1,4 @@
-// The payments admin forms' state between submissions (#79): what was
+// The payments admin forms' state between submissions: what was
 // typed (the form remounts after an action), a problem with a field, or an
 // alert for the whole form. Pure, so it loads in the client forms and the
 // Server Actions.

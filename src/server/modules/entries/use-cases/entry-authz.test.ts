@@ -30,11 +30,11 @@ import {
   submittedImage,
 } from "../testing";
 
-// #85: who may submit and read an entry. The adult on their own
+// who may submit and read an entry. The adult on their own
 // registration, and a verified guardian for their ward; nobody else: not
 // another participant, another child's guardian, a coordinator, a
 // competition manager or a visitor. A school's student is entered by their
-// own institution's coordinators (#87, ./coordinator-submit.test.ts) and by
+// own institution's coordinators (./coordinator-submit.test.ts) and by
 // nobody else.
 
 const FILE = { name: "work.jpg", type: "image/jpeg", size: PHOTO.length };

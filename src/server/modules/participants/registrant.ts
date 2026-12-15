@@ -1,4 +1,4 @@
-// Who an individual registration is for (#78, #81): the member's own, on a
+// Who an individual registration is for: the member's own, on a
 // profile of their own; a teen's whose login is linked, on the profile
 // their guardian keeps; or a child the member looks after as their
 // guardian. Shared by the register form and registering itself, so both

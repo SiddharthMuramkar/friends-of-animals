@@ -1,5 +1,5 @@
 // The cache tag of the sign-in and sign-up pages' read of the ways in
-// (signInMethods), which their static shell holds (#324 round 3). The
+// (signInMethods), which their static shell holds. The
 // settings Server Action calls `updateTag` with these after a change.
 
 import { SIGNUP_MODE_KEY } from "./signup-mode";

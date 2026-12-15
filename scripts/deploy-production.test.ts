@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { describe, expect, it } from "vitest";
 
-// The production deploy's checks on the proxy (#291). Its function failed to
+// The production deploy's checks on the proxy. Its function failed to
 // load on Vercel, so every route src/proxy.ts matches answered 500, while the
 // deploy stayed green: it only requested `/` and `/api/health`, which the
 // proxy doesn't match.

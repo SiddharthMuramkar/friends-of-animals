@@ -1,4 +1,4 @@
-// What a refund's messages say (#80), read when the message goes: the
+// What a refund's messages say, read when the message goes: the
 // competition, the amount in rupees and the reference the payer can quote
 // to their bank (the gateway's refund id, or the transfer, cheque or cash
 // receipt finance recorded). refund.processed tells whoever started the
@@ -50,7 +50,7 @@ export async function refundValues(
     })
     .from(refund)
     .innerJoin(paymentBatch, eq(paymentBatch.id, refund.batchId))
-    // A donation's batch (#106) has no competition: finance's alert of a
+    // A donation's batch has no competition: finance's alert of a
     // failed refund says it was a donation.
     .leftJoin(competition, eq(competition.id, paymentBatch.competitionId))
     .leftJoin(auctionOffer, eq(auctionOffer.batchId, paymentBatch.id))

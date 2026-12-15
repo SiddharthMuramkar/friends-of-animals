@@ -1,11 +1,11 @@
-// The accountant's export (#109): every ledger line in a date range as a
+// The accountant's export: every ledger line in a date range as a
 // journal CSV, one row per line, then a totals row. Debits always equal
 // credits, because every posting balances; the export checks that again
 // and refuses to write an unbalanced file. Dates are calendar days in
 // India. Pure: the caller loads the postings and maps them in.
 //
 // The columns are a default until FOA's accountant picks the format, a CSV
-// journal or a Tally import (HR-47).
+// journal or a Tally import.
 
 import {
   BOM,

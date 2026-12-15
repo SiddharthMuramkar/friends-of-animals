@@ -1,4 +1,4 @@
-// The FOA judging module (#88): rubrics per discipline, and the guard that
+// The FOA judging module: rubrics per discipline, and the guard that
 // keeps a competition out of school judging until they are published. Its
 // use cases join `as(actor)` through `judgingUseCases`.
 

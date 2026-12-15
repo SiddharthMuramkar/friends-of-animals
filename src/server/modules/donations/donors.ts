@@ -1,4 +1,4 @@
-// The donor's personal data (#106): how it is sealed, found and read back.
+// The donor's personal data: how it is sealed, found and read back.
 // Name and email are encrypted under their column's purpose; the email's
 // blind index finds a donor asking for a lost receipt link. Loads under
 // plain Node (the worker): relative imports only.

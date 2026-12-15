@@ -1,4 +1,4 @@
-// An adoption listing's photos (#129).
+// An adoption listing's photos.
 //
 //   requestAdoptionPhotoUpload({ adoptionListingId, altText, contentType, sizeBytes })
 //       → a presigned upload of purpose adoption_photo, already placed
@@ -9,7 +9,7 @@
 //   removeAdoptionPhoto({ photoId })             → out of the gallery
 //
 // The original is never public (./photo-read.ts serves only copies).
-// A removed photo's file stays private until retention removes it (HR-31).
+// A removed photo's file stays private until retention removes it.
 
 import { and, count, eq, max } from "drizzle-orm";
 import { z } from "zod";

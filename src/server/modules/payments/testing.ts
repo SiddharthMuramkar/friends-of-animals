@@ -1,4 +1,4 @@
-// Shared set-up for the payments module's Seam 1 tests: a verified school
+// Shared set-up for the payments module's unit-test tests: a verified school
 // registered for an open competition with a fee, its coordinator, and
 // students enrolled through the real use case. Test code only; nothing in
 // the app imports it.
@@ -94,7 +94,7 @@ export async function openOrder(school: School) {
   return { batchId: result.batchId, orderId: result.checkout.orderId };
 }
 
-/** The competition's institution fee, as FOA set it (#72). */
+/** The competition's institution fee, as FOA set it.*/
 export async function setInstitutionFee(
   h: Harness,
   school: { competition: { id: string } },
@@ -232,7 +232,7 @@ export async function uploadProof(
     .completeUpload({ fileId: requested.fileId });
   if (!completed.ok) throw new Error(JSON.stringify(completed));
   if (status) {
-    // Stands in for the scanner (README.md, "Testing and CI").
+    // Stands in for the scanner.
     await h.db
       .update(fileAsset)
       .set({ status })

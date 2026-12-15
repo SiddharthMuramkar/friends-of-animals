@@ -1,5 +1,5 @@
 // The one-time code and verified session behind a no-account guardian
-// withdrawal (#408). A guardian asks for a code to an email address; a new
+// withdrawal. A guardian asks for a code to an email address; a new
 // code replaces the last one. The right code, within 10 minutes and five
 // tries, opens a 15-minute session in which the guardian sees and
 // withdraws for the children recorded under that address.

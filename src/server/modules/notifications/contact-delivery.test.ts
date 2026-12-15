@@ -1,4 +1,4 @@
-// sendToContact (#84, F13): one route's message to contact details with no
+// sendToContact (F13): one route's message to contact details with no
 // account. Each message goes once per event, template, contact and
 // channel; a failed send goes again on the retry; an overlapping run that
 // finds the message claimed leaves it alone, unless the claim is stale.

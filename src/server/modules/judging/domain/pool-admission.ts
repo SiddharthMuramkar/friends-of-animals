@@ -1,4 +1,4 @@
-// Which entries an FOA round's pool admits (#95). Every entry must be
+// Which entries an FOA round's pool admits. Every entry must be
 // FOA-verified. A round that judges the physical artwork also needs the
 // artwork to pass the "physically ready for judging" check; a round that
 // judges the digital work doesn't look at the artwork at all.

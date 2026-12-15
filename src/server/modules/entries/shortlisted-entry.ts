@@ -1,4 +1,4 @@
-// A shortlisted entry's upload (#91), for the school round module, inside
+// A shortlisted entry's upload, for the school round module, inside
 // its transaction with the round, the registration and the entry locked.
 // Under shortlist-only scope the coordinator creates the entry in the
 // school round: the first upload inserts it already `school_shortlisted`,

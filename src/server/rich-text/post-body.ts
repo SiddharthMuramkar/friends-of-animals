@@ -1,4 +1,4 @@
-// The `post` profile of the rich-text sanitiser (#112): the body of a blog
+// The `post` profile of the rich-text sanitiser: the body of a blog
 // post or story. It is the published stories' block shape
 // (src/content/stories/model.ts), so every story imports unchanged and
 // React renders it as text nodes and elements it chooses, never HTML. One

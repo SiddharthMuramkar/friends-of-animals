@@ -19,7 +19,7 @@ import type { ChildVolunteerApplicationResult } from "@/server/modules/volunteer
 
 import { guardianDecideAction, guardianWithdrawAction } from "./actions";
 
-// A teen's volunteer application (#123), for a verified guardian linked to
+// A teen's volunteer application, for a verified guardian linked to
 // them: approve or decline it while it waits for them (their approval is
 // the parental consent, and sends it to the community team), withdraw it
 // while it is open, and see what was decided. Anyone else gets the

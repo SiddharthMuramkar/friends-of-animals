@@ -1,9 +1,9 @@
-// How long each timed retention policy keeps its records by default (#114),
+// How long each timed retention policy keeps its records by default,
 // and the floors no setting can shorten. Each policy here has one runtime
-// setting, `retention.<policy>Days` in #62's catalogue, so a super admin
+// setting, `retention.<policy>Days` catalogue, so a super admin
 // changes a period without a deploy; the catalogue reads its default and
-// its minimum from here. Every period waits for counsel (HR-31); the
-// financial floor waits for the accountant too (HR-47).
+// its minimum from here. Every period waits for counsel; the
+// financial floor waits for the accountant too.
 //
 // Pure, and loads under plain Node (the seed script reads the catalogue).
 
@@ -46,7 +46,7 @@ export const RETENTION_PERIODS = {
   /** Teen-login invitations and guardian requests, from when they closed. */
   guardianInvitations: { defaultDays: 30 },
   /**
-   * Volunteer applications that closed without approval (#123): declined,
+   * Volunteer applications that closed without approval: declined,
    * withdrawn, or declined by the guardian, from when they closed.
    */
   volunteerApplications: { defaultDays: 365 },
@@ -58,13 +58,13 @@ export const RETENTION_PERIODS = {
   clubMemberships: { defaultDays: 730 },
   clubApplications: { defaultDays: 730 },
   /**
-   * Adoption applications (#130), from when they closed; one behind a
+   * Adoption applications, from when they closed; one behind a
    * published success story stays while the story is up.
    */
   adoptionApplications: { defaultDays: 730 },
   /** Legal holds, from when they were released. */
   releasedLegalHolds: { defaultDays: 365 },
-  /** Privacy rights requests and their notes, from when they closed (#115). */
+  /** Privacy rights requests and their notes, from when they closed.*/
   privacyRequests: { defaultDays: 1095 },
   /** Payments, refunds and their reviews: the floor decides in practice. */
   financialRecords: {
@@ -75,7 +75,7 @@ export const RETENTION_PERIODS = {
 
 export type TimedPolicyKey = keyof typeof RETENTION_PERIODS;
 
-/** Contact messages expire by calendar months after closure (HR-31). */
+/** Contact messages expire by calendar months after closure.*/
 export const CONTACT_RETENTION = {
   settingKey: "retention.contactMessagesMonths",
   defaultMonths: 24,

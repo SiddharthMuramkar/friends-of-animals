@@ -19,20 +19,20 @@ import {
 export const DERIVATIVE_KINDS = {
   /** Lists, cards and the participant's own dashboard. */
   thumb_320: { maxEdge: 320, contentType: "image/webp", quality: 80 },
-  /** An adoptable animal's page on a phone (#129). */
+  /** An adoptable animal's page on a phone.*/
   display_800: { maxEdge: 800, contentType: "image/webp", quality: 80 },
   /** Staff, verifiers and judges looking at the work. */
   display_1600: { maxEdge: 1600, contentType: "image/webp", quality: 85 },
-  /** A post's cover on the public site, its social card and lists (#112). */
+  /** A post's cover on the public site, its social card and lists.*/
   post_cover_1200: { maxEdge: 1200, contentType: "image/webp", quality: 82 },
-  /** An image inside a post's body on the public site (#112). */
+  /** An image inside a post's body on the public site.*/
   post_inline_960: { maxEdge: 960, contentType: "image/webp", quality: 80 },
 } as const;
 
 export type DerivativeKind = keyof typeof DERIVATIVE_KINDS;
 
 /**
- * Each kind of derived copy of a video (#86), made by worker-media with
+ * Each kind of derived copy of a video, made by worker-media with
  * ffmpeg (./video-transcode.ts plans their sizes). Neither carries any of
  * the original's metadata.
  */
@@ -45,7 +45,7 @@ export const VIDEO_DERIVATIVE_KINDS = {
 
 export type VideoDerivativeKind = keyof typeof VIDEO_DERIVATIVE_KINDS;
 
-/** A PDF essay's raster-only blind-judging copy (#96). */
+/** A PDF essay's raster-only blind-judging copy.*/
 export const PDF_DERIVATIVE_KIND = "pdf_clean" as const;
 export type PdfDerivativeKind = typeof PDF_DERIVATIVE_KIND;
 

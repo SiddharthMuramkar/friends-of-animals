@@ -1,4 +1,4 @@
-// The fallback gateway's test checkout, answered for one order (#77): the
+// The fallback gateway's test checkout, answered for one order: the
 // tester pays it in full or declines. Shared by the school's pay page
 // (./pay-test-checkout.ts) and an adult's (../participants/
 // pay-my-test-checkout.ts), which each find the order stored with their

@@ -1,4 +1,4 @@
-// Which physical artwork may become an auction lot (#131). Pure: one query
+// Which physical artwork may become an auction lot. Pure: one query
 // gathers the facts about each artwork from the artwork, consent,
 // competition and lot tables, and this decides. `listEligibleArtwork` shows
 // the reasons; `createLot` refuses with them.

@@ -1,8 +1,8 @@
-// Receipt numbers (#106): `FOA-RCPT-{FY}-{000000}`, the one sequential code
-// on the platform (#55). The sequence restarts each Indian financial year,
+// Receipt numbers: `FOA-RCPT-{FY}-{000000}`, the one sequential code
+// on the platform. The sequence restarts each Indian financial year,
 // 1 April to 31 March, counted in IST. The FY token is the two-digit start
 // and end years, so 1 April 2026 to 31 March 2027 is `2627` (the default
-// until the accountant rules otherwise, HR-47). Allocation itself is a
+// until the accountant rules otherwise). Allocation itself is a
 // counter row locked in the capture transaction, so numbers stay gapless;
 // this file only says which year an instant is in and how numbers look.
 // Pure; no imports.

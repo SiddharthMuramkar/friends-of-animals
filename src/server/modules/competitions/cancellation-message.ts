@@ -1,10 +1,10 @@
-// The messages a competition's cancellation sends (#80), read when each
+// The messages a competition's cancellation sends, read when each
 // goes:
 //
 // - registration.competition_cancelled: each registration's family
 //   contact (a minor's guardian, or the adult student) by email, through
 //   the registration module's family-contact sender, as the confirmation
-//   goes (#77); and an adult who registered themselves, on their own
+//   goes; and an adult who registered themselves, on their own
 //   account (`registration_owner`, by route row). It names the student,
 //   the competition, the institution, the super admin's reason and one
 //   sentence on how the fee comes back.
@@ -13,7 +13,7 @@
 //   route row), naming the registration's reference.
 //
 // The sentences come from messages/en-IN/competitionCancel.json, like
-// every other copy (FOA reviews them, HR-34); a missing key fails the
+// every other copy (FOA reviews them); a missing key fails the
 // delivery loudly rather than mailing the key path.
 //
 // Loads under plain Node (the worker): relative imports only.

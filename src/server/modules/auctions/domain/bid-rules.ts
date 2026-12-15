@@ -8,14 +8,14 @@
 // writes `next` back, so two bids placed at the same moment are decided one
 // after the other and can't both win.
 //
-// Pure: money is bigint paise (#55), times come from the injected clock.
+// Pure: money is bigint paise, times come from the injected clock.
 
 import { MAX_PAISE } from "../../competitions/domain/fees";
 import { closeAfterBid } from "./anti-sniping";
 
 /** What the bidding rules read from an `auction_lot` row. */
 export type LotSnapshot = {
-  /** An `auction_lot_status` value (#131); only `open` takes bids. */
+  /** An `auction_lot_status` value; only `open` takes bids.*/
   status: string;
   opensAt: Date;
   closesAt: Date;

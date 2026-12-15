@@ -2,12 +2,12 @@ import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
 // Covers personal data, consent and rights. Periods are the published
 // defaults: FOA aims to reply to a grievance in 48 hours and to resolve it
-// in 30 days (an aim, not a guarantee: counsel question A11). #370 took out what the pilot can't keep (analytics, SMS,
-// a promised reply time, a fixed breach-report deadline); #503 names Razorpay
-// and Resend for one-time online donations (#501), and Resend for WorkOS's
-// sign-in email (ADR-0011); the rest waits for FOA's lawyer (#392). Agents
-// may draft wording here; the owner approves it before it merges (#503), and
-// counsel before it is published (#370, #392).
+// in 30 days (an aim, not a guarantee: counsel question A11). took out what the pilot can't keep (analytics, SMS,
+// a promised reply time, a fixed breach-report deadline); names Razorpay
+// and Resend for one-time online donations, and Resend for WorkOS's
+// sign-in email; the rest waits for FOA's lawyer. Agents
+// may draft wording here; the owner approves it before it merges, and
+// counsel before it is published.
 export const privacy: LegalDoc = {
   updated: POLICIES_UPDATED,
   short: [

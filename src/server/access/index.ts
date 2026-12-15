@@ -1,4 +1,4 @@
-// The access module (#59): scoped roles and the can() policy. Its use cases
+// The access module: scoped roles and the can policy. Its use cases
 // join `as(actor)` through `accessUseCases`.
 
 import type { UseCaseContext } from "../use-cases";

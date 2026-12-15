@@ -1,4 +1,4 @@
-// FOA verification of digital entries (#92). Every decision an FOA verifier
+// FOA verification of digital entries. Every decision an FOA verifier
 // makes on an entry that reached FOA is one row: verified, or sent back
 // with a reason and a resubmission deadline. A sent-back row also records
 // the resubmission, when the participant, guardian or coordinator makes
@@ -34,7 +34,7 @@ import { user } from "./identity";
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
-/** Both values from the start (ADR 0004, rule F2). */
+/** Both values from the start.*/
 export const entryVerificationDecision = pgEnum(
   "entry_verification_decision",
   VERIFICATION_DECISIONS
@@ -51,7 +51,7 @@ export const entryVerification = pgTable(
     decision: entryVerificationDecision().notNull(),
     /**
      * A send-back's preset reason (SEND_BACK_REASON_CODES); text, not an
-     * enum, so FOA can change the presets (HR-37) without a migration.
+     * enum, so FOA can change the presets without a migration.
      */
     reasonCode: text("reason_code"),
     /** The verifier's note to whoever resubmits; required for "other". */

@@ -1,4 +1,4 @@
-// Finding a listing the actor acts for (#127), with the policy asked
+// Finding a listing the actor acts for, with the policy asked
 // against that listing: its registrant until FOA first verifies it, then
 // its organisation representatives (./domain/listing-edit.ts). A listing
 // that doesn't exist is refused like one the actor may not touch, so ids

@@ -1,4 +1,4 @@
-// The post editor's form (#112): what it submits, the use case's input
+// The post editor's form: what it submits, the use case's input
 // made from it, and what it shows after a save that didn't go through.
 // The body is written in the post markup (src/server/rich-text/
 // post-source.ts) and parsed here, on the server, so the editor needs no

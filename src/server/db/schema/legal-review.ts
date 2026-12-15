@@ -34,7 +34,7 @@ export const legalReview = pgTable(
     page: text().$type<LegalReviewPage>().notNull(),
     /** The exact text approved: `revision:<id>:<hash>` or `text:<hash>`. */
     versionRef: text("version_ref").notNull(),
-    /** Where the lawyer's approval is recorded, e.g. a comment on #392. */
+    /** Where the lawyer's approval is recorded, e.g. a comment on.*/
     reference: text().notNull(),
     /** Null once the super admin's account is deleted. */
     approvedByUserId: uuid("approved_by_user_id").references(() => user.id, {

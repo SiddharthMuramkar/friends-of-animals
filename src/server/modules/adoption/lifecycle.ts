@@ -1,4 +1,4 @@
-// A representative's moves on an adoption listing (#129), through the one
+// A representative's moves on an adoption listing, through the one
 // writer (./transition.ts):
 //
 //   publishAdoptionListing   draft → published: needs a verified directory
@@ -8,7 +8,7 @@
 //   resumeAdoptionListing    on hold → published: needs a verified
 //                            directory listing
 //   withdrawAdoptionListing  draft, published or on hold → withdrawn, final;
-//                            its open applications close (#130)
+//                            its open applications close
 //
 // Each returns the slug, so the Server Action can refresh its cache tags.
 
@@ -87,7 +87,7 @@ async function move(
     if (!result.ok) return { ok: false, error: "invalid_transition" } as const;
     if (to === "withdrawn") {
       // A withdrawn animal can't be adopted: its open applications close
-      // with it (#130).
+      // with it.
       await closeOpenApplications(ctx, tx, {
         listingId: row.id,
         actorRole: role,

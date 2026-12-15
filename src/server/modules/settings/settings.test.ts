@@ -1,4 +1,4 @@
-// Seam 1 for runtime settings (#62): the typed accessor and the settings
+// unit-test for runtime settings: the typed accessor and the settings
 // use cases, on PGlite with the real migrations.
 
 import { count, eq } from "drizzle-orm";

@@ -1,4 +1,4 @@
-// Reading CMS documents (#111).
+// Reading CMS documents.
 //
 //   getPublishedDocument({ key })  → anyone
 //   getDraftForPreview({ key })    → content manager

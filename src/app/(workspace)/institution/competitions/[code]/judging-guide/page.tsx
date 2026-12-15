@@ -15,7 +15,7 @@ import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import type { GetJudgingGuideResult } from "@/server/modules/judging";
 
-// The judging guide (#88): FOA's framework, then the published rubric of
+// The judging guide: FOA's framework, then the published rubric of
 // each discipline, for coordinators of registered institutions before
 // their school round opens.
 

@@ -1,4 +1,4 @@
-// The malware scan (#63): the worker's handler for files.file_uploaded,
+// The malware scan: the worker's handler for files.file_uploaded,
 // driven through `h.drain()` after a real upload.
 
 import { createHash } from "node:crypto";
@@ -78,7 +78,7 @@ describe("the malware scan", () => {
     h.clock.advance({ minutes: 1 });
 
     expect(await h.drain()).toMatchObject({ failed: 0 });
-    // A clean image also gets its media job (#85): count the scan only.
+    // A clean image also gets its media job: count the scan only.
     expect(await scanDeliveries(h)).toEqual([{ status: "dispatched" }]);
 
     const row = await fileRow(h, fileId);

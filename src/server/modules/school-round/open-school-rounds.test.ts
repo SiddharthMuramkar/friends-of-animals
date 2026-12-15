@@ -7,7 +7,7 @@ import { createHarness } from "@/test/harness";
 
 import { anotherSchool, schoolInJudging } from "./testing";
 
-// #89: when a competition enters school judging, every confirmed
+// when a competition enters school judging, every confirmed
 // institution registration (one with at least one confirmed student) gets
 // one open school round, even one whose students submitted nothing.
 

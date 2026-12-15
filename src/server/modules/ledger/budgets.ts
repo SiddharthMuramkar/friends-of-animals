@@ -1,4 +1,4 @@
-// Budgets and budget versus actual (#109). Finance sets a budget per
+// Budgets and budget versus actual. Finance sets a budget per
 // category (an income or expense account) per IST month; the report puts
 // the ledger's actual for each month beside it. A posting counts in its
 // `period_month`, so a late adjustment counts in the month it landed in.

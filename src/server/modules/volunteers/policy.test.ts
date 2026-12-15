@@ -13,7 +13,7 @@ import {
   volunteerEvents,
 } from "./testing";
 
-// #123 AC "Every new use case has authorization tests". The guardian's and
+//  AC "Every new use case has authorization tests". The guardian's and
 // the applicant's own use cases are tested where they act
 // (./apply.test.ts, ./guardian-decision.test.ts); here, the community
 // team's. Community managers and super admins with their second factor

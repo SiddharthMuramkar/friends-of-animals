@@ -1,9 +1,9 @@
-// payMyTestCheckout({ registrationId, outcome }) (#77): the fallback
-// gateway's test checkout on an adult's own pay page (#78), where a tester
+// payMyTestCheckout({ registrationId, outcome }): the fallback
+// gateway's test checkout on an adult's own pay page, where a tester
 // pays or declines the order in place of Razorpay's Checkout, as a school
 // does on its pay page (../payments/pay-test-checkout.ts). It works only
 // where the fallback is the gateway (never production:
-// ../../ports/payment-gateway-select.ts), only for the registration's
+// /../ports/payment-gateway-select.ts), only for the registration's
 // owner, and only on the order of the open batch that holds the
 // registration now. Paying hands back what Razorpay's Checkout would, which
 // the browser then posts to confirmMyPayment like any Checkout return.

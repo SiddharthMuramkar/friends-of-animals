@@ -1,4 +1,4 @@
-// In-memory ObjectStorage for Seam 1 tests. Presigned URLs are real URLs
+// In-memory ObjectStorage for unit-test tests. Presigned URLs are real URLs
 // with an HMAC signature, and `put`/`get` use them as a browser would: each
 // checks the signature, the method, the signed headers and the expiry
 // against the fake clock, so a test can watch a URL expire with

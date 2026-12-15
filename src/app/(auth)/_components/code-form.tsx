@@ -47,7 +47,7 @@ export function CodeForm({
   labels: CodeFormLabels;
   /** Where "Create an account instead" goes. */
   signUpPath: string;
-  /** By email, to sign up: the optional messages consent box (#64). */
+  /** By email, to sign up: the optional messages consent box.*/
   consentField?: ReactNode;
   next?: string | undefined;
 }) {

@@ -1,9 +1,9 @@
-// What an entry's messages may say (#85): entry.submitted (entry_received),
+// What an entry's messages may say: entry.submitted (entry_received),
 // entry.file_rejected and entry.file_failed. Their route rows send them to
 // the registration's adult (`registration_owner`) or the child's guardians
 // (`guardian_of_participant`). Only an adult's own notice may use the
 // participant's name and the title saved with the submitted upload. On the
-// school route (#87) the student's family contact hears of the receipt
+// school route the student's family contact hears of the receipt
 // (./family-receipt.ts), which names the student and their institution, as
 // the registration confirmation does.
 //

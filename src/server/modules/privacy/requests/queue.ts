@@ -1,4 +1,4 @@
-// The grievance officer's queue and request page (#115a).
+// The grievance officer's queue and request page.
 //
 //   listGrievanceQueue({ status?, assignee?, type? }) → requests with their
 //                                                       due dates and flags

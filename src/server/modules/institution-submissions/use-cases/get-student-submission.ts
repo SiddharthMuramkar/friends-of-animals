@@ -1,5 +1,5 @@
 // getStudentSubmission({ institutionId, reference, registrationNumber })
-// (#87): one student's page on the coordinator's roster. The student (by
+// one student's page on the coordinator's roster. The student (by
 // name and registration number), their entry if there is one (its Entry
 // ID, status, words, the live picture through a short-lived signed URL,
 // and where the newest upload stands), and the upload the coordinator can

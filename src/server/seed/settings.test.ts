@@ -59,7 +59,7 @@ describe("the settings seed", () => {
       { key: "gallery.reportsPerIpPerHour", value: 10 },
       { key: "gallery.withdrawalPurgeMinutes", value: 15 },
       { key: "invitations.enabled", value: true },
-      // The accountant's export waits for HR-47 only in production (#109).
+      // The accountant's export waits for only in production.
       { key: "ledger.accountantExport", value: true },
       { key: "ledger.approvalExpiryDays", value: 7 },
       { key: "ledger.manualEntryApprovalThresholdRupees", value: 50_000 },
@@ -67,7 +67,7 @@ describe("the settings seed", () => {
       { key: "org.fcraEnabled", value: false },
       { key: "org.foaFacilityAddress", value: "" },
       { key: "org.has80G", value: false },
-      // FOA's tax facts stay empty: previews show "To be confirmed" (#111).
+      // FOA's tax facts stay empty: previews show "To be confirmed".
       { key: "org.legalName", value: "" },
       { key: "org.pan", value: "" },
       { key: "org.registrationNumber", value: "" },
@@ -112,7 +112,7 @@ describe("the settings seed", () => {
       { key: "safeguarding.reportsPerIpPerHour", value: 10 },
       { key: "sms.enabled", value: true },
       { key: "surveys.enabled", value: true },
-      // Open where nothing is real (#123); production keeps the default.
+      // Open where nothing is real; production keeps the default.
       { key: "volunteers.applicationsOpen", value: true },
       { key: "volunteers.guardianApprovalBelowAgeYears", value: 18 },
       { key: "volunteers.minAgeYears", value: 14 },

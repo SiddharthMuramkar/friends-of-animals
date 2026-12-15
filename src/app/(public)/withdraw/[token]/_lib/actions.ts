@@ -8,7 +8,7 @@ import { as, currentActor } from "@/server/app";
 /**
  * Withdraws the consent the campaign message behind `token` (bound by the
  * page) was sent on, and comes back to its page, which then says it is
- * done. Whoever holds the link may, signed in or not (#126).
+ * done. Whoever holds the link may, signed in or not.
  */
 export async function withdrawByLinkAction(token: string): Promise<void> {
   const actor = await currentActor();

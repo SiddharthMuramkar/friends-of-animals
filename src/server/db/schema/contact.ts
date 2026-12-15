@@ -1,5 +1,5 @@
-// The contact inbox (#113). Each message from the public contact form is
-// one `contact_message`, routed to a team (a staff role, #59) when it
+// The contact inbox. Each message from the public contact form is
+// one `contact_message`, routed to a team (a staff role) when it
 // arrives and kept on that team even if the routing changes later. Staff
 // assign it, move it through its statuses
 // (src/server/modules/contact/domain/status.ts) and add notes, which are
@@ -7,7 +7,7 @@
 //
 // Personal data: the sender's name, address, organisation and words, the
 // keyed hash of their IP network, and staff notes about them. Kept for 24
-// months after a message closes (HR-31); see the data inventory.
+// months after a message closes; see the data inventory.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".

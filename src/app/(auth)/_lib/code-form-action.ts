@@ -29,7 +29,7 @@ import {
 
 /**
  * What the visitor sent: the contact, and their name to sign up. Sign-up's
- * optional messages consent box (#64) sends the id of the document it
+ * optional messages consent box sends the id of the document it
  * showed, only when ticked; only the email form has that box.
  */
 export type Entered = {

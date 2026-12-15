@@ -1,4 +1,4 @@
-// listCompetitionsForInstitution({ institutionId }) (#75): the competitions
+// listCompetitionsForInstitution({ institutionId }): the competitions
 // a verified institution's people can register it for, with where each one
 // stands (open, not open yet, closed) and the institution's reference once
 // it has registered. Drafts and competitions for individuals only are
@@ -90,7 +90,7 @@ export async function listCompetitionsForInstitution(
     .select({ name: institution.name, status: institution.status })
     .from(institution)
     .where(eq(institution.id, institutionId));
-  // Its people keep their roles while it is suspended (#73, #74), but
+  // Its people keep their roles while it is suspended, but
   // they can't register it for anything until FOA reinstates it.
   if (owner?.status !== "verified") {
     return { ok: false, error: "institution_not_verified" };

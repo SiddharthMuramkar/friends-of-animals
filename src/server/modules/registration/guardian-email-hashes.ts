@@ -1,4 +1,4 @@
-// Fills participant_profile.guardian_email_hash (#408) for profiles saved
+// Fills participant_profile.guardian_email_hash for profiles saved
 // before migration 0180 added it. The index is keyed with FIELD_HMAC_KEY,
 // which only the app holds, so SQL can't compute it: this decrypts each
 // guardian email and indexes it as studentColumns does for new profiles.

@@ -1,4 +1,4 @@
-// syncRefund(deps, refundId) (#80): the one path by which a refund reaches
+// syncRefund(deps, refundId): the one path by which a refund reaches
 // the gateway and learns what became of it. Every signal (approval and a
 // system refund through the outbox's refunds.send, finance's retry, a
 // refund webhook) only names the refund; this reads the payment's refunds
@@ -565,7 +565,7 @@ export async function settleRefunded(
       actorRole
     );
   }
-  // A donor is told in the donations module's own words (#106), so the
+  // A donor is told in the donations module's own words, so the
   // fee refund notice names nobody for a donation's batch; the ledger
   // still posts it.
   await emit(tx, ctx.clock, {
@@ -582,7 +582,7 @@ export async function settleRefunded(
 }
 
 /**
- * A refund webhook (#80): syncs each of our refunds it can be about, the
+ * A refund webhook: syncs each of our refunds it can be about, the
  * one the gateway named or any still open on that payment, as the
  * webhook's caller. Returns how many it synced.
  */

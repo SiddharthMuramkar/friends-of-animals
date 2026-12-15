@@ -1,4 +1,4 @@
-// Writing blog posts and stories (#112).
+// Writing blog posts and stories.
 //
 //   checkPostWriter()               → content manager
 //   createPost(input)               → content manager

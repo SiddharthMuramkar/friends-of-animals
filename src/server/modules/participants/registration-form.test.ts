@@ -66,7 +66,7 @@ describe("individualRegistrationForm", () => {
     ).rejects.toThrow(DomainError);
   });
 
-  describe("who is registering (#81)", () => {
+  describe("who is registering", () => {
     it("lists a guardian's children to choose from, and names the one chosen", async () => {
       const h = await createHarness();
       const competition = await openToIndividuals(h);

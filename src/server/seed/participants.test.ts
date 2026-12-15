@@ -107,7 +107,7 @@ describe("the participants seed", () => {
           registrationNumber: null,
           amountDue: { amountMinor: 10_000n, currency: "INR" },
         }),
-        // His video and essay entries' registrations (#86).
+        // His video and essay entries' registrations.
         expect.objectContaining({
           status: "confirmed",
           registrationNumber: "ROOF27-R-5EEDB1",
@@ -120,7 +120,7 @@ describe("the participants seed", () => {
           status: "confirmed",
           registrationNumber: "AUCT27-R-5EED03",
         }),
-        // His physical artwork awaiting discrepancy resolution (#94).
+        // His physical artwork awaiting discrepancy resolution.
         expect.objectContaining({
           status: "confirmed",
           registrationNumber: "ORIG27-R-5EED05",

@@ -1,4 +1,4 @@
-// Registration seed data (#75): the seeded verified institution registered
+// Registration seed data: the seeded verified institution registered
 // for the seeded open competition (NEIGH27), under a fixed id and
 // reference so links and journeys can name them, with six students
 // enrolled across its age groups and one withdrawn. The students are
@@ -66,7 +66,7 @@ type SeedStudent = Required<
 
 /**
  * NEIGH27's students. Its children's age groups are 5–8, 9–12 and 13–17 on
- * 1 January 2027 (and Adults, for #78); these are in the two youngest, so
+ * 1 January 2027 (Adults); these are in the two youngest, so
  * they stay minors for years.
  */
 export const SEED_STUDENTS: readonly SeedStudent[] = [

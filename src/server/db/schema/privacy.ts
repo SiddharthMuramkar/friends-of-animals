@@ -1,4 +1,4 @@
-// Legal holds (#114). A super admin places a hold on a person's account,
+// Legal holds. A super admin places a hold on a person's account,
 // a participant's profile or an institution when FOA must keep their
 // records past retention (a claim, an inquiry). While it is in force the
 // daily retention sweep skips every record about that subject and counts

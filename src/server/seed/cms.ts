@@ -1,10 +1,10 @@
-// CMS seed data (#111): every document row, and version 1 of each document
+// CMS seed data: every document row, and version 1 of each document
 // whose kind is built, with the repo's copy as its body (the four policy
-// pages: the same text #64's seed publishes as the privacy notice and
+// pages: the same text the seed publishes as the privacy notice and
 // terms). Seed data, not a staff action: no audit entry and no publisher.
 // A document that already has a revision is left alone, so seeding again,
 // or after a content manager published, changes nothing. Production gets
-// no seed: content managers publish there once counsel approves (HR-50).
+// no seed: content managers publish there once counsel approves.
 // Loads under plain Node (the seed script): relative imports only.
 
 import { eq } from "drizzle-orm";

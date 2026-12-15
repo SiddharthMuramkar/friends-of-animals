@@ -1,4 +1,4 @@
-// Who may apply to adopt an animal, and why not (#130). An application
+// Who may apply to adopt an animal, and why not. An application
 // starts `submitted`, or is refused with nothing written, in this order:
 //
 //   listing_not_open        the animal isn't published under a verified
@@ -14,7 +14,7 @@
 
 import type { AdoptionListingStatus } from "./status";
 
-/** FOA's default until leadership confirms it (HR-62). */
+/** FOA's default until leadership confirms it.*/
 export const MIN_ADOPTER_AGE_DEFAULT = 18;
 
 /** Adults only: nobody under 18 adopts, whatever the setting says. */

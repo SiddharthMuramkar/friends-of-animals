@@ -46,7 +46,7 @@ function field(formData: FormData, name: string): string {
  * Publishing refreshes the cached current version, then goes back to the
  * page, which lists the new version and says so. The privacy notice and
  * the terms are their policy pages' text: only publishing the page in the
- * CMS publishes them (#111), so the page offers no form for them and the
+ * CMS publishes them, so the page offers no form for them and the
  * use cases refuse them.
  */
 export async function publishFormAction(

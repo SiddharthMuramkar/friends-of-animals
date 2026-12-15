@@ -1,4 +1,4 @@
-// A donation's checkout (#106), for whoever holds its checkout token: the
+// A donation's checkout, for whoever holds its checkout token: the
 // donor who started it, signed in or not. A donation id alone opens
 // nothing, and a wrong token reads as an unknown donation.
 //

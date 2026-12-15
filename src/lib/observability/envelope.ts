@@ -1,6 +1,6 @@
-// The pure half of the same-origin Sentry tunnel (#66). The browser SDK
+// The pure half of the same-origin Sentry tunnel. The browser SDK
 // posts its envelopes to our own route instead of Sentry's host, so the
-// Content Security Policy keeps `connect-src 'self'` (#65). The route hands
+// Content Security Policy keeps `connect-src 'self'`. The route hands
 // the body to `tunnelEnvelope`, which decides what may go on to Sentry:
 //
 //   - only envelopes for our own project, key and host (no open relay);

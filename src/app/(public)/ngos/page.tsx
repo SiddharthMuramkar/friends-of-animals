@@ -28,7 +28,7 @@ import { LOCATION_DECIMALS } from "@/server/modules/directory/domain/geo";
 import { UseMyLocation } from "./_components/use-my-location";
 import { searchDirectory } from "./_lib/search";
 
-// The directory search (#128): verified listings by service and distance
+// The directory search: verified listings by service and distance
 // from a pin code or the visitor's location. The form is a plain GET form,
 // so it works without JavaScript; "Use my location" is the only island.
 // The header and an empty form are the static shell; the query string is

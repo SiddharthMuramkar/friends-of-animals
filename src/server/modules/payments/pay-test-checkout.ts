@@ -1,4 +1,4 @@
-// payTestCheckout({ institutionId, batchId, outcome }) (#77): the fallback
+// payTestCheckout({ institutionId, batchId, outcome }): the fallback
 // gateway's test checkout, where a tester pays or declines a batch's order
 // in place of Razorpay's Checkout. It works only where the fallback is the
 // gateway (never production: ../../ports/payment-gateway-select.ts), and

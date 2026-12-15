@@ -1,4 +1,4 @@
-// Volunteer applications (#123). A signed-in member applies to volunteer:
+// Volunteer applications. A signed-in member applies to volunteer:
 // the areas they'd like to help with, when they're free, and the two
 // declarations (the safeguarding declaration and the code of conduct),
 // recorded as consent events on published documents. A 14- to 17-year-old's
@@ -46,7 +46,7 @@ import { participantProfile } from "./registration";
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
-/** Every status from the start (ADR 0004): no value is added later. */
+/** Every status from the start: no value is added later.*/
 export const volunteerApplicationStatusEnum = pgEnum(
   "volunteer_application_status",
   VOLUNTEER_APPLICATION_STATUSES

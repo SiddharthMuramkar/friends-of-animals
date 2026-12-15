@@ -1,4 +1,4 @@
-// Physical artwork rules (#93): what requesting an entry's artwork, the
+// Physical artwork rules: what requesting an entry's artwork, the
 // sender recording its dispatch, FOA marking it received and the dispatch
 // reminder do. Pure: the use cases check who is acting, lock and load the
 // rows, call these functions, then write the status, the audit row and the

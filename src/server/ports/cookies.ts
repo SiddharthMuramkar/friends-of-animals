@@ -1,6 +1,6 @@
 // The cookie port: how a use case sets cookies on the response it runs
 // for. The identity module uses it to store the sealed WorkOS session. Adapters: Next's cookies() (src/server/ports/cookies-next.ts)
-// in server actions and route handlers, and a browser-like fake for Seam 1
+// in server actions and route handlers, and a browser-like fake for unit-test
 // (src/test/fakes/cookies.ts).
 
 export type CookieOptions = {

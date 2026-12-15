@@ -1,12 +1,12 @@
-// Competitions seed data (#70): three published competitions at the sample
+// Competitions seed data: three published competitions at the sample
 // content's links, one per way of taking part, and one draft, the seeded
 // competition scope (SEED_SCOPES.competition) that a judge is granted on.
-// The published ones are one per status the schedule moves through (#71):
+// The published ones are one per status the schedule moves through:
 // their key dates are set from the seed clock, so each date agrees with
 // its status whenever a preview is seeded. Two more, past registration
-// and open for submissions, hold the entries seed's examples (#85), and a
-// third takes the seeded school's entries (#87).
-// Also two global competition managers with the seed authenticator (#60's
+// and open for submissions, hold the entries seed's examples, and a
+// third takes the seeded school's entries.
+// Also two global competition managers with the seed authenticator (the
 // SEED_TOTP_SECRET), so previews can run the admin pages.
 // Loads under plain Node (the seed script): relative imports only, no
 // "server-only".
@@ -63,7 +63,7 @@ const AGE_GROUPS = [
   { label: "Group C", minAge: 13, maxAge: 17 },
 ];
 
-/** For a competition adults may enter on their own (#78). */
+/** For a competition adults may enter on their own.*/
 const ADULT_AGE_GROUP = { label: "Adults", minAge: 18, maxAge: 99 };
 
 const COMMON = {
@@ -92,8 +92,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Open for submissions, with registration already closed, for the entries
- * seed (#85): Asha's processing and rejected examples are entered here,
- * and Ravi's video and typed essay (#86).
+ * seed: Asha's processing and rejected examples are entered here,
+ * and Ravi's video and typed essay.
  */
 export const SEED_ENTRY_COMPETITIONS = [
   {
@@ -119,7 +119,7 @@ export const SEED_ENTRY_COMPETITIONS = [
 /**
  * Taking institutions only, past registration and open for submissions,
  * free, with digital work from every participant, for the school-route
- * submissions seed (#87): the verified institution's students, some with
+ * submissions seed: the verified institution's students, some with
  * entries, and the coordinator's roster.
  */
 export const SEED_SCHOOL_SUBMISSIONS_COMPETITION = {
@@ -193,7 +193,7 @@ function seedCompetitionsAt(now: Date): readonly SeedCompetition[] {
           "Draw, paint or photograph an animal that shares your street, and show one kind thing you do for it.",
         participation: "both",
         disciplines: ["drawing", "painting", "photography"],
-        // Open to adults on their own too (#78), so it has their group.
+        // Open to adults on their own too, so it has their group.
         ageGroups: [...AGE_GROUPS, ADULT_AGE_GROUP],
         ageCutoffDate: "2027-01-01",
         publicDisplay: true,
@@ -375,7 +375,7 @@ function seedCompetitionsAt(now: Date): readonly SeedCompetition[] {
     {
       id: "01938a00-0000-7000-8000-000000002103",
       // Its submissions have closed, and the judging seed publishes every
-      // rubric it needs (#88), so its school round is under way.
+      // rubric it needs, so its school round is under way.
       status: "school_judging",
       slug: "kinder-skies",
       publishedAt: daysAgo(200),
@@ -389,7 +389,7 @@ function seedCompetitionsAt(now: Date): readonly SeedCompetition[] {
         participation: "institutions",
         disciplines: ["drawing", "painting", "craft"],
         ageCutoffDate: "2026-08-01",
-        // Every participant submitted digitally, so its school round (#89)
+        // Every participant submitted digitally, so its school round
         // has entries to shortlist.
         digitalScope: "all_participants",
         physicalArtwork: { kind: "top_n", count: 3 },
@@ -400,7 +400,7 @@ function seedCompetitionsAt(now: Date): readonly SeedCompetition[] {
           registration_closes: ist(-95, "23:59"),
           submissions_close: ist(-50, "23:59"),
           // The school's seeded round is still open for its coordinator;
-          // #90 makes rounds overdue at this deadline.
+          //  makes rounds overdue at this deadline.
           school_round_closes: ist(10, "23:59"),
         },
       },
@@ -457,7 +457,7 @@ export async function insertCompetition(
   if (!inserted) return false;
   await replaceAgeGroups(db, seed.id, parsed.values, now);
   await replaceKeyDates(db, seed.id, parsed.values.keyDates);
-  // The jobs that move its status on from here (#71), as publishing saves
+  // The jobs that move its status on from here, as publishing saves
   // them; a date already passed needs none, as the status agrees with it.
   await saveStatusJobs(
     db,

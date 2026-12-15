@@ -1,4 +1,4 @@
-// A listing's own people change it (#127): its registrant until FOA first
+// A listing's own people change it: its registrant until FOA first
 // verifies it, then its organisation representatives (./acting-for.ts).
 //
 //   updateListing({ listingId, ...details }) → detail edits on a verified

@@ -48,7 +48,7 @@ function createDb() {
 export type Db = ReturnType<typeof createDb>;
 
 // The pool's idle_timeout, in ms: after that long unused, start a new pool
-// rather than trust connections a frozen instance left behind (#324).
+// rather than trust connections a frozen instance left behind.
 const IDLE_MS = 20_000;
 
 const getDb = freshAfterIdle<Db>({

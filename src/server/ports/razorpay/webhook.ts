@@ -1,9 +1,9 @@
-// Reads a Razorpay webhook (#77): the X-Razorpay-Signature over the raw
+// Reads a Razorpay webhook: the X-Razorpay-Signature over the raw
 // body is checked first (./signature.ts), and only then is the body parsed
 // for the event name and the order it is about (the payment's order_id, or
 // the order's own id for order events). A refund event (refund.created,
 // refund.processed, refund.failed: razorpay.com/docs/webhooks/refunds) also
-// names the refund and the payment it returns (#80).
+// names the refund and the payment it returns.
 //
 // The event's id, which the payments module dedupes webhooks on, is the
 // SHA-256 of the signed body, not Razorpay's x-razorpay-event-id header:
@@ -23,9 +23,9 @@ import type { GatewayWebhook } from "../payment-gateway";
 import { isValidWebhookSignature } from "./signature";
 
 /**
- * The events FOA's Razorpay webhook subscribes to (README go-live, the
- * owner's wizard `WEBHOOK_EVENTS`; scripts/open-donations-wizard.test.ts
- * pins both to this list).
+ * The events FOA's Razorpay webhook subscribes to (the owner's wizard
+ * `WEBHOOK_EVENTS`; scripts/open-donations-wizard.test.ts pins it to
+ * this list).
  */
 export const RAZORPAY_WEBHOOK_EVENTS = [
   "payment.captured",

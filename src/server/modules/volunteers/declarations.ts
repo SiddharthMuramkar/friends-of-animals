@@ -1,4 +1,4 @@
-// The applicant's two declarations (#123): the safeguarding declaration and
+// The applicant's two declarations: the safeguarding declaration and
 // the code of conduct, each a consent on a document staff publish. They
 // are recorded through the consent module's event log, given by web form
 // on the version the applicant was shown, which must be the current one.

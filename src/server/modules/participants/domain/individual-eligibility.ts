@@ -1,11 +1,11 @@
 // May this person be registered for this competition on the individual
 // route, and how does the registration start? The one place that answers
 // it, so the register use case and its form give the same answer for the
-// same facts. An adult registers themselves (#78); a minor takes part with
-// a guardian (#81): a verified guardian registers their child, a teen of
+// same facts. An adult registers themselves; a minor takes part with
+// a guardian: a verified guardian registers their child, a teen of
 // 13 to 17 may register themselves, and a minor's registration is held
 // until a guardian has verified (./minor-registration.ts) and given
-// participation consent (#82).
+// participation consent.
 //
 // A date of birth, once a profile holds it, is the one every later
 // registration counts: a different one typed is refused, never stored, so
@@ -13,7 +13,7 @@
 //
 // Two different dates count. Whether someone is an adult is their age on
 // India's calendar at the registration instant; which age group they enter
-// is their age on the competition's cut-off date (#75), as for a school's
+// is their age on the competition's cut-off date, as for a school's
 // student.
 //
 // Pure: the use case loads the facts and passes the clock's instant.
@@ -65,7 +65,7 @@ export type IndividualRegistrationRequest = {
   consents: { required: readonly string[]; given: readonly string[] };
   /**
    * A minor's guardian has given participation on the competition's
-   * attached version (#82), already or on this form. Without it a minor's
+   * attached version, already or on this form. Without it a minor's
    * registration is held, even once their guardian has verified.
    */
   participationGiven: boolean;

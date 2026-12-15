@@ -10,10 +10,10 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { categoryOf, enterSchoolJudging, schoolInJudging } from "./testing";
 
-// #89: once a round is finalised, each family hears whether their child's
+// once a round is finalised, each family hears whether their child's
 // entry was shortlisted for FOA judging. On the school route the family
 // contact is a minor's guardian, or the adult student: a minor is never
-// told directly. Email only (SMS waits for DLT templates, HR-14).
+// told directly. Email only (SMS waits for DLT templates).
 
 const PANEL = [{ fullName: "Lata Kulkarni", designation: "Art teacher" }];
 

@@ -269,7 +269,7 @@ export function mediaProcessorContract(
 const THREE_MINUTES = 3 * 60 * 1000;
 
 /**
- * The video half (#86). The ffmpeg adapter runs it where ffmpeg is
+ * The video half. The ffmpeg adapter runs it where ffmpeg is
  * (./media-ffmpeg.media.test.ts); the fake runs it in `pnpm test`.
  */
 export function videoProcessorContract(

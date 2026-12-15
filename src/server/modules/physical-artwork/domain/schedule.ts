@@ -1,5 +1,5 @@
 // When a requested artwork must be dispatched by, and when the reminder
-// goes out (#93). Deadlines close at the end of an IST calendar day, so the
+// goes out. Deadlines close at the end of an IST calendar day, so the
 // sender reads "by 29 January" rather than a time of day. India has one
 // time zone and no daylight saving, so a fixed offset is exact.
 //

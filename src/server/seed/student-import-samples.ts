@@ -1,6 +1,6 @@
-// Student import files (#76) for the preview and for tests: the sample a
+// Student import files for the preview and for tests: the sample a
 // coordinator can try on the preview, with good rows and one of each common
-// mistake, and a clean 30-row file (#77c's journey reuses it). Fictional
+// mistake, and a clean 30-row file (journey reuses it). Fictional
 // students, example.test emails and +91 90000 06xxx / 07xxx numbers.
 //
 // Every date of birth fits both the seeded open competition (NEIGH27: its

@@ -1,4 +1,4 @@
-// Who may run the institution use cases (#73): their rules in the platform
+// Who may run the institution use cases: their rules in the platform
 // policy (src/server/access/policies.ts). Anyone signed in may register an
 // institution and see the one they registered; FOA's staff admins and
 // super admins review and decide. The institution's own admin can't decide

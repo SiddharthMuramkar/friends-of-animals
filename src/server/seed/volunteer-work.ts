@@ -173,7 +173,7 @@ export const seedVolunteerWork: Seeder = async (deps) => {
       );
     return issued ?? existing;
   });
-  // Same explicit local rendering option as #100. Preview workers handle it otherwise.
+  // Same explicit local rendering option as. Preview workers handle it otherwise.
   const baseUrl = process.env.GOTENBERG_URL;
   if (
     cert?.renderStatus === "pending" &&

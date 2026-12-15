@@ -1,4 +1,4 @@
-// The worker's handler for an entry's upload (#85): entries.apply_file_outcome,
+// The worker's handler for an entry's upload: entries.apply_file_outcome,
 // on each step the Files module takes with a file (scan clean, quarantined,
 // rejected; derivatives made, or not). It brings the entry file up to date
 // with where the upload stands (./store.ts settleEntryFile), so the order

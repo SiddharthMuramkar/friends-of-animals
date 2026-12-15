@@ -1,4 +1,4 @@
-// Refunds seed data (#80), so previews show the finance queue with work in
+// Refunds seed data, so previews show the finance queue with work in
 // it and a refund that is done:
 //
 // - Waiting for finance: a partial refund of one of the three students of

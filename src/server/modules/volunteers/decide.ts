@@ -1,4 +1,4 @@
-// Moving a volunteer application along (#123).
+// Moving a volunteer application along.
 //
 //   decideAsGuardian({ applicationId, decision })   → the teen's verified guardian
 //   withdrawVolunteerApplication({ applicationId }) → the applicant or that guardian

@@ -1,4 +1,4 @@
-// Who may do what with announcements (#84): competition managers write,
+// Who may do what with announcements: competition managers write,
 // preview and send them, for the competitions their grant covers (one
 // competition, or all of them for a global grant).
 //

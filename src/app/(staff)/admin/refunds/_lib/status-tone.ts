@@ -1,4 +1,4 @@
-// The chip tone of each refund status (#80): meaning by words first,
+// The chip tone of each refund status: meaning by words first,
 // colour only as a second cue.
 
 import type { RefundStatus } from "@/server/modules/payments/domain/refund-status";

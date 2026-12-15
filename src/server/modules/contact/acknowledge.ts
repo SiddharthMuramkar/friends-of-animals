@@ -1,9 +1,9 @@
 // The outbox handler contact.send_acknowledgement: emails the sender of a
-// contact message their reference (#113). The sender has no account, so the
+// contact message their reference. The sender has no account, so the
 // dispatcher, which sends to users, can't reach them: their route row
 // (audience `contact_sender`) resolves to nobody. This handler reads that
 // row instead. While it is enabled with email, it renders the row's
-// template (staff edit its wording, HR-50) and sends it to the sender's
+// template (staff edit its wording) and sends it to the sender's
 // address through the email port.
 //
 // Anti-relay: the email says only the reference and the topic, never the

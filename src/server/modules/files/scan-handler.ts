@@ -1,4 +1,4 @@
-// The malware scan: the worker's handler for files.file_uploaded (#63).
+// The malware scan: the worker's handler for files.file_uploaded.
 //
 // It reads the stored object once, as a stream, and that one pass feeds the
 // scanner, the SHA-256 and the type sniffer (the first bytes). The object
@@ -261,7 +261,7 @@ async function settle(
         }
       );
     }
-    // A module whose upload this was hears of it with the verdict (#85).
+    // A module whose upload this was hears of it with the verdict.
     await emit(tx, clock, {
       type:
         status === "quarantined"

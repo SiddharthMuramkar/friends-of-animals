@@ -73,14 +73,14 @@ describe("the access seed", () => {
     // Five from this seeder, two from the competitions seeder's managers,
     // two from the consent seeder's publishers, two from the
     // notifications seeder's template editors, the seeded institution's
-    // admin (#73), the safeguarding seeder's lead (#116), and the
-    // guardians seeder's guardian and linked teen (#81), plus Ledger Finance,
-    // the volunteers seeder's community manager and volunteer (#123), and
-    // the directory seeder's three representatives (#127), the second
-    // finance user, Ledger Approver (#109), the adoption coordinator
-    // (#130), the artwork verifier (#94), two scoring judges (#96), the
-    // auction manager (#131), and the consent seeder's two legal publishers
-    // (#370).
+    // admin, the safeguarding seeder's lead, and the
+    // guardians seeder's guardian and linked teen, plus Ledger Finance,
+    // the volunteers seeder's community manager and volunteer, and
+    // the directory seeder's three representatives, the second
+    // finance user, Ledger Approver, the adoption coordinator
+    // the artwork verifier, two scoring judges, the
+    // auction manager, and the consent seeder's two legal publishers
+    //
     expect(first).toHaveLength(31);
   });
 

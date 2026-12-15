@@ -1,7 +1,7 @@
 import type { LegalDoc } from "./model";
 
-// DRAFT copy for the messages consent document (#64). Counsel and FOA
-// approve the final words (HR-20) and staff publish them through
+// DRAFT copy for the messages consent document. Counsel and FOA
+// approve the final words and staff publish them through
 // /admin/consent-documents; previews seed this text as version 1. It is
 // not a policy page, so it is not in LEGAL_DOCS.
 //
