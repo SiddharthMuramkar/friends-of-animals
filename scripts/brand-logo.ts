@@ -1,16 +1,26 @@
-// Pure SVG helpers for the registered logo's master (public/brand/foa-logo.svg).
-// Used by scripts/brand-assets.ts.
+// Pure SVG helpers for the registered logo's master (public/brand/foa-logo.svg)
+// and the site's browser tab / app icons. Used by scripts/brand-assets.ts.
 //
-// The logo is a registered mark: these only ever scale it, plus the two
-// derivations FOA approved in:
-//   - tilesOnly: the F-O-A tiles without the wordmark, for small sizes;
-//   - singleColour: tiles and wordmark in one colour, letters and paw cut out.
+// Derivations from foa-logo.svg:
+//   - fullLogo: the master, scaled only;
+//   - darkModeLogo: full-colour tiles and white letters with a light wordmark for dark UI;
+//   - tilesOnly: the F-O-A tiles without the wordmark;
+//   - singleColour: flat one-colour tiles and wordmark, letters and paw cut out.
+//
+// App / tab icon:
+//   - appIconSvg: dark warm-obsidian squircle with three equal-height rounded
+//     vertical bars in FOA's Red, Green, and Blue brand colours.
 
 export interface Box {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export interface Tile extends Box {
+  rx?: number;
+  ry?: number;
 }
 
 /** SVG markup in the master's coordinate space, and the box it occupies. */
@@ -24,7 +34,7 @@ export interface Master {
   viewBox: Box;
   /** The master's markup inside <svg>, without its <title>. */
   inner: string;
-  tiles: Box[];
+  tiles: Tile[];
   /** The `d` of the white letters-and-paw path. */
   letters: string;
   /** The `d` of the black wordmark path. */
@@ -33,10 +43,23 @@ export interface Master {
   wordmarkElement: string;
 }
 
+const optionalAttribute = (tag: string, name: string): string | undefined =>
+  tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+
 const attribute = (tag: string, name: string): string => {
-  const value = tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  const value = optionalAttribute(tag, name);
   if (value === undefined) {
     throw new Error(`${tag.slice(0, 60)}…: missing ${name}`);
+  }
+  return value;
+};
+
+const optionalNumber = (tag: string, name: string): number | undefined => {
+  const raw = optionalAttribute(tag, name);
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    throw new Error(`${tag.slice(0, 60)}…: malformed ${name} "${raw}"`);
   }
   return value;
 };
@@ -63,12 +86,19 @@ export function parseMaster(svg: string): Master {
   const [x, y, width, height] = box;
   const tilesGroup = svg.match(/<g[^>]*\sid="tiles"[^>]*>([\s\S]*?)<\/g>/);
   if (!tilesGroup) throw new Error('logo master: no <g id="tiles">');
-  const tiles = (tilesGroup[1].match(/<rect[^>]*>/g) ?? []).map((rect) => ({
-    x: Number(attribute(rect, "x")),
-    y: Number(attribute(rect, "y")),
-    width: Number(attribute(rect, "width")),
-    height: Number(attribute(rect, "height")),
-  }));
+  const tiles = (tilesGroup[1].match(/<rect[^>]*>/g) ?? []).map((rect) => {
+    const rx = optionalNumber(rect, "rx");
+    const ry = optionalNumber(rect, "ry");
+    const tile: Tile = {
+      x: Number(attribute(rect, "x")),
+      y: Number(attribute(rect, "y")),
+      width: Number(attribute(rect, "width")),
+      height: Number(attribute(rect, "height")),
+    };
+    if (rx !== undefined) tile.rx = rx;
+    if (ry !== undefined) tile.ry = ry;
+    return tile;
+  });
   if (tiles.length !== 3) {
     throw new Error(`logo master: expected 3 tiles, found ${tiles.length}`);
   }
@@ -91,7 +121,28 @@ export function fullLogo({ inner, viewBox }: Master): Artwork {
   return { markup: inner, viewBox };
 }
 
-/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved).*/
+/**
+ * Full-colour tiles and white letters with a light wordmark for dark UI
+ * surfaces, keeping the official RGB tiles vibrant on dark backgrounds.
+ */
+export function darkModeLogo(
+  { inner, viewBox, wordmarkElement }: Master,
+  wordmarkFill = "#FFFFFF"
+): Artwork {
+  if (!/\sfill="[^"]*"/.test(wordmarkElement)) {
+    throw new Error("logo master: wordmark <path> is missing a fill attribute");
+  }
+  const recolouredWordmark = wordmarkElement.replace(
+    /\sfill="[^"]*"/,
+    ` fill="${wordmarkFill}"`
+  );
+  return {
+    markup: inner.replace(wordmarkElement, recolouredWordmark),
+    viewBox,
+  };
+}
+
+/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved). */
 export function tilesOnly({
   inner,
   viewBox,
@@ -112,8 +163,9 @@ export function tilesOnly({
 }
 
 /**
- * The whole logo in one colour (approved): tiles and wordmark in `fill`,
+ * The whole logo in one colour (approved): flat tiles and wordmark in `fill`,
  * the letters and paw cut out of the tiles so the background shows through.
+ * Preserves rounded tile corners while stripping gradients and sheen.
  */
 export function singleColour(
   { viewBox, tiles, letters, wordmark }: Master,
@@ -122,10 +174,11 @@ export function singleColour(
   const { x, y, width, height } = viewBox;
   const mask = `foa-knockout-${fill.replace(/\W/g, "").toLowerCase()}`;
   const rects = tiles
-    .map(
-      (t) =>
-        `<rect x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}"/>`
-    )
+    .map((t) => {
+      const rx = t.rx !== undefined ? ` rx="${t.rx}"` : "";
+      const ry = t.ry !== undefined ? ` ry="${t.ry}"` : "";
+      return `<rect x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}"${rx}${ry}/>`;
+    })
     .join("");
   return {
     markup:
@@ -180,112 +233,123 @@ export function canvasSvg(
   );
 }
 
-/** Whole-pixel tile layout for one square icon size. */
-export interface PixelGrid {
-  /** The icon's width and height in pixels. */
-  size: number;
-  tileWidth: number;
-  tileHeight: number;
-  /** Pixels between neighbouring tiles. */
-  gap: number;
+/** Raster ICO frame sizes shipped in favicon.ico. */
+export const FAVICON_SIZES = [16, 24, 32, 48] as const;
+
+export type AppIconVariant = "favicon" | "apple-touch";
+
+export interface AppIconOptions {
   /**
-   * Hand-placed letters for sizes where the traced ones are too fine to read:
-   * one bitmap per tile ("X" is a white pixel), centred across the tile and
-   * `top` pixels below its top edge.
+   * Optical tuning for 16 px and 24 px raster ICO frames: trims the outer
+   * bezel and thickens the three vertical RGB bars so each colour remains
+   * vivid and separated at 1× pixel density.
    */
-  letters?: { top: number; bitmaps: readonly (readonly string[])[] };
-}
-
-/** Each icon size in favicon.ico and its whole-pixel layout. */
-export const FAVICON_GRIDS: readonly PixelGrid[] = [
-  {
-    size: 16,
-    tileWidth: 4,
-    tileHeight: 8,
-    gap: 1,
-    // Leave a full transparent pixel between colours and at each side.
-    // Give the letters a little height without losing those gutters.
-    letters: {
-      top: 1,
-      bitmaps: [
-        [".XXX", ".X..", ".XX.", ".X..", ".X..", ".X.."],
-        [".XX.", "X..X", "X..X", "X..X", "X..X", ".XX."],
-        [".X..", "X.X.", "X.X.", "XXX.", "X.X.", "X.X."],
-      ],
-    },
-  },
-  {
-    size: 24,
-    tileWidth: 6,
-    tileHeight: 10,
-    gap: 2,
-    letters: {
-      top: 2,
-      bitmaps: [
-        ["XXXX", "X...", "XXX.", "X...", "X...", "X..."],
-        // The full paw artwork is retained from 32 px upwards.
-        [".XX.", "X..X", "X..X", "X..X", "X..X", ".XX."],
-        [".XX.", "X..X", "X..X", "XXXX", "X..X", "X..X"],
-      ],
-    },
-  },
-  { size: 32, tileWidth: 8, tileHeight: 14, gap: 2 },
-  { size: 48, tileWidth: 14, tileHeight: 20, gap: 2 },
-];
-
-/** White 1 px squares for the "X"s of a bitmap, one rect per run. */
-function bitmapRects(bitmap: readonly string[], left: number, top: number) {
-  return bitmap
-    .flatMap((row, y) =>
-      [...row.matchAll(/X+/g)].map(
-        (run) =>
-          `<rect x="${left + (run.index ?? 0)}" y="${top + y}" width="${run[0].length}" height="1"/>`
-      )
-    )
-    .join("");
+  opticalSmall?: boolean;
 }
 
 /**
- * The tiles alone, hinted for one small icon size. Each tile, with its
- * letter, is moved and scaled onto whole pixels. Fully transparent gutters
- * and symmetric outer margins keep the colours distinct even on dark tabs.
- * Without whole-pixel hinting the tile edges and gaps fall between pixels
- * and blur into each other.
+ * Modern browser tab and app icon emblem: a dark warm-obsidian beveled
+ * squircle housing three equal-height rounded vertical bars in FOA's Red,
+ * Green, and Blue brand colours.
+ *
+ * - `favicon`: transparent outside the squircle corners, with a crisp subtle
+ *   rim that separates cleanly on both light and dark browser tabs.
+ * - `apple-touch`: fully opaque edge-to-edge dark canvas so iOS applies its
+ *   native squircle mask without black corner artefacts.
  */
-export function hintedTiles(
-  { inner, tiles, wordmarkElement }: Master,
-  { size, tileWidth, tileHeight, gap, letters }: PixelGrid
-): Artwork {
-  const row = 3 * tileWidth + 2 * gap;
-  if (row > size || tileHeight > size) {
-    throw new Error(`hintedTiles: the tiles don't fit in ${size} px`);
-  }
-  const left = Math.floor((size - row) / 2);
-  const top = Math.floor((size - tileHeight) / 2);
-  let art = inner.replace(wordmarkElement, "");
-  if (letters) art = art.replace(pathElement(inner, "letters"), "");
-  // Without ids, because the markup is repeated once per tile.
-  art = art.replace(/\sid="[^"]*"/g, "").trim();
-  const markup = tiles
-    .map((t, i) => {
-      const x = left + i * (tileWidth + gap);
-      const sx = round(tileWidth / t.width, 6);
-      const sy = round(tileHeight / t.height, 6);
-      const clip = `foa-tile-${size}-${i}`;
-      const bitmap = letters?.bitmaps[i];
-      return (
-        `<clipPath id="${clip}"><rect x="${t.x}" y="${t.y}" width="${t.width}" height="${t.height}"/></clipPath>` +
-        `<g transform="translate(${x} ${top}) scale(${sx} ${sy}) translate(${-t.x} ${-t.y})">` +
-        `<g clip-path="url(#${clip})">${art}</g></g>` +
-        (bitmap && letters
-          ? `<g fill="#FFF">${bitmapRects(
-              bitmap,
-              x + Math.floor((tileWidth - bitmap[0].length) / 2),
-              top + letters.top
-            )}</g>`
-          : "")
-      );
+export function appIconSvg(
+  variant: AppIconVariant,
+  title: string,
+  { opticalSmall = false }: AppIconOptions = {}
+): string {
+  const small = variant === "favicon" && opticalSmall;
+
+  const innerInset = small ? 4.5 : 6.5;
+  const innerSize = 64 - innerInset * 2;
+  const innerRadius = small ? 12.5 : 12;
+
+  const barWidth = small ? 10.4 : 9.2;
+  const barHeight = small ? 33 : 30;
+  const barGap = small ? 4.4 : 4.2;
+  const barRadius = small ? 4.4 : 4.2;
+  const barsRowWidth = 3 * barWidth + 2 * barGap;
+  const barStartX = round((64 - barsRowWidth) / 2);
+  const barY = round((64 - barHeight) / 2);
+
+  const barGradients = ["foa-icon-red", "foa-icon-green", "foa-icon-blue"];
+  const bars = barGradients
+    .map((grad, index) => {
+      const x = round(barStartX + index * (barWidth + barGap));
+      const base = `<rect x="${x}" y="${barY}" width="${barWidth}" height="${barHeight}" rx="${barRadius}" ry="${barRadius}" fill="url(#${grad})"/>`;
+      if (small) return base;
+      const rim = `<rect x="${round(x + 0.45)}" y="${round(barY + 0.45)}" width="${round(barWidth - 0.9)}" height="${round(barHeight - 0.9)}" rx="${round(barRadius - 0.45)}" ry="${round(barRadius - 0.45)}" fill="none" stroke="url(#foa-icon-bar-rim)" stroke-width="0.9"/>`;
+      return base + rim;
     })
     .join("");
-  return { markup, viewBox: { x: 0, y: 0, width: size, height: size } };
+
+  const outerShape =
+    variant === "apple-touch"
+      ? `<rect x="0" y="0" width="64" height="64" fill="url(#foa-icon-outer)"/>`
+      : small
+        ? `<rect x="0.75" y="0.75" width="62.5" height="62.5" rx="16.5" ry="16.5" fill="url(#foa-icon-outer)" stroke="url(#foa-icon-outer-rim)" stroke-width="1.5"/>`
+        : `<rect x="1" y="1" width="62" height="62" rx="16.5" ry="16.5" fill="url(#foa-icon-outer)" stroke="url(#foa-icon-outer-rim)" stroke-width="1.25"/>`;
+
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">` +
+    `<title>${title}</title>` +
+    `<defs>` +
+    `<linearGradient id="foa-icon-outer" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#2B2723"/>` +
+    `<stop offset="50%" stop-color="#1B1815"/>` +
+    `<stop offset="100%" stop-color="#12100E"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="foa-icon-outer-rim" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#FFF" stop-opacity="0.28"/>` +
+    `<stop offset="55%" stop-color="#FFF" stop-opacity="0.12"/>` +
+    `<stop offset="100%" stop-color="#FFF" stop-opacity="0.06"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="foa-icon-inner" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#1A1715"/>` +
+    `<stop offset="100%" stop-color="#0E0C0B"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="foa-icon-inner-rim" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#FFF" stop-opacity="0.22"/>` +
+    `<stop offset="55%" stop-color="#FFF" stop-opacity="0.09"/>` +
+    `<stop offset="100%" stop-color="#FFF" stop-opacity="0.05"/>` +
+    `</linearGradient>` +
+    `<radialGradient id="foa-icon-glow" cx="32" cy="11" r="28" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0%" stop-color="#FFF" stop-opacity="0.16"/>` +
+    `<stop offset="48%" stop-color="#FFF" stop-opacity="0.05"/>` +
+    `<stop offset="100%" stop-color="#FFF" stop-opacity="0"/>` +
+    `</radialGradient>` +
+    `<linearGradient id="foa-icon-red" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#F04442"/>` +
+    `<stop offset="55%" stop-color="#C92827"/>` +
+    `<stop offset="100%" stop-color="#A51C1B"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="foa-icon-green" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#2CD62B"/>` +
+    `<stop offset="55%" stop-color="#07AC06"/>` +
+    `<stop offset="100%" stop-color="#058504"/>` +
+    `</linearGradient>` +
+    `<linearGradient id="foa-icon-blue" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0%" stop-color="#556BFF"/>` +
+    `<stop offset="55%" stop-color="#2B41F0"/>` +
+    `<stop offset="100%" stop-color="#1E30C8"/>` +
+    `</linearGradient>` +
+    (small
+      ? ""
+      : `<linearGradient id="foa-icon-bar-rim" x1="0" y1="0" x2="0" y2="1">` +
+        `<stop offset="0%" stop-color="#FFF" stop-opacity="0.26"/>` +
+        `<stop offset="45%" stop-color="#FFF" stop-opacity="0.05"/>` +
+        `<stop offset="100%" stop-color="#FFF" stop-opacity="0"/>` +
+        `</linearGradient>`) +
+    `</defs>` +
+    outerShape +
+    `<rect x="${innerInset}" y="${innerInset}" width="${innerSize}" height="${innerSize}" rx="${innerRadius}" ry="${innerRadius}" fill="url(#foa-icon-inner)"/>` +
+    `<rect x="${innerInset}" y="${innerInset}" width="${innerSize}" height="${innerSize}" rx="${innerRadius}" ry="${innerRadius}" fill="url(#foa-icon-glow)"/>` +
+    `<rect x="${innerInset}" y="${innerInset}" width="${innerSize}" height="${innerSize}" rx="${innerRadius}" ry="${innerRadius}" fill="none" stroke="url(#foa-icon-inner-rim)" stroke-width="1"/>` +
+    `<g id="bars">${bars}</g>` +
+    `</svg>`
+  );
 }

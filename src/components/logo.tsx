@@ -9,10 +9,10 @@ type LogoProps = {
 };
 
 /**
- * The registered FOA logo (see public/brand/README.md): the full-colour master,
- * and in dark mode its all-white version, which FOA approved for dark
- * backgrounds. Decorative (`alt=""`): name the organisation in nearby
- * text, such as a link label or a heading.
+ * The registered FOA logo (see public/brand/README.md): the full-colour master
+ * in light mode, and its full-colour dark-mode variant (white wordmark over the
+ * RGB tiles) on dark surfaces. Decorative (`alt=""`): name the organisation in
+ * nearby text, such as a link label or a heading.
  */
 export function Logo({ className, wrapperClassName }: LogoProps) {
   return (
@@ -29,7 +29,7 @@ export function Logo({ className, wrapperClassName }: LogoProps) {
           also skips the image preload it adds for eager images. */}
       {/* oxlint-disable-next-line nextjs/no-img-element -- SVG, nothing to optimise */}
       <img
-        src={SITE.logo.whiteSrc}
+        src={SITE.logo.darkSrc}
         alt=""
         width={SITE.logo.width}
         height={SITE.logo.height}
