@@ -1,4 +1,4 @@
-// The students page's fees summary (#77): how many students still wait for
+// The students page's fees summary: how many students still wait for
 // their fee and how many are confirmed, from the registration's counts.
 // "Pay fees" is offered only while some wait. Withdrawn students owe
 // nothing. Pure.

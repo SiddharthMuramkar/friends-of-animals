@@ -1,10 +1,10 @@
-// The refunds the system approves itself (#80), never through `as(actor)`:
+// The refunds the system approves itself, never through `as(actor)`:
 //
-// - startSystemRefund: a donation's foreign payment (#106) refunds that
+// - startSystemRefund: a donation's foreign payment refunds that
 //   payment in full while FCRA is off, with no students and no case;
 //   a cancellation (80b: the competition was cancelled,
 //   so every paid fee goes back) refunds what a batch has left; a duplicate
-//   (a payment in review resolved with a refund, #79) refunds that payment
+// (a payment in review resolved with a refund) refunds that payment
 //   in full and lists no students. Either is approved at once, with no
 //   approver, and goes out through the same funnel as finance's approvals
 //   (refund.approved → refunds.send). Its idempotency key makes it safe to
@@ -59,7 +59,7 @@ export type SystemRefund =
   | {
       kind: "duplicate";
       batchId: string;
-      /** The review case it settles (#79). */
+      /** The review case it settles.*/
       reviewCaseId: string;
       /** The payment refunded in full; null for one paid offline. */
       gatewayPaymentId: string | null;
@@ -69,7 +69,7 @@ export type SystemRefund =
       actorRole?: Role | null;
     }
   | {
-      /** A donation's foreign payment (#106), refunded in full at once
+      /** A donation's foreign payment, refunded in full at once
        * while FCRA is off. It settles no review case. */
       kind: "foreign_payment" | "recurring_after_cancel";
       batchId: string;

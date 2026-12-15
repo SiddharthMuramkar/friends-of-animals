@@ -1,6 +1,6 @@
 import { recurringExpirySchedule } from "../modules/donations/recurring/cancel";
 // Schedule registry: the independently callable jobs, for manual runs and
-// Seam 1 tests. Production registers no per-job timing and polls no
+// unit-test tests. Production registers no per-job timing and polls no
 // schedule queue. nightly.ts records the enabled jobs as
 // bounded durable Outbox steps, on a single managed nightly schedule;
 // compare its disposition to this registry when changing either.

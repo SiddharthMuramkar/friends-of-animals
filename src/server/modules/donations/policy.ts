@@ -1,4 +1,4 @@
-// Who may run the donation use cases (#106): their rules in the platform
+// Who may run the donation use cases: their rules in the platform
 // policy (src/server/access/policies.ts). Giving is open to anyone on the
 // site, signed in or not (a guest only while `donations.allowGuest`); a
 // donation's checkout and thank-you pages are reached with its checkout
@@ -23,7 +23,7 @@ const ANYONE = anyOf(signedOut, signedIn);
 
 export const DONATIONS_POLICY = {
   // Starting a donation. A signed-in minor is refused by the use case
-  // itself, which can tell (#55): the policy can't read ages.
+  // itself, which can tell: the policy can't read ages.
   "donation.start": ANYONE,
   // Paying for, confirming and reading the outcome of one donation: whoever
   // holds its checkout token.

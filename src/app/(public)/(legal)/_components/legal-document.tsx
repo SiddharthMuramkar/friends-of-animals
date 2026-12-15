@@ -48,7 +48,7 @@ type LegalText = Pick<LegalDoc<ShownInline>, "short" | "sections">;
  * then the full text with a table of contents. `top` renders above the
  * short version (e.g. helplines); `after` adds content after a section.
  *
- * The text is the page's published CMS revision (#111), which content
+ * The text is the page's published CMS revision, which content
  * managers edit; publishing the privacy or terms page also publishes the
  * consent document people agree to. The header stays in the static shell;
  * the version line and the text are dynamic holes that fall back to the
@@ -57,9 +57,9 @@ type LegalText = Pick<LegalDoc<ShownInline>, "short" | "sections">;
  * The repo's text shows as this deployment shows it (shownLegalDoc: in
  * production, clauses about unconfirmed facts give way to their production
  * wording); a revision shows its words as published, with no clauses, as
- * #64's consent documents do. Under the header, a line says the page has
+ * the consent documents do. Under the header, a line says the page has
  * not yet been reviewed by a lawyer, until a super admin records that the
- * lawyer approved the version shown (#370).
+ * lawyer approved the version shown.
  */
 export async function LegalDocument({
   id,

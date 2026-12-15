@@ -1,4 +1,4 @@
-// Retention for legal holds themselves (#114): a released hold stays a
+// Retention for legal holds themselves: a released hold stays a
 // year as the record of who held what and why, then goes.
 //
 // Loads under plain Node: relative imports only, no "server-only".

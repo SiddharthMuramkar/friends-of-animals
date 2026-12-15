@@ -1,4 +1,4 @@
-// The staff second factor (#60) in front of the competitions module. A
+// The staff second factor in front of the competitions module. A
 // competition manager is staff, so every admin use case waits until they
 // have set up a second factor and passed it in this session; a refusal
 // writes nothing. Reading published competitions stays open to anyone.

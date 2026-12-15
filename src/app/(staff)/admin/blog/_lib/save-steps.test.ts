@@ -1,4 +1,4 @@
-// The post editor's save step (#112) at Seam 1, through the real use cases.
+// The post editor's save step at unit-test, through the real use cases.
 // A Server Action can be called by anyone signed in, whatever the page
 // showed, so the step asks whether the actor may write posts before it
 // reads the body's markup: someone else's form is refused, never parsed.

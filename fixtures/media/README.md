@@ -36,7 +36,7 @@ rotation. We found no openly licensed iPhone photo with GPS data and no person
 in it, and libheif-js has no HEVC encoder, so the script adds the metadata to
 this file instead.
 
-## Videos (#86)
+## Videos
 
 `scripts/media-fixtures.ts` can't make videos: the two clips were made once
 with Debian trixie's ffmpeg 7.1.5 (the worker-media image's), from ffmpeg's

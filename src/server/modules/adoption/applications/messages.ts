@@ -1,4 +1,4 @@
-// Who hears about an adoption application (#130), for the notifications
+// Who hears about an adoption application, for the notifications
 // module's audiences, and what its messages may say.
 //
 // The applicant (always an adult) hears at every step on every channel the

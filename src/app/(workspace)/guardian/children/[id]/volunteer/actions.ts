@@ -6,7 +6,7 @@ import { guardianChildVolunteerPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 
-// A guardian's answers to their teen's volunteer application (#123). Each
+// A guardian's answers to their teen's volunteer application. Each
 // calls one use case, which checks the guardian is verified and linked to
 // the teen, then comes back to the page with what happened (`done`).
 

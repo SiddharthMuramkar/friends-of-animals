@@ -17,7 +17,7 @@ import {
   WORKER,
 } from "./testing";
 
-// #84 84b AC7 and AC8: under "all participants", a school's coordinator
+//  84b AC7 and AC8: under "all participants", a school's coordinator
 // gets one reminder per run covering every student of theirs who owes an
 // entry, and none once all are in; the students and their guardians get
 // none (the school submits for them). Under "shortlist only" school

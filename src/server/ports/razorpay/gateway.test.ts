@@ -134,7 +134,7 @@ describe("razorpayGateway", () => {
     ]);
   });
 
-  it("POSTs a refund to /v1/payments/{id}/refund at normal speed with the notes, keyed by X-Refund-Idempotency (#80)", async () => {
+  it("POSTs a refund to /v1/payments/{id}/refund at normal speed with the notes, keyed by X-Refund-Idempotency", async () => {
     const { api, gateway } = world();
     const { orderId } = await gateway.createOrder({
       amount: FEES,

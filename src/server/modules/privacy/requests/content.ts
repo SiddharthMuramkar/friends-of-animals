@@ -1,4 +1,4 @@
-// The privacy request columns the field cipher (#58) protects, and the
+// The privacy request columns the field cipher protects, and the
 // purpose each is encrypted for. The purpose binds a value to its column,
 // so correction details copied into the resolution column won't decrypt.
 // Loads under plain Node: relative imports only.

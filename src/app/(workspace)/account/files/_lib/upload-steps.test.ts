@@ -1,4 +1,4 @@
-// The upload island's server steps (#63) at Seam 1: what each Server Action
+// The upload island's server steps at unit-test: what each Server Action
 // answers, through the real use cases. A refusal, or an error a use case
 // throws on purpose, comes back as an UploadError; it never rejects, which
 // would send the island to the error boundary.

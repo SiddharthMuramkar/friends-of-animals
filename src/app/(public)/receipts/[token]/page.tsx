@@ -11,7 +11,7 @@ import { as, currentActor } from "@/server/app";
 import { PrintButton } from "./_components/print-button";
 import { ReceiptSheet } from "./_components/receipt-sheet";
 
-// A donation's receipt behind its 7-day link (#106): never an attachment,
+// A donation's receipt behind its 7-day link: never an attachment,
 // rendered on request from the receipt's frozen snapshot, with the
 // browser's print dialog for a PDF. An expired link offers a new one by
 // email. Never cached, indexed or sent as a referrer

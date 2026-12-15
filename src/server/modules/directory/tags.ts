@@ -1,4 +1,4 @@
-// Cache tags for the public directory pages (#127). A Server Action that
+// Cache tags for the public directory pages. A Server Action that
 // changes what the public sees of a listing (staff's decision, an edit, a
 // withdrawal) refreshes its tag with updateTag(). Loads anywhere.
 

@@ -1,4 +1,4 @@
-// The default human check (#113, #55 F14): proof of work, self-hosted.
+// The default human check (F14): proof of work, self-hosted.
 // A challenge is a random salt, signed with the time it was issued and its
 // difficulty, so issuing one stores nothing. Spending one stores its salt
 // in the caller's transaction, so each proof works once. The browser
@@ -24,7 +24,7 @@ import {
 
 /**
  * Leading zero bits a proof needs in production: about 65,000 hashes, a
- * moment on a phone, solved while the visitor types (HR-51, HR-28).
+ * moment on a phone, solved while the visitor types.
  */
 export const HUMAN_CHECK_DIFFICULTY = 16;
 

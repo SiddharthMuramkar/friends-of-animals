@@ -1,5 +1,5 @@
 // What someone types into the register or edit form, read into a listing's
-// stored form (#127). A bad field comes back by name through
+// stored form. A bad field comes back by name through
 // `invalidInput`, like every other form.
 //
 // Loads under plain Node: relative imports only, no "server-only".
@@ -62,7 +62,7 @@ const someOf = <T extends string>(allowed: readonly [T, ...T[]]) =>
 
 /**
  * An Indian mobile number, typed any usual way, read as E.164: people
- * reach a rescuer by phone, and FOA by text once SMS opens (#58).
+ * reach a rescuer by phone, and FOA by text once SMS opens.
  */
 const mobile = z.string().transform((typed, context): E164Phone => {
   const parsed = parsePhoneNumber(typed);
@@ -97,7 +97,7 @@ export const listingDetailsSchema = z
   .object({
     type: z.enum(LISTING_TYPES),
     name: singleLine(LISTING_LIMITS.nameMin, LISTING_LIMITS.nameMax),
-    /** Plain text, newlines kept. Rich text waits for #111's sanitiser. */
+    /** Plain text, newlines kept. Rich text waits sanitiser.*/
     description: multiLine(LISTING_LIMITS.descriptionMax),
     services: someOf(DIRECTORY_SERVICES).pipe(
       z.array(z.enum(DIRECTORY_SERVICES)).min(1)

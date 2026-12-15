@@ -1,4 +1,4 @@
-// What the public sees of adoption (#129): filters, keyset pages, one
+// What the public sees of adoption: filters, keyset pages, one
 // animal's page, the photo route's use case, and suspension of the
 // organisation hiding everything at once.
 

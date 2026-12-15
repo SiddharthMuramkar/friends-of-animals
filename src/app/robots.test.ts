@@ -37,7 +37,7 @@ describe("robots.txt", () => {
     }
   );
 
-  it("keeps a donation's bearer pages out of crawls (#106)", () => {
+  it("keeps a donation's bearer pages out of crawls", () => {
     expect(disallowed(robotsFor("production"))).toEqual(
       expect.arrayContaining([
         "/donate/checkout",

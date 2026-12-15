@@ -1,4 +1,4 @@
-// The ledger's database guards (#105): the chart every database starts
+// The ledger's database guards: the chart every database starts
 // with, and the rules Postgres enforces on its own, whatever code writes.
 // Raw SQL on purpose: these must hold even for a writer that skips
 // postToLedger.

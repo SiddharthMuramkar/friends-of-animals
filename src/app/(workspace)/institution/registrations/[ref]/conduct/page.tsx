@@ -17,7 +17,7 @@ import { certifyConductAction } from "./_lib/actions";
 import { isConductOutcome, type ConductOutcome } from "./_lib/conduct-outcome";
 
 // Render the document on each request so its scripts carry the CSP nonce
-// (#65): `instant = false` lets it build with an empty static shell.
+// `instant = false` lets it build with an empty static shell.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {

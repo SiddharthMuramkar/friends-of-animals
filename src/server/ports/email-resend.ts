@@ -1,4 +1,4 @@
-// The Resend adapter for the email port (ADR-0011): production's sender,
+// The Resend adapter for the email port: production's sender,
 // and only for the templates email-sender-for.ts lets through. It calls
 // Resend's send endpoint (https://resend.com/docs/api-reference/emails/send-email)
 // with the key the Vercel Marketplace integration provisions

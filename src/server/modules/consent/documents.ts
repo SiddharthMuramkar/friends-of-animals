@@ -1,4 +1,4 @@
-// Consent documents (#64): publishing a new version, and reading the
+// Consent documents: publishing a new version, and reading the
 // current one and the history.
 //
 //   previewConsentDocument({ purpose, source })        → staff admin, super admin
@@ -8,7 +8,7 @@
 //
 // A published version is never edited: publishing inserts the next one,
 // and the database refuses any UPDATE or DELETE of consent_document. The
-// privacy notice and the terms are their policy pages' text (#111): only
+// privacy notice and the terms are their policy pages' text: only
 // publishing the page in the CMS publishes them, so preview and publish
 // refuse both with `published_by_cms` and write nothing.
 // Loads under plain Node: relative imports only.
@@ -159,9 +159,9 @@ export async function publishConsentDocument(
         purpose,
         title,
         body,
-        // The messages consent rests on the privacy page (#111): it
+        // The messages consent rests on the privacy page: it
         // records the page's published revision, once there is one. A
-        // competition's terms (#72) rest on no page.
+        // competition's terms rest on no page.
         legalRevisionId: isLinkedConsentPurpose(purpose)
           ? await publishedRevisionId(tx, legalKeyForConsentPurpose(purpose))
           : null,

@@ -2,9 +2,8 @@
 // FOA keeps it for, whose it is, how long it stays and what happens when
 // it expires. Every other column is on the not-personal list
 // (./non-personal.ts), and ./inventory.test.ts fails until each column of
-// every table is on exactly one of the two, so a ticket that adds a column
-// classifies it in the same pull request. docs/privacy/data-inventory.md
-// explains the list.
+// every table is on exactly one of the two, so any change that adds a column
+// classifies it in the same pull request.
 //
 // What counts as personal data here: anything that identifies a person or
 // says something about one (names, contact details, dates of birth, what
@@ -16,7 +15,7 @@
 // Each entry names its retention policy (./policies): a policy the daily
 // sweep enforces, or a lifecycle the data follows instead (deleted with
 // the account, kept with the record). The periods are defaults pending
-// counsel confirmation (HR-31).
+// counsel confirmation.
 
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -122,7 +121,7 @@ const WHILE_INSTITUTION_TAKES_PART = {
   toConfirm: true,
 } as const;
 
-/** A directory listing (#127): an organisation's, or an individual's own. */
+/** A directory listing: an organisation's, or an individual's own.*/
 const WHILE_LISTED = {
   policy: "directoryListings",
   periodKey: "directoryListings",
@@ -159,7 +158,7 @@ const SAFEGUARDING_RECORD = {
 
 /**
  * src/server/modules/breaches/retention-policy.ts picks the breaches past
- * it for #114's sweep, which deletes each with its timeline and notices.
+ * it sweep, which deletes each with its timeline and notices.
  */
 const BREACH_RECORD = {
   policy: "breachRecords",
@@ -170,26 +169,26 @@ const BREACH_RECORD = {
 } as const;
 
 /**
- * A volunteer application (#123): a closed one that wasn't approved goes a
+ * A volunteer application: a closed one that wasn't approved goes a
  * year after it closed; an approved one stays while the person volunteers.
  */
 const AMBASSADOR_APPLICATION_RECORD = {
   policy: "ambassadorApplications",
   periodKey: "ambassadorApplications",
   basis:
-    "Private evidence of an ambassador application and its decision; approved decisions support an earned milestone (HR-31 and HR-57).",
+    "Private evidence of an ambassador application and its decision; approved decisions support an earned milestone.",
   toConfirm: true,
 } as const;
 const VOLUNTEER_APPLICATION_RECORD = {
   policy: "volunteerApplications",
   periodKey: "volunteerApplications",
   basis:
-    "Child protection: shows who applied to work near children, what they declared, who approved them and why anyone was declined (legal basis to confirm, HR-55)",
+    "Child protection: shows who applied to work near children, what they declared, who approved them and why anyone was declined (legal basis to confirm)",
   toConfirm: true,
 } as const;
 
 /**
- * An adoption application (#130) and its success story: deleted 2 years
+ * An adoption application and its success story: deleted 2 years
  * after the application closed, unless a published story still rests on
  * it.
  */
@@ -197,7 +196,7 @@ const ADOPTION_APPLICATION_RECORD = {
   policy: "adoptionApplications",
   periodKey: "adoptionApplications",
   basis:
-    "Facilitating an adoption: lets FOA's coordinator and the listing organisation match the adopter, and answer later questions about the adoption (legal basis to confirm, HR-31)",
+    "Facilitating an adoption: lets FOA's coordinator and the listing organisation match the adopter, and answer later questions about the adoption (legal basis to confirm)",
   toConfirm: true,
 } as const;
 
@@ -217,7 +216,7 @@ const WHILE_POST_EXISTS = {
   toConfirm: true,
 } as const;
 
-/** Payment records: an 8-year floor for financial records (HR-31). */
+/** Payment records: an 8-year floor for financial records.*/
 const PAYMENT_RECORD = {
   policy: "financialRecords",
   periodKey: "financialRecords.payments",
@@ -261,7 +260,7 @@ const WHILE_GUARDIAN_LOOKS_AFTER_A_CHILD = {
   policy: "guardians",
   periodKey: "guardians",
   basis:
-    "Shows who looks after each child and when they confirmed it, the record behind a minor's participation (verifiable parental consent, HR-30)",
+    "Shows who looks after each child and when they confirmed it, the record behind a minor's participation (verifiable parental consent)",
   toConfirm: true,
 } as const;
 
@@ -274,12 +273,12 @@ const AFTER_TEEN_INVITATION_CLOSES = {
   toConfirm: true,
 } as const;
 
-/** A teen's guardian request (#81): who they named, and its answer. */
+/** A teen's guardian request: who they named, and its answer.*/
 const AFTER_GUARDIAN_REQUEST_CLOSES = {
   policy: "guardianInvitations",
   periodKey: "guardianInvitations.request",
   basis:
-    "Lets FOA ask the person a teen named to confirm them, and answer a query about who was asked and when (HR-30)",
+    "Lets FOA ask the person a teen named to confirm them, and answer a query about who was asked and when",
   toConfirm: true,
 } as const;
 
@@ -291,7 +290,7 @@ const WHILE_STUDENT_TAKES_PART = {
   toConfirm: true,
 } as const;
 
-// Retention added by #114 for the tables the earlier tickets left out.
+// Retention for supporting operational tables.
 
 const WHILE_SESSION_LASTS = {
   policy: "expiredSessions",
@@ -380,7 +379,7 @@ const CONSENT_RECORD = {
   policy: "consentRecords",
   periodKey: "consentRecords.general",
   basis:
-    "FOA must show when a person, or a child's guardian, consented to what (DPDP Act 2023; verifiable parental consent, HR-30)",
+    "FOA must show when a person, or a child's guardian, consented to what (DPDP Act 2023; verifiable parental consent)",
   toConfirm: true,
 } as const;
 
@@ -426,7 +425,7 @@ const WHILE_FILE_KEPT = {
   toConfirm: true,
 } as const;
 
-/** Announcements to registrants (#84): kept with the competition's records. */
+/** Announcements to registrants: kept with the competition's records.*/
 const ANNOUNCEMENT_RECORD = {
   policy: "announcements",
   periodKey: "announcements",
@@ -435,7 +434,7 @@ const ANNOUNCEMENT_RECORD = {
   toConfirm: true,
 } as const;
 
-/** Donations (#106): money records, with the donor as they gave. */
+/** Donations: money records, with the donor as they gave.*/
 const DONATION_RECORD = {
   policy: "donationRecords",
   periodKey: "donationRecords",
@@ -444,7 +443,7 @@ const DONATION_RECORD = {
   toConfirm: true,
 } as const;
 
-/** Campaigns (#126): who wrote and sent each, and who each message went to. */
+/** Campaigns: who wrote and sent each, and who each message went to.*/
 const CAMPAIGN_RECORD = {
   policy: "campaigns",
   periodKey: "campaigns",
@@ -459,7 +458,7 @@ const COMPETITION_CONSENT_RECORD = {
   periodKey: "consentRecords.competition",
 } as const;
 
-/** Signed consent forms (#83): the scan, its scope and its review. */
+/** Signed consent forms: the scan, its scope and its review.*/
 const SIGNED_FORM_RECORD = {
   policy: "signedConsentForms",
   periodKey: "signedConsentForms",
@@ -467,7 +466,7 @@ const SIGNED_FORM_RECORD = {
   toConfirm: true,
 } as const;
 
-/** A guardian code link's delivery contact (#83). */
+/** A guardian code link's delivery contact.*/
 const AFTER_CONSENT_LINK_CLOSES = {
   policy: "consentLinkContacts",
   periodKey: "consentLinkContacts",
@@ -476,7 +475,7 @@ const AFTER_CONSENT_LINK_CLOSES = {
   toConfirm: true,
 } as const;
 
-/** A guardian code link's single-use secrets (#83). */
+/** A guardian code link's single-use secrets.*/
 const WHILE_CONSENT_LINK_OPEN = {
   policy: "consentLinkSecrets",
   periodKey: "consentLinkSecrets",
@@ -485,7 +484,7 @@ const WHILE_CONSENT_LINK_OPEN = {
   toConfirm: true,
 } as const;
 
-/** Competition entries (#85): the work, its words and its history. */
+/** Competition entries: the work, its words and its history.*/
 const ENTRY_RECORD = {
   policy: "entries",
   periodKey: "entries",
@@ -517,21 +516,21 @@ const ENTRY_PENDING_TEXT = {
   toConfirm: true,
 } as const;
 
-/** Privacy rights requests (#115): kept 3 years after they close. */
+/** Privacy rights requests: kept 3 years after they close.*/
 const PRIVACY_REQUEST_RECORD = {
   policy: "privacyRequests",
   periodKey: "privacyRequests",
   basis:
-    "FOA shows what a person asked under their data rights and how and when it answered (DPDP Act 2023; HR-30)",
+    "FOA shows what a person asked under their data rights and how and when it answered (DPDP Act 2023)",
   toConfirm: true,
 } as const;
 
-/** Erasure records (#115b): kept as the proof of each erasure. */
+/** Erasure records: kept as the proof of each erasure. */
 const ERASURE_RECORD = {
   policy: "erasureRecords",
   periodKey: "erasureRecords",
   basis:
-    "FOA shows it erased what a person asked, and erases it again if a backup is restored (DPDP Act 2023; HR-30)",
+    "FOA shows it erased what a person asked, and erases it again if a backup is restored (DPDP Act 2023)",
   toConfirm: true,
 } as const;
 
@@ -584,7 +583,7 @@ const listing = rowsOf("directory_listing", {
   onExpiry: "delete_row",
 });
 
-/** An adoption listing (#129) lives and goes with its directory listing. */
+/** An adoption listing lives and goes with its directory listing.*/
 const adoptable = rowsOf("adoption_listing", {
   subject: { kind: "directory_listing", via: "directory_listing_id" },
   retention: WHILE_LISTED,
@@ -1103,7 +1102,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   judgeConflictRecord("judge_user_id", "identity"),
   judgeConflictRecord("note", "content"),
   actorColumn("judge_conflict", "created_by_user_id", STAFF_RECORD),
-  // Accounts (#57, #58)
+  // Accounts
   user("name", "identity"),
   user("email", "contact"),
   user("workos_user_id", "technical"),
@@ -1127,7 +1126,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: RATE_LIMIT_WINDOW,
     onExpiry: "delete_row",
   })("key_hash", "technical"),
-  // A guardian's no-account withdrawal code and session (#408): keyed
+  // A guardian's no-account withdrawal code and session: keyed
   // hashes only. An expired row stops working at once but is deleted only
   // by the next code request, from anyone: no job sweeps the table.
   ...(
@@ -1146,7 +1145,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: WORKOS_RETENTION_COORDINATION,
     onExpiry: "set_null",
   })("cursor", "technical"),
-  // Roles and the audit log (#59)
+  // Roles and the audit log
   accountRows("user_role")("user_id", "identity"),
   actorColumn("user_role", "granted_by_user_id", STAFF_RECORD),
   auditLog("actor_user_id", "identity"),
@@ -1155,14 +1154,14 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   auditLog("after", "content", { subject: AUDIT_TARGET }),
   auditLog("ip", "technical"),
   auditLog("user_agent", "technical"),
-  // Second factor (#60)
+  // Second factor
   secondFactor("user_id", "identity"),
   secondFactor("label", "identity"),
   secondFactor("credential_id", "technical"),
   secondFactor("public_key", "technical"),
   secondFactor("totp_secret_sealed", "technical"),
   accountRows("second_factor_lockout")("user_id", "identity"),
-  // Messages (#69)
+  // Messages
   accountRows("notification_preference")("user_id", "identity"),
   accountRows("notification_preference")("email", "preference"),
   accountRows("notification_preference")("sms", "preference"),
@@ -1171,7 +1170,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: DELIVERY_LOG,
     onExpiry: "delete_row",
   })("user_id", "identity"),
-  // A delivery keyed by destination (#84) names its recipient by blind index.
+  // A delivery keyed by destination names its recipient by blind index.
   ...(
     ["contact_hash", "recipient_account_hash", "recipient_hashes"] as const
   ).map((column) =>
@@ -1201,7 +1200,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
       onExpiry: "delete_row",
     })(column, "technical")
   ),
-  // Consent (#64)
+  // Consent
   rowsOf("consent_event", {
     subject: { kind: "consent_subject", via: "subject_id" },
     retention: CONSENT_RECORD,
@@ -1220,7 +1219,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     },
     onExpiry: "retain",
   })("competition_id", "technical"),
-  // Signed forms and code links (#83) as consent evidence.
+  // Signed forms and code links as consent evidence.
   ...(["consent_form_id", "consent_link_id"] as const).map((column) =>
     rowsOf("consent_event", {
       subject: { kind: "consent_subject", via: "subject_id" },
@@ -1239,7 +1238,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     COMPETITION_CONSENT_RECORD,
     "retain"
   ),
-  // Files (#63)
+  // Files
   ...(["owner_user_id", "storage_key"] as const).map((column) =>
     rowsOf("file_asset", {
       subject: { kind: "user", via: "owner_user_id" },
@@ -1297,7 +1296,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     CMS_REVISION_AUTHORSHIP,
     "retain"
   ),
-  // Legal reviews (#370): who recorded and withdrew the lawyer's approval
+  // Legal reviews: who recorded and withdrew the lawyer's approval
   // of a policy page, kept with the CMS authorship they vouch for.
   actorColumn(
     "legal_review",
@@ -1322,7 +1321,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: CMS_REVISION_CONTENT,
     onExpiry: "retain",
   },
-  // Institutions (#73)
+  // Institutions
   institution("contact_email", "contact"),
   institution("contact_phone", "contact"),
   institution("principal_name", "identity"),
@@ -1337,7 +1336,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     subject: { kind: "user", via: "verified_by" },
     onExpiry: "set_null",
   }),
-  // NGO directory listings (#127): an individual rescuer's or foster
+  // NGO directory listings: an individual rescuer's or foster
   // caregiver's listing is about them, so its details are personal data.
   listing("slug", "identity"),
   listing("name", "identity"),
@@ -1356,7 +1355,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "set_null",
   }),
   actorColumn("directory_listing", "status_changed_by_user_id", WHILE_LISTED),
-  // Adoption listings (#129): an animal fostered by an individual is
+  // Adoption listings: an animal fostered by an individual is
   // where they live, so its location is theirs. The animal's own details
   // are not personal data (non-personal.ts).
   adoptable("state", "contact"),
@@ -1364,7 +1363,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   adoptable("city_key", "contact"),
   adoptable("pin_code", "contact"),
   actorColumn("adoption_listing", "created_by_user_id", WHILE_LISTED),
-  // Coordinator invitations (#74)
+  // Coordinator invitations
   coordinatorInvitation("identifier_ciphertext", "contact"),
   coordinatorInvitation("identifier_hash", "technical"),
   signupAllowlist("email_ciphertext", "contact"),
@@ -1384,7 +1383,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   coordinatorInvitation("revoked_by_user_id", "identity", {
     subject: { kind: "user", via: "revoked_by_user_id" },
   }),
-  // Safeguarding reports (#116): only a safeguarding lead reads them
+  // Safeguarding reports: only a safeguarding lead reads them
   safeguardingReport("description_ciphertext", "content"),
   safeguardingReport("subject_details_ciphertext", "identity"),
   safeguardingReport("subject_age", "demographic"),
@@ -1400,7 +1399,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   incidentLog("author_user_id", "identity", {
     subject: { kind: "user", via: "author_user_id" },
   }),
-  // The breach log (#116): breach staff (super and staff admins) read it.
+  // The breach log: breach staff (super and staff admins) read it.
   breach("title_ciphertext", "content"),
   breach("impact_ciphertext", "content"),
   breach("authority_reference_ciphertext", "content"),
@@ -1427,7 +1426,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     kind: "breach_affected",
     via: "subject_type + subject_id",
   })("subject_id", "identity"),
-  // Blog posts and stories (#112)
+  // Blog posts and stories
   ...["body", "easy_read", "excerpt", "seo_title", "slug", "title"].map(
     (column): InventoryField => ({
       table: "cms_post",
@@ -1453,7 +1452,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   },
   actorColumn("cms_post", "created_by", WHILE_POST_EXISTS),
   actorColumn("cms_post", "updated_by", WHILE_POST_EXISTS),
-  // Institution registrations for a competition (#75)
+  // Institution registrations for a competition
   actorColumn(
     "institution_registration",
     "registered_by",
@@ -1464,21 +1463,21 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     "participation_declared_by_user_id",
     WHILE_REGISTRATION_KEPT
   ),
-  // Who certified the school's conduct (#87); the audit log keeps it too.
+  // Who certified the school's conduct; the audit log keeps it too.
   actorColumn(
     "conduct_certification",
     "certified_by_user_id",
     WHILE_REGISTRATION_KEPT
   ),
-  // The school round (#89): who attested, finalised and picked; the
-  // judging panel's names and roles (HR-31: retention to confirm).
+  // The school round: who attested, finalised and picked; the
+  // judging panel's names and roles (: retention to confirm).
   actorColumn(
     "school_round",
     "judging_attested_by_user_id",
     WHILE_REGISTRATION_KEPT
   ),
   actorColumn("school_round", "finalised_by_user_id", WHILE_REGISTRATION_KEPT),
-  // Who closed an overdue round on the school's behalf (#90).
+  // Who closed an overdue round on the school's behalf.
   actorColumn("school_round", "closed_by_user_id", WHILE_REGISTRATION_KEPT),
   actorColumn(
     "school_round_pick",
@@ -1490,7 +1489,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     "actor_user_id",
     WHILE_REGISTRATION_KEPT
   ),
-  // Who made a shortlisted entry's declarations (#91).
+  // Who made a shortlisted entry's declarations.
   actorColumn(
     "school_round_declaration",
     "declared_by_user_id",
@@ -1512,7 +1511,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: WHILE_REGISTRATION_KEPT,
     onExpiry: "delete_row",
   },
-  // Students an institution enrols (#75)
+  // Students an institution enrols
   profile("full_name", "identity"),
   profile("dob_ciphertext", "demographic"),
   profile("grade", "demographic"),
@@ -1543,16 +1542,16 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     subject: { kind: "user", via: "created_by" },
     onExpiry: "set_null",
   }),
-  // Adults who register themselves (#78): their own profile
+  // Adults who register themselves: their own profile
   profile("owner_user_id", "identity", { onExpiry: "set_null" }),
   profile("participant_code", "identity"),
   profile("country", "demographic"),
   profile("school_name", "demographic"),
-  // Registrations (#75, #78): an entry names the participant and age group.
+  // Registrations: an entry names the participant and age group.
   registration("participant_profile_id", "identity"),
   registration("age_group_id", "demographic"),
   registration("registration_number", "identity"),
-  // Fee payments (#77). Webhook events keep no body: it carries the payer's
+  // Fee payments. Webhook events keep no body: it carries the payer's
   // email and phone.
   payment("payment_batch", "payer_user_id")("payer_user_id", "identity"),
   // Signed auction capture evidence is a retained financial reference, not
@@ -1568,7 +1567,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
         onExpiry: "retain",
       })(column, "technical")
   ),
-  // Offline payments and payments needing review (#79).
+  // Offline payments and payments needing review.
   payment("offline_payment", "batch_id")("reference", "financial", {
     onExpiry: "tombstone",
   }),
@@ -1585,7 +1584,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "tombstone",
   }),
   actorColumn("payment_review_case", "resolved_by_user_id", PAYMENT_RECORD),
-  // Refunds (#80): money records, kept as long as the payment they return.
+  // Refunds: money records, kept as long as the payment they return.
   payment("refund", "batch_id")("reason", "content", { onExpiry: "tombstone" }),
   actorColumn("refund", "requested_by", PAYMENT_RECORD),
   actorColumn("refund", "decided_by", PAYMENT_RECORD),
@@ -1594,9 +1593,9 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "tombstone",
   }),
   actorColumn("refund", "manual_recorded_by", PAYMENT_RECORD),
-  // The ledger keeps finance authorship and text that may name people (#105).
+  // The ledger keeps finance authorship and text that may name people.
   actorColumn("ledger_posting", "created_by_user_id", LEDGER_RECORD, "retain"),
-  // Period locks and two-approver requests (#109): who asked, who decided,
+  // Period locks and two-approver requests: who asked, who decided,
   // and finance's own words (an unlock reason, a manual entry's narration).
   actorColumn("ledger_period", "locked_by_user_id", LEDGER_RECORD, "retain"),
   actorColumn(
@@ -1617,7 +1616,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     LEDGER_RECORD,
     "retain"
   ),
-  // Budgets (#109): who set each one.
+  // Budgets: who set each one.
   actorColumn("ledger_budget", "created_by_user_id", LEDGER_RECORD, "retain"),
   actorColumn("ledger_budget", "updated_by_user_id", LEDGER_RECORD, "retain"),
   ...(
@@ -1638,7 +1637,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention,
     onExpiry: "retain",
   })),
-  // Guardians and their children (#81). A child's profile is a
+  // Guardians and their children. A child's profile is a
   // participant_profile row (owner_kind guardian), listed above.
   guardian("user_id", "identity"),
   guardian("full_name_ciphertext", "identity"),
@@ -1691,7 +1690,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     subject: { kind: "user", via: "login_user_id" },
     onExpiry: "set_null",
   }),
-  // Signed consent forms (#83): a coordinator submits the scan, staff review it.
+  // Signed consent forms: a coordinator submits the scan, staff review it.
   signedForm("participant_profile_id", "identity"),
   signedForm("file_asset_id", "identity"),
   signedForm("competition_id", "technical"),
@@ -1722,7 +1721,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
       onExpiry: "delete_row",
     })(column, "identity")
   ),
-  // Guardian consent by code link (#83). The contact and the token's hash
+  // Guardian consent by code link. The contact and the token's hash
   // are required columns, so the sweep can't clear them alone: unit 114-2
   // decides how they go after 90 days.
   consentLink("contact_ciphertext", "contact", {
@@ -1793,7 +1792,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     })(column, column === "details_ciphertext" ? "content" : "contact")
   ),
   actorColumn("gallery_report", "handled_by_user_id", STAFF_RECORD),
-  // Competition entries (#85): the work, its uploads and its history.
+  // Competition entries: the work, its uploads and its history.
   entry("code", "identity"),
   entry("registration_id", "identity"),
   entry("participant_profile_id", "identity"),
@@ -1812,7 +1811,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "set_null",
   }),
   entryFile("receipt_title", "content"),
-  // A typed essay is the work itself (#86), kept like the entry's words.
+  // A typed essay is the work itself, kept like the entry's words.
   entryFile("essay_body", "content"),
   actorColumn("entry_file", "uploaded_by_user_id", ENTRY_RECORD),
   ...(["file_asset_id", "registration_id", "upload_key"] as const).map(
@@ -1911,7 +1910,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     "delete_row"
   ),
   actorColumn("artwork_return_request", "requested_by", ENTRY_RECORD),
-  // Auction lots (#131): a creator's submitted work and auction consent.
+  // Auction lots: a creator's submitted work and auction consent.
   ...(
     [
       "artwork_id",
@@ -2000,7 +1999,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
         onExpiry: "set_null",
       })(column, column === "address_ciphertext" ? "contact" : "technical")
   ),
-  // Announcements to registrants (#84): help contacts and staff accounts.
+  // Announcements to registrants: help contacts and staff accounts.
   {
     table: "announcement",
     column: "help_contacts_ciphertext",
@@ -2011,7 +2010,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   },
   actorColumn("announcement", "created_by", ANNOUNCEMENT_RECORD),
   actorColumn("announcement", "sent_by", ANNOUNCEMENT_RECORD),
-  // Campaigns (#126): staff accounts, and each message's recipient and the
+  // Campaigns: staff accounts, and each message's recipient and the
   // consents it rested on.
   ...(
     [
@@ -2062,7 +2061,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: CAMPAIGN_RECORD,
     onExpiry: "delete_row",
   })("bases", "identity"),
-  // Legal holds (#114): a released hold stays as the record of who held
+  // Legal holds: a released hold stays as the record of who held
   // what and why, until the releasedLegalHolds policy deletes it.
   ...(
     [
@@ -2078,7 +2077,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   ),
   actorColumn("legal_hold", "placed_by_user_id", LEGAL_HOLD),
   actorColumn("legal_hold", "released_by_user_id", LEGAL_HOLD),
-  // Donations (#106): the donor as they gave, the wall name they chose,
+  // Donations: the donor as they gave, the wall name they chose,
   // and the receipt that froze their name. Kept as financial records.
   ...(
     [
@@ -2121,7 +2120,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "set_null",
   })("wall_name", "identity"),
   actorColumn("recurring_donation", "user_id", DONATION_RECORD),
-  // Privacy rights requests (#115): who asked about whom, and the words
+  // Privacy rights requests: who asked about whom, and the words
   // the requester and the grievance officer wrote, encrypted.
   privacyRequestColumn("subject_id", "identity"),
   privacyRequestColumn("requested_by_user_id", "identity", {
@@ -2145,7 +2144,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     onExpiry: "delete_row",
   })("body_ciphertext", "content"),
   actorColumn("privacy_request_note", "author_user_id", PRIVACY_REQUEST_RECORD),
-  // Erasure records (#115b): ids of the accounts and profiles erased.
+  // Erasure records: ids of the accounts and profiles erased.
   ...(["subject_id", "user_ids", "profile_ids"] as const).map((column) =>
     rowsOf("erasure_record", {
       subject: {
@@ -2156,7 +2155,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
       onExpiry: "retain",
     })(column, "identity")
   ),
-  // Volunteer applications (#123): the applicant's answers and the record
+  // Volunteer applications: the applicant's answers and the record
   // of who vetted them.
   ambassadorApplication("applicant_user_id", "identity"),
   ambassadorApplication("decline_reason_ciphertext", "content"),

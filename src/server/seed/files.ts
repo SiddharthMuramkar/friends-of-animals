@@ -1,4 +1,4 @@
-// Files seed data (#63): one clean demo file per seeded member, so a
+// Files seed data: one clean demo file per seeded member, so a
 // local database has file rows that later modules' seed data can point at.
 // Metadata only: no object is written, so a download link to one leads
 // nowhere. The key sits under this run's prefix (`local/`). Loads under plain Node (the seed script): relative

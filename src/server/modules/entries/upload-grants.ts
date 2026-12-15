@@ -19,7 +19,7 @@ const MAX_OUTSTANDING_GRANTS = 3;
 
 /**
  * Upload URLs one uploader may take while earlier ones are still valid: a
- * participant enters one work, a coordinator (#87) a class one after
+ * participant enters one work, a coordinator a class one after
  * another, each in a few seconds.
  */
 export const GRANTS_PER_UPLOAD_WINDOW = {

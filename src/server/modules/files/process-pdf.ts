@@ -1,4 +1,4 @@
-// The essay PDF media job (#96), dispatched only after the malware scan
+// The essay PDF media job, dispatched only after the malware scan
 // passes. Like the image/video jobs, a safe copy is stored before the
 // outbox tells Entries its upload is ready. Never falls back to the original.
 // Loads under plain Node (the worker): relative imports only.

@@ -1,7 +1,7 @@
 // The capture adapter for the email port: every environment except
 // production stores each message in the capture mailbox instead of sending
 // it, so no real email leaves a ci or local run, and staff and
-// the Seam 2 journeys can read sign-in codes.
+// the E2E journeys can read sign-in codes.
 //
 // Loads under plain Node (seed script), so no "server-only" here.
 

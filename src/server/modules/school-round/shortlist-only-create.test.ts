@@ -26,7 +26,7 @@ import {
   shortlistOnlySchool,
 } from "./testing";
 
-// #91: under the shortlist-only scope students upload nothing. In the open
+// under the shortlist-only scope students upload nothing. In the open
 // school round the coordinator creates an entry for each shortlisted
 // student: a photo or scan of the work with its title, description, school
 // position and the declarations. The entry is born school-shortlisted with

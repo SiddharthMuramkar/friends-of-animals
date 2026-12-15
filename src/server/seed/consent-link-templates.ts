@@ -1,4 +1,4 @@
-// HR-33 draft wording, available only in the local and preview seed.
+// draft wording, available only in the local and preview seed.
 import { createTranslator } from "next-intl";
 
 import deliveryWords from "../../../messages/en-IN/guardianConsentDelivery.json";

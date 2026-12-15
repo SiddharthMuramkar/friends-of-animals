@@ -37,11 +37,11 @@ const ZWJ = String.fromCodePoint(0x200d);
 const POP = String.fromCodePoint(0x202c);
 const RLO = String.fromCodePoint(0x202e);
 
-// #86, unit 86b: an essay entry, typed into the form or uploaded as a PDF.
+// an essay entry, typed into the form or uploaded as a PDF.
 // Typed text has nothing to scan, so it is live and the entry submitted at
 // once (the owner's ruling, 2026-11-19); it is stored through the
 // rich-text sanitiser's `essay` profile as paragraphs of plain text. A PDF
-// goes through the scan and raster-only PDF preparation (#96), then is live.
+// goes through the scan and raster-only PDF preparation, then is live.
 // Replacing an essay can switch between text and a document.
 
 async function essayist(h: Harness): Promise<Participant> {
@@ -348,7 +348,7 @@ describe("an essay as a PDF", () => {
     const asha = await essayist(h);
     const code = await submittedImage(h, asha, ESSAY_PDF_UPLOAD);
     await h.drain();
-    // #86's persisted state: a live PDF, with no media processing or copy.
+    // the persisted state: a live PDF, with no media processing or copy.
     const [copy] = await h.db.select().from(fileDerivative);
     await h.storage.delete({ bucket: copy!.bucket, key: copy!.storageKey });
     await h.db.delete(fileDerivative);

@@ -212,7 +212,7 @@ describe("the data inventory", () => {
     ).toEqual([]);
   });
 
-  it("lists every personal-data column of an offline payment and a payment in review (#79)", () => {
+  it("lists every personal-data column of an offline payment and a payment in review", () => {
     expect(
       [
         "offline_payment.reference",
@@ -224,7 +224,7 @@ describe("the data inventory", () => {
     ).toEqual([]);
   });
 
-  it("lists who wrote and sent an announcement, and a contact's delivery key (#84)", () => {
+  it("lists who wrote and sent an announcement, and a contact's delivery key", () => {
     expect(listed.has("announcement.created_by")).toBe(true);
     expect(listed.has("announcement.sent_by")).toBe(true);
     expect(listed.has("message_delivery.contact_hash")).toBe(true);
@@ -293,7 +293,7 @@ describe("the data inventory", () => {
     ).toEqual([]);
   });
 
-  it("lists every personal-data column an adult's own profile adds (#78)", () => {
+  it("lists every personal-data column an adult's own profile adds", () => {
     expect(
       [
         "owner_user_id",
@@ -309,7 +309,7 @@ describe("the data inventory", () => {
     ).toEqual([]);
   });
 
-  it("says each shared participant column is kept for adults on their own too (#78)", () => {
+  it("says each shared participant column is kept for adults on their own too", () => {
     for (const column of ["full_name", "dob_ciphertext", "phone_ciphertext"]) {
       const entry = DATA_INVENTORY.find(
         (each) => each.table === "participant_profile" && each.column === column
@@ -319,7 +319,7 @@ describe("the data inventory", () => {
     }
   });
 
-  it("lists every personal-data column of a guardian, their links and invitations (#81)", () => {
+  it("lists every personal-data column of a guardian, their links and invitations", () => {
     expect(
       [
         "guardian.user_id",
@@ -338,7 +338,7 @@ describe("the data inventory", () => {
     ).toEqual([]);
   });
 
-  it("lists every personal-data column of a teen's guardian request, kept 30 days after it closes (#81)", () => {
+  it("lists every personal-data column of a teen's guardian request, kept 30 days after it closes", () => {
     const columns = [
       "invitee_name_ciphertext",
       "relationship",
@@ -356,7 +356,7 @@ describe("the data inventory", () => {
     }
   });
 
-  it("says a profile's shared columns are kept for a guardian's child too (#81)", () => {
+  it("says a profile's shared columns are kept for a guardian's child too", () => {
     for (const column of ["full_name", "dob_ciphertext", "owner_user_id"]) {
       const entry = DATA_INVENTORY.find(
         (each) => each.table === "participant_profile" && each.column === column
@@ -365,7 +365,7 @@ describe("the data inventory", () => {
     }
   });
 
-  it("lists entry text, participant links and stored images with provisional retention (#85)", () => {
+  it("lists entry text, participant links and stored images with provisional retention", () => {
     const columns = [
       "entry.code",
       "entry.registration_id",

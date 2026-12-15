@@ -1,4 +1,4 @@
-// getFeesToPay({ institutionId, reference }) (#77): what the pay page
+// getFeesToPay({ institutionId, reference }): what the pay page
 // shows before a coordinator pays: how many of the registration's
 // students still wait for their fee, the institution fee each, and the
 // total payInstitutionFees would ask the gateway for. Also the last batch

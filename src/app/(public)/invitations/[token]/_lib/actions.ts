@@ -24,7 +24,7 @@ export async function acceptInvitationAction(token: string): Promise<void> {
 }
 
 /**
- * Accepts a teen-login invitation (#81) behind `token` and comes back to
+ * Accepts a teen-login invitation behind `token` and comes back to
  * its page, which then shows the outcome.
  */
 export async function acceptTeenInvitationAction(token: string): Promise<void> {
@@ -41,7 +41,7 @@ export async function acceptTeenInvitationAction(token: string): Promise<void> {
 }
 
 /**
- * Accepts a teen's guardian request (#81) behind `token`, as their parent
+ * Accepts a teen's guardian request behind `token`, as their parent
  * or guardian, and comes back to its page, which then shows the outcome.
  */
 export async function acceptGuardianRequestAction(

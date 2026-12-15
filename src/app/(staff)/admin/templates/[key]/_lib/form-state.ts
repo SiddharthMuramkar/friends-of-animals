@@ -95,7 +95,7 @@ export function refusedFormState(
 
 /**
  * Where a save refused for want of a second step sends the user: to add,
- * enter or renew it (#60), then back to this template's editor to save
+ * enter or renew it, then back to this template's editor to save
  * again. Null for a refusal no second step can lift, which the form says.
  */
 export function secondStepRedirect(

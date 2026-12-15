@@ -1,4 +1,4 @@
-// Reading and writing school rounds (#89): the round of an institution
+// Reading and writing school rounds: the round of an institution
 // registration, its entries with the category each is judged in, its
 // panel and picks, and its status changes. Shared by the use cases and the
 // worker's handlers.
@@ -217,10 +217,10 @@ export async function recordRoundTransition(
   });
 }
 
-/** What a shortlisted entry's latest upload shows (#91). */
+/** What a shortlisted entry's latest upload shows.*/
 export type UploadState = "checking" | "live" | "rejected" | "failed";
 
-/** A confirmed student of a shortlist-only round, with their entry (#91). */
+/** A confirmed student of a shortlist-only round, with their entry.*/
 export type RoundStudent = {
   registrationId: string;
   registrationNumber: string | null;

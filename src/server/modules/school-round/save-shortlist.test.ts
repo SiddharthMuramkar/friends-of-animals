@@ -12,7 +12,7 @@ import {
   type RoundWorld,
 } from "./testing";
 
-// #89: the coordinator picks a category's shortlist in one save: up to the
+// the coordinator picks a category's shortlist in one save: up to the
 // competition's shortlist size (5 by default) of its `submitted` entries,
 // each with an optional school position up to the competition's number of
 // positions (3 by default). A save with any problem changes nothing and

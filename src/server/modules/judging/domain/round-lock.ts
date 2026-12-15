@@ -1,6 +1,6 @@
 // Locking an FOA round, and what each round status allows. A round locks
 // only when every judge assignment is scored (every criterion has a value,
-// ./ranking.ts `isSheetComplete`). A staff admin can lock it anyway with a
+// /ranking.ts `isSheetComplete`). A staff admin can lock it anyway with a
 // written reason, which the use case audit-logs with the unscored
 // assignments. Once locked, scores never change and outcomes can be tagged.
 //
@@ -38,7 +38,7 @@ export function roundAllows(status: RoundStatus, action: RoundAction): boolean {
   return ALLOWED_IN[action].includes(status);
 }
 
-/** Length of an override reason after trimming (default, HR-40). */
+/** Length of an override reason after trimming (default).*/
 export const OVERRIDE_REASON_LIMITS = { min: 10, max: 500 } as const;
 
 export type LockRequest = {

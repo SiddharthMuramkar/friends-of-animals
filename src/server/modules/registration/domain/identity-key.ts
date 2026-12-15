@@ -1,8 +1,8 @@
-// How a student is recognised when the same child is entered twice (#75,
-// reused by the CSV import #76): by name and date of birth, or by the
+// How a student is recognised when the same child is entered twice (,
+// reused by the CSV import): by name and date of birth, or by the
 // institution's roll number. The date of birth is encrypted, so the
 // database can't compare it; instead each profile stores a keyed hash of
-// the identity key (the blind-index helper from #58 does the hashing). The
+// the identity key (the blind-index helper does the hashing). The
 // key carries a purpose and version, so it never collides with another
 // blind index made with the same secret.
 //
@@ -48,7 +48,7 @@ export function studentRefKey(studentRef: string | null): string | null {
  * The keys a student is recognised by, each prefixed with its kind so the
  * two kinds never collide: the roll number when there is one, then the
  * identity hash. Two students sharing any key are the same child, so
- * enrolling (#75) and the CSV import (#76) find duplicates alike.
+ * enrolling and the CSV import find duplicates alike.
  */
 export function matchKeys(student: {
   identityHash: string;

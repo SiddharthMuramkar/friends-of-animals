@@ -1,4 +1,4 @@
-// Privacy rights requests and the grievance queue (#115), beside the
+// Privacy rights requests and the grievance queue, beside the
 // privacy module's inventory and retention: a data principal, or a
 // guardian for a child, files an access, correction or erasure request;
 // FOA's grievance officer answers it on time. Its use cases join

@@ -1,4 +1,4 @@
-// The club status machine (#121). A student or teacher applies to start a
+// The club status machine. A student or teacher applies to start a
 // club at their institution; the community manager approves or declines
 // it, and may later suspend or close it. A suspended club is reinstated by
 // approving it again. The applicant may withdraw while it is undecided.

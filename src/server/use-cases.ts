@@ -5,7 +5,7 @@
 //     requestEmailCode: (input: unknown) => requestEmailCode(ctx, input),
 //   });
 //
-// `composeUseCases` merges modules into one flat set, as #55 writes them
+// `composeUseCases` merges modules into one flat set, as writes them
 // (`as(actor).requestEmailCode(...)`). Two modules naming the same use case
 // fail type-checking, and throw if a cast hides it.
 

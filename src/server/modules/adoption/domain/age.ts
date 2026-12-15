@@ -1,4 +1,4 @@
-// An animal's age (#129). Rescuers rarely know a birthday, so the listing
+// An animal's age. Rescuers rarely know a birthday, so the listing
 // form asks for an estimated age in years and months, and the listing
 // stores the month that puts the animal at that age now. The age shown and
 // filtered on is worked out from that month and the clock, so it stays

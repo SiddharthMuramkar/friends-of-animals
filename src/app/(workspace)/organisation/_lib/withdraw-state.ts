@@ -1,4 +1,4 @@
-// The withdraw form's state between submissions (#127): the reason as
+// The withdraw form's state between submissions: the reason as
 // typed and a problem with it. Pure, so it loads in the client form and
 // the Server Action.
 

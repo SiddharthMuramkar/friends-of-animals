@@ -1,7 +1,7 @@
-// What the public reads of the directory (#127): one verified listing by
+// What the public reads of the directory: one verified listing by
 // its slug, and the slugs of every verified listing (src/proxy.ts answers
 // any other /ngos/<slug> with a real 404). Search by service and distance
-// is #128's, over the same read model (./domain/public-listing.ts).
+// is the, over the same read model (./domain/public-listing.ts).
 
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";

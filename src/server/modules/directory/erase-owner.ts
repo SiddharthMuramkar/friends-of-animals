@@ -1,4 +1,4 @@
-// Called only inside the approved privacy erasure transaction (#115).
+// Called only inside the approved privacy erasure transaction.
 // A listing is also the organisation to which representatives and adoption
 // records belong, so keep its identity as a record rather than deleting
 // other people's data. Its former public slug and details may identify the

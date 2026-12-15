@@ -6,7 +6,7 @@ import { RECEIPT_REQUEST } from "@/lib/app-routes";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 
-// The receipt request form's Server Action (#106): a guest asks for a new
+// The receipt request form's Server Action: a guest asks for a new
 // link with their email and receipt number. Whatever the answer, the page
 // says the same when the details were taken, so nobody learns whether an
 // address gave; only the limits and a broken form say otherwise.

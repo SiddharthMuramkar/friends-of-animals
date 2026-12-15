@@ -1,4 +1,4 @@
-// An adoption listing's photos and moves (#129): publish needs a ready
+// An adoption listing's photos and moves: publish needs a ready
 // photo and a verified directory listing; every move goes through the one
 // writer and its transition table, with an audit row.
 

@@ -1,4 +1,4 @@
-// A campaign message's withdrawal link (#126), at /withdraw/<token>:
+// A campaign message's withdrawal link, at /withdraw/<token>:
 //
 //   viewWithdrawalLink({ token }) → what withdrawing would stop, or that it
 //                                   is done; opening it changes nothing
@@ -7,7 +7,7 @@
 //
 // The token is the bearer credential: whoever holds the link acts for the
 // person it was sent to, signed in or not. Withdrawing goes through the
-// consent module's event log (ADR 0009), so the person is out of every later
+// consent module's event log, so the person is out of every later
 // segment, and of this campaign's messages still waiting. A child's consent
 // is withdrawn only while the recipient still looks after the child.
 // Withdrawing more than one campaign's worth is the safe side: consent can

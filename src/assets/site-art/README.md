@@ -3,8 +3,8 @@
 These drawings fill the public site with life until commissioned illustrations arrive (planned for
 about four months). They were made with AI image and video models, used through ElevenLabs:
 `gpt-image-2.5-sunburst` for stills, and `bytedance-seedance-v2-mini` for the short clips that
-become living illustrations. ADR 0003 records
-why AI illustrations are allowed here and photos are not.
+become living illustrations. AI illustrations are allowed here, while
+photos stay real.
 
 ## Rules
 

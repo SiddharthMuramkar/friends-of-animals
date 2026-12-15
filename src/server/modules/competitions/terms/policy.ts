@@ -1,6 +1,6 @@
-// Who may change a competition's terms (#72): a competition manager, held
+// Who may change a competition's terms: a competition manager, held
 // globally or for that competition. Fees are money, so changing them also
-// needs a second factor passed within the step-up window (#60; #55 story
+// needs a second factor passed within the step-up window (; story
 // 20: step-up for money operations); can() checks it. Awards and
 // documents don't.
 //

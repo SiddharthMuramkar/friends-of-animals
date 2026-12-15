@@ -3,7 +3,7 @@ import { PdfNotReadyError, PdfRenderError } from "@/server/ports/pdf";
 export class FakePdfRenderer implements PdfRenderer {
   readonly rendered: PdfJob[] = [];
   private failures = 0;
-  /** While true, every render finds no snapshot to start from (#358). */
+  /** While true, every render finds no snapshot to start from.*/
   notReady = false;
   failNext(count = 1) {
     this.failures += count;

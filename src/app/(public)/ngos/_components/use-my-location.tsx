@@ -32,7 +32,7 @@ const BUTTON =
 const rounded = (degrees: number) => degrees.toFixed(LOCATION_DECIMALS);
 
 /**
- * "Use my location" on the directory search (#128): asks the browser for
+ * "Use my location" on the directory search: asks the browser for
  * the visitor's position, rounds it to about a kilometre, and searches from
  * it with the form's service and distance. Hidden where the browser has no
  * geolocation; the pin code works everywhere.

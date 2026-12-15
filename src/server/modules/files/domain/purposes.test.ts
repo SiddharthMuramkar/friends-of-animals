@@ -87,7 +87,7 @@ describe("checkUploadRequest", () => {
     ).toEqual({ ok: false, refusal: "type_not_allowed" });
   });
 
-  it("takes an offline payment's proof (#79) in production: a PDF or photo up to 10 MiB", () => {
+  it("takes an offline payment's proof in production: a PDF or photo up to 10 MiB", () => {
     const proof = { purpose: "offline_payment_proof" } as const;
     for (const contentType of [
       "application/pdf",

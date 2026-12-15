@@ -1,4 +1,4 @@
-// Shared set-up for the participants module's Seam 1 tests: a competition
+// Shared set-up for the participants module's unit-test tests: a competition
 // open to individuals with an adult age group, its individual fee and the
 // documents registrants agree to, and an adult's form as they type it.
 // Test code only; nothing in the app imports it.
@@ -35,7 +35,7 @@ export const AGE_GROUPS = [
 /** What setting up a competition needs: the harness, or a real-Postgres world. */
 type World = { db: AppDb; seed: SeedBuilders; clock: FakeClock };
 
-/** The guardian consent documents a competition can attach (#82). */
+/** The guardian consent documents a competition can attach.*/
 export type GuardianDocumentPurpose =
   | "participation"
   | "public_display"
@@ -70,7 +70,7 @@ export async function publishedDocument(
  * now, the individual fee `fee` (none when null), and the competition
  * terms and privacy notice attached, both required, then the guardian
  * documents asked for (by default participation, which a guardian
- * registering a child consents to on the form, #82). `documents` holds
+ * registering a child consents to on the form,). `documents` holds
  * every attached version, as a form with every box ticked sends them.
  */
 export async function openToIndividuals(

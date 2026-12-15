@@ -1,6 +1,6 @@
 // Ledger periods and date filters. A posting belongs to the calendar month
 // it happened in, in India Standard Time: FOA's books, the period lock
-// (#109) and the transparency page (#110) all count IST months. India has
+// and the transparency page all count IST months. India has
 // kept UTC+05:30 all year since 1945, with no daylight saving, so the
 // conversion is a fixed offset. Pure; no imports.
 
@@ -93,7 +93,7 @@ export function istDateRange(input: {
   return { ok: true, fromInclusive, toExclusive };
 }
 
-// Month arithmetic for the period lock and budgets (#109). Months are
+// Month arithmetic for the period lock and budgets. Months are
 // fixed-width `YYYY-MM`, so they sort as text.
 
 const MONTH_PARTS = /^(\d{4})-(0[1-9]|1[0-2])$/;

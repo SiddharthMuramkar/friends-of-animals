@@ -1,4 +1,4 @@
-// What the lead's report page says after a step (#116). Each form posts to
+// What the lead's report page says after a step. Each form posts to
 // a Server Action, which runs the use case and sends the lead back to the
 // report with the outcome in the address (`?result=moved&status=triaged`,
 // `?error=not_found`), so the page works without JavaScript and a reload

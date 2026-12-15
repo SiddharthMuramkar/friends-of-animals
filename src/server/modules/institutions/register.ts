@@ -1,4 +1,4 @@
-// Registering an institution (#73). A signed-in user, the institution's
+// Registering an institution. A signed-in user, the institution's
 // authorised person, sends its details; it starts pending verification and
 // waits for FOA staff (./decide.ts). One open registration per person: a
 // second waits until the first is rejected.

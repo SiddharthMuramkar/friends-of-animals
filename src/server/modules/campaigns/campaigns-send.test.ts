@@ -1,4 +1,4 @@
-// Previewing and sending a campaign (#126): a segment only ever holds people
+// Previewing and sending a campaign: a segment only ever holds people
 // with current consent; a child's message goes to the guardian; sends go
 // through the outbox and are audit-logged with counts; channel choices hold.
 import { describe, expect, it } from "vitest";

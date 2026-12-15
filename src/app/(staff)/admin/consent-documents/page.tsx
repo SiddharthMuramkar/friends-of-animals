@@ -173,7 +173,7 @@ async function Documents({ searchParams }: { searchParams: SearchParams }) {
             ) : null}
 
             {isMirroredConsentPurpose(purpose) ? (
-              // Its policy page's text: the CMS publishes it (#111).
+              // Its policy page's text: the CMS publishes it.
               <p className="mt-4 max-w-prose">{t("fromCms")}</p>
             ) : (
               <div className="mt-6">

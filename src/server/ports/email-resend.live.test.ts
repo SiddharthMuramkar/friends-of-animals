@@ -1,5 +1,5 @@
 // The Resend adapter against Resend itself. Not part of `pnpm test`: it
-// needs a Resend API key (owner step, #505). Run it by hand with
+// needs a Resend API key (owner step). Run it by hand with
 //
 //   RESEND_API_KEY=… pnpm test:live src/server/ports/email-resend.live.test.ts
 //
@@ -19,7 +19,7 @@ import { resendEmailSender } from "./email-resend";
 const apiKey = process.env.RESEND_API_KEY;
 if (!apiKey) {
   throw new Error(
-    "RESEND_API_KEY is not set. The live Resend contract needs a key (#505)."
+    "RESEND_API_KEY is not set. The live Resend contract needs a key."
   );
 }
 if (process.env.APP_ENV === "production") {

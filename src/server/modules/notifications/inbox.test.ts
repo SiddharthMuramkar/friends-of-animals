@@ -1,4 +1,4 @@
-// Seam 1 for the in-app inbox (#69): a signed-in user's messages, newest
+// unit-test for the in-app inbox: a signed-in user's messages, newest
 // first, an unread count and marking read. Each user sees and marks only
 // their own.
 

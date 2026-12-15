@@ -964,7 +964,7 @@ describe("the sweep's carried cases", () => {
     }
   );
 
-  it("deletes a resolved safeguarding report past its date, with its incident log (#116)", async () => {
+  it("deletes a resolved safeguarding report past its date, with its incident log", async () => {
     const h = await createHarness({ now: "2026-01-10T04:00:00Z" });
     await enforce(h);
     await fileReport(
@@ -1142,7 +1142,7 @@ describe("the sweep's carried cases", () => {
     ).toEqual([]);
   });
 
-  it("deletes a child's profile its guardian left behind, but keeps an adult's with an entry (#78)", async () => {
+  it("deletes a child's profile its guardian left behind, but keeps an adult's with an entry", async () => {
     const h = await createHarness();
     await enforce(h);
     const family = await h.seed.guardian({

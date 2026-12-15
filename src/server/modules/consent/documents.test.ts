@@ -214,7 +214,7 @@ describe("publishConsentDocument", () => {
 
 describe("publishConsentDocument and listConsentDocumentVersions: who may", () => {
   // The messages consent: only the CMS publishes the privacy notice and
-  // the terms (#111, cms/legal.test.ts).
+  // the terms (cms/legal.test.ts).
   const draft = {
     purpose: "messages",
     title: "News and updates",

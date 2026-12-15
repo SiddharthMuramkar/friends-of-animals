@@ -1,4 +1,4 @@
-// A campaign message's withdrawal link (#126): opening it changes nothing;
+// A campaign message's withdrawal link: opening it changes nothing;
 // withdrawing by it withdraws the consent the message rested on, through
 // the consent log, and the person is out of every later send.
 import { describe, expect, it } from "vitest";

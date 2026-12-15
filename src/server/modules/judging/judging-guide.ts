@@ -1,4 +1,4 @@
-// The judging guide (#88): what coordinators of registered institutions
+// The judging guide: what coordinators of registered institutions
 // read before their school round opens. FOA's judging framework is copy
 // on the page (messages/en-IN/judgingGuide.json); this is the rest, the
 // published rubric of each discipline a competition runs. Drafts and
@@ -7,9 +7,9 @@
 //   getJudgingGuide({ code })  → each discipline's published rubric
 //   listJudgingGuides()        → the competitions with a guide, for the dashboard
 //
-// Registered, until registration for a competition exists (#75): FOA has
-// verified the institution (#73). Then the guide narrows to the
-// competitions the institution registered for (HR-37).
+// Registered, until registration for a competition exists: FOA has
+// verified the institution. Then the guide narrows to the
+// competitions the institution registered for.
 
 import { and, asc, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";

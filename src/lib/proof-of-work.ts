@@ -1,4 +1,4 @@
-// The self-hosted human check for public forms (#113): the browser must
+// The self-hosted human check for public forms: the browser must
 // find a nonce whose SHA-256 with the server's salt starts with
 // `difficulty` zero bits. That costs a person's phone a moment and a bot
 // sending thousands of messages real work, with no third-party script,

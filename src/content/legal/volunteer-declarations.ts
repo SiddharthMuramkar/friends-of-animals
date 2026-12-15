@@ -1,8 +1,8 @@
 import type { LegalDoc } from "./model";
 
-// DRAFT copy for the two declarations a volunteer applicant makes (#123):
+// DRAFT copy for the two declarations a volunteer applicant makes:
 // the safeguarding declaration and the code of conduct. FOA's designated
-// safeguarding lead and counsel approve the final words (HR-55) and staff
+// safeguarding lead and counsel approve the final words and staff
 // publish them through /admin/consent-documents; previews seed this text
 // as version 1. Production has no version until FOA publishes one, so
 // applying there is refused until then. They are not policy pages, so they

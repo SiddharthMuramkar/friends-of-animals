@@ -1,4 +1,4 @@
-// Announcement drafts (#84): a competition manager writes one for a
+// Announcement drafts: a competition manager writes one for a
 // competition, edits it until it is sent, and reads it back. Each use case
 // checks `can()` first, for the competition the announcement belongs to.
 //

@@ -18,7 +18,7 @@ import {
   type School,
 } from "./testing";
 
-// #79: money the gateway captured that a batch can't accept. However the
+// money the gateway captured that a batch can't accept. However the
 // news arrives (a webhook, the Checkout return, paying again), the batch
 // moves to needs_review, one review case opens per payment, nothing is
 // confirmed that wasn't, and nothing is refunded: the gateway still holds
@@ -199,8 +199,8 @@ describe("a capture the batch can't accept", () => {
       gatewayPaymentId: paymentId,
       batchStatusBefore: "captured",
     });
-    // A paid batch stays paid while its second payment is reviewed (#80,
-    // from #79's review): its students are confirmed.
+    // A paid batch stays paid while its second payment is reviewed (,
+    //  review): its students are confirmed.
     expect(await batchRow(h, batchId)).toMatchObject({
       status: "captured",
       captureMethod: "offline",
@@ -221,7 +221,7 @@ describe("a capture the batch can't accept", () => {
       outcome: "captured",
     });
 
-    // Paid by the first payment, and it stays paid (#80, from #79's review).
+    // Paid by the first payment, and it stays paid.
     expect(await batchRow(h, batchId)).toMatchObject({
       status: "captured",
       gatewayPaymentId: firstPayment,
@@ -379,7 +379,7 @@ describe("a payment in review", () => {
     const cases = await reviewCasesOf(h, batchId);
     expect(cases.map((each) => [each.reason, each.batchStatusBefore])).toEqual([
       ["amount_mismatch", "order_created"],
-      // Nothing rules the full payment out (#80, from #79's review): it is
+      // Nothing rules the full payment out: it is
       // not "already paid", which could never be accepted.
       ["paid_while_in_review", "order_created"],
     ]);

@@ -1,5 +1,5 @@
 // Live ties are never materialised: a new role or guardian relationship
-// takes effect at assignment and on the next blind scoring read (#96).
+// takes effect at assignment and on the next blind scoring read.
 import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import {

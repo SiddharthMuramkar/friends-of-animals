@@ -2,9 +2,9 @@ import { expect, test } from "./support/test";
 
 import { expectRendersAccessibly } from "./support/a11y";
 
-// M0 smoke journey (#56): the existing public pages render, and axe finds
+// Smoke journey: the existing public pages render, and axe finds
 // nothing on any of them, the illustrated ones included. /, /about and
-// /impact show CMS documents (#111).
+// /impact show CMS documents.
 
 for (const path of [
   "/",

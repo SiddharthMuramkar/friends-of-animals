@@ -1,4 +1,4 @@
-// Budgets and budget versus actual (#109). Finance sets a budget per
+// Budgets and budget versus actual. Finance sets a budget per
 // category (an income or expense account) per month; the report puts each
 // month's actual next to it. Pure: the caller loads the accounts, the
 // months of the range (`YYYY-MM`, in order), the budgets and the summed

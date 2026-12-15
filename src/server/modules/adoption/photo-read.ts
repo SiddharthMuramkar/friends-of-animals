@@ -1,4 +1,4 @@
-// Serving an adoption photo's resized copy (#129), for the same-origin
+// Serving an adoption photo's resized copy, for the same-origin
 // route /media/adoption/<photoId>/<kind>. One place decides:
 //
 //   - only the kinds in ADOPTION_PHOTO_KINDS, never the original;

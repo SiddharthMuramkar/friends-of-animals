@@ -1,8 +1,8 @@
-// Retention for volunteer applications (#123). An application that closed
+// Retention for volunteer applications. An application that closed
 // without approval (declined by a community manager or the guardian, or
 // withdrawn) is deleted a year after it closed. An approved application
 // is the record behind the person's volunteer role, so it stays while they
-// volunteer; no job removes it yet (HR-31).
+// volunteer; no job removes it yet.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 

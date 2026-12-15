@@ -1,4 +1,4 @@
-// Shared set-up for #89's Seam 1 tests: a school whose students submitted
+// Shared set-up unit-test tests: a school whose students submitted
 // entries, its competition moved into school judging by its real status
 // jobs (rubrics published, the clock past submissions closing), and the
 // round that opened. Test code only; nothing in the app imports it.
@@ -191,7 +191,7 @@ export async function setShortlistLimits(
 }
 
 /**
- * #91: a school like `schoolInJudging`'s whose competition takes digital
+ * a school like `schoolInJudging`'s whose competition takes digital
  * work from the school shortlist only, so no student has an entry when the
  * round opens.
  */
@@ -218,7 +218,7 @@ export async function shortlistOnlySchool(
   });
 }
 
-/** Every declaration the create form asks for (#91). */
+/** Every declaration the create form asks for.*/
 export const ALL_DECLARATIONS = [
   "original_work",
   "faithful_reproduction",
@@ -234,7 +234,7 @@ type ShortlistedOptions = {
   title?: string;
 };
 
-/** The first two browser steps of creating a shortlisted entry (#91). */
+/** The first two browser steps of creating a shortlisted entry.*/
 export async function putShortlistedEntry(
   h: Harness,
   world: RoundWorld,

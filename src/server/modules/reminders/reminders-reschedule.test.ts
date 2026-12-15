@@ -16,7 +16,7 @@ import {
   WORKER,
 } from "./testing";
 
-// #84 84b AC4 and AC5, and cancellation: changing a competition's
+//  84b AC4 and AC5, and cancellation: changing a competition's
 // deadline reschedules its reminders (the old ones do nothing at their
 // old time, the new ones send at theirs); changing the offset settings
 // keeps the reminders that still match, supersedes the rest and plans

@@ -1,4 +1,4 @@
-// FOA judging (#88): each discipline's rubric. A competition manager edits
+// FOA judging: each discipline's rubric. A competition manager edits
 // a draft; publishing freezes it; publishing a newer version supersedes the
 // old one, which stays as it was. A trigger refuses any change to a
 // rubric that has left draft, or to its criteria

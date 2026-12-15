@@ -1,4 +1,4 @@
-// Judging seed data (#88): rubrics on the competitions seed, in every
+// Judging seed data: rubrics on the competitions seed, in every
 // state a preview needs. NEIGH27 has every discipline published, so its
 // school judging can start on time; WATER27's essay rubric is only a
 // draft, so its school-judging flip is blocked; SKIES26's drawing rubric

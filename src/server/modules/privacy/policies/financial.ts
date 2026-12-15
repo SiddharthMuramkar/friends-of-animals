@@ -1,7 +1,7 @@
-// Financial records (#77, #79, #80): a payment, its offline record, its
+// Financial records: a payment, its offline record, its
 // reviews and its refunds stay whole until 8 years after the end of the
 // financial year of their last activity, a statutory floor no setting can
-// shorten (HR-31, HR-47). Then the payer's account and every free-text or
+// shorten. Then the payer's account and every free-text or
 // reference column the data inventory marks for this policy are blanked;
 // the amounts, dates and statuses stay as the money's history. The proof
 // file stays named by the offline payment (its column is NOT NULL,
@@ -66,7 +66,7 @@ const reviewWorkflowClosed = sql`NOT EXISTS (
 
 /**
  * The batch's last activity: the instant its financial year is read from.
- * Erasure (#115b) dates a payment's floor by it too.
+ * Erasure dates a payment's floor by it too.
  */
 export const lastActivity = instant(
   sql`GREATEST(

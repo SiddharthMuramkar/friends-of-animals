@@ -60,7 +60,7 @@ const LINK =
   "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
- * One privacy request for the grievance officer (#115): who asked what
+ * One privacy request for the grievance officer: who asked what
  * about whom, what they wrote, internal notes, and the next steps: start,
  * assign, refuse, complete a correction, prepare a copy of the data, or
  * preview and carry out an erasure. Opening it writes an audit row.

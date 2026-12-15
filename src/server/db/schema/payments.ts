@@ -1,21 +1,21 @@
-// Payments (#77). A payment batch is one gateway order for one or more
+// Payments. A payment batch is one gateway order for one or more
 // registrations: a coordinator's batch of N, later an adult's batch of one
-// (#78).
+//
 //
 // - payment_batch: the order, its total in paise and its status
 //   (src/server/modules/payments/domain/batch-status.ts). Never deleted: payment
-//   records outlive accounts (HR-31), so the payer goes to null instead.
+//   records outlive accounts, so the payer goes to null instead.
 // - payment_batch_item: one row per registration, with the fee it was
 //   charged. While `released_at` is null the batch holds the registration,
 //   and a partial unique index lets only one batch hold it at a time. The
-//   index predicate names no status, so later statuses (#79, #80) need no
+//   index predicate names no status, so later statuses need no
 //   change to it.
 // - gateway_webhook_event: one row per webhook whose signature checked out,
 //   to drop replays and keep what each led to. Never the raw payload: it
 //   carries the payer's email and phone.
-// - offline_payment (#79): the cheque, bank transfer or cash finance
+// - offline_payment: the cheque, bank transfer or cash finance
 //   recorded a batch as paid with, and its proof file. One per batch.
-// - payment_review_case (#79): a captured payment the batch couldn't
+// - payment_review_case: a captured payment the batch couldn't
 //   accept, kept for staff to resolve with an outcome and a reason. One
 //   per payment, so a replayed signal opens nothing twice.
 //
@@ -59,19 +59,19 @@ import { user } from "./identity";
 import { institution } from "./institutions";
 import { institutionRegistration, registration } from "./registration";
 
-/** #79 and #80 add their statuses, each in its own migration. */
+/**  and add their statuses, each in its own migration.*/
 export const paymentBatchStatusEnum = pgEnum(
   "payment_batch_status",
   PAYMENT_BATCH_STATUSES
 );
 
-/** #79: how a captured batch was paid. */
+/** how a captured batch was paid.*/
 export const paymentCaptureMethodEnum = pgEnum(
   "payment_capture_method",
   PAYMENT_CAPTURE_METHODS
 );
 
-/** #106: what a batch pays for. Every value is in its first migration. */
+/** what a batch pays for. Every value is in its first migration.*/
 export const paymentPurposeEnum = pgEnum("payment_purpose", PAYMENT_PURPOSES);
 
 const timestamptz = (name: string) =>
@@ -82,7 +82,7 @@ export const paymentBatch = pgTable(
   {
     /** UUIDv7; also the gateway order's receipt. */
     id: uuid().primaryKey(),
-    /** Registration fees (#77) or a donation (#106). A donation's batch
+    /** Registration fees or a donation. A donation's batch
      * has no route, competition or items: the donation is its subject. */
     purpose: paymentPurposeEnum().notNull().default("registration_fee"),
     /** Null on a donation's batch. */
@@ -91,7 +91,7 @@ export const paymentBatch = pgTable(
     competitionId: uuid("competition_id").references(() => competition.id, {
       onDelete: "restrict",
     }),
-    /** The paying institution; null on the individual route (#78). */
+    /** The paying institution; null on the individual route.*/
     institutionId: uuid("institution_id").references(() => institution.id, {
       onDelete: "restrict",
     }),
@@ -115,8 +115,8 @@ export const paymentBatch = pgTable(
     /** The captured payment; null until the batch is captured, and on a
      * batch paid offline. */
     gatewayPaymentId: text("gateway_payment_id"),
-    /** How it was paid (#79); null until captured. Batches captured before
-     * #79 were all paid through the gateway. */
+    /** How it was paid; null until captured. Batches captured before
+     *  were all paid through the gateway.*/
     captureMethod: paymentCaptureMethodEnum("capture_method"),
     createdAt: timestamptz("created_at").notNull(),
     updatedAt: timestamptz("updated_at").notNull(),
@@ -129,7 +129,7 @@ export const paymentBatch = pgTable(
     ),
     // A free registration needs no batch: a batch always charges something.
     check("payment_batch_amount_positive", sql`${table.amountMinor} > 0`),
-    // FOA takes domestic INR only (#55).
+    // FOA takes domestic INR only.
     check("payment_batch_currency_inr", sql`${table.currency} = 'INR'`),
     // A fee batch is for one competition's registrations; a donation's
     // batch is for no competition.
@@ -141,7 +141,7 @@ export const paymentBatch = pgTable(
       "payment_batch_institution_matches_route",
       sql`(${table.route} = 'institution') = (${table.institutionId} IS NOT NULL AND ${table.institutionRegistrationId} IS NOT NULL)`
     ),
-    // A batch paid offline may never have had an order (#79).
+    // A batch paid offline may never have had an order.
     check(
       "payment_batch_order_when_opened",
       sql`${table.gatewayOrderId} IS NOT NULL OR ${table.status} NOT IN ('order_created', 'captured') OR (${table.status} = 'captured' AND ${table.captureMethod} = 'offline')`
@@ -226,7 +226,7 @@ export const gatewayWebhookEvent = pgTable(
   ]
 );
 
-/** #79: how money reached FOA outside the gateway. */
+/** how money reached FOA outside the gateway.*/
 export const offlinePaymentMethodEnum = pgEnum(
   "offline_payment_method",
   OFFLINE_PAYMENT_METHODS
@@ -269,13 +269,13 @@ export const offlinePayment = pgTable(
 
 export type OfflinePaymentRow = typeof offlinePayment.$inferSelect;
 
-/** #79: why a captured payment went to review. */
+/** why a captured payment went to review.*/
 export const paymentReviewReasonEnum = pgEnum(
   "payment_review_reason",
   PAYMENT_REVIEW_REASONS
 );
 
-/** #79: how staff resolved a review case. */
+/** how staff resolved a review case.*/
 export const paymentReviewOutcomeEnum = pgEnum(
   "payment_review_outcome",
   PAYMENT_REVIEW_OUTCOMES
@@ -309,7 +309,7 @@ export const paymentReviewCase = pgTable(
     outcome: paymentReviewOutcomeEnum(),
     /** Why staff chose the outcome: free text, required to resolve. */
     resolutionReason: text("resolution_reason"),
-    /** The refunds ticket (#80) owes the payer this payment back. */
+    /** The refunds ticket owes the payer this payment back.*/
     refundDue: boolean("refund_due").notNull().default(false),
     /** The gateway's processed refund, verified before clearing refundDue. */
     dashboardRefundReference: text("dashboard_refund_reference").unique(

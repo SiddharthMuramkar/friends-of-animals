@@ -2,7 +2,7 @@
 // settings screen without a deploy, such as whether sign-in codes go by
 // SMS. Use cases read them through `Settings` on the deps (or
 // `readSetting(db, key)` inside a transaction) and never decide where they
-// are stored. #62's settings table holds them, and its catalogue
+// are stored. the settings table holds them, and its catalogue
 // (src/server/modules/settings/catalogue.ts) is the one list of keys, with
 // their types and defaults.
 //

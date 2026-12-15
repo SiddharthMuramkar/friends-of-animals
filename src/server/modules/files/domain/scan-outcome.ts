@@ -42,7 +42,7 @@ export function scanOutcome({
 }
 
 /**
- * HEIC is HEIF with HEVC inside, and a phone may write either brand (#85):
+ * HEIC is HEIF with HEVC inside, and a phone may write either brand:
  * the media pipeline decodes both the same way, so either declared type
  * matches either one sniffed.
  */
@@ -56,7 +56,7 @@ const VIDEO_TYPES: ReadonlySet<string> = new Set<SniffedVideoType>([
 ]);
 
 /**
- * Phones label MP4, QuickTime and 3GP loosely (#86), and ffmpeg reads them
+ * Phones label MP4, QuickTime and 3GP loosely, and ffmpeg reads them
  * the same way, so those three match each other (./video-sniff.ts).
  */
 function sameType(declared: string, sniffed: SniffedContentType): boolean {

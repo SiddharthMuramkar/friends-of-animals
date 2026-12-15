@@ -14,7 +14,7 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 
-// A donation's thank-you page (#106), for whoever holds its checkout token:
+// A donation's thank-you page, for whoever holds its checkout token:
 // what happened to the payment. A captured donation shows its receipt
 // number; the receipt itself goes by its 7-day link, emailed to the donor.
 // Never cached, indexed or sent as a referrer (src/lib/security-headers.ts).
@@ -30,7 +30,7 @@ type Props = PageProps<"/donate/thank-you">;
 
 // Renders in one piece, with no Suspense fallback: React shows streamed
 // content no sooner than 300 ms after a fallback, which held back the
-// receipt number after confirming a payment by up to that long (#324
+// receipt number after confirming a payment by up to that long (
 // round 2). The page is per-request anyway (its query string).
 export const instant = false;
 

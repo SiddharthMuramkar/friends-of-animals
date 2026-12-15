@@ -1,4 +1,4 @@
-// The ledger (#105): FOA's double-entry books. Every rupee that moves is
+// The ledger: FOA's double-entry books. Every rupee that moves is
 // one posting of two or more lines. Each line moves a positive amount onto
 // one side of one account, and a posting's debits equal its credits.
 //
@@ -9,7 +9,7 @@
 // equal debits and credits. The same file inserts the seeded chart of
 // accounts (SEEDED_ACCOUNTS).
 //
-// Amounts are bigint paise in INR (#55). `source_type` is a text registry
+// Amounts are bigint paise in INR. `source_type` is a text registry
 // (LEDGER_SOURCE_TYPES), not an enum, so later sources (donations, auction
 // proceeds) need no enum migration.
 //
@@ -57,9 +57,9 @@ export const ledgerAccount = pgTable(
     isSystem: boolean("is_system").notNull().default(false),
     /** An inactive account takes no new manual lines; its history stays. */
     isActive: boolean("is_active").notNull().default(true),
-    /** What the transparency page (#110) shows; null uses a public group or system label. */
+    /** What the transparency page shows; null uses a public group or system label.*/
     publicLabel: text("public_label"),
-    /** How #110 groups it. Income and expense accounts only. */
+    /** How groups it. Income and expense accounts only.*/
     publicGroup: text("public_group", { enum: PUBLIC_GROUPS }),
     createdAt: timestamptz("created_at").notNull(),
     updatedAt: timestamptz("updated_at").notNull(),

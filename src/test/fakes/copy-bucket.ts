@@ -1,4 +1,4 @@
-// In-memory CopyBucket for Seam 1 tests of the off-site copy (#68): one
+// In-memory CopyBucket for unit-test tests of the off-site copy: one
 // instance stands for R2's production buckets, another for the B2 bucket.
 // Passes src/server/ports/copy-bucket.contract.ts.
 

@@ -1,4 +1,4 @@
-// A retention policy over one table with a uuid `id` (#114): the rows it
+// A retention policy over one table with a uuid `id`: the rows it
 // covers, the instant each row's period counts from, the subjects a legal
 // hold may name, and what happens to an expired row. Deleting removes the
 // row; anonymising blanks the columns the data inventory marks for this

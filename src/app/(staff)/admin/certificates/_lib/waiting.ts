@@ -2,7 +2,7 @@ import type { CertificateWait } from "@/server/modules/certificates/domain/readi
 
 /**
  * The `certificates.waiting.*` messages that explain why a competition's
- * certificate PDFs are not ready yet (#358): every reason the website can
+ * certificate PDFs are not ready yet: every reason the website can
  * see, or, when it sees none, that they are being made.
  */
 export function waitingMessages({

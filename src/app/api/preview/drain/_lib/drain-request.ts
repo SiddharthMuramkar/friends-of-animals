@@ -1,6 +1,6 @@
 // Draining the outbox over HTTP (POST /api/preview/drain), so the local and
 // CI E2E journeys see the welcome email without waiting for a worker. The
-// path predates #315 and is kept for the E2E helpers. It is:
+// path predates and is kept for the E2E helpers. It is:
 //   - only on local runs (404 on ci and production, which the Vercel
 //     Worker or nothing drains), and closed unless
 //     CAPTURE_MAILBOX_TOKEN is set (404);

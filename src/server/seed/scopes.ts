@@ -1,6 +1,6 @@
-// Fixed scope ids for seeded grants (#59), so links and Seam 2 journeys can
+// Fixed scope ids for seeded grants, so links and E2E journeys can
 // name them. There are no institution, competition or organisation rows
-// yet; the tickets that add those tables (#70, #73) seed rows with these
+// yet; the tickets that add those tables seed rows with these
 // ids. Loads under plain Node: no imports.
 
 export const SEED_SCOPES = {

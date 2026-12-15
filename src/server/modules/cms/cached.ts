@@ -1,4 +1,4 @@
-// The published CMS documents, cached for the public pages (#111). Each
+// The published CMS documents, cached for the public pages. Each
 // document caches under its own tag; publishing returns the tags and its
 // Server Action calls `updateTag` on each, so this server shows the new
 // version on the next request.
@@ -51,7 +51,7 @@ export async function loadPublishedDocument(
 }
 
 /**
- * Whether FOA's lawyer has reviewed the text `page` shows now (#370).
+ * Whether FOA's lawyer has reviewed the text `page` shows now.
  * Cached under the review's tag and the page's own: a new version is new
  * text, so publishing one refreshes this as well.
  */

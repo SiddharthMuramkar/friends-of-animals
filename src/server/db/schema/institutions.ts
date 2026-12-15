@@ -1,4 +1,4 @@
-// Institutions (#73): schools, colleges and universities that take part
+// Institutions: schools, colleges and universities that take part
 // through FOA. The authorised person (`created_by`) registers one; FOA
 // staff verify, reject or suspend it. The first verification gives it its
 // Institution ID (`FOA-I-` and 5 Crockford base32 symbols,

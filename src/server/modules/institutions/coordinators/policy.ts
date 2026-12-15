@@ -1,4 +1,4 @@
-// Who may run the coordinator use cases (#74): their rules in the platform
+// Who may run the coordinator use cases: their rules in the platform
 // policy (src/server/access/policies.ts).
 //
 // Loads under plain Node: relative imports only, no "server-only".
@@ -18,7 +18,7 @@ export const COORDINATORS_POLICY = {
   "institution.coordinators.manage": role("institution_admin"),
   // Acting for the institution as one of its people: what the
   // institution's own use cases (competition registration, enrolment,
-  // #75) check, at the institution's scope. A coordinator of one
+  // check, at the institution's scope. A coordinator of one
   // institution holds it there and nowhere else.
   "institution.coordinate": role(
     "institution_coordinator",

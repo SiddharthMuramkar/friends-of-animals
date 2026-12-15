@@ -1,4 +1,4 @@
-// The recurring-donation state machine (#107). A monthly donation mirrors
+// The recurring-donation state machine. A monthly donation mirrors
 // its gateway subscription: use cases ask this table before every status
 // change, and the schema's `recurring_donation_status` enum is built from
 // RECURRING_DONATION_STATUSES, with every value in the first migration so

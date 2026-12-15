@@ -1,9 +1,9 @@
-// The student import file (#76): its columns, the blank template, reading
+// The student import file: its columns, the blank template, reading
 // an upload into one set of raw student details per row, and the error
 // report a coordinator downloads, fixes and uploads again.
 //
 // A row's cells come out raw, keyed by the same names as the single-student
-// form (#75's StudentInput), so both are checked by #75's
+// form (StudentInput), so both are checked
 // parseStudentDetails and report the same per-field errors. Nothing here
 // decides whether a row is valid; it only decides whether the file can be
 // read at all.
@@ -20,7 +20,7 @@ import {
 } from "./csv";
 import type { StudentField } from "./student-details";
 
-/** The student details a column fills: #75's StudentInput keys. */
+/** The student details a column fills: the StudentInput keys.*/
 export type StudentCsvField = StudentField;
 
 /**

@@ -1,4 +1,4 @@
-// describeStudentImport({ institutionId, reference }) (#76): what the
+// describeStudentImport({ institutionId, reference }): what the
 // import page and its template download need about one institution
 // registration: the template's columns and when each must be filled in,
 // the file limits, the competition's ages, and whether students can be

@@ -15,7 +15,7 @@ import {
   type Staff,
 } from "./testing";
 
-// #109: a locked month refuses every new posting. Finance's own entries
+// a locked month refuses every new posting. Finance's own entries
 // and reversals aimed at it are refused; a correction goes in as a
 // reversal in an open month; an automatic posting the platform can't
 // refuse lands after the lock line as a late adjustment. The harness

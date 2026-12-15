@@ -1,4 +1,4 @@
-// Test helpers for the adoption module (#129). Tests only: nothing in the
+// Test helpers for the adoption module. Tests only: nothing in the
 // app imports this file.
 
 import type { Harness } from "@/test/harness";

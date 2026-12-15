@@ -135,7 +135,7 @@ export async function preparePosting(tx: AppDb, entry: PostingDraft) {
 }
 
 /**
- * Which kind of posting decides what a closed period does to it (#109):
+ * Which kind of posting decides what a closed period does to it:
  * an automatic posting (a capture, a refund) can't be refused, so it moves
  * past the lock line as a late adjustment; finance's own entries and
  * reversals are refused instead.

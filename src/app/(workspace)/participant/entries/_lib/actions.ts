@@ -34,7 +34,7 @@ export async function completeEntryUploadAction(
   );
 }
 
-/** A typed essay (#86): no upload, so one action does it all. */
+/** A typed essay: no upload, so one action does it all.*/
 export async function submitEssayTextAction(input: SubmitEssayTextInput) {
   return forParticipant(
     currentActor,

@@ -1,5 +1,5 @@
 // What a payment batch charges: the sum of its items, in paise. Money is a
-// bigint of minor units plus a currency, never a float (#55), and FOA takes
+// bigint of minor units plus a currency, never a float, and FOA takes
 // domestic INR only while FCRA is off. Pure; no imports.
 
 /** An amount of money: bigint minor units (paise for INR). */

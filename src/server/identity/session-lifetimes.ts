@@ -1,6 +1,6 @@
 // Session lifetimes per role: a staff member's session lasts the
-// auth.staffSessionHours setting from sign-in (#62; 12 hours by default,
-// HR-19), anyone else's 30 days. Enforced three ways, so no path stretches
+// auth.staffSessionHours setting from sign-in (; 12 hours by default,
+// anyone else's 30 days. Enforced three ways, so no path stretches
 // a staff session, and a lower setting ends older staff sessions at once:
 //   - a new session's stored expiry is capped (Better Auth's create hook);
 //   - granting a staff role caps the grantee's live sessions;

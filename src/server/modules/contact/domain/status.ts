@@ -1,4 +1,4 @@
-// The contact message status machine (#113). A message from the contact
+// The contact message status machine. A message from the contact
 // form starts new. Staff take it on (assigning someone does that too),
 // close it with a reason, and may reopen it. Nothing goes back to new, so
 // "new" always means nobody has looked at it yet.

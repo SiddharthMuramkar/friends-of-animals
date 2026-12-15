@@ -1,4 +1,4 @@
-// An adoption application's row (#130): the purposes the field cipher binds
+// An adoption application's row: the purposes the field cipher binds
 // its encrypted fields to, loading and locking one, the animal and
 // organisation it is for, and the coordinator's scope. Loads under plain
 // Node (the worker and the seed script): relative imports only, no

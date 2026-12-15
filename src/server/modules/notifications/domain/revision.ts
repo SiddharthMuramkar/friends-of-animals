@@ -51,7 +51,7 @@ export const SUBJECT_MAX_LENGTH = 120;
 
 /**
  * Body limits per channel. The SMS limit is a default (about six
- * concatenated segments) until DLT registration (HR-14) settles it.
+ * concatenated segments) until DLT registration settles it.
  */
 export const BODY_MAX_LENGTH: Record<MessageChannel, number> = {
   email: 10_000,

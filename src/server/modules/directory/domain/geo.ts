@@ -1,6 +1,6 @@
-// Places and distances for the directory search (#128). The search query
+// Places and distances for the directory search. The search query
 // measures distance in plain SQL (../search.ts), not with Postgres's
-// earthdistance extension, which waits on HR-60; this file holds the same
+// earthdistance extension, which waits on; this file holds the same
 // maths in TypeScript, for tests and for the rules around a visitor's
 // location. Both use earthdistance's sphere, so moving the query onto
 // earthdistance later changes no result.

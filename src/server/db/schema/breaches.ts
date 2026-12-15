@@ -1,4 +1,4 @@
-// The breach log (#116): personal-data breaches FOA records, what happened
+// The breach log: personal-data breaches FOA records, what happened
 // to each over time, and who was told.
 //
 // Staff record a breach when FOA becomes aware of it (`breach_record`). Its
@@ -15,7 +15,7 @@
 // account) is a `breach_unreachable` row, so staff see the gap.
 //
 // Staff-entered titles, impact, authority references and timeline notes may
-// hold personal data and are encrypted by the field cipher (#58). Every
+// hold personal data and are encrypted by the field cipher. Every
 // personal-data column is in src/server/modules/privacy/inventory.ts.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports

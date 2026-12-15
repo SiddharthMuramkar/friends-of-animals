@@ -1,6 +1,6 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
-// The public report form (/safeguarding/report, #116) is the first way to
+// The public report form (safeguarding/report) is the first way to
 // raise a concern; the email and phone stay as other ways (placeholders
 // until FOA confirms them).
 export const safeguarding: LegalDoc = {

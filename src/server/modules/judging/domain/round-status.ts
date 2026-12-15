@@ -1,4 +1,4 @@
-// The life of an FOA judging round (#95). A competition manager sets a
+// The life of an FOA judging round. A competition manager sets a
 // round up as a draft, opens it for judging, and may cancel it before locking. The lock guard lives in round-lock.ts.
 //
 // Loads under plain Node (schema file, seed script): relative imports only.

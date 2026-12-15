@@ -1,5 +1,5 @@
 // The safeguarding module owns the retention date for each report, and the
-// breach log for each breach (#116). The sweep checks the relevant user
+// breach log for each breach. The sweep checks the relevant user
 // holds before deleting a report with its incident log, or a breach with
 // its timeline, notices and unreachable list (ON DELETE CASCADE).
 

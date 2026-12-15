@@ -15,10 +15,10 @@ import {
   type School,
 } from "./testing";
 
-// #79: an offline payment's proof (a cheque image shows an account number
+// an offline payment's proof (a cheque image shows an account number
 // and a signature) goes only to finance, staff admins and super admins,
 // through a short-lived signed URL, and only once its scan passed, except
-// to the person who uploaded it (#63's gate).
+// to the person who uploaded it (gate).
 
 /** A batch paid by cheque, its proof uploaded by a finance user. */
 async function paidByCheque(h: Harness, scan: "clean" | "scanning" = "clean") {

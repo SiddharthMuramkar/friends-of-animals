@@ -1,4 +1,4 @@
-// Contact inbox seed data (#113): four messages from the contact form, so
+// Contact inbox seed data: four messages from the contact form, so
 // a preview shows the staff inbox at work. One is new, one is assigned to
 // the seeded content manager with a note of hers, and two are closed, one
 // as spam and one resolved, across three teams. Seed data, not staff

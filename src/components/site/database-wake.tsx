@@ -17,7 +17,7 @@ export function startDatabaseWake(send: typeof fetch = fetch): void {
 }
 
 /**
- * The visitor-driven database wake (#324 round 3; owner's option A,
+ * The visitor-driven database wake (round 3; owner's option A,
  * 2026-12-03). Put it on a flow page whose first view doesn't read the
  * database: once the page is open in a Visitor's browser, it starts a
  * sleeping Neon compute (about 0.5 to 2.5 s) while the Visitor reads and

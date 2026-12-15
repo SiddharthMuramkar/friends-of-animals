@@ -1,4 +1,4 @@
-// #115a: a requester tracks and cancels their own requests; a verified
+// a requester tracks and cancels their own requests; a verified
 // guardian reads a teen's; nobody else learns anything about them.
 
 import { eq } from "drizzle-orm";

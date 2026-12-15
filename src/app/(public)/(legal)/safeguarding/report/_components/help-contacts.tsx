@@ -25,7 +25,7 @@ async function loadSafeguardingEmail() {
 }
 
 /**
- * Where to get help when a report can't be sent (#116): Childline, 112 and
+ * Where to get help when a report can't be sent: Childline, 112 and
  * the separately confirmed safeguarding address. The helplines always show.
  */
 export async function HelpContacts() {

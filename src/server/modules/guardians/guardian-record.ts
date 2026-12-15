@@ -1,4 +1,4 @@
-// A user's guardian record (#81): how its encrypted fields are named for
+// A user's guardian record: how its encrypted fields are named for
 // the field cipher and blind index, and reading it back. Loads under plain
 // Node (the seed script): relative imports only, no "server-only".
 

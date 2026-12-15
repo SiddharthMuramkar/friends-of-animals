@@ -1,4 +1,4 @@
-// A success story (#130): an adopter tells how their animal settled in,
+// A success story: an adopter tells how their animal settled in,
 // and FOA shares it on /adopt/stories, but only while the adopter consents.
 //
 //   new        → draft      the adopter of an adopted animal writes it,

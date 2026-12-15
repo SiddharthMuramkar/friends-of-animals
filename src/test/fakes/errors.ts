@@ -20,7 +20,7 @@ export type ReportedError = SentEvent & {
 };
 
 /**
- * In-memory error reporting for Seam 1 tests. It passes the same contract
+ * In-memory error reporting for unit-test tests. It passes the same contract
  * as the Sentry adapter (src/server/ports/errors.contract.ts): every event
  * is scrubbed exactly as the SDK's `beforeSend` would scrub it.
  */

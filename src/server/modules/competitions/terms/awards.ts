@@ -1,4 +1,4 @@
-// Setting a round's award scheme and prizes (#72).
+// Setting a round's award scheme and prizes.
 //
 //   setRoundAwards({ competitionId, roundKey: "school", scheme: "grades_ab",
 //                    prizes: { grade_a: "Trophy" } })

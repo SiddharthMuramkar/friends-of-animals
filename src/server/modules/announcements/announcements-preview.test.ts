@@ -16,7 +16,7 @@ import {
   registrants,
 } from "./testing";
 
-// #84 AC2 and AC6: a preview renders the email and the inbox message for a
+//  AC2 and AC6: a preview renders the email and the inbox message for a
 // sample recipient and counts who it would reach, from the confirmed
 // registrations only. It sends nothing and writes no outbox or inbox row.
 

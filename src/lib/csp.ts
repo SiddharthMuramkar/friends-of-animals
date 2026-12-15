@@ -151,7 +151,7 @@ function withFeatures(
 /**
  * Enforce, or only report. Production (and CI's production-shaped ci
  * server) report first, so problems show up before anything is blocked; the
- * owner picks when to enforce (HR-19). Local runs enforce, so Seam 2 catches
+ * owner picks when to enforce. Local runs enforce, so E2E catches
  * breakage.
  */
 export type CspMode = "enforce" | "report-only";
@@ -188,7 +188,7 @@ function policyWith(scripts: readonly string[], context: CspContext): Policy {
     // React renders `style` attributes, which a nonce can't cover.
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
-    // An entry's video plays from its signed URL (#86); the upload form
+    // An entry's video plays from its signed URL; the upload form
     // reads a chosen clip's length from a blob: URL.
     "media-src": ["'self'", "blob:"],
     "font-src": ["'self'"],

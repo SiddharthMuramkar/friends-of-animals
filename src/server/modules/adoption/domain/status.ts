@@ -1,8 +1,8 @@
-// The adoption listing status machine (#129). A verified directory listing's
+// The adoption listing status machine. A verified directory listing's
 // representative writes a draft, publishes it, may put it on hold (an
 // adoption is being discussed, or the animal is unwell) and may withdraw it.
 // An adoption coordinator closes it as adopted when an application succeeds
-// (#130). Edits to an open listing are not status changes.
+// Edits to an open listing are not status changes.
 //
 // The `adoption_listing_status` enum in the schema is built from this list.
 // Every status exists from the start, so later work adds allowed moves

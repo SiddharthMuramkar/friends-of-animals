@@ -22,7 +22,7 @@ import {
   statusOf,
 } from "./testing";
 
-// #82: a verified guardian gives and withdraws each purpose for their
+// a verified guardian gives and withdraws each purpose for their
 // child on its own: per competition the child is registered in, and
 // communications everywhere. Each change is one consent event against the
 // competition's attached version, with the giver, the time and the

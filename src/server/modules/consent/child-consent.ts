@@ -1,4 +1,4 @@
-// A guardian's consent for a child (#82), one purpose at a time:
+// A guardian's consent for a child, one purpose at a time:
 //
 //   childConsents({ childId })              → each competition the child is
 //       registered in, with every purpose's offer, version and state, the
@@ -8,11 +8,11 @@
 //   childConsentHistory({ childId })        → every event, newest first
 //
 // All four are the child's verified guardian's (./policy.ts). Consent is
-// #64's event log: the subject is the child's participant profile, the
+// the event log: the subject is the child's participant profile, the
 // giver the guardian, and a competition purpose names its competition, so
 // each competition keeps its own log per purpose; the state is the latest
 // event. Consent always points at the version the competition has
-// attached (#72), or for communications the current one: giving another
+// attached, or for communications the current one: giving another
 // is refused as outdated. A call that would change nothing appends
 // nothing. Giving participation releases the child's registration held
 // for it (./participation-gate.ts) in the same transaction.

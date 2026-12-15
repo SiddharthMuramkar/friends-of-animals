@@ -1,4 +1,4 @@
-// Uploaded files (#63). One row per object in a private bucket: who
+// Uploaded files. One row per object in a private bucket: who
 // uploaded it, what for, what was declared, where it is and how far it has
 // got (src/server/modules/files/domain/file-status.ts). The uploader's own
 // filename is never stored.

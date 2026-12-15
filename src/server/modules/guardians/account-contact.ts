@@ -1,4 +1,4 @@
-// The acting user's own verified email (#81): where a guardian's code goes,
+// The acting user's own verified email: where a guardian's code goes,
 // and what a teen invitation is matched against. Loads under plain Node:
 // relative imports only, no "server-only".
 

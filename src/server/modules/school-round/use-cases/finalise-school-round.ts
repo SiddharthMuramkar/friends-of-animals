@@ -1,9 +1,9 @@
-// finaliseSchoolRound({ institutionId, reference, judgingAttested }) (#89):
+// finaliseSchoolRound({ institutionId, reference, judgingAttested }):
 // the coordinator attests the judging and makes the shortlist official, in
 // one transaction:
 //
 // 1. lock the round (F15) and the round's entries, and check it is open;
-// 2. gather the facts (panel, conduct certification from #87, the
+// 2. gather the facts (panel, conduct certification, the
 //    attestation, every entry, the saved picks) and ask the pure planner
 //    (../domain/finalise.ts) for each entry's outcome, or every blocker;
 // 3. move each entry through the entries module: a pick goes

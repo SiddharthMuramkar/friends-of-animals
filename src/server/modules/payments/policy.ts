@@ -1,4 +1,4 @@
-// Who may run the payment use cases (#77): their rules in the platform
+// Who may run the payment use cases: their rules in the platform
 // policy (src/server/access/policies.ts). Fees are paid and read at the
 // institution's scope (`institutionResource`), where its authorised person
 // and coordinators hold their roles.
@@ -14,7 +14,7 @@ import {
   type Policy,
 } from "../../access/domain/policy";
 
-/** FOA's people who look after money (#79). Super admin is named: it is no
+/** FOA's people who look after money. Super admin is named: it is no
  * wildcard. */
 const MONEY_STAFF = role("finance", "staff_admin", "super_admin");
 
@@ -29,17 +29,17 @@ export const PAYMENTS_POLICY = {
   // the raw body, is what authorises it, so anyone may hand one in.
   "payments.gateway_signal": anyOf(signedOut, signedIn),
   // Recording a cheque, transfer or cash confirms registrations as a
-  // capture does: money moves, so a fresh second factor (#60). Presigning
+  // capture does: money moves, so a fresh second factor. Presigning
   // its proof upload is part of the same act.
   "payments.offline.record": stepUp(MONEY_STAFF),
-  // Reading batches, review cases and what was paid (#79).
+  // Reading batches, review cases and what was paid.
   "payments.review.read": MONEY_STAFF,
   // Resolving a review case accepts, refunds or keeps money.
   "payments.review.resolve": stepUp(MONEY_STAFF),
   // An offline payment's proof: a cheque image shows an account number and
   // a signature.
   "payments.offline.proof.read": MONEY_STAFF,
-  // Refunds (#80). Asking for one: a manager of the batch's competition
+  // Refunds. Asking for one: a manager of the batch's competition
   // (or of every competition), or a staff admin.
   "refunds.request": role("competition_manager", "staff_admin", "super_admin"),
   // Approving, rejecting, retrying and recording a manual refund: finance

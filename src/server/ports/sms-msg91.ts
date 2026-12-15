@@ -1,5 +1,5 @@
 // The MSG91 adapter for the SMS port: production's sender once FOA's DLT
-// registration is approved (HR-14). It calls MSG91's flow API
+// registration is approved. It calls MSG91's flow API
 // (https://docs.msg91.com/sms/send-sms): POST the template id and, per
 // recipient, the number (country code, no "+") and the template's
 // variables, named as in the template (case-sensitive). The sender ID is

@@ -1,4 +1,4 @@
-// The entry form's upload flow (#85) over the real use cases on PGlite: the
+// The entry form's upload flow over the real use cases on PGlite: the
 // steps call `as(actor)` and PUT to the storage fake, and a test drops a
 // step's answer the way a lost connection does.
 

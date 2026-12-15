@@ -13,7 +13,7 @@ import {
   type Staff,
 } from "./testing";
 
-// #109: what can happen to a two-approver request besides approval. A
+// what can happen to a two-approver request besides approval. A
 // different finance user rejects it with a reason; only the requester
 // cancels it; after `ledger.approvalExpiryDays` it expires, and the daily
 // job marks it so. A request that is no longer pending refuses everything.

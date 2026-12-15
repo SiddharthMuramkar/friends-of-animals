@@ -1,4 +1,4 @@
-// What a safeguarding lead does with a report (#116).
+// What a safeguarding lead does with a report.
 //
 //   moveSafeguardingReport({ reportId, action })        → triage, investigate,
 //                                                         escalate or resolve

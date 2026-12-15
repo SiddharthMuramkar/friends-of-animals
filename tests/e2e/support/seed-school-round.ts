@@ -29,7 +29,7 @@ const symbols = (n: number) =>
   Array.from({ length: n }, () => CROCKFORD[randomInt(32)]).join("");
 
 /**
- * `seedFinalisableRound` (#89): a fresh verified institution (through
+ * `seedFinalisableRound`: a fresh verified institution (through
  * `seedVerifiedInstitution`) registered for Kinder Skies (in school
  * judging) with one confirmed adult student who submitted nothing, its open
  * round with a panel of one, and its conduct certified: everything but the

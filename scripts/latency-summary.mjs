@@ -1,8 +1,7 @@
-// Summarises scripts/latency-bench.mjs results as the #324 gate's table
-// (docs/vps-exit/latency.md): per journey, step and mode, the sample count,
-// failures, verified-idle count, median, p90 and max in ms, and for cold
-// modes the median added over the same step warm. Failed samples are
-// counted, never turned into timings.
+// Summarises scripts/latency-bench.mjs results: per journey, step and mode,
+// the sample count, failures, verified-idle count, median, p90 and max in ms,
+// and for cold modes the median added over the same step warm. Failed samples
+// are counted, never turned into timings.
 //
 //   node scripts/latency-summary.mjs results/*.jsonl
 

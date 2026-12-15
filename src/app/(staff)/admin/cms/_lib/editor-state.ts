@@ -32,7 +32,7 @@ export type RefusalReason =
   | "not_found"
   | "unreviewed"
   | "failed"
-  /** The privacy notice or terms: the Version wasn't confirmed (#370). */
+  /** The privacy notice or terms: the Version wasn't confirmed.*/
   | "unconfirmed"
   /** Refused by the policy: e.g. a content manager publishing the privacy notice. */
   | "forbidden";

@@ -37,7 +37,7 @@ const configs: Partial<Record<Part, WorkerConfig>> = {};
 
 /** The default Worker's or the media consumer's variables, validated once
  * by the Worker's own schema (src/worker/config.ts), its counterpart of
- * env(). The part decides which R2 key pair it reads (#349). */
+ * env. The part decides which R2 key pair it reads.*/
 function productionWorkerConfig(part: Part = "default"): WorkerConfig {
   return (configs[part] ??= workerConfig({
     ...process.env,
@@ -69,7 +69,7 @@ const IDLE_MS = 20_000;
  * The Worker's database, with the website's stale-connection protection
  * (src/server/db/index.ts): a Queue callback after a quiet spell gets a new
  * pool, not connections that timed out while the instance was frozen
- * (#324). Each use picks the current pool.
+ *. Each use picks the current pool.
  */
 export function freshWorkerDb<
   Db extends object & {
@@ -99,7 +99,7 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
 }
 
 /**
- * The media worker (Scan and media routes, #349): the same limited Worker
+ * The media worker (Scan and media routes): the same limited Worker
  * database role, its own R2 key, and the processing it has set up. Its
  * Image processing uses the bundled child; missing processors leave
  * their Deliveries unclaimed. Scan and certificate runners are separate.

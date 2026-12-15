@@ -1,4 +1,4 @@
-// The columns that hold no personal data, table by table (#114). With the
+// The columns that hold no personal data, table by table. With the
 // data inventory (./inventory.ts) this classifies every column in the
 // schema: ./inventory.test.ts fails while a column is on neither list, or
 // on both. Columns are named one by one, never by wildcard, so a new
@@ -274,7 +274,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
   breach_unreachable: ["breach_id", "reason", "recorded_at", "subject_type"],
   captured_message: ["channel", "created_at", "id"],
   cms_document: ["created_at", "id", "key", "kind"],
-  // A link to where counsel's approval is recorded (#392), not a person.
+  // A link to where counsel's approval is recorded, not a person.
   legal_review: [
     "approved_at",
     "id",
@@ -312,7 +312,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "age_cutoff_date",
     "auction_permitted",
     "auction_creator_share_bps",
-    // Why a super admin cancelled the competition (#80): staff-written text
+    // Why a super admin cancelled the competition: staff-written text
     // about the event, like an announcement's message; it names no person.
     "cancel_reason",
     "cancelled_at",
@@ -441,7 +441,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "updated_at",
   ],
   contact_note: ["created_at", "id", "message_id"],
-  // Donations (#106): amounts, statuses and choices; the donor's name,
+  // Donations: amounts, statuses and choices; the donor's name,
   // email and wall name are in the inventory.
   donation: [
     "amount_minor",
@@ -623,7 +623,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "read_at",
     "template_key",
   ],
-  // An animal listed for adoption (#129): about the animal, not a person.
+  // An animal listed for adoption: about the animal, not a person.
   adoption_listing: [
     "about",
     "birth_month",
@@ -691,7 +691,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "kind",
     "listing_id",
   ],
-  // Where a pin code is (#128): public facts about places.
+  // Where a pin code is: public facts about places.
   pincode_location: [
     "district",
     "latitude",
@@ -998,7 +998,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "status",
     "updated_at",
   ],
-  // A planned reminder (#84): which reminder, the competition, the deadline
+  // A planned reminder: which reminder, the competition, the deadline
   // and its times. Who was reminded is in message_delivery.
   reminder_job: [
     "created_at",
@@ -1172,7 +1172,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "updated_at",
   ],
   school_round: [
-    // Why a competition manager closed the round for the school (#90):
+    // Why a competition manager closed the round for the school:
     // about the school's round, like the transition's reason.
     "close_reason",
     "closed_at",

@@ -1,13 +1,13 @@
-// A receipt as issued (#106). The capture transaction freezes every printed
+// A receipt as issued. The capture transaction freezes every printed
 // field into the receipt row, so the receipt page renders the same receipt
 // for as long as it exists, whatever later happens to the organisation's
 // facts, the donor's details or the wording. A layout change bumps
 // RECEIPT_TEMPLATE_VERSION; issued receipts keep their own.
 //
-// No 80G block while `org.has80G` is off (HR-16): FOA issues receipts
-// without tax-exemption wording until it holds the registration (#108 adds
+// No 80G block while `org.has80G` is off: FOA issues receipts
+// without tax-exemption wording until it holds the registration (adds
 // the block and the donor's PAN). The layout, the "no goods or services"
-// line and the amount in words wait on the accountant (HR-47).
+// line and the amount in words wait on the accountant.
 //
 // Pure; loads under plain Node (the schema imports its type).
 
@@ -56,9 +56,9 @@ export type ReceiptSnapshot = {
   payment:
     | { mode: "online"; reference: string }
     | { mode: OfflinePaymentMethod; reference: string; receivedOn: string };
-  /** The 80G block; null while FOA has no 80G (HR-16). */
+  /** The 80G block; null while FOA has no 80G.*/
   taxExemption: { scheme: "80G"; donorPanMasked: string } | null;
-  /** Prints "No goods or services were provided in return" (HR-47). */
+  /** Prints "No goods or services were provided in return".*/
   noGoodsOrServices: true;
 };
 

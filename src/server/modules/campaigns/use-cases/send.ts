@@ -1,4 +1,4 @@
-// sendCampaign({ id, revision }) (#126): a community manager sends a
+// sendCampaign({ id, revision }): a community manager sends a
 // reviewed draft. In one transaction it plans the segment as it stands
 // (only people with current consent), saves one recipient row per person a
 // message goes to, with the consents it rests on and its withdrawal link's

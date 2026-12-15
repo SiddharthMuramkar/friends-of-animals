@@ -1,9 +1,9 @@
-// Award schemes (#72): how each round recognises its best entries, and the
+// Award schemes: how each round recognises its best entries, and the
 // prize, if any, behind each award. Rounds themselves arrive later (school
-// round #89, FOA rounds #95/#99), so a scheme is kept per planned round:
-// the school round and the FOA final (the pilot's plan in #55). Later FOA
+// round, FOA rounds /), so a scheme is kept per planned round:
+// the school round and the FOA final (the pilot's plan). Later FOA
 // rounds take the final's scheme as their default. The default everywhere
-// is ranked 1st, 2nd and 3rd (#55).
+// is ranked 1st, 2nd and 3rd.
 //
 // Plain TypeScript with type-only relative imports, so the schema file and
 // the seed script can load it under plain Node.
@@ -38,7 +38,7 @@ export const MAX_PRIZE_LENGTH = 200;
 
 /**
  * The rounds a competition runs: the FOA final always, and a school round
- * only when institutions take part (individual entries skip it, #55). A
+ * only when institutions take part (individual entries skip it). A
  * draft with no participation chosen has only the final so far.
  */
 export function offeredRounds(

@@ -1,4 +1,4 @@
-// previewCampaign({ id }) and previewSegment({ segment }) (#126): how many
+// previewCampaign({ id }) and previewSegment({ segment }): how many
 // people a segment holds now, and the message as a recipient would read it,
 // before anything is sent. The counts come from the same plan the send
 // queues (../load-audience.ts, ../domain/audience.ts): only people with

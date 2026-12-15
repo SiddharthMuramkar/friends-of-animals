@@ -37,7 +37,7 @@ import { ApplyForm, type ApplyFormLabels } from "./_components/apply-form";
 import { acceptDeclarationsAction, withdrawAction } from "./_lib/actions";
 import type { ApplyProblem } from "./_lib/form-state";
 
-// A member's volunteering (#123): their application and where it stands,
+// A member's volunteering: their application and where it stands,
 // or the form to apply, while FOA takes applications. A 14- to 17-year-old
 // applies with a verified guardian, who approves first. Whoever has an open
 // application can withdraw it, and accepts a declaration again here when

@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { sanitizeEssayBody, type EssayBody } from "@/server/rich-text/essay";
 
 /**
- * A typed essay (#86): its paragraphs, each line a text node React escapes,
+ * A typed essay: its paragraphs, each line a text node React escapes,
  * never HTML. It passes through the `essay` profile again here (cheap and
  * idempotent), so a stored row is shown only as the profile allows.
  */

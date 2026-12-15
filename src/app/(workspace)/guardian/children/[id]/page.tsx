@@ -31,10 +31,10 @@ import { withdrawTeenInvitationAction } from "../../_lib/actions";
 import { isChildOutcome, type InviteProblem } from "../../_lib/form-state";
 import { InviteTeenForm } from "./_components/invite-teen-form";
 
-// One child's page (#81), for a guardian linked to them: their details,
+// One child's page, for a guardian linked to them: their details,
 // from 13 to 17 their own login (invite them, see the invitation waiting,
 // or that the login is linked), and where to register them for a
-// competition (#81). Anyone else gets the not-found
+// competition. Anyone else gets the not-found
 // page, streamed inside <Suspense>, so with status 200.
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -222,7 +222,7 @@ async function Child({
             {t("events")}
           </ButtonLink>
           {child.login === "linked" ? (
-            // A teen with their own login can apply to volunteer (#123).
+            // A teen with their own login can apply to volunteer.
             <ButtonLink
               href={guardianChildVolunteerPath(child.id)}
               variant="secondary"

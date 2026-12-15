@@ -1,6 +1,5 @@
-// Seeds a DISPOSABLE Neon benchmark database for the #324 latency gate
-// (`pnpm tsx scripts/latency-seed.ts`; docs/vps-exit/latency.md). Never
-// production: the normal seed refuses remote hosts and production, and so
+// Seeds a DISPOSABLE Neon benchmark database (`pnpm tsx scripts/latency-seed.ts`).
+// Never production: the normal seed refuses remote hosts and production, and so
 // does this unless all of these hold:
 //
 //   LATENCY_BENCH_CONSENT=throwaway-only
@@ -28,7 +27,7 @@ import { seedConsent } from "../src/server/seed/consent";
 import { seedIdentity } from "../src/server/seed/identity";
 import { seedSettings } from "../src/server/seed/settings";
 
-const MARKER = "foa-latency-bench throwaway (#324)";
+const MARKER = "foa-latency-bench throwaway";
 const SINGAPORE_DIRECT_HOST =
   /^ep-[a-z0-9-]+\.c-\d+\.ap-southeast-1\.aws\.neon\.tech$/;
 

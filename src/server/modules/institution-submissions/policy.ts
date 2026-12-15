@@ -1,4 +1,4 @@
-// Who may run the institution-submissions use cases (#87): their rules in
+// Who may run the institution-submissions use cases: their rules in
 // the platform policy (src/server/access/policies.ts). Everything here is
 // the institution's own business: its coordinators and its authorised
 // person, at that institution's scope, as `institution.coordinate`. Not FOA

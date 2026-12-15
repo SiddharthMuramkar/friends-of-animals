@@ -1,4 +1,4 @@
-// Getting a sold artwork to its buyer (#133). A delivery starts when the lot
+// Getting a sold artwork to its buyer. A delivery starts when the lot
 // is sold and waits for the buyer's address. The auction manager dispatches
 // it with a courier and tracking number, then marks it delivered. The buyer
 // confirms receipt, or the manager records receipt for them once it is

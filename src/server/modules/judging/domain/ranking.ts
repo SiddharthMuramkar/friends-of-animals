@@ -8,7 +8,7 @@
 // - An entry's score is the mean total of its finished sheets. Entries
 //   with no finished sheet are listed as unscored, not ranked.
 // - Higher scores rank first. Equal scores go to the stated tie-break
-//   rule (TIE_BREAK_RULE), whose wording FOA confirms (HR-40):
+//   rule (TIE_BREAK_RULE), whose wording FOA confirms:
 //     1. the higher mean on each criterion, highest weight first, rubric
 //        order breaking equal weights;
 //     2. the higher median sheet total;

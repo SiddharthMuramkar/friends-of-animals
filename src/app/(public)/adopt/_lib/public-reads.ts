@@ -45,7 +45,7 @@ export async function adoptableAnimal(
   return result.animal;
 }
 
-/** The published success stories (#130), newest first. */
+/** The published success stories, newest first.*/
 export async function publishedStories(): Promise<PublishedSuccessStory[]> {
   return as(PUBLIC_READER).listPublishedSuccessStories();
 }

@@ -1,7 +1,7 @@
-// The registration module (#75): an institution registers for a
+// The registration module: an institution registers for a
 // competition, its coordinators see which competitions they can register
 // for, and they enrol students against the registration, one by one or
-// from a CSV file (#76). Fees (#77) and the individual route (#78) join
+// from a CSV file. Fees and the individual route join
 // it. Its use cases join `as(actor)` through `registrationUseCases`.
 
 import type { UseCaseContext } from "../../use-cases";

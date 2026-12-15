@@ -1,4 +1,4 @@
-// What a directory listing's representatives read of its animals (#129):
+// What a directory listing's representatives read of its animals:
 // every adoption listing in any status, and one in full with its photos,
 // what stops it being published and the moves open to them.
 

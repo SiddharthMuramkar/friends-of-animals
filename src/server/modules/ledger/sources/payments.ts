@@ -50,9 +50,9 @@ export function eligibleCapture(db: AppDb) {
       )
     );
 
-  // Before #80a, a duplicate could move a paid batch into needs_review
+  // a duplicate could move a paid batch into needs_review
   // while its original capture remained on the batch. A donation's batch
-  // (#106) posts from the donation instead (./donations.ts).
+  // posts from the donation instead (./donations.ts).
   return and(
     eq(paymentBatch.purpose, "registration_fee"),
     or(
@@ -126,7 +126,7 @@ export async function readCapture(
     };
   }
 
-  // Captures made before #79 have no capture method and used the gateway.
+  // Captures made have no capture method and used the gateway.
   if (!row.sourceId || !row.capturedAt)
     throw new Error("Captured batch has no gateway capture");
   // Payments keeps the order total when finance confirms a different receipt.
@@ -158,7 +158,7 @@ export async function readProcessedRefund(db: AppDb, refundId: string) {
     .innerJoin(paymentBatch, eq(paymentBatch.id, refund.batchId))
     .where(and(eq(refund.id, refundId), eq(refund.status, "refunded")));
   // A duplicate returns money held in review. It did not capture this
-  // batch's fees, so there is no original ledger entry to reverse (HR-47).
+  // batch's fees, so there is no original ledger entry to reverse.
   if (!row || (row.kind === "duplicate" && row.purpose !== "auction_sale"))
     return undefined;
   if (!row.occurredAt || row.currency !== "INR")

@@ -202,7 +202,7 @@ describe("receiveGatewayWebhook", () => {
     ]);
   });
 
-  it("confirms nothing when the captured amount isn't the batch's, records the mismatch and sends the batch to review (#79)", async () => {
+  it("confirms nothing when the captured amount isn't the batch's, records the mismatch and sends the batch to review", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 2 });
     const { batchId, orderId } = await openOrder(school);
@@ -242,13 +242,13 @@ describe("receiveGatewayWebhook", () => {
     ]);
   });
 
-  it("confirms nothing for money that reaches a cancelled batch, and sends it to review (#79)", async () => {
+  it("confirms nothing for money that reaches a cancelled batch, and sends it to review", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 1 });
     const first = await openOrder(school);
     // A student is added, so paying again replaces the first batch, which
     // the gateway says is unpaid. The payer pays its order only after that
-    // (an old Checkout tab): money that goes to review (#79).
+    // (an old Checkout tab): money that goes to review.
     school.registrationIds.push(await enrol(h, school, 2));
     await openOrder(school);
     h.gateway.capture(first.orderId);
@@ -316,7 +316,7 @@ describe("receiveGatewayWebhook", () => {
     );
   });
 
-  it("confirms nobody and sends the batch to review when a student was withdrawn after the order opened (#79)", async () => {
+  it("confirms nobody and sends the batch to review when a student was withdrawn after the order opened", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 2 });
     const { batchId, orderId } = await openOrder(school);

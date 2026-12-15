@@ -1,4 +1,4 @@
-// Competition-manager corrections to a school's own round (#90). All
+// Competition-manager corrections to a school's own round. All
 // writes hold the competition, then the round, then its entries; in
 // particular a verifier cannot race a reopen (the verifier holds the
 // same round before deciding an entry).

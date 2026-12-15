@@ -1,5 +1,5 @@
 // Two people of one institution finalising its school round at the same
-// moment (#89), from separate connections on real PostgreSQL (`pnpm
+// moment, from separate connections on real PostgreSQL (`pnpm
 // test:pg`). Both lock the round row first, so one finalises; the other
 // then finds it finalised and answers round_not_editable, and only one
 // shortlist-finalised event and one audit entry exist.

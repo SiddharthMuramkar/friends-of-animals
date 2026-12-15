@@ -1,4 +1,4 @@
-// listMyRegistrations() (#78, #81): the participant dashboard's read model.
+// listMyRegistrations: the participant dashboard's read model.
 // The signed-in member's registrations, newest first: their own (on a
 // profile of their own, or, for a teen whose login is linked, on the
 // profile their guardian keeps) and, for a guardian, those of each child
@@ -52,8 +52,8 @@ export type MyRegistration = {
   childId: string | null;
   /**
    * What a held registration waits for: a guardian to confirm the teen
-   * who registered alone (#81), or the guardian's participation consent
-   * (#82), or launch approval; null when it isn't held.
+   * who registered alone, or the guardian's participation consent
+   *or launch approval; null when it isn't held.
    */
   heldFor: "guardian" | "consent" | "unavailable" | null;
   createdAt: Date;
@@ -62,7 +62,7 @@ export type MyRegistration = {
 type Visible = { whose: "mine" | "child"; pays: boolean };
 
 /**
- * The profiles whose registrations (and entries, #85) `userId` sees, and
+ * The profiles whose registrations (entries) `userId` sees, and
  * how.
  */
 export async function visibleProfiles(
@@ -177,7 +177,7 @@ export async function listMyRegistrations(
     const canContinue =
       row.status === "pending_guardian" && row.ownerKind === "self" && nowAdult;
     const hasParticipation = !refusals.has(row.registrationId);
-    // A confirmed row's refusal only gates entry submission (#85).
+    // A confirmed row's refusal only gates entry submission.
     const refusal =
       row.status === "confirmed" ? undefined : refusals.get(row.registrationId);
     let heldFor: MyRegistration["heldFor"] = null;

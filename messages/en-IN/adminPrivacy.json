@@ -347,8 +347,8 @@
           "verified_at": "When the guardian confirmed the declaration with a one-time code sent to them"
         },
         "guardian_invitation": {
-          "accepted_by_user_id": "Records which account accepted the invitation as the teen's own, or a teen's guardian request as their guardian (#81)",
-          "contact_ciphertext": "The email a guardian invited their teen to an own login at, or a teen gave for the guardian they asked (#81), to send the link (encrypted)",
+          "accepted_by_user_id": "Records which account accepted the invitation as the teen's own, or a teen's guardian request as their guardian",
+          "contact_ciphertext": "The email a guardian invited their teen to an own login at, or a teen gave for the guardian they asked, to send the link (encrypted)",
           "contact_hash": "A keyed hash of the invited email, to check that the teen or guardian accepting signed in with it",
           "guardian_id": "Says which guardian sent the invitation, or accepted a teen's request",
           "invitee_name_ciphertext": "The name a teen gave for the parent or guardian they asked FOA to contact, to greet them in the request (encrypted)",
@@ -493,7 +493,7 @@
           "guardian_relationship": "Says whether the contact is the minor's parent or legal guardian",
           "identity_hash": "A keyed hash of the name and date of birth that spots the same student entered twice, without reading either",
           "login_user_id": "Links a guardian's 13- to 17-year-old child to their own login, so they take part themselves",
-          "owner_user_id": "Links an adult's own profile to their account, or a child's profile to the guardian who keeps it (#81), so only they see and act on it",
+          "owner_user_id": "Links an adult's own profile to their account, or a child's profile to the guardian who keeps it, so only they see and act on it",
           "participant_code": "The FOA Participant ID that names an adult to FOA across competitions; never a way to sign in",
           "phone_ciphertext": "Reaches an adult student, or an adult registered on their own, about their entry (encrypted)",
           "pin_code": "Locates the participant for regional rounds and reports (an adult abroad gives their postal code)",
@@ -507,7 +507,7 @@
           "capture_occurred_by": "Records the signed event’s latest possible occurrence instant so a winning auction payment can be reconciled against its deadline."
         },
         "payment_batch": {
-          "payer_user_id": "Records who paid an institution's fees, or an adult their own (#78), so the receipt reaches them and FOA can answer a query about the payment"
+          "payer_user_id": "Records who paid an institution's fees, or an adult their own, so the receipt reaches them and FOA can answer a query about the payment"
         },
         "payment_review_case": {
           "resolution_reason": "Why staff accepted, refunded or kept a payment in review: free text that may name the payer or what they said",

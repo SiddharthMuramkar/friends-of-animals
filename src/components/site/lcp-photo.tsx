@@ -6,7 +6,7 @@ import { PhotoFigure, type PhotoProps, photoImage } from "./photo-figure";
 // The LCP image loads eagerly at high priority: the docs prefer that to
 // `preload`, and React still adds the <link rel="preload"> for an eager
 // image. It gets no blur, which would paint after the photo and become the
-// LCP entry (#37).
+// LCP entry.
 const LCP_IMAGE = {
   loading: "eager",
   fetchPriority: "high",
@@ -19,7 +19,7 @@ const LCP_IMAGE = {
  * blur to clear, next/image's client component would only hydrate the
  * <img>, so this renders the same <img> from the server alone
  * (getImageProps). A page whose only photo this is loads none of
- * next/image's client code, about 5.7 kB gzipped (#55: /contact's 170 kB
+ * next/image's client code, about 5.7 kB gzipped (/contact's 170 kB
  * budget). Photo with `preload` renders this too.
  */
 export function LcpPhoto(props: PhotoProps) {

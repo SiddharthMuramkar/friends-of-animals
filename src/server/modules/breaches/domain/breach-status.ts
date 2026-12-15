@@ -1,4 +1,4 @@
-// The life of a personal-data breach record (#116). Staff record a breach
+// The life of a personal-data breach record. Staff record a breach
 // as soon as FOA becomes aware of it, and it starts `open`. It is
 // contained, and affected people and the authority are notified; a notice
 // may go out before containment. A breach that needs no notice (no

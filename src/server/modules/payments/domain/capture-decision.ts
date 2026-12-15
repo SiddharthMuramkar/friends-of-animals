@@ -4,7 +4,7 @@
 // through the gateway port and applies this decision in one transaction.
 // So it never matters in what order the signals arrive, or how often: a
 // batch that is already captured stays as it is, and a payment the batch
-// already accounts for (captured with, or in review, #79) is never acted on
+// already accounts for (captured with, or in review) is never acted on
 // twice. Pure; types only.
 
 import type { PaymentBatchStatus } from "./batch-status";
@@ -17,7 +17,7 @@ export type GatewayPayment = {
   amountMinor: bigint;
   /** As the gateway sends it, e.g. "INR". */
   currency: string;
-  /** Whether the card or account was issued outside India (#106): money
+  /** Whether the card or account was issued outside India: money
    * from abroad, which a donation can't take while FCRA is off. */
   international: boolean;
 };
@@ -29,14 +29,14 @@ export type BatchForCapture = {
   orderId: string | null;
   amountMinor: bigint;
   currency: "INR";
-  /** The payments the batch already accounts for (#79): the one it was
+  /** The payments the batch already accounts for: the one it was
    * captured with and each one with a review case. Never acted on again. */
   knownPaymentIds: readonly string[];
 };
 
 export type CaptureDecision =
   /** Capture the batch with `paymentId`. `otherCapturedIds` were also
-   * captured on the same order: a double payment for review (#79). */
+   * captured on the same order: a double payment for review.*/
   | { kind: "capture"; paymentId: string; otherCapturedIds: string[] }
   /** Nothing to do: the batch was captured before. */
   | { kind: "already_captured" }
@@ -46,10 +46,10 @@ export type CaptureDecision =
    * Never confirm; record it for finance. */
   | { kind: "amount_mismatch"; paymentId: string }
   /** Money arrived for a batch that failed or was cancelled. Never confirm
-   * and never refund automatically; it goes to review (#79). */
+   * and never refund automatically; it goes to review.*/
   | { kind: "not_payable"; paymentId: string }
   /** New captured payments on a batch that is paid or in review already
-   * (#79): each is a second payment, for review. */
+   *each is a second payment, for review.*/
   | { kind: "extra_captures"; paymentIds: string[] }
   /** Nothing to do: the batch is in review and no payment is new. */
   | { kind: "in_review" };

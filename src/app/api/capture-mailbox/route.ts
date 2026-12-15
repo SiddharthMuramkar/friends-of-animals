@@ -5,7 +5,7 @@ import { db } from "@/server/db";
 import { readMailbox } from "@/server/mailbox/read-mailbox";
 import { systemClock } from "@/server/ports/clock";
 
-// The capture mailbox for the Seam 2 journeys: GET with the address in the
+// The capture mailbox for the E2E journeys: GET with the address in the
 // x-capture-mailbox-to header (not the URL, which request logs keep) and the
 // x-capture-mailbox-token header. Rules in src/server/mailbox/read-mailbox.ts.
 

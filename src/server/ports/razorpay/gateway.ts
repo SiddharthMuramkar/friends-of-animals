@@ -1,11 +1,11 @@
-// The Razorpay adapter of the payment-gateway port (#77), over `fetch`
+// The Razorpay adapter of the payment-gateway port, over `fetch`
 // with no SDK: two endpoints and two HMAC checks don't justify one.
 //   - createOrder: POST /v1/orders, Basic auth with the key pair, the amount
 //     as whole paise (a JSON number, so at most 2^53 - 1), INR, the batch
 //     id as receipt.
 //   - fetchOrderPayments: GET /v1/orders/{id}/payments, each attempt's
 //     status, amount (bigint paise) and currency.
-//   - refund (#80): POST /v1/payments/{id}/refund at normal speed with the
+//   - refund: POST /v1/payments/{id}/refund at normal speed with the
 //     amount in whole paise and our notes, and the idempotency key in
 //     X-Refund-Idempotency, so a retry after a lost answer returns the
 //     refund the first call made.
@@ -85,7 +85,7 @@ const paymentEntity = z.object({
   amount: z.number().int().nonnegative(),
   currency: z.string().min(1),
   // Required: a payment that doesn't say where its card is from is never
-  // taken as domestic (#106).
+  // taken as domestic.
   international: z.boolean(),
 });
 

@@ -1,4 +1,4 @@
-// Where a visitor's browser loads a post's uploaded images (#112b): their
+// Where a visitor's browser loads a post's uploaded images: their
 // public copies only (`<prefix>public/cms_image/<fileId>/<kind>.webp` in the
 // public bucket, ./images.ts), at the public bucket's own domain. The
 // original's key is never read here, so no URL built here can name it. An

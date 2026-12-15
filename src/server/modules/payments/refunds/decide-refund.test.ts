@@ -17,7 +17,7 @@ import {
   type CapturedBatch,
 } from "./testing";
 
-// #80 slice 2: finance approves or rejects a requested refund behind a
+//  slice 2: finance approves or rejects a requested refund behind a
 // fresh second factor, never their own request. An approved refund goes
 // to the gateway from the outbox (refunds.send): the drain sends it for
 // the exact amount, keyed by the refund's id, and once the gateway has

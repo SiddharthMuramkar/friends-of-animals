@@ -1,4 +1,4 @@
-// Physical artwork (#93): the original work FOA asks a verified entry to
+// Physical artwork: the original work FOA asks a verified entry to
 // courier in, one row per entry. The status enum holds every value the
 // module will need (src/server/modules/physical-artwork/domain/status.ts),
 // and no DDL here names one of them, so later tickets add moves without

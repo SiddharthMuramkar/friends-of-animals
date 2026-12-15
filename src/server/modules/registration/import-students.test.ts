@@ -117,7 +117,7 @@ describe("importStudents", () => {
     ).toHaveLength(30);
   });
 
-  it("enrols the good rows of a mixed file and names each bad row, its cells and #75's problems, writing nothing for them", async () => {
+  it("enrols the good rows of a mixed file and names each bad row, its cells and student validation problems, writing nothing for them", async () => {
     const h = await createHarness();
     const school = await registeredSchool(h);
     const rows = [

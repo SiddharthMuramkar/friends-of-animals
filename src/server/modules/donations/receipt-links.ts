@@ -1,5 +1,5 @@
-// Receipts behind links (#106). A receipt is only ever opened through a
-// 7-day link (#55): the token's SHA-256 finds it, and nothing extends an
+// Receipts behind links. A receipt is only ever opened through a
+// 7-day link: the token's SHA-256 finds it, and nothing extends an
 // old link; a new one is a new token.
 //
 //   getReceiptByToken          anyone holding the link: the frozen receipt,
@@ -179,7 +179,7 @@ export type RequestReceiptLinkByEmailResult =
       retryAfterSeconds: number;
     };
 
-/** Asks per address and per network, per hour (HR-51 confirms them). */
+/** Asks per address and per network, per hour (confirms them).*/
 export const RECEIPT_REQUEST_LIMITS = {
   perEmailPerHour: 5,
   perNetworkPerHour: 20,

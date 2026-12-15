@@ -1,4 +1,4 @@
-// Moving an entry for FOA verification (#92), for the verification module,
+// Moving an entry for FOA verification, for the verification module,
 // inside its transaction with the entry locked: forwarded to FOA, verified,
 // sent back, or resubmitted. The entry machine checks each move, and each
 // is written with one entry_transition row and one audit row, so the

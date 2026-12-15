@@ -1,4 +1,4 @@
-// Announcements (#84): what a competition manager tells a competition's
+// Announcements: what a competition manager tells a competition's
 // confirmed registrants, as structured plain-text sections (never HTML),
 // a draft until it is sent. Sending stamps who sent it, when, and how many
 // people it was planned for; the fan-out goes through the notifications

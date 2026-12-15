@@ -1,5 +1,5 @@
-// Whether a competition takes registrations right now (#75). The status,
-// which the schedule moves (#71), says whether registration has opened.
+// Whether a competition takes registrations right now. The status,
+// which the schedule moves, says whether registration has opened.
 // The clock only guards the close: if the worker runs late and the status
 // still reads open after the closing instant, registration is closed
 // anyway. A status this file does not know (a later stage, or cancelled)
@@ -15,7 +15,7 @@ export type RegistrationWindow =
   | "closed";
 
 export type WindowFacts = {
-  /** The competition's status, as #70a, #71 and later tickets name it. */
+  /** The competition's status, as, and later tickets name it.*/
   status: string;
   /** The registration-close key date, if one is set. */
   registrationClosesAt: Date | null;

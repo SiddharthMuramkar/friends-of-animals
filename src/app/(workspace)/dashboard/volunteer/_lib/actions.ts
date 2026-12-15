@@ -15,7 +15,7 @@ import {
   type ApplyState,
 } from "./form-state";
 
-// The member's volunteer forms (#123). Each calls one use case, which
+// The member's volunteer forms. Each calls one use case, which
 // authorizes the signed-in member and checks the input. Applying comes back
 // to the form after a refusal, with everything that was sent; the other
 // forms post and come back to the page with what happened (`done`).

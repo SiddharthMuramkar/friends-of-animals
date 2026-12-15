@@ -1,11 +1,11 @@
-// Refunds (#80): money a payment batch captured, going back.
+// Refunds: money a payment batch captured, going back.
 //
 // - refund: one refund of one batch. A discretionary refund (a competition
 //   manager or staff admin asked) waits for finance; a cancellation (80b)
-//   or a duplicate (a payment review resolved with a refund, #79) is
+//   or a duplicate (a payment review resolved with a refund) is
 //   approved the moment it is made. Its kinds, statuses and methods come
 //   from the pure machine (src/server/modules/payments/domain/refund-status.ts).
-//   Never deleted: money records outlive accounts (HR-31), so a person's
+//   Never deleted: money records outlive accounts, so a person's
 //   id goes to null instead.
 // - refund_item: one registration of the batch a refund returns, with the
 //   fee it gives back. While `released_at` is null the refund holds the
@@ -67,7 +67,7 @@ export const refund = pgTable(
     batchId: uuid("batch_id")
       .notNull()
       .references(() => paymentBatch.id, { onDelete: "restrict" }),
-    /** The review case a duplicate refund settles (#79); null otherwise. */
+    /** The review case a duplicate refund settles; null otherwise.*/
     reviewCaseId: uuid("review_case_id").references(
       () => paymentReviewCase.id,
       { onDelete: "restrict" }
@@ -77,7 +77,7 @@ export const refund = pgTable(
     kind: refundKindEnum().notNull(),
     status: refundStatusEnum().notNull(),
     method: refundMethodEnum().notNull(),
-    /** Paise, a bigint end to end (#55). */
+    /** Paise, a bigint end to end.*/
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
     /** Registrations covered by this refund with no paise allocated. */
     zeroShareRegistrationIds: uuid("zero_share_registration_ids")
@@ -126,7 +126,7 @@ export const refund = pgTable(
   },
   (table) => [
     check("refund_amount_positive", sql`${table.amountMinor} > 0`),
-    // FOA takes and refunds domestic INR only (#55).
+    // FOA takes and refunds domestic INR only.
     check("refund_currency_inr", sql`${table.currency} = 'INR'`),
     check("refund_attempt_positive", sql`${table.attempt} >= 1`),
     check("refund_reason_present", sql`length(trim(${table.reason})) > 0`),

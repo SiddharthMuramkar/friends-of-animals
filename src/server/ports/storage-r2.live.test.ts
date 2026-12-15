@@ -1,11 +1,11 @@
 // The ObjectStorage contract against a real R2 bucket. Not part of
 // `pnpm test`: it needs a non-production bucket and a token for it (owner
-// residue HR-06). Run it by hand with
+// residue). Run it by hand with
 //
 //   R2_ACCOUNT_ID=… R2_MEDIA_ACCESS_KEY_ID=… R2_MEDIA_SECRET_ACCESS_KEY=… \
 //     R2_BUCKET=… pnpm test:live
 //
-// It uses the media consumer's key pair (#349): its token reads and writes
+// It uses the media consumer's key pair: its token reads and writes
 // objects, which every verb of the contract needs.
 //
 // Each run works under a folder of its own and deletes it at the end.
@@ -22,7 +22,7 @@ function required(name: string): string {
   if (!value) {
     throw new Error(
       `${name} is not set. The live contract needs a non-production R2 ` +
-        "bucket and a token scoped to it (HR-06)."
+        "bucket and a token scoped to it."
     );
   }
   return value;

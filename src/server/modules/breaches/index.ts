@@ -1,4 +1,4 @@
-// The breach log (#116): personal-data breaches, their timeline, and the
+// The breach log: personal-data breaches, their timeline, and the
 // notices to affected people and the authority. Its use cases join
 // `as(actor)` through `breachesUseCases`.
 

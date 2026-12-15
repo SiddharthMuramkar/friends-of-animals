@@ -27,7 +27,7 @@ import {
   PREVIEW_REHEARSAL_ENV,
 } from "./testing";
 
-// #504: the ticket's path on the protected Vercel Preview rehearsal, built
+// the ticket's path on the protected Vercel Preview rehearsal, built
 // the way the deployment builds it (APP_ENV=production, VERCEL=1,
 // VERCEL_ENV=preview, Razorpay test keys, a Resend key), against the
 // repo's fakes of Razorpay's API and Resend's. The live run swaps the
@@ -127,7 +127,7 @@ function receiptLinkIn(text: string): string {
   return token[1]!;
 }
 
-describe("donations on the Preview rehearsal, Razorpay test mode and Resend (#504)", () => {
+describe("donations on the Preview rehearsal, Razorpay test mode and Resend", () => {
   it("a guest's donation is captured, receipted, emailed, reissued, refunded and cancelled", async () => {
     const h = await createHarness();
     await openDonations(h);

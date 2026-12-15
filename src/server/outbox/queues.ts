@@ -1,4 +1,4 @@
-// Which relay runs which handlers (#349). Three queues, each with its own
+// Which relay runs which handlers. Three queues, each with its own
 // Queue topic and consumer:
 //   - default: sign-ups, reminders, email and the rest (the Worker's
 //     /api/queues/outbox);
@@ -9,7 +9,7 @@
 // Scan and media are drained by the media worker's private routes,
 // which claims only the handlers whose processing is set up
 // (runnableHandlers). Local drains: /api/preview/drain takes default and
-// scan; the local media worker takes scan and media. The Seam 1 harness
+// scan; the local media worker takes scan and media. The unit-test harness
 // drains every queue.
 //
 // Loads under plain Node (the worker): no "server-only", no Next imports.
@@ -47,13 +47,13 @@ export const HANDLER_LEASE_MS: Readonly<Partial<Record<HandlerName, number>>> =
     // ffmpeg's deadline for a 3-minute clip is 13 minutes
     // (planVideoTranscode), plus a minute each for the probe and poster.
     "files.process_video": 20 * MINUTE,
-    // Placeholder until #354 measures a Sandbox Scan (cold start, signature
+    // Placeholder measures a Sandbox Scan (cold start, signature
     // load, the scan itself). It must stay above the media consumer's
     // maxDuration (src/app/api/queues/scan/route.ts).
     "files.scan_file": 10 * MINUTE,
   };
 
-/** A queue a relay drains, several at once, or "all" (the Seam 1 harness). */
+/** A queue a relay drains, several at once, or "all" (the unit-test harness).*/
 export type QueueName = WakeQueue | "all";
 
 const DEDICATED: ReadonlySet<string> = new Set(
@@ -92,7 +92,7 @@ export type MediaCapability =
   | "scan"
   | "images"
   | "certificates"
-  // Outside the pilot (#327): never set up in production.
+  // Outside the pilot: never set up in production.
   | "video"
   | "essay_pdf"
   | "stamping";
@@ -106,7 +106,7 @@ const NEEDS: Record<
   "files.process_video": ["storage", "video"],
   "files.process_pdf": ["storage", "essay_pdf"],
   "certificate.render": ["storage", "certificates"],
-  // Plain JavaScript in the consumer itself, no Sandbox (#352).
+  // Plain JavaScript in the consumer itself, no Sandbox.
   "certificates.build_archive": ["storage"],
   "certificates.sweep_output": ["storage"],
   "stamping.render": ["storage", "stamping"],

@@ -1,4 +1,4 @@
-// Granting, revoking and listing scoped roles (#59).
+// Granting, revoking and listing scoped roles.
 //
 //   grantRole({ userId, role, scope })   → super admin (or the operator's CLI)
 //   revokeRole({ userId, role, scope })  → super admin
@@ -136,7 +136,7 @@ export async function grantRole(
       .onConflictDoNothing()
       .returning({ id: userRole.id });
     if (!inserted) return { ok: true, changed: false, grant } as const;
-    // Staff sessions are shorter (#60): the grantee's open ones too.
+    // Staff sessions are shorter: the grantee's open ones too.
     if (isStaffRole(grant.role)) await capSessionsAtStaffLifetime(tx, userId);
 
     await recordAudit(tx, ctx, {

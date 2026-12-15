@@ -1,4 +1,4 @@
-// The refund rows the refund use cases share (#80): what a batch has left
+// The refund rows the refund use cases share: what a batch has left
 // to refund, locking a refund, letting its items go, and what a refunded
 // refund does to its registrations. Not use cases: callers have authorised
 // their actor and pass their transaction.
@@ -64,7 +64,7 @@ export function checkRefundText(
   return { ok: true, text };
 }
 
-/** The receipt accepted by finance, including captures confirmed before #80b. */
+/** The receipt accepted by finance, including captures confirmed.*/
 export const acceptedReviewOfBatch = and(
   eq(paymentReviewCase.batchId, paymentBatch.id),
   eq(paymentReviewCase.gatewayPaymentId, paymentBatch.gatewayPaymentId),
@@ -76,7 +76,7 @@ export const acceptedReviewOfBatch = and(
  * The refunds of `batchIds` that count against each batch's original
  * receipt, including ones with no items: every one not rejected that
  * returns the captured payment, or, for a batch paid offline, every manual
- * one but a duplicate's (#80b).
+ * one but a duplicate's.
  */
 export async function refundsAgainstCapture(db: AppDb, batchIds: string[]) {
   if (batchIds.length === 0) return [];
@@ -119,7 +119,7 @@ type RefundableCapture =
 /**
  * The refundable amount and allocation for every registration the batch
  * holds. `excludeRefundIds` reads the batch as if those refunds held and
- * committed nothing: a cancellation consolidating its own refund (#80b).
+ * committed nothing: a cancellation consolidating its own refund.
  */
 export async function refundableBatch(
   db: AppDb,

@@ -1,23 +1,23 @@
-// payForMyRegistration({ registrationId }) (#78): an adult pays the fee for
-// their own registration, or a guardian for their child's (#81), as a
+// payForMyRegistration({ registrationId }): an adult pays the fee for
+// their own registration, or a guardian for their child's, as a
 // payment batch of one, on the payments
-// module's machinery (#77): one batch holds the registration at the
+// module's machinery: one batch holds the registration at the
 // competition's individual fee (bigint paise), the gateway gets one order
 // for it, and only the gateway's own record confirms it
 // (../payments/sync-batch.ts), with a registration number.
 //
 // - A free competition (fee 0) confirms the registration at once, with no
 //   batch and no order.
-// - A minor's registration held until a guardian verifies (#81) can't be
+// - A minor's registration held until a guardian verifies can't be
 //   paid for or confirmed, free or not: `awaiting_guardian`; nor one whose
-//   guardian withdrew participation consent since it was released (#82):
+//   guardian withdrew participation consent since it was released:
 //   `participation_consent_required`.
 // - Paying again while the order is open returns the same order. Before
 //   reusing or replacing an open order it is synced with the gateway first,
 //   since it may have been paid with neither the Checkout return nor the
 //   webhook in yet; while the gateway can't answer, nothing changes.
 // - A fee that changed since the order opened (only before registration
-//   opens, #72) cancels the old batch and opens a new one.
+//   opens,) cancels the old batch and opens a new one.
 // - No transaction stays open across a gateway call.
 //
 // Somebody else's registration, or one that doesn't exist, is refused the
@@ -281,7 +281,7 @@ async function planPayment(
             : "participation_consent_required",
       });
     }
-    // A payment for it is in review (#79): staff decide, nobody pays again.
+    // A payment for it is in review: staff decide, nobody pays again.
     const [inReview] = await heldInReview(tx, registrationId);
     if (inReview) return done({ ok: false, error: "nothing_to_pay" });
     const fee = (await getRegistrationTerms(tx, mine.competitionId))?.fees

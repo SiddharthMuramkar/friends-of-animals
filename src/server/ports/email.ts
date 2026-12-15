@@ -2,9 +2,9 @@
 // Adapters:
 //   - capture (src/server/ports/email-capture.ts): stores each message in the
 //     capture mailbox; every environment except production.
-//   - the in-memory fake (src/test/fakes/email.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/email.ts): unit-test tests.
 //   - Resend (src/server/ports/email-resend.ts): production, for the
-//     templates email-sender-for.ts allows (ADR-0011).
+//     templates email-sender-for.ts allows.
 //   - unconfiguredEmailSender: refuses every other production message.
 // Adapters that deliver messages pass ./email.contract.ts.
 
@@ -73,7 +73,7 @@ export function subjectHasBreak(subject: string): boolean {
 /**
  * `subject` on one line: each run of line breaks and control characters
  * becomes one space, and the ends are trimmed. For subjects rendered from
- * stored templates and people's names (#69).
+ * stored templates and people's names.
  */
 export function oneLineSubject(subject: string): string {
   return subject.replace(SUBJECT_BREAK, " ").trim();

@@ -18,7 +18,7 @@ export const APP_ROUTES = {
   adminAudit: "/admin/audit",
   secondFactor: "/auth/second-factor",
   stepUp: "/auth/step-up",
-  /** The file upload demo (#63): every environment but production. */
+  /** The file upload demo: every environment but production.*/
   accountFiles: "/account/files",
   adminSettings: "/admin/settings",
   accountConsents: "/account/consents",
@@ -40,15 +40,15 @@ export const APP_ROUTES = {
   adminBlog: "/admin/blog",
   adminNewBlogPost: "/admin/blog/new",
   institutionCompetitions: "/institution/competitions",
-  /** The participant dashboard (#78): an adult's own registrations. */
+  /** The participant dashboard: an adult's own registrations.*/
   participant: "/participant",
-  /** A guardian's children (#81), and where they declare and verify. */
+  /** A guardian's children, and where they declare and verify.*/
   guardian: "/guardian",
   guardianRegister: "/guardian/register",
   guardianNewChild: "/guardian/children/new",
 } as const;
 
-/** One child's page, for the guardian who looks after them (#81). */
+/** One child's page, for the guardian who looks after them.*/
 export function guardianChildPath(childId: string): string {
   return `/guardian/children/${encodeURIComponent(childId)}`;
 }
@@ -57,13 +57,13 @@ export function guardianChildConsentsPath(childId: string): string {
   return `${guardianChildPath(childId)}/consents`;
 }
 
-/** A competition's judging guide, for the institutions taking part (#88). */
+/** A competition's judging guide, for the institutions taking part.*/
 export function judgingGuidePath(competitionCode: string): string {
   return `/institution/competitions/${encodeURIComponent(competitionCode)}/judging-guide`;
 }
 
 /**
- * Payments needing review (#79): finance, staff admins, super admins.
+ * Payments needing review: finance, staff admins, super admins.
  * Listed with APP_ROUTE_TEMPLATES rather than in APP_ROUTES: the header
  * ships APP_ROUTES to every page, and /contact sits at the JS budget
  * (SPEC §13.2).
@@ -73,41 +73,41 @@ export const ADMIN_PAYMENTS_REVIEW = "/admin/payments/review";
 export const ADMIN_GUARDIAN_WITHDRAWAL =
   "/admin/consent-forms/guardian-withdrawal";
 
-/** The staff data inventory (#114). */
+/** The staff data inventory.*/
 export const ADMIN_PRIVACY = "/admin/privacy";
 
-/** The grievance officer's queue of privacy requests (#115). */
+/** The grievance officer's queue of privacy requests.*/
 export const ADMIN_PRIVACY_REQUESTS = "/admin/privacy/requests";
 
-/** One privacy request, for the grievance officer (#115). */
+/** One privacy request, for the grievance officer.*/
 export function adminPrivacyRequestPath(requestId: string): string {
   return `${ADMIN_PRIVACY_REQUESTS}/${encodeURIComponent(requestId)}`;
 }
 
-/** A user's own privacy requests, and where they make one (#115). */
+/** A user's own privacy requests, and where they make one.*/
 export const MY_PRIVACY_REQUESTS = "/dashboard/privacy";
 export const NEW_PRIVACY_REQUEST = "/dashboard/privacy/new";
 
-/** One of a user's privacy requests (#115). */
+/** One of a user's privacy requests.*/
 export function myPrivacyRequestPath(requestId: string): string {
   return `${MY_PRIVACY_REQUESTS}/${encodeURIComponent(requestId)}`;
 }
 
-/** One payment batch in the admin area (#79): record an offline payment. */
+/** One payment batch in the admin area: record an offline payment.*/
 export function adminPaymentBatchPath(batchId: string): string {
   return `/admin/payments/batches/${encodeURIComponent(batchId)}`;
 }
 
-/** One payment needing review in the admin area (#79). */
+/** One payment needing review in the admin area.*/
 export function adminPaymentReviewCasePath(caseId: string): string {
   return `${ADMIN_PAYMENTS_REVIEW}/${encodeURIComponent(caseId)}`;
 }
 
 /**
- * Refunds (#80): the finance queue and each refund's page. Listed with
+ * Refunds: the finance queue and each refund's page. Listed with
  * APP_ROUTE_TEMPLATES rather than in APP_ROUTES, like the payments pages.
  */
-/** Role-scoped home and aggregate competition reports (#117). */
+/** Role-scoped home and aggregate competition reports.*/
 export const ADMIN_HOME = "/admin";
 export const ADMIN_REPORTS = "/admin/reports";
 export const ADMIN_OBJECTIVES = `${ADMIN_REPORTS}/objectives`;
@@ -125,7 +125,7 @@ export const ADMIN_LEDGER = "/admin/ledger";
 export const ADMIN_AUCTION_PROCEEDS = `${ADMIN_LEDGER}/auction-proceeds`;
 export const ADMIN_LEDGER_ACCOUNTS = `${ADMIN_LEDGER}/accounts`;
 export const ADMIN_NEW_LEDGER_ENTRY = `${ADMIN_LEDGER}/entries/new`;
-/** Period lock, two-approver requests, budgets and the accountant's export (#109). */
+/** Period lock, two-approver requests, budgets and the accountant's export.*/
 export const ADMIN_LEDGER_PERIODS = `${ADMIN_LEDGER}/periods`;
 export const ADMIN_LEDGER_APPROVALS = `${ADMIN_LEDGER}/approvals`;
 export const ADMIN_LEDGER_BUDGETS = `${ADMIN_LEDGER}/budgets`;
@@ -138,7 +138,7 @@ export function adminLedgerPostingPath(seq: bigint | string): string {
 }
 
 /**
- * A participant's entries (#85): their list, the form for a registration's
+ * A participant's entries: their list, the form for a registration's
  * first upload, and each entry's page by its Entry ID.
  */
 export const PARTICIPANT_ENTRIES = "/participant/entries";
@@ -158,7 +158,7 @@ export function adminRefundPath(refundId: string): string {
   return `${ADMIN_REFUNDS}/${encodeURIComponent(refundId)}`;
 }
 
-/** Finance's donations (#106): the list and each donation's page. */
+/** Finance's donations: the list and each donation's page.*/
 export const ADMIN_DONATIONS = "/admin/donations";
 export const ADMIN_OFFLINE_DONATION = `${ADMIN_DONATIONS}/offline` as const;
 export const ADMIN_RECURRING_DONATIONS = "/admin/donations/recurring";
@@ -174,7 +174,7 @@ export function adminDonationPath(donationId: string): string {
 }
 
 /**
- * Volunteering (#123): a member's application, a guardian's view of their
+ * Volunteering: a member's application, a guardian's view of their
  * teen's, and the community team's queue. Listed with APP_ROUTE_TEMPLATES
  * rather than in APP_ROUTES, like the payments pages.
  */
@@ -221,7 +221,7 @@ export function guardianChildVolunteerPath(childId: string): string {
   return `${guardianChildPath(childId)}/volunteer`;
 }
 
-/** The breach log and its staff-only detail pages (#116). */
+/** The breach log and its staff-only detail pages.*/
 export const ADMIN_BREACHES = "/admin/breaches";
 
 export function adminBreachPath(breachId: string): string {
@@ -229,7 +229,7 @@ export function adminBreachPath(breachId: string): string {
 }
 
 /**
- * The NGO directory (#127): registering a listing, the listings a person
+ * The NGO directory: registering a listing, the listings a person
  * acts for, and the staff review queue. Listed with APP_ROUTE_TEMPLATES
  * rather than in APP_ROUTES, like the payments pages. The public listing
  * page, /ngos/<slug>, is outside the signed-in tree.
@@ -259,7 +259,7 @@ export function publicListingPath(slug: string): string {
 }
 
 /**
- * A directory listing's animals for adoption (#129), managed by its
+ * A directory listing's animals for adoption, managed by its
  * representatives. Listed with APP_ROUTE_TEMPLATES. The public pages,
  * /adopt and /adopt/<slug>, are in src/lib/routes.ts.
  */
@@ -285,7 +285,7 @@ export function editAdoptionPath(
   return `${adoptionPath(listingId, adoptionId)}/edit`;
 }
 
-/** An animal's applications, for its organisation (#130). */
+/** An animal's applications, for its organisation.*/
 export function adoptionApplicationsPath(
   listingId: string,
   adoptionId: string
@@ -294,7 +294,7 @@ export function adoptionApplicationsPath(
 }
 
 /**
- * Adoption applications (#130): an applicant's own, where they apply, and
+ * Adoption applications: an applicant's own, where they apply, and
  * the adoption coordinator's queue. Listed with APP_ROUTE_TEMPLATES. The
  * public stories page, /adopt/stories, is in src/lib/routes.ts.
  */
@@ -356,13 +356,13 @@ export function adminAdoptionApplicationPath(applicationId: string): string {
 }
 
 /**
- * Adopters' success stories (#130), public. Kept out of src/lib/routes.ts:
+ * Adopters' success stories, public. Kept out of src/lib/routes.ts:
  * its ROUTES ship to every page's browser code, and /awareness sits at the
  * JS budget. The sitemap lists it by hand.
  */
 export const ADOPTION_STORIES_PATH = "/adopt/stories";
 
-/** Published ledger figures (#110); kept out of the shared client registry. */
+/** Published ledger figures; kept out of the shared client registry.*/
 export const TRANSPARENCY_PATH = "/transparency";
 export function transparencyYearPath(fy: string): string {
   return `${TRANSPARENCY_PATH}?fy=${encodeURIComponent(fy)}`;
@@ -373,7 +373,7 @@ export function adoptableAnimalPath(slug: string): string {
   return `/adopt/${encodeURIComponent(slug)}`;
 }
 
-/** Campaigns to consented segments (#126): the list, the composer, each one. */
+/** Campaigns to consented segments: the list, the composer, each one.*/
 export const ADMIN_SURVEYS = "/admin/surveys";
 export const DASHBOARD_INVITATIONS = "/dashboard/invitations";
 export const DASHBOARD_SURVEYS = "/dashboard/surveys";
@@ -401,7 +401,7 @@ export function adminBatchRefundPath(batchId: string): string {
 }
 
 /**
- * Where a super admin cancels a competition (#80). Listed with
+ * Where a super admin cancels a competition. Listed with
  * APP_ROUTE_TEMPLATES rather than in APP_ROUTES, like the payments pages.
  */
 export function adminSchoolRoundsPath(competitionId: string): string {
@@ -426,13 +426,13 @@ export function adminConsentFormPath(formId: string): string {
   return `${APP_ROUTES.adminConsentForms}/${encodeURIComponent(formId)}`;
 }
 
-/** One post's editor in the admin area (#112). */
+/** One post's editor in the admin area.*/
 export function adminBlogPostPath(postId: string): string {
   return `${APP_ROUTES.adminBlog}/${encodeURIComponent(postId)}`;
 }
 
 /**
- * The competitions one institution can register for (#75), for its
+ * The competitions one institution can register for, for its
  * coordinators and its authorised person.
  */
 export function institutionCompetitionsPath(institutionId: string): string {
@@ -441,7 +441,7 @@ export function institutionCompetitionsPath(institutionId: string): string {
 }
 
 /**
- * One institution registration's students (#75): the coordinator
+ * One institution registration's students: the coordinator
  * dashboard, for the institution the user acts for.
  */
 export function institutionRegistrationPath(
@@ -461,7 +461,7 @@ export function studentConsentsPath(
   return `/institution/registrations/${encodeURIComponent(reference)}/consents?${query.toString()}`;
 }
 
-/** A registration's submission roster: every student's entry (#87). */
+/** A registration's submission roster: every student's entry.*/
 export function institutionSubmissionsPath(
   reference: string,
   institutionId: string
@@ -470,7 +470,7 @@ export function institutionSubmissionsPath(
   return `/institution/registrations/${encodeURIComponent(reference)}/submissions?${query.toString()}`;
 }
 
-/** One student's entry, where their coordinator uploads it (#87). */
+/** One student's entry, where their coordinator uploads it.*/
 export function studentSubmissionPath(
   reference: string,
   registrationNumber: string,
@@ -480,8 +480,8 @@ export function studentSubmissionPath(
   return `/institution/registrations/${encodeURIComponent(reference)}/submissions/${encodeURIComponent(registrationNumber)}?${query.toString()}`;
 }
 
-/** Where a coordinator certifies the competition's conduct (#87). */
-/** A registration's school round page (#89), for the institution acting. */
+/** Where a coordinator certifies the competition's conduct.*/
+/** A registration's school round page, for the institution acting.*/
 export function schoolRoundPath(
   reference: string,
   institutionId: string
@@ -498,7 +498,7 @@ export function conductCertificationPath(
   return `/institution/registrations/${encodeURIComponent(reference)}/conduct?${query.toString()}`;
 }
 
-/** Where a coordinator adds a student to a registration (#75). */
+/** Where a coordinator adds a student to a registration.*/
 export function newStudentPath(
   reference: string,
   institutionId: string
@@ -510,7 +510,7 @@ export function newStudentPath(
 const INDIVIDUAL_REGISTER_PREFIX = `${APP_ROUTES.participant}/register/`;
 
 /**
- * Where an adult registers for one competition on their own (#78). It
+ * Where an adult registers for one competition on their own. It
  * takes their date of birth, phone and address, so it lives in the
  * signed-in tree, under the nonce policy.
  */
@@ -530,19 +530,19 @@ export function individualRegisterSlug(pathname: string): string | null {
   return slug === "" || slug.includes("/") ? null : slug;
 }
 
-/** An adult's own pay page (#78), as a route template. */
+/** An adult's own pay page, as a route template.*/
 export const PAY_MY_REGISTRATION_ROUTE = "/participant/registrations/[id]/pay";
 
-/** Where an adult pays for their own registration (#78). */
+/** Where an adult pays for their own registration.*/
 export function payMyRegistrationPath(registrationId: string): string {
   return `${APP_ROUTES.participant}/registrations/${encodeURIComponent(registrationId)}/pay`;
 }
 
-/** Where a coordinator pays their students' fees (#77). */
+/** Where a coordinator pays their students' fees.*/
 export const PAY_FEES_ROUTE = "/institution/registrations/[ref]/pay";
 
 /**
- * A donation's checkout (#106): a bearer page for whoever holds the
+ * A donation's checkout: a bearer page for whoever holds the
  * donation's checkout token, signed in or not. src/proxy.ts gives it the
  * nonce policy, like a consent link, without the sign-in check.
  */
@@ -561,7 +561,7 @@ export function isDonationCheckoutPage(pathname: string): boolean {
   );
 }
 
-/** A donation's thank-you page (#106), for the same token's holder. */
+/** A donation's thank-you page, for the same token's holder.*/
 export const DONATION_THANK_YOU = "/donate/thank-you";
 
 export function donationThankYouPath(donationId: string, token: string) {
@@ -570,7 +570,7 @@ export function donationThankYouPath(donationId: string, token: string) {
 }
 
 /**
- * Receipts (#106): a receipt behind its 7-day link, and the form that
+ * Receipts: a receipt behind its 7-day link, and the form that
  * emails the donor a new link. Never cached, indexed or sent as a referrer.
  */
 export const RECEIPTS_PREFIX = "/receipts";
@@ -581,8 +581,8 @@ export function receiptPath(token: string): string {
 }
 
 /**
- * The pages with the Checkout island (#77): a school's pay page, an
- * adult's own (#78) and a donation's checkout (#106). Razorpay's origins
+ * The pages with the Checkout island: a school's pay page, an
+ * adult's own and a donation's checkout. Razorpay's origins
  * and its headers come with these documents only (./csp-sources.ts,
  * ./security-headers.ts).
  */
@@ -595,17 +595,17 @@ export const CHECKOUT_ROUTES = [
   MONTHLY_CHECKOUT_ROUTE,
 ] as const;
 
-/** A payment batch's status and receipt (#77). */
+/** A payment batch's status and receipt.*/
 export const PAYMENT_BATCH_ROUTE =
   "/institution/registrations/[ref]/payments/[batchId]";
 
-/** The pay page of one institution registration (#77). */
+/** The pay page of one institution registration.*/
 export function payFeesPath(reference: string, institutionId: string): string {
   const query = new URLSearchParams({ institution: institutionId });
   return `/institution/registrations/${encodeURIComponent(reference)}/pay?${query.toString()}`;
 }
 
-/** One payment batch's status and receipt (#77). */
+/** One payment batch's status and receipt.*/
 export function paymentBatchPath(
   reference: string,
   batchId: string,
@@ -617,7 +617,7 @@ export function paymentBatchPath(
 
 /**
  * Importing students from a CSV file into one institution registration
- * (#76), for the institution the user acts for.
+ *for the institution the user acts for.
  */
 export function studentImportPath(
   reference: string,
@@ -629,7 +629,7 @@ export function studentImportPath(
 
 /**
  * The import's blank template, or (outside production) its sample file
- * (#76): private downloads, for whoever may import.
+ *private downloads, for whoever may import.
  */
 export function studentImportFilePath(
   reference: string,
@@ -806,7 +806,7 @@ export const APP_ROUTE_TEMPLATES = [
 ] as const;
 
 /**
- * Where coordinator (#74) and teen-login (#81) invitations' pages live.
+ * Where coordinator and teen-login invitations' pages live.
  * Each path carries its link token, the bearer credential.
  */
 export const INVITATIONS_PREFIX = "/invitations";
@@ -821,7 +821,7 @@ export function invitationPath(token: string): string {
 }
 
 /**
- * Where a campaign message's withdrawal link opens (#126). The path carries
+ * Where a campaign message's withdrawal link opens. The path carries
  * its token, the bearer credential. Anyone holding the link can open it.
  */
 export const WITHDRAWAL_PREFIX = "/withdraw";
@@ -832,7 +832,7 @@ export function withdrawalPath(token: string): string {
 
 /**
  * Path prefixes that need a signed-in user. src/proxy.ts sends visitors
- * without a session cookie to sign in; #65's CSP gives these a nonce.
+ * without a session cookie to sign in; the CSP gives these a nonce.
  * Each tree also needs the proxy's matcher to list it, and a layout that
  * waits for the request (src/app/(workspace)/account/layout.tsx), so it has no static
  * shell.
@@ -890,7 +890,7 @@ export function isSignedInPage(pathname: string): boolean {
 }
 
 /**
- * One editor page per CMS document (#111), and no other path below it.
+ * One editor page per CMS document, and no other path below it.
  * Worked out on each call, not held in a module-level Set: the client
  * bundles this module for isSignedInPath, and a Set built at load would
  * ship to every page (the JS budget, SPEC §13.2).
@@ -901,7 +901,7 @@ function isCmsEditorPath(pathname: string): boolean {
   );
 }
 
-/** The editor page of one CMS document (#111). */
+/** The editor page of one CMS document.*/
 export function adminCmsDocumentPath(key: string): `/admin/cms/${string}` {
   return `/admin/cms/${key}`;
 }

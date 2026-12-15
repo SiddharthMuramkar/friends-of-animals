@@ -1,4 +1,4 @@
-// Who may run the participants module's use cases (#78): their rules in the
+// Who may run the participants module's use cases: their rules in the
 // platform policy (src/server/access/policies.ts). An adult acts for
 // themselves only: any signed-in member may register as an individual and
 // list their own registrations, and only the owner of a registration's

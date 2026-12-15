@@ -9,7 +9,7 @@ import { jumpTo } from "./in-page-link";
 /**
  * "Skip to main content". Focuses the shell's main landmark without adding a
  * history entry: a pushed #main entry has no router state, so Back would
- * break (#36), and Quick exit couldn't replace it (#35). Without
+ * break, and Quick exit couldn't replace it. Without
  * JavaScript, the href still works.
  */
 export function SkipLink({

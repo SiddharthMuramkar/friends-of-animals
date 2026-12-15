@@ -1,5 +1,5 @@
-// Applying to start a club (#121). A student or teacher applies for their
-// own institution, which must be verified (#73). One undecided application
+// Applying to start a club. A student or teacher applies for their
+// own institution, which must be verified. One undecided application
 // per person per institution. Applying is allowed even when the institution
 // already has its maximum of clubs: the limit is checked at approval, when
 // the community manager may have raised `clubs.maxPerInstitution`.

@@ -1,9 +1,9 @@
-// Who may keep the breach log (#116): its rules in the platform policy
+// Who may keep the breach log: its rules in the platform policy
 // (src/server/access/policies.ts).
 //
 // FOA's own administrators handle a personal-data breach: a super admin
-// and, by default, a staff admin (issues-M5 #116, G5). Both are staff
-// roles, so #60's second factor guards every step. Telling people or the
+// and, by default, a staff admin. Both are staff
+// roles, so the second factor guards every step. Telling people or the
 // authority, and closing a breach, also ask for a fresh second factor
 // (step-up): they send messages in FOA's name, or end the record.
 //

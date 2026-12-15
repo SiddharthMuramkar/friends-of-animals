@@ -1,4 +1,4 @@
-// Who may run the guardians module's use cases (#81): their rules in the
+// Who may run the guardians module's use cases: their rules in the
 // platform policy (src/server/access/policies.ts).
 //
 // Any signed-in member may declare themselves a guardian and verify it by
@@ -50,7 +50,7 @@ export const GUARDIANS_POLICY = {
   "guardian.invitation.accept": signedIn,
   // A teen's own guardians.
   "guardian.mine.list": signedIn,
-  // A teen's guardian request (#81): the link is the credential for
+  // A teen's guardian request: the link is the credential for
   // reading what it asks; accepting needs an account, which the use case
   // then checks is the verified guardian asked.
   "guardian.request.view": anyOf(signedOut, signedIn),

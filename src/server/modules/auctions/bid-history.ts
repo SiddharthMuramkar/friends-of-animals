@@ -15,11 +15,11 @@ export async function highestBid(db: AppDb, lotId: string) {
   return row ?? null;
 }
 
-/** The winning payable bid of a closed lot. Internal handoff to #133:
+/** The winning payable bid of a closed lot. Internal handoff to
  * callers hold the lot's lock, recheck consent, and must not expose the
  * winner's account id in public or unrelated creator reads. A bid whose
  * account was erased cannot be paid. The next surviving bid may win if it
- * meets reserve. No payment request happens in #132. */
+ * meets reserve. No payment request happens.*/
 export async function closedWinningBid(db: AppDb, lot: AuctionLotRow) {
   if (lot.status !== "closed") return null;
   const [row] = await db

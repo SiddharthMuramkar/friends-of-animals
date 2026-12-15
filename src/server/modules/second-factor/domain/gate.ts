@@ -1,5 +1,5 @@
 // The staff two-factor gate and step-up, as one decision. The use cases
-// load who is acting (their roles, from #59) and this session's second
+// load who is acting (their roles) and this session's second
 // factor, then ask:
 //
 //   - "staff": may this user open staff screens and run staff use cases?
@@ -15,14 +15,14 @@
 import { isStaffRole, ROLES, type Role } from "../../../access/domain/roles";
 
 /**
- * The FOA staff roles (#59 keeps the list). Holding any of them, in any
+ * The FOA staff roles (keeps the list). Holding any of them, in any
  * scope, makes a user staff.
  */
 export const STAFF_ROLES: readonly Role[] = ROLES.filter(isStaffRole);
 
 export { isStaffRole };
 
-/** How long a passed second factor counts for step-up (HR-19 default). */
+/** How long a passed second factor counts for step-up (default).*/
 export const STEP_UP_WINDOW_MS = 10 * 60 * 1000;
 
 /** Where a user stands with their second factor, in the current session. */

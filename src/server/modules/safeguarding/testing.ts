@@ -1,4 +1,4 @@
-// Seam 1 helpers for the safeguarding tests (#116). Test-only: imports
+// unit-test helpers for the safeguarding tests. Test-only: imports
 // nothing from Vitest, and production code never imports it.
 
 import { asc, like, sql } from "drizzle-orm";

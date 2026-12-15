@@ -131,7 +131,7 @@ describe("decideCapture()", () => {
   });
 });
 
-describe("decideCapture() after a batch is settled (#79)", () => {
+describe("decideCapture() after a batch is settled", () => {
   it("sends a second payment on a captured batch's order to review", () => {
     expect(
       decideCapture(batch("captured", { knownPaymentIds: ["pay_1"] }), [

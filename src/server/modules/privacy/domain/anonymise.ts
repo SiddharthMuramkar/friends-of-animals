@@ -1,4 +1,4 @@
-// What anonymising a row means (#114): the inventory says, column by
+// What anonymising a row means: the inventory says, column by
 // column, whether expiry nulls it or overwrites it with a placeholder, so
 // an anonymise policy blanks exactly the personal data the inventory lists
 // and nothing else. The row itself stays (counts, money, history).

@@ -5,7 +5,7 @@
 // scan of the work. Pure: the use cases load the facts and act on what these
 // functions decide.
 //
-// Owner decisions on #91:
+// Owner decisions on
 // - The scope applies only to the school route. Individuals always submit
 //   digitally.
 // - A created entry reaches `submitted_to_foa` only once its upload is

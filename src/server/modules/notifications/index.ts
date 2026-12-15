@@ -1,4 +1,4 @@
-// The notifications module (#69): message templates staff edit, the
+// The notifications module: message templates staff edit, the
 // routes from domain events to messages, the dispatcher the outbox runs
 // for them, each user's in-app inbox and their channel choices. Its use
 // cases join `as(actor)` through `notificationsUseCases`. Producers never

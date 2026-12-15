@@ -1,4 +1,4 @@
-// The life of a safeguarding report (#116). Anyone files a concern through
+// The life of a safeguarding report. Anyone files a concern through
 // the public form and it starts `new`. A safeguarding lead triages it (sets
 // how severe it is), then either resolves it at once (no action needed) or
 // investigates. An investigation may be escalated to an outside authority

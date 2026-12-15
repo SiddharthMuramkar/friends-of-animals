@@ -18,7 +18,7 @@ export type CancelFormLabels = {
 };
 
 /**
- * The super admin's cancellation (#80): why, and one button. Every word
+ * The super admin's cancellation: why, and one button. Every word
  * comes in `labels`.
  */
 export function CancelForm({

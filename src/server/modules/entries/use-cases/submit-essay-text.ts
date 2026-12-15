@@ -1,7 +1,7 @@
 // submitEssayText({ registrationId, discipline?, title, description,
-// statement?, essay }) (#86): an essay typed into the form rather than
+// statement?, essay }): an essay typed into the form rather than
 // uploaded as a PDF. There is nothing to scan, so it counts at once (the
-// owner's ruling on #86, 2026-11-19): its entry file is live, and the
+// owner's ruling on, 2026-11-19): its entry file is live, and the
 // entry is submitted, as soon as it is saved inside the submission window.
 //
 // - The registration's first submission creates its entry, with its Entry
@@ -79,7 +79,7 @@ export type SubmitEssayTextInput = {
 
 /** Why typed text can't be submitted, as the form names it. */
 export type EssayTextRefusal =
-  /** The school route takes digital work from the shortlist only (#91). */
+  /** The school route takes digital work from the shortlist only.*/
   | "shortlist_only"
   | "registration_not_confirmed"
   | "participation_consent_required"

@@ -1,4 +1,4 @@
-// Shared set-up for the export and erasure tests (#115b): a member with a
+// Shared set-up for the export and erasure tests: a member with a
 // paid registration and an entry, as the real use cases make them. Test
 // code only; nothing in the app imports it.
 

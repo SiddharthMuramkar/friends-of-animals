@@ -1,4 +1,4 @@
-// Harness-only helpers: the real #95 admission, onboarding and assignment use cases.
+// Harness-only helpers: the real admission, onboarding and assignment use cases.
 import { eq } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import type { PgWorld } from "@/test/pg";

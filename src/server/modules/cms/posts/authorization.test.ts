@@ -1,4 +1,4 @@
-// Who may run the post use cases (#112): content managers with a global
+// Who may run the post use cases: content managers with a global
 // grant who have passed their second factor, and nobody else. Super admin
 // is not a wildcard. Every refused call writes nothing.
 

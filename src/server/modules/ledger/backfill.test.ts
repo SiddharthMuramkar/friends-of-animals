@@ -217,7 +217,7 @@ describe("the preview ledger seed", () => {
       ])
     );
     // Two from the ledger seed, and the year-end entry in the locked
-    // March 2026 from the periods seed (#109).
+    // March 2026 from the periods seed.
     expect(
       seeded.postings.filter((row) => row.sourceType === "manual")
     ).toHaveLength(3);

@@ -14,9 +14,9 @@ import {
   timelineKinds,
 } from "./testing";
 
-// #116: the authority hears of a breach by email to the address in the
+// the authority hears of a breach by email to the address in the
 // setting breach.authorityEmail, or, while it is unset, staff file the
-// notice by hand and record the reference they were given (HR-49).
+// notice by hand and record the reference they were given.
 
 const AUTHORITY = "breaches@authority.example.test";
 const AUTHORITY_NOTICE = "breach.authority_notice";

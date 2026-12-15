@@ -1,5 +1,5 @@
 // What the students pages say after a coordinator adds or withdraws a
-// student (#75), from the use cases' results. Pure, so the mapping is
+// student, from the use cases' results. Pure, so the mapping is
 // tested without a page; the actions translate the keys.
 
 import type {

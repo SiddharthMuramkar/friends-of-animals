@@ -1,4 +1,4 @@
-// Applying to volunteer (#123).
+// Applying to volunteer.
 //
 //   applyToVolunteer(input)             → a signed-in member, for themselves
 //   acceptVolunteerDeclarations(input)  → the applicant, on their open one

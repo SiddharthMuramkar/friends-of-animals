@@ -57,7 +57,7 @@ async function Templates() {
     unlessRefused(() => as(actor).listMessageTemplates()),
   ]);
   if (!loaded.ok) {
-    // Staff short of their second step enter it, then come back (#60).
+    // Staff short of their second step enter it, then come back.
     const lift = secondFactorPath(loaded.refusal, APP_ROUTES.adminTemplates);
     if (lift) redirect(lift);
     return <Denied className="mt-8" />;

@@ -1,4 +1,4 @@
-// The Sentry adapter of the error-reporting port (#66). It takes the SDK
+// The Sentry adapter of the error-reporting port. It takes the SDK
 // as an argument, so the app passes `@sentry/nextjs`, the worker passes
 // `@sentry/node` (66b), and tests pass a recording stub. Scrubbing happens
 // in the SDK's `beforeSend` (`sentryOptions` in

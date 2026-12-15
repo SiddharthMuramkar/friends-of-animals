@@ -1,10 +1,10 @@
-// The error-reporting port (#66). Code that catches an error it can't
+// The error-reporting port. Code that catches an error it can't
 // handle reports it here and never talks to Sentry directly. Adapters:
 //   - Sentry (./errors-sentry.ts): `@sentry/nextjs` in the app, and
 //     `@sentry/node` in the worker (66b).
 //   - silent (`silentErrorReporter`): whenever no DSN is set, so local runs,
 //     CI and tests never import an SDK.
-//   - the in-memory fake (src/test/fakes/errors.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/errors.ts): unit-test tests.
 // Every adapter passes ./errors.contract.ts.
 //
 // Plain Node: no `server-only`, no "@/env", so the worker can import it.

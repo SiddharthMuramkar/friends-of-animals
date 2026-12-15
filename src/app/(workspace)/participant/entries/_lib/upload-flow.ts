@@ -61,7 +61,7 @@ export type EntryUploadRequest = {
   registrationId: string;
   discipline: string;
   file: File;
-  /** A video's length as the browser read it, or null if it couldn't (#86). */
+  /** A video's length as the browser read it, or null if it couldn't.*/
   durationMs?: number | null;
   title: string;
   description: string;

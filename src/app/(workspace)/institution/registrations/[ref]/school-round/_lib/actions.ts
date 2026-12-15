@@ -66,7 +66,7 @@ function failed(name: string, error: unknown): RoundOutcome {
   return outcome;
 }
 
-/** Saves the panel (#89): every row with a name or a role. */
+/** Saves the panel: every row with a name or a role.*/
 export async function recordPanelAction(formData: FormData) {
   const actor = await signedIn();
   const members = Array.from({ length: PANEL_MAX_MEMBERS + 1 }, (_, n) => ({
@@ -85,7 +85,7 @@ export async function recordPanelAction(formData: FormData) {
   back(formData, outcome);
 }
 
-/** Saves one category's shortlist (#89): the ticked entries and positions. */
+/** Saves one category's shortlist: the ticked entries and positions.*/
 export async function saveShortlistAction(formData: FormData) {
   const actor = await signedIn();
   const categoryId = field(formData, "categoryId");
@@ -117,7 +117,7 @@ export async function saveShortlistAction(formData: FormData) {
   back(formData, outcome, extra);
 }
 
-/** Attests the judging and finalises the round (#89). */
+/** Attests the judging and finalises the round.*/
 export async function finaliseSchoolRoundAction(formData: FormData) {
   const actor = await signedIn();
   let outcome: RoundOutcome;

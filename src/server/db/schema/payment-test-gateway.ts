@@ -1,8 +1,8 @@
-// The non-production fallback gateway's own record (#77): the orders it
+// The non-production fallback gateway's own record: the orders it
 // made and the payments a tester made on them through its test checkout
 // (src/server/ports/payment-gateway-fallback.ts). It stands where
 // Razorpay's servers stand, so the payments module reads it only through
-// the gateway port, never by joining these tables. Refunds (#80) are
+// the gateway port, never by joining these tables. Refunds are
 // processed the moment they are made, as Razorpay's test mode does. Previews run serverless,
 // so this state lives in the database to survive between requests.
 // Production never builds the fallback, so these stay empty there. No

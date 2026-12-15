@@ -1,4 +1,4 @@
-// registerAsIndividual(form) (#78, #81): a signed-in member registers for a
+// registerAsIndividual(form): a signed-in member registers for a
 // competition that takes individuals, while its registration is open:
 //
 // - an adult registers themselves. The first time, they get a profile of
@@ -20,7 +20,7 @@
 // A registration waits for its fee (`pending_payment`) until
 // payForMyRegistration takes it; a minor's is held (`pending_guardian`)
 // until a verified guardian has accepted them and given participation
-// consent (#82), which a guardian registering their child may give on this
+// consent, which a guardian registering their child may give on this
 // form, recorded in the same transaction. A child under 13 never
 // registers alone.
 //
@@ -122,7 +122,7 @@ export type RegisterAsIndividualResult =
 /**
  * The competition named by `slug`, share-locked so a status job waits for
  * this registration. An unpublished competition (a draft, or one cancelled
- * as a draft, #80) is unavailable.
+ * as a draft,) is unavailable.
  */
 async function competitionFacts(tx: AppDb, slug: string, now: Date) {
   const [found] = await tx
@@ -297,7 +297,7 @@ async function registerOnce(
       }
 
       // A guardian registering their child may give participation on the
-      // form (#82); a minor's registration waits for payment only with it.
+      // form; a minor's registration waits for payment only with it.
       const participation = terms.participationDocument;
       const participationTicked =
         subject.kind === "child" &&

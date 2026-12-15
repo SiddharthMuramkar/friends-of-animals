@@ -1,5 +1,5 @@
 // What an editor sends for a post, and how it becomes the stored fields
-// (#112). Every string is made plain text (markup stripped, spaces
+// Every string is made plain text (markup stripped, spaces
 // collapsed), the body goes through the `post` profile of the sanitiser,
 // and every refusal comes back at once, by field, so the form can mark
 // each one. Whether the address is free and the images belong to the post

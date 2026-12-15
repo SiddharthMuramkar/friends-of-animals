@@ -1,11 +1,11 @@
-// Entries seed data (#85): the preview shows three outcomes on Asha's own
+// Entries seed data: the preview shows three outcomes on Asha's own
 // entries, one per registration (an individual registration has one
 // entry): submitted on NEIGH27, still being checked on ROOF27, and
 // rejected by the scan on BIRDS27. Asha's ROOF27 and BIRDS27 registrations
 // are made here, confirmed, in the two competitions open for submissions
 // (SEED_ENTRY_COMPETITIONS). Ravi gets confirmed registrations there too,
 // with a submitted video on ROOF27 and a submitted typed essay on BIRDS27
-// (#86); the video's copy and poster are committed samples
+// the video's copy and poster are committed samples
 // (src/assets/seed/), never an original.
 //
 // The submitted example's private derivatives are made from an FOA sample
@@ -82,8 +82,8 @@ const EXAMPLES = [
 ] as const;
 
 /**
- * The sample illustration's derivatives: every seeded live entry (#85,
- * #87) shows the same picture, resized once (see ./resized-art).
+ * The sample illustration's derivatives: every seeded live entry (,
+ * shows the same picture, resized once (see./resized-art).
  */
 function sampleDerivatives(kinds: readonly DerivativeKind[]) {
   return resizedArt(
@@ -143,7 +143,7 @@ export async function seedEntryDerivatives(
   }
 }
 
-/** Ravi's video (ROOF27) and typed essay (BIRDS27) entries (#86). */
+/** Ravi's video (ROOF27) and typed essay (BIRDS27) entries.*/
 const RAVI_EXAMPLES = [
   {
     competitionIndex: 0,
@@ -219,7 +219,7 @@ export async function seedVideoDerivatives(
   }
 }
 
-/** Ravi's confirmed registrations and his video and essay entries (#86). */
+/** Ravi's confirmed registrations and his video and essay entries.*/
 async function seedRaviEntries(
   tx: AppDb,
   storage: Pick<ObjectStorage, "write"> | undefined,

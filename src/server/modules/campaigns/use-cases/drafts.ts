@@ -1,4 +1,4 @@
-// Campaign drafts (#126): a community manager writes one for a segment,
+// Campaign drafts: a community manager writes one for a segment,
 // edits it until it is sent, and reads it back.
 //
 //   createCampaign({ subject, body, segment })            → a draft

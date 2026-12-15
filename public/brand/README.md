@@ -1,6 +1,6 @@
 # Friends of Animals logo assets
 
-The FOA logo is a **registered mark**. Use these files as they are. Don't recolour, re-font, crop, stretch or rearrange them. Scale them only. The only other versions allowed are the two FOA approved in [#17](https://github.com/SiddharthMuramkar/friends-of-animals/issues/17) (see [Uses FOA approved](#uses-foa-approved)), and they're already in this folder.
+The FOA logo is a **registered mark**. Use these files as they are. Don't recolour, re-font, crop, stretch or rearrange them. Scale them only. The only other versions allowed are the two FOA approved (see [Uses FOA approved](#uses-foa-approved)), and they're already in this folder.
 
 ## Files
 
@@ -39,7 +39,7 @@ Single-colour versions use one colour only, either `#FFFFFF` or `#000000`, for t
 
 The only source is a 368 × 219 screenshot (`foa-logo-source.png`). The 5 px dark strip on its left is screenshot chrome and was cropped away. Each part was traced as the simplest exact shape that fits the source's sub-pixel edges:
 
-- **Tiles:** three rectangles. The screenshot shows them with slightly different widths (91.3, 102.4 and 94.7 units) and heights, and the green tile 0.5 units lower. FOA confirmed these are screenshot artefacts (#17), so the master evens them out:
+- **Tiles:** three rectangles. The screenshot shows them with slightly different widths (91.3, 102.4 and 94.7 units) and heights, and the green tile 0.5 units lower. FOA confirmed these are screenshot artefacts, so the master evens them out:
   - The tiles are now 96.13 × 139.57 each, all at the top, with 2.92-unit gaps, across the same 294.23-unit width.
   - Each letter moved with its tile's centre (F +2.43, O and paw +1.80, A −0.70), so it sits in its tile exactly as before.
 - **F and A:** straight-edged polygons fitted to the letter edges.
@@ -48,7 +48,7 @@ The only source is a 368 × 219 screenshot (`foa-logo-source.png`). The 5 px dar
 - **Wordmark:** Helvetica letterforms (outlines from URW Nimbus Sans, a Helvetica clone). Each letter is fitted to the source for position, width and weight, with one shared cap height (21.37) and x-height (13.82). The source's x-height is lower than standard Helvetica's, so it was traced as it is.
 
 
-FOA has no original artwork file (AI, CDR, EPS or PDF) and doesn't know the wordmark's font (#17), so this trace is the master. If an original turns up, replace `foa-logo.svg` with an export of it and regenerate the rest.
+FOA has no original artwork file (AI, CDR, EPS or PDF) and doesn't know the wordmark's font, so this trace is the master. If an original turns up, replace `foa-logo.svg` with an export of it and regenerate the rest.
 
 ## Regenerating
 
@@ -75,7 +75,7 @@ At 16–48 px the tile edges and gaps fall between pixels and blur, so `hintedTi
 
 ## Uses FOA approved
 
-FOA answered in [#17](https://github.com/SiddharthMuramkar/friends-of-animals/issues/17):
+FOA approved:
 
 1. **The three F-O-A tiles may appear alone, without the "Friends of Animals" wordmark, at small sizes.** The favicons and the apple-touch-icon use the tiles alone. Everywhere else uses the full logo. A single tile on its own (for example, the O with the paw) hasn't been approved.
 2. **An all-white and an all-black version are allowed.** They are for dark backgrounds and photos, where the black wordmark disappears, and for one-colour printing. The site header uses the white version in dark mode.

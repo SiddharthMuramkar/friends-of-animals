@@ -1,4 +1,4 @@
-// School-route submissions seed data (#87): the seeded verified
+// School-route submissions seed data: the seeded verified
 // institution registered for "Trees for Birds" (TREES27, free, open for
 // submissions), so a preview's coordinator roster has every kind of row:
 // one entry submitted (with its derivatives, as the entries seed makes

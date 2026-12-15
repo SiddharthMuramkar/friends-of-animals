@@ -1,4 +1,4 @@
-// The two-approver rule (#109). Chosen money operations wait as pending
+// The two-approver rule. Chosen money operations wait as pending
 // `finance_approval` requests (./approval-requests.ts) until a second,
 // different finance user approves them behind a fresh second factor; the
 // operation then runs in the approver's transaction, so it takes effect at

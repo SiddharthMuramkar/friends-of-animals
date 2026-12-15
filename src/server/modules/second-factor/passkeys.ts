@@ -8,7 +8,7 @@
 // A passkey counts for staff only if it verified its user (a PIN or
 // biometrics, `userVerification: "required"`), not just their presence.
 // The relying party is the host of APP_URL, so each preview host has its
-// own passkeys (HR-11). A challenge is answered once, within 5 minutes,
+// own passkeys. A challenge is answered once, within 5 minutes,
 // by the session that asked for it. Loads under plain Node: relative
 // imports only.
 

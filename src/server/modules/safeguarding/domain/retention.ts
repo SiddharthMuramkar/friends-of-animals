@@ -1,8 +1,8 @@
-// How long a safeguarding report is kept (#116). The default follows
+// How long a safeguarding report is kept. The default follows
 // common safeguarding practice: 7 years after the report is resolved, or
 // until the child it is about turns 25, whichever is later. An open report
 // is kept while it is open. FOA's counsel confirms the periods (residue
-// HR-31); #114's retention engine reads the date from here.
+// the retention engine reads the date from here.
 //
 // The form asks the child's age only roughly (whole years), so the child
 // turns 25 no later than `25 - age` years after the report. Rounding that

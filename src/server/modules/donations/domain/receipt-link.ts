@@ -1,5 +1,5 @@
-// Receipt links (#106). A receipt is never an attachment: the donor gets a
-// link valid for 7 days (#55; a fixed rule, not a setting). The link holds
+// Receipt links. A receipt is never an attachment: the donor gets a
+// link valid for 7 days (a fixed rule, not a setting). The link holds
 // a random 32-byte link token (src/server/crypto/link-token.ts); only its
 // SHA-256 is stored, so a database copy can't open receipts and no signing
 // secret is needed. A new link is a new token; nothing ever extends an old

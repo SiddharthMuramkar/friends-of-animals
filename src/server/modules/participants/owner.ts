@@ -1,6 +1,6 @@
-// Who an individual registration belongs to. An adult's own (#78) is
+// Who an individual registration belongs to. An adult's own is
 // theirs: they pay for it and its messages go to them. A guardian's child's
-// (#81) is paid for by a guardian linked to the child, verified, while the
+// is paid for by a guardian linked to the child, verified, while the
 // link is active; its messages go to the guardians
 // (../notifications/audiences.ts). None for a school's student, whose
 // profile no user owns, or for a registration that doesn't exist.

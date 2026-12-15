@@ -7,7 +7,7 @@ import { useEffect } from "react";
  *
  * globals.css turns on `scroll-behavior: smooth`, and Next only switches it
  * off around push navigations. On a history traversal Chrome restores the
- * scroll itself and animates it, flying through the whole page (#36). This
+ * scroll itself and animates it, flying through the whole page. This
  * switches smooth scrolling off from the popstate (capture, so before
  * Next's own listener) until the restore has happened.
  */

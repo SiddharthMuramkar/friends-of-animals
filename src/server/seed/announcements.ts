@@ -1,4 +1,4 @@
-// Announcements seed data (#84): on the open competition (NEIGH27), one
+// Announcements seed data: on the open competition (NEIGH27), one
 // announcement sent two days before the seed first ran, to as many people
 // as its registrations reach then, and one draft for the composer and the
 // preview. Seed data sends nothing: no event is written, so nobody is

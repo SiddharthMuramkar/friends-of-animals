@@ -1,4 +1,4 @@
-// Proof a listing sends for FOA's verification (#127): a registration
+// Proof a listing sends for FOA's verification: a registration
 // certificate, an identity proof. Only staff open them; the listing's own
 // people see what they sent and how far its scan got, never the file.
 //

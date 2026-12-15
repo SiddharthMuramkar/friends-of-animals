@@ -1,4 +1,4 @@
-// Writing to the audit log (#59). A use case that changes something calls
+// Writing to the audit log. A use case that changes something calls
 // `recordAudit` in the same transaction as the change, so the entry and the
 // change commit or roll back together. Loads under plain Node (the
 // bootstrap command): relative imports only, no "server-only".
@@ -30,7 +30,7 @@ const nextAuditId = monotonicUuidv7();
 /**
  * Appends one entry, stamped by the clock, for the acting `actor`. With
  * `withoutRequestMeta`, the entry keeps no IP or user agent: for a report
- * that must stay anonymous even from FOA (#116).
+ * that must stay anonymous even from FOA.
  */
 export async function recordAudit(
   db: AppDb,

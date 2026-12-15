@@ -12,9 +12,9 @@ import { globalManager, seedCompetition, signedInWith } from "./testing";
 
 // Coordinators of registered institutions read FOA's judging guide for a
 // competition before their school round opens: the published rubric of
-// each discipline it runs (#88). Drafts and replaced versions are never
-// shown. Until registration for a competition exists (#75), "registered"
-// means FOA has verified the institution (#73).
+// each discipline it runs. Drafts and replaced versions are never
+// shown. Until registration for a competition exists, "registered"
+// means FOA has verified the institution.
 
 const RUBRIC = [
   {

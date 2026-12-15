@@ -207,7 +207,7 @@ function bornOn(
   );
 }
 
-/** A guardian may register one of their children instead (#81). */
+/** A guardian may register one of their children instead.*/
 async function Chooser({
   slug,
   childrenToRegister,

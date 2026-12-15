@@ -1,10 +1,10 @@
-// Which payment-gateway adapter an environment uses (#77), from its
+// Which payment-gateway adapter an environment uses, from its
 // APP_ENV and Razorpay keys alone, so the choice is explicit and testable:
 //
 //   APP_ENV       keys set         adapter
 //   production    rzp_live_        Razorpay
 //   production    rzp_test_/none   none: every payment is refused
-//   rehearsal     rzp_test_        Razorpay in test mode (#504)
+//   rehearsal rzp_test_ Razorpay in test mode
 //   rehearsal     rzp_live_/none   none
 //   other         rzp_test_        Razorpay in test mode
 //   other         rzp_live_        none: real money stays in production

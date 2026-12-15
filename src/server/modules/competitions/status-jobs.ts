@@ -1,4 +1,4 @@
-// Saving status jobs (#71). A status job is one
+// Saving status jobs. A status job is one
 // `competitions.key_date_scheduled` event, available at its key date's
 // instant: publishing saves one per key date, an edit one per date it adds
 // or moves (domain/status-schedule.ts decides which). Pass the transaction

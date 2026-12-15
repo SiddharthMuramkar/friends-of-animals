@@ -1,4 +1,4 @@
-// Staff two-factor authentication (#60). A user's second factors (an
+// Staff two-factor authentication. A user's second factors (an
 // authenticator app or a passkey), which sessions have passed one and when,
 // the lockout after failed codes, and WebAuthn challenges in flight.
 //

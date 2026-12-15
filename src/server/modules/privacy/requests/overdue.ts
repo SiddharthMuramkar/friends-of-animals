@@ -1,4 +1,4 @@
-// The daily overdue digest (#115a). Once a day the worker counts the open
+// The daily overdue digest. Once a day the worker counts the open
 // requests past their due time and gives each grievance officer one
 // in-app nudge: how many are overdue, and how many of those are theirs.
 // Counts only, never who a request is about. Nothing goes when nothing is

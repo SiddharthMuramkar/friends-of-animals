@@ -54,7 +54,7 @@ export function afterError(error: unknown): SettingFormState {
 
 /**
  * Where a change refused for want of a second factor sends the user: to
- * step up, or to pass or add a second factor (#60), then back to the
+ * step up, or to pass or add a second factor, then back to the
  * settings to save again. Null for anything else, which the form says.
  */
 export function secondFactorRedirect(error: unknown): string | null {

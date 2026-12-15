@@ -51,7 +51,7 @@ const METHODS = ["cheque", "bank_transfer", "cash"] as const;
 
 /**
  * Uploads the proof straight to private storage, as every upload does
- * (#63), then records the payment with it. A form sent without a proof
+ *then records the payment with it. A form sent without a proof
  * still goes to the server, so every wrong field is marked at once. Every
  * word comes in `labels`.
  */

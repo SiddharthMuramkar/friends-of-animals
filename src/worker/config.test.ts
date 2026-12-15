@@ -105,7 +105,7 @@ describe("workerConfig", () => {
     ).toThrow(/RESEND_REPLY_TO is not set/);
   });
 
-  it("reads Razorpay's keys for refunds (#80), all three or none", () => {
+  it("reads Razorpay's keys for refunds, all three or none", () => {
     const base = {
       APP_ENV: "production",
       WORKER_DATABASE_URL: PROD_URL,
@@ -401,7 +401,7 @@ describe("the worker's error tracking setting", () => {
   });
 });
 
-describe("the worker's links and field keys (#74)", () => {
+describe("the worker's links and field keys", () => {
   const ciRun = {
     APP_ENV: "ci",
     WORKER_DATABASE_URL: PROD_URL,
@@ -526,7 +526,7 @@ describe("the worker's malware scan settings", () => {
     expect(config.gotenbergUrl).toBeUndefined();
   });
 
-  it("gives the default Worker and the media consumer each only its own R2 key (#349)", () => {
+  it("gives the default Worker and the media consumer each only its own R2 key", () => {
     const shared = { R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID, R2_BUCKET: R2.R2_BUCKET };
     const web = {
       R2_WEB_ACCESS_KEY_ID: "web-access-key-id",

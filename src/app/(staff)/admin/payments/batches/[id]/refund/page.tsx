@@ -49,7 +49,7 @@ const ROW = "grid gap-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4";
 type Props = PageProps<"/admin/payments/batches/[id]/refund">;
 
 /**
- * Asking for a refund of a paid batch (#80): every student left, or the
+ * Asking for a refund of a paid batch: every student left, or the
  * ones ticked, with a reason. A competition manager of its competition
  * (or of all), a staff admin or a super admin; finance decides it on the
  * refunds page.

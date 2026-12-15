@@ -1,10 +1,10 @@
-// The reminder registry (#84): every named reminder the platform sends.
+// The reminder registry: every named reminder the platform sends.
 // A reminder is a deadline, the settings that say how many hours before it
 // a reminder goes out, who owes it when the reminder runs, and the message
 // template it is sent with (routes on `reminder.due`). The mechanism
 // (./schedule-reminders.ts, ./run-reminder.ts) is the same for all.
 //
-// Adding a reminder (#90 school-round shortlist, #93 dispatch, #125
+// Adding a reminder (school-round shortlist, dispatch,
 // events):
 //   1. a file in ./definitions/ exporting one ReminderDefinition;
 //   2. one line in REMINDERS below;
@@ -13,7 +13,7 @@
 //   4. a custom migration with its template (email, in_app, sms) and its
 //      two routes on `reminder.due` (audiences `reminder_registrants` and
 //      `reminder_contacts`), like drizzle/*_84_reminder_messages.sql.
-// A subject other than a competition (#125) also adds its type to
+// A subject other than a competition also adds its type to
 // ReminderSubjectType and an audience kind to ReminderAudience.
 //
 // Loads under plain Node (the worker): relative imports only.

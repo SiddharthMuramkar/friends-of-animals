@@ -103,8 +103,8 @@ const msg91Variables = {
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_OTP_TEMPLATE_ID: z.string().optional(),
   /**
-   * The MSG91 id of the DLT-approved coordinator invitation template (#74,
-   * HR-14). Optional: without it, phone invitations fail to send in
+   * The MSG91 id of the DLT-approved coordinator invitation template (,
+   *). Optional: without it, phone invitations fail to send in
    * production; they stay refused there anyway while `sms.enabled` is off.
    */
   MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: z.string().optional(),
@@ -126,7 +126,7 @@ const secretVariables = {
   WORKOS_COOKIE_PASSWORD: z.string().optional(),
   WORKOS_STAGING_RECIPIENTS: z.string().optional(),
   /**
-   * Lets the Seam 2 journeys read the capture mailbox outside production
+   * Lets the E2E journeys read the capture mailbox outside production
    * (sent as the x-capture-mailbox-token header). Without it the mailbox
    * route answers 404.
    */
@@ -142,16 +142,16 @@ const secretVariables = {
 };
 
 /**
- * Private file storage (#63): Cloudflare R2 through its S3 API. The account
+ * Private file storage: Cloudflare R2 through its S3 API. The account
  * and bucket are shared. Each part of the platform has its own key pair,
  * scoped by its R2 token to only the access it needs, and reads only that
- * pair (#349): the website (R2_WEB_*), the default Worker (R2_WORKER_*) and
+ * pair: the website (R2_WEB_*), the default Worker (R2_WORKER_*) and
  * the media consumer (R2_MEDIA_*). A part whose pair is unset has no
  * storage; it never borrows another part's. Every Function of one Vercel
  * project can read every Production variable: the separation comes from
  * the names and the token scopes, not from isolation. The website's
  * production storage stays closed until media activation
- * (docs/media-activation.md). Local and ci runs use a non-production
+ *. Local and ci runs use a non-production
  * bucket, each under its own prefix.
  */
 const sharedStorageVariables = {
@@ -170,8 +170,8 @@ const sharedStorageVariables = {
     .optional(),
   /**
    * Where browsers load the public bucket's objects (`<R2_BUCKET>-public`,
-   * #112): its custom domain, e.g. https://assets.friendsofanimals.dev/.
-   * Unset, the public site shows no uploaded post image (HR-13).
+   * its custom domain, e.g. https://assets.friendsofanimals.dev/.
+   * Unset, the public site shows no uploaded post image.
    */
   PUBLIC_ASSET_BASE_URL: z
     .url({ protocol: /^https$/, error: "must be an https:// URL" })
@@ -243,7 +243,7 @@ function requireWholeStorageConfig(parts: readonly StoragePart[]) {
 }
 
 /**
- * Razorpay (#77, HR-09, HR-15): the API key pair and the webhook secret.
+ * Razorpay: the API key pair and the webhook secret.
  * All three or none. Without them production refuses every payment and
  * every other environment pays through the fallback's test checkout;
  * production takes only rzp_live_ keys and the rest only rzp_test_ keys
@@ -296,7 +296,7 @@ function requireWholeRazorpayConfig(
 }
 
 /**
- * Resend (ADR-0011): production's email provider, installed through the
+ * Resend: production's email provider, installed through the
  * Vercel Marketplace, which provisions RESEND_API_KEY. RESEND_REPLY_TO is
  * FOA's contact address, where a reply to a donation email goes. Both or
  * neither. Without them production refuses every email; with them it
@@ -338,7 +338,7 @@ function requireWholeResendConfig(
 }
 
 /**
- * Error tracking (#66). Read by the server at runtime; the browser gets
+ * Error tracking. Read by the server at runtime; the browser gets
  * NEXT_PUBLIC_SENTRY_DSN baked in at build time.
  */
 const errorTrackingVariables = {
@@ -359,7 +359,7 @@ const errorTrackingVariables = {
 };
 
 /**
- * The local ClamAV adapter (#63). Production scanning is deferred (#318),
+ * The local ClamAV adapter. Production scanning is deferred,
  * whether or not a CLAMD_HOST is configured. Local tests may call clamd.
  */
 const scannerVariables = {
@@ -422,7 +422,7 @@ function defaultAppUrl({ APP_ENV }: DeploymentVariables): string | undefined {
 }
 
 /**
- * Vercel runs production only (no hosted staging or previews, #305), so a
+ * Vercel runs production only (no hosted staging or previews), so a
  * Vercel build or runtime (VERCEL set) must say APP_ENV=production.
  */
 function requireAppEnvOnVercel(
@@ -630,7 +630,7 @@ export const buildEnvSchema = z
 
 /**
  * Opt-in diagnostics. FOA_LATENCY_TRACE=1 logs the app's database timing for
- * the latency gate (#324, src/server/db/latency-trace.ts); production
+ * the latency gate (src/server/db/latency-trace.ts); production
  * ignores it.
  */
 const diagnosticVariables = {
@@ -765,7 +765,7 @@ export function scanJobEnvSchemaFor(part: "worker" | "media") {
 }
 
 /**
- * What the worker's refund job reads (#80, src/worker/config.ts): Razorpay's
+ * What the worker's refund job reads (src/worker/config.ts): Razorpay's
  * keys, all three or none, chosen per environment as the app does
  * (src/server/ports/payment-gateway-select.ts). Without them production's
  * worker refuses every refund and retries it, and other environments

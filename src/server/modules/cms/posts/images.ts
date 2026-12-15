@@ -1,12 +1,12 @@
-// A post's images (#112).
+// A post's images.
 //
 //   uploadPostImage({ postId, contentType, sizeBytes, alt? }) → content manager
 //   describePostImage({ postImageId, alt })                   → content manager
 //   publishPostImage({ fileId })  → the files.file_processed handler (worker)
 //
 // The editor's browser uploads the original to the private bucket like any
-// file (#63): presigned here, then completeUpload. Once the scan passes,
-// worker-media makes its post derivatives (#85); when they are stored,
+// file: presigned here, then completeUpload. Once the scan passes,
+// worker-media makes its post derivatives; when they are stored,
 // publishPostImage copies those derivative bytes to the public bucket and
 // marks the image ready. The original is never read here and never copied:
 // no public URL can resolve to it. An image that is flagged, or whose

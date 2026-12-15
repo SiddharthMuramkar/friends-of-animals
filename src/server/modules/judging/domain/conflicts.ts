@@ -1,4 +1,4 @@
-// When a judge has a conflict of interest with an entry (#95). Two kinds
+// When a judge has a conflict of interest with an entry. Two kinds
 // of tie are stored as rows: institutions the judge declared, and entries
 // staff flagged after reading the judge's statement. Three are read live,
 // never stored, so a tie made after onboarding still counts: a role at the

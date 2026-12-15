@@ -1,12 +1,12 @@
 import { withAuctionShare } from "../modules/consent/domain/auction-proceeds";
-// Consent seed data (#64): version 1 of the privacy notice, the terms and
+// Consent seed data: version 1 of the privacy notice, the terms and
 // the messages consent, published by the seeded super admin, so previews
-// show versioned legal pages and ask for consent at sign-up; and (#82)
-// draft versions of the guardian consent documents, and (#123) of the
+// show versioned legal pages and ask for consent at sign-up; and
+// draft versions of the guardian consent documents, and of the
 // volunteer declarations. The privacy
 // and terms bodies are the repo's policy text, every clause kept (a
 // preview shows unconfirmed facts as tiles); the messages consent is a
-// draft (HR-20). Production gets no seed: staff publish version 1 there
+// draft. Production gets no seed: staff publish version 1 there
 // once counsel approves the words. Loads under plain Node (the seed
 // script): relative imports only, no "server-only".
 
@@ -95,14 +95,14 @@ const SEED_DOCUMENTS: ReadonlyArray<{
       ],
     },
   },
-  // The documents a guardian consents to for a child (#82), drafts too
-  // (HR-33); the competition terms seed attaches them.
+  // The documents a guardian consents to for a child, drafts too
+  // the competition terms seed attaches them.
   ...Object.entries(GUARDIAN_CONSENT_DRAFTS).map(([purpose, draft]) => ({
     purpose: purpose as keyof typeof GUARDIAN_CONSENT_DRAFTS,
     title: draft.title,
     body: { short: draft.short, sections: draft.sections },
   })),
-  // The volunteer declarations (#123), drafts too (HR-55).
+  // The volunteer declarations, drafts too.
   ...Object.entries(VOLUNTEER_DECLARATION_DRAFTS).map(([purpose, draft]) => ({
     purpose: purpose as keyof typeof VOLUNTEER_DECLARATION_DRAFTS,
     title: draft.title,
@@ -112,8 +112,8 @@ const SEED_DOCUMENTS: ReadonlyArray<{
     purpose,
     title:
       purpose === "judge_conduct"
-        ? "Sample judge code of conduct (HR-39)"
-        : "Sample judge confidentiality terms (HR-39)",
+        ? "Sample judge code of conduct"
+        : "Sample judge confidentiality terms",
     body: {
       short: [
         ["Preview sample only. FOA must approve the final wording before use."],
@@ -135,7 +135,7 @@ const SEED_DOCUMENTS: ReadonlyArray<{
       ],
     },
   })),
-  // An adopter's consents (#130), drafts too (HR-61).
+  // An adopter's consents, drafts too.
   ...Object.entries(ADOPTION_CONSENT_DRAFTS).map(([purpose, draft]) => ({
     purpose: purpose as keyof typeof ADOPTION_CONSENT_DRAFTS,
     title: draft.title,
@@ -209,7 +209,7 @@ export async function seedConsent(deps: SeedDeps): Promise<void> {
 }
 
 /**
- * The guardian's children's consents (#82): both registered for
+ * The guardian's children's consents: both registered for
  * Neighbours on My Street (NEIGH27), where the under-13 child has
  * participation, public display and city given (school never) and the
  * linked teen participation and social media, with public display given

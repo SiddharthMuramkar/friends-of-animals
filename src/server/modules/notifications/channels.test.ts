@@ -1,4 +1,4 @@
-// Seam 1 for channels (#69): each user's email and SMS choices, messages
+// unit-test for channels: each user's email and SMS choices, messages
 // the law requires, the SMS switch and DLT registration, and email plus
 // in-app covering for an SMS that doesn't go out.
 
@@ -212,7 +212,7 @@ describe("with the SMS switch off", () => {
   });
 });
 
-// The switch staff flip is #62's runtime setting sms.enabled on
+// The switch staff flip is the runtime setting sms.enabled on
 // /admin/settings: the dispatcher reads that row, so a change applies to
 // the next message, with no deploy.
 describe("the SMS switch on the settings screen", () => {

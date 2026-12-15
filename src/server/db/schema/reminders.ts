@@ -1,4 +1,4 @@
-// Reminders (#84): one row per planned reminder, the truth about what is
+// Reminders: one row per planned reminder, the truth about what is
 // scheduled. Each row names its reminder in the registry
 // (src/server/modules/reminders/registry.ts), the subject whose deadline
 // it is about, the deadline and offset it was planned for, and when it
@@ -44,7 +44,7 @@ export const reminderJob = pgTable(
     reminderName: text("reminder_name").notNull(),
     /**
      * Whose deadline: a competition for every reminder so far. No foreign
-     * key, so later subjects (#125's events) can share the table.
+     * key, so later subjects (events) can share the table.
      */
     subjectId: uuid("subject_id").notNull(),
     /** How many hours before the deadline it fires. */

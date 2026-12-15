@@ -1,4 +1,4 @@
-// The receipt link form's state (#106): the link finance just made, shown
+// The receipt link form's state: the link finance just made, shown
 // in the page, never in a URL. Pure, so the form and the action share it.
 
 export type LinkFormState = {

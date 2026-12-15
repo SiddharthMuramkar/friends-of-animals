@@ -1,4 +1,4 @@
-// A 13- to 17-year-old's own login, linked to their guardian (#81):
+// A 13- to 17-year-old's own login, linked to their guardian:
 //
 //   inviteTeenLogin({ childId, email })  → the guardian invites the teen by
 //       email; the invitation and its outbox event commit together, and
@@ -454,7 +454,7 @@ export async function acceptTeenInvitation(
   const now = ctx.clock.now();
 
   return ctx.db.transaction(async (tx): Promise<AcceptTeenInvitationResult> => {
-    // The acceptor's row first, as role changes lock users (#59).
+    // The acceptor's row first, as role changes lock users.
     await tx
       .select({ id: user.id })
       .from(user)

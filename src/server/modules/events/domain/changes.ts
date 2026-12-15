@@ -1,4 +1,4 @@
-// Which edits to a published event its registrants are told about (#125).
+// Which edits to a published event its registrants are told about.
 // A new time or place changes whether someone can come, so it sends a
 // change notice; a reworded summary or a fixed typo doesn't. A moved start
 // also moves the reminders, which count back from it.

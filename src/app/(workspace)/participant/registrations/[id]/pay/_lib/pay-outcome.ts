@@ -1,4 +1,4 @@
-// What paying came back with (#78), as the pay page says it after the
+// What paying came back with, as the pay page says it after the
 // action redirects back with `?done=`. Pure.
 
 import type { PayForMyRegistrationResult } from "@/server/modules/participants";

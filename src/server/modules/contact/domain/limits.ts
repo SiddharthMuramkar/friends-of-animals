@@ -1,4 +1,4 @@
-// The contact inbox's limits (#113): the longest value each form field and
+// The contact inbox's limits: the longest value each form field and
 // a staff note may hold, and the bot screen's minimum fill time. No zod
 // here, so the schema, the pages and the form island's server action take
 // them without the parsing code.

@@ -31,8 +31,8 @@ import {
   noticeRows,
 } from "./testing";
 
-// #116 AC4: a breach can notify the people it affected through the
-// notification port (#69). Adults are told directly; a child never is:
+//  AC4: a breach can notify the people it affected through the
+// notification port. Adults are told directly; a child never is:
 // their active guardians are, whether the child has a teen login or is a
 // profile a guardian manages. Notices are required by law, so a recipient's
 // choice of no optional email doesn't stop them. They say nothing of the

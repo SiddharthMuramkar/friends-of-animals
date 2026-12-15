@@ -1,10 +1,10 @@
-// NGO directory seed data (#127): a verified NGO whose representative is a
+// NGO directory seed data: a verified NGO whose representative is a
 // seeded member, a verified independent rescuer, a shelter waiting for
 // review with a document, one rejected and one suspended listing, so a
 // preview's staff queue, the public page and the representative's page
-// have something in each state. For the search (#128), sample centres for
+// have something in each state. For the search, sample centres for
 // a handful of pin codes around Pune and Mumbai (SAMPLE_PINCODE_CENTRES):
-// rounded coordinates, not India Post's data, which waits on HR-59. Placeholder details only: example.test
+// rounded coordinates, not India Post's data, which waits on. Placeholder details only: example.test
 // addresses and numbers in a block no real subscriber holds. Loads under
 // plain Node (the seed script): relative imports only, no "server-only".
 
@@ -38,7 +38,7 @@ const account = (n: number, name: string, email: string) => ({
   email,
 });
 
-/** Fixed ids, so links and Seam 2 journeys can name them. */
+/** Fixed ids, so links and E2E journeys can name them.*/
 export const SEED_DIRECTORY = {
   ngo: {
     id: "01938a00-0000-7000-8000-000000012701",
@@ -86,7 +86,7 @@ export const SEED_DIRECTORY = {
 /**
  * Sample pin-code centres, so a preview's search finds the seeded
  * listings: two decimals, about a kilometre, from public maps. Not India
- * Post's directory: its import waits on HR-59. Saved again on every seed.
+ * Post's directory: its import waits on. Saved again on every seed.
  */
 export const SAMPLE_PINCODE_CENTRES: readonly PincodeCentre[] = [
   centre("411001", 18.52, 73.86, "Pune"),
@@ -312,7 +312,7 @@ function pick(listing: { id: string; slug: string; name: string }) {
 }
 
 /**
- * A listing for tests (#128 and #129 build on it): registered by a new
+ * A listing for tests (build on it): registered by a new
  * member, in `status` (verified unless told), with no audit entry and no
  * message. A verified or suspended one's owner holds the representative
  * role.
@@ -369,7 +369,7 @@ export function directoryListingBuilder(deps: SeedDeps) {
   };
 }
 
-/** Saves pin-code centres as given, for tests of the search (#128). */
+/** Saves pin-code centres as given, for tests of the search.*/
 export function pincodeCentresBuilder(deps: SeedDeps) {
   return (centres: readonly PincodeCentre[]) =>
     savePincodeCentres(deps, centres);

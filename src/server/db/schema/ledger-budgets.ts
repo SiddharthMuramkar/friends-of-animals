@@ -1,4 +1,4 @@
-// Budgets (#109): what finance plans to receive or spend per category (an
+// Budgets: what finance plans to receive or spend per category (an
 // income or expense account of the ledger) per IST month. The budget
 // report puts the ledger's actuals beside them
 // (src/server/modules/ledger/budgets.ts). Planning data, not postings, so

@@ -1,4 +1,4 @@
-// The instants a competition runs on. #71's status changes are scheduled
+// The instants a competition runs on. the status changes are scheduled
 // from these, so their kinds are the hook it builds on.
 
 import { schoolsTakePart, type Participation } from "./vocabulary";

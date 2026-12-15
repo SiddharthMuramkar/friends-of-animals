@@ -1,8 +1,8 @@
-// individualRegistrationForm({ competitionSlug, forChildId? }) (#78, #81):
+// individualRegistrationForm({ competitionSlug, forChildId? }):
 // what the individual register form shows for a competition: its name, the
 // individual fee (or that it is free, or not set yet), the documents a
 // registrant agrees to, each the exact version the competition pinned
-// (#72), by id, so the ticked boxes name those versions, and who is
+// by id, so the ticked boxes name those versions, and who is
 // registering: the member themselves (with the children they look after,
 // to choose from), a teen whose login is linked, or the child named, with
 // the name and date of birth the guardian gave. Null for no competition,

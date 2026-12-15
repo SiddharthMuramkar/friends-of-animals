@@ -1,12 +1,12 @@
-// Previewing and publishing a draft (#70).
+// Previewing and publishing a draft.
 //
 //   previewCompetition({ competitionId })  → a manager covering it
 //   publishCompetition({ competitionId })  → a manager covering it
 //
 // Publishing refuses until publishProblems finds nothing, so every
 // published competition has what the public page needs. It also saves a
-// status job for each key date (#71), so the schedule moves the status on
-// from there, and tells the reminders module (#84) to plan its reminders.
+// status job for each key date, so the schedule moves the status on
+// from there, and tells the reminders module to plan its reminders.
 // Loads under plain Node: relative imports only.
 
 import { eq } from "drizzle-orm";
@@ -37,7 +37,7 @@ export type PreviewCompetitionResult =
       problems: PublishProblem[];
       /**
        * The public page's view as it would be if published now, its terms
-       * (#72) included, or null while there are problems.
+       * included, or null while there are problems.
        */
       competition: PublishedCompetition | null;
     }

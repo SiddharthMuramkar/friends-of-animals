@@ -1,4 +1,4 @@
-// Scheduling and publishing posts (#112). A scheduled post goes live at
+// Scheduling and publishing posts. A scheduled post goes live at
 // its instant through one delayed outbox delivery: the fake clock is moved
 // and the outbox drained, as the worker would. Stale deliveries (after an
 // unschedule, a reschedule or "publish now") do nothing.

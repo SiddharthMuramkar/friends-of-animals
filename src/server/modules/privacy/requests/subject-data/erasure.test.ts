@@ -1,4 +1,4 @@
-// #115b: an erasure is previewed, approved by its plan's fingerprint with a
+// an erasure is previewed, approved by its plan's fingerprint with a
 // fresh second factor, and carried out by the worker: consents withdrawn,
 // data deleted or anonymised, financial records kept under their floor, a
 // legal hold respected, and an erasure record written. Running it again

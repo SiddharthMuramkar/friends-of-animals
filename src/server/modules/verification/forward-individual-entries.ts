@@ -1,4 +1,4 @@
-// Forwarding individual entries to FOA (#92). The individual route skips
+// Forwarding individual entries to FOA. The individual route skips
 // the school round: once a competition's submissions close, each of its
 // individual entries that is submitted goes on to FOA (submitted →
 // submitted_to_foa) to wait for a verifier.

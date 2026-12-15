@@ -1,9 +1,9 @@
-// In-memory MediaProcessor for Seam 1 tests. It passes the same contract
+// In-memory MediaProcessor for unit-test tests. It passes the same contract
 // as the sharp and ffmpeg adapters (src/server/ports/media.contract.ts)
 // without decoding a pixel. For an image it sniffs the type, reads the size
 // and EXIF orientation from the image's headers, checks the file isn't cut
 // short, and returns minimal WebP containers of the planned sizes, which
-// hold no metadata. For a video (#86) it sniffs the type, takes the probe a
+// hold no metadata. For a video it sniffs the type, takes the probe a
 // test set with nextVideo() (a 40 s 1080p clip by default) and runs the
 // same pure planner as the ffmpeg adapter, so the length rule and the sizes
 // can't drift; it returns a bare MP4 header and a bare JPEG of the planned

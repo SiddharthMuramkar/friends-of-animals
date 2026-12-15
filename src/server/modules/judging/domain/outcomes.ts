@@ -11,7 +11,7 @@
 // - `advances`: winners, runners-up and finalists go on to a round that
 //   takes this round's finalists.
 //
-// Defaults to confirm with FOA (HR-40): the top three ranks prefill as
+// Defaults to confirm with FOA: the top three ranks prefill as
 // winner and runners-up under ranked and medal schemes; grades start
 // untagged because a grade isn't a rank.
 //

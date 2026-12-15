@@ -1,4 +1,4 @@
-// The life of a coordinator invitation (#74). The database stores pending,
+// The life of a coordinator invitation. The database stores pending,
 // accepted or revoked; "expired" is never stored but read from `expiresAt`
 // against the clock, so no job has to flip rows and an expired link stops
 // working at the exact instant.

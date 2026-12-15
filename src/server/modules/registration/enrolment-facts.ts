@@ -1,4 +1,4 @@
-// What enrolling, withdrawing and the coordinator dashboard (#75) load
+// What enrolling, withdrawing and the coordinator dashboard load
 // about one institution registration: the registration itself, found by
 // its reference within the institution the actor acts for, its
 // institution and competition, and whether students can be enrolled now.

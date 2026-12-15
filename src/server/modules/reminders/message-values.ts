@@ -1,7 +1,7 @@
-// What a reminder's message may say (#84): the deadline, written in IST,
+// What a reminder's message may say: the deadline, written in IST,
 // and what its reminder's definition gives about the subject (a
 // competition's name). Every template on `reminder.due` may use these;
-// ../notifications/catalogue.test.ts checks the migrated templates against
+// /notifications/catalogue.test.ts checks the migrated templates against
 // them. Nothing about the person owing it: a coordinator's reminder names
 // no student, a guardian's no child.
 //

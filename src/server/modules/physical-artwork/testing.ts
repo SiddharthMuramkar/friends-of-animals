@@ -1,4 +1,4 @@
-// Seam 1 fixtures exercise the actual request, receipt and private upload paths.
+// unit-test fixtures exercise the actual request, receipt and private upload paths.
 import { eq } from "drizzle-orm";
 import type { Actor } from "../../actor";
 import { competition, entry } from "../../db/schema";

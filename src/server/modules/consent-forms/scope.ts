@@ -28,7 +28,7 @@ export const targetInput = schoolScopeInput.extend({
   studentId: z.uuid(),
 });
 
-/** HR-32 and HR-33 keep paper collection dormant in production. */
+/** and keep paper collection dormant in production.*/
 export function consentFormsAvailable(ctx: Pick<UseCaseContext, "files">) {
   return isFilePurposeAvailable("consent_form", ctx.files.appEnv);
 }

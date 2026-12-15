@@ -5,7 +5,7 @@ import { as, currentActor } from "@/server/app";
 
 import { studentImportDownload, toResponse } from "../_lib/csv-downloads";
 
-// The student import's sample file (#76), with good rows and one of each
+// The student import's sample file, with good rows and one of each
 // usual mistake, for trying the import on the preview: the 404 in
 // production. Rules in ../_lib/csv-downloads.ts.
 

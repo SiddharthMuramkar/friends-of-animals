@@ -1,4 +1,4 @@
-// Opt-in database timing for the latency gate (#324, docs/vps-exit/latency.md).
+// Opt-in database timing for the latency gate.
 // With FOA_LATENCY_TRACE=1 outside production, every new connection and every
 // query the app's postgres.js client runs is logged as one JSON line: when it
 // was queued, sent, answered and completed, on which connection, and the

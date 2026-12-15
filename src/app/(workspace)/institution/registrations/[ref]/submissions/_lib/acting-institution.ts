@@ -10,7 +10,7 @@ import {
 
 /**
  * The signed-in user's use cases and the institution they act for on a
- * registration's submission and conduct pages (#87): the one in the
+ * registration's submission and conduct pages: the one in the
  * address if they act for it, else their only one. Sends a visitor to sign
  * in.
  */

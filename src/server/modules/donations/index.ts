@@ -1,15 +1,15 @@
-// The donations module (#106): one-time online donations in INR with
+// The donations module: one-time online donations in INR with
 // sequential receipts behind 7-day links. Its use cases join `as(actor)`
 // through `donationsUseCases`. Payments carries the money (a payment batch
 // of purpose `donation`, ../payments/purposes.ts) and the ledger posts it
 // (../ledger/sources/donations.ts). The pages are /donate, its checkout
 // and thank-you pages, /receipts and /admin/donations.
 //
-// Seams for what builds on it: recurring donations (#107) and offline
-// donations (#108) start donations with their own `origin` (every status
+// Seams for what builds on it: recurring donations and offline
+// donations start donations with their own `origin` (every status
 // and origin is in the first migration) and capture them through the same
-// receipt numbering (./receipts/issue.ts); 80G and PAN (#108) add the
-// receipt's tax block and the donor's PAN; the transparency page (#110)
+// receipt numbering (./receipts/issue.ts); 80G and PAN add the
+// receipt's tax block and the donor's PAN; the transparency page
 // reads the ledger's donation accounts and `donor.disclose_organisation`.
 
 import type { UseCaseContext } from "../../use-cases";

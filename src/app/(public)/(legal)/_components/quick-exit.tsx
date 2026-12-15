@@ -47,7 +47,7 @@ function trackHeight(bar: HTMLElement) {
 
 /**
  * Safari doesn't always honour scroll-padding when Tab or Shift+Tab scrolls
- * a link into view, so a focused link can land behind the bar (#48). Nudge
+ * a link into view, so a focused link can land behind the bar. Nudge
  * it clear. Jump targets (tabindex -1) are scrolled by InPageLink instead.
  */
 function keepFocusClear(bar: HTMLElement) {

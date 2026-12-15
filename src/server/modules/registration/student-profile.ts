@@ -1,4 +1,4 @@
-// How a student's details are stored on `participant_profile` (#75): the
+// How a student's details are stored on `participant_profile`: the
 // date of birth, phones, emails, the guardian's name and the address
 // encrypted with the field cipher, each for its own column's purpose, and
 // the rest plain. Shared by enrolling and the seed. Loads under plain Node
@@ -14,7 +14,7 @@ import type {
   StudentDetails,
 } from "./domain/student-details";
 
-/** #58's normaliser, as the student rules take it: E.164 or null. */
+/** the normaliser, as the student rules take it: E.164 or null.*/
 export function normaliseStudentPhone(raw: string): string | null {
   const parsed = parsePhoneNumber(raw);
   return parsed.ok ? parsed.e164 : null;
@@ -50,7 +50,7 @@ export type StudentColumns = {
 };
 
 /**
- * The blind index a guardian email is found by (#408): the same purpose
+ * The blind index a guardian email is found by: the same purpose
  * as its encrypted column, of the address trimmed and lower-cased.
  */
 export function guardianEmailHash(

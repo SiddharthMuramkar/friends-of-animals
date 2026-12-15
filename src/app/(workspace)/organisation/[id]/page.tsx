@@ -362,7 +362,7 @@ async function Documents({ listing }: { listing: MyListing }) {
   );
 }
 
-/** Where its representatives list animals for adoption (#129). */
+/** Where its representatives list animals for adoption.*/
 async function AdoptionsLink({ listingId }: { listingId: string }) {
   const t = await getTranslations("adoption.organisationLink");
   return (

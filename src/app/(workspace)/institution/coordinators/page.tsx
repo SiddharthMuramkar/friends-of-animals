@@ -23,7 +23,7 @@ import {
 import { isManageOutcome } from "./_lib/invite-state";
 
 // Render the document on each request so its scripts carry the CSP nonce
-// (#65): `instant = false` lets it build with an empty static shell.
+// `instant = false` lets it build with an empty static shell.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -99,7 +99,7 @@ async function Coordinators({ searchParams }: { searchParams: SearchParams }) {
     ? await as(actor).listCoordinators({ institutionId })
     : undefined;
   if (list && !list.ok && list.error === "institution_not_verified") {
-    // Suspended since: the authorised person keeps their role (#73), but
+    // Suspended since: the authorised person keeps their role, but
     // the institution's coordinators wait until FOA reinstates it.
     return (
       <ExplainState

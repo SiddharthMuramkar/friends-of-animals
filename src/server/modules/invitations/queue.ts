@@ -133,7 +133,7 @@ export async function backfillPilotInvitations(
   if (!z.uuid().safeParse(competitionId).success)
     return { ok: false, error: "invalid_input" } as const;
   // No all-competition sweep. The owner chooses one already published pilot
-  // after HR-58 sign-off and reaches this use case with fresh step-up.
+  // after sign-off and reaches this use case with fresh step-up.
   return ctx.db.transaction(async (db) => {
     const result = await queue({ ...ctx, db }, competitionId);
     if (result.ok)

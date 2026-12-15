@@ -3,7 +3,7 @@
  * (HTML and static assets) by `headers()` in next.config.ts. That applies on
  * Vercel and in the standalone server alike. The CSP is built in ./csp.ts.
  * X-Frame-Options stays: browsers ignore the CSP's `frame-ancestors 'none'`
- * while the policy is report-only on ci and production (HR-19).
+ * while the policy is report-only on ci and production.
  *
  * Keep this file free of Next.js and server-only imports: next.config.ts
  * loads it under plain Node.
@@ -40,7 +40,7 @@ export function strictTransportSecurity(appEnv: string | undefined): string {
 const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
 
 /**
- * The pay pages' overrides of two headers above (#77), listed after them
+ * The pay pages' overrides of two headers above, listed after them
  * in next.config.ts so they win there. Razorpay Checkout's frame may use
  * the Payment Request API (wallets), and Checkout opens bank and wallet
  * pages in popups that it watches, which COOP same-origin would cut off.
@@ -65,7 +65,7 @@ export function checkoutPageHeaders(): HeaderRule[] {
 }
 
 /**
- * The directory search's override (#128): its "Use my location" button may
+ * The directory search's override: its "Use my location" button may
  * ask the browser for the visitor's position, on this page only and for
  * this origin only. Listed after securityHeaders in next.config.ts.
  */
@@ -91,7 +91,7 @@ const BEARER_HEADERS: SecurityHeader[] = [
 
 /**
  * Bearer paths are never cached, indexed or sent as a referrer: consent
- * links, and a donation's checkout, thank-you and receipt pages (#106),
+ * links, and a donation's checkout, thank-you and receipt pages,
  * whose URLs carry a token.
  */
 export function consentLinkHeaders(): HeaderRule[] {

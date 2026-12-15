@@ -13,7 +13,7 @@ import { guardianFlowsActive } from "@/server/modules/guardians/availability";
 
 import { GuardianDashboard } from "./_components/guardian-dashboard";
 
-// A guardian's children (#81): who they look after, the kind of profile
+// A guardian's children: who they look after, the kind of profile
 // each child's age gives, and where each child's own login stands. Setup
 // actions are available while the guardian flows are open.
 

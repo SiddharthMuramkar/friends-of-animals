@@ -1,4 +1,4 @@
-// The Checkout island's words (#77), translated on the server: the page's
+// The Checkout island's words, translated on the server: the page's
 // own button words plus what every pay page shares (payments.pay).
 
 import { getTranslations } from "next-intl/server";

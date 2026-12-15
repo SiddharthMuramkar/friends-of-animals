@@ -1,5 +1,5 @@
 // The five stories written in the repo become published `story` posts in
-// the CMS (#112b), so content managers can edit them and the public blog
+// the CMS, so content managers can edit them and the public blog
 // reads them like any post. Imported however often the seed runs.
 
 import { count, eq } from "drizzle-orm";

@@ -1,4 +1,4 @@
-// A small CSV reader (RFC 4180) for the pin-code import (#128): commas,
+// A small CSV reader (RFC 4180) for the pin-code import: commas,
 // double-quoted fields with "" for a quote, CRLF or LF line ends, and a
 // byte-order mark, which data.gov.in's downloads start with. Enough for
 // India Post's file; not a general-purpose parser.

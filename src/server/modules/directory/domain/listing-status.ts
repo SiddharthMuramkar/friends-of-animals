@@ -1,4 +1,4 @@
-// The directory listing status machine (#127). A listing starts pending
+// The directory listing status machine. A listing starts pending
 // verification and stays private until FOA staff verify it. Staff verify,
 // reject, suspend and reinstate, always with a reason. The listing's owner
 // (before verification) or representative (after) may withdraw it, with an

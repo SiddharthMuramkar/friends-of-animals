@@ -1,4 +1,4 @@
-// Finding what the actor manages (#129): a directory listing they
+// Finding what the actor manages: a directory listing they
 // represent, or one of its adoption listings, with the policy asked
 // against the directory listing's scope. Something that doesn't exist is
 // refused like something the actor may not touch, so ids can't be probed.

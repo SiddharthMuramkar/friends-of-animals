@@ -1,4 +1,4 @@
-// A donor's financial evidence stays intact (HR-31). Permission to announce
+// A donor's financial evidence stays intact. Permission to announce
 // their name and permission to debit future cycles are not financial evidence
 // that needs to remain operational. Used by the approved privacy erasure.
 import { count, inArray, or } from "drizzle-orm";

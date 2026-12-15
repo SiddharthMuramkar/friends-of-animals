@@ -1,4 +1,4 @@
-// The coordinator's submission roster (#87): every student of one
+// The coordinator's submission roster: every student of one
 // institution registration, with their entry's status and what the
 // coordinator can do for them next. Pure: the use case loads the students,
 // their entries and whether submission is open (the entries module's

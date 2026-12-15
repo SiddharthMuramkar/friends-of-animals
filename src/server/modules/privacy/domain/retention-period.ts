@@ -1,9 +1,9 @@
-// When a personal-data record may go (#114). A record is kept for its
+// When a personal-data record may go. A record is kept for its
 // retention period, a runtime setting in days, counted from its anchor (the
 // instant the policy measures from: created, expired, read, answered). Some
 // records also carry a statutory floor that no setting can shorten:
 // financial records stay until 8 years after the end of their financial
-// year (HR-31, HR-47: confirm with counsel and the accountant).
+// year (: confirm with counsel and the accountant).
 //
 // Pure, and loads under plain Node: the worker's schedule runs it.
 

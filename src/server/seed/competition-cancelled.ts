@@ -1,4 +1,4 @@
-// A cancelled competition (#80), so previews show what cancelling leaves
+// A cancelled competition, so previews show what cancelling leaves
 // behind: "Wings at Dusk" (WINGS26), published, then cancelled by a super
 // admin, with the seeded verified institution's registration in it and
 // two of its students:

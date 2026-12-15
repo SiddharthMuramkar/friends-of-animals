@@ -1,8 +1,8 @@
-// Opening a competition's school rounds (#89), by the outbox handler
+// Opening a competition's school rounds, by the outbox handler
 // school_round.open_rounds after competition.school_judging_started: one
 // open round per confirmed institution registration, that is an active one
 // with at least one confirmed student, even if none of them submitted. The
-// round exists for schools that never visit and for the overdue job (#90),
+// round exists for schools that never visit and for the overdue job,
 // which also runs here when the shortlist deadline has already passed.
 // Running again adds nothing: the round's registration is unique.
 //
@@ -63,7 +63,7 @@ export async function openSchoolRounds(
       );
       opened += 1;
     }
-    // Entered school judging only after the shortlist deadline (#90): the
+    // Entered school judging only after the shortlist deadline: the
     // rounds are overdue from the start.
     const deadline = await shortlistDeadlineOf(tx, competitionId);
     if (deadline && deadline.getTime() <= deps.clock.now().getTime()) {

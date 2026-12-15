@@ -1,4 +1,4 @@
-// Shared set-up for the registration module's Seam 1 tests. Test code
+// Shared set-up for the registration module's unit-test tests. Test code
 // only; nothing in the app imports it.
 
 import { eq } from "drizzle-orm";
@@ -42,7 +42,7 @@ export function openCompetition(
   });
 }
 
-/** Two age groups with a 1 June 2027 cut-off, as the #75 brief's fixtures. */
+/** Two age groups with a 1 June 2027 cut-off, as the brief's fixtures.*/
 export const STUDENT_AGE_GROUPS = [
   { label: "6–9", minAge: 6, maxAge: 9 },
   { label: "10–13", minAge: 10, maxAge: 13 },

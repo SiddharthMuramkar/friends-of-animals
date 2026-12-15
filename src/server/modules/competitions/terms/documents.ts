@@ -1,10 +1,10 @@
-// Attaching consent documents to a competition (#72).
+// Attaching consent documents to a competition.
 //
 //   attachConsentDocument({ competitionId, purpose: "competition_terms" })
 //   detachConsentDocument({ competitionId, purpose })
 //     → a competition manager, globally or for this competition
 //
-// Attaching pins the purpose's latest published version (#64). Publishing
+// Attaching pins the purpose's latest published version. Publishing
 // a newer one changes nothing here until a manager attaches again, so
 // consent given for the competition always names the text people saw.
 // Loads under plain Node: relative imports only.

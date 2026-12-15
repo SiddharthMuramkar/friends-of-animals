@@ -17,7 +17,7 @@ import { as, currentActor } from "@/server/app";
 import { NotYours, unlessForbidden } from "../../_components/forbidden";
 
 // One animal's applications, for its organisation's representatives
-// (#130): each one's status and dates; the applicant's name, contact and
+// each one's status and dates; the applicant's name, contact and
 // answers only once FOA's adoption coordinator has put them in touch.
 // The coordinator moves applications on; the organisation reads.
 

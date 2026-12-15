@@ -19,7 +19,7 @@ export type LegalEditorLabels = {
 };
 
 /**
- * A legal page's draft in #64's plain-text markup, prefilled from the
+ * A legal page's draft plain-text markup, prefilled from the
  * draft (or the published text). Save stores it as the draft; the page
  * then shows what it will look like. Every message comes translated from
  * the action; static words come in `labels`.

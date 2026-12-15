@@ -1,5 +1,5 @@
-// Adoption applications and success stories (#130). A signed-in adult
-// applies for a published animal (#129); FOA's adoption coordinator
+// Adoption applications and success stories. A signed-in adult
+// applies for a published animal; FOA's adoption coordinator
 // reviews the application, puts the applicant in touch with the listing
 // organisation and records the outcome. The status follows the transition
 // table in src/server/modules/adoption/domain/application-status.ts, and a
@@ -40,7 +40,7 @@ import { participantProfile } from "./registration";
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
-/** Every status from the start (ADR 0004): no value is added later. */
+/** Every status from the start: no value is added later.*/
 export const adoptionApplicationStatus = pgEnum(
   "adoption_application_status",
   ADOPTION_APPLICATION_STATUSES

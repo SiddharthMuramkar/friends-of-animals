@@ -1,4 +1,4 @@
-// Filing a privacy rights request (#115a).
+// Filing a privacy rights request.
 //
 //   submitPrivacyRequest({ type, subject, correctionDetails? })
 //     → { ok: true, requestId, reference }

@@ -1,4 +1,4 @@
-// The CMS module's queries (#111). Every function takes the database or
+// The CMS module's queries. Every function takes the database or
 // the open transaction to run in.
 //
 // Loads under plain Node: relative imports only.

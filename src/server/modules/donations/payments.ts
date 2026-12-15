@@ -1,4 +1,4 @@
-// What a donation's payments do (#106): the donations module's handler for
+// What a donation's payments do: the donations module's handler for
 // payment batches of purpose `donation` (../payments/purposes.ts). Payments
 // keeps the one funnel every signal goes through (signature, replay
 // guard, the gateway's own record, the batch lock); this decides what the
@@ -10,7 +10,7 @@
 //   refund of kind `foreign_payment`) and held as owed back in the ledger;
 //   the donation gets no receipt. Anything else (a wrong amount, foreign
 //   money in another currency, a second payment, money after expiry) goes
-//   to payment review (#79), never refunded automatically.
+//   to payment review, never refunded automatically.
 // - acceptReviewed: finance accepted, in review, money that arrived after
 //   the donation expired: it captures the donation with its receipt.
 // - refundSettled: a refund of the batch reached `refunded`: a foreign

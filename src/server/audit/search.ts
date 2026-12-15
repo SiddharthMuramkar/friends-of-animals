@@ -1,4 +1,4 @@
-// Searching the audit log (#59): by person (who acted, or the user who was
+// Searching the audit log: by person (who acted, or the user who was
 // changed), by entity and by action, newest first, a page at a time. The
 // cursor is the last id of the page before; ids are UUIDv7 from the
 // clock, so they sort by time and a page never repeats or skips an entry.

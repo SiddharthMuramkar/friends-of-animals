@@ -1,4 +1,4 @@
-// Donations seed data (#106), so previews and local runs show the donate
+// Donations seed data, so previews and local runs show the donate
 // journey's later pages and finance's list with work in it:
 //
 // - Captured: a guest's ₹500 with its receipt (numbered by the real
@@ -298,7 +298,7 @@ export async function seedTransparencyDonations(deps: SeedDeps): Promise<void> {
   });
 }
 
-// A genuine accepted and subsequently returned domestic gift for #135's
+// A genuine accepted and subsequently returned domestic gift
 // gross/refund/net report. The receipt and its reversal use the normal
 // settlement and ledger reconcile seams; no report-only financial record.
 export const SEED_OBJECTIVE_DONATION = {

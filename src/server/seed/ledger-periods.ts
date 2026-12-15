@@ -1,11 +1,11 @@
-// Ledger periods and two-approver seed data (#109), so a preview shows a
+// Ledger periods and two-approver seed data, so a preview shows a
 // locked month, the approvals queue and two finance users who can approve
 // each other's requests. Loads under plain Node (the seed script):
 // relative imports only, no "server-only".
 //
 // The months are fixed, not relative to the seed's clock: the previous
 // financial year ends with March 2026 locked, and April 2026 waits for a
-// second approver. Journeys post into later fixed months (#105's manual
+// second approver. Journeys post into later fixed months (the manual
 // entry is dated 1 May 2026) and into the current month, so a lock here
 // must never reach them.
 

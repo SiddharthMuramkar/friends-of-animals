@@ -1,4 +1,4 @@
-// Shared set-up for the refunds Seam 1 tests (#80): batches captured
+// Shared set-up for the refunds unit-test tests: batches captured
 // through the fake gateway's webhook or paid by cheque, the people who ask
 // for and decide refunds, and the rows a test asserts on. Test code only;
 // nothing in the app imports it.

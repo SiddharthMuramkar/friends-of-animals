@@ -1,4 +1,4 @@
-// May an institution register for a competition (#75)? One decision, so
+// May an institution register for a competition? One decision, so
 // the use case, the competitions page and later tickets give the same
 // answer and the same reason. When several things are wrong, the reason
 // is the first row of the table in `decideInstitutionRegistration` that
@@ -18,13 +18,13 @@ export const INSTITUTION_REGISTRATION_STATUSES = ["active"] as const;
 export type InstitutionRegistrationStatus =
   (typeof INSTITUTION_REGISTRATION_STATUSES)[number];
 
-/** Who a competition takes, as the competition sets it (#70a). */
+/** Who a competition takes, as the competition sets it.*/
 export type Participation = "individuals" | "institutions" | "both";
 
 export type InstitutionRegistrationFacts = {
   window: RegistrationWindow;
   participation: Participation;
-  /** The institution's status (#73); only "verified" may register. */
+  /** The institution's status; only "verified" may register.*/
   institutionStatus: string;
   /** The institution already has a registration for this competition. */
   alreadyRegistered: boolean;

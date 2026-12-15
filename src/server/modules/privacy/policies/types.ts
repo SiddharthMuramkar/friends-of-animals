@@ -1,4 +1,4 @@
-// What a retention policy is to the sweep (#114). The engine (../sweep.ts)
+// What a retention policy is to the sweep. The engine (../sweep.ts)
 // owns the cutoff, legal holds, floors, batching, counts, dry runs and the
 // audit row; a policy only says which rows are past their period and how
 // to remove them. Callers see `runRetentionSweep()`; tests see counts and

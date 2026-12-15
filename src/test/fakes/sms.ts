@@ -21,7 +21,7 @@ function canonical(typed: string): string {
 }
 
 /**
- * In-memory SMS for Seam 1 tests. It passes the same contract as the
+ * In-memory SMS for unit-test tests. It passes the same contract as the
  * capture adapter (src/server/ports/sms.contract.ts) and adds what tests
  * need: everything sent with its template and variables, the last message
  * to a number (typed any usual way), its code, and failures on demand.

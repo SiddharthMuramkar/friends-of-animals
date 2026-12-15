@@ -1,12 +1,12 @@
-// The breach log's retention policy (#116): which breach records #114's
+// The breach log's retention policy: which breach records the
 // daily sweep may delete. A breach is kept while open and for 5 years
 // after it is closed, so FOA can show the authority what it knew, did and
-// told whom (a default FOA's counsel still has to confirm, HR-31). Each
+// told whom (a default FOA's counsel still has to confirm). Each
 // personal-data column of a breach, its timeline, its notices and who
 // couldn't be reached is listed, with that period, in the platform's data
 // inventory (src/server/modules/privacy/inventory.ts).
 //
-// #114's sweep runs it as BREACH_RECORDS
+// the sweep runs it as BREACH_RECORDS
 // (src/server/modules/privacy/policies/module-owned.ts), which checks legal
 // holds on the lead and the timeline's authors before deleting, since the
 // breach owns its timeline, notices, fan-out and unreachable list (ON DELETE
@@ -19,10 +19,10 @@ import { and, asc, eq, lte } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import { breachRecord } from "../../db/schema";
 
-/** How long a closed breach is kept (HR-31, to confirm). */
+/** How long a closed breach is kept (, to confirm).*/
 export const YEARS_AFTER_CLOSE = 5;
 
-/** The policy #114's engine registers: delete whole breaches. */
+/** The policy the engine registers: delete whole breaches.*/
 export const BREACH_RETENTION_POLICY = {
   key: "breachRecords",
   action: "delete",

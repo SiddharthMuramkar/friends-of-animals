@@ -1,4 +1,4 @@
-// The Files module (#63): private uploads straight to object storage,
+// The Files module: private uploads straight to object storage,
 // checked against their declaration, scanned, and delivered through
 // short-lived signed URLs. Its use cases join `as(actor)` through
 // `filesUseCases`.

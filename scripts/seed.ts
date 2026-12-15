@@ -65,7 +65,7 @@ const client = postgres(url, {
 try {
   console.log(`Seeding ${new URL(url).pathname.slice(1)}...`);
   // The store the app reads this deployment's files from: R2 when it is
-  // configured, else a local run's disk store. Seeded entry pictures (#85)
+  // configured, else a local run's disk store. Seeded entry pictures
   // are written there; with neither, they are left out.
   const storage = storageFor({
     APP_ENV: "local",

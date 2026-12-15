@@ -51,7 +51,7 @@ function postCapture(tx: AppDb, ctx: PolicyContext, fact: CaptureFact) {
   });
 }
 
-/** A captured donation (#106): one posting, Dr clearing / Cr donations. */
+/** A captured donation: one posting, Dr clearing / Cr donations.*/
 export async function postDonation(
   ctx: PolicyContext,
   { donationId }: { donationId: string }
@@ -74,7 +74,7 @@ function postDonationFact(tx: AppDb, ctx: PolicyContext, fact: DonationFact) {
 }
 
 /**
- * Foreign money a donation refused (#106): owed back, so Dr clearing /
+ * Foreign money a donation refused: owed back, so Dr clearing /
  * Cr foreign contributions, never income. Its refund reverses it.
  */
 export async function postForeignDonation(

@@ -50,7 +50,7 @@ const STEPS: EntryUploadSteps = {
   },
 };
 
-/** Every error the form can show: an upload's, and a typed essay's (#86). */
+/** Every error the form can show: an upload's, and a typed essay's.*/
 export type FormError = EntryUploadError | "too_many_words";
 
 /** The words for one kind of file: its field, buttons and progress. */
@@ -169,9 +169,9 @@ export function EntryUploadForm({
   options: readonly DisciplineOption[];
   mode: UploadMode;
   text?: EntryText;
-  /** The live typed essay, which a replacement starts from (#86). */
+  /** The live typed essay, which a replacement starts from.*/
   essay?: string;
-  /** Where to go once the upload is in: the entry's page unless given (#87). */
+  /** Where to go once the upload is in: the entry's page unless given.*/
   doneHref?: string;
   allowEssayDocument: boolean;
   labels: UploadLabels;

@@ -1,5 +1,5 @@
-// Whether an institution registration's conduct is certified (#87), for
-// the steps that need it. Finalising the school round (#89) checks it
+// Whether an institution registration's conduct is certified, for
+// the steps that need it. Finalising the school round checks it
 // inside its own transaction, after it has authorized the actor: with
 // `isConductCertified` to answer `{ ok: false, error: "conduct_not_certified" }`
 // (an expected outcome the page explains), or with `requireConductCertified`,

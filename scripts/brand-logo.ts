@@ -2,7 +2,7 @@
 // Used by scripts/brand-assets.ts.
 //
 // The logo is a registered mark: these only ever scale it, plus the two
-// derivations FOA approved in issue #17:
+// derivations FOA approved in:
 //   - tilesOnly: the F-O-A tiles without the wordmark, for small sizes;
 //   - singleColour: tiles and wordmark in one colour, letters and paw cut out.
 
@@ -91,7 +91,7 @@ export function fullLogo({ inner, viewBox }: Master): Artwork {
   return { markup: inner, viewBox };
 }
 
-/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved in #17). */
+/** The F-O-A tiles alone, cropped to the tiles' top and bottom (approved).*/
 export function tilesOnly({
   inner,
   viewBox,
@@ -112,7 +112,7 @@ export function tilesOnly({
 }
 
 /**
- * The whole logo in one colour (approved in #17): tiles and wordmark in `fill`,
+ * The whole logo in one colour (approved): tiles and wordmark in `fill`,
  * the letters and paw cut out of the tiles so the background shows through.
  */
 export function singleColour(
@@ -246,7 +246,7 @@ function bitmapRects(bitmap: readonly string[], left: number, top: number) {
 }
 
 /**
- * The tiles alone (#17), hinted for one small icon size. Each tile, with its
+ * The tiles alone, hinted for one small icon size. Each tile, with its
  * letter, is moved and scaled onto whole pixels. Fully transparent gutters
  * and symmetric outer margins keep the colours distinct even on dark tabs.
  * Without whole-pixel hinting the tile edges and gaps fall between pixels

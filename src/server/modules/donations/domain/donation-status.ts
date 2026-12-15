@@ -1,7 +1,7 @@
-// The donation state machine (#106). Use cases ask it before every status
+// The donation state machine. Use cases ask it before every status
 // change, and the schema's `donation_status` enum is built from
-// DONATION_STATUSES, with every value in the first migration (ADR 0004), so
-// recurring (#107) and offline (#108) donations add no value of their own.
+// DONATION_STATUSES, with every value in the first migration, so
+// recurring and offline donations add no value of their own.
 // Pure: no database, no clock.
 //
 // Loads under plain Node (drizzle-kit reads the schema that imports it): no
@@ -76,7 +76,7 @@ const TRANSITIONS: Readonly<
     foreign_captured: "refund_pending",
   },
   // Money that lands on an expired donation never captures it by itself:
-  // it goes to review (#79), and only finance accepting it does. Foreign
+  // it goes to review, and only finance accepting it does. Foreign
   // money goes back whatever the donation's status.
   expired: {
     late_capture_accepted: "captured",
@@ -106,13 +106,13 @@ export function nextDonationStatus(
 }
 
 /** How a donation comes into being. Every value is in the first
- * migration: #107 and #108 start their donations with theirs. */
+ * migration: and start their donations with theirs.*/
 export const DONATION_ORIGINS = [
-  /** The donate page: pending until Checkout captures it (#106). */
+  /** The donate page: pending until Checkout captures it.*/
   "online_checkout",
-  /** Finance records money already received (#108). */
+  /** Finance records money already received.*/
   "offline_entry",
-  /** A recurring donation's charge landed (#107). */
+  /** A recurring donation's charge landed.*/
   "recurring_charge",
 ] as const;
 

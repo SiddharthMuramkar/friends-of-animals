@@ -32,7 +32,7 @@ describe("statusJobs", () => {
     ]);
   });
 
-  it("schedules nothing for a cancelled competition (#80)", () => {
+  it("schedules nothing for a cancelled competition", () => {
     expect(statusJobs("cancelled", DATES)).toEqual([]);
   });
 
@@ -148,7 +148,7 @@ describe("dueTransitions", () => {
     expect(dueTransitions("draft", DATES, after(CLOSE))).toEqual([]);
   });
 
-  it("moves into school judging once submissions close (#88)", () => {
+  it("moves into school judging once submissions close", () => {
     expect(
       dueTransitions("registration_closed", DATES, before(SUBMIT))
     ).toEqual([]);
@@ -229,7 +229,7 @@ describe("planStatusJob", () => {
     ).toEqual(["registration_open", "registration_closed"]);
   });
 
-  it("does nothing for a cancelled competition, early or late (#80)", () => {
+  it("does nothing for a cancelled competition, early or late", () => {
     for (const now of [before(OPEN), after(CLOSE)]) {
       expect(
         planStatusJob(openJob, { status: "cancelled", keyDates: DATES }, now)
@@ -237,7 +237,7 @@ describe("planStatusJob", () => {
     }
   });
 
-  it("moves on to FOA judging at the shortlist deadline (#90)", () => {
+  it("moves on to FOA judging at the shortlist deadline", () => {
     const ROUND = new Date("2027-03-25T12:30:00.000Z");
     expect(
       planStatusJob(
@@ -303,7 +303,7 @@ describe("upcomingChange", () => {
     expect(upcomingChange("school_judging", DATES, after(SUBMIT))).toBeNull();
   });
 
-  it("counts down to FOA judging at the shortlist deadline (#90)", () => {
+  it("counts down to FOA judging at the shortlist deadline", () => {
     const ROUND = new Date("2027-03-25T12:30:00.000Z");
     expect(
       upcomingChange(

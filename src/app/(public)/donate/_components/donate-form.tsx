@@ -11,7 +11,7 @@ import {
 } from "react";
 
 // From their own files, not the kit's index: /donate keeps a small JS
-// budget (#55), and its heading stays the LCP element.
+// budget, and its heading stays the LCP element.
 import { FormAlert } from "@/components/form/form-alert";
 import { SubmitButton } from "@/components/form/submit-button";
 import { TextField } from "@/components/form/text-field";
@@ -79,7 +79,7 @@ const describedBy = (
     .join(" ") || undefined;
 
 /**
- * The donate form island on the prerendered /donate page (#106). It asks
+ * The donate form island on the prerendered /donate page. It asks
  * how much and who is giving, sends the form to startDonationAction, and
  * on success loads the donation's checkout page in full.
  * Every message comes translated from the action; static words come in

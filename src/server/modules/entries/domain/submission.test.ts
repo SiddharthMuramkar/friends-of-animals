@@ -142,7 +142,7 @@ describe("decideUpload", () => {
     }
   });
 
-  // #92: an FOA verifier sent the entry back; it can be fixed with a new
+  // an FOA verifier sent the entry back; it can be fixed with a new
   // file until its resubmission deadline, whatever the submission window.
   const SENT_BACK_DUE = new Date("2027-02-20T04:30:00.000Z");
 

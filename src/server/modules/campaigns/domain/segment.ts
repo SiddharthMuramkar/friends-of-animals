@@ -1,4 +1,4 @@
-// A segment's definition: who a campaign is for (#126). It is built over
+// A segment's definition: who a campaign is for. It is built over
 // data the platform already holds, and every criterion is optional:
 //
 //   - roles:          the person holds a grant of the role, at any scope;
@@ -14,7 +14,7 @@
 // criterion: the audience planner (./audience.ts) applies it to every
 // segment, so a segment only ever holds people with current consent.
 //
-// #119 adds the earned engagement ladder (milestones), without changing the consent gate.
+//  adds the earned engagement ladder (milestones), without changing the consent gate.
 //
 // Pure: loads under plain Node (schema, seed), relative imports only.
 
@@ -62,7 +62,7 @@ export type SegmentDefinition = {
   competitionIds: string[];
   /** Tidied as entered, each city once, sorted by its compared form. */
   cities: string[];
-  /** Earned engagement rungs. Absent on segments created before #119. */
+  /** Earned engagement rungs. Absent on segments created.*/
   milestones?: MilestoneKind[];
 };
 

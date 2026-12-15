@@ -3,7 +3,7 @@
 //   removeSecondFactor({ factorId })  → the user's own, after step-up
 //   resetSecondFactors({ userId })    → another Staff member, after step-up
 //
-// A reset is FOA's recovery for someone who lost every factor (HR-19): they
+// A reset is FOA's recovery for someone who lost every factor: they
 // prove who they are to a super admin outside the platform, the super
 // admin clears their factors, and they enrol again. Loads under plain
 // Node: relative imports only.

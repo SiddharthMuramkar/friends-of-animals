@@ -1,4 +1,4 @@
-// Success stories (#130). After an adoption the adopter may tell how their
+// Success stories. After an adoption the adopter may tell how their
 // animal settled in; FOA shares it on /adopt/stories only while they
 // consent (purpose adoption_success_story):
 //

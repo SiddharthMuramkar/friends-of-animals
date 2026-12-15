@@ -14,14 +14,14 @@ import {
 import { captureEmailSender } from "./email-capture";
 import { resendEmailSender } from "./email-resend";
 
-/** Production's sender address, on the domain verified in Resend (ADR-0011). */
+/** Production's sender address, on the domain verified in Resend.*/
 export const PRODUCTION_EMAIL_FROM =
   "Friends of Animals <receipts@friendsofanimals.dev>";
 
 /**
- * The message templates production delivers (ADR-0011): the donor's
+ * The message templates production delivers: the donor's
  * one-time donation messages. Every other template stays refused until
- * #388 approves it.
+ *  approves it.
  */
 export const PRODUCTION_EMAIL_TEMPLATES: ReadonlySet<string> = new Set([
   "donation.thank_you",

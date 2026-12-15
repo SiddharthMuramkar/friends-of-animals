@@ -1,4 +1,4 @@
-// Sign-in defaults from #55 (HR-19). #62's runtime settings may override
+// Sign-in defaults. the runtime settings may override
 // them later; until then they live here.
 
 /** Email sign-in codes. */

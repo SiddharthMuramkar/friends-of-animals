@@ -5,7 +5,7 @@ import { XSS_CORPUS } from "@/test/xss-corpus";
 
 import { EssayText } from "./essay-text";
 
-// A typed essay is shown as text (#86): whatever a participant typed, or a
+// A typed essay is shown as text: whatever a participant typed, or a
 // stored row holds, no element of theirs reaches the page.
 
 describe("EssayText", () => {

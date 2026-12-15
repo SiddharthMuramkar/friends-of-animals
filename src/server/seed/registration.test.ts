@@ -44,7 +44,7 @@ describe("the registration seed", () => {
         reference: "SKIES26-I-5EED2",
         status: "active",
       }),
-      // The school-route submissions seed's, for Trees for Birds (#87).
+      // The school-route submissions seed's, for Trees for Birds.
       expect.objectContaining({
         id: SEED_SCHOOL_SUBMISSIONS.institutionRegistration.id,
         institutionId: SEED_SCOPES.institution.id,
@@ -54,7 +54,7 @@ describe("the registration seed", () => {
         status: "active",
       }),
       // The cancelled competition's seed: its registration for Wings at
-      // Dusk (#80).
+      // Dusk.
       expect.objectContaining({
         id: SEED_CANCELLED.institutionRegistrationId,
         institutionId: SEED_SCOPES.institution.id,
@@ -142,12 +142,12 @@ describe("the registration seed", () => {
       enrolled: 6,
       confirmed: 0,
       withdrawn: 1,
-      // The individual route's status (#78): never a school's.
+      // The individual route's status: never a school's.
       pending_payment: 0,
-      // A fee given back (#80): nothing is refunded in the seed's NEIGH27.
+      // A fee given back: nothing is refunded in the seed's NEIGH27.
       refunded: 0,
       pending_guardian: 0,
-      // Its competition called off (#80): NEIGH27 isn't.
+      // Its competition called off: NEIGH27 isn't.
       cancelled: 0,
     });
     const students = dashboard.ok ? dashboard.students : [];
@@ -167,7 +167,7 @@ describe("the registration seed", () => {
 
     expect(await h.db.select().from(registration)).toEqual(once);
     // This seed's students; adults' own profiles are the participants
-    // seed's (#78), and TREES27's the school-route submissions seed's (#87).
+    // seed's, and TREES27's the school-route submissions seed's.
     const profiles = (await h.db.select().from(participantProfile)).filter(
       (profile) =>
         profile.ownerKind === "institution" &&

@@ -3,8 +3,8 @@
 // covers a new session, a refresh (which would otherwise push the expiry
 // out again) and a staff role granted to someone already signed in.
 //
-// The defaults are the settings defaults (HR-19); the runtime settings
-// screen (#62) passes stored values instead. Pure: no I/O.
+// The defaults are the settings defaults; the runtime settings
+// screen passes stored values instead. Pure: no I/O.
 
 import type { Role } from "../../../access/domain/roles";
 import { isStaffRole } from "./gate";

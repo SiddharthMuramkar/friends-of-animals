@@ -1,8 +1,8 @@
-// Pin-code centres for the directory search (#128): writing them (the
+// Pin-code centres for the directory search: writing them (the
 // import script, the preview seed, tests) and reading one back. The import
 // script turns India Post's open pin-code directory into centres with
-// ./domain/pincode-import.ts; the licence and the real import wait on
-// HR-59, so until then only the preview seed's sample centres exist.
+// /domain/pincode-import.ts; the licence and the real import wait on
+// so until then only the preview seed's sample centres exist.
 //
 // Loads under plain Node (the import and seed scripts): relative imports
 // only, no "server-only".

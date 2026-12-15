@@ -1,4 +1,4 @@
-// Delivering a derivative (#85): signed, short-lived, and allowed exactly
+// Delivering a derivative: signed, short-lived, and allowed exactly
 // when its parent file may be read and is clean.
 
 import { eq } from "drizzle-orm";

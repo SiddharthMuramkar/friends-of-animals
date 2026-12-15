@@ -60,7 +60,7 @@ const LINK =
 
 /**
  * One safeguarding report, decrypted for the lead, with its incident log
- * and the steps the transition table allows next (#116). Opening it writes
+ * and the steps the transition table allows next. Opening it writes
  * an audit row; so does every step.
  */
 export default async function Page({

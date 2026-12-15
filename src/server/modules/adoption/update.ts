@@ -1,4 +1,4 @@
-// Editing an adoption listing (#129). A representative may change an
+// Editing an adoption listing. A representative may change an
 // animal's details while it is a draft, published or on hold; an adopted
 // or withdrawn listing is closed. Edits to a public listing show at once
 // (no review: FOA's lever is the directory listing). The slug never

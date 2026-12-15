@@ -57,7 +57,7 @@ describe("each kind's form", () => {
     }
   );
 
-  it("has no form for a policy page, which keeps #64's markup", () => {
+  it("has no form for a policy page, which keeps consent policy markup", () => {
     expect(kindForm("legal")).toBeNull();
   });
 });

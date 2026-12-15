@@ -1,4 +1,4 @@
-// Who an invitation is for (#74): an email address, as the authorised
+// Who an invitation is for: an email address, as the authorised
 // person types it into one field, read into the
 // one form it is stored, matched and sent by. Also how an invitation's
 // encrypted fields are named for the field cipher and the blind index.

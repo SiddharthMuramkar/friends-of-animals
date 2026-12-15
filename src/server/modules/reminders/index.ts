@@ -1,4 +1,4 @@
-// The reminders module (#84): named reminders before a deadline, sent to
+// The reminders module: named reminders before a deadline, sent to
 // whoever still owes it when each one runs. The registry (./registry.ts)
 // lists them; the worker schedules them (./schedule-reminders.ts), syncs
 // them hourly (./schedule.ts) and runs each at its time

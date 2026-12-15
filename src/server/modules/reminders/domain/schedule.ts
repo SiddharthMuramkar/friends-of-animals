@@ -1,4 +1,4 @@
-// Keeping a subject's reminders in step with its deadline (#84). Every
+// Keeping a subject's reminders in step with its deadline. Every
 // reminder row records the deadline and the offset it was planned for.
 // When a deadline, the offsets or the subject change, scheduling runs
 // again: matching reminders stay, the rest are superseded (or cancelled,

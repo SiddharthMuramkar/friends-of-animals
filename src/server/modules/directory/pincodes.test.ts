@@ -9,7 +9,7 @@ import { createHarness } from "@/test/harness";
 import { importPincodeCsv } from "./pincodes";
 
 // A hand-written sample in India Post's layout (not its data, which waits
-// on HR-59): two offices for 411001, one quoted name with a comma, one
+// on): two offices for 411001, one quoted name with a comma, one
 // office without coordinates, one with them swapped, one bad pin code.
 const SAMPLE = readFileSync(
   new URL("./fixtures/pincodes-sample.csv", import.meta.url),

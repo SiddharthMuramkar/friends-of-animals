@@ -11,7 +11,7 @@ import { appEnv } from "@/lib/site";
 // not when the proxy starts: most matched paths (the signed-in tree, the
 // donation checkout) only read the session cookie, and on Vercel the proxy
 // is its own function, so every module loaded here lengthens its cold start
-// (#324). The memo inside each lookup module still lives for the instance.
+// The memo inside each lookup module still lives for the instance.
 const lazy =
   (load: () => Promise<SlugLookup>): SlugLookup =>
   async (slug) =>

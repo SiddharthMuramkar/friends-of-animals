@@ -55,7 +55,7 @@ export type UploadDecision =
         | "submission_not_open"
         | "deadline_passed"
         | "entry_locked"
-        /** A sent-back entry's resubmission deadline has passed (#92). */
+        /** A sent-back entry's resubmission deadline has passed.*/
         | "resubmission_closed";
     };
 
@@ -82,7 +82,7 @@ export function decideUpload({
   window: SubmissionWindow;
   now: Date;
   /**
-   * When the entry is sent back by FOA (#92): its resubmission deadline.
+   * When the entry is sent back by FOA: its resubmission deadline.
    * Until then a new file replaces the live one, whatever the submission
    * window says.
    */

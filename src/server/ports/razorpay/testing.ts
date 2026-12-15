@@ -19,7 +19,7 @@ export type SimulatedEvent = {
   paymentId?: string;
   capture?: { paymentId: string; occurredBy: Date };
   amountMinor?: bigint;
-  /** For a refund event (#80): the refund and the payment it returns. */
+  /** For a refund event: the refund and the payment it returns.*/
   refund?: { refundId: string; paymentId: string };
 };
 

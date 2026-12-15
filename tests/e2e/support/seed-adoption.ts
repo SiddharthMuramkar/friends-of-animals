@@ -21,12 +21,12 @@ export type AdoptionWorld = {
   ownerEmail: string;
   /** A draft animal with one photo whose copies are made (rows only). */
   draft: { id: string; slug: string; name: string };
-  /** With `adoptedBy`: the adopter's adopted application (#130). */
+  /** With `adoptedBy`: the adopter's adopted application.*/
   applicationId: string | null;
 };
 
 /**
- * `{ published: true }` (#130) publishes the animal instead of leaving it a
+ * `{ published: true }` publishes the animal instead of leaving it a
  * draft, so a journey can apply for it straight away. `{ adoptedBy: email }`
  * records that account's adoption of it instead: an adopted application on
  * the seeded contact-sharing consent, and the animal adopted, as the
@@ -304,7 +304,7 @@ export const test = base.extend<{ seedAdoptionWorld: SeedAdoptionWorld }>({
               .where(inArray(schema.fileAsset.id, fileIds));
           }
           if (animalIds.length > 0) {
-            // Applications (#130) hold their animal; their stories go with
+            // Applications hold their animal; their stories go with
             // them.
             await db
               .delete(schema.adoptionApplication)

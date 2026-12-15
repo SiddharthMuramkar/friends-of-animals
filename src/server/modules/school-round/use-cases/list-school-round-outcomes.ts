@@ -1,6 +1,6 @@
-// listSchoolRoundOutcomes({ registrationId } | { institutionRegistrationId })
-// (#89): each entry's school round outcome, for one student's registration
-// or for a whole institution registration. Results (M4 #100) and the
+// listSchoolRoundOutcomes({ registrationId } | { institutionRegistrationId }):
+// each entry's school round outcome, for one student's registration
+// or for a whole institution registration. Results and the
 // coordinator read it. While the round is still open every outcome is
 // `pending` and no draft pick or position shows; once finalised each entry
 // is `shortlisted` (with its school position, if any) or `not_shortlisted`.

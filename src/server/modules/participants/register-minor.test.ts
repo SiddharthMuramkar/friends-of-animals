@@ -28,7 +28,7 @@ import {
   type OpenCompetition,
 } from "./testing";
 
-// #81: a minor takes part on the individual route with a guardian. A
+// a minor takes part on the individual route with a guardian. A
 // verified guardian registers their child; a linked teen registers
 // themselves; a child under 13 never registers alone.
 
@@ -202,7 +202,7 @@ describe("registerAsIndividual for a minor", () => {
         adultForm(competition, { fullName: "Rohan", dateOfBirth: "1990-01-01" })
       );
 
-    // Held for their guardian's participation consent (#82); then their
+    // Held for their guardian's participation consent; then their
     // guardian pays, not them.
     expect(result).toMatchObject({
       ok: true,

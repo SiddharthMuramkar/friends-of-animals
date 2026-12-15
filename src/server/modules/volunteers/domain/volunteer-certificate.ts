@@ -1,4 +1,4 @@
-// When a volunteer's certificate request issues a new certificate (#124).
+// When a volunteer's certificate request issues a new certificate.
 // Each volunteer-service certificate states the approved hours as of the
 // day it was issued, so older ones stay valid as the total grows. A new
 // one is issued only once more hours have been approved since the latest;

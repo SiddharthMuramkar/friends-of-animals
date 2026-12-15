@@ -22,7 +22,7 @@ export type FakeSandboxOptions = {
 };
 
 /**
- * In-memory Sandbox provider for tests (#354, #358). Use it behind
+ * In-memory Sandbox provider for tests. Use it behind
  * `boundedSandboxRunner(fakeSandboxProvider(...))`, so the real time,
  * region and stop rules apply. It records what was started and how many
  * are still running (always 0 after a job, whatever happened).

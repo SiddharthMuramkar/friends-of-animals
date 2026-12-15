@@ -154,7 +154,7 @@ function fakeIo(
 }
 
 describe("a single-database worker", () => {
-  it("leaves Scans to the media worker, which scans with its storage and scanner (#349)", async () => {
+  it("leaves Scans to the media worker, which scans with its storage and scanner", async () => {
     const h = await createHarness();
     const owner = await h.signIn(await h.seed.member());
     const png = new Uint8Array([
@@ -314,7 +314,7 @@ describe("a single-database worker", () => {
   );
 
   it("sends to a member without a phone though it holds no field keys", async () => {
-    // #69's dispatcher reads phone numbers with the field cipher. A ci
+    // the dispatcher reads phone numbers with the field cipher. A ci
     // worker has no keys of its own yet, so its cipher refuses, but only
     // when a delivery needs a phone; the welcome email still goes.
     const h = await createHarness();
@@ -383,7 +383,7 @@ describe("a single-database worker", () => {
     }
   });
 
-  it("refunds through Razorpay test mode on the Preview rehearsal, never on Vercel Production (#504)", async () => {
+  it("refunds through Razorpay test mode on the Preview rehearsal, never on Vercel Production", async () => {
     const h = await createHarness();
     const { io } = fakeIo({ foa: h.db });
     const hosted = {
@@ -940,7 +940,7 @@ describe("worker-media", () => {
   });
 });
 
-describe("a worker delivering a coordinator invitation (#74)", () => {
+describe("a worker delivering a coordinator invitation", () => {
   const TEACHER = "t@school.test";
   const KEYS = {
     fieldEncryptionKeys: `1:${Buffer.alloc(32, 7).toString("base64")}`,

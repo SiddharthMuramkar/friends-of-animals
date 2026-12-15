@@ -18,7 +18,7 @@ export class PdfRenderError extends Error {
   }
 }
 /**
- * The renderer is set up but can't start (#358): its Sandbox snapshot is
+ * The renderer is set up but can't start: its Sandbox snapshot is
  * missing or expired. Certificates wait for it without spending render
  * attempts, as they do for the site's own settings.
  */

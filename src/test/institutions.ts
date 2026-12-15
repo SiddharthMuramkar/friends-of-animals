@@ -11,7 +11,7 @@ import {
 import type { Harness } from "./harness";
 
 /**
- * An invitation's link in a message (#74), its 43-character token in the
+ * An invitation's link in a message, its 43-character token in the
  * first group.
  */
 export const INVITATION_LINK =
@@ -52,7 +52,7 @@ export async function seedInstitution(
       scope: { type: "institution", id },
     });
   }
-  // The decisions' own messages to the authorised person (#73) go now, so
+  // The decisions' own messages to the authorised person go now, so
   // a test sees only what its own step sends.
   await h.drain();
   return { institution: { id, name }, admin };

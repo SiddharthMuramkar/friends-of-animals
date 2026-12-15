@@ -9,7 +9,7 @@ import type { CompetitionFields, UpdateCompetitionInput } from ".";
 import { completeFields, signInManager, signInWith } from "./testing";
 
 // The schedule moves a published competition's status at its key dates
-// (#71): publishing saves one status job per key date, and draining at or
+// publishing saves one status job per key date, and draining at or
 // after a date makes the move. All times below are IST in the form and UTC
 // here: 09:00 IST is 03:30Z.
 

@@ -1,4 +1,4 @@
-// FOA staff decide about a listing (#127): verify, reject, suspend or
+// FOA staff decide about a listing: verify, reject, suspend or
 // reinstate it, always with a reason. The status table
 // (./domain/listing-status.ts) says which moves exist. The first
 // verification makes the person who registered it the listing's

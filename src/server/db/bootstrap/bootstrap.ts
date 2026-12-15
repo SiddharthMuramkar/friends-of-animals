@@ -1,5 +1,5 @@
 // Sets up a fresh FOA database and its three logins, before the first
-// migration (#306, #316). Production runs it once against its Neon project
+// migration. Production runs it once against its Neon project
 // (`pnpm db:bootstrap`, scripts/db-bootstrap.ts); `bootstrap.pg.test.ts`
 // runs it against the test server.
 //
@@ -37,7 +37,7 @@ export const FOA_ROLES = [
 ] as const;
 export type FoaRole = (typeof FOA_ROLES)[number];
 
-/** The database's collation: ICU, US English (#307). */
+/** The database's collation: ICU, US English.*/
 export const DATABASE_LOCALE = "en-US";
 
 const sqlFile = (name: string) =>

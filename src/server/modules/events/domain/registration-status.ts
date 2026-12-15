@@ -1,4 +1,4 @@
-// The event registration status machine (#125). Someone registers and gets
+// The event registration status machine. Someone registers and gets
 // a place, or joins the waitlist when the event is full; a freed place
 // promotes the next person waiting. At the event they are checked in, and
 // anyone still only registered when it ends is a no-show.

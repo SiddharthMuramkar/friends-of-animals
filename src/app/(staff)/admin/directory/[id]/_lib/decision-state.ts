@@ -1,4 +1,4 @@
-// The decision form's state between submissions (#127): the reason as
+// The decision form's state between submissions: the reason as
 // typed (the form resets after an action), a problem with it, or an alert
 // for the whole form. Pure, so it loads in the client form and the Server
 // Action.

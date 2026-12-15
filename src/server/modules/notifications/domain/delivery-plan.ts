@@ -34,7 +34,7 @@ export const SUPPRESSION_REASONS = [
   /** No email address, or no verified phone number. */
   "no_contact",
   /**
-   * About a minor who has no verified guardian (#81): nobody may be told,
+   * About a minor who has no verified guardian: nobody may be told,
    * so not the minor alone either. Set by the audience, not this plan.
    */
   "no_guardian",

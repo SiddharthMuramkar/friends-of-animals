@@ -1,7 +1,7 @@
-// Gathers one person's data for their export (#115b): every section's rows
+// Gathers one person's data for their export: every section's rows
 // (./sections.ts) with encrypted columns decrypted, the ids of other rows
 // that name them, and the bytes of their own uploads. Each row passes
-// ./guard.ts first, so a row that isn't theirs stops the export.
+// /guard.ts first, so a row that isn't theirs stops the export.
 //
 // Decrypted values exist only here and in the archive the job stores: the
 // worker never logs them or puts them in an outbox payload.

@@ -1,9 +1,9 @@
-// Whose records a rights request reaches (#115b). A request names an
+// Whose records a rights request reaches. A request names an
 // account or a participant profile; its scope is every account and
 // profile that are that same person:
 //
-//   an account      → itself, its own adult profile (#78), and the child
-//                     profile its teen login belongs to (#81)
+//   an account → itself, its own adult profile, and the child
+//                     profile its teen login belongs to
 //   a profile       → itself, and its teen login account if it has one
 //
 // A guardian's children are not in the guardian's scope: each child is a

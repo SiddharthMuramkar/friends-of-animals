@@ -1,4 +1,4 @@
-// Setting a competition's fees (#72).
+// Setting a competition's fees.
 //
 //   setCompetitionFees({ competitionId, fees: { individual: "1,500" }, currency: "INR" })
 //   setCompetitionFees({ competitionId, free: true })

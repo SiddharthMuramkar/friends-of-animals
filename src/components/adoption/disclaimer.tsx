@@ -4,9 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 
 /**
- * The sentence every adoption page carries (#129): FOA facilitates, and
+ * The sentence every adoption page carries: FOA facilitates, and
  * the organisation that lists an animal is responsible for it. Its words
- * wait for counsel's review (HR-61).
+ * wait for counsel's review.
  */
 export async function AdoptionDisclaimer({
   className,

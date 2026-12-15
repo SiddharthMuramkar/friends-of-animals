@@ -1,4 +1,4 @@
-// What the guardian pages' forms show between submissions (#81): what was
+// What the guardian pages' forms show between submissions: what was
 // typed, which fields to fix, and why a use case refused. Pure, so each
 // mapping from a use-case result to what a form shows is tested on its own.
 

@@ -91,7 +91,7 @@ export function UserSearch({
                         {user.name}
                       </span>
                       {/* An address is one long word: let it break anywhere.
-                          An account made by phone (#58) has none. */}
+                          An account made by phone has none.*/}
                       <span className="text-ink-muted wrap-anywhere">
                         {user.email}
                       </span>

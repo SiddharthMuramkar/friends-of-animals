@@ -1,4 +1,4 @@
-// The off-site copy's manifest (#68). One row per production object that
+// The off-site copy's manifest. One row per production object that
 // Backblaze B2 holds a copy of, keyed by the R2 bucket and key it came
 // from: what was copied (etag and size) and, once the object has left R2,
 // since when, so its copy is purged only after the retention window.

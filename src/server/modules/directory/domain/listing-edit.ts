@@ -1,4 +1,4 @@
-// What an edit to a listing does (#127): which fields changed, whether that
+// What an edit to a listing does: which fields changed, whether that
 // sends a verified listing back to review, and who may make it.
 //
 // Loads under plain Node: relative imports only, no "server-only".

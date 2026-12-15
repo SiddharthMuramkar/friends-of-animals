@@ -152,7 +152,7 @@ function Hero({ home }: { home: HomeLayout }) {
             float below the caption, and on tablets it would lie below the
             fold. It sits right under "Children's art…", so it carries the
             visible AI mark: no one should take it for a child's drawing
-            (ADR 0003). Screen readers skip this whole layer. */}
+. Screen readers skip this whole layer.*/}
         <div className={cn(HERO_COLUMNS, "hidden h-full xl:grid")}>
           <div
             className={cn(HERO_PHOTO_COLUMN, "relative h-full lg:col-start-2")}

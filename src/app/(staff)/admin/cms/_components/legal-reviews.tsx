@@ -15,10 +15,10 @@ import {
 import type { ReviewNotice } from "../_lib/review-notice";
 import { EditorNotice } from "./editor-notice";
 
-// Legal review (#370), on the site content page rather than a dashboard of
+// Legal review, on the site content page rather than a dashboard of
 // its own: which policy pages FOA's lawyer has reviewed, as the version
 // each shows now. A super admin records the approval of the version shown,
-// with where it is recorded (counsel's answers are on #392), or withdraws
+// with where it is recorded (counsel's answers are), or withdraws
 // it; everyone else who may open this page only reads it.
 
 const CARD =

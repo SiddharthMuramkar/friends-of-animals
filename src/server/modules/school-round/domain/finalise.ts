@@ -3,7 +3,7 @@
 // if there is one, applies it in one transaction; the coordinator's page
 // shows the same blockers as a checklist before the button is pressed.
 //
-// This is the all-participants scope (#55's default): every student
+// This is the all-participants scope (default): every student
 // submitted digitally, so a shortlisted entry goes straight on to FOA with
 // the file already uploaded. The shortlist-only scope adds its own variant.
 
@@ -23,7 +23,7 @@ export type FinaliseFacts = {
   picks: readonly Pick[];
   /**
    * Who decides the round: the school finalising it (the default), or a
-   * competition manager closing an overdue round on its behalf (#90). The
+   * competition manager closing an overdue round on its behalf. The
    * manager applies the school's saved picks as they are, so the panel,
    * conduct certification and attestation the school owes aren't asked.
    */

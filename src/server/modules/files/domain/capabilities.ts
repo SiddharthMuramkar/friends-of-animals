@@ -1,4 +1,4 @@
-// The one capability check for file processing (#353). Server actions, use
+// The one capability check for file processing. Server actions, use
 // cases, forms and the jobs they queue all ask it what this deployment can
 // do with files, so nothing is accepted that would then sit unprocessed.
 //
@@ -9,7 +9,7 @@
 //               storage key and scanning; pictures need image processing
 //               too. Videos, essay PDFs, paper consent uploads and every
 //               stamped, shared or gallery image stay off in the pilot
-//               (#327): an essay is typed.
+// an essay is typed.
 //
 // Pure: no I/O, no "server-only", so forms can import it.
 

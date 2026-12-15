@@ -1,5 +1,5 @@
-// Shared guards for public forms (#113, H42): the human check and
-// per-sender rate limits. The contact form uses them first; #116's concern
+// Shared guards for public forms (H42): the human check and
+// per-sender rate limits. The contact form uses them first; the concern
 // reports and later public forms reuse them.
 //
 //   issueHumanCheckChallenge() → a challenge for the form island to solve

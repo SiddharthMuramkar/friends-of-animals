@@ -1,9 +1,9 @@
-// The donate page's reads of the donation terms (#106), cached under
+// The donate page's reads of the donation terms, cached under
 // DONATION_TERMS_TAG: changing a donations.* setting refreshes them.
 // loadPublishedDonationTerms puts the terms, and so the form, in the
 // page's static shell, which the server makes when it regenerates the page
 // after the build: opening the page then needs no database, so it doesn't
-// wait for a sleeping one (#324 round 3). Until then, or when that read
+// wait for a sleeping one. Until then, or when that read
 // fails, the page reads loadDonationTerms at request time, inside <Live>,
 // so the build needs no database; a failed read says giving is closed,
 // and is retried in 15 seconds.

@@ -9,7 +9,7 @@ import {
   teenApplication,
 } from "./testing";
 
-// The messages a volunteer application sends (#123), through the real
+// The messages a volunteer application sends, through the real
 // relay and dispatcher: drizzle/*_123_volunteer_messages.sql holds the
 // routes and wording.
 

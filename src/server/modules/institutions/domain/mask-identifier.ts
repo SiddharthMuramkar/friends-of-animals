@@ -1,4 +1,4 @@
-// How an invitation shows who it was sent to (#74). Anyone holding the link
+// How an invitation shows who it was sent to. Anyone holding the link
 // sees this on the accept page, so it says enough for the right person to
 // recognise their address and pick the account to sign in with, and no more.
 //

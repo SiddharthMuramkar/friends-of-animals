@@ -17,9 +17,9 @@ import type { CmsDocumentSummary } from "@/server/modules/cms";
 import { LegalReviews } from "./_components/legal-reviews";
 import { reviewNoticeOf } from "./_lib/review-notice";
 
-// The site's editable documents (#111): every one, with its published
+// The site's editable documents: every one, with its published
 // version and whether it has unpublished changes, then which policy pages
-// FOA's lawyer has reviewed (#370). Content managers and super admins
+// FOA's lawyer has reviewed. Content managers and super admins
 // (who publish the privacy notice and terms); listCmsDocuments refuses
 // anyone else, and every editor action authorises again.
 

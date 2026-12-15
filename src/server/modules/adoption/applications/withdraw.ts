@@ -1,4 +1,4 @@
-// The applicant takes back an open application (#130). The coordinator and
+// The applicant takes back an open application. The coordinator and
 // the listing organisation are told. Loads under plain Node.
 
 import { z } from "zod";

@@ -38,7 +38,7 @@ export type RegisterFormLabels = {
   }[];
   countries: { value: string; label: string }[];
   countryPlaceholder: string;
-  /** A teen's parent or guardian (#81). */
+  /** A teen's parent or guardian.*/
   guardian: {
     legend: string;
     lead: string;
@@ -66,7 +66,7 @@ const FIELDSET =
 const LEGEND = "px-2 text-lead font-bold text-ink";
 
 /**
- * The individual register form (#78, #81). Every word comes in `labels`;
+ * The individual register form. Every word comes in `labels`;
  * the action returns what to fix, or a refusal, and keeps what was typed.
  * A child's, or a linked teen's, name and date of birth are the profile's:
  * `kept` shows them in place of their fields. A teen on their own is asked

@@ -16,8 +16,8 @@ import { createHarness, type Harness } from "@/test/harness";
 import { JUDGING_STATEMENT_VERSION } from "./domain/judging-statement";
 import { anotherSchool, readyRound, schoolInJudging } from "./testing";
 
-// #89: the coordinator attests the judging and finalises. Finalising needs
-// a panel of at least one, the institution's conduct certification (#87)
+// the coordinator attests the judging and finalises. Finalising needs
+// a panel of at least one, the institution's conduct certification
 // and the attestation. Under all-participants scope each picked entry goes
 // school_shortlisted → submitted_to_foa with the file already uploaded;
 // every other entry of the institution, whatever its status, becomes
@@ -42,7 +42,7 @@ async function historyOf(h: Harness, entryId: string) {
   return rows.map((row) => row.to);
 }
 
-// One event has a delivery for each subscriber. In #90 the guard retry
+// One event has a delivery for each subscriber. the guard retry
 // joined the family-outcome handler; both rows must share one event id.
 const finalisedDeliveries = (h: Harness) =>
   h.db

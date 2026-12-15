@@ -8,7 +8,7 @@ import type {
 } from "@/server/modules/directory";
 
 /**
- * The directory search's read (#128), as the public: per request, never
+ * The directory search's read, as the public: per request, never
  * cached, because the query string is the visitor's own (a pin code or a
  * rough location).
  */

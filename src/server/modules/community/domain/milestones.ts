@@ -5,7 +5,7 @@
 // Every rung is declared now, because adding an enum value later and using
 // it in the same migration run fails. Results publishing feeds the first
 // three; joining the community feeds
-// the fourth; approved volunteer hours (#124) and ambassadors (#122) the last two.
+// the fourth; approved volunteer hours and ambassadors the last two.
 
 import { subjectKey, type Subject } from "./subject";
 

@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-// #89: finalising is the only way `school_round.shortlist_finalised` is
+// finalising is the only way `school_round.shortlist_finalised` is
 // emitted. Outside the event catalogue, its subscribers and the tests, only
 // one file in src/server names it: the finalise use case.
 

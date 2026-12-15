@@ -1,4 +1,4 @@
-// The settings use cases (#62), for a super admin:
+// The settings use cases, for a super admin:
 //
 //   listSettings()               → every setting, its value and last change
 //   changeSetting({ key, value }) → stores the value and audits the change

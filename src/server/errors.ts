@@ -1,7 +1,7 @@
 /**
  * Why a use case refused to run:
  * - `forbidden`: the actor may never do this.
- * - `enrolment_required`: staff must set up a second factor first (#60).
+ * - `enrolment_required`: staff must set up a second factor first.
  * - `second_factor_required`: staff must pass their second factor in this
  *   session first.
  * - `step_up_required`: a sensitive action needs a fresh second factor.

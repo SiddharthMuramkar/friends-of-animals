@@ -1,4 +1,4 @@
-// Overdue school rounds (#90). At the shortlist deadline (the
+// Overdue school rounds. At the shortlist deadline (the
 // competition's `school_round_closes` key date) every round still open
 // becomes overdue, by the system. Nothing finalises it: the school can
 // still finalise it, or a competition manager closes it on the school's

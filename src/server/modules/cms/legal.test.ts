@@ -32,7 +32,7 @@ function legalBody(paragraph: string) {
 
 /**
  * A content manager who is also a super admin, so they also publish the
- * privacy notice and terms (#370: super admin, Step-up, confirmed).
+ * privacy notice and terms (: super admin, Step-up, confirmed).
  */
 async function contentManager(h: Harness) {
   const account = await h.seed.member({ name: "Chitra Content" });
@@ -356,7 +356,7 @@ describe("publishing a competition's terms", () => {
 });
 
 describe("the preview seed", () => {
-  it("publishes the repo's text as version 1 of each legal page, once, as #64 publishes it", async () => {
+  it("publishes the repo's text as version 1 of each legal page, once", async () => {
     const h = await createHarness();
 
     await h.seed.preview();
@@ -396,7 +396,7 @@ describe("the preview seed", () => {
         {
           status: "published",
           version: 1,
-          // Every clause keeps its words and facts, as in #64's seeded
+          // Every clause keeps its words and facts, as seeded
           // privacy notice and terms: a revision holds no clauses.
           body: toConsentDocumentBody(doc),
         },

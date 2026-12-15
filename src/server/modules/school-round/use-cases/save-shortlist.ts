@@ -1,4 +1,4 @@
-// saveShortlist({ institutionId, reference, categoryId, picks }) (#89): the
+// saveShortlist({ institutionId, reference, categoryId, picks }): the
 // coordinator saves one category's whole shortlist: the entries picked
 // for FOA judging, each with an optional school position. The rules are
 // the pure core's (../domain/picks.ts): only the round's `submitted`
@@ -7,7 +7,7 @@
 // A save with any problem changes nothing and names every problem; a clean
 // one replaces the category's picks. Only while the round is open, and only
 // under all-participants scope: under shortlist only, creating an entry
-// picks it (#91).
+// picks it.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -43,7 +43,7 @@ export type SaveShortlistResult =
   | RoundRefusal
   | { ok: false; error: "unknown_category" }
   | { ok: false; error: "participation_withdrawn" }
-  /** Under shortlist only the picks are the entries the coordinator made (#91). */
+  /** Under shortlist only the picks are the entries the coordinator made.*/
   | { ok: false; error: "shortlist_only" }
   | { ok: false; error: "shortlist_invalid"; problems: PickProblem[] };
 

@@ -1,4 +1,4 @@
-// What a look at the gateway means for one recurring donation (#107). Any
+// What a look at the gateway means for one recurring donation. Any
 // signal (a subscription webhook, the Checkout return, a cancel, a sweep)
 // only says "look again": the use case fetches the subscription and its
 // charges, then this decides, inside one transaction, which status move to

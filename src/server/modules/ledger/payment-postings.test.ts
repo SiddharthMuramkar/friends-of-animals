@@ -78,7 +78,7 @@ describe("automatic capture postings", () => {
           resolvedAt: null,
         }),
       ]);
-      // Before #80a, opening this case changed the batch's status but kept
+      // opening this case changed the batch's status but kept
       // the original receipt and its capture time.
       await h.db
         .update(paymentBatch)

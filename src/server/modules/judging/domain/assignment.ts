@@ -1,4 +1,4 @@
-// Whether one entry may be assigned to one judge in a round (#95). Reasons
+// Whether one entry may be assigned to one judge in a round. Reasons
 // are checked in a fixed order, round first, then judge, then entry, so a
 // refusal never says more than it must: an entry outside the pool is
 // "not_in_pool" even if the judge would also conflict with it, and a

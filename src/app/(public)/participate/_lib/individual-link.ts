@@ -1,4 +1,4 @@
-// Where the chooser's "Participate as an Individual" button leads (#78):
+// Where the chooser's "Participate as an Individual" button leads:
 // the register form of the competition the visitor came from
 // (`/participate?competition=<slug>`), or the competitions list to pick one
 // first. Anything that isn't one plain slug is ignored, so the query string

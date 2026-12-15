@@ -1,6 +1,6 @@
-// The details a coordinator gives for one student (#75), checked and
+// The details a coordinator gives for one student, checked and
 // cleaned in one place. The single-student form uses it, and so does the
-// CSV import (#76), so a row and a form are held to the same rules and
+// CSV import, so a row and a form are held to the same rules and
 // report the same per-field error codes.
 //
 // Whether the student is a minor decides who the contact is: a minor's
@@ -8,7 +8,7 @@
 // themselves (phone required). Details that don't belong to that case are
 // dropped and listed in `ignored`, so nothing is kept that isn't needed.
 //
-// Pure: the caller passes today's date in India and #58's phone
+// Pure: the caller passes today's date in India and the phone
 // normaliser. Loads under plain Node.
 
 import {
@@ -100,7 +100,7 @@ export type StudentDetailsResult =
 export type StudentDetailsContext = {
   /** Today's date in India (`indianDateAt(clock.now())`). */
   today: CalendarDate;
-  /** #58's normaliser: E.164, or null when it isn't a phone number. */
+  /** the normaliser: E.164, or null when it isn't a phone number.*/
   normalisePhone: (raw: string) => string | null;
 };
 

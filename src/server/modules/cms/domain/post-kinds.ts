@@ -1,6 +1,6 @@
 // What a post is and who it is for. A blog post is news from FOA; a story
 // is a cited article like the five already published. Whether the public
-// site shows the two apart, and with bylines, is still FOA's call (HR-51),
+// site shows the two apart, and with bylines, is still FOA's call,
 // so every post carries a kind and an optional author name.
 //
 // Pure, with no imports: the schema builds its pg enums from these lists.

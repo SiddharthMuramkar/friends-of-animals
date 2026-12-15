@@ -1,4 +1,4 @@
-// Reading and writing entries (#85) inside one transaction. The use cases
+// Reading and writing entries inside one transaction. The use cases
 // and the outcome handler lock the entry, ask the pure rules
 // (./domain/submission.ts) what to do, and write the answer here: the
 // status changes with one entry_transition row and one audit row each, and
@@ -120,7 +120,7 @@ export async function recordMove(
     /** The file whose upload or outcome moved it; null for a school round's move. */
     entryFileId: string | null;
     actorRole: Role | null;
-    /** More for the audit row's `after`, such as a send-back's reason (#92). */
+    /** More for the audit row's `after`, such as a send-back's reason.*/
     details?: Record<string, unknown>;
   }
 ): Promise<void> {

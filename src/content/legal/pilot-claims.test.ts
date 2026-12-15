@@ -4,7 +4,7 @@ import pricingMessages from "../../../messages/en-IN/pricing.json";
 import refundsMessages from "../../../messages/en-IN/refunds.json";
 import { LEGAL_DOCS, type LegalDoc, type LegalInline } from ".";
 
-// #370: the policy pages promise only what the pilot does, and keep every
+// the policy pages promise only what the pilot does, and keep every
 // duty the law places on FOA. The words removed here are checked by
 // phrase, so a later edit that brings one back fails.
 
@@ -75,7 +75,7 @@ describe("claims the pilot can't keep are gone", () => {
     expect(terms).toMatch(/entry is accepted[^.]*participation certificate/i);
   });
 
-  it("says the pilot charges no fees (#370)", () => {
+  it("says the pilot charges no fees", () => {
     expect(terms).toMatch(/no fees/i);
     expect(refunds).toMatch(/no fees/i);
     expect(pricing).toMatch(/no fee/i);
@@ -84,7 +84,7 @@ describe("claims the pilot can't keep are gone", () => {
   });
 });
 
-describe("donations open in the copy (#503)", () => {
+describe("donations open in the copy", () => {
   it("no longer says donations are closed or that the site takes no payments", () => {
     for (const text of [terms, refunds, pricing]) {
       expect(text).not.toMatch(/donations are not open/i);
@@ -132,7 +132,7 @@ describe("the service providers", () => {
     expect(privacy).toMatch(pattern);
   });
 
-  // ADR-0011: WorkOS sends its sign-in codes and invitations through FOA's
+  // WorkOS sends its sign-in codes and invitations through FOA's
   // Resend account, so Resend holds those emails too.
   it("says that Resend also sends WorkOS's sign-in codes and invitations", () => {
     expect(privacy).toMatch(/WorkOS[^\n]*sends them through Resend/);

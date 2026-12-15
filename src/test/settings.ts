@@ -9,7 +9,7 @@ import {
 import type { Settings } from "@/server/ports/settings";
 
 /**
- * Runtime settings for Seam 1 tests, over the test database's settings
+ * Runtime settings for unit-test tests, over the test database's settings
  * table, as in production: every setting reads its default until a test
  * stores one with `set` (or a super admin changes it with changeSetting).
  */

@@ -6,7 +6,7 @@ import { uuidv7 } from "../../ids";
 import type { UseCaseContext } from "../../use-cases";
 import { latestProfileEventId } from "../consent/repository";
 
-/** Appends the reviewed evidence under the same profile lock as #82. */
+/** Appends the reviewed evidence under the same profile lock as.*/
 export async function recordSignedFormConsent(
   tx: AppDb,
   ctx: UseCaseContext,

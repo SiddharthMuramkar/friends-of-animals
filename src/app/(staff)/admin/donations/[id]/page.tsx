@@ -27,9 +27,9 @@ import {
   openOfflineDonationProofAction,
 } from "../_lib/actions";
 
-// One donation, for finance (#106): the donor, the money, the receipt, a
+// One donation, for finance: the donor, the money, the receipt, a
 // new receipt link on screen, and its refunds, asked for and decided here.
-// Approving or rejecting a refund needs a fresh second factor (#60), and
+// Approving or rejecting a refund needs a fresh second factor, and
 // nobody decides their own request.
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -279,7 +279,7 @@ async function Details({ donation }: { donation: DonationView }) {
   );
 }
 
-/** The review reasons a donation's payment can have (#106). */
+/** The review reasons a donation's payment can have.*/
 function reviewReason(
   reason: DonationView["reviewCases"][number]["reason"]
 ): "amount_mismatch" | "already_paid" | "donation_expired" {

@@ -16,7 +16,7 @@ import {
   reattach,
 } from "./testing";
 
-// #82: a guardian sees each child's full consent history, and a preview of
+// a guardian sees each child's full consent history, and a preview of
 // how the child is credited in public as their consents stand.
 
 describe("childConsentHistory", () => {

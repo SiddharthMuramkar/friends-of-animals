@@ -19,7 +19,7 @@ import {
   type ApplyState,
 } from "../_lib/form-state";
 
-// The volunteer application form (#123): the areas the member would like
+// The volunteer application form: the areas the member would like
 // to help with, when they're free, their date of birth if no participant
 // profile holds it, and the two declarations, each a box whose value is
 // the version shown. It sends to its Server Action, so it works before the

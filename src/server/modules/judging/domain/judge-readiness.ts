@@ -1,4 +1,4 @@
-// The one gate in front of every judge-facing entry (#95): a judge may be
+// The one gate in front of every judge-facing entry: a judge may be
 // assigned an entry, or shown one, only after accepting the round's
 // invitation (so they hold the judge role scoped to that round), FOA's
 // code of conduct and confidentiality terms, and declaring their

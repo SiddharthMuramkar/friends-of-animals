@@ -1,4 +1,4 @@
-// #115a: who hears about a request. The requester gets a receipt by email
+// who hears about a request. The requester gets a receipt by email
 // and in the app; every grievance officer gets an in-app note; the daily
 // run gives each officer one digest of overdue requests, once a day.
 

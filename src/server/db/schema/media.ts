@@ -1,12 +1,12 @@
-// Derived copies of uploaded files (#85): a thumbnail and a display copy of
+// Derived copies of uploaded files: a thumbnail and a display copy of
 // each clean image, made by worker-media. A derivative is read under its
 // parent file's rules (src/server/modules/files/use-cases/derivative-url.ts);
 // it has no owner or status of its own.
 //
 // `file_processing` says how far a file's media job has got, apart from
-// file_asset.status, so #63's status enum never grows processing values.
+// file_asset.status, so the status enum never grows processing values.
 //
-// Retention (HR-31): derivatives are proposed to follow their original.
+// Retention: derivatives are proposed to follow their original.
 // The foreign keys restrict, so whatever deletes a file must delete its
 // derivatives' objects and rows first, or the objects would be left behind.
 //

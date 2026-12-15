@@ -1,7 +1,7 @@
 // The judging attestation a coordinator gives when finalising the school
-// round (#89): that the shortlist is the panel's honest judgement against
+// round: that the shortlist is the panel's honest judgement against
 // FOA's rubric. Its wording is in messages/en-IN/schoolRound.json
-// (`finalise.statement`), a draft until FOA approves it (HR-36). Each
+// (`finalise.statement`), a draft until FOA approves it. Each
 // finalising records this version, so change both together: new wording
 // is a new version.
 //

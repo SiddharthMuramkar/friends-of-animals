@@ -26,16 +26,16 @@ export const SCHOOL_ROUND_TRANSITIONS: readonly Transition[] = [
   // One round per confirmed institution registration, opened when the
   // competition enters school judging.
   { from: null, to: "open" },
-  // The coordinator attests the judging and finalises the shortlist (#89).
+  // The coordinator attests the judging and finalises the shortlist.
   { from: "open", to: "finalised" },
-  // The shortlist deadline passes with the round unfinished (#90). Nothing
+  // The shortlist deadline passes with the round unfinished. Nothing
   // finalises it automatically; the school can still finalise it late, or
   // a competition manager closes it on the school's behalf.
   { from: "open", to: "overdue" },
   { from: "overdue", to: "finalised" },
   { from: "overdue", to: "closed_on_behalf" },
   // A competition manager reopens a decided round while none of its entries
-  // is FOA-verified: open before the deadline, overdue after it (#90).
+  // is FOA-verified: open before the deadline, overdue after it.
   { from: "finalised", to: "open" },
   { from: "finalised", to: "overdue" },
   { from: "closed_on_behalf", to: "open" },
@@ -44,7 +44,7 @@ export const SCHOOL_ROUND_TRANSITIONS: readonly Transition[] = [
 
 /**
  * Statuses in which the coordinator may still change panel and picks, and
- * finalise: an overdue round is still the school's to finish (#90).
+ * finalise: an overdue round is still the school's to finish.
  */
 const EDITABLE_STATUSES: readonly SchoolRoundStatus[] = ["open", "overdue"];
 

@@ -28,14 +28,14 @@ import {
   chooseInstitution,
 } from "../../../../competitions/_lib/register-state";
 
-// A payment batch's status and receipt (#77): what it charged, whether it
+// A payment batch's status and receipt: what it charged, whether it
 // is paid, and each student it paid for with their registration number.
 // The Checkout return lands here. A batch still waiting for payment links
 // back to the pay page, which asks the gateway about the open order before
 // anything else; reading this page changes nothing.
 
 // Render the document on each request so its scripts carry the CSP nonce
-// (#65): `instant = false` lets it build with an empty static shell.
+// `instant = false` lets it build with an empty static shell.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -88,10 +88,10 @@ const STUDENT_TONE = {
   enrolled: "green",
   confirmed: "blue",
   withdrawn: "neutral",
-  // The individual route's (#78); never in a school's batch.
+  // The individual route's; never in a school's batch.
   pending_payment: "marigold",
   refunded: "neutral",
-  // An individual's, never a school's (#81).
+  // An individual's, never a school's.
   pending_guardian: "marigold",
   cancelled: "neutral",
 } as const satisfies Record<RegistrationStatus, string>;
@@ -189,7 +189,7 @@ async function Batch({
           <dt>{t("students")}</dt>
           <dd className="text-end font-semibold">{batch.items.length}</dd>
           {/* Which adapter made the order, so a tester can tell a test
-              payment from a real one; journeys read data-gateway (#77). */}
+              payment from a real one; journeys read data-gateway.*/}
           <dt>{t("gateway")}</dt>
           <dd className="text-end" data-gateway={batch.gateway}>
             {t(`gatewayName.${batch.gateway}`)}

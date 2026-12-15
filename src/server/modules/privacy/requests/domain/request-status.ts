@@ -1,4 +1,4 @@
-// The life of a privacy rights request (#115). A data principal, or a
+// The life of a privacy rights request. A data principal, or a
 // guardian for their child, files an access, correction or erasure request;
 // the grievance officer starts or assigns it, then completes or rejects it.
 // The requester may cancel only before work starts. An erasure that had to

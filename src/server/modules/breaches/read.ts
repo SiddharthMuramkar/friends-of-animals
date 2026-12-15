@@ -1,4 +1,4 @@
-// Reading the breach log (#116), for breach staff.
+// Reading the breach log, for breach staff.
 //
 //   listBreaches()           → every breach, open ones first, newest awareness first
 //   getBreach({ breachId })  → one breach, decrypted, with its timeline, notice

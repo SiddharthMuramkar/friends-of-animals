@@ -22,7 +22,7 @@ import {
   type RoundWorld,
 } from "./testing";
 
-// #91: finalising a shortlist-only round. Every entry the coordinator
+// finalising a shortlist-only round. Every entry the coordinator
 // created is shortlisted; it goes on to FOA once its upload is live and the
 // round is finished, whichever comes second (owner decision 2026-11-19). A
 // failed upload leaves it school_shortlisted until the coordinator uploads

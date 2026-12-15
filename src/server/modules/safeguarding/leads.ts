@@ -1,6 +1,6 @@
-// Who the safeguarding leads are (#116): every user holding the role,
+// Who the safeguarding leads are: every user holding the role,
 // which is only granted globally. The lead's report page offers them as
-// assignees, and #69's dispatcher sends each of them the
+// assignees, and the dispatcher sends each of them the
 // `safeguarding.report_alert` message through the `safeguarding_leads`
 // audience (src/server/modules/notifications/audiences.ts). That alert's
 // templates say only that a report came in and where to read it: never the

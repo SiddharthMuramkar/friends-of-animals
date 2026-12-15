@@ -1,4 +1,4 @@
-// Reading institutions (#73).
+// Reading institutions.
 //
 //   getMyInstitution()                          → the one the signed-in user registered
 //   listInstitutions({ status? })               → FOA admins' queue, oldest first

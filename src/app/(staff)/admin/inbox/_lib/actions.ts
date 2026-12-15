@@ -17,7 +17,7 @@ import { unlessRefused, type Loaded } from "./refusal";
 
 // The staff forms on a contact message. Each calls one use case, which
 // authorizes (the message's team, staff admins and super admins, with
-// this session's second step, #60) and checks the input; the action maps
+// this session's second step,) and checks the input; the action maps
 // its answer to words and refreshes the page after a change, so the
 // status, assignee and notes follow. A refusal for want of a second step
 // sends the user to enter it, then back to the message. A use case that
@@ -36,7 +36,7 @@ async function signedIn() {
 }
 
 /**
- * Runs the use case; a refusal goes to #60's screens when a second step
+ * Runs the use case; a refusal goes to the screens when a second step
  * lifts it, and otherwise comes back as the form's refusal, as does a
  * failure.
  */

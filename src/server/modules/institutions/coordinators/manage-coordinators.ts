@@ -1,4 +1,4 @@
-// The authorised person's side of coordinators (#74):
+// The authorised person's side of coordinators:
 //
 //   listCoordinators({ institutionId })                 → who coordinates,
 //                                                          and who is invited
@@ -8,11 +8,11 @@
 // Every one checks institution.coordinators.manage at the institution's
 // scope first; removing and withdrawing check again inside their
 // transaction, so an authorised person who just lost the role can't finish.
-// The role is read fresh on every use case (#59), so a removed coordinator's
+// The role is read fresh on every use case, so a removed coordinator's
 // next call is refused even with their session still open, and removing
 // them withdraws any invitation still waiting for them there.
 //
-// Each also needs the institution verified: #73 keeps the authorised
+// Each also needs the institution verified: keeps the authorised
 // person's grant through a suspension, so the status is what stops them
 // (institution_not_verified) until staff reinstate it.
 
@@ -206,7 +206,7 @@ export async function removeCoordinator(
 
   return ctx.db.transaction(async (tx) => {
     const status = await lockedStatus(tx, institutionId);
-    // Lock both users' rows in id order, as #59's role changes do, so a
+    // Lock both users' rows in id order, as the role changes do, so a
     // change to either one's roles queues behind this.
     const ids = [userId];
     if (ctx.actor.kind === "user") ids.push(ctx.actor.userId);

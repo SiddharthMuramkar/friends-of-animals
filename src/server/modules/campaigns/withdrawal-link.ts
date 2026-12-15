@@ -1,4 +1,4 @@
-// Every campaign message carries a withdrawal link (#126): one per
+// Every campaign message carries a withdrawal link: one per
 // recipient row, at /withdraw/<token>. The token is a keyed hash of the
 // row's id under FIELD_HMAC_KEY (the blind index), so the send stores only
 // its SHA-256 and the worker can build the same link again on any retry

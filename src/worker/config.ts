@@ -10,7 +10,7 @@
 //   WORKER_VERSION                   dev: the commit it runs
 //   WORKER_PASSWORD_FILE             local only: a file holding the role's
 //                                    password, for a URL without one
-//   SENTRY_DSN                       the workers' Sentry project (#66); unset
+//   SENTRY_DSN the workers' Sentry project; unset
 //                                    turns error tracking off (./errors.ts)
 //   WORKER_QUEUE                     default | media: which outbox queues it
 //                                    drains (src/server/outbox/queues.ts) and
@@ -21,18 +21,18 @@
 //                                    image's processing may take before the
 //                                    job fails as media_timeout
 //   APP_URL                          the site's base URL, for links in messages
-//                                    (#74's invitations); a local run falls back
+// (invitations); a local run falls back
 //                                    to http://localhost:3000
 //   FIELD_ENCRYPTION_KEYS            the app's field cipher key ring and blind
-//   FIELD_HMAC_KEY                   index key (#58), to read what a message
+//   FIELD_HMAC_KEY index key, to read what a message
 //                                    sends to (an invitee's address, a stored
 //                                    phone); without them ci and
 //                                    production can't, and such a delivery
 //                                    fails until they are set. The Vercel
 //                                    Worker shares the app's production keys
 //
-//   R2_ACCOUNT_ID, R2_BUCKET         the shared file bucket (#63), and each
-//   R2_WORKER_ACCESS_KEY_ID/_SECRET_ part's own key pair (#349): the default
+//   R2_ACCOUNT_ID, R2_BUCKET the shared file bucket, and each
+//   R2_WORKER_ACCESS_KEY_ID/_SECRET_ part's own key pair: the default
 //   R2_MEDIA_ACCESS_KEY_ID/_SECRET_  Worker reads R2_WORKER_*, the media
 //   ACCESS_KEY                       consumer (WORKER_QUEUE=media) R2_MEDIA_*,
 //                                    never the other's or the website's;
@@ -41,7 +41,7 @@
 //                                    a host every scan fails and files wait
 //   MSG91_*                          legacy SMS configuration.
 //   RESEND_API_KEY, RESEND_REPLY_TO  the app's Resend key and FOA's reply-to
-//                                    address, both or neither (ADR-0011).
+//                                    address, both or neither.
 //                                    Production sends only the donation
 //                                    messages through Resend and refuses
 //                                    every other email, as the app does
@@ -52,7 +52,7 @@
 //   WORKOS_UNUSED_IDENTITY_CLEANUP   optional exclusive-writer attestation
 //                                    for unused WorkOS identity deletion.
 //   RAZORPAY_KEY_ID,                 the app's Razorpay keys, all three or none,
-//   RAZORPAY_KEY_SECRET,             to send approved refunds (#80). Without
+//   RAZORPAY_KEY_SECRET, to send approved refunds. Without
 //   RAZORPAY_WEBHOOK_SECRET          them production's worker refuses each
 //                                    refund (it retries), and other
 //                                    environments refund through the fallback
@@ -119,14 +119,14 @@ type Common = {
   workosExclusiveWriter?: boolean;
   /**
    * On Vercel, VERCEL and VERCEL_ENV as read, so the payment gateway can
-   * tell the Preview rehearsal (refunds with Razorpay test keys, #504) apart.
+   * tell the Preview rehearsal (refunds with Razorpay test keys) apart.
    */
   vercel?: Pick<RehearsalEnv, "VERCEL" | "VERCEL_ENV">;
-  /** Razorpay's keys, to send refunds (#80); absent, none are set. */
+  /** Razorpay's keys, to send refunds; absent, none are set.*/
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
   msg91?: Msg91Settings;
-  /** Resend's key and FOA's reply-to address (ADR-0011); absent, neither. */
+  /** Resend's key and FOA's reply-to address; absent, neither.*/
   resend?: Required<ResendSettings>;
 };
 
@@ -155,7 +155,7 @@ const WORKER_NAMES = {
   local: "worker-local",
 } as const satisfies Record<WorkerIdentity["environment"], string>;
 
-/** The media queue's worker names (production media stays deferred, #318). */
+/** The media queue's worker names (production media stays deferred).*/
 const MEDIA_WORKER_NAMES = {
   production: "worker-media",
   ci: "worker-media-ci",
@@ -241,8 +241,8 @@ export function workerConfig(
     ),
     source
   );
-  // #318: production never uses the old VPS-era clamd or Gotenberg; the
-  // managed Sandbox runner replaces them (#354, #358).
+  // production never uses the old VPS-era clamd or Gotenberg; the
+  // managed Sandbox runner replaces them.
   const mediaAllowed = env.APP_ENV !== "production";
   const sandbox =
     media && !mediaAllowed
@@ -263,7 +263,7 @@ export function workerConfig(
     queue: media
       ? { name: "media", timeoutSeconds: env.MEDIA_TIMEOUT_SECONDS }
       : { name: "default" },
-    // This part's own key pair only (#349); the schema checks it is whole.
+    // This part's own key pair only; the schema checks it is whole.
     r2: (() => {
       const r2 = r2ConfigFor(storagePart, env);
       return r2 && env.R2_BUCKET ? { ...r2, bucket: env.R2_BUCKET } : undefined;

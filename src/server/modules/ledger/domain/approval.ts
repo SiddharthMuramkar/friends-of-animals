@@ -1,4 +1,4 @@
-// The two-approver rule for money operations (#109). Chosen operations
+// The two-approver rule for money operations. Chosen operations
 // don't run when a finance user asks for them: they wait as a pending
 // request until a second, different finance user approves (with step-up),
 // and the operation then runs in the approver's transaction. Pure: the
@@ -74,11 +74,11 @@ export type FinanceOperation = (typeof FINANCE_OPERATIONS)[number];
 /**
  * Rs 50,000: a manual entry moving more than this needs a second approver.
  * The runtime setting `ledger.manualEntryApprovalThresholdRupees` holds it
- * in whole rupees (HR-51).
+ * in whole rupees.
  */
 export const DEFAULT_MANUAL_ENTRY_APPROVAL_THRESHOLD_RUPEES = 50_000;
 
-/** A pending request nobody decides expires after this many days (HR-51). */
+/** A pending request nobody decides expires after this many days.*/
 export const DEFAULT_APPROVAL_EXPIRY_DAYS = 7;
 
 /** A threshold in whole rupees as paise. */

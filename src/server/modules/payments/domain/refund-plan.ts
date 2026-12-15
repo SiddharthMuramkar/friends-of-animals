@@ -1,4 +1,4 @@
-// Which batch items a refund covers, and for how much (#80). A refund lists
+// Which batch items a refund covers, and for how much. A refund lists
 // items of one paid batch: all that are left (a whole-batch refund) or the
 // ones asked for (a partial refund). An item is in at most one live refund,
 // and a batch never gives back more than it captured. Pure; no imports.

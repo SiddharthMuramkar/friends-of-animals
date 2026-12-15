@@ -1,4 +1,4 @@
-// The participation gate (#82): a minor takes part only with their
+// The participation gate: a minor takes part only with their
 // guardian's participation consent, given on the competition's attached
 // version. A minor's registration is held (`pending_guardian`) until a
 // verified guardian has given it; giving it releases the registration to
@@ -6,8 +6,8 @@
 // and the capture path confirms nothing (../registration/confirm.ts).
 //
 // A minor's registration here is an individual one on a profile a
-// guardian keeps (#81), if the participant was under 18 at registration.
-// A school's student takes part on the school route (#83).
+// guardian keeps, if the participant was under 18 at registration.
+// A school's student takes part on the school route.
 //
 // Not use cases: callers have authorized their actor and pass their
 // transaction. Loads under plain Node: relative imports only.
@@ -204,7 +204,7 @@ export type ParticipationRefusal =
   | "participation_consent_required"
   | SchoolParticipationRefusal;
 
-/** The #82 decision shared by checkout and confirmation. */
+/** The decision shared by checkout and confirmation.*/
 export async function participationRefusals(
   db: AppDb,
   ctx: Pick<UseCaseContext, "appEnv" | "cipher">,

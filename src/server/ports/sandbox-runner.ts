@@ -1,6 +1,6 @@
-// The Sandbox runner port (#354): runs one bounded job in a throwaway
-// Vercel Sandbox and always stops it. Shared by the malware scan (#354) and
-// certificate PDFs (#358). A job gets a SandboxSession (write files, run a
+// The Sandbox runner port: runs one bounded job in a throwaway
+// Vercel Sandbox and always stops it. Shared by the malware scan and
+// certificate PDFs. A job gets a SandboxSession (write files, run a
 // command, read a file) and an AbortSignal; it never sees the provider.
 //
 // What every job gets, whoever calls it:

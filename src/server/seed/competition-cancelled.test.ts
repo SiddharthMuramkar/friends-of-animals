@@ -14,7 +14,7 @@ import { createHarness } from "@/test/harness";
 
 import { SEED_CANCELLED } from "./competition-cancelled";
 
-describe("the cancelled competition seed (#80)", () => {
+describe("the cancelled competition seed", () => {
   it("adds a cancelled competition with a refunded and a cancelled registration, and running it again changes nothing", async () => {
     const h = await createHarness();
     await h.seed.preview();

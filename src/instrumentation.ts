@@ -18,7 +18,7 @@ export async function register() {
       await import("./server/db/latency-trace");
     installLatencyTrace(env());
     // Starting the Sentry SDK takes about 230 ms of a Vercel cold start
-    // (#324 round 2), so the first request doesn't wait for it: reports
+    // so the first request doesn't wait for it: reports
     // made meanwhile are kept and sent once it has started, and
     // onRequestError waits for it before it reports.
     const reporterStart = performance.now();
@@ -31,7 +31,7 @@ export async function register() {
 /**
  * Next.js calls this for every error it catches on the server: in a page,
  * a route handler, a server action or the proxy. The error goes to Sentry,
- * scrubbed, with the route but without the request's headers (#66).
+ * scrubbed, with the route but without the request's headers.
  */
 export const onRequestError: Instrumentation.onRequestError = async (
   ...args

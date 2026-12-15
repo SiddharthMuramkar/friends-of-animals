@@ -1,5 +1,5 @@
 // Which notice /admin/cms shows after a legal review form redirected back
-// to it (#370). Pure, so the mapping is tested without a page.
+// to it. Pure, so the mapping is tested without a page.
 
 import {
   LEGAL_REVIEW_PAGES,

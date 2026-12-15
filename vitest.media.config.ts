@@ -1,6 +1,5 @@
 // `pnpm test:media`: video, raster PDF and stamping contracts using
-// local ffmpeg/ffprobe and Poppler binaries. No VPS image needed.
-// See docs/media-activation.md for local prerequisites.
+// local ffmpeg/ffprobe and Poppler binaries.
 //
 // FFMPEG and FFPROBE name other binaries, and FOA_MEDIA_TMPDIR another
 // scratch folder, when they live elsewhere. `pnpm test` never runs these.

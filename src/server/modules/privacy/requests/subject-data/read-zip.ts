@@ -1,5 +1,5 @@
 // Reads a ZIP archive back the way an unzip tool does, for the export
-// tests (#115b): from the end of central directory record back to each
+// tests: from the end of central directory record back to each
 // local header, checking every entry's CRC-32 against its bytes. It shares
 // no code with ./zip.ts, so a writer that mislays an offset or a size
 // fails here. Tests only: nothing in the app imports it.

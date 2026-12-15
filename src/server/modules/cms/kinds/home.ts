@@ -1,4 +1,4 @@
-// The home page as a CMS document (#111): the hero's words, picture and
+// The home page as a CMS document: the hero's words, picture and
 // buttons, which four counters it shows, and which sections appear in what
 // order. The sections themselves (competition cards, stories, the gallery)
 // stay in code; a content manager only turns them on or off and orders them.

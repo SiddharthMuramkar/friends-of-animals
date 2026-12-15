@@ -1,5 +1,5 @@
 // Secret link tokens: the bearer part of a link sent to one person, such as
-// a coordinator invitation (#74), and later a teen's guardian link or a
+// a coordinator invitation, and later a teen's guardian link or a
 // guardian consent link. Only the SHA-256 hash is stored and looked up; a
 // 256-bit random token needs no key or salt against guessing.
 //

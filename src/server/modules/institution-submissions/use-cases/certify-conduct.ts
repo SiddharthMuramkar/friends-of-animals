@@ -1,4 +1,4 @@
-// certifyConduct({ institutionId, reference }) (#87): one of the
+// certifyConduct({ institutionId, reference }): one of the
 // institution's coordinators, or its authorised person, certifies that the
 // competition was run in the school according to FOA's guidelines (the
 // statement in ../domain/conduct-statement.ts). Once per institution

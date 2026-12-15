@@ -39,7 +39,7 @@ ARG APP_ENV=production
 ENV APP_ENV=${APP_ENV}
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# check:build fails the image on syntax iOS 16.0 can't parse (#51).
+# check:build fails the image on syntax iOS 16.0 can't parse.
 RUN pnpm build && pnpm check:build
 
 # ---- migrate: one-shot migration runner ---------------------------------------

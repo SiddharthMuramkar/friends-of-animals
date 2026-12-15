@@ -1,8 +1,8 @@
-// Safeguarding reports and their incident log (#116).
+// Safeguarding reports and their incident log.
 //
 // Anyone files a concern through the public form; only a safeguarding lead
 // reads it. Everything a person typed is stored encrypted by the field
-// cipher (#58): the description, who it is about, the reporter's name and
+// cipher: the description, who it is about, the reporter's name and
 // contact, the lead's outcome and authority reference, and every log
 // entry's text. Those columns end in `_ciphertext`, and each personal-data
 // column is in the data inventory (src/server/modules/privacy/inventory.ts).

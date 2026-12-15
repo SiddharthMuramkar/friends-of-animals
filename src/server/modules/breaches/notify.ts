@@ -1,4 +1,4 @@
-// Telling the people a breach affected (#116 AC4).
+// Telling the people a breach affected (AC4).
 //
 //   notifyAffectedUsers({ breachId, subjects })
 //
@@ -9,7 +9,7 @@
 // merges a parent of two affected children into one notice, and
 // `queueNotices` saves one breach_notification row per recipient and
 // channel. Only a recipient with a new or reopened channel gets a
-// `breach.principal_notice` event, which #69's dispatcher sends by route
+// `breach.principal_notice` event, which the dispatcher sends by route
 // row (required by law; audience `breach_recipient`). The rows' unique key
 // keeps completed channels final. "all_users" creates one job per
 // breach, which plans 500 accounts a page in the worker (./fan-out.ts).
@@ -23,7 +23,7 @@
 // later call takes them off that list.
 //
 // A guardian already told about one child isn't told again about another
-// added later: the notice is once per recipient (HR-50 residue: a follow-up
+// added later: the notice is once per recipient (residue: a follow-up
 // notice). Loads under plain Node: relative imports only.
 
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";

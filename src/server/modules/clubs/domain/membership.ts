@@ -1,7 +1,7 @@
-// Who may join and leave a club (#121). A club belongs to one institution,
+// Who may join and leave a club. A club belongs to one institution,
 // and only its people may join: teachers (the institution's admins and
-// coordinators, #73/#74) and students (enrolled through it, #75; a 13-17
-// year old on their own linked login, #81). An under-13 has no login, so
+// coordinators, /) and students (enrolled through it,; a 13-17
+// year old on their own linked login,). An under-13 has no login, so
 // has no path here. Joining is open only while the club is approved;
 // leaving is always open to a member.
 //

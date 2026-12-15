@@ -1,6 +1,6 @@
-// The plain-text source an editor writes for a post body (#112), and its
+// The plain-text source an editor writes for a post body, and its
 // conversion to and from the stored body (./post-body.ts). Like the consent
-// documents' source (#64), it is a small, strict markup with no HTML, and
+// documents' source, it is a small, strict markup with no HTML, and
 // the editor's preview is the parsed body rendered on the server, so the
 // admin pages need no editor JavaScript:
 //

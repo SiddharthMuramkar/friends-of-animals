@@ -1,4 +1,4 @@
-// What the notifications module (#69) needs to know about contact
+// What the notifications module needs to know about contact
 // messages: who the team is (the route row's `contact_team` audience) and
 // what a template may say about a message. Only its reference and topic:
 // never the sender's name or words, which anyone could type to make FOA

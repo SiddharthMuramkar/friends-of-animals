@@ -85,7 +85,7 @@ async function Settings() {
     ]);
   } catch (error) {
     // listSettings refuses anyone but a super admin, and staff without
-    // this session's second factor (#60). A page never calls forbidden():
+    // this session's second factor. A page never calls forbidden:
     // authInterrupts is off.
     if (error instanceof DomainError) return <Refused code={error.code} />;
     throw error;

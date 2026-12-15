@@ -61,7 +61,7 @@ async function withMessage(
  * with a fresh second factor) and the value; this only turns the field
  * into a typed value and the result into words. A stored value refreshes
  * the page, so every setting shows what applies now. A refusal for want of
- * a second factor sends the user to lift it (#60), then back here.
+ * a second factor sends the user to lift it, then back here.
  */
 export async function changeSettingAction(
   _previous: SettingFormView,
@@ -93,11 +93,11 @@ export async function changeSettingAction(
     }
   }
   if (state.status === "saved") {
-    // The tax facts show on public pages through one cached read (#111).
+    // The tax facts show on public pages through one cached read.
     if (known) for (const tag of tagsToRefreshForSetting(known)) updateTag(tag);
-    // The donate page's terms likewise (#106).
+    // The donate page's terms likewise.
     if (known) for (const tag of donationTagsForSetting(known)) updateTag(tag);
-    // And the sign-in and sign-up pages' ways in (#324 round 3).
+    // And the sign-in and sign-up pages' ways in.
     if (known)
       for (const tag of signInMethodsTagsForSetting(known)) updateTag(tag);
     refresh();

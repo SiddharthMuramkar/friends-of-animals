@@ -1,4 +1,4 @@
-// Offline payments (#79): money FOA received by cheque, bank transfer or
+// Offline payments: money FOA received by cheque, bank transfer or
 // cash, which finance records against a payment batch. Recording one has the
 // same effect as an online capture, so these checks run before anything is
 // written: a reference that fits the method, exactly the batch's amount, and
@@ -18,7 +18,7 @@ export type OfflinePaymentInput = {
   method: OfflinePaymentMethod;
   /** Cheque number, bank transfer reference (UTR) or FOA cash receipt. */
   reference: string;
-  /** Bigint paise, like every amount (#55). */
+  /** Bigint paise, like every amount.*/
   amountMinor: bigint;
   /** The calendar date in India the money arrived, `YYYY-MM-DD`. */
   receivedOn: string;

@@ -1,4 +1,4 @@
-// What the donate form shows after each try (#106): what was typed, a
+// What the donate form shows after each try: what was typed, a
 // message per field, an alert for the whole form, or the minor's stop.
 // Every message comes translated from the action, so the island ships no
 // catalogue. Pure types and a start value.

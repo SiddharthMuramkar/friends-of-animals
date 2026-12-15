@@ -12,7 +12,7 @@ const FACES = [
 
 /**
  * A row of neighbour faces to draw from, beside the doodle pad. Next.js sends
- * the 404 tree with every route (#45), so the faces are inline CSS
+ * the 404 tree with every route, so the faces are inline CSS
  * backgrounds: not next/image, and not a CSS module, which every page would
  * preload as a stylesheet it never applies. Each picture downloads only when
  * this page renders; every other page's RSC payload carries just these five

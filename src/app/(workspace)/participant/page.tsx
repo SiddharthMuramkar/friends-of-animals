@@ -21,11 +21,11 @@ import type { MyRegistration } from "@/server/modules/participants";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 import type { RegistrationStatus } from "@/server/modules/registration";
 
-// The participant dashboard (#78, #81): the member's own registrations
+// The participant dashboard: the member's own registrations
 // and, for a guardian, their children's, and where each stands: waiting
 // for a guardian to confirm, waiting for payment (with the button for
 // whoever pays), or confirmed. A confirmed registration links to its entry
-// (#85), or to the form for submitting one. Results and certificates join
+// or to the form for submitting one. Results and certificates join
 // it later.
 
 export async function generateMetadata(): Promise<Metadata> {

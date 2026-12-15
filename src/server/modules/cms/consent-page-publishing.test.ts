@@ -5,7 +5,7 @@ import type { Role } from "@/server/access/domain/roles";
 import { auditLog, consentDocument } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
-// #370 (was #372): publishing the privacy notice or the terms also
+//  (was): publishing the privacy notice or the terms also
 // publishes a Consent document Version that can never change, so only a
 // super admin who has just passed Step-up publishes them, and only after
 // confirming the Version it creates. Content managers still write the

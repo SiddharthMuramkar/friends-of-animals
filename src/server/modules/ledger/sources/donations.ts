@@ -1,4 +1,4 @@
-// What the ledger reads about donations (#106): a captured donation's
+// What the ledger reads about donations: a captured donation's
 // money, and foreign money refused for one while FCRA is off. Each becomes
 // one posting, keyed by its source, so a replayed event, the nightly
 // reconcile and a refund that needs its original all find the same one.

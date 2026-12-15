@@ -1,9 +1,9 @@
-// The school route's receipt (#87), sent by the outbox handler
+// The school route's receipt, sent by the outbox handler
 // entries.send_family_receipt after entry.submitted: once a student's first
 // file passes its checks, an email to the student's family contact naming
 // the Entry ID, the student, the competition and the institution. The
 // contact is a minor's guardian, or an adult student themself, kept
-// encrypted on the participant profile (#75), not a user, so #69's
+// encrypted on the participant profile, not a user, so the
 // dispatcher can't reach them: their route row (audience `family_contact`)
 // resolves to nobody, and this handler renders its template instead, as the
 // registration confirmation does (registration/confirmation-message.ts).
@@ -11,7 +11,7 @@
 //
 // An individual registration's family hears by route row instead
 // (`registration_owner`, `guardian_of_participant`), so this sends nothing
-// for one. Email only: SMS waits for registered DLT templates (HR-14).
+// for one. Email only: SMS waits for registered DLT templates.
 //
 // Loads under plain Node (the worker): relative imports only.
 
@@ -35,7 +35,7 @@ export async function sendEntryReceiptToFamily(
   const message = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId,
-    // A refund (#80) or a cancellation since: nothing to send.
+    // A refund or a cancellation since: nothing to send.
     sendWhile: (status) => status === "confirmed",
     values: () => entryValues(deps.db, delivery.payload, true),
   });

@@ -6,7 +6,7 @@ import {
   type RosterStudent,
 } from "./roster";
 
-// #87: the coordinator's list of students with each one's entry status
+// the coordinator's list of students with each one's entry status
 // and what to do next. Pure: the use case loads the students of one
 // institution registration, their entries, and whether submission is open.
 

@@ -21,7 +21,7 @@ import {
   startDonationPaymentAction,
 } from "./_lib/actions";
 
-// A donation's checkout (#106): the amount, and the Checkout island (#77)
+// A donation's checkout: the amount, and the Checkout island
 // that opens the gateway's checkout for the donation's order. Reached with
 // the donation's checkout token (`?t=`), signed in or not. Its CSP, with
 // Razorpay's origins, comes from src/proxy.ts and its Permissions-Policy
@@ -33,7 +33,7 @@ import {
 // build-time scripts couldn't carry it. It renders in one piece, with no
 // Suspense fallback: React shows streamed content no sooner than 300 ms
 // after a fallback, which held back the amount after "Continue to payment"
-// by up to that long (#324 round 2).
+// by up to that long.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {

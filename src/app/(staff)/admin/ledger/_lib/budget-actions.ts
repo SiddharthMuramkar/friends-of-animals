@@ -18,7 +18,7 @@ function text(formData: FormData, name: string): string {
   return typeof value === "string" ? value : "";
 }
 
-/** Sets one category's budget for one month (#109); the use case authorizes. */
+/** Sets one category's budget for one month; the use case authorizes.*/
 export async function setBudgetAction(formData: FormData) {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);

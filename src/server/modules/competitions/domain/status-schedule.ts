@@ -1,4 +1,4 @@
-// When the schedule moves a competition's status (#71). Publishing
+// When the schedule moves a competition's status. Publishing
 // schedules one job per key date; editing a date schedules a job for the
 // new instant. Each job carries the instant it was made for, so a job
 // whose date has since moved is stale and does nothing. A job that is not
@@ -37,14 +37,14 @@ const RULES: readonly {
     keyDate: "registration_closes",
   },
   // Every competition, individuals-only too, passes through school
-  // judging; a guard holds the move until the rubrics are published (#88).
+  // judging; a guard holds the move until the rubrics are published.
   {
     from: "registration_closed",
     to: "school_judging",
     keyDate: "submissions_close",
   },
   // At the shortlist deadline the competition moves on to FOA judging; a
-  // guard holds the move while any school round is unfinished (#90).
+  // guard holds the move while any school round is unfinished.
   {
     from: "school_judging",
     to: "foa_judging",
@@ -66,7 +66,7 @@ function sameInstant(a: Date | undefined, b: Date | undefined): boolean {
 
 /**
  * The jobs to schedule when a competition is published: one for each key
- * date that is set. A draft has none, and a cancelled one (#80) none.
+ * date that is set. A draft has none, and a cancelled one none.
  */
 export function statusJobs(
   status: CompetitionStatus,
@@ -145,7 +145,7 @@ export function planStatusJob(
   competition: { status: CompetitionStatus; keyDates: KeyDates },
   now: Date
 ): StatusJobPlan {
-  // A cancelled competition moves no more (#80): every job of it is stale.
+  // A cancelled competition moves no more: every job of it is stale.
   if (
     competition.status === "cancelled" ||
     competition.status === "results_published"

@@ -10,8 +10,8 @@
 //   - unknown shapes, unknown facts and extra keys are dropped;
 //   - empty pieces, blocks and sections are dropped.
 //
-// Text here is text as published: a clause of the repo's policies (#172)
-// is an unknown shape, since a published version holds none (#64's
+// Text here is text as published: a clause of the repo's policies
+// is an unknown shape, since a published version holds none (the
 // toConsentDocumentBody keeps a clause's words instead).
 //
 // It never throws: a bad stored row renders as whatever is safe in it.

@@ -6,7 +6,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 /**
  * What anyone but a grievance officer sees on the officer's pages: the use
  * case refused, so there is nothing of a request to show. Super admins
- * included (#115). `headingLevel` is "h1" on a page with no heading of its
+ * included. `headingLevel` is "h1" on a page with no heading of its
  * own.
  */
 export async function OfficerDenied({

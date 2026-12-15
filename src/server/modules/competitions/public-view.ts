@@ -22,7 +22,7 @@ export type PublicCompetition = {
   name: string;
   theme: string;
   welfareMessage: string;
-  /** Any status after draft; #71 adds the ones that follow publishing. */
+  /** Any status after draft; adds the ones that follow publishing.*/
   status: Exclude<CompetitionStatus, "draft">;
   participation: Participation;
   disciplines: Discipline[];

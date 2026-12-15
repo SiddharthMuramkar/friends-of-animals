@@ -43,7 +43,7 @@ it("enables Queues only on a hosted APP_ENV=production deployment", () => {
 it("reads APP_ENV, never VERCEL_ENV", () => {
   // A candidate deployed with --prod --skip-domain consumes only the Queue
   // messages it publishes itself, and Schedules fire on the current
-  // deployment only (README "Worker jobs and schedules").
+  // deployment only.
   const hosted = { APP_ENV: "production", VERCEL: "1" } as const;
   expect(
     queuesEnabled({ ...hosted, VERCEL_ENV: "preview" } as typeof hosted)

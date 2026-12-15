@@ -7,7 +7,7 @@ import {
 } from "@/server/ports/email";
 
 /**
- * In-memory email for Seam 1 tests. It passes the same contract as the
+ * In-memory email for unit-test tests. It passes the same contract as the
  * capture adapter (src/server/ports/email.contract.ts) and adds what tests
  * need to look inside: everything sent, the last message to an address,
  * and failures on demand.

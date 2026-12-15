@@ -1,4 +1,4 @@
-// What a prospective adopter tells FOA when they apply (#130): how to reach
+// What a prospective adopter tells FOA when they apply: how to reach
 // them (an Indian mobile and a postal address), and a few answers about
 // their home that help the coordinator and the organisation judge the
 // match. Parsed here so the form, the use case and the stored row agree.

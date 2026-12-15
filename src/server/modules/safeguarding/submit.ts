@@ -1,4 +1,4 @@
-// submitSafeguardingReport: the public "report a concern" form (#116).
+// submitSafeguardingReport: the public "report a concern" form.
 //
 //   submitSafeguardingReport({ category, description, subjectDetails?,
 //     subjectAge?, reporterIsChild, anonymous, reporterName?,
@@ -13,7 +13,7 @@
 // must send again), then in one transaction the human check is spent, the
 // bot screen runs, one report is taken from the sender's hourly allowance
 // (by a keyed hash of their IP), and the report is stored with everything
-// typed encrypted (#58), with its audit row and the leads' alert event.
+// typed encrypted, with its audit row and the leads' alert event.
 // Anything refused rolls the whole transaction back, so a refused try costs
 // no allowance and leaves no row.
 //
@@ -180,7 +180,7 @@ export async function submitSafeguardingReport(
   }
 }
 
-/** Stores the report under a fresh reference (#73's shared generator). */
+/** Stores the report under a fresh reference (shared generator).*/
 async function storeReport(
   tx: AppDb,
   cipher: FieldCipher,

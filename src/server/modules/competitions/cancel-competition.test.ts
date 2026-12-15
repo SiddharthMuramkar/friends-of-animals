@@ -58,7 +58,7 @@ import { seedInstitution } from "@/test/institutions";
 
 import { completeFields, signInManager } from "./testing";
 
-// #80 (80b): a super admin cancels a competition behind a fresh second
+//  (80b): a super admin cancels a competition behind a fresh second
 // factor. In one transaction it is cancelled, requests waiting for finance
 // are superseded, one cancellation refund per paid batch is approved by
 // the system (80a's funnel sends it from the outbox), unpaid and free
@@ -490,7 +490,7 @@ describe("cancelCompetition", () => {
   it.each([
     [99_900n, [49_950n, 49_950n], ["refunded", "refunded"]],
     [100_101n, [50_050n, 50_051n], ["refunded", "refunded"]],
-    // The student left no share is covered with no paise, and settled (#80).
+    // The student left no share is covered with no paise, and settled.
     [1n, [1n], ["refunded", "refunded"]],
   ])(
     "refunds an accepted capture of %s paise using the reviewed receipt",
@@ -2181,7 +2181,7 @@ describe("cancelCompetition", () => {
   });
 });
 
-describe("getCompetitionForEdit's cancel link (#80)", () => {
+describe("getCompetitionForEdit's cancel link", () => {
   it("offers cancelling to a manager who is also a super admin, never to a manager alone, and not once cancelled", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 1 });

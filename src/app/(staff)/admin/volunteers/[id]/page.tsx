@@ -21,7 +21,7 @@ import { AdminDenied } from "../../_components/admin-denied";
 import { adminCall } from "../../_lib/boundary";
 import { ApproveForm, DeclineForm } from "../_components/decision-forms";
 
-// One volunteer application as the community team reviews it (#123): the
+// One volunteer application as the community team reviews it: the
 // applicant, their age, a teen's guardian's approval, the declarations and
 // what they offered; while it waits for them, approve (step-up; grants the
 // volunteer role) or decline with a reason.

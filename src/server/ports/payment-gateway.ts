@@ -1,20 +1,20 @@
-// The payment-gateway port (#77). Use cases take payments through it and
+// The payment-gateway port. Use cases take payments through it and
 // never pick a provider. Adapters:
 //   - the in-memory fake with a webhook simulator
-//     (src/test/fakes/payment-gateway.ts): Seam 1 tests.
+//     (src/test/fakes/payment-gateway.ts): unit-test tests.
 //   - Razorpay over fetch (./razorpay/gateway.ts), and a non-production
 //     fallback with a test checkout (./payment-gateway-fallback.ts).
 //   - `unconfiguredGateway(reason)`: production while Razorpay's live keys
 //     are missing. It refuses everything, so no payment is ever taken by
 //     accident.
-// ./payment-gateway-select.ts picks one per environment. Every adapter
+// /payment-gateway-select.ts picks one per environment. Every adapter
 // passes ./payment-gateway.contract.ts.
 //
 // The gateway's record is the truth: a Checkout return or a webhook only
 // names an order, and the use case then reads the order's payments back
 // through `fetchOrderPayments` (src/server/modules/payments/sync-batch.ts).
 //
-// Refunds (#80) follow the same rule: `refund` asks for one, keyed by an
+// Refunds follow the same rule: `refund` asks for one, keyed by an
 // idempotency key so a retry never refunds twice, and every later signal
 // (a refund webhook, a retry) reads the payment's refunds back through
 // `fetchRefunds` (src/server/modules/payments/refunds/sync-refund.ts).
@@ -65,7 +65,7 @@ export type GatewayWebhook = {
   /** Positive signed capture-event evidence only. The adapter supplies the
    * latest possible instant of the captured snapshot, not payment creation. */
   capture?: { paymentId: string; occurredBy: Date };
-  /** For a refund event (#80): the gateway's refund and the payment it
+  /** For a refund event: the gateway's refund and the payment it
    * returns. Absent on every other event. */
   refund?: { refundId: string; paymentId: string };
 };
@@ -111,7 +111,7 @@ export interface PaymentGateway extends SubscriptionGateway {
   fetchOrderPayments(orderId: string): Promise<GatewayPayment[]>;
 
   /**
-   * Refunds `amount` of the captured payment `paymentId` (#80): all of it
+   * Refunds `amount` of the captured payment `paymentId`: all of it
    * or part. A second call with the same `idempotencyKey` returns the
    * refund the first made instead of refunding again. Rejects with a
    * `RefundRefusedError` when the gateway refuses this refund for good
@@ -131,7 +131,7 @@ export interface PaymentGateway extends SubscriptionGateway {
 }
 
 /**
- * The gateway refused a refund for good (#80): sending the same refund
+ * The gateway refused a refund for good: sending the same refund
  * again would be refused again. The refund fails, so finance may close it
  * or retry it once the cause is fixed. The message names no credential.
  */

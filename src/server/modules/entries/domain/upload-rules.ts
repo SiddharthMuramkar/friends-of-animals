@@ -1,12 +1,12 @@
 // Which files an entry takes: types, a size limit and, for a video, a
-// length limit, per kind of file (#85, #86). The same check runs in the
+// length limit, per kind of file. The same check runs in the
 // browser, before anything is uploaded, and on the server when the upload
 // starts and again when it completes. A video's length is checked from
 // what the browser could read; worker-media has the last word, from
 // ffprobe, by the same rule (../../files/domain/video-duration.ts).
 //
 // Browsers often report an empty or generic type for HEIC photos and for
-// .mov and .3gp clips, so the file name's extension decides when the
+// mov and .3gp clips, so the file name's extension decides when the
 // reported type says nothing.
 //
 // Pure: no I/O, no "server-only", so the upload form can import it.
@@ -22,7 +22,7 @@ export const IMAGE_TYPES = [
   "image/heif",
 ] as const;
 
-/** Common phone video formats (#86). */
+/** Common phone video formats.*/
 export const VIDEO_TYPES = [
   "video/mp4",
   "video/quicktime",
@@ -30,7 +30,7 @@ export const VIDEO_TYPES = [
   "video/webm",
 ] as const;
 
-/** An essay uploaded as a document (#86). */
+/** An essay uploaded as a document.*/
 export const DOCUMENT_TYPES = ["application/pdf"] as const;
 
 export type AcceptedType =
@@ -51,7 +51,7 @@ export type UploadRule = {
 
 /**
  * Drawing, painting, art, craft and photography until FOA sets its own
- * limits (HR-37): phone and scanner photos up to 20 MB.
+ * limits: phone and scanner photos up to 20 MB.
  */
 export const DEFAULT_IMAGE_RULE: UploadRule = {
   kind: "image",
@@ -60,7 +60,7 @@ export const DEFAULT_IMAGE_RULE: UploadRule = {
 };
 
 /**
- * Videography until FOA sets its own limits (HR-37): 200 MB and 3 minutes,
+ * Videography until FOA sets its own limits: 200 MB and 3 minutes,
  * the entry_video purpose's own limits.
  */
 export const DEFAULT_VIDEO_RULE: UploadRule = {
@@ -70,7 +70,7 @@ export const DEFAULT_VIDEO_RULE: UploadRule = {
   maxDurationMs: PURPOSE_RULES.entry_video.maxDurationMs,
 };
 
-/** An essay as a PDF until FOA sets its own limits (HR-37): 10 MB. */
+/** An essay as a PDF until FOA sets its own limits: 10 MB.*/
 export const DEFAULT_DOCUMENT_RULE: UploadRule = {
   kind: "document",
   acceptedTypes: DOCUMENT_TYPES,

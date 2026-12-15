@@ -6,15 +6,15 @@ import { readSetting } from "./read";
 
 describe("the settings catalogue", () => {
   it("holds the first settings with their documented defaults", () => {
-    // #62 and HR-19: SMS off, 80G off, FCRA off, staff sessions 12 hours,
-    // and #58's ceiling on sign-in texts: 200 an hour, 1,000 a day. #57:
-    // email sign-in on (production also waits for WorkOS). #116: 10
-    // safeguarding reports an hour from one IP. #114: retention off until
+    //  and: SMS off, 80G off, FCRA off, staff sessions 12 hours,
+    // and the ceiling on sign-in texts: 200 an hour, 1,000 a day.
+    // email sign-in on (production also waits for WorkOS). 10
+    // safeguarding reports an hour from one IP. retention off until
     // a super admin turns it on, and each policy's period in days (the
-    // financial records' is their 8-year floor). #84: submission reminders
-    // 72 and 24 hours before the deadline (HR-37). #109: manual entries
+    // financial records' is their 8-year floor). submission reminders
+    // 72 and 24 hours before the deadline. manual entries
     // over Rs 50,000 wait for a second approver, requests expire after 7
-    // days, and the accountant's export stays off until HR-47.
+    // days, and the accountant's export stays off until.
     expect(
       Object.fromEntries(
         SETTING_KEYS.map((key) => [key, SETTINGS[key].default])
@@ -36,8 +36,8 @@ describe("the settings catalogue", () => {
       "org.registrationType": "",
       "org.registrationNumber": "",
       "org.pan": "",
-      // #106: donations off until HR-15 and HR-47; amounts and expiry
-      // wait on HR-51.
+      // donations off until and; amounts and expiry
+      // wait on.
       "donations.enabled": false,
       "donations.recurringEnabled": false,
       "donations.allowGuest": true,

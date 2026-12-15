@@ -1,4 +1,4 @@
-// The outbox handler campaigns.deliver_message (#126): one recipient's
+// The outbox handler campaigns.deliver_message: one recipient's
 // message of a sent campaign. Just before it goes, it checks again that a
 // consent the message rests on still holds (a withdrawal since the send,
 // or a guardian who no longer looks after the child, stops it), then sends

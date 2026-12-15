@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { previewExitPath } from "./cms-preview-path";
 
 /**
- * Leaves Draft Mode (#111) and goes back to the page that was being
+ * Leaves Draft Mode and goes back to the page that was being
  * previewed, which then shows what everyone sees. Anyone may leave: it
  * only clears their own cookie.
  */

@@ -34,7 +34,7 @@ const recordInput = z.object({
   verification: z.enum(["school_confirmed", "staff_verified"]),
 });
 
-/** School-route registrations with what a guardian withdrawal needs (#408 reuses it). */
+/** School-route registrations with what a guardian withdrawal needs (reuses it).*/
 export function eligibleSchoolRegistrations(db: AppDb) {
   return db
     .select({

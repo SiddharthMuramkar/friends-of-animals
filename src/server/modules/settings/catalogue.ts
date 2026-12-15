@@ -52,7 +52,7 @@ import {
 } from "./definition";
 
 /**
- * A retention policy's period in days (#114): its default, and a minimum
+ * A retention policy's period in days: its default, and a minimum
  * the policy's statutory floor sets, so no value can shorten the floor.
  */
 function retentionDays(period: RetentionPeriod) {
@@ -65,8 +65,8 @@ function retentionDays(period: RetentionPeriod) {
 }
 
 /**
- * When one reminder goes out (#84): hours before its deadline, up to 30
- * days; 0 sends none. FOA confirms the defaults (HR-37).
+ * When one reminder goes out: hours before its deadline, up to 30
+ * days; 0 sends none. FOA confirms the defaults.
  */
 function reminderHours(defaultHours: number) {
   return integerSetting({
@@ -78,23 +78,23 @@ function reminderHours(defaultHours: number) {
 }
 
 export const SETTINGS = {
-  // Identity and access (#60): staff sessions are shorter than members'.
+  // Identity and access: staff sessions are shorter than members'.
   "auth.staffSessionHours": integerSetting({
     default: 12,
     min: 1,
     max: 24,
     unit: "hours",
   }),
-  // Sign-in by emailed code (#57). Production requires WorkOS readiness.
+  // Sign-in by emailed code. Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
   [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
   "auth.googleSignIn": booleanSetting({ default: false }),
   [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({ default: false }),
   [SCHOOL_CHILD_ROUTE]: booleanSetting({ default: false }),
-  // Messages (#58): off until DLT registration through MSG91 (HR-14).
+  // Messages: off until DLT registration through MSG91.
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),
-  // Provisional FOA product thresholds (HR-57); no minor application flow.
+  // Provisional FOA product thresholds; no minor application flow.
   "ambassadors.minMembershipDays": integerSetting({
     default: DEFAULT_MEMBERSHIP_DAYS,
     min: 0,
@@ -111,22 +111,22 @@ export const SETTINGS = {
     ...textSetting({ default: DEFAULT_QUALIFICATION, maxLength: 80 }),
     schema: qualificationSetting,
   },
-  // Organisation facts. Off until FOA holds 80G (HR-16) and is registered
-  // under FCRA; they gate tax receipts and foreign donations (M5).
+  // Organisation facts. Off until FOA holds 80G and is registered
+  // under FCRA; they gate tax receipts and foreign donations.
   "org.has80G": booleanSetting({ default: false }),
   "org.fcraEnabled": booleanSetting({ default: false }),
-  // FOA's tax and registration facts (#111): they go on receipts, so a
-  // super admin sets them. Empty until FOA confirms each one (HR-21); the
+  // FOA's tax and registration facts: they go on receipts, so a
+  // super admin sets them. Empty until FOA confirms each one; the
   // site shows "To be confirmed" until then, and production leaves it out.
   "org.legalName": textSetting({ default: "", maxLength: 200 }),
   "org.registrationType": textSetting({ default: "", maxLength: 100 }),
   "org.registrationNumber": textSetting({ default: "", maxLength: 50 }),
   "org.pan": textSetting({ default: "", maxLength: 10 }),
-  // Donations (#106). Off until Razorpay's live keys (HR-15) and the
-  // accountant's chart and receipts (HR-47) are in place: the donate page
+  // Donations. Off until Razorpay's live keys and the
+  // accountant's chart and receipts are in place: the donate page
   // then says donations open soon, and nothing starts. Seeded on for local
   // runs and previews, which pay through the test checkout. The amounts
-  // and the expiry are defaults FOA confirms (HR-51).
+  // and the expiry are defaults FOA confirms.
   "donations.enabled": booleanSetting({ default: false }),
   "donations.recurringEnabled": booleanSetting({ default: false }),
   // Whether someone without an account may give.
@@ -150,8 +150,8 @@ export const SETTINGS = {
     max: 168,
     unit: "hours",
   }),
-  // Safeguarding (#116): concern reports one IP may send in an hour before
-  // the form refuses and shows the helplines instead (HR-48).
+  // Safeguarding: concern reports one IP may send in an hour before
+  // the form refuses and shows the helplines instead.
   "safeguarding.reportsPerIpPerHour": integerSetting({
     default: 10,
     min: 1,
@@ -167,13 +167,13 @@ export const SETTINGS = {
       .max(254)
       .pipe(z.union([z.literal(""), z.email()])),
   },
-  // Breaches (#116): where a breach notice to the authority is emailed.
-  // Empty until FOA's counsel names the channel (HR-49); staff then file
+  // Breaches: where a breach notice to the authority is emailed.
+  // Empty until FOA's counsel names the channel; staff then file
   // the notice by hand and record the authority's reference.
   "breach.authorityEmail": textSetting({ default: "", maxLength: 254 }),
-  // Ledger (#109). A manual entry moving more than this many rupees waits
+  // Ledger. A manual entry moving more than this many rupees waits
   // for a second finance user; 0 sends every manual entry for approval.
-  // A request nobody decides expires after the days below (HR-51).
+  // A request nobody decides expires after the days below.
   "ledger.manualEntryApprovalThresholdRupees": integerSetting({
     default: DEFAULT_MANUAL_ENTRY_APPROVAL_THRESHOLD_RUPEES,
     min: 0,
@@ -187,12 +187,12 @@ export const SETTINGS = {
     unit: "days",
   }),
   // The accountant's ledger export. Off until FOA's accountant confirms its
-  // format (HR-47); seeded on for local runs and previews.
+  // format; seeded on for local runs and previews.
   "ledger.accountantExport": booleanSetting({ default: false }),
-  // Privacy rights requests (#115): how many days the grievance officer
+  // Privacy rights requests: how many days the grievance officer
   // has to answer. Access and correction requests use requestDueDays; an
   // erasure, which withdraws the person's consents, uses erasureDueDays
-  // (the withdrawal SLA). Both wait for counsel's DPDP ruling (HR-30).
+  // (the withdrawal SLA). Both wait for counsel's DPDP ruling.
   "privacy.requestDueDays": integerSetting({
     default: 30,
     min: 1,
@@ -206,7 +206,7 @@ export const SETTINGS = {
     unit: "days",
   }),
   // How long the requester's download link to their data export works;
-  // the export is deleted when it stops (#115b).
+  // the export is deleted when it stops.
   "privacy.exportLinkHours": integerSetting({
     default: 72,
     min: 1,
@@ -214,16 +214,16 @@ export const SETTINGS = {
     unit: "hours",
   }),
   // Erasing data can't be undone. Off until counsel rules on what erasure
-  // must keep (HR-30): the officer can preview an erasure, not run it.
+  // must keep: the officer can preview an erasure, not run it.
   // Seeded on for local runs and previews.
   "privacy.erasureEnabled": booleanSetting({ default: false }),
   // While a payment the person made is under its 8-year floor, erasure
   // keeps their account (name and contact, nothing else) so the payment
   // still names its payer. Off deletes the account; the payment rows stay
-  // either way (HR-30, HR-47).
+  // either way.
   "privacy.erasureKeepsPayerAccount": booleanSetting({ default: true }),
-  // Clubs (#121): keep off until safeguarding sign-off (HR-55).
-  // The cap is provisional (HR-57).
+  // Clubs: keep off until safeguarding sign-off.
+  // The cap is provisional.
   "clubs.enabled": booleanSetting({ default: false }),
   "clubs.maxPerInstitution": integerSetting({
     default: 1,
@@ -233,10 +233,10 @@ export const SETTINGS = {
   }),
   "surveys.enabled": booleanSetting({ default: false }),
   "invitations.enabled": booleanSetting({ default: false }),
-  // Volunteers (#123). Applying stays closed until FOA's safeguarding lead
-  // and counsel sign M6 off (HR-55) and police checks are in place
-  // (HR-38); local runs and previews are seeded open. The age rules are
-  // FOA's defaults until leadership confirms them (HR-57).
+  // Volunteers. Applying stays closed until FOA's safeguarding lead
+  // and counsel sign off and police checks are in place; local runs
+  // and previews are seeded open. The age rules are
+  // FOA's defaults until leadership confirms them.
   "volunteers.applicationsOpen": booleanSetting({ default: false }),
   "volunteers.minAgeYears": integerSetting({
     default: VOLUNTEER_AGE_RULE_DEFAULTS.minAgeYears,
@@ -248,14 +248,14 @@ export const SETTINGS = {
     ...VOLUNTEER_AGE_RULE_BOUNDS.guardianApprovalBelowAgeYears,
     unit: "years",
   }),
-  // Adoption (#130): only adults adopt. FOA's default until leadership
-  // confirms it (HR-62); never below 18.
+  // Adoption: only adults adopt. FOA's default until leadership
+  // confirms it; never below 18.
   "adoption.minAdopterAgeYears": integerSetting({
     default: MIN_ADOPTER_AGE_DEFAULT,
     ...MIN_ADOPTER_AGE_BOUNDS,
     unit: "years",
   }),
-  // Reminders (#84): two reminders before submissions close, to whoever
+  // Reminders: two reminders before submissions close, to whoever
   // still owes an entry. A change applies to each reminder when it runs,
   // and the hourly reminder sync plans any new time.
   "reminders.entrySubmissionDueFirstHours": reminderHours(72),
@@ -264,14 +264,14 @@ export const SETTINGS = {
   "reminders.schoolRoundShortlistDueSecondHours": reminderHours(24),
   "reminders.eventStartsFirstHours": reminderHours(24),
   "reminders.eventStartsSecondHours": reminderHours(2),
-  // Physical artwork (#93), HR-40: no requests until FOA supplies the address.
+  // Physical artwork: no requests until FOA supplies the address.
   "artwork.dispatchDays": integerSetting({
     default: 14,
     min: 3,
     max: 60,
     unit: "days",
   }),
-  // HR-63: auctioning original art is opt-in after FOA and counsel approve.
+  // auctioning original art is opt-in after FOA and counsel approve.
   "gallery.withdrawalPurgeMinutes": integerSetting({
     default: 15,
     min: 1,
@@ -286,7 +286,7 @@ export const SETTINGS = {
   }),
   "auctions.enabled": booleanSetting({ default: false }),
   // FOA may adjust both defaults without deploying. No production auctions
-  // until the sale terms and eligibility have been approved (HR-63).
+  // until the sale terms and eligibility have been approved.
   "auctions.minIncrementPaise": integerSetting({
     default: 5000,
     min: 1,
@@ -325,19 +325,19 @@ export const SETTINGS = {
   }),
   "artwork.shippingPayer": booleanSetting({ default: false }), // false: sender pays; true: FOA pays
   "org.foaFacilityAddress": textSetting({ default: "", maxLength: 500 }),
-  // FOA verification (#92): how long a sent-back entry stays open for its
+  // FOA verification: how long a sent-back entry stays open for its
   // resubmission, counted from the send-back. The owner's default is 7
-  // days (2026-11-19); FOA confirms it (HR-37).
+  // days (2026-11-19); FOA confirms it.
   "entries.resubmissionDays": integerSetting({
     default: RESUBMISSION_DAYS.default,
     min: RESUBMISSION_DAYS.min,
     max: RESUBMISSION_DAYS.max,
     unit: "days",
   }),
-  // Retention (#114). Off until a super admin turns it on: the daily sweep
+  // Retention. Off until a super admin turns it on: the daily sweep
   // then deletes and anonymises expired records; while off it only counts
   // them (a dry run, still audited). Every period waits for counsel
-  // (HR-31); src/server/modules/privacy/domain/periods.ts holds them.
+  // src/server/modules/privacy/domain/periods.ts holds them.
   "retention.enforce": booleanSetting({ default: false }),
   "retention.workosUnusedIdentityHours": integerSetting({
     default: 24,

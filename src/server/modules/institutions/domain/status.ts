@@ -1,4 +1,4 @@
-// The institution status machine (#73). An institution starts pending
+// The institution status machine. An institution starts pending
 // verification; FOA staff verify, reject or suspend it, always with a
 // reason. A suspended institution is reinstated by verifying it again and
 // keeps its Institution ID. Rejected is final: the authorised person

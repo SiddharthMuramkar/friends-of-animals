@@ -271,7 +271,7 @@ describe("registerAsIndividual", () => {
     ).toEqual({ ok: false, error: "not_found" });
   });
 
-  describe("an under-18 registering alone (#81)", () => {
+  describe("an under-18 registering alone", () => {
     // The harness's clock: 10:00 IST on 15 January 2027.
     it.each([
       ["turns 18 today in India", "2009-01-15", true],

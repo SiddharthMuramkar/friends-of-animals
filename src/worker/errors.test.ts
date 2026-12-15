@@ -1,4 +1,4 @@
-// Worker error tracking (#66). The real `@sentry/node` SDK starts with the
+// Worker error tracking. The real `@sentry/node` SDK starts with the
 // worker's options and a transport that records each envelope instead of
 // sending it, so what these tests read is what would leave for Sentry.
 // No network.

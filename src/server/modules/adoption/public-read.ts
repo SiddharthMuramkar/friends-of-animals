@@ -1,4 +1,4 @@
-// What the public reads of adoption (#129): adoptable animals, filtered
+// What the public reads of adoption: adoptable animals, filtered
 // and paged newest first, one animal's page, and the slugs that have a
 // page (src/proxy.ts answers any other /adopt/<slug> with a real 404).
 //

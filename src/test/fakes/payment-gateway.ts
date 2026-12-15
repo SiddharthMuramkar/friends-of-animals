@@ -64,12 +64,12 @@ type FakeWebhookBody = {
 };
 
 /**
- * In-memory payment gateway for Seam 1 tests, with a webhook simulator. It
+ * In-memory payment gateway for unit-test tests, with a webhook simulator. It
  * passes the same contract as the real adapters
  * (src/server/ports/payment-gateway.contract.ts) and adds what tests need
  * to play the payer and the gateway: capture or fail an order, post signed
  * (or badly signed) webhooks, refuse the next order or the next read of
- * an order's payments, list the orders. For refunds (#80): list them,
+ * an order's payments, list the orders. For refunds: list them,
  * choose how the next one answers (pending, processed, failed, refused,
  * or recorded with its answer lost), and settle a pending one later.
  */
@@ -425,7 +425,7 @@ export class FakePaymentGateway implements PaymentGateway {
   /**
    * The payer pays `orderId`: a captured payment for the order's amount, or
    * for `amount`, in any currency the gateway might report, on a card from
-   * abroad when `international` (#106). Returns what Checkout hands back to
+   * abroad when `international`. Returns what Checkout hands back to
    * the browser.
    */
   capture(

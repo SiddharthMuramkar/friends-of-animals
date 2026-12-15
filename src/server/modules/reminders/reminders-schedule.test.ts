@@ -17,7 +17,7 @@ import {
   WORKER,
 } from "./testing";
 
-// #84 84b AC1 and AC10: publishing a competition with a submission
+//  84b AC1 and AC10: publishing a competition with a submission
 // deadline plans one reminder per offset in settings (72 h and 24 h by
 // default), each with a delayed `reminder.due` event at its fire time.
 // Scheduling again with nothing changed plans nothing more. Only the

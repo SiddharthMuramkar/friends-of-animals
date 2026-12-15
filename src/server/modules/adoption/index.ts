@@ -1,6 +1,6 @@
-// The adoption module (#129): animals a verified directory listing (#127)
+// The adoption module: animals a verified directory listing
 // offers for adoption, their photos, the status machine and the public
-// browse. Applications and the coordinator's workflow (#130) build on it.
+// browse. Applications and the coordinator's workflow build on it.
 // Its use cases join `as(actor)` through `adoptionUseCases`.
 
 import type { UseCaseContext } from "../../use-cases";

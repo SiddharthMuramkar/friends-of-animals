@@ -30,7 +30,7 @@ const form = z.object({
 /**
  * Saves one channel of a template as the next version. The use case
  * authorizes (content managers and super admins, with this session's
- * second step, #60) and checks the wording; this maps its answer to what
+ * second step,) and checks the wording; this maps its answer to what
  * the form shows, then refreshes the page so its preview and version line
  * follow. A refusal for want of a second step sends the user to enter it,
  * then back here to save again.

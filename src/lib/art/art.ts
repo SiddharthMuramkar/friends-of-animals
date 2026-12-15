@@ -7,7 +7,7 @@ import { SITE_ART_IDS, type SiteArtId } from "./ids";
 export { SITE_ART_IDS, type SiteArtId } from "./ids";
 
 /**
- * FOA's AI illustrations (ADR 0003). Photos stay real and live in
+ * FOA's AI illustrations. Photos stay real and live in
  * src/lib/images; drawings live here, each labelled as an AI illustration
  * wherever it carries meaning, and credited on /credits with its provenance.
  */
@@ -49,7 +49,7 @@ export const artSchema = z
     digitalSourceType: z.literal("trainedAlgorithmicMedia"),
     review: z.strictObject({
       method: z.literal("rubric-panel"),
-      /** AI judges on the panel, each with its own lens (README, Rubric). */
+      /** AI judges on the panel, each with its own lens.*/
       judges: z.int().min(3),
       mean: z.number().min(4).max(5),
       gatesPassed: z.literal(true),

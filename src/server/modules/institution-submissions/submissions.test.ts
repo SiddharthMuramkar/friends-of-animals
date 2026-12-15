@@ -14,7 +14,7 @@ import { EICAR_TEST_BYTES } from "@/test/eicar";
 
 import { confirmedSchool, otherSchool, type ConfirmedSchool } from "./testing";
 
-// #87: the coordinator dashboard lists every student of one institution
+// the coordinator dashboard lists every student of one institution
 // registration with their entry's status and next step, and each student's
 // page shows their entry and the upload it takes now.
 

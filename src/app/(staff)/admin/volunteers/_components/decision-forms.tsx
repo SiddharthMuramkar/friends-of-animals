@@ -8,7 +8,7 @@ import { approveAction, declineAction } from "../_lib/actions";
 import { IDLE, type DecisionState } from "../_lib/form-state";
 
 // The community team's two decisions on a submitted volunteer application
-// (#123): approve, which grants the volunteer role, or decline with the
+// approve, which grants the volunteer role, or decline with the
 // reason the applicant is told. Each sends to its Server Action, so it
 // works before the page hydrates, and shows what the use case said. Every
 // word comes in props.

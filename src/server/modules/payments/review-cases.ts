@@ -1,4 +1,4 @@
-// Payments needing review, as staff read them (#79).
+// Payments needing review, as staff read them.
 //
 //   listPaymentReviewCases({ state })  → finance, staff admins, super admins
 //   getPaymentReviewCase({ caseId })   → the same
@@ -56,7 +56,7 @@ export type PaymentReviewCaseItem = {
   currency: string;
   openedAt: Date;
   payer: PaymentReviewPayer;
-  /** Null for a donation's batch (#106): `purpose` says so. */
+  /** Null for a donation's batch: `purpose` says so.*/
   competitionName: string | null;
   purpose: PaymentPurpose;
   /** The donation a donation's batch pays for; null for fees. */
@@ -162,7 +162,7 @@ function caseQuery(ctx: UseCaseContext) {
       .select(ITEM_COLUMNS)
       .from(paymentReviewCase)
       .innerJoin(paymentBatch, eq(paymentBatch.id, paymentReviewCase.batchId))
-      // A donation's batch (#106) has no competition.
+      // A donation's batch has no competition.
       .leftJoin(competition, eq(competition.id, paymentBatch.competitionId))
       .leftJoin(donation, eq(donation.paymentBatchId, paymentBatch.id))
       .leftJoin(auctionOffer, eq(auctionOffer.batchId, paymentBatch.id))
@@ -302,7 +302,7 @@ export async function getPaymentReviewCase(
       batchStatusBefore: details.batchStatusBefore,
       batchAmountMinor: details.batchAmountMinor,
       participationUnavailable,
-      // A cancelled competition takes no more payments (#80).
+      // A cancelled competition takes no more payments.
       allowedOutcomes: item.resolution
         ? []
         : participationUnavailable || details.competitionStatus === "cancelled"

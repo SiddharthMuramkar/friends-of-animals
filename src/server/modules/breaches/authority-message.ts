@@ -1,9 +1,9 @@
 // The outbox handler breaches.send_authority_notice: emails the authority
-// about a breach (#116). The authority is an address, not a user, so the
+// about a breach. The authority is an address, not a user, so the
 // dispatcher, which sends to users, can't reach it: its route row (audience
 // `breach_authority`) resolves to nobody. This handler reads that row
 // instead. While it is enabled with email, it renders the row's template
-// (staff edit its wording; counsel approves it, HR-49) with the breach's
+// (staff edit its wording; counsel approves it) with the breach's
 // facts (./notice-message.ts) and sends it to the address in the setting
 // `breach.authorityEmail`, read when it sends.
 //

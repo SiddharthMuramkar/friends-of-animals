@@ -1,4 +1,4 @@
-// The one-time code that verifies a guardian (#81), sent to their own
+// The one-time code that verifies a guardian, sent to their own
 // verified email and entered on /guardian/register. FOA owns these codes,
 // kept in the `verification` table using the existing auth secret. Their
 // rules are independent of sign-in: 6 digits, 10 minutes, 5 wrong guesses:

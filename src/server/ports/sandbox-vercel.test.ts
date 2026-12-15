@@ -5,7 +5,7 @@ import { vercelSandboxProvider } from "./sandbox-vercel";
 
 // The Vercel adapter against the SandboxProvider contract, with the
 // @vercel/sandbox SDK boundary mocked: an in-memory Sandbox per create.
-// Live behaviour (regions, snapshots, OIDC) is checked by hand (#354).
+// Live behaviour (regions, snapshots, OIDC) is checked by hand.
 
 const sdk = vi.hoisted(() => ({
   created: [] as Record<string, unknown>[],

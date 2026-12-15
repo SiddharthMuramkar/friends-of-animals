@@ -1,9 +1,9 @@
-// The registration status machine (#75): the statuses a participant's
+// The registration status machine: the statuses a participant's
 // registration for a competition can have, and who may move it between
-// them. #75 brought the school route's enrolled and withdrawn; #77 adds
-// confirmed, once its fee is paid (or it is free); #78 adds an adult's own
-// registration waiting for its fee; #81 a minor's, waiting for their
-// guardian; #80 refunded and cancelled. Later tickets append theirs and
+// them. brought the school route's enrolled and withdrawn; adds
+// confirmed, once its fee is paid (or it is free); adds an adult's own
+// registration waiting for its fee; a minor's, waiting for their
+// guardian; refunded and cancelled. Later tickets append theirs and
 // their rows here, each new enum value in its own migration.
 //
 // Plain TypeScript with no imports, so the schema file and the seed
@@ -12,20 +12,20 @@
 /** Every status, in the order a registration passes through them. */
 export const REGISTRATION_STATUSES = [
   "enrolled",
-  /** Paid in full, or free; it has its registration number (#77). */
+  /** Paid in full, or free; it has its registration number.*/
   "confirmed",
   "withdrawn",
-  /** An adult registered themselves and has not paid yet (#78). */
+  /** An adult registered themselves and has not paid yet.*/
   "pending_payment",
-  /** Its fee went back to the payer (#80): no longer registered. */
+  /** Its fee went back to the payer: no longer registered.*/
   "refunded",
   /**
    * A minor's registration, held until a guardian has verified and
-   * accepted them (#81): it can't be paid for or confirmed until then.
+   * accepted them: it can't be paid for or confirmed until then.
    */
   "pending_guardian",
   /** Its competition was cancelled before it was paid, or it was free
-   * (#80). A paid one becomes refunded once its fee is back. */
+   *. A paid one becomes refunded once its fee is back.*/
   "cancelled",
 ] as const;
 
@@ -35,7 +35,7 @@ export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number];
  * Who makes a move: the institution's coordinator or authorised person,
  * the adult registering themselves, the payments module once the fee is
  * captured or found to be zero, a verified guardian accepting the minor
- * (#81), or the competition's cancellation (#80).
+ *or the competition's cancellation.
  */
 export type RegistrationCause =
   | "coordinator"
@@ -48,7 +48,7 @@ export type RegistrationCause =
  * How a registration enters the machine on each route: the status it
  * usually starts in, any other it may start in, and who creates it. A
  * minor's individual registration starts held for their guardian when
- * none has verified yet (#81).
+ * none has verified yet.
  */
 const ENTRY: {
   readonly [Route in "institution" | "individual"]: {
@@ -79,7 +79,7 @@ const TRANSITIONS: {
     confirmed: ["payment"],
     cancelled: ["cancellation"],
   },
-  // A refund that lists it moves it, once the money is back (#80). A free
+  // A refund that lists it moves it, once the money is back. A free
   // one is cancelled with its competition.
   confirmed: { refunded: ["payment"], cancelled: ["cancellation"] },
   withdrawn: {},
