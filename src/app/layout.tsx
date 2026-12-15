@@ -73,10 +73,9 @@ export default async function RootLayout({ children, exit }: LayoutProps<"/">) {
             slot's last pages in hidden <Activity> boundaries, and a
             navigation before React has hydrated one hides it with a walk
             that misses the boundary's end and hides every later sibling:
-            the header, <main> and the footer stayed blank (React's fix,
-            react/react#37814, is newer than Next 16.4.6's copy). Here the
-            walk ends with the slot. `contents` keeps body as the bar's flex
-            container. */}
+            the header, <main> and the footer stayed blank (react/react#37814).
+            The wrapper bounds the walk. `contents` keeps body as the bar's
+            flex container. */}
         <div className="contents">{exit}</div>
         {/* The route groups supply their own chrome and one main landmark.
             Keep the shared body for the safeguarding bar's sticky position. */}
