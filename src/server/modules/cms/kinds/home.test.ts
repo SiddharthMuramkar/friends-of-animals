@@ -139,6 +139,7 @@ describe("home kind: what a draft may hold", () => {
 
   it("offers buttons to public pages only", () => {
     expect(CTA_PATHS).toContain("/donate");
+    expect(CTA_PATHS).not.toContain("/participate");
     expect(CTA_PATHS).not.toContain("/styleguide");
     expect(CTA_PATHS.every((path) => !path.includes("["))).toBe(true);
   });
@@ -183,6 +184,25 @@ describe("home kind: what a draft may hold", () => {
 });
 
 describe("home kind: rendering a stored body", () => {
+  it("updates retired button destinations while preserving saved home content", () => {
+    const stored = homeKind.seedBody();
+    stored.hero.heading = "Kindness starts on your street";
+    stored.hero.primaryCta = { label: "Enter today", href: "/participate" };
+    stored.hero.secondaryCta = { label: "How to join", href: "/participate" };
+    stored.sections = stored.sections.map((section) =>
+      section.key === "seasonal" ? { ...section, visible: false } : section
+    );
+
+    expect(homeKind.sanitize(stored)).toEqual({
+      ...stored,
+      hero: {
+        ...stored.hero,
+        primaryCta: { ...stored.hero.primaryCta, href: "/competitions" },
+        secondaryCta: { ...stored.hero.secondaryCta, href: "/competitions" },
+      },
+    });
+  });
+
   it("strips markup again", () => {
     const stored = edit(
       (b) => (hero(b).subheading = 'Hi <b onclick="alert(1)">there</b>')

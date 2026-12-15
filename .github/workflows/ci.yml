@@ -1,9 +1,8 @@
 name: CI
 
 # Every check a change must pass, as separate jobs that all feed one required
-# check, "CI gate" (the ruleset on main requires only that). Vercel builds
-# nothing here: the Playwright journeys run against `next start` and a
-# Postgres service on the runner.
+# check, "CI gate" (the ruleset on main requires only that). Playwright
+# runs the verified build with `next start` and an isolated Postgres service.
 #
 # To stay inside GitHub's concurrent-job budget, the E2E and real-Postgres
 # jobs run on main, by hand, and on PRs whose branch starts with revert/ or

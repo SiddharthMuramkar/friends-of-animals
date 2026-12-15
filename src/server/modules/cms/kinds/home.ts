@@ -39,9 +39,13 @@ export const CTA_PATHS = Object.values(ROUTES)
 
 const ctaSchema = z.strictObject({
   label: plainText(40),
-  href: z.enum(CTA_PATHS as [string, ...string[]], {
-    error: "pick one of the site's public pages",
-  }),
+  // Preserve saved buttons after the old participation page became a redirect.
+  href: z.preprocess(
+    (href) => (href === "/participate" ? ROUTES.competitions.path : href),
+    z.enum(CTA_PATHS as [string, ...string[]], {
+      error: "pick one of the site's public pages",
+    })
+  ),
 });
 
 const counterKeysSchema = z
