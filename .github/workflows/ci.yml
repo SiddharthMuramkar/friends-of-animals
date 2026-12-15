@@ -114,10 +114,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # Vercel must never build from Git: production deploys are prebuilt
-      # (deploy-production.yml), and there are no previews.
-      - name: Git deployments stay off in vercel.json
-        run: jq -e '.git.deploymentEnabled == false' vercel.json
+      # Vercel Git auto-deploys main to production only; every other branch
+      # (PR previews) stays off to avoid preview build spend.
+      - name: Preview deployments stay off in vercel.json
+        run: |
+          jq -e '.git.deploymentEnabled == {"**": false, "main": true}' vercel.json
 
       # No test may be skipped, focused, marked to fail, retried, or weakened
       # in axe; and none mocks an app module (`vi.mock("@/…")`): tests go
