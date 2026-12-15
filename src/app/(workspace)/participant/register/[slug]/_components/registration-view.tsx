@@ -26,7 +26,7 @@ import {
 } from "../_lib/refusal";
 import { RegisterForm, type RegisterFormLabels } from "./register-form";
 
-const HUE = ROUTES.participate.hue;
+const HUE = "green";
 
 export async function RegistrationView({
   form,

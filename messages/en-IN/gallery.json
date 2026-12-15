@@ -2,6 +2,8 @@
   "gallery": {
     "title": "The gallery",
     "lead": "Art that celebrates compassion for animals. Explore work shared with permission by participants and their families.",
+    "auctionsNote": "Selected artworks are offered at auction with artist and guardian consent.",
+    "auctionsLink": "Artwork auctions",
     "displayTitle": "Artist stories",
     "detailLead": "A closer look at the work, the artist's approved credit and the story behind it.",
     "empty": "There are no artworks to show here yet. Visit again after the next competition.",

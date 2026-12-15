@@ -115,8 +115,8 @@ const HOME_SEED: HomeBody = {
   ],
   sections: HOME_SECTION_KEYS.map((key) => ({
     key,
-    // Needs the events module, not built yet.
-    visible: key !== "events",
+    // Events self-hides on the homepage when there are no published events.
+    visible: true,
   })),
 };
 

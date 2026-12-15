@@ -33,10 +33,9 @@ describe("home kind: the seed body", () => {
     expect(homeKind.seedBody().hero.heading).not.toBe("Changed");
   });
 
-  it("lists every section once, in today's order, with events hidden", () => {
+  it("lists every section once, in today's order, with events enabled to self-hide when empty", () => {
     expect(seed.sections.map((s) => s.key)).toEqual([...HOME_SECTION_KEYS]);
-    expect(visibleSections(seed)).not.toContain("events");
-    expect(visibleSections(seed)).toHaveLength(HOME_SECTION_KEYS.length - 1);
+    expect(visibleSections(seed)).toEqual([...HOME_SECTION_KEYS]);
   });
 
   it("keeps the home page's hero copy and buttons", () => {

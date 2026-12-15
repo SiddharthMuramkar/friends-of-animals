@@ -72,9 +72,17 @@
         }
       }
     },
+    "accounts": {
+      "eyebrow": "Open records",
+      "title": "Our numbers and accounts",
+      "lead": "See what we count as impact, and read our published accounts and audited statements.",
+      "impactLink": "How we count our impact",
+      "transparencyLink": "Read our published accounts"
+    },
     "transparency": {
       "registration": "Registration:",
-      "cta": "How giving works"
+      "cta": "How giving works",
+      "contact": "Contact us"
     }
   }
 }

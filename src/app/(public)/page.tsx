@@ -13,6 +13,7 @@ import { SiteLink } from "@/components/site/site-link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { EventInfo, type PublicEvent } from "@/components/events/event-info";
 import { Illustration } from "@/components/art/illustration";
 import { LivingIllustration } from "@/components/art/living-illustration";
 import { type Sticker, StickerScatter } from "@/components/art/sticker-scatter";
@@ -41,7 +42,7 @@ import { type TileHue, TileMarker } from "@/components/site/tile";
 import { getSampleCompetitions } from "@/content/sample";
 import { homeCompetitions } from "@/content/sample/selectors";
 import type { SiteImageId } from "@/lib/images";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, slugHref } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 import { isSampleContentEnabled } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,10 @@ import {
   seedHomePage,
 } from "@/server/modules/cms/site-pages";
 import { loadLatestPublishedPosts } from "@/server/modules/cms/posts/loaders";
+import {
+  liveHomeEvents,
+  publishedHomeEvents,
+} from "./events/_lib/public-reads";
 
 import {
   activeAnnouncement,
@@ -123,7 +128,10 @@ async function Announcement() {
 // A build-time shell can be replaced by the live CMS document. It displays
 // the current kindness tip, but its month controls appear only in the live
 // content so there are never two competing radio groups during streaming.
-type BlockProps = HomePage & { streamingFallback?: true };
+type BlockProps = HomePage & {
+  events: readonly PublicEvent[];
+  streamingFallback?: true;
+};
 
 // The hero's columns and its photo's column. The sleeping dog's layer uses
 // them too, so the dog keeps to the photo's lower-left corner.
@@ -254,12 +262,16 @@ const QUICK_LINK_ICON: Record<TileHue, string> = {
 };
 
 /** The busiest visitor journeys are discoverable before the long CMS
- * sections, including modules whose content may be empty at launch. */
-async function QuickLinks() {
+ * sections. Empty list-backed modules (like events) stay out of this grid
+ * until they have published items. */
+async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
   const [t, tn] = await Promise.all([
     getTranslations("home.quickLinks"),
     getTranslations("nav.links"),
   ]);
+  const links = hasEvents
+    ? QUICK_LINKS
+    : QUICK_LINKS.filter(({ key }) => key !== "events");
   return (
     <Section labelledBy="home-next" width="wide">
       <SectionHeading
@@ -270,7 +282,7 @@ async function QuickLinks() {
         lead={t("lead")}
       />
       <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-        {QUICK_LINKS.map(({ route, icon: Icon, key, hue }) => (
+        {links.map(({ route, icon: Icon, key, hue }) => (
           <li key={key} className="flex min-w-0">
             <SiteLink
               href={route.path}
@@ -637,6 +649,40 @@ async function Joy() {
   );
 }
 
+async function Events({ events }: BlockProps) {
+  if (events.length === 0) return null;
+  const [t, te] = await Promise.all([
+    getTranslations("home.events"),
+    getTranslations("events"),
+  ]);
+  return (
+    <Section labelledBy="home-events" width="wide" hue="green">
+      <SectionHeading
+        id="home-events"
+        eyebrow={t("eyebrow")}
+        tile="green"
+        title={t("title")}
+        lead={t("lead")}
+      />
+      <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
+        {events.map((event) => (
+          <li
+            key={event.id}
+            className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+          >
+            <h3 className="text-h4 text-ink wrap-anywhere">{event.title}</h3>
+            <EventInfo event={event} />
+            <ButtonLink className="mt-5" href={slugHref("event", event.slug)}>
+              {te("view", { title: event.title })}
+            </ButtonLink>
+          </li>
+        ))}
+      </ul>
+      <MoreLink href={ROUTES.events.path}>{t("all")}</MoreLink>
+    </Section>
+  );
+}
+
 const SECTIONS: Record<
   HomeSectionKey,
   (props: BlockProps) => ReactNode | Promise<ReactNode>
@@ -651,8 +697,7 @@ const SECTIONS: Record<
   badges: Badges,
   donate: Donate,
   joy: Joy,
-  // Upcoming events: not built yet.
-  events: () => null,
+  events: Events,
 };
 
 function HomeContent(page: BlockProps) {
@@ -664,13 +709,27 @@ function HomeContent(page: BlockProps) {
         </div>
       ) : null}
       <Hero home={page.home} />
-      <QuickLinks />
+      <QuickLinks hasEvents={page.events.length > 0} />
       {visibleSections(page.home).map((key) => {
         const Block = SECTIONS[key];
         return <Block key={key} {...page} />;
       })}
     </>
   );
+}
+
+async function loadLiveHome(): Promise<BlockProps> {
+  const [page, events] = await Promise.all([loadHomePage(), liveHomeEvents()]);
+  return { ...page, events };
+}
+
+async function loadPublishedHome(): Promise<BlockProps | null> {
+  const [page, events] = await Promise.all([
+    loadPublishedHomePage(),
+    publishedHomeEvents(),
+  ]);
+  if (!page || events === null) return null;
+  return { ...page, events };
 }
 
 // The hero and sections come from the published home document. The static
@@ -683,9 +742,9 @@ export default function Page() {
     <>
       <Announcement />
       <Live<BlockProps>
-        fallback={{ ...seedHomePage(), streamingFallback: true }}
-        load={loadHomePage}
-        published={loadPublishedHomePage}
+        fallback={{ ...seedHomePage(), events: [], streamingFallback: true }}
+        load={loadLiveHome}
+        published={loadPublishedHome}
       >
         {(page) => <HomeContent {...page} />}
       </Live>

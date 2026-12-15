@@ -20,7 +20,7 @@ import { RegistrationView } from "./_components/registration-view";
 // the nonce policy. The participant layout waits for the request, so it
 // renders at request time.
 
-const HUE = ROUTES.participate.hue;
+const HUE = "green";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("participant.register.meta");

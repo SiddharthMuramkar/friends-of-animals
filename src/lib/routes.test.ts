@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import footer from "../../messages/en-IN/footer.json";
 import nav from "../../messages/en-IN/nav.json";
 import {
+  FOOTER_COLUMNS,
   FOOTER_GROUPS,
+  FOOTER_UTILITY_GROUPS,
   footerRoutes,
-  NAV_GROUPS,
+  PRIMARY_NAV,
   ROUTES,
   sitemapRoutes,
 } from "./routes";
@@ -23,32 +26,71 @@ describe("ROUTES", () => {
     }
   });
 
-  it("never links modules that are not built yet", () => {
-    const unbuilt = ["/login", "/volunteer"];
+  it("never links modules that are not built yet or retired", () => {
+    const excluded = ["/login", "/volunteer", "/participate"];
     for (const route of all) {
-      expect(unbuilt).not.toContain(route.path);
+      expect(excluded).not.toContain(route.path);
     }
   });
 });
 
-describe("navigation groups", () => {
-  it("organises the main destinations into four unique visitor journeys", () => {
-    const grouped = Object.fromEntries(
-      NAV_GROUPS.map((group) => [
-        group.id,
-        group.routes.map((route) => route.path),
+describe("primary navigation and footer", () => {
+  it("exposes six flat top-level visitor destinations", () => {
+    expect(PRIMARY_NAV.map((item) => [item.id, item.route.path])).toEqual([
+      ["takePart", "/competitions"],
+      ["adopt", "/adopt"],
+      ["animalHelp", "/ngos"],
+      ["gallery", "/gallery"],
+      ["stories", "/blog"],
+      ["about", "/about"],
+    ]);
+    const paths = PRIMARY_NAV.map((item) => item.route.path);
+    expect(new Set(paths).size).toBe(paths.length);
+    for (const item of PRIMARY_NAV) {
+      expect(nav.nav.primary).toHaveProperty(item.id);
+    }
+  });
+
+  it("organises the footer into four secondary-index columns plus utility rows with no orphaned nav pages", () => {
+    expect(FOOTER_COLUMNS).toEqual([
+      "takePart",
+      "animals",
+      "organisation",
+      "more",
+    ]);
+    expect(FOOTER_UTILITY_GROUPS).toEqual(["support", "policies"]);
+    for (const group of FOOTER_GROUPS) {
+      expect(footer.footer.groups).toHaveProperty(group);
+    }
+
+    const columns = Object.fromEntries(
+      FOOTER_COLUMNS.map((group) => [
+        group,
+        footerRoutes(group).map((route) => route.path),
       ])
     );
-    expect(grouped).toEqual({
-      takePart: ["/competitions", "/participate", "/schools", "/events"],
-      explore: ["/awareness", "/blog", "/gallery", "/auctions"],
-      animalHelp: ["/ngos", "/adopt", "/adopt/stories"],
-      organisation: ["/about", "/impact", "/transparency", "/contact"],
+    expect(columns).toEqual({
+      takePart: ["/competitions", "/schools", "/gallery", "/blog"],
+      animals: ["/adopt", "/adopt/stories", "/ngos", "/awareness"],
+      organisation: ["/about", "/impact", "/transparency"],
+      more: ["/events", "/auctions", "/contact", "/safeguarding"],
     });
-    const paths = Object.values(grouped).flat();
-    expect(new Set(paths).size).toBe(paths.length);
-    for (const group of NAV_GROUPS)
-      expect(nav.nav.groups).toHaveProperty(group.id);
+
+    const linked = FOOTER_GROUPS.flatMap((g) => footerRoutes(g)).map(
+      (r) => r.path
+    );
+    for (const displaced of [
+      "/schools",
+      "/events",
+      "/awareness",
+      "/auctions",
+      "/adopt/stories",
+      "/impact",
+      "/transparency",
+      "/contact",
+    ]) {
+      expect(linked).toContain(displaced);
+    }
   });
 
   it("exposes public support tools without adding them to search results", () => {
@@ -58,6 +100,7 @@ describe("navigation groups", () => {
     const paths = sitemapRoutes().map((r) => r.path);
     expect(paths).not.toContain("/verify");
     expect(paths).not.toContain("/receipts/request");
+    expect(paths).not.toContain("/participate");
     expect(paths).toContain("/transparency");
     expect(paths).toContain("/adopt/stories");
   });

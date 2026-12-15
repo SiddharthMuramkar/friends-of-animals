@@ -191,7 +191,7 @@ test("the landscape menu stays open through hydration, scrolls, and closes", asy
   });
 
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
-  const menu = page.getByRole("dialog", { name: "Pages" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
   const nav = menu.getByRole("navigation", { name: "Main" });
   const about = nav.getByRole("link", { name: "About", exact: true });
   const close = menu.getByRole("button", { name: "Close menu" });
@@ -255,7 +255,7 @@ test("resizing an open menu hands focus to the desktop navigation", async ({
 
   const header = page.getByRole("banner");
   const trigger = header.getByRole("button", { name: "Menu", exact: true });
-  const menu = page.getByRole("dialog", { name: "Pages" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
   await trigger.click();
   await expect(menu).toBeVisible();
 
@@ -263,12 +263,13 @@ test("resizing an open menu hands focus to the desktop navigation", async ({
   await expect(menu).toBeHidden();
   const desktopNav = header.getByRole("navigation", { name: "Main" });
   await expect(
-    desktopNav.getByRole("button", { name: "About FOA" })
+    desktopNav.getByRole("link", { name: "About", exact: true })
   ).toBeFocused();
   await expectPageToFit(page);
-  await desktopNav.getByRole("button", { name: "Take part" }).click();
-  await desktopNav.getByRole("link", { name: "Schools" }).click();
-  await expect(page).toHaveURL(/\/schools$/);
+  await desktopNav
+    .getByRole("link", { name: "Take part", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/competitions$/);
 
   await page.setViewportSize({ width: 844, height: 320 });
   await trigger.click();
@@ -285,7 +286,7 @@ test("the menu remains usable when short and text is enlarged", async ({
   const trigger = page.getByRole("button", { name: "Menu", exact: true });
   expect((await trigger.boundingBox())?.width).toBeGreaterThanOrEqual(44);
   await trigger.click();
-  const menu = page.getByRole("dialog", { name: "Pages" });
+  const menu = page.getByRole("dialog", { name: "Menu" });
   await expect(menu).toBeVisible();
   expect(await menu.evaluate((el) => el.scrollWidth)).toBe(
     await menu.evaluate((el) => el.clientWidth)

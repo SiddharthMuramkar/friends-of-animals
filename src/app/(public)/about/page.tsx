@@ -350,6 +350,32 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
         </ol>
       </Section>
 
+      {/* Our numbers and accounts: impact and published finances. */}
+      <Section
+        labelledBy="about-accounts"
+        width="default"
+        hue="teal"
+        className="pb-0"
+      >
+        <div className="rounded-3xl border-2 border-border bg-surface p-6 shadow-warm sm:p-8">
+          <SectionHeading
+            id="about-accounts"
+            eyebrow={t("accounts.eyebrow")}
+            tile="teal"
+            title={t("accounts.title")}
+            lead={t("accounts.lead")}
+          />
+          <div className="mt-6 flex flex-wrap gap-3">
+            <ButtonLink href={ROUTES.impact.path} variant="secondary">
+              {t("accounts.impactLink")}
+            </ButtonLink>
+            <ButtonLink href={ROUTES.transparency.path} variant="secondary">
+              {t("accounts.transparencyLink")}
+            </ButtonLink>
+          </div>
+        </div>
+      </Section>
+
       {/* Transparency promise and name line. */}
       <Section labelledBy="about-promise" width="default" hue="blue">
         <div className="rounded-3xl border-2 border-ink bg-surface p-6 shadow-warm sm:p-10">
@@ -368,13 +394,14 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
               <Placeholder fact={facts.registration.number} />
             </p>
           ) : null}
-          <ButtonLink
-            href={ROUTES.donate.path}
-            variant="secondary"
-            className="mt-8"
-          >
-            {t("transparency.cta")}
-          </ButtonLink>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href={ROUTES.donate.path} variant="secondary">
+              {t("transparency.cta")}
+            </ButtonLink>
+            <ButtonLink href={ROUTES.contact.path} variant="quiet">
+              {t("transparency.contact")}
+            </ButtonLink>
+          </div>
         </div>
         <p className="mt-10 max-w-prose text-sm text-ink-muted">{about.name}</p>
       </Section>

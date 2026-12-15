@@ -439,15 +439,9 @@ export async function CompetitionDetail({
                 <span className="font-semibold">{t("routes.fee")}</span>
                 <Fee fee={self.fee} line={termsFee("individual")} />
               </p>
-              {/* Recommend the school route via the chooser only when
-                  that route is also offered by this competition.*/}
               {registration ? (
                 <ButtonLink
-                  href={
-                    registration === "both"
-                      ? `${ROUTES.participate.path}?${new URLSearchParams({ competition: c.slug }).toString()}`
-                      : individualRegisterPath(c.slug)
-                  }
+                  href={individualRegisterPath(c.slug)}
                   variant="secondary"
                   className="mt-5"
                 >

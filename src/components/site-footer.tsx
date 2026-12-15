@@ -5,7 +5,13 @@ import { LivingIllustration } from "@/components/art/living-illustration";
 import { Logo } from "@/components/logo";
 import { SiteLink } from "@/components/site/site-link";
 import { TileDivider } from "@/components/site/tile";
-import { FOOTER_GROUPS, footerRoutes, ROUTES } from "@/lib/routes";
+import {
+  FOOTER_COLUMNS,
+  FOOTER_UTILITY_GROUPS,
+  footerRoutes,
+  type RouteId,
+  ROUTES,
+} from "@/lib/routes";
 import { isSampleContentEnabled } from "@/lib/site";
 
 // Reading the clock during prerendering needs a cache boundary under Cache
@@ -23,6 +29,12 @@ export async function SiteFooter() {
   const t = await getTranslations("footer");
   const tn = await getTranslations("nav");
   const year = await currentYear();
+  const linkLabel = (id: RouteId) => {
+    if (id === "schools" || id === "transparency" || id === "events") {
+      return t(`links.${id}`);
+    }
+    return tn(`links.${id}`);
+  };
 
   return (
     <footer className="mt-auto border-t border-border bg-surface-muted">
@@ -102,26 +114,47 @@ export async function SiteFooter() {
             </section>
           </div>
 
-          <nav
-            aria-label={t("navLabel")}
-            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] content-start gap-x-6 gap-y-6"
-          >
-            {FOOTER_GROUPS.map((group) => (
-              <div key={group}>
-                <h2 className="font-sans text-base font-bold wrap-anywhere">
-                  {t(`groups.${group}`)}
-                </h2>
-                <ul className="mt-2">
-                  {footerRoutes(group).map((route) => (
-                    <li key={route.id}>
-                      <SiteLink href={route.path} className={LINK}>
-                        {tn(`links.${route.id}`)}
-                      </SiteLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+          <nav aria-label={t("navLabel")} className="min-w-0">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] content-start gap-x-6 gap-y-6 lg:grid-cols-4">
+              {FOOTER_COLUMNS.map((group) => (
+                <div key={group}>
+                  <h2 className="font-sans text-base font-bold wrap-anywhere">
+                    {t(`groups.${group}`)}
+                  </h2>
+                  <ul className="mt-2">
+                    {footerRoutes(group).map((route) => (
+                      <li key={route.id}>
+                        <SiteLink href={route.path} className={LINK}>
+                          {linkLabel(route.id)}
+                        </SiteLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
+              {FOOTER_UTILITY_GROUPS.map((group) => (
+                <div
+                  key={group}
+                  className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5"
+                >
+                  <h2 className="font-sans text-sm font-bold wrap-anywhere text-ink">
+                    {t(`groups.${group}`)}
+                  </h2>
+                  <ul className="flex flex-wrap gap-x-5 gap-y-0.5">
+                    {footerRoutes(group).map((route) => (
+                      <li key={route.id}>
+                        <SiteLink href={route.path} className={LINK}>
+                          {linkLabel(route.id)}
+                        </SiteLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </nav>
         </div>
 

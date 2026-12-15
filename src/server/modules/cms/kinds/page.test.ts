@@ -42,6 +42,7 @@ describe("page kind (about): the seed body", () => {
 
   it("leaves only the page's labels in the about messages", () => {
     expect(Object.keys(aboutMessages.about).sort()).toEqual([
+      "accounts",
       "badges",
       "easyLabel",
       "how",
@@ -52,6 +53,7 @@ describe("page kind (about): the seed body", () => {
     // Captions for the photos and for the kindness chain's drawings.
     expect(Object.keys(aboutMessages.about.how)).toEqual(["chain", "photos"]);
     expect(Object.keys(aboutMessages.about.transparency).sort()).toEqual([
+      "contact",
       "cta",
       "registration",
     ]);
