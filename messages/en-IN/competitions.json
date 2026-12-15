@@ -61,6 +61,12 @@
       "adultSummary": "For parents and guardians",
       "adult": "When individual entry for children opens, you can create the account, give the consents for your child and, where there is a fee, pay it. Your child's work is judged on the entry code alone. We show a child's first name and the first letter of the surname (like Aarav S.), never a photo, age, school address or contact details."
     },
+    "schools": {
+      "eyebrow": "For teachers and schools",
+      "title": "Running a competition at your school",
+      "body": "Read how school registration works, what a coordinator does, how school-level judging runs, and how the themes fit NCF and NEP 2020.",
+      "cta": "Guide for schools"
+    },
     "detail": {
       "breadcrumb": "Breadcrumb",
       "facts": "At a glance",

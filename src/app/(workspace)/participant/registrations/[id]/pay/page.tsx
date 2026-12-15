@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-const HUE = ROUTES.participate.hue;
+const HUE = "green";
 
 const CARD =
   "mt-8 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";

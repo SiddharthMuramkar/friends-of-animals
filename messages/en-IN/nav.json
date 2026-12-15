@@ -3,7 +3,6 @@
     "label": "Main",
     "homeLink": "Friends of Animals home page",
     "menu": "Menu",
-    "menuTitle": "Pages",
     "closeMenu": "Close menu",
     "donate": "Donate",
     "links": {
@@ -11,7 +10,6 @@
       "home": "Home",
       "competitions": "Competitions",
       "competition": "Competition",
-      "participate": "How to take part",
       "schools": "Schools",
       "myInstitution": "My institution",
       "myCompetitions": "My competitions",
@@ -52,11 +50,13 @@
       "receiptRequest": "Find a donation receipt"
     },
     "workspace": "My workspace",
-    "groups": {
+    "primary": {
       "takePart": "Take part",
-      "explore": "Explore",
+      "adopt": "Adopt",
       "animalHelp": "Animal help",
-      "organisation": "About FOA"
+      "gallery": "Gallery",
+      "stories": "Stories",
+      "about": "About"
     }
   }
 }

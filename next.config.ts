@@ -46,18 +46,25 @@ const nextConfig: NextConfig = {
     qualities: [75, 85],
   },
   redirects() {
-    if (process.env.APP_ENV !== "production") return [];
-    const origin = productionSiteOrigin(process.env.APP_URL);
-    if (!origin) return [];
-    return [
-      {
-        source: "/:path*",
-        destination: `${origin}/:path*`,
-        permanent: true,
-        // Next treats host values as regular expressions.
-        has: [{ type: "host", value: "friends-of-animals\\.vercel\\.app" }],
-      },
-    ];
+    const rules: Awaited<ReturnType<NonNullable<NextConfig["redirects"]>>> = [];
+    if (process.env.APP_ENV === "production") {
+      const origin = productionSiteOrigin(process.env.APP_URL);
+      if (origin) {
+        rules.push({
+          source: "/:path*",
+          destination: `${origin}/:path*`,
+          permanent: true,
+          // Next treats host values as regular expressions.
+          has: [{ type: "host", value: "friends-of-animals\\.vercel\\.app" }],
+        });
+      }
+    }
+    rules.push({
+      source: "/participate",
+      destination: "/competitions",
+      statusCode: 301,
+    });
+    return rules;
   },
   // The security headers on every route, HTML and static assets alike,
   // with the pay page's two overrides after them; the public CSP

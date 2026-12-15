@@ -60,3 +60,25 @@ describe("canonical site redirects", () => {
     ).toBeNull();
   });
 });
+
+describe("retired route redirects", () => {
+  it.each([
+    ["local", "http://localhost:3000", "localhost:3000"],
+    [
+      "ci",
+      "https://candidate-friends-of-animals.vercel.app",
+      "candidate-friends-of-animals.vercel.app",
+    ],
+    ["production", "https://friendsofanimals.dev", "friendsofanimals.dev"],
+  ])(
+    "permanently redirects /participate to /competitions with 301 in %s",
+    async (appEnv, appUrl, host) => {
+      vi.stubEnv("APP_ENV", appEnv);
+      vi.stubEnv("APP_URL", appUrl);
+      const response = await check(host, "/participate");
+      expect(response.status).toBe(301);
+      const redirected = new URL(getRedirectUrl(response)!);
+      expect(redirected.pathname).toBe("/competitions");
+    }
+  );
+});

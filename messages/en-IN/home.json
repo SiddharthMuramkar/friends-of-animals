@@ -77,6 +77,12 @@
         "running": "Here I come"
       }
     },
+    "events": {
+      "eyebrow": "Events and campaigns",
+      "title": "Upcoming events",
+      "lead": "Workshops, talks and local campaigns where you can take part in person or online.",
+      "all": "See all events and campaigns"
+    },
     "quickLinks": {
       "eyebrow": "Start here",
       "title": "Find your next step",

@@ -33,7 +33,7 @@ describe("visibleSections", () => {
     expect(at("gallery")).toBeLessThan(at("impact"));
     expect(at("impact")).toBeLessThan(at("stories"));
     expect(at("stories")).toBeLessThan(at("donate"));
-    expect(keys).not.toContain("events");
+    expect(keys).toContain("events");
   });
 });
 

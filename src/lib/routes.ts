@@ -16,8 +16,16 @@ export type SectionHue =
   | "pink"
   | "neutral";
 
-export type NavGroup = "takePart" | "explore" | "animalHelp" | "organisation";
-export type FooterGroup = NavGroup | "give" | "support" | "policies";
+export type PrimaryNavId =
+  | "takePart"
+  | "adopt"
+  | "animalHelp"
+  | "gallery"
+  | "stories"
+  | "about";
+export type FooterColumn = "takePart" | "animals" | "organisation" | "more";
+export type FooterUtilityGroup = "support" | "policies";
+export type FooterGroup = FooterColumn | FooterUtilityGroup;
 
 type RouteDef = {
   path: `/${string}`;
@@ -41,13 +49,6 @@ const DEFINITIONS = {
   },
   competition: { path: "/competitions/[slug]", hue: "pink" },
   competitionResults: { path: "/competitions/[slug]/results", hue: "pink" },
-  /** The route chooser: through a school, or as an individual adult.*/
-  participate: {
-    path: "/participate",
-    hue: "green",
-    footer: "takePart",
-    sitemap: { updated: "2026-11-22", priority: 0.7 },
-  },
   guardianWithdrawal: { path: "/guardian-withdrawal", hue: "teal" },
   schools: {
     path: "/schools",
@@ -55,30 +56,18 @@ const DEFINITIONS = {
     footer: "takePart",
     sitemap: { updated: UPDATED, priority: 0.8 },
   },
-  awareness: {
-    path: "/awareness",
-    hue: "teal",
-    footer: "explore",
-    sitemap: { updated: UPDATED, priority: 0.8 },
-  },
-  events: {
-    path: "/events",
-    hue: "green",
+  gallery: {
+    path: "/gallery",
+    hue: "pink",
     footer: "takePart",
     sitemap: { updated: "2026-11-25", priority: 0.8 },
   },
-  event: { path: "/events/[slug]", hue: "green" },
-  /** The NGO directory's search; listings are /ngos/<slug>.*/
-  ngos: {
-    path: "/ngos",
-    hue: "green",
-    footer: "animalHelp",
-    sitemap: { updated: "2026-11-24", priority: 0.6 },
-  },
+  galleryItem: { path: "/gallery/[itemId]", hue: "pink" },
+  galleryReport: { path: "/gallery/[itemId]/report", hue: "pink" },
   stories: {
     path: "/blog",
     hue: "yellow",
-    footer: "explore",
+    footer: "takePart",
     sitemap: { updated: UPDATED, priority: 0.7 },
   },
   story: { path: "/blog/[slug]", hue: "yellow" },
@@ -86,31 +75,29 @@ const DEFINITIONS = {
   adopt: {
     path: "/adopt",
     hue: "green",
-    footer: "animalHelp",
+    footer: "animals",
     sitemap: { updated: "2026-11-24", priority: 0.7 },
   },
   adoptionStories: {
     path: "/adopt/stories",
     hue: "green",
-    footer: "animalHelp",
+    footer: "animals",
     sitemap: { updated: "2026-11-25", priority: 0.5 },
   },
   adoptable: { path: "/adopt/[slug]", hue: "green" },
-  gallery: {
-    path: "/gallery",
-    hue: "pink",
-    footer: "explore",
-    sitemap: { updated: "2026-11-25", priority: 0.8 },
+  /** The NGO directory's search; listings are /ngos/<slug>. */
+  ngos: {
+    path: "/ngos",
+    hue: "green",
+    footer: "animals",
+    sitemap: { updated: "2026-11-24", priority: 0.6 },
   },
-  galleryItem: { path: "/gallery/[itemId]", hue: "pink" },
-  galleryReport: { path: "/gallery/[itemId]/report", hue: "pink" },
-  auctions: {
-    path: "/auctions",
-    hue: "yellow",
-    footer: "give",
-    sitemap: { updated: "2026-11-25", priority: 0.6 },
+  awareness: {
+    path: "/awareness",
+    hue: "teal",
+    footer: "animals",
+    sitemap: { updated: UPDATED, priority: 0.8 },
   },
-  auctionLot: { path: "/auctions/[lotCode]", hue: "yellow" },
   about: {
     path: "/about",
     hue: "blue",
@@ -129,28 +116,55 @@ const DEFINITIONS = {
     footer: "organisation",
     sitemap: { updated: "2026-11-25", priority: 0.7 },
   },
-  verify: { path: "/verify", hue: "green", footer: "support" },
-  receiptRequest: { path: "/receipts/request", hue: "red", footer: "support" },
-  donate: {
-    path: "/donate",
-    hue: "red",
-    footer: "give",
-    sitemap: { updated: UPDATED, priority: 0.7 },
+  events: {
+    path: "/events",
+    hue: "green",
+    footer: "more",
+    sitemap: { updated: "2026-11-25", priority: 0.8 },
   },
+  event: { path: "/events/[slug]", hue: "green" },
+  auctions: {
+    path: "/auctions",
+    hue: "yellow",
+    footer: "more",
+    sitemap: { updated: "2026-11-25", priority: 0.6 },
+  },
+  auctionLot: { path: "/auctions/[lotCode]", hue: "yellow" },
   contact: {
     path: "/contact",
     hue: "neutral",
-    footer: "support",
+    footer: "more",
     sitemap: { updated: UPDATED, priority: 0.6 },
   },
+  safeguarding: {
+    path: "/safeguarding",
+    hue: "neutral",
+    footer: "more",
+    sitemap: { updated: UPDATED, priority: 0.5 },
+  },
+  safeguardingReport: {
+    path: "/safeguarding/report",
+    hue: "neutral",
+    sitemap: { updated: "2026-11-22", priority: 0.5 },
+  },
+  safeguardingReportSent: { path: "/safeguarding/report/sent", hue: "neutral" },
+  donate: {
+    path: "/donate",
+    hue: "red",
+    footer: "support",
+    sitemap: { updated: UPDATED, priority: 0.7 },
+  },
+  verify: { path: "/verify", hue: "green", footer: "support" },
+  receiptRequest: { path: "/receipts/request", hue: "red", footer: "support" },
+  signIn: { path: "/sign-in", hue: "blue", footer: "support" },
   credits: {
     path: "/credits",
     hue: "neutral",
     footer: "support",
     sitemap: { updated: UPDATED, priority: 0.2 },
   },
-  privacy: {
-    path: "/privacy",
+  pricing: {
+    path: "/pricing",
     hue: "neutral",
     footer: "policies",
     sitemap: { updated: UPDATED, priority: 0.3 },
@@ -161,26 +175,8 @@ const DEFINITIONS = {
     footer: "policies",
     sitemap: { updated: UPDATED, priority: 0.3 },
   },
-  safeguarding: {
-    path: "/safeguarding",
-    hue: "neutral",
-    footer: "policies",
-    sitemap: { updated: UPDATED, priority: 0.5 },
-  },
-  safeguardingReport: {
-    path: "/safeguarding/report",
-    hue: "neutral",
-    sitemap: { updated: "2026-11-22", priority: 0.5 },
-  },
-  safeguardingReportSent: { path: "/safeguarding/report/sent", hue: "neutral" },
-  childProtection: {
-    path: "/child-protection-policy",
-    hue: "neutral",
-    footer: "policies",
-    sitemap: { updated: UPDATED, priority: 0.4 },
-  },
-  pricing: {
-    path: "/pricing",
+  privacy: {
+    path: "/privacy",
     hue: "neutral",
     footer: "policies",
     sitemap: { updated: UPDATED, priority: 0.3 },
@@ -191,9 +187,14 @@ const DEFINITIONS = {
     footer: "policies",
     sitemap: { updated: UPDATED, priority: 0.3 },
   },
+  childProtection: {
+    path: "/child-protection-policy",
+    hue: "neutral",
+    footer: "policies",
+    sitemap: { updated: UPDATED, priority: 0.4 },
+  },
   styleguide: { path: "/styleguide", hue: "multi", nonProduction: true },
   signUp: { path: "/sign-up", hue: "blue" },
-  signIn: { path: "/sign-in", hue: "blue", footer: "support" },
 } as const satisfies Record<string, RouteDef>;
 
 export type RouteId = keyof typeof DEFINITIONS;
@@ -205,44 +206,36 @@ export const ROUTES = Object.fromEntries(
 
 const list: PublicRoute[] = Object.values(ROUTES);
 
-/** A compact, task-oriented information architecture shared by both menus.
- * Auctions sit with the creative work in Explore; Donate is a separate CTA.
- */
-export const NAV_GROUPS = [
-  {
-    id: "takePart",
-    routes: [
-      ROUTES.competitions,
-      ROUTES.participate,
-      ROUTES.schools,
-      ROUTES.events,
-    ],
-  },
-  {
-    id: "explore",
-    routes: [ROUTES.awareness, ROUTES.stories, ROUTES.gallery, ROUTES.auctions],
-  },
-  {
-    id: "animalHelp",
-    routes: [ROUTES.ngos, ROUTES.adopt, ROUTES.adoptionStories],
-  },
-  {
-    id: "organisation",
-    routes: [ROUTES.about, ROUTES.impact, ROUTES.transparency, ROUTES.contact],
-  },
+/** Flat primary navigation shared by desktop and mobile menus. Donate and Sign
+ * in sit alongside as separate header actions. Labels live under
+ * nav.primary.<id> in messages/en-IN/nav.json. */
+export const PRIMARY_NAV = [
+  { id: "takePart", route: ROUTES.competitions },
+  { id: "adopt", route: ROUTES.adopt },
+  { id: "animalHelp", route: ROUTES.ngos },
+  { id: "gallery", route: ROUTES.gallery },
+  { id: "stories", route: ROUTES.stories },
+  { id: "about", route: ROUTES.about },
 ] as const satisfies readonly {
-  id: NavGroup;
-  routes: readonly PublicRoute[];
+  id: PrimaryNavId;
+  route: PublicRoute;
 }[];
 
-export const FOOTER_GROUPS: readonly FooterGroup[] = [
+export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   "takePart",
-  "explore",
-  "animalHelp",
+  "animals",
   "organisation",
-  "give",
+  "more",
+];
+
+export const FOOTER_UTILITY_GROUPS: readonly FooterUtilityGroup[] = [
   "support",
   "policies",
+];
+
+export const FOOTER_GROUPS: readonly FooterGroup[] = [
+  ...FOOTER_COLUMNS,
+  ...FOOTER_UTILITY_GROUPS,
 ];
 
 export function footerRoutes(group: FooterGroup): PublicRoute[] {

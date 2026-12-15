@@ -5,8 +5,7 @@ import { modifyRouteRegex } from "next/dist/lib/redirect-status";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { describe, expect, it } from "vitest";
 
-import { individualLink } from "../app/(public)/participate/_lib/individual-link";
-import { SIGNED_IN_PREFIXES } from "./app-routes";
+import { individualRegisterPath, SIGNED_IN_PREFIXES } from "./app-routes";
 import {
   createNonce,
   cspHeaderRules,
@@ -354,7 +353,7 @@ describe("cspHeaderRules", () => {
   it("leaves the individual register form to the proxy's nonce policy", () => {
     // It takes a signed-in adult's date of birth, phone and address.
     const rules = cspHeaderRules(context, SIGNED_IN_PREFIXES);
-    const pathname = individualLink("neighbours-on-my-street").href;
+    const pathname = individualRegisterPath("neighbours-on-my-street");
     const keys = headersFor(rules, pathname).map((h) => h.key);
     for (const key of POLICY_KEYS) expect(keys, pathname).not.toContain(key);
   });

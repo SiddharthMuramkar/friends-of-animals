@@ -183,7 +183,7 @@ test("live registration gives real actions instead of coming-soon copy", async (
   ).toHaveAttribute("href", "/institutions/register");
   await expect(
     participation.getByRole("link", { name: "Register as an individual" })
-  ).toHaveAttribute("href", `/participate?competition=${PUBLISHED.slug}`);
+  ).toHaveAttribute("href", `/participant/register/${PUBLISHED.slug}`);
   await expect(
     participation.getByText(
       "Online registration opens with the first real competition"
