@@ -25,6 +25,18 @@ export function newerSyntax(source: string): SyntaxName[] {
 }
 
 /**
+ * Whether a path under `.next/static` (POSIX separators) is a client JS chunk.
+ * Plain `next build` writes chunks to `chunks/…`; Vercel's Next 16 build
+ * adapter enables `supportsImmutableAssets`, which writes them to
+ * `immutable/chunks/…` instead. Build manifests under `<buildId>/` are skipped.
+ */
+export function isClientChunk(staticPath: string): boolean {
+  return (
+    staticPath.endsWith(".js") && /^(?:immutable\/)?chunks\//.test(staticPath)
+  );
+}
+
+/**
  * The App Router page a prerendered `.html` file renders, from its path
  * under `.next/server`, or undefined for any other file. A plain
  * `next build` writes pages to `app/<page>.html`. With a deployment adapter,
