@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { seedReports } from "@/server/seed/reports";
 import { createHarness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 import { signedInWith } from "../judging/testing";
@@ -61,7 +62,8 @@ describe("admin home", () => {
 
 it("matches the actual preview work queues, and separates safeguarding and scoped competition work", async () => {
   const h = await createHarness();
-  await h.seed.preview();
+  // Reports is the last preview seeder that contributes to these queues.
+  await h.seed.previewThrough(seedReports);
   const verifier = h.as(
     await signedInWith(h, { role: "foa_verifier", scope: { type: "global" } })
   );
@@ -208,7 +210,7 @@ it("matches the actual preview work queues, and separates safeguarding and scope
   await expect(h.as(noFactor).getAdminHome()).rejects.toMatchObject({
     code: "enrolment_required",
   });
-  await h.seed.preview();
+  await h.seed.previewThrough(seedReports);
   expect((await admin.getAdminHome()).queues).toEqual(home.queues);
   const resultId = resultItems.items[0]!.id;
   expect(
