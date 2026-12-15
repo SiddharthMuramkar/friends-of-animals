@@ -74,7 +74,6 @@ export async function GalleryFrames({ className }: { className?: string }) {
             <Illustration
               id={illustration}
               sizes="(min-width: 1024px) min(20vw, 224px), (min-width: 384px) min(40vw, 224px), 224px"
-              mark="below"
               className="w-full min-w-0 max-w-56"
               imgClassName="aspect-4/3 object-contain"
             />

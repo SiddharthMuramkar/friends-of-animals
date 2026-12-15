@@ -8,8 +8,7 @@
 //     tagged with the database: preview names (foa_pr_<n>_<fp>) are not
 //     personal data;
 //   - an uncaught exception or unhandled rejection (`exitOnUncaught`),
-//     after which the worker exits 1, as Node would have, and Docker
-//     restarts it.
+//     after which the worker exits 1, as Node would have.
 // The SDK's own process handlers stay out: its unhandled-rejection handler
 // would keep a broken worker running, and only when a DSN is set.
 //

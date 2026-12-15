@@ -1,6 +1,6 @@
 // Checks the client output of `next build`. Runs after the build in
-// `vercel-build` and the Docker build stage, and by hand with
-// `pnpm check:build`. Exits non-zero on a failure, which fails the deploy.
+// `vercel-build`, and by hand with `pnpm check:build`. Exits non-zero on a
+// failure, which fails the deploy.
 //
 // - No client chunk may use syntax newer than the browserslist floor
 //   (iOS 16.0): a Next.js or React upgrade could ship it again.

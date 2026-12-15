@@ -1,10 +1,8 @@
 import Image from "next/image";
 
-import { AiMark } from "@/components/art/ai-mark";
 import type { TileHue } from "@/components/site/tile";
 import { type SiteArtId, siteArt } from "@/lib/art";
 import { type SiteImageId, siteImage } from "@/lib/images";
-import { needsVisibleCredit, shortCredit } from "@/lib/images/credits";
 import { cn } from "@/lib/utils";
 
 // next/image placeholder mode (a constant: the lint rule bars literals here).
@@ -45,8 +43,8 @@ export function CardCover({
 }
 
 /**
- * A card's illustrated cover: an AI illustration (labelled) for a story with
- * no licensed photo, cropped by aspect like a photo cover.
+ * A card's illustrated cover: an illustration for a story with no photo,
+ * cropped by aspect like a photo cover.
  */
 export function ArtCover({
   id,
@@ -74,50 +72,7 @@ export function ArtCover({
         placeholder={BLUR}
         className="object-cover transition-transform duration-300 ease-out motion-safe:group-hover:scale-[1.03]"
       />
-      <AiMark className="absolute right-3 bottom-3" />
     </div>
-  );
-}
-
-/**
- * The real place and, for CC BY images, the short credit, under a card. Only
- * the credit link sits above the card's stretched link, so it stays
- * clickable while a tap on the place or the blank line still opens the card.
- */
-export function CardCredit({
-  id,
-  raised = true,
-  className,
-}: {
-  id: SiteImageId;
-  /**
-   * Lift the link above a stretched card link. Turn it off on a card with no
-   * stretched link: inside a flip card, the extra layer makes iPhone Safari
-   * paint the credit mirrored on the back face.
-   */
-  raised?: boolean;
-  className?: string;
-}) {
-  const { credit } = siteImage(id);
-  const visible = needsVisibleCredit(credit.licence);
-  if (!credit.place && !visible) return null;
-  return (
-    <p
-      className={cn("flex flex-wrap gap-x-2 text-xs text-ink-muted", className)}
-    >
-      {credit.place ? <span>{credit.place}</span> : null}
-      {visible ? (
-        <a
-          href={credit.sourceUrl}
-          className={cn(
-            "inline-flex min-h-6 items-center underline decoration-1 underline-offset-2 hover:text-ink",
-            raised && "relative z-10"
-          )}
-        >
-          {shortCredit(credit)}
-        </a>
-      ) : null}
-    </p>
   );
 }
 

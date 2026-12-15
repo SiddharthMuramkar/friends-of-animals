@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { EmailOffCallout } from "@/app/(auth)/_components/email-off-callout";
-import { AiMark } from "@/components/art/ai-mark";
 import { ArtFigure } from "@/components/art/art-figure";
 import { Illustration } from "@/components/art/illustration";
 import { KolamDivider } from "@/components/art/kolam-divider";
@@ -688,12 +687,6 @@ export default async function Page() {
             <p>{t("illustrations.explainBody")}</p>
           </ExplainState>
         </Sub>
-        <Sub title={t("illustrations.mark")}>
-          <AiMark />
-          <p className="mt-4 max-w-prose text-sm text-ink-muted">
-            {t("illustrations.markNote")}
-          </p>
-        </Sub>
       </Section>
       <Section
         id="viewer"
@@ -719,8 +712,6 @@ export default async function Page() {
             }}
             copy={mediaCopy}
           />
-
-          <AiMark className="mt-3" />
         </div>
       </Section>
     </>

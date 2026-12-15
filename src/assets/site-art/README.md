@@ -8,14 +8,9 @@ photos stay real.
 
 ## Rules
 
-- **Labelled.** A meaningful drawing has alt text that starts "AI illustration: " and shows the
-  hand-lettered AI mark (`<Illustration>`, `<ArtFigure>`, `<ArtCover>`, a meaningful
-  `<LivingIllustration>`). Decorative pieces are hidden from screen readers; one a sighted reader
-  could take for a child's drawing still shows the mark (the home hero's dog). The footer says
-  "Our decorative drawings are AI illustrations, not children's work. Every photo is real." and
-  /credits lists every piece with how it was made.
-- **Photos stay real.** Illustrations must look drawn. The home gallery can show individually
-  labelled illustrations as activity prompts. Use professional editorial art for those prompts.
+- **Alt text & provenance.** Meaningful drawings carry plain descriptive alt text (no "AI illustration:" prefix) and decorative pieces have `alt: null` (hidden from screen readers). Public UI carries no AI badges, footer disclosures, or `/credits` provenance cards; `art.json` and the source files' IPTC `trainedAlgorithmicMedia` metadata keep internal provenance records.
+- **Photos stay real.** Illustrations must look drawn. The home gallery can show
+  illustrations as activity prompts. Use professional editorial art for those prompts.
   The gallery shows children's Entries only with permission.
 - **Content limits (gates).** No children, people, faces or hands. Only behaviour the site's own
   copy recommends: no feeding by hand, no milk, bread or sweets, no touching, chasing, cages, leashes

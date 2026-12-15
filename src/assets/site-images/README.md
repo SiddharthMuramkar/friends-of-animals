@@ -16,12 +16,12 @@ The picks, crops and licence checks come from the imagery research manifests
 - all metadata (EXIF, GPS, ICC, XMP, IPTC) is stripped, and the script fails if exifr finds any.
 
 The `happy` theme (cheerful dogs, puppies, cats and kittens) is made the same way by
-`/root/.cache/foa-issue14/tools/make-happy.mjs`, which keeps its picks and their source details in the script
+`make-happy.mjs`, which keeps its picks and their source details in the script
 and merges only its own entries into `credits.json` and `focal.json`.
 
 To add a photo: add it to the script's pick list, run `node make-masters.mjs <repo>`, open the master and
 reject any identifiable child, distress, legible plate or name, or watermark, then add its id to
 `SITE_IMAGE_IDS` and the registry. No identifiable person goes in Git. No AI photos: every photo here is
-real. Drawn AI illustrations are a separate, labelled registry (`src/assets/site-art`).
+real. Drawn illustrations live in a separate registry (`src/assets/site-art`).
 
 CC BY-SA masters that were cropped are adaptations and carry the same licence; say so in `modifications`.

@@ -118,7 +118,7 @@ test("only the stamped, no-store artwork is shown on a public lot", async ({
 }) => {
   await page.goto(`/auctions/${SEED_AUCTIONS.open}`);
   const image = page.getByRole("img", {
-    name: "AI illustration: Artwork with the Friends of Animals logo",
+    name: "Artwork with the Friends of Animals logo",
   });
   await expect(image).toBeVisible();
   await image.scrollIntoViewIfNeeded();
@@ -127,7 +127,7 @@ test("only the stamped, no-store artwork is shown on a public lot", async ({
   await expect(image).toHaveAttribute("src", src);
   await expect(image).toHaveAttribute("fetchpriority", "high");
   await expect(
-    page.getByText("AI illustration · sample, not actual participant artwork.")
+    page.getByText("Sample, not actual participant artwork.")
   ).toBeVisible();
   const response = await request.get(src);
   expect(response.ok()).toBe(true);

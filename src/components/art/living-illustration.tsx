@@ -4,8 +4,6 @@ import type { CSSProperties } from "react";
 import { type SiteArtId, siteArt } from "@/lib/art";
 import { cn } from "@/lib/utils";
 
-import { AiMark } from "./ai-mark";
-import { MARK_POSITION } from "./illustration";
 import styles from "./living.module.css";
 
 const TRIGGER = {
@@ -31,8 +29,6 @@ type Props = {
   id: SiteArtId;
   /** Treat as decoration even when the registry gives alt text. */
   decorative?: boolean;
-  /** Where the "AI illustration" tag sits on a meaningful one. */
-  mark?: keyof typeof MARK_POSITION | false;
   /** Size and position; the height follows one frame's aspect ratio. */
   className?: string;
 } & (
@@ -56,7 +52,7 @@ type Props = {
  *
  * Decorative ones are hidden from screen readers. A meaningful one (the
  * registry gives it alt text) is one image to assistive technology: the strip
- * carries that alt text, and the AI mark beside it is visual only.
+ * carries that alt text.
  *
  * A strip that wakes ships as made (unoptimized): the optimizer would resize
  * it by viewport width, which means nothing for a strip of frames. A still
@@ -73,7 +69,6 @@ export function LivingIllustration({
   trigger,
   still,
   decorative,
-  mark = "bottom-right",
   className,
 }: Props) {
   // No blur placeholder, so the blur-free file: it rides in the RSC payload.
@@ -90,14 +85,10 @@ export function LivingIllustration({
     ...(still === undefined ? AS_MADE : { sizes: `${frames * still}px` }),
     fetchPriority: LOW,
   });
-  const strip = (
+  return (
     <span
       aria-hidden={isDecorative ? "true" : undefined}
-      className={cn(
-        styles.frame,
-        trigger && TRIGGER[trigger],
-        isDecorative && className
-      )}
+      className={cn(styles.frame, trigger && TRIGGER[trigger], className)}
       style={style}
     >
       {/* oxlint-disable-next-line nextjs/no-img-element -- server-built with getImageProps: next/image's markup without its client script */}
@@ -107,13 +98,6 @@ export function LivingIllustration({
         draggable={false}
         className={styles.strip}
       />
-    </span>
-  );
-  if (isDecorative) return strip;
-  return (
-    <span className={cn("relative block", className)}>
-      {strip}
-      {mark === false ? null : <AiMark className={MARK_POSITION[mark]} />}
     </span>
   );
 }

@@ -1,8 +1,8 @@
 // Applies the SQL migrations in ./drizzle: by hand and locally
-// (`pnpm db:migrate`), in the Docker Compose `migrate` service, in CI, and in
-// the production deploy workflow's own migration step, which alone gets the
-// production DIRECT_URL from the protected GitHub environment. It never runs
-// in `vercel build`, and no Vercel runtime has a migration credential.
+// (`pnpm db:migrate`), in CI, and in the production deploy workflow's own
+// migration step, which alone gets the production DIRECT_URL from the
+// protected GitHub environment. It never runs in `vercel build`, and no
+// Vercel runtime has a migration credential.
 //
 // Migrations connect through DIRECT_URL only: a direct connection (Neon's
 // direct endpoint as foa_migrator in production). DATABASE_URL may point at

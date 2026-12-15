@@ -43,9 +43,7 @@ test("a content manager queues consented gallery art, edits its caption, downloa
   const row = page.getByRole("listitem").filter({
     has: page.getByRole("heading", { name: "Our friends", exact: true }),
   });
-  await expect(
-    row.getByText("AI illustration — sample artwork", { exact: false })
-  ).toBeVisible();
+  await expect(row.getByText("Sample artwork", { exact: false })).toBeVisible();
   await row.getByRole("button", { name: "Queue for social export" }).click();
   await expect(row.getByText("Pending", { exact: true })).toBeVisible();
   await expect(

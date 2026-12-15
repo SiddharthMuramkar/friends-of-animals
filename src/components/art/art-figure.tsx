@@ -4,8 +4,6 @@ import { preload as preloadResource } from "react-dom";
 import { type PlainImage, type SiteArtId, siteArt } from "@/lib/art";
 import { cn } from "@/lib/utils";
 
-import { AiMark } from "./ai-mark";
-
 // next/image loading props (constants: the lint rule bars literals here). As
 // with Photo: the one above-the-fold image loads eagerly with no blur, every
 // other one lazy-loads behind a blur.
@@ -57,9 +55,8 @@ function preloadFromLg(src: PlainImage, sizes: string) {
 }
 
 /**
- * A full-bleed AI illustration (a story cover) framed like a Photo: rounded,
- * with an optional logo-tile corner, and always the AI mark, in a bottom
- * corner away from the tile. Stands where a story has no licensed photo.
+ * A full-bleed illustration (a story cover) framed like a Photo: rounded,
+ * with an optional logo-tile corner. Stands where a story has no photo.
  */
 export function ArtFigure({
   id,
@@ -112,19 +109,6 @@ export function ArtFigure({
           quality={QUALITY}
           {...loading}
           className={cn("h-auto w-full rounded-3xl object-cover", className)}
-        />
-        {/* Clear of the frame tile: bottom-left when the tile peeks from
-            the bottom-right corner. Below sm, where a story's cover takes
-            the right half of the page, it keeps to the right edge, so with
-            enlarged text a mark wider than the picture grows into the space
-            on its left, not past the screen, and stays on one line. */}
-        <AiMark
-          className={cn(
-            "absolute bottom-3",
-            frame && frameCorner === "bottom-right"
-              ? "left-3 max-sm:right-3 max-sm:left-auto"
-              : "right-3"
-          )}
         />
       </div>
     </figure>

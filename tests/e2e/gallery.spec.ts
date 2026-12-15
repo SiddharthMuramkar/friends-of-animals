@@ -23,11 +23,7 @@ test("consented gallery, stamped image and anonymous report forms", async ({
   await page.goto("/gallery");
   await expect(page.getByRole("link", { name: `View ${title}` })).toBeVisible();
   await expect(
-    page
-      .getByText(
-        "AI illustration — sample artwork, not a participant's submission"
-      )
-      .first()
+    page.getByText("Sample artwork, not a participant's submission").first()
   ).toBeVisible();
   await expectAccessible(page, "gallery list");
   await expectAccessibleInDark(page, "gallery list");
@@ -52,7 +48,7 @@ test("consented gallery, stamped image and anonymous report forms", async ({
   await filters.getByRole("link", { name: "Clear filters" }).click();
   await expect(page).toHaveURL(/\/gallery$/);
   await page.goto(path);
-  const art = page.getByRole("img", { name: `AI illustration: ${title}` });
+  const art = page.getByRole("img", { name: `Artwork: ${title}` });
   await expect(art).toHaveAttribute("src", `/media/gallery/${id}`);
   await expect
     .poll(async () =>

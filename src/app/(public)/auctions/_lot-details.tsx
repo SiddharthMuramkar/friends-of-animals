@@ -87,11 +87,7 @@ export async function LotDetails({
           {/* oxlint-disable-next-line nextjs/no-img-element -- consent-gated, already resized stamped images; never cache them in the Next image optimizer */}
           <img
             src={lot.image.url}
-            alt={
-              lot.image.sampleIllustration
-                ? t("sampleArtworkAlt")
-                : t("artworkImage")
-            }
+            alt={t("artworkImage")}
             width={lot.image.width}
             height={lot.image.height}
             className="h-auto w-full rounded-xl"

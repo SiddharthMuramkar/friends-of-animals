@@ -33,7 +33,7 @@ function sourceText(): string {
   );
 }
 
-describe("art.json (AI illustrations)", () => {
+describe("art.json (site illustrations)", () => {
   it("parses against the schema", () => {
     expect(art.length).toBe(rawArt.length);
     for (const entry of rawArt) artSchema.parse(entry);
@@ -78,10 +78,13 @@ describe("art.json (AI illustrations)", () => {
     }
   });
 
-  it("labels meaningful art as an AI illustration and keeps decorative art silent", () => {
+  it("gives meaningful art plain descriptive alt text and keeps decorative art silent", () => {
     for (const a of art) {
       if (a.decorative) expect(a.alt, a.id).toBeNull();
-      else expect(a.alt?.startsWith("AI illustration: "), a.id).toBe(true);
+      else {
+        expect(a.alt, a.id).toBeTruthy();
+        expect(a.alt, a.id).not.toMatch(/^AI illustration:/i);
+      }
     }
   });
 

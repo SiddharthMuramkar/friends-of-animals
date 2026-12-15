@@ -31,9 +31,8 @@ import {
   loadPublishedPosts,
 } from "@/server/modules/cms/posts/loaders";
 
-import { ArticleBodyView, SourceList } from "./_components/article-body";
+import { ArticleBodyView } from "./_components/article-body";
 import styles from "./_components/article.module.css";
-import { FactChecks } from "../_components/fact-checks";
 import { ReadAloud } from "./_components/read-aloud";
 
 const AUDIENCE_TONE = {
@@ -191,44 +190,36 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
 
         <Section hue="yellow" className="pt-10 sm:pt-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-14">
-            <nav
-              aria-labelledby="toc"
-              className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:order-2 lg:self-start"
-            >
-              <div className="rounded-3xl border-2 border-border bg-surface p-5">
-                <p
-                  id="toc"
-                  className="flex items-center gap-2 font-display text-lead font-semibold"
-                >
-                  <TileMarker hue="yellow" size="sm" />
-                  {t("toc")}
-                </p>
-                <ol className="mt-3 space-y-1 text-sm">
-                  {toc.map((h) => (
-                    <li key={h.id}>
-                      <InPageLink
-                        href={`#${h.id}`}
-                        className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link"
-                      >
-                        {h.text}
-                      </InPageLink>
-                    </li>
-                  ))}
-                  <li>
-                    <InPageLink
-                      href="#sources"
-                      className="flex min-h-8 items-center rounded-lg px-2 text-ink-muted hover:bg-surface-muted hover:text-link"
-                    >
-                      {t("sources")}
-                    </InPageLink>
-                  </li>
-                </ol>
-              </div>
-            </nav>
+            {toc.length > 0 ? (
+              <nav
+                aria-labelledby="toc"
+                className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:order-2 lg:self-start"
+              >
+                <div className="rounded-3xl border-2 border-border bg-surface p-5">
+                  <p
+                    id="toc"
+                    className="flex items-center gap-2 font-display text-lead font-semibold"
+                  >
+                    <TileMarker hue="yellow" size="sm" />
+                    {t("toc")}
+                  </p>
+                  <ol className="mt-3 space-y-1 text-sm">
+                    {toc.map((h) => (
+                      <li key={h.id}>
+                        <InPageLink
+                          href={`#${h.id}`}
+                          className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link"
+                        >
+                          {h.text}
+                        </InPageLink>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </nav>
+            ) : null}
             <div className="min-w-0 lg:order-1">
               <ArticleBodyView body={post.body} id={BODY_ID} />
-              <SourceList footnotes={post.body.footnotes} />
-              <FactChecks className="mt-12" />
             </div>
           </div>
         </Section>

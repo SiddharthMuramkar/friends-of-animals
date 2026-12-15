@@ -8,7 +8,7 @@ import { slugHref } from "@/lib/routes";
 import type { PostCard } from "@/server/modules/cms/domain/post-view";
 import { cn } from "@/lib/utils";
 
-import { PostCover, PostCoverCredit } from "./post-image";
+import { PostCover } from "./post-image";
 import { H, type HeadingLevel } from "./heading";
 
 const AUDIENCE_TONE = {
@@ -61,7 +61,6 @@ export async function StoryCard({
           </SiteLink>
         </H>
         <p className="text-ink-muted">{story.excerpt}</p>
-        <PostCoverCredit image={story.cover} className="mt-auto pt-2" />
       </div>
     </article>
   );
