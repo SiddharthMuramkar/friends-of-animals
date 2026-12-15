@@ -7,9 +7,8 @@ import { SITE_ART_IDS, type SiteArtId } from "./ids";
 export { SITE_ART_IDS, type SiteArtId } from "./ids";
 
 /**
- * FOA's AI illustrations (ADR 0003). Photos stay real and live in
- * src/lib/images; drawings live here, each labelled as an AI illustration
- * wherever it carries meaning, and credited on /credits with its provenance.
+ * FOA's site illustrations (src/assets/site-art). Photos stay real and live
+ * in src/lib/images; drawings live here with internal provenance metadata.
  */
 export const ART_FOLDERS = [
   "living",
@@ -34,8 +33,8 @@ export const artSchema = z
       .regex(new RegExp(`^(?:${ART_FOLDERS.join("|")})/[a-z0-9-]+\\.webp$`)),
     kind: z.enum(ART_KINDS),
     title: z.string().trim().min(1),
-    /** Says what matters and that it is an AI illustration; null when decorative. */
-    alt: z.string().trim().min(21).nullable(),
+    /** Plain description of what matters; null when decorative. */
+    alt: z.string().trim().min(10).nullable(),
     decorative: z.boolean(),
     tool: z.literal("ElevenLabs"),
     model: z.string().min(1),
@@ -67,8 +66,8 @@ export const artSchema = z
     message: "decorative art has no alt text; meaningful art must have it",
     path: ["alt"],
   })
-  .refine((a) => a.alt === null || a.alt.startsWith("AI illustration: "), {
-    message: 'alt text must start with "AI illustration: "',
+  .refine((a) => a.alt === null || !/^AI illustration:/i.test(a.alt), {
+    message: 'alt text must not start with "AI illustration:"',
     path: ["alt"],
   })
   .refine((a) => (a.kind === "living") === (a.frames !== null), {

@@ -5,14 +5,7 @@ import { describe, expect, it } from "vitest";
 import rawCredits from "@/assets/site-images/credits.json";
 import focal from "@/assets/site-images/focal.json";
 
-import {
-  LICENCE_URL,
-  SITE_IMAGE_IDS,
-  creditSchema,
-  credits,
-  needsVisibleCredit,
-  shortCredit,
-} from "./credits";
+import { LICENCE_URL, SITE_IMAGE_IDS, creditSchema, credits } from "./credits";
 
 const dir = path.join(import.meta.dirname, "../../assets/site-images");
 const filesOnDisk = readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -95,24 +88,5 @@ describe("creditSchema", () => {
     expect(
       creditSchema.safeParse({ ...valid, file: "misc/x.jpg" }).success
     ).toBe(false);
-  });
-});
-
-describe("short credit", () => {
-  it("names the creator and licence", () => {
-    expect(shortCredit({ author: "Slyronit", licence: "CC-BY-SA-4.0" })).toBe(
-      "Photo: Slyronit, CC BY-SA 4.0"
-    );
-    expect(shortCredit({ author: "Aditya Oberai", licence: "Pexels" })).toBe(
-      "Photo: Aditya Oberai, Pexels"
-    );
-  });
-
-  it("is required beside CC BY and CC BY-SA images only", () => {
-    expect(needsVisibleCredit("CC-BY-2.0")).toBe(true);
-    expect(needsVisibleCredit("CC-BY-SA-4.0")).toBe(true);
-    expect(needsVisibleCredit("CC0-1.0")).toBe(false);
-    expect(needsVisibleCredit("Pexels")).toBe(false);
-    expect(needsVisibleCredit("Unsplash")).toBe(false);
   });
 });

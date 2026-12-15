@@ -15,7 +15,7 @@ import { slugHref } from "@/lib/routes";
 import { placeholder } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-import { CardCover, CardCredit } from "./card-cover";
+import { CardCover } from "./card-cover";
 import { cachedNow } from "./clock";
 import { H, type HeadingLevel } from "./heading";
 import { StatusChip } from "./status-chip";
@@ -119,7 +119,6 @@ export async function CompetitionCard({
               : t("keyDate.none")}
           </span>
         </p>
-        <CardCredit id={c.coverImageId} />
       </div>
     </article>
   );

@@ -146,10 +146,7 @@ export async function SiteFooter() {
         </div>
 
         <div className="mt-6 flex flex-col gap-2 text-sm text-ink-muted sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <p className="text-ink-muted">{t("copyright", { year })}</p>
-            <p className="text-ink-muted">{t("artNote")}</p>
-          </div>
+          <p className="text-ink-muted">{t("copyright", { year })}</p>
           {isSampleContentEnabled() ? (
             <p className="max-w-xl text-ink-muted sm:text-right">
               {t("sampleNote")}

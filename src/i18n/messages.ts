@@ -34,7 +34,6 @@ import adminLedgerPeriods from "../../messages/en-IN/adminLedgerPeriods.json";
 import adminLedgerReports from "../../messages/en-IN/adminLedgerReports.json";
 import adminConsentForms from "../../messages/en-IN/adminConsentForms.json";
 import adminAnnouncements from "../../messages/en-IN/adminAnnouncements.json";
-import art from "../../messages/en-IN/art.json";
 import adminBreaches from "../../messages/en-IN/adminBreaches.json";
 import adminGrievance from "../../messages/en-IN/adminGrievance.json";
 import privacyRequests from "../../messages/en-IN/privacyRequests.json";
@@ -144,7 +143,6 @@ export const NAMESPACES = [
   "adminLedgerPeriods",
   "adminLedgerReports",
   "adminAnnouncements",
-  "art",
   "adminBreaches",
   "adminGrievance",
   "privacyRequests",
@@ -261,7 +259,6 @@ export const messages = {
   ...adminLedgerReports,
   ...adminConsentForms,
   ...adminAnnouncements,
-  ...art,
   ...adminBreaches,
   ...adminGrievance,
   ...privacyRequests,

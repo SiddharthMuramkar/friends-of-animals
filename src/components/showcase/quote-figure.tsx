@@ -23,9 +23,9 @@ const SIZE = {
 } as const;
 
 /**
- * A verified quote: <figure><blockquote cite><figcaption>, exact wording,
- * attribution (author, work, year, locator, translator) and a link to the
- * source. Usage: <QuoteFigure id="Q32a" />. One per surface.
+ * A verified quote: <figure><blockquote cite><figcaption>, exact wording and
+ * attribution (author, work, year, locator, translator). Usage:
+ * <QuoteFigure id="Q32a" />. One per surface.
  */
 export async function QuoteFigure({
   id,
@@ -92,18 +92,6 @@ export async function QuoteFigure({
           {q.translator
             ? `, ${t("translatedBy", { name: q.translator })}`
             : null}
-          {q.sourceUrl ? (
-            <>
-              {" · "}
-              <a
-                href={q.sourceUrl}
-                aria-label={t("sourceOf", { author: q.author })}
-                className="text-link underline underline-offset-2 hover:text-link-hover"
-              >
-                {t("source")}
-              </a>
-            </>
-          ) : null}
         </figcaption>
         {gloss && q.kidGloss ? (
           <p className="mt-4 flex flex-wrap items-baseline gap-x-3 text-ink">

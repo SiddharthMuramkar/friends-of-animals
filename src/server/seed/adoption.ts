@@ -5,9 +5,8 @@
 // the suspended foster home, so it stays hidden.
 //
 // Each animal has one photo. Its resized copies are made from an FOA
-// sample illustration (an AI illustration standing in for a photo, and
-// its text alternative says so) and written to `storage` when the seed
-// has one; the original is never written. Without storage the photos stay
+// sample illustration and written to `storage` when the seed has one;
+// the original is never written. Without storage the photos stay
 // "processing" and the cards show no picture.
 //
 // Seed data: no audit entry. Idempotent: rows already there are left
@@ -455,7 +454,7 @@ export const seedAdoption: Seeder = async (deps) => {
           listingId: id,
           fileAssetId: fileId,
           position: 1,
-          altText: `AI illustration standing in for a photo: ${details.name}, a ${SPECIES_WORDS[details.species]}`,
+          altText: `Sample illustration: ${details.name}, a ${SPECIES_WORDS[details.species]}`,
           createdAt,
         })
         .onConflictDoNothing();

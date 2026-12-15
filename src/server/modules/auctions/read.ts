@@ -64,9 +64,7 @@ async function toPublic(
           url: `/media/auctions/${row.lotCode}`,
           width: copy.width,
           height: copy.height,
-          alt:
-            (copy.sampleIllustration ? "AI illustration: " : "") +
-            "Artwork with the Friends of Animals logo",
+          alt: "Artwork with the Friends of Animals logo",
           sampleIllustration: copy.sampleIllustration,
         }
       : null,

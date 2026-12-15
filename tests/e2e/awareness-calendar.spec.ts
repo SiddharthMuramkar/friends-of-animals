@@ -75,9 +75,12 @@ for (const [path, id] of [
           { exact: true }
         )
       ).toBeVisible();
-      const illustration = card.getByRole("img", { name: /^AI illustration:/ });
+      const illustration = card.getByRole("img").first();
       await expect(illustration).toBeVisible();
-      artDescriptions.add(await illustration.getAttribute("alt"));
+      const alt = await illustration.getAttribute("alt");
+      expect(alt).toBeTruthy();
+      expect(alt).not.toMatch(/^AI illustration:/i);
+      artDescriptions.add(alt);
     }
     expect(artDescriptions.size).toBe(12);
 
@@ -95,11 +98,7 @@ for (const [path, id] of [
       card.getByRole("heading", { name: /Kite season/ })
     ).toBeVisible();
     await card.getByText("For grown-ups", { exact: true }).click();
-    await expect(
-      card.getByRole("link", {
-        name: "AWBI letter on harmful kite threads, 11 Jan 2026",
-      })
-    ).toBeVisible();
+    await expect(card.getByText(/Karuna Abhiyan alone/)).toBeVisible();
 
     await picker.getByRole("radio", { name: "November", exact: true }).click();
     await expect(
@@ -108,9 +107,7 @@ for (const [path, id] of [
     await expect(
       card.getByText("Do not touch the puppies or go near them.")
     ).toBeVisible();
-    await expect(
-      card.getByRole("link", { name: /AWBI letter on harmful kite threads/ })
-    ).toHaveCount(0);
+    await expect(card.getByText(/Karuna Abhiyan alone/)).toHaveCount(0);
     if (path === "/") {
       await expect(
         page.getByRole("link", { name: "More ways to help animals" })
@@ -208,14 +205,13 @@ test("home gallery identifies its consented featured sample artworks", async ({
       "href",
       `/gallery/${id}`
     );
-    const image = card.getByRole("img", { name: `AI illustration: ${title}` });
+    const image = card.getByRole("img", { name: `Artwork: ${title}` });
     await expect(image).toBeVisible();
     await expect(image).toHaveAttribute("src", `/media/gallery/${id}`);
     await expect(
-      card.getByText(
-        "AI illustration — sample artwork, not a participant's submission",
-        { exact: true }
-      )
+      card.getByText("Sample artwork, not a participant's submission", {
+        exact: true,
+      })
     ).toBeVisible();
     const media = await request.get(`/media/gallery/${id}`);
     expect(media.ok()).toBe(true);

@@ -20,7 +20,6 @@ import {
   HURT_ANIMAL_GROWN_UP,
   HURT_ANIMAL_KID_STEPS,
   PCA_ACT_URL,
-  RESCUE_SOURCES,
 } from "@/content/awareness/rescue";
 import type { SiteImageId } from "@/lib/images";
 import { ROUTES } from "@/lib/routes";
@@ -335,16 +334,6 @@ export default async function AwarenessPage() {
               </li>
             ))}
           </ol>
-          <p className="text-sm font-semibold">{t("hurt.sources")}</p>
-          <ul className="space-y-1 text-sm">
-            {RESCUE_SOURCES.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} className={LINK}>
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </Disclosure>
       </Section>
 

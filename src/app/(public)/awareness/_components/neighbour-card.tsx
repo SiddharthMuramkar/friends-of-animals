@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { CardCover, CardCredit } from "@/components/showcase/card-cover";
+import { CardCover } from "@/components/showcase/card-cover";
 import type { Neighbour } from "@/content/awareness/neighbours";
 
 import { FlipCard } from "./flip-card";
@@ -37,7 +37,6 @@ export async function NeighbourCard({ n }: { n: Neighbour }) {
         <p className="mt-1 font-display text-lead leading-snug font-semibold text-ink">
           {n.fact}
         </p>
-        <CardCredit id={n.imageId} raised={false} className="mt-auto pt-4" />
       </div>
     </article>
   );
@@ -82,19 +81,6 @@ export async function NeighbourCard({ n }: { n: Neighbour }) {
             <strong>{t("theStudy")}:</strong> {n.factDetail}
           </p>
           <p>{n.grownUps}</p>
-          <p className="font-semibold">{t("sources")}</p>
-          <ul className="space-y-1">
-            {n.sources.map((s) => (
-              <li key={s.url}>
-                <a
-                  href={s.url}
-                  className="inline-flex min-h-6 items-center text-link underline underline-offset-2 hover:text-link-hover"
-                >
-                  {s.label}
-                </a>
-              </li>
-            ))}
-          </ul>
         </div>
       </details>
     </div>

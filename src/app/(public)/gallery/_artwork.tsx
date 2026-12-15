@@ -44,9 +44,7 @@ export async function ArtworkDetails({
             src={item.image.url}
             width={item.image.width}
             height={item.image.height}
-            alt={t(item.image.sampleIllustration ? "aiAlt" : "artAlt", {
-              title: item.title,
-            })}
+            alt={t("artAlt", { title: item.title })}
             unoptimized
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
