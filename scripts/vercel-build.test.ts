@@ -8,8 +8,12 @@ const steps = pkg.scripts["vercel-build"]
   .map((step) => step.trim());
 
 describe("vercel-build", () => {
-  it("builds and checks the build, and nothing else", () => {
-    expect(steps).toEqual(["pnpm build", "pnpm check:build"]);
+  it("checks the Next output before Vercel packages it", () => {
+    // The hosted adapter moves .next/static before check:build can read it.
+    expect(steps).toEqual([
+      "NEXT_ADAPTER_PATH= pnpm build",
+      "pnpm check:build",
+    ]);
     expect(pkg.scripts.build).toBe(
       "tsx scripts/build-image-job.ts && next build"
     );
