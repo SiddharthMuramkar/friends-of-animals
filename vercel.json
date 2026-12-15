@@ -3,7 +3,10 @@
   "framework": "nextjs",
   "regions": ["sin1"],
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
   },
   "functions": {
     "src/app/api/queues/outbox/route.ts": {

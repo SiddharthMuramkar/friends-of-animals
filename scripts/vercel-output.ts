@@ -10,6 +10,7 @@
 // require() it: every route src/proxy.ts matches answers 500
 // (MIDDLEWARE_INVOCATION_FAILED, ERR_REQUIRE_ESM).
 
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -24,10 +25,104 @@ export const PROXY_ENTRY = ".next/server/middleware.js";
 /** Next's note that everything under .next is CommonJS. */
 export const COMMONJS_MARKER = ".next/package.json";
 
+/** The NFT trace file Next writes for the compiled proxy, under `.next/`. */
+export const MIDDLEWARE_NFT_TRACE = "server/middleware.js.nft.json";
+
+/** `.next/package.json` relative to `.next/server/`. */
+export const MIDDLEWARE_NFT_COMMONJS_MARKER = "../package.json";
+
 type FunctionConfig = {
   /** Path inside the function to the file's path in the repo. */
   filePathMap?: Record<string, string>;
+  fileHashes?: Record<string, string>;
 };
+
+type TraceManifest = {
+  files?: unknown;
+  [key: string]: unknown;
+};
+
+function assertCommonJsMarker(markerPath: string, label: string): Buffer {
+  const raw = existsSync(markerPath) ? readFileSync(markerPath) : null;
+  const markerType = raw
+    ? (JSON.parse(raw.toString("utf8")) as { type?: unknown }).type
+    : undefined;
+  if (markerType !== "commonjs" || !raw) {
+    throw new Error(
+      `${label} must say {"type": "commonjs"} for the proxy to load; ` +
+        (markerType === undefined
+          ? "it is missing or names no type."
+          : `it says ${JSON.stringify(markerType)}.`)
+    );
+  }
+  return raw;
+}
+
+/**
+ * Ensures Next's middleware NFT trace lists `../package.json` (`.next/package.json`)
+ * so `@vercel/next` packages the CommonJS marker into `_middleware.func` on both
+ * local `vercel build` and remote Vercel Git builds. Also handles Next's
+ * adapter output (`.next/output/functions/_middleware.func`) if present.
+ */
+export function ensureMiddlewareTraceHasCommonJsMarker(nextDir: string): {
+  added: boolean;
+} {
+  const markerPath = path.join(nextDir, "package.json");
+  const markerBytes = assertCommonJsMarker(markerPath, COMMONJS_MARKER);
+
+  const tracePath = path.join(nextDir, MIDDLEWARE_NFT_TRACE);
+  if (!existsSync(tracePath)) {
+    throw new Error(
+      `No ${path.join(path.basename(nextDir), MIDDLEWARE_NFT_TRACE)}. Run \`next build\` first. ` +
+        "If Next has moved the proxy's trace file, update scripts/vercel-output.ts."
+    );
+  }
+
+  const trace = JSON.parse(readFileSync(tracePath, "utf8")) as TraceManifest;
+  if (
+    !Array.isArray(trace.files) ||
+    !trace.files.every((entry): entry is string => typeof entry === "string")
+  ) {
+    throw new Error(
+      `${path.join(path.basename(nextDir), MIDDLEWARE_NFT_TRACE)} does not list string files.`
+    );
+  }
+
+  let added = false;
+  if (!trace.files.includes(MIDDLEWARE_NFT_COMMONJS_MARKER)) {
+    trace.files = [...trace.files, MIDDLEWARE_NFT_COMMONJS_MARKER];
+    writeFileSync(tracePath, JSON.stringify(trace));
+    added = true;
+  }
+
+  // If Next's Vercel Build Adapter already emitted `.next/output/functions/_middleware.func`,
+  // ensure its config also carries the CommonJS marker before Vercel packages `.next/output`.
+  const adapterConfigPath = path.join(
+    nextDir,
+    "output",
+    "functions",
+    "_middleware.func",
+    ".vc-config.json"
+  );
+  if (existsSync(adapterConfigPath)) {
+    const adapterConfig = JSON.parse(
+      readFileSync(adapterConfigPath, "utf8")
+    ) as FunctionConfig;
+    const files = adapterConfig.filePathMap;
+    if (files && !(COMMONJS_MARKER in files)) {
+      files[COMMONJS_MARKER] = COMMONJS_MARKER;
+      if (adapterConfig.fileHashes) {
+        adapterConfig.fileHashes[COMMONJS_MARKER] = createHash("sha256")
+          .update(markerBytes)
+          .digest("hex");
+      }
+      writeFileSync(adapterConfigPath, JSON.stringify(adapterConfig, null, 2));
+      added = true;
+    }
+  }
+
+  return { added };
+}
 
 /**
  * The package.json that decides whether Node loads `file` as CommonJS or as
@@ -68,18 +163,7 @@ export function ensureProxyLoadsAsCommonJs(root: string): { added: boolean } {
     );
   }
 
-  const markerPath = path.join(root, COMMONJS_MARKER);
-  const markerType = existsSync(markerPath)
-    ? (JSON.parse(readFileSync(markerPath, "utf8")) as { type?: unknown }).type
-    : undefined;
-  if (markerType !== "commonjs") {
-    throw new Error(
-      `${COMMONJS_MARKER} must say {"type": "commonjs"} for the proxy to load; ` +
-        (markerType === undefined
-          ? "it is missing or names no type."
-          : `it says ${JSON.stringify(markerType)}.`)
-    );
-  }
+  assertCommonJsMarker(path.join(root, COMMONJS_MARKER), COMMONJS_MARKER);
 
   const governing = governingPackage(
     new Set([...Object.keys(files), COMMONJS_MARKER]),

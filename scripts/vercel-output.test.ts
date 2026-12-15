@@ -14,9 +14,12 @@ import { HOSTED_IMAGE_JOB_PATH } from "../src/worker-media/process-media";
 import {
   checkHostedImageJobBundle,
   COMMONJS_MARKER,
+  ensureMiddlewareTraceHasCommonJsMarker,
   ensureProxyLoadsAsCommonJs,
   governingPackage,
   MEDIA_FUNCTION,
+  MIDDLEWARE_NFT_COMMONJS_MARKER,
+  MIDDLEWARE_NFT_TRACE,
   PROXY_ENTRY,
   PROXY_FUNCTION,
   wholeProjectTraces,
@@ -200,6 +203,112 @@ describe("ensureProxyLoadsAsCommonJs", () => {
       /\.next\/server\/package\.json/
     );
     expect(readFileSync(configPath, "utf8")).toBe(before);
+  });
+});
+
+describe("ensureMiddlewareTraceHasCommonJsMarker", () => {
+  function nextBuildOutput({
+    files = ["chunks/proxy.js"],
+    marker = '{"type": "commonjs"}',
+    trace = true,
+    adapterConfig,
+  }: {
+    files?: unknown;
+    marker?: string | null;
+    trace?: boolean;
+    adapterConfig?: Record<string, unknown>;
+  } = {}): { nextDir: string; tracePath: string; adapterConfigPath: string } {
+    const root = mkdtempSync(path.join(tmpdir(), "next-middleware-trace-"));
+    roots.push(root);
+    const nextDir = path.join(root, ".next");
+    mkdirSync(path.join(nextDir, "server"), { recursive: true });
+    if (marker !== null) {
+      writeFileSync(path.join(nextDir, "package.json"), marker);
+    }
+    const tracePath = path.join(nextDir, MIDDLEWARE_NFT_TRACE);
+    if (trace) {
+      writeFileSync(tracePath, JSON.stringify({ version: 1, files }));
+    }
+    const adapterConfigPath = path.join(
+      nextDir,
+      "output",
+      "functions",
+      "_middleware.func",
+      ".vc-config.json"
+    );
+    if (adapterConfig) {
+      mkdirSync(path.dirname(adapterConfigPath), { recursive: true });
+      writeFileSync(adapterConfigPath, JSON.stringify(adapterConfig));
+    }
+    return { nextDir, tracePath, adapterConfigPath };
+  }
+
+  it("adds ../package.json to middleware.js.nft.json when missing", () => {
+    const { nextDir, tracePath } = nextBuildOutput();
+
+    expect(ensureMiddlewareTraceHasCommonJsMarker(nextDir)).toEqual({
+      added: true,
+    });
+
+    const after = JSON.parse(readFileSync(tracePath, "utf8")) as {
+      version: number;
+      files: string[];
+    };
+    expect(after).toEqual({
+      version: 1,
+      files: ["chunks/proxy.js", MIDDLEWARE_NFT_COMMONJS_MARKER],
+    });
+  });
+
+  it("leaves middleware.js.nft.json untouched when ../package.json is already listed", () => {
+    const { nextDir, tracePath } = nextBuildOutput({
+      files: ["chunks/proxy.js", MIDDLEWARE_NFT_COMMONJS_MARKER],
+    });
+    const before = readFileSync(tracePath, "utf8");
+
+    expect(ensureMiddlewareTraceHasCommonJsMarker(nextDir)).toEqual({
+      added: false,
+    });
+    expect(readFileSync(tracePath, "utf8")).toBe(before);
+  });
+
+  it("also adds .next/package.json to adapter _middleware.func output when present", () => {
+    const { nextDir, adapterConfigPath } = nextBuildOutput({
+      adapterConfig: {
+        handler: "___next_launcher.cjs",
+        filePathMap: { [PROXY_ENTRY]: PROXY_ENTRY },
+        fileHashes: { [PROXY_ENTRY]: "abc" },
+      },
+    });
+
+    expect(ensureMiddlewareTraceHasCommonJsMarker(nextDir)).toEqual({
+      added: true,
+    });
+
+    const after = JSON.parse(readFileSync(adapterConfigPath, "utf8")) as {
+      filePathMap: Record<string, string>;
+      fileHashes: Record<string, string>;
+    };
+    expect(after.filePathMap[COMMONJS_MARKER]).toBe(COMMONJS_MARKER);
+    expect(after.fileHashes[COMMONJS_MARKER]).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("refuses a build with no middleware.js.nft.json", () => {
+    const { nextDir } = nextBuildOutput({ trace: false });
+    expect(() => ensureMiddlewareTraceHasCommonJsMarker(nextDir)).toThrow(
+      /middleware\.js\.nft\.json/
+    );
+  });
+
+  it.each([
+    { outcome: "is missing", marker: null },
+    { outcome: 'says "type": "module"', marker: '{"type": "module"}' },
+    { outcome: "names no type", marker: "{}" },
+  ])("refuses a build whose .next/package.json $outcome", ({ marker }) => {
+    const { nextDir } = nextBuildOutput({ marker });
+    expect(() => ensureMiddlewareTraceHasCommonJsMarker(nextDir)).toThrow(
+      /\.next\/package\.json/
+    );
   });
 });
 

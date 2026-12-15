@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import config from "../vercel.json" with { type: "json" };
 
-// vercel.json is read by `vercel build` in the production deploy only: Vercel
-// builds nothing from Git.
+// vercel.json is read by Vercel on production Git deploys from main and by
+// `vercel build` during manual prebuilt deploys. Preview branches stay off.
 
 describe("vercel.json", () => {
   it("runs the website and its default functions in Singapore", () => {
@@ -12,8 +12,11 @@ describe("vercel.json", () => {
     expect(config.regions).toEqual(["sin1"]);
   });
 
-  it("keeps Git deployments, and so previews, off", () => {
-    expect(config.git.deploymentEnabled).toBe(false);
+  it("auto-deploys main from Git while keeping all preview branches off", () => {
+    expect(config.git.deploymentEnabled).toEqual({
+      "**": false,
+      main: true,
+    });
   });
 
   it("has no build command of its own: vercel-build needs no database", () => {
