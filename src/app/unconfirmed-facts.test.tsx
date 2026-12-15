@@ -6,7 +6,6 @@ import PrivacyPage from "@/app/(public)/(legal)/privacy/page";
 import SafeguardingPage from "@/app/(public)/(legal)/safeguarding/page";
 import TermsPage from "@/app/(public)/(legal)/terms/page";
 import AboutPage from "@/app/(public)/about/page";
-import { FactChecks } from "@/app/(public)/blog/_components/fact-checks";
 import ContactPage from "@/app/(public)/contact/page";
 import DonatePage from "@/app/(public)/donate/page";
 import PricingPage from "@/app/(public)/pricing/page";
@@ -70,7 +69,6 @@ function leftovers(html: string): string[] {
 
 const PAGES: Record<string, ComponentType> = {
   "/about": AboutPage,
-  "/blog (fact checks)": FactChecks,
   "/contact": ContactPage,
   "/donate": DonatePage,
   "/refunds": RefundsPage,
@@ -256,11 +254,5 @@ describe("other pages in production", () => {
     expect(visibleText(html)).not.toContain(
       messages.schools.contact.contactLabel
     );
-  });
-
-  it("the blog's fact checks leave out the line asking for an email", async () => {
-    const text = visibleText(await render(FactChecks, "production"));
-    expect(text).not.toContain(messages.stories.checks.mistake);
-    expect(text).toContain(messages.stories.checks.points.sources);
   });
 });

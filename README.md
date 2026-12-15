@@ -392,7 +392,7 @@ All versions are pinned exactly in `package.json`.
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | [0001](docs/adr/0001-ci-e2e-and-prebuilt-deploys.md)          | CI runs E2E on its own Postgres; production deploys are prebuilt by GitHub Actions; no Vercel previews or staging               |
 | [0002](docs/adr/0002-module-layout.md)                        | Server code splits into foundations and domain modules                                                                          |
-| [0003](docs/adr/0003-labelled-ai-illustrations.md)            | AI illustrations are labelled                                                                                                   |
+| [0003](docs/adr/0003-labelled-ai-illustrations.md)            | Site illustrations vs real photos (public AI labels superseded; internal provenance retained)                                   |
 | [0004](docs/adr/0004-entry-status-values-up-front.md)         | The entry status enum holds every value from the start (see [Rule F2](#rule-f2-a-new-enum-value-ships-before-anything-uses-it)) |
 | [0005](docs/adr/0005-better-auth-behind-identity.md)          | Better Auth sits behind `identity/`                                                                                             |
 | [0006](docs/adr/0006-encrypted-phones-and-foa-phone-codes.md) | Phones are encrypted contacts, identity is email-only                                                                           |
@@ -1634,7 +1634,7 @@ Missing jobs: a payment reconciliation sweep.
 │   ├── lib/                   shared pure helpers: routes, CSP, security headers, SEO, observability
 │   ├── i18n/                  next-intl config, formats, message loading
 │   ├── content/               static copy: awareness, stories, legal drafts, competitions, sample data
-│   ├── assets/                fonts, site photos, AI illustrations (ADR 0003)
+│   ├── assets/                fonts, site photos, site illustrations (ADR 0003)
 │   ├── test/                  Seam 1 harness, PGlite helpers, fakes/
 │   ├── proxy.ts, request-proxy.ts   request proxy (redirects, 404s, nonce CSP)
 │   ├── env.ts, env.schema.ts  environment parsing and rules
@@ -1647,8 +1647,6 @@ Missing jobs: a payment reconciliation sweep.
 ├── public/                    favicon and brand files (public/brand/README.md: the logo is a registered mark)
 ├── fixtures/media/            sample media for tests
 ├── docs/                      ADRs, database guide, media activation, VPS exit (preservation, Sentry, Neon rehearsal)
-├── docker-compose.yml         local stack: Postgres, migrate, app
-├── Dockerfile                 local targets: build, migrate, runner
 ├── .github/                   actions/setup, workflows/ (ci.yml, deploy-production.yml, e2e.yml, uptime.yml)
 ├── next.config.ts             headers, CSP, next-intl plugin
 ├── vercel.json                region sin1, Git deployments off, Queue triggers, nightly Schedule
@@ -1896,10 +1894,10 @@ Production is never seeded. The live deployment serves traffic on the new schema
 
 `pnpm db:seed` (`scripts/seed.ts`) fills a database with realistic fake records. It is idempotent.
 
-| `APP_ENV`          | What happens                                                                                                                                                                                                                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `local` or unset   | Seeds only a database on `localhost`, `127.0.0.1`, `[::1]` or the Compose `db` host, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_worker`, `foa_migrator`, and the retired VPS names `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
-| `ci`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                                                         |
+| `APP_ENV`          | What happens                                                                                                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local` or unset   | Seeds only a database on `localhost`, `127.0.0.1` or `[::1]`, and refuses deployed role and database names (`postgres`, `foa_app`, `foa_worker`, `foa_migrator`, and the retired VPS names `staging_*`, `nonprod_*`, `foa_staging`, `foa_seed`, `foa_pr*`, `foa_br*`) even through a tunnel |
+| `ci`, `production` | Exits 0 without connecting                                                                                                                                                                                                                                                                  |
 
 The seeders run in the order in `src/server/seed/index.ts`: accounts first ([Signing in locally](#signing-in-locally)), then roles, competitions, judging, consent, files, settings, safeguarding, institutions, registrations, payments, refunds, guardians and children, the ledger, notifications, contact, the CMS, posts, and the repo's five stories as posts. Tests use the same **seed builders**.
 
@@ -1950,34 +1948,31 @@ A local run needs no provider accounts. Outside production, email and SMS go to 
 
 ### Prerequisites
 
-| Tool       | Version | Notes                                                                                                                            |
-| ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js    | 26.x    | `engines.node`. CI, the Dockerfile and Vercel use Node 26.                                                                       |
-| pnpm       | 12.21.0 | Pinned in `packageManager`. **Node 26 ships without corepack**: `npm install --global pnpm@12.21.0`.                             |
-| PostgreSQL | 18      | Easiest through Docker (`postgres:18.7-trixie`, the same image as CI). A local Postgres needs the `pg_trgm` extension (contrib). |
+| Tool       | Version | Notes                                                                                                |
+| ---------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| Node.js    | 26.x    | `engines.node`. CI and Vercel use Node 26.                                                           |
+| pnpm       | 12.21.0 | Pinned in `packageManager`. **Node 26 ships without corepack**: `npm install --global pnpm@12.21.0`. |
+| PostgreSQL | 18      | Neon dev branch or local Postgres 18 (`pg_trgm` extension required; CI runs `postgres:18.7-trixie`). |
 
 ### First run
 
 ```sh
 pnpm install
-docker compose up -d db          # Postgres 18 on 127.0.0.1:5432, login foa/foa, database foa
-cp .env.example .env             # the defaults point at that database
+cp .env.example .env             # point DATABASE_URL / DIRECT_URL at local Postgres (foa/foa, db foa) or a Neon dev branch
 pnpm db:migrate
-pnpm db:seed                     # seed accounts and data (local only)
+pnpm db:seed                     # seed accounts and data (local Postgres only)
 pnpm dev                         # http://localhost:3000
 ```
 
-Next.js reads `.env` and `.env.local`. The scripts (`db:*`, `admin:*`, the worker, drizzle-kit) load them through `scripts/load-env.ts`. Shell variables win, then `.env.local`, then `.env`. Without Docker, create a role and database matching `.env.example` (`foa`/`foa`, database `foa`).
-
-The root `docker-compose.yml` has three services: `db` (Postgres 18.7, volume `pgdata18`, `127.0.0.1:5432`), `migrate` (runs `pnpm db:migrate` once) and `app` (the production build with `APP_ENV=local` on `127.0.0.1:3000`). `docker compose up -d --build --wait` runs all three, but does not seed or set `CAPTURE_MAILBOX_TOKEN`. Day to day, start only `db` and use `pnpm dev`.
+Next.js reads `.env` and `.env.local`. The scripts (`db:*`, `admin:*`, the worker, drizzle-kit) load them through `scripts/load-env.ts`. Shell variables win, then `.env.local`, then `.env`. For a local Postgres database, create a role and database matching `.env.example` (`foa`/`foa`, database `foa`).
 
 ### Developing on a laptop
 
 Development runs on the owner's laptop, not on the VPS (#311). The VPS is going away (#315), and nothing in day-to-day work needs it.
 
 - **Workspace:** a normal clone of `SiddharthMuramkar/friends-of-animals` on the laptop, branches and PRs as in [How to work a ticket](#how-to-work-a-ticket). Herdr uses the laptop's own core; agents run there and stop when the laptop sleeps. Claude Code on the web and Codespaces are optional later, not part of the move.
-- **Tools:** Node 26, pnpm 12.21.0 (`npm install --global pnpm@12.21.0`), Docker for Postgres 18. See [Prerequisites](#prerequisites).
-- **Databases:** the root Compose `db` service for `pnpm dev`, seeding, `pnpm test:pg` and Playwright; Vitest makes its own PGlite database in memory. The seed, `test:pg` and Playwright fixtures refuse a database that isn't on localhost.
+- **Tools:** Node 26, pnpm 12.21.0 (`npm install --global pnpm@12.21.0`), local Postgres 18 or a Neon dev branch. See [Prerequisites](#prerequisites).
+- **Databases:** a local Postgres 18 instance (or Neon dev branch for `pnpm dev`) for seeding, `pnpm test:pg` and Playwright; Vitest makes its own PGlite database in memory. The seed, `test:pg` and Playwright fixtures refuse a database that isn't on localhost.
 - **Providers:** the capture mailbox for email and SMS, the test checkout for payments, the disk store for files. See [What works locally and what needs real keys](#what-works-locally-and-what-needs-real-keys).
 - **No production anything:** no production Neon branch, connection address, field key, auth secret or provider key on the laptop, in agent shells or in CI. An integration test against a real service uses dedicated test credentials on purpose. `.env.local` holds local values only.
 - **Full checks:** GitHub CI. Add the `full-ci` label to every PR before merging ([The CI workflow](#the-ci-workflow)); it runs real Postgres and the browser journeys.
@@ -2004,7 +1999,7 @@ There is no password. You sign in with a one-time **sign-in code**. Outside prod
 curl -s http://localhost:3000/api/capture-mailbox \
   -H "x-capture-mailbox-token: $CAPTURE_MAILBOX_TOKEN" -H "x-capture-mailbox-to: $ADDRESS"
 # 2. Straight from the database:
-docker compose exec db psql -U foa -d foa -c \
+psql "$DATABASE_URL" -c \
   "select to_address, body_text, created_at from captured_message order by created_at desc limit 5"
 ```
 
@@ -2166,8 +2161,7 @@ describe("someUseCase", () => {
 PGlite has one connection, so it can't show two requests racing. `*.pg.test.ts` files use `createPgWorld()` from `src/test/pg.ts`: the same use cases and fakes over a real Postgres pool, a second client (`world.sql`) to hold locks, and `world.waitForLockWaiters(n)`. One file runs at a time. It reads `DIRECT_URL` (or `DATABASE_URL`) from the environment, not `.env`, and the URL must pass the local-seed guard. Tests leave rows behind, so use a throwaway database:
 
 ```sh
-docker compose up -d db
-docker compose exec db createdb -U foa foa_pg
+createdb -U foa foa_pg
 export DIRECT_URL=postgres://foa:foa@localhost:5432/foa_pg
 pnpm db:migrate && pnpm test:pg
 ```
@@ -2207,7 +2201,6 @@ Playwright never starts a server. It tests whatever `PLAYWRIGHT_BASE_URL` points
 ### Run one journey locally
 
 ```sh
-docker compose up -d db
 cp .env.example .env
 pnpm install
 export CAPTURE_MAILBOX_TOKEN="$(openssl rand -hex 32)"   # the server and Playwright share it

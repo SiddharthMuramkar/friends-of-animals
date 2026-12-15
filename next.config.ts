@@ -30,12 +30,10 @@ if (factsWarning) console.warn(factsWarning);
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
-  // Self-contained server in .next/standalone, used by the Docker image.
-  output: "standalone",
   outputFileTracingIncludes: {
     "/api/queues/media": [HOSTED_IMAGE_JOB_PATH],
   },
-  // No `X-Powered-By: Next.js` (the standalone server sends it by default).
+  // No `X-Powered-By: Next.js` header.
   poweredByHeader: false,
   // Consent bearer URLs and bound action arguments are private, including
   // the render-path timing recorded by the development request logger.

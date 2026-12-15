@@ -156,16 +156,3 @@ export function creditFor(id: SiteImageId): Credit {
   if (!credit) throw new Error(`No credit for image ${id}`);
   return credit;
 }
-
-/** CC BY and CC BY-SA require attribution where the image is shown. */
-export function needsVisibleCredit(licence: Licence): boolean {
-  return licence.startsWith("CC-BY");
-}
-
-/** "Photo: Slyronit, CC BY-SA 4.0" */
-export function shortCredit({
-  author,
-  licence,
-}: Pick<Credit, "author" | "licence">): string {
-  return `Photo: ${author}, ${LICENCE_LABEL[licence]}`;
-}

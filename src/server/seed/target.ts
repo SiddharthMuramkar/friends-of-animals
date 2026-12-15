@@ -4,11 +4,8 @@ export type SeedTarget =
   | { seed: true; url: string }
   | { seed: false; reason: string };
 
-/**
- * Hosts a local seed may connect to: this machine, or the `db` service of
- * docker-compose.yml.
- */
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "db"]);
+/** Hosts a local seed may connect to on this machine. */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
  * Production's roles (src/server/db/bootstrap/roles.sql) and the retired VPS
@@ -69,8 +66,7 @@ export function notLocal(
   if (!LOCAL_HOSTS.has(host)) {
     return (
       `DIRECT_URL points at ${host}: ${purpose} ` +
-      `goes only into a database on this machine or the Compose db ` +
-      `service (${[...LOCAL_HOSTS].join(", ")}).`
+      `goes only into a database on this machine (${[...LOCAL_HOSTS].join(", ")}).`
     );
   }
   const role = decodeURIComponent(parsed.username);
@@ -78,8 +74,8 @@ export function notLocal(
   if (DEPLOYED_ROLE.test(role) || DEPLOYED_DATABASE.test(database)) {
     return (
       `DIRECT_URL uses the deployed role or database ` +
-      `${role}@${database} (a tunnel?): ${purpose} uses the Compose ` +
-      `login, foa@foa.`
+      `${role}@${database} (a tunnel?): ${purpose} uses a local development ` +
+      `login, such as foa@foa.`
     );
   }
   return undefined;

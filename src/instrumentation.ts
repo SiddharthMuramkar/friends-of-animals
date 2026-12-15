@@ -2,9 +2,9 @@ import type { Instrumentation } from "next";
 
 /**
  * Next.js calls `register` once when a server instance starts, before it
- * serves a request: `next start`, the standalone server, `next dev`, and each
- * Vercel Function instance. `next build` doesn't call it (checked on Next
- * 16.4), so the build still needs no database.
+ * serves a request: `next start`, `next dev`, and each Vercel Function
+ * instance. `next build` doesn't call it (checked on Next 16.4), so the
+ * build still needs no database.
  */
 export async function register() {
   // The Node.js-only half lives in its own module so the Edge build of this

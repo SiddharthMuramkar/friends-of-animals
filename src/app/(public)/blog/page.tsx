@@ -17,8 +17,6 @@ import { splitFeatured } from "@/server/modules/cms/domain/post-listing";
 import type { PostCard } from "@/server/modules/cms/domain/post-view";
 import { loadPublishedPosts } from "@/server/modules/cms/posts/loaders";
 
-import { FactChecks } from "./_components/fact-checks";
-
 const AUDIENCE_TONE = {
   kids: "green",
   families: "blue",
@@ -142,8 +140,6 @@ export default async function Page() {
             </ul>
           </>
         ) : null}
-
-        <FactChecks className="mt-16 max-w-3xl" />
       </Section>
     </>
   );

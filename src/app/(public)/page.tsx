@@ -13,7 +13,6 @@ import { SiteLink } from "@/components/site/site-link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
-import { AiMark } from "@/components/art/ai-mark";
 import { Illustration } from "@/components/art/illustration";
 import { LivingIllustration } from "@/components/art/living-illustration";
 import { type Sticker, StickerScatter } from "@/components/art/sticker-scatter";
@@ -150,9 +149,7 @@ function Hero({ home }: { home: HomeLayout }) {
             wakes over the first 40% of a screen of scroll. Only from xl:
             narrower, it would cover the teal tile, crowd the buttons or
             float below the caption, and on tablets it would lie below the
-            fold. It sits right under "Children's art…", so it carries the
-            visible AI mark: no one should take it for a child's drawing
-            (ADR 0003). Screen readers skip this whole layer. */}
+            fold. Screen readers skip this whole layer. */}
         <div className={cn(HERO_COLUMNS, "hidden h-full xl:grid")}>
           <div
             className={cn(HERO_PHOTO_COLUMN, "relative h-full lg:col-start-2")}
@@ -164,7 +161,6 @@ function Hero({ home }: { home: HomeLayout }) {
                 decorative
                 className="w-full"
               />
-              <AiMark className="absolute bottom-3 left-full ms-1" />
             </span>
           </div>
         </div>

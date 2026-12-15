@@ -1,7 +1,7 @@
 /**
  * The security response headers other than the CSP, sent on every route
- * (HTML and static assets) by `headers()` in next.config.ts. That applies on
- * Vercel and in the standalone server alike. The CSP is built in ./csp.ts.
+ * (HTML and static assets) by `headers()` in next.config.ts. The CSP is
+ * built in ./csp.ts.
  * X-Frame-Options stays: browsers ignore the CSP's `frame-ancestors 'none'`
  * while the policy is report-only on ci and production (HR-19).
  *

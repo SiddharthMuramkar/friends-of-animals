@@ -13,11 +13,10 @@ describe("seedTarget", () => {
     expect(seedTarget({ DIRECT_URL })).toEqual({ seed: true, url: DIRECT_URL });
   });
 
-  it("seeds a local database on this machine or in Compose", () => {
+  it("seeds a local database on this machine", () => {
     for (const url of [
       "postgres://foa:foa@127.0.0.1:5432/foa",
       "postgres://foa:foa@[::1]:5432/foa",
-      "postgres://foa:foa@db:5432/foa",
     ]) {
       expect(seedTarget({ DIRECT_URL: url })).toEqual({ seed: true, url });
     }

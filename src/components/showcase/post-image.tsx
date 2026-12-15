@@ -5,7 +5,7 @@ import { storyCoverArt } from "@/content/stories";
 import type { PostImage } from "@/server/modules/cms/domain/post-view";
 import { cn } from "@/lib/utils";
 
-import { ArtCover, CardCover, CardCredit, TileCover } from "./card-cover";
+import { ArtCover, CardCover, TileCover } from "./card-cover";
 
 // An uploaded image's public copy is already a resized WebP with its
 // metadata stripped (post_cover_1200, post_inline_960), so next/image
@@ -70,7 +70,7 @@ export function PostPhoto({
 
 /**
  * A card's cover: the photo cropped to 4:3; with no photo, the story's
- * illustrated cover (an AI illustration) or the tile pattern.
+ * illustrated cover or the tile pattern.
  */
 export function PostCover({
   image,
@@ -112,17 +112,4 @@ export function PostCover({
       />
     </div>
   );
-}
-
-/** The place and credit under a card, for a site photo cover. */
-export function PostCoverCredit({
-  image,
-  className,
-}: {
-  image: PostImage | null;
-  className?: string;
-}) {
-  return image?.source === "site" ? (
-    <CardCredit id={image.id} className={className} />
-  ) : null;
 }

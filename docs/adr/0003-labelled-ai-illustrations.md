@@ -1,8 +1,10 @@
 ---
-Status: accepted
+Status: superseded
 ---
 
 # Labelled AI illustrations, real photos
+
+> **Superseded:** Public "AI illustration" badges (`<AiMark>`), alt-text prefixes, the footer disclosure, and the `/credits` AI provenance section were removed prior to production launch. Every Photo remains a real, credited photograph in `src/lib/images` (`ai: z.literal(false)`), and `src/assets/site-art/art.json` plus source file IPTC metadata continue to retain internal provenance.
 
 The public site may show AI-made Illustrations, each one labelled, while every
 Photo stays a real, credited photograph. This answers the owner's ruling on

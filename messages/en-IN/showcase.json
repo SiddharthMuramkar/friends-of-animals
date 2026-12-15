@@ -1,8 +1,6 @@
 {
   "showcase": {
     "quote": {
-      "source": "Source",
-      "sourceOf": "Source of the quote by {author}",
       "translatedBy": "translated by {name}",
       "inSimpleWords": "In simple words",
       "original": "In the original"
@@ -16,7 +14,6 @@
       "tryThis": "Try this",
       "forGrownUps": "For grown-ups",
       "why": "Why it matters",
-      "sources": "Sources",
       "safety": "If any animal bites or scratches you, tell a grown-up right away."
     },
     "story": {

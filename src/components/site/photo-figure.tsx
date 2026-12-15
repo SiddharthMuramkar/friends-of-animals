@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { needsVisibleCredit, shortCredit } from "@/lib/images/credits";
 import { type SiteImageId, siteImage } from "@/lib/images";
 import { cn } from "@/lib/utils";
 
@@ -36,13 +35,11 @@ export type PhotoProps = {
   /** One logo-tile-coloured rounded square peeking from a corner. */
   frame?: keyof typeof TILE;
   frameCorner?: keyof typeof CORNER;
-  /** Defaults to on for CC BY and CC BY-SA images, which require it. */
-  showCredit?: boolean;
-  /** Translated caption; the verified place is always added after it. */
+  /** Translated caption. */
   caption?: string;
   /**
    * Show the caption as a handwritten note pinned over the photo's bottom
-   * edge, with the place and credit on the line below. Keep it to 5 words.
+   * edge. Keep it to 5 words.
    */
   captionNote?: keyof typeof NOTE;
   /** Classes for the image, e.g. "aspect-4/5" to crop with object-cover. */
@@ -64,36 +61,16 @@ export function photoImage({ id, sizes, className }: PhotoProps) {
 }
 
 /**
- * A site photo's figure around `image`: the optional tile frame, the
- * caption, the real place and a short credit for CC images.
+ * A site photo's figure around `image`: the optional tile frame and caption.
  */
 export function PhotoFigure({
-  id,
   frame,
   frameCorner = "top-left",
-  showCredit,
   caption,
   captionNote,
   figureClassName,
   image,
 }: PhotoProps & { image: ReactNode }) {
-  const { credit } = siteImage(id);
-  const creditVisible = showCredit ?? needsVisibleCredit(credit.licence);
-  const hasCaption = caption !== undefined || creditVisible;
-  const placeAndCredit = (
-    <>
-      {credit.place ? <span className="min-w-0">{credit.place}</span> : null}
-      {creditVisible ? (
-        <a
-          href={credit.sourceUrl}
-          className="inline-flex min-h-6 max-w-full items-center wrap-anywhere underline decoration-1 underline-offset-2 hover:text-foreground"
-        >
-          {shortCredit(credit)}
-        </a>
-      ) : null}
-    </>
-  );
-
   return (
     <figure className={cn("relative", figureClassName)}>
       <div className="relative isolate">
@@ -109,15 +86,15 @@ export function PhotoFigure({
         ) : null}
         {image}
       </div>
-      {hasCaption ? (
+      {caption ? (
         <figcaption
           className={cn(
-            "mt-2 flex flex-wrap gap-x-2 text-sm text-muted-foreground",
+            "mt-2 text-sm text-foreground",
             captionNote &&
-              "relative -mt-5 flex-col items-start gap-y-2 px-3 max-sm:text-xs"
+              "relative -mt-5 flex flex-col items-start px-3 max-sm:text-xs"
           )}
         >
-          {caption && captionNote ? (
+          {captionNote ? (
             <span
               className={cn(
                 "max-w-full -rotate-2 rounded-2xl px-3 py-1 font-hand text-base leading-snug text-neutral-900 shadow-warm sm:text-lead",
@@ -126,15 +103,8 @@ export function PhotoFigure({
             >
               {caption}
             </span>
-          ) : caption ? (
-            <span className="min-w-0 text-foreground">{caption}</span>
-          ) : null}
-          {captionNote ? (
-            <span className="flex min-w-0 max-w-full flex-wrap gap-x-2">
-              {placeAndCredit}
-            </span>
           ) : (
-            placeAndCredit
+            caption
           )}
         </figcaption>
       ) : null}

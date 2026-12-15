@@ -2,7 +2,6 @@ import { getTranslations } from "next-intl/server";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
-import { AiMark } from "@/components/art/ai-mark";
 import { NEIGHBOURS } from "@/content/awareness/neighbours";
 import { STREET_SCENE } from "@/content/awareness/street-scene";
 import { siteArt } from "@/lib/art";
@@ -96,12 +95,8 @@ export async function StreetScene({ className }: { className?: string }) {
           ))}
         </ul>
       </div>
-      {/* The AI mark sits under the picture, not on it: every corner of the
-          street has a neighbour, and on phones a corner mark covered the
-          cow's ring. */}
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-2 pt-3 pb-1 text-ink-muted">
-        <span className="min-w-0">{t("caption")}</span>
-        <AiMark className="ms-auto" />
+      <figcaption className="px-2 pt-3 pb-1 text-ink-muted">
+        {t("caption")}
       </figcaption>
     </figure>
   );

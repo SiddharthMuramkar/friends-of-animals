@@ -117,10 +117,10 @@
       "lead": "The same parts in the dark theme: warm ink-black, never pure black, with the white logo."
     },
     "illustrations": {
-      "lead": "Drawings made with AI until commissioned art arrives. Meaningful ones carry alt text and the AI mark; decorative ones are hidden from screen readers.",
+      "lead": "Site illustrations. Meaningful ones carry descriptive alt text; decorative ones are hidden from screen readers.",
       "illustration": "Illustration",
-      "meaningful": "Meaningful: alt text and the AI mark",
-      "decorative": "Decorative: empty alt text, no mark",
+      "meaningful": "Meaningful: descriptive alt text",
+      "decorative": "Decorative: empty alt text",
       "figure": "Framed, as a story’s cover on its page",
       "living": "Living illustration",
       "livingNote": "Steps through its frames as you scroll; with reduced motion, it rests on its last frame.",
@@ -129,9 +129,7 @@
       "kolam": "Kolam divider",
       "explain": "Explain state, with a waiting drawing",
       "explainTitle": "This page opens soon",
-      "explainBody": "We are still putting it together. When it is ready, you will find it right here.",
-      "mark": "AI mark",
-      "markNote": "Beside meaningful art only. Screen readers get the same words from the alt text."
+      "explainBody": "We are still putting it together. When it is ready, you will find it right here."
     }
   }
 }

@@ -7,7 +7,6 @@ import { Eyebrow } from "@/components/site/heading";
 import { Photo } from "@/components/site/photo";
 import {
   SEASONAL_MONTHS,
-  SEASONAL_SOURCES,
   seasonalGuideFor,
   type SeasonalMonth,
 } from "@/content/awareness/seasonal";
@@ -223,21 +222,6 @@ async function SeasonalCopy({
         <p>
           <strong>{t("why")}:</strong> {entry.why}
         </p>
-        <div>
-          <p className="text-sm font-semibold">{t("sources")}</p>
-          <ul className="mt-1 space-y-1 text-sm">
-            {entry.sources.map((id) => (
-              <li key={id}>
-                <a
-                  href={SEASONAL_SOURCES[id].url}
-                  className="inline-flex min-h-6 max-w-full items-center text-link wrap-anywhere underline underline-offset-2 hover:text-link-hover"
-                >
-                  {SEASONAL_SOURCES[id].label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
       </Disclosure>
       <p className="mt-4 text-sm text-ink-muted">{t("safety")}</p>
     </div>
