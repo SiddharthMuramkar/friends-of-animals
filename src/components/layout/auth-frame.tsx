@@ -8,6 +8,7 @@ import { SiteLink } from "@/components/site/site-link";
 import { SkipLink } from "@/components/site/skip-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 
 import { PageMain } from "./page-main";
 
@@ -20,41 +21,33 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="border-b border-border bg-background">
+      <header className="bg-surface-muted">
         <SkipLink targetId="auth-main">{tc("skipLink")}</SkipLink>
         <HeaderHeightSync />
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <SiteLink
             href={ROUTES.home.path}
             aria-label={tn("homeLink")}
-            className="min-w-0 rounded-xl"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface hover:text-ink"
           >
-            <Logo className="h-10 w-auto max-w-full sm:h-12" />
+            <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
+            {tc("siteName")}
           </SiteLink>
-          <div className="flex flex-wrap items-center gap-2">
-            <SiteLink
-              href={ROUTES.home.path}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold text-link hover:bg-surface-muted"
-            >
-              <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
-              {t("backHome")}
-            </SiteLink>
-            <ThemeToggle
-              labels={{
-                toDark: tc("theme.toDark"),
-                toLight: tc("theme.toLight"),
-                dark: tc("theme.dark"),
-                light: tc("theme.light"),
-              }}
-            />
-          </div>
+          <ThemeToggle
+            labels={{
+              toDark: tc("theme.toDark"),
+              toLight: tc("theme.toLight"),
+              dark: tc("theme.dark"),
+              light: tc("theme.light"),
+            }}
+          />
         </div>
       </header>
-      <PageMain id="auth-main" className="bg-surface-muted">
+      <PageMain id="auth-main" className="flex flex-col bg-surface-muted">
         {children}
       </PageMain>
-      <footer className="border-t border-border bg-background">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-ink-muted sm:px-6">
+      <footer className="border-t border-border bg-surface-muted">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-4 text-sm text-ink-muted sm:px-6">
           <p className="text-ink-muted">{tc("siteName")}</p>
           <nav aria-label={t("supportLinks")}>
             <ul className="flex flex-wrap gap-x-5">
@@ -81,22 +74,48 @@ export function AuthCard({
   eyebrow,
   title,
   lead,
+  showLogo = true,
+  companion,
   children,
 }: {
-  eyebrow: ReactNode;
+  eyebrow?: ReactNode;
   title: ReactNode;
   lead: ReactNode;
+  showLogo?: boolean;
+  companion?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:py-12">
-      <div className="rounded-3xl border border-border bg-surface p-5 shadow-warm sm:p-8">
-        <header className="mb-6">
-          <p className="mb-2 text-sm font-semibold text-ink-muted">{eyebrow}</p>
-          <h1 className="text-h2 leading-tight font-extrabold text-ink">
+    <div
+      className={cn(
+        "mx-auto w-full max-w-[27rem] px-4 py-6 sm:my-auto sm:py-10",
+        companion && "pt-14 sm:pt-16"
+      )}
+    >
+      <div className="relative rounded-3xl border border-border bg-surface p-5 shadow-warm sm:p-8">
+        {companion ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-6 bottom-full w-14 translate-y-[6px] select-none sm:w-16"
+          >
+            {companion}
+          </div>
+        ) : null}
+        <header className="mb-6 text-center">
+          {showLogo ? (
+            <div className="mb-5 flex justify-center">
+              <Logo className="h-12 w-auto max-w-full sm:h-14" />
+            </div>
+          ) : null}
+          {eyebrow ? (
+            <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink-faint uppercase">
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="text-h3 leading-tight font-extrabold text-ink">
             {title}
           </h1>
-          <p className="mt-3 text-ink-muted">{lead}</p>
+          <p className="mt-2 text-sm text-ink-muted">{lead}</p>
         </header>
         {children}
       </div>

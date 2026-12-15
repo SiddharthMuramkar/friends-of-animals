@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHtml, visibleText } from "@/test/render";
-import { AuthMethodView } from "./auth-page";
+import { AuthMethodView, GoogleSignInError } from "./auth-page";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
+vi.mock("next/image", () => import("@/test/next-image"));
 
 describe("passwordless authentication", () => {
   it.each(["sign-in", "sign-up"] as const)(
@@ -61,6 +62,23 @@ describe("passwordless authentication", () => {
     expect(html).not.toContain("<form");
   });
 
+  it("separates Google and email with a divider when both are enabled", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-in"
+        methods={{ email: true, google: true }}
+      />
+    );
+    const text = visibleText(html);
+    expect(text).toContain("Continue with Google");
+    expect(text).toContain("or use email");
+    expect(text).toContain("Email me a code");
+    expect(text).not.toContain("Step 1 of 2");
+    expect(text.indexOf("Continue with Google")).toBeLessThan(
+      text.indexOf("or use email")
+    );
+  });
+
   it("keeps Google off sign-up when it is enabled for sign-in", async () => {
     const html = await renderHtml(
       <AuthMethodView
@@ -97,5 +115,33 @@ describe("passwordless authentication", () => {
     );
     expect(html).toContain('href="/sign-in"');
     expect(html).not.toContain("<form");
+  });
+
+  it("renders human-readable callback errors without swallowing unknown codes", async () => {
+    const cancelled = await renderHtml(
+      <GoogleSignInError error="access_denied" />
+    );
+    expect(cancelled).toContain('role="alert"');
+    expect(visibleText(cancelled)).toContain("Google sign-in was cancelled.");
+
+    const unknown = await renderHtml(
+      <GoogleSignInError error="unexpected_oauth_code" />
+    );
+    expect(unknown).toContain('role="alert"');
+    expect(visibleText(unknown)).toContain("We couldn't complete sign-in.");
+    expect(visibleText(unknown)).not.toContain("unexpected_oauth_code");
+
+    const noAccount = await renderHtml(
+      <GoogleSignInError
+        error="no_account"
+        next="/events/compassion-workshop"
+      />
+    );
+    expect(visibleText(noAccount)).toContain(
+      "There's no account with this email address yet."
+    );
+    expect(noAccount).toContain(
+      'href="/sign-up?next=%2Fevents%2Fcompassion-workshop"'
+    );
   });
 });
