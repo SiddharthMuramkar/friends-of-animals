@@ -41,6 +41,8 @@ export function CodeForm({
   signUpPath,
   consentField,
   next,
+  submitVariant = "primary",
+  showFirstStepProgress = true,
 }: {
   action: (previous: CodeFormView, formData: FormData) => Promise<CodeFormView>;
   intent: "sign-up" | "sign-in";
@@ -50,6 +52,8 @@ export function CodeForm({
   /** By email, to sign up: the optional messages consent box (#64). */
   consentField?: ReactNode;
   next?: string | undefined;
+  submitVariant?: "primary" | "secondary";
+  showFirstStepProgress?: boolean;
 }) {
   const [view, formAction] = useActionState(action, START_VIEW);
   const { text } = view;
@@ -88,9 +92,11 @@ export function CodeForm({
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <input type="hidden" name="from" value={view.step} />
 
-      <p className="text-sm font-semibold text-ink-muted">
-        {labels.progress[view.step]}
-      </p>
+      {showFirstStepProgress || view.step === "code" ? (
+        <p className="text-sm font-semibold text-ink-muted">
+          {labels.progress[view.step]}
+        </p>
+      ) : null}
 
       {text.alert ? (
         <FormAlert tone="danger" label={labels.problem} tabIndex={-1}>
@@ -146,6 +152,7 @@ export function CodeForm({
             <SubmitButton
               name="step"
               value="contact"
+              variant={submitVariant}
               pendingLabel={labels.sending}
               className="w-full"
             >

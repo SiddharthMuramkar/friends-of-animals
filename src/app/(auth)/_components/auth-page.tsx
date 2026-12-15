@@ -2,9 +2,10 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
+import { Illustration } from "@/components/art/illustration";
 import { FormAlert } from "@/components/form";
 import { AuthCard } from "@/components/layout/auth-frame";
-import { buttonStyles } from "@/components/site/button-styles";
+import { Callout } from "@/components/site/callout";
 import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -20,9 +21,16 @@ import {
 } from "../_lib/sign-in-methods";
 import { CodeForm } from "./code-form";
 import { EmailOffCallout } from "./email-off-callout";
+import { GoogleSignInButton } from "./google-sign-in-button";
 
 type Intent = "sign-in" | "sign-up";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function firstParam(value: string | string[] | undefined): string | null {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const trimmed = raw?.trim();
+  return trimmed ? trimmed : null;
+}
 
 /** The shared passwordless auth page. */
 export async function AuthPage({
@@ -41,9 +49,13 @@ export async function AuthPage({
   );
   return (
     <AuthCard
-      eyebrow={page("eyebrow")}
       title={page("title")}
       lead={page("lead")}
+      companion={
+        intent === "sign-in" ? (
+          <Illustration id="sticker-puppy" sizes="64px" decorative />
+        ) : undefined
+      }
     >
       <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
         <AuthMethod
@@ -73,15 +85,18 @@ async function AuthMethod({
   if (actor.kind === "user") redirect(next ?? APP_ROUTES.dashboard);
   const options = published ?? (await readAuthPageOptions(actor, intent));
   const t = await getTranslations("auth");
+  const expired = firstParam(params?.expired) === "1";
+  const authError =
+    firstParam(params?.googleError) ?? firstParam(params?.error);
   return (
     <>
-      {intent === "sign-in" && params?.expired === "1" && (
-        <output className="mb-4 block text-ink-muted">
-          {t("sessionExpired")}
-        </output>
+      {intent === "sign-in" && expired && (
+        <Callout tone="info" className="mb-5">
+          <p>{t("sessionExpired")}</p>
+        </Callout>
       )}
-      {intent === "sign-in" && typeof params?.googleError === "string" && (
-        <GoogleSignInError error={params.googleError} />
+      {intent === "sign-in" && authError && (
+        <GoogleSignInError error={authError} next={next} />
       )}
       <AuthMethodView
         intent={intent}
@@ -93,7 +108,13 @@ async function AuthMethod({
   );
 }
 
-async function GoogleSignInError({ error }: { error: string }) {
+export async function GoogleSignInError({
+  error,
+  next,
+}: {
+  error: string;
+  next?: string | null;
+}) {
   const t = await getTranslations("auth");
   let message: string;
   switch (error) {
@@ -106,13 +127,29 @@ async function GoogleSignInError({ error }: { error: string }) {
     case "no_account":
       message = t("form.alerts.no_account");
       break;
+    case "access_denied":
+    case "cancelled":
+    case "canceled":
+      message = t("google.errors.cancelled");
+      break;
     default:
-      return null;
+      message = t("google.errors.generic");
+      break;
   }
   const callout = await getTranslations("common.callout");
   return (
     <FormAlert tone="danger" label={callout("danger")} className="mb-5">
       <p>{message}</p>
+      {error === "no_account" ? (
+        <p className="mt-2">
+          <SiteLink
+            href={authIntentPath("sign-up", next ?? null)}
+            className={inlineLink}
+          >
+            {t("form.signUpInstead")}
+          </SiteLink>
+        </p>
+      ) : null}
     </FormAlert>
   );
 }
@@ -158,20 +195,20 @@ export async function AuthMethodView({
   ]);
   const otherIntent = intent === "sign-up" ? "sign-in" : "sign-up";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {google && (
-        <a
-          href={
-            next
-              ? `/sign-in/google?next=${encodeURIComponent(next)}`
-              : "/sign-in/google"
-          }
-          className={buttonStyles({
-            variant: methods.email ? "secondary" : "primary",
-          })}
-        >
-          {t("google.continue")}
-        </a>
+        <GoogleSignInButton
+          label={t("google.continue")}
+          pendingLabel={t("google.connecting")}
+          next={next}
+        />
+      )}
+      {google && methods.email && (
+        <div className="flex items-center gap-3 text-xs font-medium text-ink-faint">
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+          <span>{t("orEmail")}</span>
+          <span aria-hidden="true" className="h-px flex-1 bg-border" />
+        </div>
       )}
       {methods.email && (
         <>
@@ -185,6 +222,8 @@ export async function AuthMethodView({
             signUpPath={authIntentPath("sign-up", next)}
             next={next ?? undefined}
             consentField={consentField}
+            submitVariant={google ? "secondary" : "primary"}
+            showFirstStepProgress={!google}
             labels={{
               name: { label: tf("name.label"), hint: tf("name.hint") },
               contact: {
