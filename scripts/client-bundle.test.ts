@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { initialScripts, newerSyntax, prerenderedPage } from "./client-bundle";
+import {
+  initialScripts,
+  isClientChunk,
+  newerSyntax,
+  prerenderedPage,
+} from "./client-bundle";
 
 describe("newerSyntax", () => {
   it("finds a class static block, minified or not", () => {
@@ -63,6 +68,28 @@ describe("initialScripts", () => {
       '<script src="/_next/static/chunks/a.js"></script>' +
       '<script src="https://example.com/x.js"></script>';
     expect(initialScripts(html)).toEqual(["/_next/static/chunks/a.js"]);
+  });
+
+  it("includes immutable client chunks emitted by the Vercel Next adapter", () => {
+    const html =
+      '<script src="/_next/static/immutable/chunks/a.js" async=""></script>';
+    expect(initialScripts(html)).toEqual([
+      "/_next/static/immutable/chunks/a.js",
+    ]);
+  });
+});
+
+describe("isClientChunk", () => {
+  it("matches chunks under chunks/ and immutable/chunks/", () => {
+    expect(isClientChunk("chunks/app/page.js")).toBe(true);
+    expect(isClientChunk("immutable/chunks/1hzdwxayohdrg.js")).toBe(true);
+  });
+
+  it("skips non-JS assets and build manifests", () => {
+    expect(isClientChunk("immutable/chunks/style.css")).toBe(false);
+    expect(isClientChunk("immutable/media/hero.webp")).toBe(false);
+    expect(isClientChunk("buildId123/_buildManifest.js")).toBe(false);
+    expect(isClientChunk("buildId123/_ssgManifest.js")).toBe(false);
   });
 });
 
