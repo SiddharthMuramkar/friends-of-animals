@@ -1,5 +1,8 @@
+import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
+
+import { CiSequencer } from "./src/test/ci-sequencer";
 
 const fromRoot = (path: string) =>
   fileURLToPath(new URL(path, import.meta.url));
@@ -17,7 +20,17 @@ export default defineConfig({
       },
     ],
   },
+  server: {
+    watch: {
+      ignored: [".next", ".foa-build", ".claude/worktrees"].map(
+        (dir) => `${fromRoot(dir)}/**`
+      ),
+    },
+  },
   test: {
+    // PGlite databases are CPU- and memory-heavy. Leave room for the dev server.
+    maxWorkers: Math.min(4, Math.max(1, availableParallelism() - 1)),
+    sequence: { sequencer: CiSequencer },
     include: [
       "src/**/*.test.{ts,tsx}",
       "scripts/**/*.test.ts",

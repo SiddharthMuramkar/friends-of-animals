@@ -8,6 +8,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Local checks
+
+Run the relevant test files or `pnpm test:changed` while editing. GitHub CI runs the full standard suite and a production build for each PR, so use full local checks when the change needs them. On macOS, run full test, build, and typecheck commands under `lockf -k /tmp/heavy.lock`.
+
 ## Branches and worktrees
 
 Every branch and worktree lives as a direct child of `.claude/worktrees/<dir>`, where `<dir>` is the branch name with `/` replaced by `-` (for example, `feat/fix-ledger` → `.claude/worktrees/feat-fix-ledger`).
