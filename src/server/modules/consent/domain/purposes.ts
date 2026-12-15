@@ -8,7 +8,7 @@
 import { GUARDIAN_PURPOSES } from "./guardian-purposes";
 
 /**
- * The two declarations a volunteer applicant makes (#123): the safeguarding
+ * The two declarations a volunteer applicant makes: the safeguarding
  * declaration and the code of conduct. Each is a document staff publish;
  * the volunteers module records the applicant's acceptance when they apply
  * (or accept a newer version), never through `giveConsent`, and a
@@ -21,7 +21,7 @@ export const VOLUNTEER_PURPOSES = [
 export type VolunteerPurpose = (typeof VOLUNTEER_PURPOSES)[number];
 
 /**
- * An adopter's two consents (#130): sharing their contact details with the
+ * An adopter's two consents: sharing their contact details with the
  * listing organisation, given when they apply, and sharing their success
  * story, given when they write it. The adoption module records both on the
  * current document, never through `giveConsent`; the adopter withdraws a
@@ -34,10 +34,10 @@ export const ADOPTION_PURPOSES = [
 export type AdoptionPurpose = (typeof ADOPTION_PURPOSES)[number];
 
 /**
- * `competition_terms` is a competition's own terms (#72), apart from the
- * site's terms of use. The guardian purposes (#82) follow: what a verified
+ * `competition_terms` is a competition's own terms, apart from the
+ * site's terms of use. The guardian purposes follow: what a verified
  * guardian gives and withdraws for a child (./guardian-purposes.ts). Then
- * the volunteer declarations (#123), then the adopter's (#130).
+ * the volunteer declarations, then the adopter's.
  */
 export const CONSENT_PURPOSES = [
   "privacy_notice",
@@ -77,7 +77,7 @@ export const WITHDRAWABLE_PURPOSES = [
   ...GIVABLE_PURPOSES,
   ...GUARDIAN_PURPOSES,
   // An adopter withdraws a success story's consent through the adoption
-  // module (#130).
+  // module.
   "adoption_success_story",
 ] as const satisfies readonly ConsentPurpose[];
 export type WithdrawablePurpose = (typeof WITHDRAWABLE_PURPOSES)[number];
@@ -90,21 +90,21 @@ export const LEGAL_PAGE_PURPOSE = {
 
 /**
  * Only `web_form` is recorded now, by the person themselves or a verified
- * guardian (#82); coordinators' code links and signed forms come with #83.
+ * guardian; coordinators' code links and signed forms come.
  */
 export const CONSENT_METHODS = [
   "web_form",
   "otp_link",
   "paper_form",
   "staff_recorded",
-  // A guardian with no account, verified by an emailed code (#408).
+  // A guardian with no account, verified by an emailed code.
   "email_code",
 ] as const;
 export type ConsentMethod = (typeof CONSENT_METHODS)[number];
 
 /**
  * Whose consent it is: a user's own, or a child's participant profile,
- * given by their guardian (#82).
+ * given by their guardian.
  */
 export const CONSENT_SUBJECT_TYPES = ["user", "participant_profile"] as const;
 export type ConsentSubjectType = (typeof CONSENT_SUBJECT_TYPES)[number];

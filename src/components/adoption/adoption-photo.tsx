@@ -2,7 +2,7 @@ import type { PublicPhoto } from "@/server/modules/adoption";
 import { cn } from "@/lib/utils";
 
 /**
- * An adoption photo's resized copies (#129), served same-origin by
+ * An adoption photo's resized copies, served same-origin by
  * /media/adoption/<photoId>/<kind>. Already WebP with the metadata
  * stripped, so a plain <img> with a srcset picks the size; next/image
  * would only resize them again.

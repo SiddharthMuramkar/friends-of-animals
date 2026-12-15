@@ -1,5 +1,5 @@
 // What to do with a refund, decided from the gateway's own record of the
-// payment's refunds (#80). Approval, a cancellation, a retry and every
+// payment's refunds. Approval, a cancellation, a retry and every
 // refund webhook only name the refund; the use case lists the payment's
 // refunds through the gateway port and applies this decision in one
 // transaction. Because a refund the gateway already holds is adopted, never

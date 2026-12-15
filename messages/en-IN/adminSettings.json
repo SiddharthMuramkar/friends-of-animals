@@ -89,7 +89,7 @@
       "ambassadors": {
         "minMembershipDays": {
           "label": "Ambassador minimum membership duration",
-          "description": "Whole days since joining the FOA community, while currently an active member. Provisional HR-57 default."
+          "description": "Whole days since joining the FOA community, while currently an active member. Provisional default."
         },
         "minAgeYears": {
           "label": "Ambassador minimum age",
@@ -227,11 +227,11 @@
       "privacy": {
         "requestDueDays": {
           "label": "Days to answer an access or correction request",
-          "description": "Days the grievance officer has to answer a request to see or correct someone's data. The queue flags a request once its due date passes. FOA's lawyer still needs to confirm the period (HR-30)."
+          "description": "Days the grievance officer has to answer a request to see or correct someone's data. The queue flags a request once its due date passes. FOA's lawyer still needs to confirm the period."
         },
         "erasureDueDays": {
           "label": "Days to answer an erasure request",
-          "description": "Days the grievance officer has to act on a request to erase someone's data, which also withdraws their consents. FOA's lawyer still needs to confirm the period (HR-30)."
+          "description": "Days the grievance officer has to act on a request to erase someone's data, which also withdraws their consents. FOA's lawyer still needs to confirm the period."
         },
         "exportLinkHours": {
           "label": "Hours a data export can be downloaded",
@@ -239,7 +239,7 @@
         },
         "erasureEnabled": {
           "label": "Erase data on request",
-          "description": "Lets the grievance officer carry out an erasure they have previewed. Erasing can't be undone. Leave it off until FOA's lawyer confirms what an erasure must keep (HR-30)."
+          "description": "Lets the grievance officer carry out an erasure they have previewed. Erasing can't be undone. Leave it off until FOA's lawyer confirms what an erasure must keep."
         },
         "erasureKeepsPayerAccount": {
           "label": "Keep a payer's account while their payment records are kept",
@@ -249,7 +249,7 @@
       "clubs": {
         "enabled": {
           "label": "Clubs open",
-          "description": "Allows club applications, approval and joining. Keep off until M6 safeguarding is signed off."
+          "description": "Allows club applications, approval and joining. Keep off until safeguarding is signed off."
         },
         "maxPerInstitution": {
           "label": "Maximum clubs per institution",
@@ -387,7 +387,7 @@
         },
         "ambassadorApplicationsDays": {
           "label": "Retention of declined ambassador applications",
-          "description": "Days after decline before deletion, unless legally held. HR-31 remains provisional."
+          "description": "Days after decline before deletion, unless legally held. Remains provisional."
         },
         "clubApplicationsDays": {
           "label": "Anonymise closed club records",
@@ -463,7 +463,7 @@
       "invitations": {
         "enabled": {
           "label": "Post-competition invitations",
-          "description": "Invite consenting competition participants after results publish. Keep off until FOA approves HR-58."
+          "description": "Invite consenting competition participants after results publish. Keep off until FOA approves."
         }
       },
       "surveys": {

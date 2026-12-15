@@ -81,7 +81,7 @@ export async function StreetScene({ className }: { className?: string }) {
               }
             >
               {/* Replaces the history entry, scrolls to and focuses the
-                  card: a plain hash link breaks Back (#36). Escape hides
+                  card: a plain hash link breaks Back. Escape hides
                   the name (WCAG 1.4.13). */}
               <DismissibleLink
                 href={`#neighbour-${spot.neighbour}`}

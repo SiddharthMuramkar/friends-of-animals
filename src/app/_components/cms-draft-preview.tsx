@@ -6,7 +6,7 @@ import { buttonStyles } from "@/components/site/button-link";
 import { exitCmsPreviewAction } from "../_lib/cms-preview";
 
 /**
- * Says a CMS-backed page is in Draft Mode (#111): whether it shows the
+ * Says a CMS-backed page is in Draft Mode: whether it shows the
  * unpublished draft, and a way out. Shown only while Draft Mode is on, so
  * a content manager can't mistake a preview for the live page. A plain
  * form: it works before any script loads and adds none to the page.

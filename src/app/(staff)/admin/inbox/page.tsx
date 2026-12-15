@@ -80,7 +80,7 @@ async function Inbox({ searchParams }: { searchParams: SearchParams }) {
     unlessRefused(() => as(actor).listContactInbox(filters)),
   ]);
   if (!loaded.ok) {
-    // Staff short of their second step enter it, then come back (#60).
+    // Staff short of their second step enter it, then come back.
     const lift = secondStepRedirect(loaded.refusal);
     if (lift) redirect(lift);
     return (

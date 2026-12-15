@@ -1,4 +1,4 @@
-// The data inventory's coverage rule (#114). Every column in the schema is
+// The data inventory's coverage rule. Every column in the schema is
 // classified exactly once: as personal data, with an inventory entry saying
 // why FOA holds it, whose it is, how long it stays and what happens when it
 // expires; or as not personal, on an explicit per-table column list. A new
@@ -51,7 +51,7 @@ export type InventoryEntry = {
     period: string;
     /** Why it is kept that long, in plain words. */
     basis: string;
-    /** Every period waits for counsel (HR-31). */
+    /** Every period waits for counsel.*/
     toConfirm: true;
   };
   onExpiry: OnExpiry;

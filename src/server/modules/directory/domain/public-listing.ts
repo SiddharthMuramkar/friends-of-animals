@@ -1,4 +1,4 @@
-// What the public sees of a listing (#127): nothing until it is verified,
+// What the public sees of a listing: nothing until it is verified,
 // then its own description of itself and only the contacts it chose. The
 // address, owner, documents and staff reasons never leave the server
 // through this read model.

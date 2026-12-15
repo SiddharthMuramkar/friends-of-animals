@@ -16,7 +16,7 @@ const BOX =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 /**
- * The guardian withdrawal page's body (#408), for its step: FOA contact
+ * The guardian withdrawal page's body, for its step: FOA contact
  * facts where codes can't be emailed, the code forms, or, once verified,
  * the children recorded under that address by first name and school only.
  */

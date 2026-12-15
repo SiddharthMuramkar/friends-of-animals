@@ -14,7 +14,7 @@ import {
   type Staff,
 } from "./testing";
 
-// #109 unit 109a: finance locks a reconciled month, and a second,
+// finance locks a reconciled month, and a second,
 // different finance user approves the lock behind a fresh second factor.
 // The harness clock starts on 15 January 2027 (IST), so December 2026 is
 // the latest month that has ended and January 2027 is the current one.

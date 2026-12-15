@@ -15,7 +15,7 @@ import { PUBLIC_READER } from "./public-reader";
 
 // The public pages' reads of published competitions. Each is cached and
 // tagged, so the admin's publish and edit actions refresh the pages with
-// updateTag(), without a deploy. The worker's status moves (#71) can't call
+// updateTag, without a deploy. The worker's status moves can't call
 // updateTag, so each read lives only until the next move among the
 // competitions it holds (see cache-life.ts). Neither runs while the app is
 // built: the list page reads after connection(), and the detail route

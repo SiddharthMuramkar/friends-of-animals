@@ -1,8 +1,8 @@
-// Competition terms seed data (#72): fees, an award scheme and attached
+// Competition terms seed data: fees, an award scheme and attached
 // documents on two of the seeded competitions, so previews show both a
 // free and a paid competition. Version 1 of the draft competition terms
-// (HR-33) is seeded here; the privacy notice's comes from seedConsent.
-// Amounts are obviously samples, not FOA's prices (HR-34). Idempotent:
+// is seeded here; the privacy notice's comes from seedConsent.
+// Amounts are obviously samples, not FOA's prices. Idempotent:
 // rows already there are left alone. Loads under plain Node (the seed
 // script): relative imports only, no "server-only".
 
@@ -30,7 +30,7 @@ export const SEED_TERMS_COMPETITIONS = {
   free: "01938a00-0000-7000-8000-000000002102",
 } as const;
 
-// Sample amounts, not FOA's prices (HR-34): ₹100 and ₹1,000.
+// Sample amounts, not FOA's prices: ₹100 and ₹1,000.
 const SAMPLE_FEES = [
   {
     competitionId: SEED_TERMS_COMPETITIONS.paid,
@@ -52,7 +52,7 @@ const SAMPLE_FEES = [
 const ATTACHED: readonly AttachablePurpose[] = [
   "competition_terms",
   "privacy_notice",
-  // The guardian consent documents (#82), as drafts (HR-33).
+  // The guardian consent documents, as drafts.
   "participation",
   "public_display",
   "social_media",

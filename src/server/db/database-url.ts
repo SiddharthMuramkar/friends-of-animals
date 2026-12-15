@@ -24,7 +24,7 @@ export function directTls(url: string): { sslnegotiation?: "direct" } {
     : {};
 }
 
-/** The three database logins (Glossary "Database login"), by their user. */
+/** The three database logins, by their user.*/
 export const DATABASE_LOGINS = {
   app: "foa_app",
   worker: "foa_worker",

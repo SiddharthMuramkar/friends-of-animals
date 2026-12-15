@@ -11,8 +11,8 @@ import {
   type RoundWorld,
 } from "./testing";
 
-// #89: each entry's school round outcome, for a student's registration or
-// a whole institution registration (M4 #100 reads it). Draft picks stay
+// Each entry's school round outcome, for a student's registration or
+// a whole institution registration (results publishing reads it). Draft picks stay
 // hidden until the round is finalised.
 
 const PANEL = [{ fullName: "Lata Kulkarni", designation: "Art teacher" }];

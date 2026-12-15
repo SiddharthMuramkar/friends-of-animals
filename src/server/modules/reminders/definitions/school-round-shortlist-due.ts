@@ -1,4 +1,4 @@
-// #90: remind only coordinators of schools whose rounds are unfinished.
+// remind only coordinators of schools whose rounds are unfinished.
 // Like the submission reminder, it uses the shared deadline and offset
 // scheduling mechanism and reaches each coordinator just once per run.
 import { and, eq, gt, isNull, ne, or, inArray } from "drizzle-orm";

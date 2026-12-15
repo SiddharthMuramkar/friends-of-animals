@@ -33,7 +33,7 @@ describe("parseRegisterInput", () => {
         competitionSlug: "neighbours-on-my-street",
         fullName: "Asha Rao",
         dateOfBirth: "1995-08-20",
-        // E.164, by #58's rules for Indian mobiles.
+        // E.164, rules for Indian mobiles.
         phone: "+919876543210",
         pinCode: "560001",
         city: "Bengaluru",

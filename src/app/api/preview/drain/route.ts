@@ -6,8 +6,8 @@ import { productionDeps } from "@/server/deps";
 import { drainRequest } from "./_lib/drain-request";
 
 // Drains this deployment's outbox with this deployment's code, for the
-// Seam 2 journeys: POST with the x-capture-mailbox-token header. Rules in
-// ./_lib/drain-request.ts. A POST handler is never prerendered or cached.
+// E2E journeys: POST with the x-capture-mailbox-token header. Rules in
+// /_lib/drain-request.ts. A POST handler is never prerendered or cached.
 
 const headers = {
   "Cache-Control": "no-store",

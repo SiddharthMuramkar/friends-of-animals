@@ -1,4 +1,4 @@
-// A post's images (#112): uploaded privately, shown publicly only through
+// A post's images: uploaded privately, shown publicly only through
 // resized copies in the public bucket, and named in a post only by their
 // id. Driven through a real upload with the storage, scanner and media
 // fakes and `h.drain()`.

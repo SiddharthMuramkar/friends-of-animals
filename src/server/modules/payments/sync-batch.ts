@@ -1,14 +1,14 @@
-// syncBatch(ctx, batchId, actorRole) (#77): the one path by which a batch
+// syncBatch(ctx, batchId, actorRole): the one path by which a batch
 // gets paid by the gateway. Every signal (the Checkout return, a webhook,
 // paying again, later a sweep) only names a batch; this reads the order's
 // payments back from the gateway, outside any transaction, then decides in
 // one transaction with the batch locked (decideCapture,
-// ./domain/capture-decision.ts):
+// /domain/capture-decision.ts):
 //
 // - capture: through the capture path (./capture.ts): the batch is
 //   captured, every registration it holds is confirmed with its number,
 //   and the receipt and confirmations go to the outbox;
-// - money the batch can't accept (#79): a registration already paid,
+// - money the batch can't accept: a registration already paid,
 //   withdrawn or past the registration close, an amount that isn't the
 //   batch's, a batch replaced by a newer one, or a second payment on a
 //   batch that is paid or in review. The batch moves to needs_review and
@@ -17,7 +17,7 @@
 //   is confirmed and nothing is refunded;
 // - otherwise nothing changes.
 //
-// A batch of another purpose (a donation, #106) goes to its module's
+// A batch of another purpose (a donation) goes to its module's
 // handler (./purposes.ts) in the same transaction, with the batch locked.
 //
 // It doesn't matter how often, or in what order, the signals arrive: a
@@ -43,7 +43,7 @@ import { knownPaymentIds, openReviewCases } from "./open-review-case";
 import { purposeHandler } from "./purposes";
 
 /** What a sync reads and writes with: a use case's context, or the
- * worker's deps acting as the worker (#106's expiry schedule). */
+ * worker's deps acting as the worker (expiry schedule).*/
 export type SyncContext = Pick<
   UseCaseContext,
   "db" | "payments" | "clock" | "actor" | "cipher" | "settings" | "appEnv"
@@ -102,7 +102,7 @@ export async function syncBatchWithObservation(
       batch.gateway !== found.gateway
     )
       return "awaiting_payment";
-    // A donation's batch (#106): its module decides what the money does.
+    // A donation's batch: its module decides what the money does.
     if (batch.purpose !== "registration_fee") {
       return purposeHandler(batch.purpose).sync(
         tx,
@@ -152,7 +152,7 @@ export async function syncBatchWithObservation(
       case "extra_captures": {
         // The batch is paid, or its payment is in review: each new one is
         // a second payment. Why it can't land is asked as for any capture
-        // (#80, from #79's review): a full payment while a short one is in
+        // a full payment while a short one is in
         // review is one staff may accept once that one is resolved.
         const registrations = await registrationsAtCapture(tx, ctx, batch);
         await review(
@@ -252,7 +252,7 @@ export async function syncBatchWithObservation(
     }
     if (others.length > 0) {
       // Paid twice on one order: the batch is paid, and the rest go to
-      // review for staff to refund or keep (#79, #80).
+      // review for staff to refund or keep.
       await recordAudit(tx, ctx, {
         action: "payment.extra_capture",
         entity,

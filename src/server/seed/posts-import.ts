@@ -1,5 +1,5 @@
 // The five stories written in the repo (src/content/stories) as published
-// `story` posts in the CMS (#112b), so content managers edit them like any
+// `story` posts in the CMS, so content managers edit them like any
 // post and the public blog reads them from the CMS. Each keeps its address,
 // title, search title, dek, Easy Read, audience, topics, featured flag,
 // site-photo cover and body (headings, footnotes and photos as written),

@@ -7,7 +7,7 @@
 // relative imports only, no "server-only".
 //
 // An action a staff role allows also needs the session's second factor
-// (#60): a staff member who hasn't enrolled, or hasn't passed it in this
+// a staff member who hasn't enrolled, or hasn't passed it in this
 // session, is refused with that reason instead of forbidden. An action
 // marked `stepUp` needs one passed within the last 10 minutes.
 

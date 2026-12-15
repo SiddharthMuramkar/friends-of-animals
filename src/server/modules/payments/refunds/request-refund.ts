@@ -1,4 +1,4 @@
-// requestRefund({ batchId, registrationIds?, reason }) (#80): a competition
+// requestRefund({ batchId, registrationIds?, reason }): a competition
 // manager (of the batch's competition, or of all) or a staff admin asks
 // for a captured batch's money back: every student it has left, or the
 // ones listed (a partial refund), with a reason of 1 to 500 characters.
@@ -10,7 +10,7 @@
 // refunds are made by the system (./start-system-refund.ts), never through
 // `as(actor)`.
 //
-// A batch paid offline (#79) is paid back by hand: its refund's method is
+// A batch paid offline is paid back by hand: its refund's method is
 // manual, and finance records how once it is approved.
 
 import { eq, isNull } from "drizzle-orm";
@@ -88,7 +88,7 @@ const requestInput = z.strictObject({
 });
 
 /** The scopes a refund of the batch sits in: its competition, or none for
- * a donation's batch (#106), which only global grants cover. */
+ * a donation's batch, which only global grants cover.*/
 export async function batchResource(
   ctx: UseCaseContext,
   batchId: string

@@ -20,7 +20,7 @@ describe("uploadRuleFor", () => {
     }
   );
 
-  it("takes MP4, MOV, 3GP and WebM up to 200 MB and 3 minutes for videography (#86)", () => {
+  it("takes MP4, MOV, 3GP and WebM up to 200 MB and 3 minutes for videography", () => {
     expect(uploadRuleFor("videography")).toEqual({
       kind: "video",
       acceptedTypes: [
@@ -34,7 +34,7 @@ describe("uploadRuleFor", () => {
     });
   });
 
-  it("takes a PDF up to 10 MB for an essay uploaded as a document (#86)", () => {
+  it("takes a PDF up to 10 MB for an essay uploaded as a document", () => {
     expect(uploadRuleFor("essay")).toEqual({
       kind: "document",
       acceptedTypes: ["application/pdf"],

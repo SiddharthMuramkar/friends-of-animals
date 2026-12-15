@@ -3,7 +3,7 @@
 // whether the child has an own login, the current membership) and pass
 // them in. Loads under plain Node, so the schema can build its pgEnum here.
 //
-// Defaults until FOA rules otherwise (HR-57): anyone with a login joins for
+// Defaults until FOA rules otherwise: anyone with a login joins for
 // themselves, teens included; a guardian joins a linked child under 13 (a
 // child with no login) on the child's behalf.
 

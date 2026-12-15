@@ -1,5 +1,5 @@
-// What a privacy request's messages may say, and who receives them (#115).
-// #69's dispatcher reads these through the audiences in
+// What a privacy request's messages may say, and who receives them.
+// the dispatcher reads these through the audiences in
 // src/server/modules/notifications/audiences.ts:
 //
 //   privacy_requester    whoever filed the request: their receipt, a refusal

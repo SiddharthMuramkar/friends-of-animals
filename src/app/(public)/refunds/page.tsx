@@ -22,8 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-// The pilot is free (#370): no fees, so there is nothing to refund. For
-// donations (#503) the page says only what the code does (a gift paid from
+// The pilot is free: no fees, so there is nothing to refund. For
+// donations the page says only what the code does (a gift paid from
 // outside India is refunded in full); the rest of the donation and fee
 // refund rules wait for words FOA's lawyer has reviewed.
 const SHORT = ["free", "donations", "ask"] as const;

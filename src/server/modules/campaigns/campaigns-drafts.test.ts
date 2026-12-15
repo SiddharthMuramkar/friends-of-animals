@@ -1,4 +1,4 @@
-// Campaign drafts (#126): a community manager writes a campaign for a
+// Campaign drafts: a community manager writes a campaign for a
 // segment, edits it until it is sent, and reads it back. Nobody else may.
 import { describe, expect, it } from "vitest";
 

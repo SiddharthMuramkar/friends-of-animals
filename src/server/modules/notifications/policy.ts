@@ -1,4 +1,4 @@
-// Who may run the notifications use cases (#69). Templates are content
+// Who may run the notifications use cases. Templates are content
 // managers' work; super admin is not a wildcard, so the rule names it too.
 // Staff admins are refused. A user's inbox and channel choices are their
 // own: the use cases only ever touch the actor's rows. Loads under plain

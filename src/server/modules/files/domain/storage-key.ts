@@ -10,7 +10,7 @@
 //                             reads and downloads serve;
 //   <prefix>quarantine/<id>   where a file the scan flagged is moved.
 //
-// A purpose whose images the public site shows (a post's, #112) also gets
+// A purpose whose images the public site shows (a post's) also gets
 // resized copies in the public bucket beside the private one,
 // `<bucket>-public`, at `<prefix>public/<purpose>/<id>/<kind>.webp`. Never
 // the original: only derivatives are copied there.

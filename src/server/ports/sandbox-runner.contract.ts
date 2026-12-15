@@ -11,7 +11,7 @@ import {
 
 /**
  * What every Sandbox provider (the fake, the Vercel adapter) must do
- * behind `boundedSandboxRunner` (#354, #358). Each adapter's setup gives
+ * behind `boundedSandboxRunner`. Each adapter's setup gives
  * a provider whose Sandboxes know one command, `cat <path>`, printing a
  * file's text; every other command fails.
  */
@@ -27,7 +27,7 @@ export type SandboxProviderContractSetup = () => {
   }[];
   /** The next start fails for a reason other than its snapshot. */
   failNextStart: () => void;
-  /** The next start finds its snapshot missing or expired (#358). */
+  /** The next start finds its snapshot missing or expired.*/
   snapshotMissingNextStart: () => void;
 };
 

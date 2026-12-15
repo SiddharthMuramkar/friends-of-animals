@@ -73,7 +73,7 @@ export function unconfiguredStorageFor(part: StoragePart): ObjectStorage {
 
 /**
  * `part`'s R2 config: the shared account and that part's own key pair, or
- * null. Never another part's pair (#349).
+ * null. Never another part's pair.
  */
 export function r2ConfigFor(
   part: StoragePart,

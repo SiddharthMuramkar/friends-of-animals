@@ -1,5 +1,5 @@
 // The upload island's server steps, as plain functions over the use cases
-// so they are tested at Seam 1; the Server Actions in ./actions.ts only
+// so they are tested at unit-test; the Server Actions in./actions.ts only
 // resolve the actor and pass the input in. Each answers with what the
 // island shows, never a row, and never rejects for a reason it can name: a
 // rejected Server Action would reach the error boundary instead of the

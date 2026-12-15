@@ -74,7 +74,7 @@ describe("proxy: blog posts", () => {
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
       "kite-season"
     );
-    // Only the error's class: a database message repeats its parameters (#320).
+    // Only the error's class: a database message repeats its parameters.
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(
       "database unavailable"
     );

@@ -1,4 +1,4 @@
-// The payments module (#77): an institution pays its students' fees in
+// The payments module: an institution pays its students' fees in
 // one gateway order, and every signal from the gateway (the Checkout
 // return, a webhook) is checked against the gateway's own record of the
 // order before anything is confirmed. Its use cases join `as(actor)`
@@ -121,7 +121,7 @@ export const paymentsUseCases = (ctx: UseCaseContext) => ({
   getPaymentBatch: (input: GetPaymentBatchInput) => getPaymentBatch(ctx, input),
   getFeesToPay: (input: GetFeesToPayInput) => getFeesToPay(ctx, input),
   payTestCheckout: (input: PayTestCheckoutInput) => payTestCheckout(ctx, input),
-  // #79: offline payments and payments needing review.
+  // offline payments and payments needing review.
   requestOfflinePaymentProofUpload: (
     input: RequestOfflinePaymentProofUploadInput
   ) => requestOfflinePaymentProofUpload(ctx, input),
@@ -139,6 +139,6 @@ export const paymentsUseCases = (ctx: UseCaseContext) => ({
     getOfflinePaymentProof(ctx, input),
   getPaymentBatchForStaff: (input: GetPaymentBatchForStaffInput) =>
     getPaymentBatchForStaff(ctx, input),
-  // #80: refunds.
+  // refunds.
   ...refundsUseCases(ctx),
 });

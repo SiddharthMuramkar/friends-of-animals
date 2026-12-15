@@ -1,4 +1,4 @@
-// Who a teen-login invitation is for (#81): an email address, and how its encrypted
+// Who a teen-login invitation is for: an email address, and how its encrypted
 // fields are named for the field cipher and the blind index.
 //
 // Loads under plain Node (the worker, the seed script): relative imports
@@ -19,7 +19,7 @@ export const TEEN_INVITATION_TOKEN = "guardian_invitation.token";
 
 /**
  * The purpose the cipher binds the guardian's name a teen gives in a
- * guardian request (#81) to.
+ * guardian request to.
  */
 export const REQUESTED_GUARDIAN_NAME = "guardian_invitation.invitee_name";
 

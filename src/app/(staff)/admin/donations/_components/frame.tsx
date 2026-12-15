@@ -7,7 +7,7 @@ import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { ADMIN_DONATIONS, APP_ROUTES } from "@/lib/app-routes";
 
-/** The donations pages' frame (#106): a title, and a way back to the list. */
+/** The donations pages' frame: a title, and a way back to the list.*/
 export function DonationsFrame({
   title,
   lead,

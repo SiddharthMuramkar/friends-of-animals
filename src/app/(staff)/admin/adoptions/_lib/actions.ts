@@ -10,7 +10,7 @@ import { ADOPTION_TAGS } from "@/server/modules/adoption";
 
 import { adminCall } from "../../_lib/boundary";
 
-// The adoption coordinator's moves on an application (#130). Each calls one
+// The adoption coordinator's moves on an application. Each calls one
 // use case, which authorizes (the adoption coordinator, global or for the
 // organisation, with this session's second factor) and checks the move. A
 // second-factor refusal goes to the page that lifts it, then back. Each

@@ -32,13 +32,13 @@ import {
   startPaymentAction,
 } from "./_lib/actions";
 
-// The pay page (#77): what an institution owes for its waiting students,
+// The pay page: what an institution owes for its waiting students,
 // and the button that opens the gateway's checkout. Its CSP (Razorpay's
 // origins) and Permissions-Policy come with the document, so links to it
 // are plain <a> elements: a full load, never a client-side navigation.
 
 // Render the document on each request so its scripts carry the CSP nonce
-// (#65): `instant = false` lets it build with an empty static shell.
+// `instant = false` lets it build with an empty static shell.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {

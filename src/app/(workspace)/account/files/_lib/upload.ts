@@ -71,8 +71,8 @@ export function downloadPathFor(fileId: string): string {
 }
 
 /**
- * Every type a purpose takes, HEIC and HEIF (entry images, #85) and phone
- * videos (entry videos, #86) included.
+ * Every type a purpose takes, HEIC and HEIF (entry images) and phone
+ * videos (entry videos) included.
  */
 type NamedContentType = PurposeRule["contentTypes"][number];
 

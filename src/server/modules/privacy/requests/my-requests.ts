@@ -1,4 +1,4 @@
-// A requester's own privacy requests (#115a).
+// A requester's own privacy requests.
 //
 //   listMyPrivacyRequests()          → what I filed, and what my children
 //                                      filed or had filed for them

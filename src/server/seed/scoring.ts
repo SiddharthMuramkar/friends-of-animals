@@ -1,4 +1,4 @@
-// A separate, closed-to-submissions digital round (#96), with realistic
+// A separate, closed-to-submissions digital round, with realistic
 // fabricated work. Does not move any existing participant's entries or
 // alter the physical-artwork sample round. Desktop/mobile journeys use
 // separate judges so they never overwrite each other's scores.

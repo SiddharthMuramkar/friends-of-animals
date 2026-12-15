@@ -28,7 +28,7 @@ const LINK =
   "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
- * A user's privacy requests (#115): what they asked, about whom, where each
+ * A user's privacy requests: what they asked, about whom, where each
  * stands and when it is due. A guardian also sees their teen's own.
  */
 export default async function Page() {

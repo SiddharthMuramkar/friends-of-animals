@@ -26,7 +26,7 @@ import {
   SAMPLE_SUBJECT,
 } from "./testing";
 
-// #84 AC4, AC5, AC7 and AC8: once the event is drained, every planned
+//  AC4, AC5, AC7 and AC8: once the event is drained, every planned
 // recipient has one email; account holders also have one inbox item, and
 // contact details with no account get email (and SMS) only. Messages about
 // a minor go to the guardian, never the minor. Draining again, or a retry
@@ -723,7 +723,7 @@ describe("the announcement fan-out", () => {
       link: true,
       inboxCount: 1,
       // A verified link replaces the listed contact. Its email doesn't
-      // corroborate the listed one, so it is no roster alias (#273) and
+      // corroborate the listed one, so it is no roster alias and
       // gets its own copy; the listed address is never sent twice.
       resent: ["kiran-new@example.test"],
     },
@@ -914,7 +914,7 @@ describe("the announcement fan-out", () => {
       await h.as(manager).sendAnnouncement({ id, revision: 1 })
     ).toMatchObject({
       ok: true,
-      // A phone match alone is no account evidence (#273): the listed
+      // A phone match alone is no account evidence: the listed
       // guardian is counted separately, and the shared number texted once.
       counts: { recipients: 3, participants: 1, guardians: 1, coordinators: 1 },
     });

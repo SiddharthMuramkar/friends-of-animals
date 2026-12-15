@@ -1,4 +1,4 @@
-// The individual register form's state between submissions (#78): what was
+// The individual register form's state between submissions: what was
 // typed, which fields to fix, and a refusal to show. Pure, so the action's
 // mapping from a use-case result to what the form shows is tested on its
 // own.
@@ -21,7 +21,7 @@ export const TEXT_FIELDS = [
 
 export type TextField = (typeof TEXT_FIELDS)[number];
 
-/** A teen's parent or guardian (#81), asked for when they are needed. */
+/** A teen's parent or guardian, asked for when they are needed.*/
 export const GUARDIAN_FIELDS = [
   "guardianName",
   "guardianRelationship",

@@ -1,7 +1,7 @@
 import type { LegalDoc } from "./model";
 
-// DRAFT copy for a competition's terms (#72). Counsel and FOA write the
-// real words (HR-33), and staff publish them as the competition_terms
+// DRAFT copy for a competition's terms. Counsel and FOA write the
+// real words, and staff publish them as the competition_terms
 // consent document through /admin/consent-documents. Previews seed this
 // text as version 1 so a competition has terms to attach; the text says
 // it is a draft. Production gets no seed.

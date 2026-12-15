@@ -1,4 +1,4 @@
-// getConductCertification({ institutionId, reference }) (#87): the conduct
+// getConductCertification({ institutionId, reference }): the conduct
 // page of one institution registration. Whether its conduct is certified,
 // by whom (their name; null once their account is gone) and when, under
 // which statement version, and whether the actor can certify it now.

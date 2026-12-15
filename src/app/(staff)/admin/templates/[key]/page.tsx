@@ -65,7 +65,7 @@ async function Editor({ params }: { params: Params }) {
   const back = { href: APP_ROUTES.adminTemplates, label: t("editor.back") };
 
   if (!result.ok) {
-    // Staff short of their second step enter it, then come back (#60).
+    // Staff short of their second step enter it, then come back.
     const lift = secondStepRedirect(result.refusal, key);
     if (lift) redirect(lift);
   }

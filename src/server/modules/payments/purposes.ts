@@ -3,7 +3,7 @@ import {
   acceptReviewedAuction,
   settleAuctionRefund,
 } from "../auctions/payments";
-// What a payment batch pays for decides what its money does (#106). The
+// What a payment batch pays for decides what its money does. The
 // payments module keeps the one funnel every signal goes through (the
 // signature, the replay guard, the gateway's own record of the order and
 // the batch lock), and hands a batch of another purpose than registration
@@ -17,7 +17,7 @@ import {
 //                   (./refunds/sync-refund.ts)
 //
 // Registration fees keep their own path in those files. A new purpose
-// (auctions, #133) is added to PAYMENT_PURPOSES and handled here; the
+// (auctions) is added to PAYMENT_PURPOSES and handled here; the
 // switch fails type-checking until it is. Loads under plain Node.
 
 import type { Role } from "../../access/domain/roles";

@@ -1,4 +1,4 @@
-// Whether a Certificate PDF can be rendered now (#358), and if not, every
+// Whether a Certificate PDF can be rendered now, and if not, every
 // reason it waits. Pure. The renderer and the staff page both ask it, so
 // they can never disagree. A waiting Certificate keeps its render attempts:
 // nothing about the Certificate is wrong, the site is not ready yet.

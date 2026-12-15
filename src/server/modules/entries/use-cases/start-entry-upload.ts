@@ -1,8 +1,8 @@
-// startEntryUpload({ registrationId, discipline?, file }) (#85, #86): the
+// startEntryUpload({ registrationId, discipline?, file }): the
 // first step of submitting, replacing or retrying an entry's file: a
 // picture, a video or an essay's PDF, as the discipline takes. The
 // participant or their verified guardian, or on the school route the
-// student's coordinator (#87), asks to upload one file,
+// student's coordinator, asks to upload one file,
 // described as the browser sees it (with a video's length when the browser
 // could read it); the server checks it against the discipline's rule (the
 // same check the form runs), the registration and the submission window,
@@ -41,7 +41,7 @@ export type StartEntryUploadInput = {
   discipline?: string;
   /**
    * The chosen file as the browser describes it, with a video's length in
-   * milliseconds when the browser could read it (#86).
+   * milliseconds when the browser could read it.
    */
   file: {
     name: string;
@@ -57,7 +57,7 @@ export type StartEntryUploadInput = {
 
 /** Why an upload can't go ahead, as the form names it. */
 export type EntryUploadRefusal =
-  /** The school route takes digital work from the shortlist only (#87, #91). */
+  /** The school route takes digital work from the shortlist only.*/
   | "shortlist_only"
   | "registration_not_confirmed"
   | "participation_consent_required"

@@ -1,4 +1,4 @@
-// The steps every change to a school round (#89) shares: authorize the
+// The steps every change to a school round shares: authorize the
 // actor for the institution, then, in one transaction, find the
 // institution registration (its competition share-locked, so a
 // cancellation waits), lock its round (F15: writers serialise on the round

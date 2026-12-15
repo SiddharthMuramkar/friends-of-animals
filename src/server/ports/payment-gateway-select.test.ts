@@ -71,7 +71,7 @@ describe("selectPaymentGateway", () => {
     expect(selectPaymentGateway(env)).toEqual(expected);
   });
 
-  // #504: the protected Preview rehearsal (ADR 0001) runs APP_ENV=production
+  // the protected Preview rehearsal runs APP_ENV=production
   // on Vercel's Preview target and proves donations in Razorpay test mode.
   it.each<[string, PaymentGatewayEnv, ReturnType<typeof selectPaymentGateway>]>(
     [

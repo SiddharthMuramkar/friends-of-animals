@@ -1,5 +1,5 @@
 // Contact topics, the team each one is routed to, and which teams' messages
-// a member of staff sees (#113). A team is a global staff role (#59), so
+// a member of staff sees. A team is a global staff role, so
 // granting someone `finance` puts them on the donations team; there is no
 // separate team table. The team is stored on each message when it arrives,
 // so changing the routing never moves messages already in the inbox.
@@ -19,7 +19,7 @@ export const CONTACT_TOPICS = [
 
 export type ContactTopic = (typeof CONTACT_TOPICS)[number];
 
-/** The staff roles a message can be routed to (each is a #59 role). */
+/** The staff roles a message can be routed to (each is a role).*/
 export const CONTACT_TEAMS = [
   "staff_admin",
   "competition_manager",
@@ -61,7 +61,7 @@ function isContactTeam(role: string): role is ContactTeam {
   return TEAMS.has(role);
 }
 
-/** One #59 grant, as far as the inbox cares. */
+/** One grant, as far as the inbox cares.*/
 export type GrantLike = {
   role: string;
   scope: { type: string };

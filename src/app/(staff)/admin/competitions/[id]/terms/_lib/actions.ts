@@ -39,7 +39,7 @@ async function refreshPublicPage(actor: Actor, competitionId: string) {
 
 /**
  * The fees form: free for everyone, or a fee per offered route. Fees are
- * money, so a manager whose second factor is too old steps up (#60) and
+ * money, so a manager whose second factor is too old steps up and
  * comes back to save again.
  */
 export async function saveFeesAction(

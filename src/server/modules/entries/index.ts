@@ -1,4 +1,4 @@
-// The entries module (#85, #86): a participant's work in a competition: a
+// The entries module: a participant's work in a competition: a
 // picture, a video or an essay. A confirmed individual registration has at
 // most one entry, created with its first submission and its Entry ID; each
 // upload is checked (scan, then derivatives: a picture's copies, a video's

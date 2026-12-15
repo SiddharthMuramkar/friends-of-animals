@@ -1,4 +1,4 @@
-// Postgres-backed limits for public forms, per sender (#113; the same
+// Postgres-backed limits for public forms, per sender (; the same
 // algorithm as the sign-in limiter, src/server/identity/rate-limit.ts).
 // Fixed windows: each submission adds one to each of its counters for the
 // current window with an atomic upsert. A submission that would pass any

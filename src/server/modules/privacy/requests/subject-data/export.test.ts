@@ -1,4 +1,4 @@
-// #115b: an access request produces a complete export of the person's
+// an access request produces a complete export of the person's
 // data, as a ZIP behind a signed link that only the requester can use and
 // that expires.
 

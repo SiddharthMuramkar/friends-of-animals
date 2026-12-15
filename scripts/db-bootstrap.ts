@@ -1,7 +1,7 @@
 // Sets up a fresh FOA database and its three logins before the first
 // migration (`pnpm db:bootstrap`; src/server/db/bootstrap/bootstrap.ts).
-// Production runs it once against its new Neon project (README, "A new
-// production database"). It reads only the environment, never .env files:
+// Production runs it once against its new Neon project.
+// It reads only the environment, never .env files:
 //
 //   NEON_OWNER_URL         the project owner role (neondb_owner) on the
 //                          DIRECT endpoint, database neondb

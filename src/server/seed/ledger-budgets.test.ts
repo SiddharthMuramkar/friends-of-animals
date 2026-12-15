@@ -6,7 +6,7 @@ import { createHarness } from "@/test/harness";
 import { SEED_LEDGER_FINANCE } from "./ledger-periods";
 import { seedBudgets } from "./ledger-budgets";
 
-describe("the budget seed (#109)", () => {
+describe("the budget seed", () => {
   it("budgets every month of the current financial year on five categories, once", async () => {
     const h = await createHarness();
     await h.seed.preview();

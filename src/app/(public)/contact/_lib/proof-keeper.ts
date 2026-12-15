@@ -1,4 +1,4 @@
-// The contact form island's human-check proof (#113): fetched when the
+// The contact form island's human-check proof: fetched when the
 // visitor first reaches the form, solved in the background
 // (src/lib/proof-of-work.ts) and reused until a send spends it. Kept apart
 // from React, with the network and the clock passed in, so it is tested

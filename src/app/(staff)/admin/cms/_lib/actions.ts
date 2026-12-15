@@ -35,14 +35,14 @@ import {
   orderName,
 } from "./kind-forms";
 
-// The CMS editor's Server Actions (#111). Each one checks who is asking,
+// The CMS editor's Server Actions. Each one checks who is asking,
 // validates its form and calls one use case, which authorises again: a
 // Server Action can be called directly, whatever the page showed.
 
 async function withText(state: EditorState): Promise<EditorView> {
   const [t, sourceText] = await Promise.all([
     getTranslations("adminCms.editor.form"),
-    // The markup is #64's, and so are its error messages.
+    // The markup is the, and so are its error messages.
     getTranslations("consentAdmin.form"),
   ]);
   return {
@@ -211,7 +211,7 @@ function confirmedVersion(formData: FormData): number | undefined {
  * (the page, and the consent document it mirrors), and goes back to the
  * editor, which says so. The privacy notice and terms need a super admin
  * who passed Step-up (a stale one is sent to pass it, then back) and the
- * ticked confirmation of the Version publishing creates (#370).
+ * ticked confirmation of the Version publishing creates.
  */
 export async function publishRevisionAction(formData: FormData) {
   const actor = await signedInActor();

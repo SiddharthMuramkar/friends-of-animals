@@ -1,4 +1,4 @@
-// Shared set-up for the guardians module's Seam 1 tests: a member who
+// Shared set-up for the guardians module's unit-test tests: a member who
 // declares and verifies through the real use cases, and dates of birth
 // counted back from the harness clock on India's calendar. Test code only;
 // nothing in the app imports it.

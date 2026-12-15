@@ -14,12 +14,12 @@ import { loadDonationTerms, loadPublishedDonationTerms } from "../_lib/terms";
 import { DonateForm, type DonateFormLabels } from "./donate-form";
 
 /**
- * Where the donate page takes a gift (#106): the form while online giving
+ * Where the donate page takes a gift: the form while online giving
  * is open (the `donations.enabled` setting), and the honest "not open yet"
  * otherwise, which is what production shows until Razorpay's live keys
- * and the accountant's receipts are in place (HR-15, HR-47). The server
+ * and the accountant's receipts are in place. The server
  * puts the terms in the static shell when it regenerates the page after
- * the build, so the form opens without the database (#324 round 3). The
+ * the build, so the form opens without the database. The
  * build's own shell has no database: it holds a one-line placeholder,
  * with nothing to tap, until the terms stream in.
  */

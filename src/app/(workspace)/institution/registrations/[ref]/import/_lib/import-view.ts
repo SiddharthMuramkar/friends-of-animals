@@ -1,4 +1,4 @@
-// What the import page says after an upload (#76), from importStudents'
+// What the import page says after an upload, from importStudents'
 // result: a summary, each row not enrolled with its problems worded by
 // column, and the report of rows to fix as a CSV file. Pure: the action
 // passes the translator, so the wording is tested without a page, and the

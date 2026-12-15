@@ -138,7 +138,7 @@ async function backfill(
         .limit(batchSize),
     (batchId) => postPaymentCapture(ctx, { batchId })
   );
-  // Donations (#106) before refunds, which reverse their postings.
+  // Donations before refunds, which reverse their postings.
   const donationsPosted = await source(
     "donation",
     (after) =>

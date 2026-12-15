@@ -540,7 +540,7 @@ describe("who may edit the CMS", () => {
     });
   }
 
-  it("lets a super admin read, but not save or publish (#370)", async () => {
+  it("lets a super admin read, but not save or publish", async () => {
     const h = await createHarness();
     const revisionId = await draftToPublish(h);
     const actor = await holding(h, "super_admin");

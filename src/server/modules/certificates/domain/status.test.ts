@@ -22,11 +22,11 @@ const ALLOWED: readonly (readonly [
   CertificateStatus | null,
   CertificateStatus,
 ])[] = [
-  // Issued when results are published (or, for #124, when hours are approved).
+  // Issued when results are published (when hours are approved).
   [null, "issued"],
-  // Revoked with a reason, through #101's use case.
+  // Revoked with a reason, through the use case.
   ["issued", "revoked"],
-  // Replaced by a reissued certificate with corrected details, through #101.
+  // Replaced by a reissued certificate with corrected details, through.
   ["issued", "superseded"],
 ];
 
@@ -44,7 +44,7 @@ const PAIRS = [null, ...STATUSES].flatMap((from) =>
 );
 
 describe("certificate types", () => {
-  it("declares every type, including #124's volunteer certificate", () => {
+  it("declares every type, including volunteer certificate", () => {
     expect([...CERTIFICATE_TYPES]).toEqual([
       "participation",
       "school_merit",

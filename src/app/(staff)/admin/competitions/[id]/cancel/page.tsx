@@ -41,7 +41,7 @@ const CARD =
 type Props = PageProps<"/admin/competitions/[id]/cancel">;
 
 /**
- * Cancelling a competition (#80), for super admins: what cancelling does,
+ * Cancelling a competition, for super admins: what cancelling does,
  * counted, and the form that does it behind a fresh second factor; once
  * cancelled, when and why.
  */

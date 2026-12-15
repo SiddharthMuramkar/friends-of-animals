@@ -1,6 +1,6 @@
-// Whether a signed-in account is known to be a minor's (#106): adults only
-// may give or bid (#55). An account is a minor's when its own participant profile
-// (#78), or the child profile it signs in to as a teen (#81), holds a date
+// Whether a signed-in account is known to be a minor's: adults only
+// may give or bid. An account is a minor's when its own participant profile
+// or the child profile it signs in to as a teen, holds a date
 // of birth under 18 on India's calendar at `now`. An account with neither
 // is not known to be a minor's: a donor or bidder still declares being an adult.
 //

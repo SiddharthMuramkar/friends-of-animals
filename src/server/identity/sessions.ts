@@ -1,5 +1,5 @@
 // A signed-in user's sessions: see where they are signed in, and sign out
-// of one device or all of them (#57).
+// of one device or all of them.
 
 import { and, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";

@@ -6,7 +6,7 @@
  * Syntax that Safari and iOS Safari only parse from 16.4. package.json's
  * browserslist reaches iOS 16.0 (SPEC §13.7), so SWC rewrites these when it
  * can. A chunk that still has one fails to parse on iOS 16.0-16.3, and if
- * it is a root chunk React never hydrates there (#51).
+ * it is a root chunk React never hydrates there.
  */
 const SAFARI_16_4_SYNTAX = [
   // `class A { static { ... } }`; not `x.static{`, `"static"` or `static(){`.
@@ -45,7 +45,7 @@ export const INITIAL_JS_BUDGET = 170_000;
 /**
  * The scripts a prerendered page loads up front: the paths of its
  * `<script src>` tags under /_next/static/, without the `noModule`
- * polyfills, which current browsers never fetch. This is how #45 measured
+ * polyfills, which current browsers never fetch. This is how measured
  * initial JS.
  */
 export function initialScripts(html: string): string[] {

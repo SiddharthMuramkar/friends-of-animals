@@ -1,7 +1,7 @@
 // A published version of an attachable document, cached for the public
 // document page. Versions never change, but a version not published yet
 // reads as null, so the entry carries the Consent module's tag: the
-// publish action's `updateTag(consentDocumentTag(purpose))` (#64) clears
+// publish action's `updateTag(consentDocumentTag(purpose))` clears
 // it, and the "hours" profile bounds what an instance that missed it shows.
 //
 // Call it after `await connection()`, inside <Suspense>: the build has no

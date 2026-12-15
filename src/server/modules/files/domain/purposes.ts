@@ -28,7 +28,7 @@ export const FILE_PURPOSES = [
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 
 /**
- * An entry's uploads (#85, #86): presigned, completed and read only through
+ * An entry's uploads: presigned, completed and read only through
  * the Entries module, which checks who may see the entry.
  */
 export const ENTRY_FILE_PURPOSES = [
@@ -60,7 +60,7 @@ export const STORABLE_CONTENT_TYPES = [
 export type StorableContentType = (typeof STORABLE_CONTENT_TYPES)[number];
 
 /**
- * Phone video formats an entry takes (#86). An original is kept private and
+ * Phone video formats an entry takes. An original is kept private and
  * never served: people watch the transcoded copy worker-media makes.
  */
 export const VIDEO_CONTENT_TYPES = [
@@ -86,7 +86,7 @@ export type PurposeRule = {
   maxBytes: number;
   /**
    * A video purpose's longest clip, as worker-media's ffprobe measures it
-   * (#86). The browser and the upload check the length they are told,
+   *. The browser and the upload check the length they are told,
    * against the same limit, only to answer sooner.
    */
   maxDurationMs?: number;
@@ -95,13 +95,13 @@ export type PurposeRule = {
   /**
    * Whether any signed-in user may presign one with `requestUpload`. False
    * for a purpose only its module's own use case presigns, after its own
-   * authorization (a post's images: `uploadPostImage`, #112).
+   * authorization (a post's images: `uploadPostImage`).
    */
   directUpload: boolean;
 };
 
 export const PURPOSE_RULES = {
-  /** The signed-in demo page and the Seam 2 round trip. */
+  /** The signed-in demo page and the E2E round trip.*/
   test_upload: {
     contentTypes: STORABLE_CONTENT_TYPES,
     maxBytes: 10 * MiB,
@@ -109,7 +109,7 @@ export const PURPOSE_RULES = {
     directUpload: true,
   },
   /**
-   * A blog post's or story's cover and inline images (#112). Shown publicly
+   * A blog post's or story's cover and inline images. Shown publicly
    * only through their resized copies (./media-work.ts).
    */
   cms_image: {
@@ -120,7 +120,7 @@ export const PURPOSE_RULES = {
   },
   /**
    * A photo or scan of a cheque, a bank's transfer advice or a cash receipt
-   * that finance records an offline payment with (#79). A cheque image
+   * that finance records an offline payment with. A cheque image
    * shows an account number and a signature: only finance and staff
    * admins read it, and only `requestOfflinePaymentProofUpload` presigns
    * one, after its own authorization.
@@ -139,7 +139,7 @@ export const PURPOSE_RULES = {
     directUpload: false,
   },
   /**
-   * A participant's picture of their work, or a scan of it (#85). Only
+   * A participant's picture of their work, or a scan of it. Only
    * `startEntryUpload` presigns one, after the entry's own rules
    * (src/server/modules/entries/rules.ts); the original stays private and
    * people see its derivatives.
@@ -157,7 +157,7 @@ export const PURPOSE_RULES = {
     directUpload: false,
   },
   /**
-   * A participant's video of their work (#86). Only `startEntryUpload`
+   * A participant's video of their work. Only `startEntryUpload`
    * presigns one; worker-media transcodes it, and people watch the copy.
    */
   entry_video: {
@@ -168,8 +168,8 @@ export const PURPOSE_RULES = {
     directUpload: false,
   },
   /**
-   * A participant's essay as a PDF (#86). Only `startEntryUpload` presigns
-   * one; the scan and blind-judging raster copy must be ready (#96).
+   * A participant's essay as a PDF. Only `startEntryUpload` presigns
+   * one; the scan and blind-judging raster copy must be ready.
    */
   entry_document: {
     contentTypes: ["application/pdf"],
@@ -177,7 +177,7 @@ export const PURPOSE_RULES = {
     environments: "non_production",
     directUpload: false,
   },
-  /** A private scan of a guardian’s signed consent form (#83). */
+  /** A private scan of a guardian’s signed consent form.*/
   consent_form: {
     contentTypes: ["application/pdf", "image/jpeg", "image/png"],
     maxBytes: 10 * MiB,
@@ -185,7 +185,7 @@ export const PURPOSE_RULES = {
     directUpload: false,
   },
   /**
-   * Proof an NGO directory listing sends for FOA's verification (#127): a
+   * Proof an NGO directory listing sends for FOA's verification: a
    * registration certificate, an identity proof. Only staff read it, never
    * its uploader (./use-cases/delivery.ts), and only
    * `requestListingDocumentUpload` presigns one, after the listing's own
@@ -198,7 +198,7 @@ export const PURPOSE_RULES = {
     directUpload: false,
   },
   /**
-   * A photo of an animal listed for adoption (#129). Only
+   * A photo of an animal listed for adoption. Only
    * `requestAdoptionPhotoUpload` presigns one, after the adoption listing's
    * own authorization. The original stays private: the public sees only
    * its resized copies (./media-work.ts), and only while the animal is

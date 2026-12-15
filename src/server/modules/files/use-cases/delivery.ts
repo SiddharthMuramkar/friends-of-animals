@@ -1,9 +1,9 @@
-// Delivering a file (#63).
+// Delivering a file.
 //
 //   getFileDownloadUrl({ fileId }) → the uploader; staff admins and super
 //                                    admins once the file is clean.
 //   Entry pictures are delivered by Entries as live derivatives.
-// Signed consent forms (#83) and directory listings' documents (#127) are
+// Signed consent forms and directory listings' documents are
 // staff-only: their module's own rule decides who reads them, after the
 // scan, and their uploader is not among them. Other files also allow
 // uploader access under the status gate.
@@ -134,7 +134,7 @@ export async function getFileDownloadUrl(
 
 /**
  * For a module that authorized the reader itself (an essay's PDF, which a
- * guardian may read though another guardian uploaded it, #86): a signed
+ * guardian may read though another guardian uploaded it,): a signed
  * URL for a clean file as stored, or null if it isn't clean or isn't a
  * type that is ever served as stored (a video's original never is).
  * Nothing is audited here; the module records staff reads if it must.

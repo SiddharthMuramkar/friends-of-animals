@@ -1,6 +1,6 @@
-// #504's path against Razorpay test mode itself, as far as it goes without
+// Exercises the donation path against Razorpay test mode itself, as far as it goes without
 // a payer. Not part of `pnpm test`: it needs the owner's Razorpay test keys
-// (#505 wizard stage 2). Run it by hand with
+// (wizard stage 2). Run it by hand with
 //
 //   RAZORPAY_KEY_ID=rzp_test_… RAZORPAY_KEY_SECRET=… \
 //     pnpm test:live src/server/modules/donations/test-mode-path.live.test.ts
@@ -10,9 +10,8 @@
 // guest donation, and lets the donation expire: Razorpay reports no payment
 // for the order, so the donation expires and its batch is cancelled. Paying,
 // the webhook, Resend's emails and the refund need Razorpay Checkout in a
-// browser on a real Preview: the manual run (README "Open online donations",
-// test mode, stages 11-13). The same path against fakes is
-// test-mode-path.test.ts. Resend's own live contract is
+// browser on a real Preview (wizard test mode, stages 11-13). The same path
+// against fakes is test-mode-path.test.ts. Resend's own live contract is
 // src/server/ports/email-resend.live.test.ts.
 
 import { describe, expect, it } from "vitest";
@@ -34,7 +33,7 @@ const keySecret = process.env.RAZORPAY_KEY_SECRET;
 if (!keyId?.startsWith("rzp_test_") || !keySecret) {
   throw new Error(
     "Set RAZORPAY_KEY_ID (an rzp_test_ key) and RAZORPAY_KEY_SECRET. The " +
-      "live test-mode path runs with test keys only (#504)."
+      "live test-mode path runs with test keys only."
   );
 }
 

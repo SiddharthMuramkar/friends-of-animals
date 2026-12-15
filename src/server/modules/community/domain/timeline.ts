@@ -2,8 +2,8 @@
 // Pure; loads under plain Node.
 //
 // Entry kinds are text in the database, checked against this registry, not
-// a Postgres enum: later tickets add kinds (events #125c, volunteering
-// #124, clubs #121), and a registry line needs no migration. Each kind
+// a Postgres enum: later tickets add kinds (events, volunteering
+// clubs), and a registry line needs no migration. Each kind
 // belongs to one category, which the page uses for its icon and label.
 
 import type { MilestoneKind } from "./milestones";

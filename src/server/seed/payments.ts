@@ -1,4 +1,4 @@
-// Payments seed data (#77): one paid and one unpaid batch for the seeded
+// Payments seed data: one paid and one unpaid batch for the seeded
 // verified institution, so previews show both.
 //
 // - Paid: the institution's registration for Kinder Skies (SKIES26, past
@@ -6,15 +6,15 @@
 //   registration number.
 // - Unpaid: an order over the six students enrolled for Neighbours on My
 //   Street (NEIGH27), who stay enrolled until it is paid.
-// - Paid by cheque (#79): two more Kinder Skies students, confirmed, their
+// - Paid by cheque: two more Kinder Skies students, confirmed, their
 //   batch captured offline with the cheque's row and a proof file (metadata
 //   only, like the files seed: no object, so its link leads nowhere),
 //   recorded by the seeded staff admin.
-// - In review (#79): one more Kinder Skies student, still enrolled, whose
+// - In review: one more Kinder Skies student, still enrolled, whose
 //   order the gateway reported paid after registration closed: the batch
 //   is in review with an open `registration_closed` case.
 //
-// Amounts are samples, not FOA's prices (HR-34). Both batches name the
+// Amounts are samples, not FOA's prices. Both batches name the
 // fake gateway, so no deployed gateway ever reads their orders: paying
 // again on a preview replaces the unpaid batch with a real order. Seed
 // data sends nothing and writes no audit entry. Idempotent: rows already
@@ -84,7 +84,7 @@ export const SEED_PAYMENTS = {
   unpaid: {
     batchId: "01938a00-0000-7000-8000-000000007202",
   },
-  /** #79: paid by cheque, recorded by the seeded staff admin. */
+  /** paid by cheque, recorded by the seeded staff admin.*/
   cheque: {
     batchId: "01938a00-0000-7000-8000-000000007203",
     offlinePaymentId: "01938a00-0000-7000-8000-000000007301",
@@ -104,7 +104,7 @@ export const SEED_PAYMENTS = {
       },
     ],
   },
-  /** #79: paid after registration closed; its case is open. */
+  /** paid after registration closed; its case is open.*/
   inReview: {
     batchId: "01938a00-0000-7000-8000-000000007204",
     caseId: "01938a00-0000-7000-8000-000000007303",

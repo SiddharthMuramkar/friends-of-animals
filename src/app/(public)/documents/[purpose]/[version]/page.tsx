@@ -29,7 +29,7 @@ export async function generateMetadata({
 }
 
 /**
- * One exact version of a document a competition pins (#72): what its
+ * One exact version of a document a competition pins: what its
  * public terms link to, so people read the text they agree to even after
  * a newer version is published. The shell is static; the version is read
  * at request time.

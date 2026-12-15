@@ -1,7 +1,7 @@
 // Who a participant's profile belongs to, and which way a registration
-// came in (#75). One profile table serves every route: a school keeps its
-// students' profiles (this ticket), an adult keeps their own (#78) and a
-// guardian a child's (#81), each adding its owner column and check. All
+// came in. One profile table serves every route: a school keeps its
+// students' profiles (this ticket), an adult keeps their own and a
+// guardian a child's, each adding its owner column and check. All
 // three owners exist in the enum from the start, so no later ticket has to
 // add a value and use it in the same migration run (rule F2).
 //
@@ -16,7 +16,7 @@ export const PARTICIPANT_OWNER_KINDS = [
 
 export type ParticipantOwnerKind = (typeof PARTICIPANT_OWNER_KINDS)[number];
 
-/** Through a school's registration (#75), or on their own (#78). */
+/** Through a school's registration, or on their own.*/
 export const REGISTRATION_ROUTES = ["institution", "individual"] as const;
 
 export type RegistrationRoute = (typeof REGISTRATION_ROUTES)[number];

@@ -16,7 +16,7 @@ import {
 } from "./form-state";
 
 /**
- * Registers the signed-in member, or the child they named (#81), for the
+ * Registers the signed-in member, or the child they named, for the
  * competition, then hands the form the next page, which the browser loads
  * in full: whoever pays goes to pay for it; a registration held for a
  * guardian, or one a teen's guardian pays, goes to the dashboard. Not a

@@ -137,7 +137,7 @@ export async function remindedInApp(h: Harness): Promise<string[]> {
 
 /**
  * Gives a registration an entry in `status` directly. A school's student's
- * entry comes from its coordinator (#87), which this branch doesn't have
+ * entry comes from its coordinator, which this branch doesn't have
  * yet; individuals' tests upload through the entries use cases instead.
  */
 export async function recordEntry(
@@ -226,7 +226,7 @@ export function hillSchool(
 }
 
 /**
- * The #84 brief's Seam 1 world on one competition, kept small: Asha, an
+ * The brief's unit-test world on one competition, kept small: Asha, an
  * adult without an entry, and Kavita, whose 10-year-old Isha has none
  * either. With `school`, Hill School too, whose students have no entries.
  */

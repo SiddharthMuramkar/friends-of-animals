@@ -53,7 +53,7 @@ function decodedSlug(raw: string): string {
 }
 
 /**
- * Lets a request through under a fresh nonce policy (#65). Next
+ * Lets a request through under a fresh nonce policy. Next
  * reads the nonce from the policy on the page's request headers and puts
  * it on every script it renders; the browser gets the same policy. Public
  * pages get theirs from next.config.ts headers().
@@ -68,7 +68,7 @@ function withNonceCsp(request: NextRequest): NextResponse {
   headers.delete("content-security-policy-report-only");
   headers.set(policy.key, policy.value);
   headers.set("x-nonce", nonce);
-  // The page's path, so the staff gate (#60) can send the user back to it;
+  // The page's path, so the staff gate can send the user back to it;
   // set here, so one the browser sent never reaches the page.
   headers.delete(PATH_HEADER);
   if (isSignedInPath(request.nextUrl.pathname)) {
@@ -100,18 +100,18 @@ export type RequestProxyDeps = {
    */
   isPublishedCompetitionSlug: SlugLookup;
   /**
-   * Whether a public post (#112) has this slug: the CMS, through a memo
+   * Whether a public post has this slug: the CMS, through a memo
    * (src/app/(public)/blog/_lib/public-slugs.ts).
    */
   isPublicPostSlug: SlugLookup;
   /**
-   * Whether a verified directory listing (#127) has this slug: the
+   * Whether a verified directory listing has this slug: the
    * directory, through a memo (src/app/(public)/ngos/_lib/public-slugs.ts). Without
    * one, every listing slug is the 404.
    */
   isPublicListingSlug?: SlugLookup;
   /**
-   * Whether an adoptable animal (#129) has a public page at this slug:
+   * Whether an adoptable animal has a public page at this slug:
    * the adoption module, through a memo (src/app/(public)/adopt/_lib/public-slugs.ts).
    * Without one, every animal slug is the 404.
    */
@@ -195,7 +195,7 @@ export function createProxy({
    */
   async function isAdoptable(raw: string): Promise<boolean> {
     const slug = decodedSlug(raw);
-    // /adopt/stories is a page of its own (#130); no animal's slug is a
+    // /adopt/stories is a page of its own; no animal's slug is a
     // single word, so none can take it.
     if (slug === "stories") return true;
     if (!ADOPTION_SLUG_PATTERN.test(slug)) return false;
@@ -254,7 +254,7 @@ export function createProxy({
         ? withNonceCsp(request)
         : missingSignedInPage(request);
     }
-    // A donation's checkout (#106) is a bearer page too: the nonce policy,
+    // A donation's checkout is a bearer page too: the nonce policy,
     // which carries Razorpay's origins, for anyone signed in or not.
     if (isUnderPrefix(pathname, [DONATION_CHECKOUT_PREFIX])) {
       return isDonationCheckoutPage(pathname)
@@ -270,7 +270,7 @@ export function createProxy({
       if (next) signIn.searchParams.set("next", next);
       if (!sealed) return NextResponse.redirect(signIn);
       if (!isSignedInPage(pathname)) return missingSignedInPage(request);
-      // The individual register form names a public competition (#78):
+      // The individual register form names a public competition:
       // an unknown or draft one gets the 404 status here, before the
       // page's notFound() could only stream a 200.
       const competition = individualRegisterSlug(pathname);

@@ -1,5 +1,5 @@
 // Synthetic preview fixtures. Never modify an existing club or recreate a
-// membership somebody ended. The real #119 engagement seam writes history.
+// membership somebody ended. The real engagement seam writes history.
 import { and, eq } from "drizzle-orm";
 import {
   club,

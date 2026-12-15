@@ -1,7 +1,7 @@
 // The reference an institution gets when it registers for a competition
-// (#75): the competition's code, "I", and five random Crockford base32
+// the competition's code, "I", and five random Crockford base32
 // symbols, for example PAWS26-I-Q2W9R. The symbols come from the codes
-// module (#73), never from personal data.
+// module, never from personal data.
 //
 // Pure: no randomness here; the caller passes the symbols.
 

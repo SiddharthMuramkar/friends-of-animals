@@ -2,7 +2,7 @@ import { AdoptionDisclaimer } from "@/components/adoption/disclaimer";
 import { Section } from "@/components/site/section";
 
 // Every public adoption page states that FOA facilitates adoption and the
-// listing organisation is responsible for the animal (#129).
+// listing organisation is responsible for the animal.
 export default function AdoptLayout({ children }: LayoutProps<"/adopt">) {
   return (
     <>

@@ -1,9 +1,9 @@
-// Who may run retention and manage legal holds (#114): their rules in the
+// Who may run retention and manage legal holds: their rules in the
 // platform policy (src/server/access/policies.ts).
 //
 // The sweep itself is the platform's: the worker's schedule, or the CLI.
 // A super admin may preview it, and places and releases legal holds with a
-// fresh second factor (#60). Staff admins see the data inventory and the
+// fresh second factor. Staff admins see the data inventory and the
 // holds in force, to answer questions about them; no other role does.
 //
 // Loads under plain Node: relative imports only, no "server-only".

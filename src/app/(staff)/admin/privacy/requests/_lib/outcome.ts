@@ -1,4 +1,4 @@
-// What the grievance officer's request page says after a step (#115). Each
+// What the grievance officer's request page says after a step. Each
 // form posts to a Server Action, which runs the use case and sends the
 // officer back with the outcome in the address (`?result=started`,
 // `?error=plan_changed`), so the page works without JavaScript and a

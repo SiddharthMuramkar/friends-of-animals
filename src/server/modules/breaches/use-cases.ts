@@ -1,4 +1,4 @@
-// The breach log's use cases, as `as(actor)` exposes them (#116).
+// The breach log's use cases, as `as(actor)` exposes them.
 
 import type { UseCaseContext } from "../../use-cases";
 import { notifyAuthority } from "./authority";

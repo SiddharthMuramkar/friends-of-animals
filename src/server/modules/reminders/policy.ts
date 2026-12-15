@@ -1,4 +1,4 @@
-// Who may run the reminders use cases (#84). Only the platform: the worker
+// Who may run the reminders use cases. Only the platform: the worker
 // schedules reminders after a competition changes, syncs them every hour
 // and runs each one at its time; the seed schedules the seeded
 // competitions' reminders. No person schedules or sends a reminder by hand.

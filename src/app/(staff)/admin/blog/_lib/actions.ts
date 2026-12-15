@@ -27,7 +27,7 @@ import {
 import { readPostForm, type PostFormState } from "./post-form";
 import { savePostStep, type SaveOutcome } from "./save-steps";
 
-// The post editor's Server Actions (#112). Each one checks who is asking,
+// The post editor's Server Actions. Each one checks who is asking,
 // reads its form and calls one use case, which authorises again: a Server
 // Action can be called directly, whatever the page showed. A save asks
 // whether the actor may write posts before it parses the body

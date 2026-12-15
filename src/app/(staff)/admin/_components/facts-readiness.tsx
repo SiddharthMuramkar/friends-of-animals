@@ -19,7 +19,7 @@ function isTaxFact(key: PlaceholderKey): boolean {
 }
 
 /**
- * Tells staff which of FOA's organisation facts are still missing (#111),
+ * Tells staff which of FOA's organisation facts are still missing,
  * and where each is entered: the pages leave them out in production until
  * then, and /api/health says "incomplete". Shows nothing to anyone else,
  * or once every fact is in. Reads the session: render it in <Suspense>.

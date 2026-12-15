@@ -57,7 +57,7 @@ export default async function Page() {
   return (
     <>
       {/* The form opens from the static shell; wake a sleeping database
-          for its submit while the Visitor fills it in (#324 round 3). */}
+          for its submit while the Visitor fills it in.*/}
       <DatabaseWake />
       <JsonLd
         data={{
@@ -114,7 +114,7 @@ export default async function Page() {
       </Section>
 
       {/* The form while online giving is open; "not open yet" otherwise
-          (#106). Below the hero, so the heading stays the LCP element. */}
+. Below the hero, so the heading stays the LCP element.*/}
       <Section hue={HUE}>
         <DonateSection />
       </Section>

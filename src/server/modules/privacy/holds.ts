@@ -1,7 +1,7 @@
-// Legal holds (#114). While a hold is in force on a person's account, a
+// Legal holds. While a hold is in force on a person's account, a
 // participant's profile or an institution, the retention sweep keeps every
 // record about them past its period, and counts it as held. A super admin
-// places and releases holds with a fresh second factor (#60); each is
+// places and releases holds with a fresh second factor; each is
 // audited by ids only, since the reason is free text and stays in the
 // hold's own row (listed in the data inventory).
 //

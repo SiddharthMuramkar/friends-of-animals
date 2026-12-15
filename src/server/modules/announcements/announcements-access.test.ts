@@ -8,7 +8,7 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { announcementWorld, sampleContent, signedInWith } from "./testing";
 
-// #84 AC10: every announcement use case lets a global competition manager
+//  AC10: every announcement use case lets a global competition manager
 // and one scoped to the competition through, and refuses a content
 // manager, a coordinator, a participant and a competition manager of
 // another competition with `forbidden`.

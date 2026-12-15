@@ -1,4 +1,4 @@
-// Delivering a derivative (#85).
+// Delivering a derivative.
 //
 //   getFileDerivativeUrl({ fileId, kind }) → whoever may read the file
 //                                            (file.read), once it is clean
@@ -117,14 +117,14 @@ export type SignedDerivative = {
   expiresAt: Date;
   width: number;
   height: number;
-  /** A video's length; null for an image (#86). */
+  /** A video's length; null for an image.*/
   durationMs: number | null;
 };
 
 /**
  * A signed URL for one derivative of `file`, or null if it has none yet.
  * The caller has decided the reader may see it: getFileDerivativeUrl by the
- * file's policy, or a module by its own (an entry's picture, #85, which a
+ * file's policy, or a module by its own (an entry's picture,, which a
  * guardian may see though another guardian uploaded it).
  */
 async function signedDerivative(

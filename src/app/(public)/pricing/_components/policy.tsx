@@ -24,7 +24,7 @@ export function PolicyTop({
   updated: string;
   shortTitle: string;
   items: readonly string[];
-  /** Under the "last updated" line, e.g. the legal review line (#370). */
+  /** Under the "last updated" line, e.g. the legal review line.*/
   status?: ReactNode;
 }) {
   return (

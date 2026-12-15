@@ -2,11 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 import { BYPASS_STATE_PATH, bypassSecretFor } from "./tests/e2e/vercel-bypass";
 
-// Seam 2 (spec #55): journeys run against a server that is already running,
-// never one started here: `next start` in CI (.github/workflows/ci.yml), or a
-// deployment. PLAYWRIGHT_BASE_URL names it; a protected Vercel deployment
-// also needs VERCEL_AUTOMATION_BYPASS_SECRET to get past Vercel
-// Authentication (see tests/e2e/global-setup.ts).
+// Journeys run against a server that is already running, never one started
+// here: `next start` in CI (.github/workflows/ci.yml), or a deployment.
+// PLAYWRIGHT_BASE_URL names it; a protected Vercel deployment also needs
+// VERCEL_AUTOMATION_BYPASS_SECRET to get past Vercel Authentication (see
+// tests/e2e/global-setup.ts).
 const target = process.env.PLAYWRIGHT_BASE_URL;
 if (!target) {
   throw new Error(
@@ -21,10 +21,10 @@ const usesBypass = bypassSecretFor(baseURL) !== undefined;
 const PROD_SMOKE = "prod-smoke.spec.ts";
 // Locking the ledger is a database-global change. CI gives each of these
 // projects its own service, isolated from other payment/ledger journeys.
-const TRANSPARENCY = "110-transparency.spec.ts";
+const TRANSPARENCY = "transparency.spec.ts";
 // The child-route suite temporarily changes shared Settings. CI runs it after
 // the regular journeys on the same isolated application and database.
-const PAUSED_CHILD_ROUTES = "55-guardian-launch-pause.spec.ts";
+const PAUSED_CHILD_ROUTES = "guardian-launch-pause.spec.ts";
 const browserSuite =
   process.env.PLAYWRIGHT_CHILD_ROUTE_SETTINGS === "paused"
     ? { testMatch: PAUSED_CHILD_ROUTES }

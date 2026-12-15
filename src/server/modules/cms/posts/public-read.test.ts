@@ -1,4 +1,4 @@
-// What a visitor sees of the blog (#112b): published posts and scheduled
+// What a visitor sees of the blog: published posts and scheduled
 // posts whose instant has come, never a draft, an archived post or one
 // still waiting for its instant. Driven through the editors' use cases, so
 // every post got to its status the way the admin pages put it there.

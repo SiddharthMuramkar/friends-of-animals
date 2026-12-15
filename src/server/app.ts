@@ -1,8 +1,8 @@
-// The Seam 1 entry point. Server actions and route handlers call
+// The unit-test entry point. Server actions and route handlers call
 //
 //   await as(actor).someUseCase(input)
 //
-// and Seam 1 tests call the same use cases through the harness
+// and unit-test tests call the same use cases through the harness
 // (src/test/harness.ts), which builds the app over PGlite, a fake clock and
 // in-memory fakes with `createApp(deps)`.
 //

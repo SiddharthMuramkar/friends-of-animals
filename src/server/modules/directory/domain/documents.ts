@@ -1,7 +1,7 @@
-// Proof a listing uploads for FOA's verification (#127). Documents are
+// Proof a listing uploads for FOA's verification. Documents are
 // private files that only staff can open. The checklist tells staff what to
 // expect for each listing type; it guides their decision and is not
-// enforced, because FOA's real checklist is still to come (HR-62).
+// enforced, because FOA's real checklist is still to come.
 //
 // Loads under plain Node (schema): no "server-only", no `@/` imports.
 
@@ -19,7 +19,7 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
 type Expectation = { required: DocumentKind[]; optional: DocumentKind[] };
 
-/** Default until FOA's checklist arrives (HR-62). */
+/** Default until FOA's checklist arrives.*/
 function expectedDocuments(type: ListingType): Expectation {
   return isIndividualListing(type)
     ? { required: ["identity_proof"], optional: ["address_proof"] }

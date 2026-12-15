@@ -8,7 +8,7 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import type { LegalReviewPage } from "./domain/legal-review";
 
-// #370 (was #371): each policy page and the refunds page say they have not
+//  (was): each policy page and the refunds page say they have not
 // yet been reviewed by a lawyer, until a super admin, after Step-up,
 // records the lawyer's approval of the exact text the page shows. A new
 // version is a new text, so the line comes back by itself.

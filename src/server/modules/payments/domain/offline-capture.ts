@@ -1,4 +1,4 @@
-// Recording an offline payment against a payment batch (#79): the whole
+// Recording an offline payment against a payment batch: the whole
 // decision, before anything is written. Pure; the use case loads the batch
 // (locked), its registrations and the proof file, asks this, then writes.
 

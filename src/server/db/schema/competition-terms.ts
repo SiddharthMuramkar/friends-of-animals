@@ -1,6 +1,6 @@
-// A competition's terms (#72): its fee per participation route, its award
+// A competition's terms: its fee per participation route, its award
 // scheme per planned round, and the consent document versions it pins.
-// Kept apart from ./competitions.ts, which #70 and #71 own.
+// Kept apart from./competitions.ts, which and own.
 //
 // - competition_fee: one row per route the competition offers, in paise.
 //   An offered route with no row has no fee set yet; 0 means free.
@@ -8,7 +8,7 @@
 //   final) whose scheme or prizes differ from the default. No row means
 //   ranked 1st, 2nd and 3rd with no prizes.
 // - competition_consent_document: the pinned version per purpose. Consent
-//   documents are never edited (#64), so the foreign key is the pin, and
+//   documents are never edited, so the foreign key is the pin, and
 //   ON DELETE RESTRICT keeps a pinned version from going.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
@@ -46,7 +46,7 @@ export const participationRouteEnum = pgEnum(
 
 export const awardSchemeEnum = pgEnum("award_scheme", AWARD_SCHEMES);
 
-/** Planned rounds until rounds exist (#95); later rounds use foa_final's. */
+/** Planned rounds until rounds exist; later rounds use foa_final's.*/
 export const awardRoundEnum = pgEnum("award_round", AWARD_ROUNDS);
 
 const timestamptz = (name: string) =>
@@ -75,7 +75,7 @@ export const competitionFee = pgTable(
       "competition_fee_amount_not_negative",
       sql`${table.amountMinor} >= 0`
     ),
-    // FOA takes domestic INR only (#55).
+    // FOA takes domestic INR only.
     check("competition_fee_currency_inr", sql`${table.currency} = 'INR'`),
     // Deleting a user sets this to null; the index keeps that from scanning.
     index("competition_fee_updated_by_user_id_idx").on(table.updatedByUserId),

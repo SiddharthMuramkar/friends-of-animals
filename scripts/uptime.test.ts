@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { describe, expect, it } from "vitest";
 
 const HTTP_PROBES = [
-  // A page src/proxy.ts matches (#291): the proxy's function failing to load
+  // A page src/proxy.ts matches: the proxy's function failing to load
   // answers 500 there while the routes it doesn't match stay healthy.
   { name: "Check a page behind the proxy", path: "/verify" },
 ];

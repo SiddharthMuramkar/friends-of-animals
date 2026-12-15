@@ -1,7 +1,7 @@
 // Which accounts an automatic posting uses. Each source of money (an online
 // capture, an offline payment, a refund) has one rule here, so the
 // consumers that react to Payments events and the backfill post exactly the
-// same lines. Later sources (donations #106-#108, auctions #133) add their
+// same lines. Later sources (donations -, auctions) add their
 // own rules and source types. Pure: no I/O.
 
 import { z } from "zod";
@@ -17,14 +17,14 @@ import { checkLines, type LineDraft, reverseLines } from "./posting";
 export const LEDGER_SOURCE_TYPES = [
   /** A gateway payment that captured a payment batch; id = gateway payment id. */
   "payment_capture",
-  /** An offline payment finance recorded (#79); id = offline payment id. */
+  /** An offline payment finance recorded; id = offline payment id.*/
   "offline_payment",
-  /** A processed refund (#80); id = refund id. Refunds of a donation's
-   * batch reverse the donation's posting (#106). */
+  /** A processed refund; id = refund id. Refunds of a donation's
+   * batch reverse the donation's posting.*/
   "refund",
-  /** A captured donation (#106); id = donation id. */
+  /** A captured donation; id = donation id.*/
   "donation",
-  /** Foreign money refused for a donation while FCRA is off (#106), owed
+  /** Foreign money refused for a donation while FCRA is off, owed
    * back; id = gateway payment id. */
   "foreign_donation",
   "recurring_after_cancel",
@@ -44,7 +44,7 @@ export function isLedgerSourceType(value: unknown): value is LedgerSourceType {
   return ledgerSourceTypeSchema.safeParse(value).success;
 }
 
-/** How money reached FOA, or left it. Offline methods are #79's. */
+/** How money reached FOA, or left it. Offline methods are the.*/
 export type MoneyMethod = "gateway" | "bank_transfer" | "cheque" | "cash";
 
 /** The asset account money lands in, or leaves from, by method. */
@@ -82,7 +82,7 @@ export function registrationCaptureLines(input: {
   ];
 }
 
-/** Who gave, as the chart splits donation income (HR-47). */
+/** Who gave, as the chart splits donation income.*/
 export type DonationIncome = "individual" | "corporate" | "csr";
 
 const DONATION_INCOME: Record<DonationIncome, string> = {
@@ -91,7 +91,7 @@ const DONATION_INCOME: Record<DonationIncome, string> = {
   csr: CODES.csrDonations,
 };
 
-/** A donation (#106): debit where the money landed, credit donations. */
+/** A donation: debit where the money landed, credit donations.*/
 export function donationCaptureLines(input: {
   amountMinor: bigint;
   method: MoneyMethod;
@@ -115,7 +115,7 @@ export function donationCaptureLines(input: {
 }
 
 /**
- * Foreign money FOA can't keep (FCRA off, #106): it sits in clearing and
+ * Foreign money FOA can't keep (FCRA off): it sits in clearing and
  * is owed back, so it is a liability, never income. Its refund reverses
  * this posting.
  */

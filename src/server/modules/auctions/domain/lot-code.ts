@@ -1,6 +1,6 @@
-// Lot codes (#131): `LOT-{YY}-{5}`, such as `LOT-27-8H3TZ`. YY is the year
+// Lot codes: `LOT-{YY}-{5}`, such as `LOT-27-8H3TZ`. YY is the year
 // the lot was created, in IST, and the five symbols are random Crockford
-// base32 drawn by the codes module (#73) with its collision retry:
+// base32 drawn by the codes module with its collision retry:
 //
 //   withUniqueCode({ format: lotCodeFormat(now), constraint }, insertLot)
 //

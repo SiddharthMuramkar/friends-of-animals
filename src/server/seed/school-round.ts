@@ -1,9 +1,9 @@
-// School round seed data (#89): Kinder Skies (SKIES26) is in school
+// School round seed data: Kinder Skies (SKIES26) is in school
 // judging, so the seeded verified institution's registration for it
 // (SKIES26-I-5EED2, from the payments seed) has an open round. Three of
 // its confirmed students have submitted entries (two drawings, a
 // painting), the coordinator has recorded a panel of two and picked a
-// shortlist with school positions. Its conduct is not certified (the #87
+// shortlist with school positions. Its conduct is not certified (the
 // journey certifies it), so the round can't be finalised yet.
 //
 // The round opens the way the worker opens it (openSchoolRounds), so every

@@ -1,4 +1,4 @@
-// Ledger periods and the two-approver rule (#109).
+// Ledger periods and the two-approver rule.
 //
 // `ledger_period` holds one row per IST month the ledger knows about,
 // `YYYY-MM`. Locked months always form a prefix: the latest locked month
@@ -32,13 +32,13 @@ import { LEDGER_PERIOD_STATUSES } from "../../modules/ledger/domain/period-lock"
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date" });
 
-/** Both values exist from the first migration (ADR 0004). */
+/** Both values exist from the first migration.*/
 export const ledgerPeriodStatus = pgEnum(
   "ledger_period_status",
   LEDGER_PERIOD_STATUSES
 );
 
-/** All five values exist from the first migration (ADR 0004). */
+/** All five values exist from the first migration.*/
 export const financeApprovalStatus = pgEnum(
   "finance_approval_status",
   FINANCE_APPROVAL_STATUSES

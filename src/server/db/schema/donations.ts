@@ -1,23 +1,23 @@
-// Donations (#106): money given to FOA, and its receipts.
+// Donations: money given to FOA, and its receipts.
 //
 // - donor: who gave, as they gave this time: a person, or a company or
 //   CSR partner with its contact person. Name and email are encrypted;
 //   `email_hash` is their blind index, so a donor asking for a lost
 //   receipt link is matched without storing the address readably. A
 //   signed-in donor's account is linked; a guest's isn't.
-// - donation: one gift. An online one (#106) is paid through a payment
+// - donation: one gift. An online one is paid through a payment
 //   batch of purpose `donation` (./payments.ts) and moves through the
 //   machine in src/server/modules/donations/domain/donation-status.ts.
-//   Recurring charges (#107) and offline entries (#108) start with their
-//   own `origin`; every enum value is in the first migration (ADR 0004).
-//   Never deleted: money records outlive accounts (HR-31).
+//   Recurring charges and offline entries start with their
+//   own `origin`; every enum value is in the first migration.
+//   Never deleted: money records outlive accounts.
 // - receipt: the one receipt of a captured donation, numbered
 //   `FOA-RCPT-{FY}-{000000}` gaplessly per financial year, with every
 //   printed field frozen in `snapshot`. Cancelled, never deleted or
 //   renumbered, when the donation is refunded in full.
 // - receipt_sequence: the counter per financial year that numbers them,
 //   row-locked in the capture transaction.
-// - receipt_link: a 7-day link to a receipt (#55). Only the token's
+// - receipt_link: a 7-day link to a receipt. Only the token's
 //   SHA-256 is stored; a new link is a new row.
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
@@ -84,7 +84,7 @@ export const donor = pgTable(
     /** A company's or CSR partner's name; null for a person. */
     organisationName: text("organisation_name"),
     /** Whether the organisation's name may be shown in public (the donor
-     * wall, the transparency page, #110). Its receipt always carries it. */
+     * wall, the transparency page,). Its receipt always carries it.*/
     discloseOrganisation: boolean("disclose_organisation")
       .notNull()
       .default(false),
@@ -115,16 +115,16 @@ export const donation = pgTable(
       .references(() => donor.id, { onDelete: "restrict" }),
     origin: donationOriginEnum().notNull(),
     status: donationStatusEnum().notNull(),
-    /** Paise, a bigint end to end (#55). */
+    /** Paise, a bigint end to end.*/
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
     currency: char({ length: 3 }).notNull().default("INR"),
-    /** The donor asked to appear on the public donor wall (#110). */
+    /** The donor asked to appear on the public donor wall.*/
     showOnWall: boolean("show_on_wall").notNull().default(false),
     /** The name the wall shows; null while not on it, or for an
      * organisation that chose not to be named. */
     wallName: text("wall_name"),
     /** The donor declared being 18 or over, and that the money is their
-     * own Indian-source money (FCRA, #55). */
+     * own Indian-source money (FCRA).*/
     declaredAdult: boolean("declared_adult").notNull(),
     declaredIndianSource: boolean("declared_indian_source").notNull(),
     /** The payment batch an online donation is paid through. */
@@ -167,7 +167,7 @@ export const donation = pgTable(
     ),
     unique("donation_checkout_token_hash_unique").on(table.checkoutTokenHash),
     check("donation_amount_positive", sql`${table.amountMinor} > 0`),
-    // FOA takes domestic INR only while FCRA is off (#55).
+    // FOA takes domestic INR only while FCRA is off.
     check("donation_currency_inr", sql`${table.currency} = 'INR'`),
     check(
       "donation_declarations_made",

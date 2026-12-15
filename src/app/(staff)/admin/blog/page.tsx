@@ -17,7 +17,7 @@ import type { PostSummary } from "@/server/modules/cms";
 
 import { postsFor } from "./_lib/reads";
 
-// Blog posts and stories (#112): every post, in every status, the most
+// Blog posts and stories: every post, in every status, the most
 // recently changed first. Content managers only; listPosts refuses anyone
 // else, and so does every editor action.
 

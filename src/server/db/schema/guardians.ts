@@ -1,4 +1,4 @@
-// Guardians (#81). A signed-in user declares they are an adult and a child's
+// Guardians. A signed-in user declares they are an adult and a child's
 // parent or lawful guardian, then verifies by a one-time code sent to their
 // own verified email: that moment is `verified_at`, and only then may they
 // add children. Each child is a participant profile the guardian owns
@@ -10,7 +10,7 @@
 // address, setting the profile's `login_user_id`.
 //
 // A teen of 13 to 17 with no guardian on the platform who registers for a
-// competition (#81) names one instead: a `guardian_invitation` of kind
+// competition names one instead: a `guardian_invitation` of kind
 // guardian_request, from the teen (`requested_by_user_id`) to the address
 // they gave, with the guardian's name and relationship as the teen gave
 // them. It has no guardian record yet: `guardian_id` is set when a
@@ -18,7 +18,7 @@
 //
 // Stored invitation statuses are pending, accepted and revoked; "expired"
 // is read from `expires_at` against the clock, as for coordinator
-// invitations (#74). The token is kept as a SHA-256 hash to find the row
+// invitations. The token is kept as a SHA-256 hash to find the row
 // by, plus an encrypted copy for the outbox handler to build the link at
 // send time, cleared once the invitation stops being pending.
 //
@@ -62,7 +62,7 @@ export const guardianVerificationMethodEnum = pgEnum(
 );
 
 /**
- * A guardian inviting a teen to an own login (#81), or a teen asking a
+ * A guardian inviting a teen to an own login, or a teen asking a
  * guardian to look after their profile (81b): both declared now, so 81b
  * adds no value and uses it in one run (rule F2).
  */

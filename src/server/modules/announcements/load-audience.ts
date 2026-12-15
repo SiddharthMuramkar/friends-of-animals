@@ -51,7 +51,7 @@ type AudienceInput = {
 
 function audienceRows(db: AppDb, competitionId: string) {
   const confirmed = alias(registration, "confirmed_registration");
-  // One paid or free student confirms the school for #84. That student's
+  // One paid or free student confirms the school. That student's
   // registration can be outside the subset requested by a reminder.
   const schoolConfirmed = exists(
     db

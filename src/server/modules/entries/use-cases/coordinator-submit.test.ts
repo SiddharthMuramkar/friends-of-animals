@@ -25,7 +25,7 @@ import { readMediaFixture } from "@/test/media-fixtures";
 
 import { confirmedAdult, PHOTO, submitImage, submittedImage } from "../testing";
 
-// #87: on the school route, while the competition's digital submission
+// on the school route, while the competition's digital submission
 // scope is all participants, a coordinator submits each confirmed
 // student's entry through the same use cases as an individual: the same
 // file rules, scan, derivatives, Entry ID and deadline.

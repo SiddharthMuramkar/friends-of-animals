@@ -1,4 +1,4 @@
-// Quarantined files (#63, #114): an upload the scanner flagged is deleted,
+// Quarantined files: an upload the scanner flagged is deleted,
 // row and stored objects, once its period has passed. A payment's proof
 // is never purged here: offline_payment.proof_file_asset_id stays NOT NULL
 // (Decision 2), so a quarantined proof is kept with its payment record

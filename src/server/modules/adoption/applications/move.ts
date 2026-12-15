@@ -1,4 +1,4 @@
-// The one writer of an adoption application's status (#130). Every move
+// The one writer of an adoption application's status. Every move
 // goes through here: it checks the move against the transition table
 // (../domain/application-status.ts), writes the row, the audit entry
 // (ids and statuses only) and the event that tells the applicant and the

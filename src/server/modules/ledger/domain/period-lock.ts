@@ -1,4 +1,4 @@
-// Ledger period status (#109): each month is open or locked. Finance locks a
+// Ledger period status: each month is open or locked. Finance locks a
 // reconciled month; from then on nothing posts into it, and corrections go
 // in as reversals in an open month. Pure: the caller loads the months the
 // ledger knows about and passes the time in.

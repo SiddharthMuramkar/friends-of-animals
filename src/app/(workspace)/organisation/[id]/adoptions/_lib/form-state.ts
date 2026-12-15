@@ -1,4 +1,4 @@
-// The animal form's state between submissions (#129), shared by the add
+// The animal form's state between submissions, shared by the add
 // and edit pages: what was typed (the form resets after an action, so the
 // inputs read it back), which fields the use case refused, and an alert
 // for the whole form. Pure, so it loads in the client form and the Server

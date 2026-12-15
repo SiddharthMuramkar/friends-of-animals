@@ -1,4 +1,4 @@
-// Raster-only, blind-judging copy of an essay PDF (#96). Poppler renders
+// Raster-only, blind-judging copy of an essay PDF. Poppler renders
 // each page without annotations, to raw RGB pixels. A *new* PDF contains
 // only those pixels and the page-display instructions. No object from the
 // source PDF is copied: no Info/XMP, attachment, font, link, form, action,

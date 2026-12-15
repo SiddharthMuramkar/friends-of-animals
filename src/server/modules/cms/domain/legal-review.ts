@@ -1,4 +1,4 @@
-// Legal reviews (#370): which pages carry one, and what a reviewed text
+// Legal reviews: which pages carry one, and what a reviewed text
 // is. Pure. Loads under plain Node (schema, seed): relative imports only.
 
 import type { LegalDocId } from "../../../../content/legal";

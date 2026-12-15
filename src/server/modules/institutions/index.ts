@@ -1,4 +1,4 @@
-// The institutions module (#73): registration by an institution's
+// The institutions module: registration by an institution's
 // authorised person, and FOA staff's verification, which gives the
 // Institution ID. Its use cases join `as(actor)` through
 // `institutionUseCases`.

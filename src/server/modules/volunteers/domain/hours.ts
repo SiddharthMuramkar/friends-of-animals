@@ -1,4 +1,4 @@
-// Volunteer hours (#124): what a volunteer may log against a task, how a
+// Volunteer hours: what a volunteer may log against a task, how a
 // community manager decides them, and what counts toward the total. Only
 // approved hours count, for the total and for the certificate.
 //

@@ -44,7 +44,7 @@ describe("createHarness", () => {
 
     expect(h.visitor()).toEqual({
       kind: "visitor",
-      meta: { ip: "203.0.113.10", userAgent: "Seam 1 test" },
+      meta: { ip: "203.0.113.10", userAgent: "Test harness" },
     });
     expect(h.visitor({ ip: "198.51.100.4" })).toMatchObject({
       meta: { ip: "198.51.100.4" },

@@ -100,7 +100,7 @@ export async function listCertificates(
 }
 /**
  * Whether the competition has certificate PDFs still to be made and, if so,
- * why staff are still waiting (#358). Read the media consumer's last
+ * why staff are still waiting. Read the media consumer's last
  * reported snapshot wait without asking it to render or exposing its config.
  */
 export async function getCertificateReadiness(

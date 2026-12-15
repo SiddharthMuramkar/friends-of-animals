@@ -25,9 +25,9 @@ import {
   type RequestFormState,
 } from "./form-state";
 
-// The refund pages' Server Actions (#80). Deciding, retrying and recording
+// The refund pages' Server Actions. Deciding, retrying and recording
 // a refund move money, so the use cases ask for a second factor passed in
-// the last 10 minutes (#60): a refusal sends the user to step up, then back
+// the last 10 minutes: a refusal sends the user to step up, then back
 // to the page to submit again. Anything unexpected is logged by class only
 // and shown as "nothing was saved".
 

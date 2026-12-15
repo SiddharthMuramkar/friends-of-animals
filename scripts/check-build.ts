@@ -3,12 +3,12 @@
 // failure, which fails the deploy.
 //
 // - No client chunk may use syntax newer than the browserslist floor
-//   (iOS 16.0): a Next.js or React upgrade could ship it again (#51).
+//   (iOS 16.0): a Next.js or React upgrade could ship it again.
 // - Each prerendered page's initial JS, gzipped, stays within the §13.2
-//   budget (#45).
+//   budget.
 // - Public pages stay prerendered, signed-in pages don't, and no page has
 //   an inline handler: the Content-Security-Policy relies on all three
-//   (#65, ./csp-output.ts).
+// (./csp-output.ts).
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

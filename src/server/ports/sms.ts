@@ -2,7 +2,7 @@
 // Adapters:
 //   - capture (./sms-capture.ts): stores each message in the capture
 //     mailbox; every environment except production.
-//   - the in-memory fake (src/test/fakes/sms.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/sms.ts): unit-test tests.
 //   - MSG91 (./sms-msg91.ts): production, once FOA's DLT registration and
 //     MSG91 keys exist; until then production gets `unconfiguredSmsSender`.
 // The capture adapter and the fake pass ./sms.contract.ts.
@@ -14,7 +14,7 @@ import type { E164Phone } from "../../lib/phone";
 /**
  * Every SMS FOA sends uses a template registered under India's DLT rules,
  * named here; MSG91 knows each by its template id. `message` is any
- * message template staff edit (#69), which carries its own DLT id.
+ * message template staff edit, which carries its own DLT id.
  */
 export type SmsTemplate = "sign-in-code" | "coordinator-invitation" | "message";
 

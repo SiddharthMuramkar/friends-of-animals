@@ -1,4 +1,4 @@
-// The CMS module (#111): the site's editable documents, their drafts and
+// The CMS module: the site's editable documents, their drafts and
 // published revisions. Its use cases join `as(actor)` through
 // `cmsUseCases`.
 
@@ -116,7 +116,7 @@ export const cmsUseCases = (ctx: UseCaseContext) => ({
   startPreview: (input: { key: CmsDocumentKey }) => startPreview(ctx, input),
   currentLegalVersion: (input: { key: CmsDocumentKey }) =>
     currentLegalVersion(ctx, input),
-  // Legal reviews (#370).
+  // Legal reviews.
   isLegalPageReviewed: (input: { page: LegalReviewPage; version?: number }) =>
     isLegalPageReviewed(ctx, input),
   listLegalReviews: () => listLegalReviews(ctx),
@@ -130,7 +130,7 @@ export const cmsUseCases = (ctx: UseCaseContext) => ({
   getOrgFacts: () => getOrgFacts(ctx),
   getOrgFactsForPreview: () => getOrgFactsForPreview(ctx),
   orgFactsReadiness: () => orgFactsReadiness(ctx),
-  // Blog posts and stories (#112).
+  // Blog posts and stories.
   checkPostWriter: () => checkPostWriter(ctx),
   createPost: (input: PostInput) => createPost(ctx, input),
   updatePost: (input: PostInput & { postId: string }) => updatePost(ctx, input),
@@ -145,7 +145,7 @@ export const cmsUseCases = (ctx: UseCaseContext) => ({
   publishPost: (input: { postId: string }) => publishPost(ctx, input),
   archivePost: (input: { postId: string }) => archivePost(ctx, input),
   restorePost: (input: { postId: string }) => restorePost(ctx, input),
-  // The public blog (#112b).
+  // The public blog.
   listPublishedPosts: (input?: { kind?: PostKind }) =>
     listPublishedPosts(ctx, input),
   latestPublishedPosts: (input: { limit: number }) =>

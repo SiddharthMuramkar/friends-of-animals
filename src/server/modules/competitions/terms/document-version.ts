@@ -1,4 +1,4 @@
-// Reading one published version of a document competitions attach (#72).
+// Reading one published version of a document competitions attach.
 //
 //   getCompetitionDocumentVersion({ purpose, version }) → anyone
 //

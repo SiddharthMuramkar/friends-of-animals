@@ -24,7 +24,7 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { adultForm, openToIndividuals, participantRows } from "./testing";
 
-// #81: a teen with no guardian on the platform is held as pending_guardian
+// a teen with no guardian on the platform is held as pending_guardian
 // until the guardian they named verifies and accepts. Until then nothing
 // pays for or confirms the registration; once accepted, the guardian pays.
 
@@ -451,7 +451,7 @@ describe("acceptGuardianRequest", () => {
       .as(lakshmi.actor)
       .acceptGuardianRequest({ token: meera.token, relationship: "parent" });
 
-    // Held still: the guardian hasn't given participation yet (#82).
+    // Held still: the guardian hasn't given participation yet.
     expect(result).toEqual({
       ok: true,
       childId: meera.profileId,
@@ -1084,7 +1084,7 @@ describe("paying for a guardian's child", () => {
       DomainError
     );
     const guardianActor = await h.signIn(family.account);
-    // Held for the guardian's participation consent first (#82).
+    // Held for the guardian's participation consent first.
     expect(await pay(guardianActor)).toEqual({
       ok: false,
       error: "awaiting_guardian",

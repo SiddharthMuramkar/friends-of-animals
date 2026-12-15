@@ -1,6 +1,6 @@
-// Seam 1 for the dispatcher (#69): an emitted event, delivered by the
+// unit-test for the dispatcher: an emitted event, delivered by the
 // outbox relay (`h.drain()`), sends the messages its route rows name.
-// The welcome email from #61 now goes this way.
+// The welcome email now goes this way.
 
 import { and, count, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";

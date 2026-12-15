@@ -7,7 +7,7 @@ import {
 import type { SeedAccount } from "./seed-account";
 import { signInByCode } from "./sign-in";
 
-// Steps of the institution journey (#77's Seam 2) that #73's spec takes
+// Steps of the institution journey (E2E) that the spec takes
 // one by one: an authorised person sends an institution for checking, and
 // an FOA staff admin verifies it.
 

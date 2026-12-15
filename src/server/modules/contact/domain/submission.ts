@@ -1,5 +1,5 @@
 // What the public contact form may send, and the checks that need no
-// database (#113): field rules, the bot screen (a hidden field and a
+// database: field rules, the bot screen (a hidden field and a
 // minimum time to fill the form), the limits per IP and per email address,
 // and the format of the reference the sender is given.
 //
@@ -151,7 +151,7 @@ const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 /**
  * The reference format for a message arriving at `at`: `CM-` and the IST
  * year's last two digits, then 6 random Crockford base32 symbols (the
- * shape #73's code generator takes).
+ * shape the code generator takes).
  */
 export function contactReferenceFormat(at: Date): {
   prefix: string;

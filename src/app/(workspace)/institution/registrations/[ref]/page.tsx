@@ -46,7 +46,7 @@ import {
 } from "./consents/_components/signed-form";
 
 // Render the document on each request so its scripts carry the CSP nonce
-// (#65): `instant = false` lets it build with an empty static shell.
+// `instant = false` lets it build with an empty static shell.
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -97,10 +97,10 @@ const STATUS_TONE = {
   enrolled: "green",
   confirmed: "blue",
   withdrawn: "neutral",
-  // The individual route's (#78); never on a school's list.
+  // The individual route's; never on a school's list.
   pending_payment: "marigold",
   refunded: "neutral",
-  // An individual's, never a school's (#81).
+  // An individual's, never a school's.
   pending_guardian: "marigold",
   cancelled: "neutral",
 } as const satisfies Record<RegistrationStatus, string>;
@@ -321,7 +321,7 @@ async function Students({
 }
 
 /**
- * What the registration's fees come to (#77): how many students wait for
+ * What the registration's fees come to: how many students wait for
  * their fee and how many are confirmed, and "Pay fees" while some wait.
  * Nothing before a student is enrolled.
  */

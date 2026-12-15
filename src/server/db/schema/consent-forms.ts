@@ -1,4 +1,4 @@
-// Signed consent forms (#83). A coordinator uploads a scan of the paper form
+// Signed consent forms. A coordinator uploads a scan of the paper form
 // a guardian signed (a private file, purpose consent_form) and records which
 // public uses the guardian ticked; an FOA admin then accepts or rejects it.
 // Consent events are written only when a form is accepted
@@ -52,7 +52,7 @@ export const consentFormRejectionReason = pgEnum(
 /**
  * For each ticked use, the consent document version the competition
  * offered when the form was submitted: what an accepted form's consent
- * points at. Document versions never change once published (#64).
+ * points at. Document versions never change once published.
  */
 export type PinnedDocuments = Partial<
   Record<PublicPurpose, { documentId: string; version: number }>

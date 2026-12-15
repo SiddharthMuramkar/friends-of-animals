@@ -1,4 +1,4 @@
-// Finding the file a read names (#63), with the policy asked first. Staff
+// Finding the file a read names, with the policy asked first. Staff
 // with broad Files access look it up by id. Anyone else may only find a
 // file they uploaded, so an unreadable file and a missing one are both
 // forbidden. A visitor or the platform is refused before any lookup.

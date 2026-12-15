@@ -1,8 +1,8 @@
-// The #324 latency gate's browser benchmark (docs/vps-exit/latency.md),
-// grown from #313's research prototype. It drives real Chromium through the
-// donation, sign-up and competition journeys of a DISPOSABLE deployment with
-// synthetic data, capture email and the fallback test checkout, and writes
-// one JSON line per timed step and per sample. Never point it at production.
+// Browser benchmark for cold/warm latency on Neon. It drives real Chromium
+// through the donation, sign-up and competition journeys of a DISPOSABLE
+// deployment with synthetic data, capture email and the fallback test
+// checkout, and writes one JSON line per timed step and per sample. Never
+// point it at production.
 //
 //   BENCH_CONSENT=throwaway-only
 //   BENCH_TARGETS        comma-separated "<label>=<https://...vercel.app>"; each
@@ -22,12 +22,12 @@
 //   BENCH_RESULTS        output .jsonl
 //
 // Modes: "warm" reads the capture mailbox (a database read) just before the
-// first timed step. "cold" (#313's method) opens and fills the form, waits
-// for idle, then times the first submit. "cold-open" waits for idle first,
-// then times opening the page and every step after it. "cold-open+<n>s"
-// (#324 round 3, the visitor-driven wake) is cold-open with think time: the
-// first submit is clicked <n> s after the page became usable, as a visitor
-// who reads and fills the form; the fill and the wait are not timed.
+// first timed step. "cold" opens and fills the form, waits for idle, then
+// times the first submit. "cold-open" waits for idle first, then times
+// opening the page and every step after it. "cold-open+<n>s" (the
+// visitor-driven wake) is cold-open with think time: the first submit is
+// clicked <n> s after the page became usable, as a visitor who reads and
+// fills the form; the fill and the wait are not timed.
 
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, writeFileSync } from "node:fs";
@@ -41,7 +41,7 @@ const { chromium, expect: baseExpect, request } = require("@playwright/test");
 const expect = baseExpect.configure({ timeout: 60_000 });
 const env = process.env;
 const SCENARIOS = ["donation", "signup", "competition"];
-const E2E_NAME = "Wayfinder Synthetic Adult";
+const E2E_NAME = "Synthetic Adult";
 const OPEN = {
   name: "Neighbours on My Street",
   slug: "neighbours-on-my-street",
@@ -219,10 +219,10 @@ async function readCode(context, cfg, address) {
 // When a step's result is on screen, checked on every animation frame.
 // Playwright's own waits (expect(...).toBeVisible(), locator.waitFor(),
 // expect.poll) retry on a backoff of about 100, 250 and 500 ms, so they
-// notice a page up to ~500 ms after it rendered: in round 1 a thank-you page
-// that rendered ~0.4 s after the click was timed at ~0.85 s (#324 round 2,
-// docs/vps-exit/latency.md). Each step waits for this first, then runs its
-// Playwright assertions, which then pass on their first, immediate check.
+// notice a page up to ~500 ms after it rendered: a thank-you page
+// that rendered ~0.4 s after the click was timed at ~0.85 s. Each step
+// waits for this first, then runs its Playwright assertions, which then
+// pass on their first, immediate check.
 //
 // `want` (all optional, all must hold): `url`, a RegExp source tested on
 // the path and query; `h1`, the exact text of a visible h1; `text`, a
@@ -482,7 +482,7 @@ async function requestCode(page, address) {
 
 async function enterSignupCode(page) {
   await page.getByRole("button", { name: "Create account" }).click();
-  // Signed in: the member dashboard (tests/e2e/57-email-otp.spec.ts).
+  // Signed in: the member dashboard (tests/e2e/email-otp.spec.ts).
   await seen(page, { url: "^/dashboard$", h1: "Your dashboard" });
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
@@ -499,7 +499,7 @@ async function browserContext(browser, target, state, timeout, cache) {
   });
   context.setDefaultTimeout(timeout);
   context.setDefaultNavigationTimeout(timeout);
-  // #313 routed every request, which also turns the browser cache off, so
+  //  routed every request, which also turns the browser cache off, so
   // every page load re-downloaded the scripts. BENCH_BROWSER_CACHE=off
   // repeats that; by default the browser keeps its cache within a sample,
   // as a real visitor's does, and other hosts are blocked by name (launch()).

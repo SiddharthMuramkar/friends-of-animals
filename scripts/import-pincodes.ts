@@ -1,7 +1,7 @@
-// Imports India Post's pin-code directory into `pincode_location` (#128):
+// Imports India Post's pin-code directory into `pincode_location`:
 // `pnpm directory:import-pincodes <file.csv> [--target <host>/<database>]`.
 // The file is the "All India Pincode Directory" CSV from data.gov.in; FOA
-// confirms its licence and runs the import (HR-59). Running it again with
+// confirms its licence and runs the import. Running it again with
 // the same file changes nothing but the rows' time, and a newer file
 // replaces the centres it names.
 //

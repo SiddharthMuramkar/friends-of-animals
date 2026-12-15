@@ -1,4 +1,4 @@
-// The school-judging guard (#88): a competition enters school judging only
+// The school-judging guard: a competition enters school judging only
 // once every discipline it runs has a published rubric, so schools always
 // score against rules everyone could read first. Individuals-only
 // competitions pass through school judging too, under the same guard

@@ -1,4 +1,4 @@
-// Notifications (#69): the message templates staff edit, the routes that
+// Notifications: the message templates staff edit, the routes that
 // say which messages each domain event sends, one row per message
 // delivered (or held back) on one channel, the in-app inbox, and each
 // user's channel choices.
@@ -37,7 +37,7 @@ export const messageChannelEnum = pgEnum("message_channel", MESSAGE_CHANNELS);
 
 /**
  * `pending` until the port took it; `failed` is retried with the event.
- * `sending` (#84): claimed by one run for an external destination,
+ * `sending`: claimed by one run for an external destination,
  * so an overlapping run of the same event doesn't send it too.
  */
 export const messageDeliveryStatusEnum = pgEnum("message_delivery_status", [
@@ -137,7 +137,7 @@ export type MessageRouteRow = typeof messageRoute.$inferSelect;
 /**
  * One message for one recipient on one channel, sent or held back. The
  * recipient is a user or an external destination recorded by a blind index
- * of the address (#84). The unique keys make each delivery happen once,
+ * of the address. The unique keys make each delivery happen once,
  * however often the outbox delivers the event.
  */
 export const messageDelivery = pgTable(

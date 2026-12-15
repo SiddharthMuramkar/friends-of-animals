@@ -18,7 +18,7 @@ import {
 } from "./retention-policy";
 import { recordedBreach, staffActor, userIdOf } from "./testing";
 
-/** Every column built with #58's encryptedText(), by its SQL name. */
+/** Every column built encryptedText, by its SQL name.*/
 function encryptedColumns(
   table: typeof breachRecord | typeof breachTimelineEvent
 ) {

@@ -1,4 +1,4 @@
-// Finance's offline gifts (#108). A private, completed proof is reserved by
+// Finance's offline gifts. A private, completed proof is reserved by
 // its file row lock; saving the same proof twice cannot create two gifts.
 // The receipt is numbered in the same transaction as the gift and its event.
 import { eq } from "drizzle-orm";

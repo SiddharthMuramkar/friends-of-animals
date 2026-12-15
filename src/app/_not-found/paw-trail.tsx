@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 // Paw prints in the tile colours, wandering up and off the edge: the page
 // "has wandered off". Plain SVG with no image or client code, because the
-// root not-found tree ships with every route (#45).
+// root not-found tree ships with every route.
 const PRINTS = [
   { x: 52, y: 292, fill: "fill-red-600" },
   { x: 96, y: 236, fill: "fill-green-500" },

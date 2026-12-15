@@ -1,4 +1,4 @@
-// The one way into a safeguarding lead's use case (#116). `withLead`
+// The one way into a safeguarding lead's use case. `withLead`
 // checks the actor may take the action, opens the transaction the work runs
 // in, and writes the audit row the work describes in that same
 // transaction. A lead use case gets its transaction only from here, so it
@@ -41,7 +41,7 @@ export type Lead = { userId: string; role: Role | null };
 
 /**
  * Runs `step` as the signed-in safeguarding lead, inside one transaction
- * that also holds its audit row. Throws DomainError("forbidden"), or #60's
+ * that also holds its audit row. Throws DomainError("forbidden"), or the
  * second-factor refusal, for anyone else, before any work.
  */
 export async function withLead<T>(

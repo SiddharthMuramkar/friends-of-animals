@@ -1,5 +1,5 @@
 // Two people of one institution certifying its conduct at the same moment
-// (#87), from separate connections on real PostgreSQL (`pnpm test:pg`).
+// from separate connections on real PostgreSQL (`pnpm test:pg`).
 // The unique institution registration id lets one insert win; the other
 // answers already_certified and leaves no second audit entry.
 

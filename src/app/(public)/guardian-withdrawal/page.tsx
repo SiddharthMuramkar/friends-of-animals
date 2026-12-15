@@ -30,8 +30,8 @@ type Props = PageProps<"/guardian-withdrawal">;
 
 /**
  * A guardian withdraws a school child's participation, or public display
- * consent they gave by link, with an emailed code and no account (#408).
- * Where codes can't be emailed (production until #388) it shows FOA's
+ * consent they gave by link, with an emailed code and no account.
+ * Where codes can't be emailed (production until) it shows FOA's
  * contact facts, as the static shell does there.
  */
 export default async function Page({ searchParams }: Props) {

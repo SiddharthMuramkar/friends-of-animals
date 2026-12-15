@@ -1,4 +1,4 @@
--- FOA's three database logins (#306, #316). Run by `pnpm db:bootstrap` as
+-- FOA's three database logins. Run by `pnpm db:bootstrap` as
 -- the Neon project's owner role (neondb_owner: CREATEROLE and CREATEDB, not
 -- a superuser), on any database of the branch, BEFORE the first migration.
 -- Idempotent; a rerun changes nothing a migration narrowed.
@@ -41,7 +41,7 @@ ALTER ROLE foa_worker WITH LOGIN NOCREATEDB NOCREATEROLE INHERIT;
 -- A website transaction ends within a minute, a worker's within three
 -- (its function's longest run): a Vercel Function frozen halfway through
 -- sending a query leaves its session waiting for the rest, which neither
--- timeout above ends, and that session kept Neon from sleeping (#324).
+-- timeout above ends, and that session kept Neon from sleeping.
 ALTER ROLE foa_app SET statement_timeout = '15s';
 ALTER ROLE foa_app SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE foa_app SET transaction_timeout = '60s';

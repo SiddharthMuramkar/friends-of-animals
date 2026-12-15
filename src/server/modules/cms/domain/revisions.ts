@@ -1,4 +1,4 @@
-// The life of a CMS revision (#111). A document has at most one open draft
+// The life of a CMS revision. A document has at most one open draft
 // and at most one published revision. Content managers edit the draft in
 // place; publishing gives it the next version number and supersedes the
 // revision that was published, in one transaction. Published and superseded

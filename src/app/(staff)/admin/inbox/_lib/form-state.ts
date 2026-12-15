@@ -39,7 +39,7 @@ export function inboxFormState<E extends string>(
 
 /**
  * Where staff short of this session's second step go to enter or renew it
- * (#60), with the inbox page to come back to: the message's, or the list.
+ *with the inbox page to come back to: the message's, or the list.
  * Null for a refusal no second step can lift (forbidden).
  */
 export function secondStepRedirect(

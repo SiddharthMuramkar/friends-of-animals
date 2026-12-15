@@ -1,4 +1,4 @@
-// The documents the CMS edits (#111), what kind each is and how publishing
+// The documents the CMS edits, what kind each is and how publishing
 // one refreshes the public pages. Each document has one cache tag; the
 // public read caches under it and publishing calls `updateTag` on it, so a
 // published change shows on the next request without a deploy. Site facts
@@ -6,7 +6,7 @@
 // shared facts read, which has a tag of its own.
 //
 // The kinds' body schemas live in one file per kind next to this one.
-// Later CMS tickets (blog #112, events #125) add their own documents.
+// Later CMS tickets (blog, events) add their own documents.
 //
 // Loads under plain Node (schema, seed): relative imports only.
 
@@ -67,7 +67,7 @@ export function legalDocumentKey(legalDoc: LegalDocId): CmsDocumentKey {
 }
 
 /**
- * The policy page each consent purpose (#64) rests on. A consent document
+ * The policy page each consent purpose rests on. A consent document
  * records the published revision of this page when it is published, and
  * the consent screens link to the page's current version.
  */
@@ -89,7 +89,7 @@ export function legalKeyForConsentPurpose(
   return CONSENT_PURPOSE_PAGE[purpose];
 }
 
-/** Whether a purpose rests on a policy page. A competition's terms (#72) don't. */
+/** Whether a purpose rests on a policy page. A competition's terms don't.*/
 export function isLinkedConsentPurpose(
   purpose: string
 ): purpose is LinkedConsentPurpose {
@@ -97,7 +97,7 @@ export function isLinkedConsentPurpose(
 }
 
 /**
- * The consent document whose text a page is (#64): publishing the page
+ * The consent document whose text a page is: publishing the page
  * publishes the purpose's next version with the same body, linked to the
  * revision. The messages consent has its own text, so no page mirrors it.
  */
@@ -119,7 +119,7 @@ export function mirroredConsentPurpose(
 
 /**
  * Whether a consent purpose's text is a policy page's, so only publishing
- * that page in the CMS publishes its next version, never #64's screen.
+ * that page in the CMS publishes its next version, never the screen.
  */
 export function isMirroredConsentPurpose(
   purpose: string

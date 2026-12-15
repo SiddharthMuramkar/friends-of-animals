@@ -1,8 +1,8 @@
-// Coordinator invitations (#74). The authorised person of a verified
+// Coordinator invitations. The authorised person of a verified
 // institution invites a teacher by email or phone; the link in the message
 // carries a secret token, and the invitee accepts it signed in with that
 // same email or phone. Accepting grants the `institution_coordinator` role
-// scoped to the institution (`user_role`, #59), which is the membership
+// scoped to the institution (`user_role`), which is the membership
 // itself: no separate member table.
 //
 // Stored statuses are pending, accepted and revoked. "Expired" is read from

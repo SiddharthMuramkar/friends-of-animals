@@ -1,4 +1,4 @@
-// Running one reminder at its time (#84).
+// Running one reminder at its time.
 //
 //   runReminder({ reminderJobId })   → the worker only
 //

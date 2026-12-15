@@ -1,4 +1,4 @@
-// Offline payments (#79): money FOA received by cheque, bank transfer or
+// Offline payments: money FOA received by cheque, bank transfer or
 // cash, recorded by finance against a payment batch.
 //
 //   requestOfflinePaymentProofUpload({ batchId, contentType, sizeBytes })
@@ -7,7 +7,7 @@
 //                          proofFileId })              → the same
 //
 // The proof (a photo or scan of the cheque, the bank's advice or the cash
-// receipt) is a private file (#63), uploaded first by the person who then
+// receipt) is a private file, uploaded first by the person who then
 // records the payment. Recording goes through the capture path
 // (./capture.ts), so it has exactly the effect of an online capture: the
 // batch is captured (`capture_method = offline`), its registrations are

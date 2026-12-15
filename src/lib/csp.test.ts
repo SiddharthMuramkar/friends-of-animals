@@ -63,7 +63,7 @@ describe("publicCsp", () => {
     }
   });
 
-  it("reports without enforcing on ci and production (HR-19)", () => {
+  it("reports without enforcing on ci and production", () => {
     for (const appEnv of ["ci", "production"]) {
       const header = publicCsp({ appEnv, nodeEnv: "production" });
       expect(header.key).toBe("Content-Security-Policy-Report-Only");
@@ -79,7 +79,7 @@ describe("publicCsp", () => {
     }
   });
 
-  it("enforces locally, so Seam 2 catches breakage", () => {
+  it("enforces locally, so E2E catches breakage", () => {
     for (const appEnv of [undefined, "local"]) {
       expect(publicCsp({ appEnv, nodeEnv: "production" }).key).toBe(
         "Content-Security-Policy"
@@ -351,7 +351,7 @@ describe("cspHeaderRules", () => {
     );
   });
 
-  it("leaves the individual register form (#78) to the proxy's nonce policy", () => {
+  it("leaves the individual register form to the proxy's nonce policy", () => {
     // It takes a signed-in adult's date of birth, phone and address.
     const rules = cspHeaderRules(context, SIGNED_IN_PREFIXES);
     const pathname = individualLink("neighbours-on-my-street").href;

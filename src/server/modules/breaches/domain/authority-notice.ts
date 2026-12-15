@@ -1,6 +1,6 @@
-// How the authority hears of a breach (#116). FOA's counsel names the
+// How the authority hears of a breach. FOA's counsel names the
 // channel (the Data Protection Board's, or CERT-In's for a cyber incident;
-// residue HR-49). Until then, the setting `breach.authorityEmail` may hold
+// residue). Until then, the setting `breach.authorityEmail` may hold
 // an address: when valid, the notice is emailed there through the email port.
 // Without a usable address, staff file by hand and record the reference
 // the authority gave them. With neither, nothing can be recorded.

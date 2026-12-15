@@ -10,7 +10,7 @@ import { loadLegalPageReviewed } from "@/server/modules/cms/cached";
 import type { LegalReviewPage } from "@/server/modules/cms/domain/legal-review";
 
 /**
- * "Draft: this page has not yet been reviewed by a lawyer" (#370), until a
+ * "Draft: this page has not yet been reviewed by a lawyer", until a
  * super admin records the lawyer's approval of the text the page shows.
  * Decided at request time. The static shell shows the line, and so do a
  * failed read and a Draft preview: a fault never hides it.

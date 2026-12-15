@@ -1,4 +1,4 @@
-// Consent (#64): versioned consent documents and the log of consent given
+// Consent: versioned consent documents and the log of consent given
 // and withdrawn.
 //
 // A consent document is never edited. Publishing inserts the next version
@@ -40,7 +40,7 @@ import { consentLink } from "./consent-links";
 import { user } from "./identity";
 
 /**
- * #82 added the guardian purposes ahead of its DDL
+ *  added the guardian purposes ahead of its DDL
  * (drizzle/*_82_pre_enum_consent.sql, rule F2); no DDL names them.
  */
 export const consentPurposeEnum = pgEnum("consent_purpose", CONSENT_PURPOSES);
@@ -78,7 +78,7 @@ export const consentDocument = pgTable(
     publishedByUserId: uuid("published_by_user_id"),
     /**
      * The published revision of the policy page this version rests on
-     * (#111): the privacy page for the privacy notice and messages, the
+     *the privacy page for the privacy notice and messages, the
      * terms page for the terms. Null for versions published before the
      * CMS, and for seed data.
      */
@@ -103,7 +103,7 @@ export const consentEvent = pgTable(
   {
     /** UUIDv7 from the clock, made in order within one millisecond. */
     id: uuid().primaryKey(),
-    /** Whose consent it is: a user's own, or a child's profile (#82). */
+    /** Whose consent it is: a user's own, or a child's profile.*/
     subjectType: consentSubjectTypeEnum("subject_type").notNull(),
     /**
      * No foreign key: it points at a different table per subject type, and
@@ -112,7 +112,7 @@ export const consentEvent = pgTable(
     subjectId: uuid("subject_id").notNull(),
     /**
      * Who gave or withdrew it: the subject themselves, or a guardian
-     * (#82). Null once that account is gone.
+     *. Null once that account is gone.
      */
     giverUserId: uuid("giver_user_id").references(() => user.id, {
       onDelete: "set null",
@@ -122,7 +122,7 @@ export const consentEvent = pgTable(
     consentLinkId: uuid("consent_link_id").references(() => consentLink.id),
     purpose: consentPurposeEnum().notNull(),
     /**
-     * The competition a consent is about (#82), or null for a consent that
+     * The competition a consent is about, or null for a consent that
      * holds everywhere. Each competition keeps its own log per purpose.
      */
     competitionId: uuid("competition_id").references(() => competition.id),

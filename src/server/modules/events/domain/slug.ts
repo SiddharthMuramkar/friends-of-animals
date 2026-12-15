@@ -1,4 +1,4 @@
-// The public URL segment, /events/<slug> (#125). Made from the title when
+// The public URL segment, /events/<slug>. Made from the title when
 // the event is created and kept after that, so shared links keep working
 // when the title is edited. Events repeat ("Beach clean-up" every month), so
 // the start date in India is the first tie-breaker and a number the next.

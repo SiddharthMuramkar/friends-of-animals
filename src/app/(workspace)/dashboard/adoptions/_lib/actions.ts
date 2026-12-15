@@ -10,7 +10,7 @@ import { errorSummaryForLogs } from "@/server/errors";
 import { ADOPTION_TAGS } from "@/server/modules/adoption";
 import { HOME_TYPES } from "@/server/modules/adoption/domain/application-input";
 
-// An applicant's adoption forms (#130). Each calls one use case, which
+// An applicant's adoption forms. Each calls one use case, which
 // authorizes the signed-in user and checks the input. Each comes back to a
 // page saying what happened: `done` after a change, `problem` (and the
 // fields to check) after a refusal.

@@ -103,7 +103,7 @@ export type GuardianRequestAcceptanceRefusal =
  * checked first (an unknown token says nothing more), then who is
  * accepting: never the teen who asked, only the person asked, signed in
  * with that address, whose own profile (if any) isn't a minor's, who has
- * verified as a guardian (#81). If they already keep a matching profile,
+ * verified as a guardian. If they already keep a matching profile,
  * recovery goes through the teen's login invitation. A minor asked is told
  * so before being told to verify, which they can't.
  * Last, the teen: their login must not have been linked to another
@@ -126,7 +126,7 @@ export function decideGuardianRequestAcceptance(input: {
     guardianVerified: boolean;
     /**
      * Their own participant profile, by its date of birth now: none, an
-     * adult's, or a minor's (a teen who registered alone, #81).
+     * adult's, or a minor's (a teen who registered alone).
      */
     ownProfile: "none" | "adult" | "minor";
   };

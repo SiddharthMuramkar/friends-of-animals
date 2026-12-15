@@ -1,4 +1,4 @@
-// The one way into a grievance officer's use case (#115). `withOfficer`
+// The one way into a grievance officer's use case. `withOfficer`
 // checks the actor may take the action, opens the transaction the work
 // runs in, and writes the audit row the work describes in that same
 // transaction, so a refused or failed step writes nothing at all.
@@ -35,7 +35,7 @@ export type Officer = { userId: string; role: Role | null };
 
 /**
  * Runs `step` as the signed-in grievance officer, inside one transaction
- * that also holds its audit row. Throws DomainError("forbidden"), or #60's
+ * that also holds its audit row. Throws DomainError("forbidden"), or the
  * second-factor refusal, for anyone else, before any work.
  */
 export async function withOfficer<T>(

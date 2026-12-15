@@ -1,11 +1,11 @@
-// The same-origin Sentry tunnel (#66), served at POST /monitoring. The
+// The same-origin Sentry tunnel, served at POST /monitoring. The
 // browser SDK posts its envelopes here instead of to Sentry, so the
-// Content Security Policy keeps `connect-src 'self'` (#65). What may go on
+// Content Security Policy keeps `connect-src 'self'`. What may go on
 // is decided by `tunnelEnvelope` (src/lib/observability/envelope.ts); this
 // is the HTTP half: off without a DSN, size limit, forwarding.
 //
 // Nothing about the visitor is forwarded: no IP, no cookies, no headers.
-// There is no rate limit here; Sentry's spike protection covers it (HR-22).
+// There is no rate limit here; Sentry's spike protection covers it.
 
 import { parseDsn } from "@/lib/observability/config";
 import {

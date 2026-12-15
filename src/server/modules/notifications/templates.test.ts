@@ -1,4 +1,4 @@
-// Seam 1 for message templates (#69): staff edit the wording of email, SMS
+// unit-test for message templates: staff edit the wording of email, SMS
 // and in-app messages without a deploy. PGlite with the real migrations,
 // which hold the default templates.
 
@@ -303,7 +303,7 @@ describe("who may use the template use cases", () => {
     expect(await auditCount(h)).toBe(0);
   });
 
-  it("refuses a content manager who hasn't passed the second factor this session (#60), and writes nothing", async () => {
+  it("refuses a content manager who hasn't passed the second factor this session, and writes nothing", async () => {
     const h = await createHarness();
     const before = await templateRow(h, "email");
     const account = await h.seed.member();

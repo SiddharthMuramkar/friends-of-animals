@@ -1,4 +1,4 @@
-// Registering a directory listing (#127). A signed-in person sends what
+// Registering a directory listing. A signed-in person sends what
 // their organisation (or they, as an independent rescuer or foster
 // caregiver) does, where and how to reach them. The listing starts pending
 // verification and stays private until FOA staff verify it (./decide.ts).

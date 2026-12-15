@@ -296,7 +296,7 @@ it("needs the human check and limits codes per address and per network", async (
 });
 
 it("shows FOA contact instead where codes can't be emailed", async () => {
-  // Production today: emailSenderReady("production") is false (#388).
+  // Production today: emailSenderReady("production") is false.
   for (const h of [
     await createHarness({ appEnv: "production", emailReady: false }),
     await createHarness({ emailReady: false }),

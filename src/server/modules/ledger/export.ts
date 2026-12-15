@@ -1,8 +1,8 @@
-// The accountant's export (#109): every ledger line whose posting happened
+// The accountant's export: every ledger line whose posting happened
 // on the IST days asked for, as a journal CSV that balances. Exporting
 // data needs a fresh second factor, writes one audit entry (the range and
 // counts, never the content), and stays off until FOA's accountant
-// confirms the format (`ledger.accountantExport`, HR-47).
+// confirms the format (`ledger.accountantExport`).
 
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 

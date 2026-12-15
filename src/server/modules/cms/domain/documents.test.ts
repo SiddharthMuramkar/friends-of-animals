@@ -14,7 +14,7 @@ import {
 } from "./documents";
 
 describe("the CMS document registry", () => {
-  it("lists the eight documents #111 edits", () => {
+  it("lists the eight CMS-editable documents", () => {
     expect(CMS_DOCUMENT_KEYS).toEqual([
       "home",
       "about",

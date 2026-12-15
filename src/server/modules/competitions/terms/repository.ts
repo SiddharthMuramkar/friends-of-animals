@@ -61,7 +61,7 @@ export async function findCompetition(
 /**
  * The competition, locked until the transaction ends, or null. Changes to
  * one competition's terms queue behind each other, and behind a status
- * change (#71), so a fee can't change as registration opens.
+ * change, so a fee can't change as registration opens.
  */
 export async function lockCompetition(
   tx: AppDb,

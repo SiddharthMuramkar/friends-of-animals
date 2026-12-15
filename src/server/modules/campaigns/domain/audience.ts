@@ -1,4 +1,4 @@
-// Who a campaign reaches, and on whose consent (#126). The loader
+// Who a campaign reaches, and on whose consent. The loader
 // (../load-audience.ts) reads everyone a segment could hold and hands them
 // here as candidates; this core decides, without a database:
 //

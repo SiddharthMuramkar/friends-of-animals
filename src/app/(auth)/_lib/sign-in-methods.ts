@@ -1,5 +1,5 @@
 // The ways in for the sign-in and sign-up pages' static
-// shell (#324 round 3). The server reads them when it regenerates a page
+// shell. The server reads them when it regenerates a page
 // after the build, so opening the page then needs no database and doesn't
 // wait for a sleeping one. Switching sign-in methods or signup mode refreshes
 // the cached options.

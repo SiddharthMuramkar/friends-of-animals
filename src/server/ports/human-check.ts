@@ -1,9 +1,9 @@
-// The human check on public forms (#113, #55 F14): a challenge the form
+// The human check on public forms (F14): a challenge the form
 // gets when it opens, and a proof it sends back with the form. Use cases
 // see only this port. The default adapter is FOA's own proof of work
 // (src/server/modules/public-forms/proof-of-work-check.ts): no third-party
 // script, no cookie, no new secret, nothing added to the CSP. A Cloudflare
-// Turnstile adapter would sit behind the same port (HR-53).
+// Turnstile adapter would sit behind the same port.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 

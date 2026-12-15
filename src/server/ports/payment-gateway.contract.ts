@@ -32,7 +32,7 @@ export type PaymentGatewayContractSetup = () => Promise<{
       type: string;
       orderId: string;
       capture?: { paymentId: string; occurredBy: Date };
-      /** For a refund event (#80): the refund and its payment. */
+      /** For a refund event: the refund and its payment.*/
       refund?: { refundId: string; paymentId: string };
     },
     options?: { signature?: "valid" | "invalid" | "missing" }
@@ -208,7 +208,7 @@ export function paymentGatewayContract(
       }
     });
 
-    // Refunds (#80). Never a real gateway call: each adapter runs these
+    // Refunds. Never a real gateway call: each adapter runs these
     // against its own double.
     async function capturedPayment(amount: Money = FEES) {
       const world = await openOrder(amount);
@@ -277,7 +277,7 @@ export function paymentGatewayContract(
       await refund(200_000n, KEY);
       await refund(50_000n, `${KEY}0`);
 
-      // Refused for good: asking again would be refused again (#80).
+      // Refused for good: asking again would be refused again.
       await expect(refund(1n, `${KEY}00`)).rejects.toBeInstanceOf(
         RefundRefusedError
       );

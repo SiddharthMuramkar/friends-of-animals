@@ -2,7 +2,7 @@
 // description, a weight and a score range. A draft may be saved half
 // finished; publishing needs criteria whose weights total 100.
 //
-// Defaults to confirm with FOA (HR-37): weights must total 100, and a new
+// Defaults to confirm with FOA: weights must total 100, and a new
 // criterion is scored 0 to 10.
 //
 // Loads under plain Node (seed script): relative imports only.

@@ -1,4 +1,4 @@
-// Shared set-up for the volunteers module's Seam 1 tests: applications
+// Shared set-up for the volunteers module's unit-test tests: applications
 // open with both declarations published, an application as a member would
 // send it, a teen whose own login is linked to a verified guardian, staff
 // who passed their second factor, and readers for the rows a compliance

@@ -1,4 +1,4 @@
-// The editor's preview of a saved post (#112): its body in the public
+// The editor's preview of a saved post: its body in the public
 // page's shape (PostBodyView), so the blog's own article renderer shows it
 // as it will read. A site photo shows as it will; an uploaded image shows
 // as a note with its alt text, because the original is private and the

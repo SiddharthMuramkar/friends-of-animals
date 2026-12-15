@@ -1,4 +1,4 @@
-// Scoped roles (#59). A grant is one row: a user holds one role at one
+// Scoped roles. A grant is one row: a user holds one role at one
 // scope, either global or one institution, competition or organisation.
 // Revoking deletes the row; the audit log keeps the history.
 //

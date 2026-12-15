@@ -1,6 +1,6 @@
-// Safeguarding's retention policy (#116): which reports #114's daily sweep
+// Safeguarding's retention policy: which reports the daily sweep
 // may delete. The period is the safeguarding default in
-// ./domain/retention.ts, which FOA's counsel still has to confirm (HR-31).
+// /domain/retention.ts, which FOA's counsel still has to confirm.
 // Each personal-data column of a report and its incident log is listed,
 // with that period, in the platform's data inventory
 // (src/server/modules/privacy/inventory.ts).
@@ -16,7 +16,7 @@ import {
   YEARS_AFTER_RESOLUTION,
 } from "./domain/retention";
 
-/** The policy #114's engine registers: delete whole reports, log and all. */
+/** The policy the engine registers: delete whole reports, log and all.*/
 export const SAFEGUARDING_RETENTION_POLICY = {
   key: "safeguardingReports",
   action: "delete",

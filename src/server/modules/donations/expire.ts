@@ -1,10 +1,10 @@
-// expirePendingDonations() (#106): the worker's schedule (or the CLI)
+// expirePendingDonations: the worker's schedule (or the CLI)
 // expires online donations whose checkout wasn't finished within
 // `donations.pendingExpiryHours`. Each one's open order is synced with the
 // gateway first, outside any transaction, so a donation paid with no
 // signal in yet is captured instead of expired. An expired donation's
 // batch is cancelled; money that still lands on it goes to payment review
-// (#79), where finance may accept it.
+// where finance may accept it.
 
 import { and, asc, eq, gt, inArray, lte } from "drizzle-orm";
 

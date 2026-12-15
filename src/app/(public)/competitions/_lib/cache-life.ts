@@ -1,6 +1,6 @@
 // How long the public pages keep a cached read of published competitions.
 // Publishing and editing refresh the reads at once through their cache
-// tags, but the worker moves statuses on the schedule (#71) as plain Node,
+// tags, but the worker moves statuses on the schedule as plain Node,
 // outside Next, so nothing refreshes the reads when it does. So a read
 // lives no longer than the next automatic move among the competitions it
 // holds: the first request after that instant serves it once more and

@@ -1,4 +1,4 @@
-// #108: a synthetic cash gift with a private demo proof and a numbered
+// a synthetic cash gift with a private demo proof and a numbered
 // receipt. Only the preview seed writes this; no messages go out.
 import { eq } from "drizzle-orm";
 import { donation, donor, fileAsset } from "../db/schema";

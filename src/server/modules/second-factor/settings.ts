@@ -1,5 +1,5 @@
-// Second-factor defaults (HR-19, to be confirmed by FOA). The runtime
-// settings screen (#62) may bind stored values to these later; until then
+// Second-factor defaults (, to be confirmed by FOA). The runtime
+// settings screen may bind stored values to these later; until then
 // they live here. Loads under plain Node: relative imports only.
 
 import { STEP_UP_WINDOW_MS } from "./domain/gate";
@@ -15,7 +15,7 @@ export const SECOND_FACTOR_SETTINGS = {
   lockout: LOCKOUT_DEFAULTS,
   /**
    * Everyone else's sessions last 30 days from sign-in. Staff sessions
-   * last the auth.staffSessionHours runtime setting (#62) instead.
+   * last the auth.staffSessionHours runtime setting instead.
    */
   sessionLifetimes: SESSION_LIFETIME_DEFAULTS,
   /** How long a passkey challenge can be answered. */

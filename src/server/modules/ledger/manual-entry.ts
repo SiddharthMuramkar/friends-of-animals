@@ -38,7 +38,7 @@ const fields = z.object({
 });
 
 /**
- * A manual entry waiting for a second approver (#109), as the request
+ * A manual entry waiting for a second approver, as the request
  * stores it: amounts as decimal strings, since JSON has no bigint.
  */
 export const manualEntryPayload = z.object({
@@ -99,7 +99,7 @@ export async function executeManualEntry(
 /**
  * Finance books a manual entry. One moving more than the
  * `ledger.manualEntryApprovalThresholdRupees` setting waits for a second
- * finance user instead (#109), after the same checks.
+ * finance user instead, after the same checks.
  */
 export async function createManualEntry(
   ctx: PolicyContext,

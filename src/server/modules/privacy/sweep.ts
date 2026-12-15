@@ -1,4 +1,4 @@
-// The retention sweep (#114): one engine over the policy registry
+// The retention sweep: one engine over the policy registry
 // (./policies). For each swept policy it reads the period (the policy's
 // setting, or the module's own date), takes the rows past it in batches,
 // skips any whose subject is under a legal hold or still inside a

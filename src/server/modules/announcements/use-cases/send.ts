@@ -1,4 +1,4 @@
-// sendAnnouncement({ id, revision }): a manager sends a reviewed draft (#84). In
+// sendAnnouncement({ id, revision }): a manager sends a reviewed draft. In
 // one transaction it marks the announcement sent (when, by whom, and how
 // many people the plan reaches now), writes the audit row (the counts
 // only, no recipient) and emits competition.announcement_sent with ids

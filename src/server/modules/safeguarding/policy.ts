@@ -1,4 +1,4 @@
-// Who may file and handle safeguarding reports (#116): their rules in the
+// Who may file and handle safeguarding reports: their rules in the
 // platform policy (src/server/access/policies.ts).
 //
 // Anyone may file a concern, signed in or not. Everything else is for the
@@ -6,12 +6,12 @@
 // assigning it and writing in its incident log. No other role is named, not
 // even super admin (the policy has no wildcard), so holding another role
 // never opens a report. The role is granted globally only, and it is a
-// staff role, so #60's second factor guards it too.
+// staff role, so the second factor guards it too.
 //
 // Who holds the role is a separate matter: a super admin can grant it,
 // themselves included (role.grant, with a fresh second factor), and that
 // grant is audited. FOA's safeguarding sign-off decides whether that is
-// enough (residue HR-48).
+// enough.
 //
 // Loads under plain Node (the bootstrap command reads the platform
 // policy): relative imports only, no "server-only".

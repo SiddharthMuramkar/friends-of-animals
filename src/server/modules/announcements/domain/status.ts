@@ -1,4 +1,4 @@
-// The life of an announcement (#84). A competition manager edits a draft;
+// The life of an announcement. A competition manager edits a draft;
 // sending it freezes it for good. A sent announcement is never edited or
 // sent again: a correction is a new announcement.
 //

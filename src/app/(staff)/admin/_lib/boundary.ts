@@ -5,7 +5,7 @@ import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { isRefusal } from "./refusal";
 
 /**
- * Runs an admin use case at a page or Server Action boundary (#59).
+ * Runs an admin use case at a page or Server Action boundary.
  * - A policy refusal comes back as `{ ok: false }`, for the page to explain.
  * - A second-factor refusal redirects to the page that lifts it, then back
  *   to `next`.

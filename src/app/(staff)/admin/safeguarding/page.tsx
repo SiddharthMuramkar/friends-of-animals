@@ -30,7 +30,7 @@ const LINK =
   "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
- * The safeguarding lead's queue (#116): open reports by default, resolved
+ * The safeguarding lead's queue: open reports by default, resolved
  * ones with `?view=resolved`. It shows no free text, so a glance over a
  * lead's shoulder exposes no report. Every view is audited.
  */

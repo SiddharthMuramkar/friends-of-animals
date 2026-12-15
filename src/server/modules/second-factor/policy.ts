@@ -1,4 +1,4 @@
-// Who may run the second-factor use cases (#60). Each user manages their
+// Who may run the second-factor use cases. Each user manages their
 // own factors; there is no id to name another user's, except a super
 // admin's reset. Loads under plain Node: relative imports only.
 
@@ -25,7 +25,7 @@ export const SECOND_FACTOR_POLICY = {
   /** Removing one of their own factors, after a fresh second factor. */
   "second-factor.remove": stepUp(signedIn),
   /**
-   * Clearing someone's factors when they lost them all (HR-19's recovery
+   * Clearing someone's factors when they lost them all ('s recovery
    * default): a super admin, after a fresh second factor.
    */
   "second-factor.reset": stepUp(role("super_admin")),

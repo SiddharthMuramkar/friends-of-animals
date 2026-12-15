@@ -1,11 +1,11 @@
-// What a breach's notices may say (#116), for #69's dispatcher and the
+// What a breach's notices may say, dispatcher and the
 // authority's email.
 //
 // A notice to an affected person says only whose data it involved: the
 // person's own, a child's they look after, or both. Nothing of the breach
 // itself (its title, impact or notes) goes into a message or the outbox:
 // FOA's counsel approves the wording before production use, and staff edit
-// the seeded drafts as message templates (HR-49, HR-50).
+// the seeded drafts as message templates.
 //
 // The authority's email gives the facts the authority asks for first: when
 // FOA became aware, how severe, how many people, whether children and

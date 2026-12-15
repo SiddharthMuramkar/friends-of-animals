@@ -15,7 +15,7 @@ jobs:
     steps:
       # A page src/proxy.ts matches. The proxy's function failing to load
       # answers 500 on every such route while the health routes, which it
-      # doesn't match, stay green (#291). /verify needs no session.
+      # doesn't match, stay green. /verify needs no session.
       - name: Check a page behind the proxy
         if: ${{ !cancelled() }}
         run: |

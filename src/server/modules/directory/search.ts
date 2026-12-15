@@ -1,4 +1,4 @@
-// Search the directory (#128): verified listings offering a service within
+// Search the directory: verified listings offering a service within
 // a radius of a pin code or the visitor's location, nearest first.
 //
 //   searchListings({ pin | lat+lng, service?, radius? })   (anyone)
@@ -6,7 +6,7 @@
 // A listing sits at its pin code's centre (`pincode_location`), never at
 // its address, so distances are approximate and shown that way. Distance
 // is measured in plain SQL with the haversine formula on earthdistance's
-// sphere: the earthdistance extension waits on HR-60, and PGlite would
+// sphere: the earthdistance extension waits on, and PGlite would
 // need it loaded too. A box on latitude and longitude narrows the rows
 // first. ./domain/geo.ts holds the same maths in TypeScript.
 

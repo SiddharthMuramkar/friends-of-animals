@@ -1,4 +1,4 @@
-// Who hears about a volunteer application (#123), for the notifications
+// Who hears about a volunteer application, for the notifications
 // module's audiences, and what its messages may say.
 //
 // A teen's application is about a child, so FOA writes to their verified

@@ -22,7 +22,7 @@ import {
   type RoundWorld,
 } from "./testing";
 
-// #90: at the shortlist deadline (the competition's school_round_closes
+// at the shortlist deadline (the competition's school_round_closes
 // key date) every round the school hasn't finished becomes overdue. It is
 // never finalised automatically, and the school can still finalise it.
 // The competition moves from school judging to FOA judging at the same

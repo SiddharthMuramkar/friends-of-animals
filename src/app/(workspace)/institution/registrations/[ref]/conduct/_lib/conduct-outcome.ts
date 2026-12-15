@@ -1,5 +1,5 @@
 // What the conduct page says after a coordinator presses "Certify conduct"
-// (#87), from certifyConduct's result or the error it threw. Pure, so the
+// from certifyConduct's result or the error it threw. Pure, so the
 // mapping is tested without a page; the page translates the key.
 
 import { DomainError } from "@/server/errors";

@@ -1,6 +1,6 @@
 // Retained callable Off-site copy job and historical retry metadata.
-// Production has no schedule for it (#318); future activation must use
-// bounded on-demand execution. See docs/media-activation.md.
+// Production has no schedule for it; future activation must use
+// bounded on-demand execution..
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 
@@ -87,7 +87,7 @@ export async function runScheduledOffsiteCopy(
 
 export const offsiteCopySchedule: ScheduleDefinition = {
   name: OFFSITE_COPY_JOB,
-  // Not scheduled until activation (#318). The copy stops starting new
+  // Not scheduled until activation. The copy stops starting new
   // objects after two hours (RUN_BUDGET_MS).
   run: (deps, job) => runScheduledOffsiteCopy(deps, job, { env: process.env }),
 };

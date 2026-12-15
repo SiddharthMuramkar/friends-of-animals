@@ -1,4 +1,4 @@
-// The safeguarding lead's queue and report page (#116).
+// The safeguarding lead's queue and report page.
 //
 //   listSafeguardingReports({ view })  → open (default) or resolved reports
 //   viewSafeguardingReport({ reportId }) → one report, decrypted, with its

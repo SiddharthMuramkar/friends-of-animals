@@ -1,7 +1,7 @@
-// A registration number (#77): the competition's code, "R" and six random
+// A registration number: the competition's code, "R" and six random
 // Crockford base32 symbols (PAWS27-R-7KQ2M9), given once a registration is
 // confirmed. Participants write it on the back of their artwork and quote
-// it to FOA. Built with the codes module (#73), which retries a number
+// it to FOA. Built with the codes module, which retries a number
 // that is already taken.
 //
 // Plain TypeScript with no imports at run time, so the seed script can load

@@ -1,4 +1,4 @@
-// Issuing a donation's receipt (#106), in the capture transaction.
+// Issuing a donation's receipt, in the capture transaction.
 //
 // Numbers are gapless per Indian financial year: the year's counter row in
 // `receipt_sequence` is created if missing, then incremented with

@@ -1,5 +1,5 @@
 // How a listing row keeps its contact details, and how the module reads a
-// row back (#127). The address, phone and email are encrypted with the
+// row back. The address, phone and email are encrypted with the
 // field cipher, each bound to its own column, so a raw query or a leaked
 // backup shows none of them.
 //

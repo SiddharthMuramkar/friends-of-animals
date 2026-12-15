@@ -1,10 +1,10 @@
-// The internal reference of a safeguarding report (#116), such as
+// The internal reference of a safeguarding report, such as
 // `SG-27-8H3TZQ`: "SG", the two-digit year it was filed in (India's
 // calendar), then six random Crockford base32 symbols. Only safeguarding
 // leads see it, to talk about a case without its details; the public
 // confirmation never shows it. It is never derived from the report, and the
 // internal id stays a UUIDv7. The returned format plugs into the shared code
-// generator (#73's `withUniqueCode`), which draws the symbols and retries on
+// generator (`withUniqueCode`), which draws the symbols and retries on
 // a clash.
 //
 // Pure, and loads under plain Node.

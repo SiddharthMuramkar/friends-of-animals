@@ -1,4 +1,4 @@
-// One check of the owner's open-donations wizard (#505), run by
+// One check of the owner's open-donations wizard, run by
 // scripts/open-donations-wizard.sh as
 //   tsx scripts/open-donations-check-cli.ts <check> [args]
 // Secrets come only from the environment, never the command line, and are

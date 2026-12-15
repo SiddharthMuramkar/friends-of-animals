@@ -1,4 +1,4 @@
-// The checks behind the owner's open-donations wizard (#505,
+// The checks behind the owner's open-donations wizard (,
 // scripts/open-donations-wizard.sh). Each one looks at something the owner
 // just set up (Razorpay's keys, the webhook secret on the deployment,
 // Resend's DNS records, the Vercel variables, the live pages) and answers
@@ -277,7 +277,7 @@ export async function checkHealth(
     return {
       ok: false,
       detail:
-        "Publish FOA's confirmed organisation facts (HR-21) before opening donations.",
+        "Publish FOA's confirmed organisation facts before opening donations.",
     };
   }
   return {

@@ -1,4 +1,4 @@
-// The adoption coordinator's moves on an application (#130), through the
+// The adoption coordinator's moves on an application, through the
 // one writer (./move.ts):
 //
 //   startAdoptionReview     submitted → under_review
@@ -6,7 +6,7 @@
 //                           organisation sees the applicant's contact from
 //                           now (audited as adoption.contact_shared)
 //   recordAdoptionOutcome   adopted (from in_contact): the animal's listing
-//                           closes as adopted (#129's writer) and every
+//                           closes as adopted (writer) and every
 //                           other open application on it closes, all in one
 //                           transaction; not_matched or declined, with a
 //                           reason staff keep

@@ -19,7 +19,7 @@ import { SEED_REFUNDS } from "./refunds";
 import { SEED_REGISTRATIONS, SEED_STUDENTS } from "./registration";
 import { SEED_SCOPES } from "./scopes";
 
-/** The institution's batches; an adult's own is the participants seed's (#78). */
+/** The institution's batches; an adult's own is the participants seed's.*/
 async function batches(h: Awaited<ReturnType<typeof createHarness>>) {
   return h.db
     .select()
@@ -47,7 +47,7 @@ describe("the payments seed", () => {
       { id: SEED_PAYMENTS.unpaid.batchId, status: "order_created" },
       { id: SEED_PAYMENTS.cheque.batchId, status: "captured" },
       { id: SEED_PAYMENTS.inReview.batchId, status: "needs_review" },
-      // The refunds seed's batch of one, refunded (#80).
+      // The refunds seed's batch of one, refunded.
       { id: SEED_REFUNDS.refunded.batchId, status: "captured" },
       // The cancelled competition's batch, refunded by its cancellation.
       { id: SEED_CANCELLED.batchId, status: "captured" },
@@ -55,7 +55,7 @@ describe("the payments seed", () => {
     expect(await rows()).toEqual(once);
   });
 
-  it("shows finance a batch paid by cheque and an open case for money that came after the close (#79)", async () => {
+  it("shows finance a batch paid by cheque and an open case for money that came after the close", async () => {
     const h = await createHarness();
     await h.seed.preview();
     const finance = await signInStaff(h, "finance");

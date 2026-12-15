@@ -1,11 +1,11 @@
-// The copy-bucket port: the few S3 verbs the nightly off-site copy (#68)
+// The copy-bucket port: the few S3 verbs the nightly off-site copy
 // needs on both sides. It lists and reads R2's production buckets, and it
 // writes, reads and deletes copies in one Backblaze B2 bucket. It is not
 // 63a's ObjectStorage: no presigned URLs, and listing plus streamed writes
 // that only this copy needs.
 // Adapters:
 //   - S3 API (./copy-bucket-s3.ts): R2 and B2 both speak it.
-//   - the in-memory fake (src/test/fakes/copy-bucket.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/copy-bucket.ts): unit-test tests.
 // Every adapter passes ./copy-bucket.contract.ts.
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.

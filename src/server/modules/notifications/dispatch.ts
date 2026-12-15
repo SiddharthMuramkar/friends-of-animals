@@ -6,7 +6,7 @@
 // recipient's contacts, channel choices and messages consent and the SMS
 // switch, lets planDelivery (./domain/delivery-plan.ts) choose the
 // channels, renders the template and sends. A recipient the audience
-// limits to the inbox (a minor's own copy, #81) gets the route's in-app
+// limits to the inbox (a minor's own copy) gets the route's in-app
 // channel only; one it says must be told nothing gets a suppressed row for
 // each of the route's channels, with the audience's reason.
 //
@@ -382,7 +382,7 @@ export async function preferencesOf(
 
 /**
  * Only a withdrawal stops messages: someone who never answered the
- * messages consent (#64) still gets their account's messages.
+ * messages consent still gets their account's messages.
  */
 async function messagesConsentOf(db: AppDb, userId: string) {
   const events = await subjectEvents(
@@ -418,7 +418,7 @@ async function sendMessage(
 /**
  * Sends one message to one account on the channels `plan` chose, and
  * records the ones it held back. For a sender that plans its own channels
- * on the consent its message rests on (#126 campaigns). Returns the port
+ * on the consent its message rests on (campaigns). Returns the port
  * failures, each to be retried with its outbox delivery.
  */
 export async function deliverToAccount(
@@ -525,7 +525,7 @@ export async function deliverInApp(
     // Already in the inbox from an earlier delivery of this event.
     if (!created) return;
     const title = content.subject ?? "";
-    // An announcement's copy can name personal help contacts (#84).
+    // An announcement's copy can name personal help contacts.
     const copy =
       message.delivery.eventType === "competition.announcement_sent" ||
       message.delivery.eventType === "ambassador.application_declined"

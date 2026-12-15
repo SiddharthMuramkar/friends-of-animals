@@ -1,4 +1,4 @@
-// Who gets a breach notice (#116). Each person a breach touched is told,
+// Who gets a breach notice. Each person a breach touched is told,
 // as the law requires (a `required_by_law` route, so preferences don't stop
 // it). An adult is told directly. A child (under 18) is never told
 // directly: their active guardians are, whether the child has their own

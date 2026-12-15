@@ -1,4 +1,4 @@
-// What an erasure does with each kind of record (#115b). The officer
+// What an erasure does with each kind of record. The officer
 // previews this plan, approves it by its fingerprint, and the worker
 // carries out the same plan or nothing.
 //
@@ -8,7 +8,7 @@
 // - Consents still given are withdrawn, always, even under a legal hold.
 // - The consent log, signed forms and code links stay as proof of what was
 //   consented to (consent_proof), and the audit log stays: it is
-//   append-only and only the database owner can change it (HR-30).
+//   append-only and only the database owner can change it.
 // - Payments stay under their 8-year floor (financial_floor), and so do
 //   the registrations they paid for (financial_record), with their profile
 //   anonymised rather than deleted.

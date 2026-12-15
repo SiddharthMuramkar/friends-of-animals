@@ -33,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 type Props = PageProps<"/admin/payments/review/[id]">;
 
 /**
- * One payment needing review (#79): what arrived, why it couldn't be
+ * One payment needing review: what arrived, why it couldn't be
  * accepted, and the decision staff take on it with a reason. Finance,
  * staff admins and super admins.
  */

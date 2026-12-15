@@ -1,7 +1,7 @@
-// The volunteers module (#123): applying to volunteer, a guardian's
+// The volunteers module: applying to volunteer, a guardian's
 // approval for a 14- to 17-year-old, and the community team's vetting,
 // whose approval grants the global volunteer role. Its use cases join
-// `as(actor)` through `volunteersUseCases`. #124 adds tasks, hours and
+// `as(actor)` through `volunteersUseCases`. adds tasks, hours and
 // certificates for volunteers.
 
 import type { UseCaseContext } from "../../use-cases";

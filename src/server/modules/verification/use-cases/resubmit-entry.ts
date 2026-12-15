@@ -1,4 +1,4 @@
-// resubmitEntry({ entryId, title?, description?, statement? }) (#92): the
+// resubmitEntry({ entryId, title?, description?, statement? }): the
 // participant or their guardian (individual route), or the student's
 // coordinator (school route), resubmits a sent-back entry without a new
 // file, before its resubmission deadline: the entry returns to FOA

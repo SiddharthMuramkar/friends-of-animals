@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./support/test";
 
 import { countViewTransitions } from "./support/view-transitions";
 
-// Typing and clicks around hydration (refs #55). From the moment a commit
+// Typing and clicks around hydration (refs). From the moment a commit
 // starts a view transition until the browser runs the transition's update
 // callback (a frame at least, longer on a busy machine), React ignores
 // every event, then puts focus back on whatever had it when the commit

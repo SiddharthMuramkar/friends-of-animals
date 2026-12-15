@@ -19,7 +19,7 @@ function field(formData: FormData, name: string): string {
 }
 
 /**
- * Certifies the registration's conduct (#87), then goes back to the
+ * Certifies the registration's conduct, then goes back to the
  * conduct page saying what happened. certifyConduct checks who may.
  */
 export async function certifyConductAction(formData: FormData) {

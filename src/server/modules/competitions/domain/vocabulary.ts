@@ -4,8 +4,8 @@
 
 /**
  * Where a competition is in its life. A draft is never public; the status
- * machine (#71) defines the statuses that follow publishing and who moves
- * a competition between them. #80 adds cancelled.
+ * machine defines the statuses that follow publishing and who moves
+ * a competition between them. adds cancelled.
  */
 export { COMPETITION_STATUSES, type CompetitionStatus } from "./status-machine";
 

@@ -12,7 +12,7 @@ import {
 // The routine uptime monitor uses the DB-free /verify page.
 //
 // In production it also says whether FOA's organisation facts are all
-// entered (#111), without naming the missing ones: this answer is public,
+// entered, without naming the missing ones: this answer is public,
 // and staff see the list in the admin shell.
 
 /** Monitors and CDNs must never see a cached answer. */
@@ -51,7 +51,7 @@ export async function healthResponse({
   try {
     await db.execute(sql`select 1`);
   } catch (error) {
-    // Neither the response nor the logs carry the message (#320).
+    // Neither the response nor the logs carry the message.
     console.error(
       `Health check: the database query failed: ${errorSummaryForLogs(error)}`
     );

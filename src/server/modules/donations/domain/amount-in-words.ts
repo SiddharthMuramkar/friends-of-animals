@@ -2,7 +2,7 @@
 // system (thousand, lakh, crore), e.g. "Rupees Twelve Lakh Thirty-Four
 // Thousand Five Hundred Sixty-Seven and Eighty-Nine Paise Only". The receipt
 // snapshot stores the result, so later wording changes never touch an
-// issued receipt. The exact layout waits on the accountant (HR-47).
+// issued receipt. The exact layout waits on the accountant.
 // Pure; no imports.
 
 const ONES = [

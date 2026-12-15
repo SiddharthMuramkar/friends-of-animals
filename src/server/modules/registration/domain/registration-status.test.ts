@@ -13,11 +13,11 @@ import {
 // is not listed here is forbidden for everyone.
 const ALLOWED: Record<string, readonly RegistrationCause[]> = {
   "enrolled->withdrawn": ["coordinator"],
-  // Paid in full, or free (#77).
+  // Paid in full, or free.
   "enrolled->confirmed": ["payment"],
-  // An adult's own registration, once its fee is paid or found free (#78).
+  // An adult's own registration, once its fee is paid or found free.
   "pending_payment->confirmed": ["payment"],
-  // A paid registration whose fee went back (#80): only the refund moves it.
+  // A paid registration whose fee went back: only the refund moves it.
   "confirmed->refunded": ["payment"],
   // Guardian consent releases the hold. The participant can also continue as an adult.
   "pending_guardian->pending_payment": ["guardian", "participant"],
@@ -54,7 +54,7 @@ describe("the registration status machine", () => {
     ]);
   });
 
-  it("never brings a refunded or cancelled registration back (#80)", () => {
+  it("never brings a refunded or cancelled registration back", () => {
     for (const from of ["refunded", "cancelled"] as const) {
       for (const to of REGISTRATION_STATUSES) {
         for (const cause of CAUSES) {
@@ -64,7 +64,7 @@ describe("the registration status machine", () => {
     }
   });
 
-  it("lets only a cancellation cancel a registration (#80)", () => {
+  it("lets only a cancellation cancel a registration", () => {
     for (const from of REGISTRATION_STATUSES) {
       for (const cause of CAUSES.filter((each) => each !== "cancellation")) {
         expect(canTransition(from, "cancelled", cause)).toBe(false);

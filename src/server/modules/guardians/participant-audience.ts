@@ -1,15 +1,15 @@
-// The notifications module's `guardian_of_participant` audience (#81): who
+// The notifications module's `guardian_of_participant` audience: who
 // hears about the child a registration is for. Messages about a minor go
 // to their verified guardians; a teen with an own login gets an inbox copy
 // only; a minor with no verified guardian is told nothing, recorded
 // against their login if they have one. The rule is the pure
-// ./domain/minor-audience.ts; this loads its facts.
+// /domain/minor-audience.ts; this loads its facts.
 //
 // A guardian-kept profile is a child's. A profile of one's own is an
 // adult's, who hears through `registration_owner` instead: a teen on a
 // profile of their own has their registrations held for a guardian, which
 // can't be confirmed, so nothing about them is routed here, but for a
-// cancellation (#80), which can mark such a held registration
+// cancellation, which can mark such a held registration
 // (`awaitingGuardian`): the teen's guardians hear of it, the teen in the
 // inbox.
 //

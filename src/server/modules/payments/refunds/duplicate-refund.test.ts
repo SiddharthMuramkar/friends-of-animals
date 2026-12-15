@@ -29,10 +29,10 @@ import {
   statusesOf,
 } from "./testing";
 
-// #80 slice 4: resolving a payment in review with "refund" (#79) refunds
+//  slice 4: resolving a payment in review with "refund" refunds
 // that payment in full without finance's approval: a duplicate refund,
 // approved by its kind. A captured batch paid again stays captured: its
-// students stay confirmed while the second payment is reviewed (#79's
+// students stay confirmed while the second payment is reviewed (the
 // review, finding 4). And `startSystemRefund`, which 80b's cancellations
 // call, approves a refund of what a batch has left, once per key.
 
@@ -382,7 +382,7 @@ describe("resolving a payment in review with a refund", () => {
   });
 });
 
-describe("a full payment while another is in review (#79's review, finding 2)", () => {
+describe("a full payment while another is in review", () => {
   it("opens a case staff can accept once the short payment is refunded", async () => {
     const h = await createHarness();
     const school = await schoolWithStudents(h, { students: 2 });

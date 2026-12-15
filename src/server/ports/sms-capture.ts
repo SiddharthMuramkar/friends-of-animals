@@ -1,7 +1,7 @@
 // The capture adapter for the SMS port: every environment except
 // production stores each text in the capture mailbox (channel "sms")
 // instead of sending it, so no real SMS leaves staging, previews or a local
-// run, and staff and the Seam 2 journeys can read sign-in codes.
+// run, and staff and the E2E journeys can read sign-in codes.
 //
 // Loads under plain Node (seed script), so no "server-only" here.
 

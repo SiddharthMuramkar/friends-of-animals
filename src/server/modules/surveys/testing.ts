@@ -5,7 +5,7 @@ import type { DbWithClock } from "../../db/app-db";
 import { publishResultsRelease, snapshotHash } from "../results/releases";
 
 // A historical locked final round and approved immutable release, with no
-// awarded entries. Publish it through the actual #99 worker authority.
+// awarded entries. Publish it through the actual worker authority.
 export async function publishFixture(
   { db, clock }: DbWithClock,
   competitionId: string

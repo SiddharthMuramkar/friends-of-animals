@@ -1,8 +1,8 @@
-// Shared set-up for the entries module's Seam 1 tests: a participant with a
+// Shared set-up for the entries module's unit-test tests: a participant with a
 // confirmed registration (an adult's own, or a guardian's child's), and a
 // file (a picture, a video or an essay's PDF) uploaded the way the browser
 // does it: start, PUT to the storage fake, complete; or an essay typed
-// into the form (#86). Test code only; nothing in the app imports it.
+// into the form. Test code only; nothing in the app imports it.
 
 import type { Actor } from "@/server/actor";
 import {
@@ -19,13 +19,13 @@ import { essayPdf } from "@/test/pdf-fixtures";
 /** A real JPEG (2000 x 1500, with GPS): what a phone sends. */
 export const PHOTO = readMediaFixture("gpsJpeg");
 
-/** A real QuickTime clip (1 s, with GPS): what an iPhone sends (#86). */
+/** A real QuickTime clip (1 s, with GPS): what an iPhone sends.*/
 export const CLIP = readMediaFixture("gpsMov");
 
-/** A real essay PDF with author metadata and two pages (#96). */
+/** A real essay PDF with author metadata and two pages.*/
 export const PDF = essayPdf();
 
-/** A typed essay of `words` words (#86). */
+/** A typed essay of `words` words.*/
 export function essayOf(words: number): string {
   return Array.from({ length: words }, (_, at) => `word${at + 1}`).join(" ");
 }
@@ -119,12 +119,12 @@ export type UploadOptions = {
   name?: string;
   type?: string;
   discipline?: string;
-  /** A video's length as the browser read it (#86). */
+  /** A video's length as the browser read it.*/
   durationMs?: number | null;
   text?: { title: string; description: string; statement?: string };
 };
 
-/** A video upload's options (#86): the QuickTime clip, 40 s by the browser. */
+/** A video upload's options: the QuickTime clip, 40 s by the browser.*/
 export const VIDEO_UPLOAD = {
   bytes: CLIP,
   name: "IMG_0042.MOV",
@@ -133,7 +133,7 @@ export const VIDEO_UPLOAD = {
   durationMs: 40_000,
 } as const satisfies UploadOptions;
 
-/** An essay's PDF upload options (#86). */
+/** An essay's PDF upload options.*/
 export const ESSAY_PDF_UPLOAD = {
   bytes: PDF,
   name: "my-essay.pdf",
@@ -199,7 +199,7 @@ export async function submittedImage(
   return completed.entryCode;
 }
 
-/** A typed essay (#86), which must be accepted; returns the entry's code. */
+/** A typed essay, which must be accepted; returns the entry's code.*/
 export async function typedEssay(
   h: Harness,
   who: { actor: Actor; registrationId: string },

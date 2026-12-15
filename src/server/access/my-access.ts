@@ -1,4 +1,4 @@
-// The signed-in user's own roles and the dashboards they open (#59). The
+// The signed-in user's own roles and the dashboards they open. The
 // dashboard switcher lists these; each dashboard is its own URL, so there
 // is no "active role" to store.
 

@@ -4,7 +4,7 @@ import { as, currentActor } from "@/server/app";
 
 import { ledgerExportDownload } from "../_lib/export-download";
 
-// The accountant's ledger export (#109). Rules in ../_lib/export-download.ts.
+// The accountant's ledger export. Rules in../_lib/export-download.ts.
 
 export async function GET(request: NextRequest) {
   // Wait for a real request, so `next build` never prerenders this.

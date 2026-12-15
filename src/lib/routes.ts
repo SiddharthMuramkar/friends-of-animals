@@ -41,7 +41,7 @@ const DEFINITIONS = {
   },
   competition: { path: "/competitions/[slug]", hue: "pink" },
   competitionResults: { path: "/competitions/[slug]/results", hue: "pink" },
-  /** The route chooser (#78): through a school, or as an individual adult. */
+  /** The route chooser: through a school, or as an individual adult.*/
   participate: {
     path: "/participate",
     hue: "green",
@@ -68,7 +68,7 @@ const DEFINITIONS = {
     sitemap: { updated: "2026-11-25", priority: 0.8 },
   },
   event: { path: "/events/[slug]", hue: "green" },
-  /** The NGO directory's search (#128); listings are /ngos/<slug>. */
+  /** The NGO directory's search; listings are /ngos/<slug>.*/
   ngos: {
     path: "/ngos",
     hue: "green",
@@ -82,7 +82,7 @@ const DEFINITIONS = {
     sitemap: { updated: UPDATED, priority: 0.7 },
   },
   story: { path: "/blog/[slug]", hue: "yellow" },
-  /** Adoptable animals from verified directory listings (#129). */
+  /** Adoptable animals from verified directory listings.*/
   adopt: {
     path: "/adopt",
     hue: "green",

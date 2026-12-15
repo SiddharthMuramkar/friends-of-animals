@@ -1,4 +1,4 @@
-// What a competition manager writes in an announcement (#84): structured
+// What a competition manager writes in an announcement: structured
 // plain-text fields, never HTML, so nothing needs the rich-text sanitiser.
 // Renderers escape every value. The edge converts the composer's IST date
 // and time to an instant before parsing.

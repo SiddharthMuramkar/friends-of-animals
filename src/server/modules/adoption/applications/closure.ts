@@ -1,7 +1,7 @@
-// Closing an animal's open applications when its listing closes (#130):
+// Closing an animal's open applications when its listing closes:
 // once the coordinator records an adoption, every other open application
 // on the animal ends `listing_closed`; so does every open one when the
-// representative withdraws the listing (#129). Runs in the transaction that
+// representative withdraws the listing. Runs in the transaction that
 // closes the listing, which holds the listing's row lock, so an
 // application made at the same moment waits and then finds the listing
 // closed. Each applicant is told once. Loads under plain Node.

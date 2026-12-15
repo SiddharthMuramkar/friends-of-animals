@@ -294,7 +294,7 @@ describe("envSchema: field encryption keys", () => {
     DATABASE_URL,
     APP_URL: SITE,
     FOA_AUTH_SECRET: SECRET,
-    // Production also needs error tracking (#66).
+    // Production also needs error tracking.
     NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
   };
 
@@ -354,7 +354,7 @@ describe("envSchema: error tracking", () => {
     APP_ENV: "ci",
     APP_URL: SITE,
     FOA_AUTH_SECRET: SECRET,
-    // ci and production also need field keys (#58).
+    // ci and production also need field keys.
     FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
     FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
   };
@@ -676,7 +676,7 @@ describe("envSchema storage", () => {
       APP_URL: SITE,
       FOA_AUTH_SECRET: SECRET,
       NEXT_PUBLIC_SENTRY_DSN: DSN,
-      // Production also needs field keys (#58).
+      // Production also needs field keys.
       FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
       FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
     });
@@ -697,7 +697,7 @@ describe("envSchema storage", () => {
     );
   });
 
-  it("lets the website's key alone open its storage, never the Worker's or media consumer's (#349)", async () => {
+  it("lets the website's key alone open its storage, never the Worker's or media consumer's", async () => {
     const shared = { R2_ACCOUNT_ID: R2.R2_ACCOUNT_ID, R2_BUCKET: R2.R2_BUCKET };
     const parsed = (values: Record<string, string>) =>
       parseEnv(envSchema, { DATABASE_URL, ...values });

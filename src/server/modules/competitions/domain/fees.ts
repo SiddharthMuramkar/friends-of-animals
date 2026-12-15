@@ -1,4 +1,4 @@
-// Competition fees (#72): one fee per participation route, in paise, or
+// Competition fees: one fee per participation route, in paise, or
 // free. Amounts are configuration that FOA enters; none are invented here.
 // Money is bigint paise end to end (column `bigint`, mode "bigint"), so an
 // amount never passes through a float on its way to the database.
@@ -13,7 +13,7 @@ export const PARTICIPATION_ROUTES = ["individual", "institution"] as const;
 
 export type ParticipationRoute = (typeof PARTICIPATION_ROUTES)[number];
 
-/** The only currency: FOA takes domestic INR only (#55). */
+/** The only currency: FOA takes domestic INR only.*/
 export const FEE_CURRENCY = "INR";
 
 /** The largest amount a Postgres `bigint` column holds. */

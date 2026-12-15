@@ -1,11 +1,11 @@
-// What the public "report a concern" form takes (#116). It works without an
+// What the public "report a concern" form takes. It works without an
 // account, so the shape is small and every free-text field is capped. The
 // reporter may stay anonymous: then no name or contact is kept, even if one
 // was typed before the box was ticked. A report with neither a name nor a
 // contact is anonymous whatever the box said, so the flag always means "we
 // can't tell who sent this or reach them".
 //
-// The text is stored encrypted (#58); this file only checks and shapes it.
+// The text is stored encrypted; this file only checks and shapes it.
 // No attachments: the form tells people how to report images instead.
 //
 // Pure, and loads under plain Node.
@@ -117,7 +117,7 @@ export function parseConcern(input: unknown): ConcernParse {
  * `website` field, or sends the form within MIN_FILL_MS of its human check
  * being issued (`startedAt`, which the server signed), is dropped: the use
  * case answers as if it worked and keeps nothing. The same screen as
- * #113's contact form.
+ * the contact form.
  */
 export function screenConcern(input: {
   honeypot: unknown;

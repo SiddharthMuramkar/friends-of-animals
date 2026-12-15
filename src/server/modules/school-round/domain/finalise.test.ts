@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { planFinalisation, type FinaliseFacts } from "./finalise";
 
-// A round ready to finalise: a panel, conduct certified by #87, the judging
+// A round ready to finalise: a panel, conduct certified, the judging
 // attested in the finalise form. e1 and e2 are picked (e1 placed first);
 // e3 was submitted but not picked; e4 never reached `submitted`.
 const READY: FinaliseFacts = {

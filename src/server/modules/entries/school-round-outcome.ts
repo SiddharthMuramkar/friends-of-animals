@@ -1,4 +1,4 @@
-// Moving an entry for its school round's outcome (#89), for the school
+// Moving an entry for its school round's outcome, for the school
 // round module's finalising, inside its transaction with the entry locked:
 // a shortlisted entry goes submitted → school_shortlisted (→
 // submitted_to_foa under all-participants scope); any other becomes

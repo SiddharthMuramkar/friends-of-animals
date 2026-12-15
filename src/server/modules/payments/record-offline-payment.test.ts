@@ -26,7 +26,7 @@ import {
   type School,
 } from "./testing";
 
-// #79: finance records a cheque, bank transfer or cash against a payment
+// finance records a cheque, bank transfer or cash against a payment
 // batch, with a private proof file. It has the effect of an online capture.
 
 /** A school of two at ₹500 each with an open order: a ₹1,000 batch. */

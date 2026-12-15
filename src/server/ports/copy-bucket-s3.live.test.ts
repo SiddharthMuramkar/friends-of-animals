@@ -1,6 +1,6 @@
 // The CopyBucket contract against a real bucket: B2 or R2, through the S3
 // adapter. Not part of `pnpm test`: it needs a bucket that holds nothing
-// else of value and a key for it (owner residue HR-25, HR-13). Run it by
+// else of value and a key for it (owner residue). Run it by
 // hand, alone:
 //
 //   OFFSITE_CONTRACT=1 OFFSITE_CONTRACT_ENDPOINT=https://s3.<region>.backblazeb2.com \

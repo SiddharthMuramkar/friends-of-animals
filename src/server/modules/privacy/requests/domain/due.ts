@@ -1,7 +1,7 @@
 // When a rights request is due, and how the grievance queue flags it
-// (#115). A request is due a fixed number of days after it was filed
+// A request is due a fixed number of days after it was filed
 // (`privacy.requestDueDays`, 30 by default until counsel confirms the DPDP
-// maximum, HR-30/HR-51). An open request is overdue from the instant its
+// maximum/). An open request is overdue from the instant its
 // due time passes; a closed one never is. Days left count India's calendar
 // days, so "due today" means the same thing to every officer.
 //

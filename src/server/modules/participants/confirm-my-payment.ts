@@ -1,4 +1,4 @@
-// confirmMyPayment({ registrationId, paymentId, signature }) (#78): what an
+// confirmMyPayment({ registrationId, paymentId, signature }): what an
 // adult's browser posts back after the gateway's Checkout for their own
 // registration (the island arrives with 77b). The signature is checked
 // against the order stored with the batch that holds the registration,

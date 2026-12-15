@@ -1,4 +1,4 @@
-// Applying to adopt an animal (#130).
+// Applying to adopt an animal.
 //
 //   adoptionApplicationForm({ slug })  → a signed-in user: the animal, the
 //                                        consent text, whether a date of

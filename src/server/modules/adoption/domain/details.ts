@@ -1,4 +1,4 @@
-// What a representative enters about an animal (#129). The dashboard
+// What a representative enters about an animal. The dashboard
 // form's Server Action hands the fields over as typed; this schema checks
 // each one and normalises its text. Problems are reported as codes
 // (`required`, `too_long`, ...) on the field's path, for the form to show
@@ -6,7 +6,7 @@
 //
 // Every text field is plain text, never HTML: React escapes it when it
 // renders, and paragraphs come from line breaks. That keeps the rich-text
-// sanitiser (#111) out of this module.
+// sanitiser out of this module.
 //
 // Pure: no I/O, no "server-only", no `@/` imports.
 

@@ -58,7 +58,7 @@ const DONE = ["approved", "rejected", "retried", "recorded"] as const;
 type Props = PageProps<"/admin/refunds/[id]">;
 
 /**
- * One refund (#80): what it returns and why, who asked and who decided,
+ * One refund: what it returns and why, who asked and who decided,
  * and what finance may do now: approve or reject a request, retry or
  * close a failed refund, or record paying back by hand.
  */

@@ -77,7 +77,7 @@ describe("typeNameKeys", () => {
     ).toEqual(["png", "jpeg", "webp", "pdf"]);
   });
 
-  it("names the HEIC and HEIF photos an entry takes (#85)", () => {
+  it("names the HEIC and HEIF photos an entry takes", () => {
     expect(typeNameKeys(["image/heic", "image/heif"])).toEqual([
       "heic",
       "heif",

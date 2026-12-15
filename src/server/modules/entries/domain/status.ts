@@ -56,30 +56,30 @@ export type EntryTrigger =
   | "file_infected"
   | "file_failed"
   | "upload_retried"
-  /** Picked in a finalised school round (#89). */
+  /** Picked in a finalised school round.*/
   | "school_shortlisted"
   /**
    * A shortlisted entry goes on to FOA: at once under all-participants
    * scope; under shortlist only once its upload is live and its round is
-   * finished (#91).
+   * finished.
    */
   | "sent_to_foa"
-  /** Under shortlist-only scope, the coordinator creates it shortlisted (#91). */
+  /** Under shortlist-only scope, the coordinator creates it shortlisted.*/
   | "shortlisted_entry_created"
-  /** Not picked in a finalised school round (#89). */
+  /** Not picked in a finalised school round.*/
   | "not_shortlisted"
   | "essay_typed"
-  /** Its school round was reopened: back to where it was before (#90). */
+  /** Its school round was reopened: back to where it was before.*/
   | "school_round_reopened"
-  /** Submissions closed: an individual entry goes on to FOA (#92). */
+  /** Submissions closed: an individual entry goes on to FOA.*/
   | "forwarded_to_foa"
-  /** An FOA verifier verified the entry (#92). */
+  /** An FOA verifier verified the entry.*/
   | "foa_verified"
-  /** An FOA verifier sent the entry back with a reason (#92). */
+  /** An FOA verifier sent the entry back with a reason.*/
   | "sent_back"
-  /** A sent-back entry was resubmitted in time (#92). */
+  /** A sent-back entry was resubmitted in time.*/
   | "resubmitted"
-  /** The new file a sent-back entry was resubmitted with went live (#92). */
+  /** The new file a sent-back entry was resubmitted with went live.*/
   | "resubmission_live";
 
 export const ENTRY_MOVES: readonly Move<EntryStatus, EntryTrigger>[] = [
@@ -89,7 +89,7 @@ export const ENTRY_MOVES: readonly Move<EntryStatus, EntryTrigger>[] = [
   { from: "processing", to: "failed", trigger: "file_failed" },
   { from: "rejected", to: "processing", trigger: "upload_retried" },
   { from: "failed", to: "processing", trigger: "upload_retried" },
-  // Finalising a school round (#89).
+  // Finalising a school round.
   {
     from: "submitted",
     to: "school_shortlisted",
@@ -100,7 +100,7 @@ export const ENTRY_MOVES: readonly Move<EntryStatus, EntryTrigger>[] = [
     to: "submitted_to_foa",
     trigger: "sent_to_foa",
   },
-  // Shortlist-only scope (#91): the coordinator creates the entry in the
+  // Shortlist-only scope: the coordinator creates the entry in the
   // school round, already shortlisted; it goes school_shortlisted →
   // submitted_to_foa (the row above) once its upload is live and the round
   // is finished. Its uploads never move it: a failed one leaves it
@@ -114,12 +114,12 @@ export const ENTRY_MOVES: readonly Move<EntryStatus, EntryTrigger>[] = [
   { from: "rejected", to: "not_shortlisted", trigger: "not_shortlisted" },
   { from: "failed", to: "not_shortlisted", trigger: "not_shortlisted" },
   { from: "submitted", to: "not_shortlisted", trigger: "not_shortlisted" },
-  // A typed essay has nothing to check, so it counts at once (#86, the
+  // A typed essay has nothing to check, so it counts at once (, the
   // owner's ruling of 2026-11-19). A rejected or failed entry retried with
   // one goes back to processing first, then here.
   { from: null, to: "submitted", trigger: "essay_typed" },
   { from: "processing", to: "submitted", trigger: "essay_typed" },
-  // A competition manager reopens the school round (#90): each entry goes
+  // A competition manager reopens the school round: each entry goes
   // back to the status it had before the round was decided.
   {
     from: "school_shortlisted",
@@ -147,7 +147,7 @@ export const ENTRY_MOVES: readonly Move<EntryStatus, EntryTrigger>[] = [
     to,
     trigger: "school_round_reopened" as const,
   })),
-  // FOA verification (#92). The individual route skips the school round:
+  // FOA verification. The individual route skips the school round:
   // its submitted entries go on to FOA once submissions close. A verifier
   // verifies an entry or sends it back; a sent-back entry resubmitted
   // before its deadline waits for a verifier again (owner decision
@@ -183,7 +183,7 @@ export const ENTRY_FILE_MOVES: readonly Move<
   EntryFileTrigger
 >[] = [
   { from: null, to: "pending", trigger: "upload_completed" },
-  // A typed essay (#86) is live as soon as it is saved.
+  // A typed essay is live as soon as it is saved.
   { from: null, to: "live", trigger: "essay_typed" },
   { from: "pending", to: "processing", trigger: "scan_clean" },
   { from: "pending", to: "rejected", trigger: "scan_infected" },

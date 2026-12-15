@@ -15,7 +15,7 @@ import {
 } from "./retention-policy";
 import { CONCERN, fileReport } from "./testing";
 
-/** Every column built with #58's encryptedText(), by its SQL name. */
+/** Every column built encryptedText, by its SQL name.*/
 function encryptedColumns(
   table: typeof safeguardingReport | typeof safeguardingIncidentLog
 ) {

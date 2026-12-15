@@ -3,7 +3,7 @@
 // subject, and the body, which is each filled section under its heading,
 // in reading order. The headings come from messages/en-IN, like every
 // other copy (FOA reviews them); the event's date and time are written in
-// IST. Everything is plain text: #69's renderer escapes it for the email's
+// IST. Everything is plain text: the renderer escapes it for the email's
 // HTML part, so nothing a manager types becomes markup.
 //
 // Loads under plain Node (the worker): relative imports only.

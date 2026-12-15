@@ -1,4 +1,4 @@
-// Stateless human-check challenges (#113). Issuing one writes nothing: the
+// Stateless human-check challenges. Issuing one writes nothing: the
 // salt, the time it was issued and the difficulty travel to the browser
 // in a token the server signs, so a flood of page views can't fill a
 // table. Spending one inserts its hash once (the adapter's job), which

@@ -13,10 +13,10 @@ import { cachedConsentDocument } from "@/server/modules/consent/cached";
 import { nullIfUnreadable } from "@/server/modules/consent/unreadable";
 
 /**
- * The sign-up form's optional box for news and updates by email (#64).
+ * The sign-up form's optional box for news and updates by email.
  * Never ticked to begin with. Its value is the id of the messages consent
  * version shown here, so the consent recorded is to this exact text; it
- * links to the privacy policy it rests on (#111). Renders nothing while no
+ * links to the privacy policy it rests on. Renders nothing while no
  * version is published, or if the database can't be read: the box is
  * optional, so the form stays usable without it. Reads the database, so it
  * sits inside <Suspense>.

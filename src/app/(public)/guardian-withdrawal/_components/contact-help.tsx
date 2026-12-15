@@ -30,7 +30,7 @@ export async function ContactHelp() {
 }
 
 /**
- * The page where codes can't be emailed (production until #388): how to
+ * The page where codes can't be emailed (production until): how to
  * ask FOA or the school for help instead.
  */
 export async function OfflineWithdrawal() {

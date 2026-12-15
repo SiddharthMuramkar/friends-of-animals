@@ -1,4 +1,4 @@
-// Breach log seed data (#116): two made-up breaches a preview's breach log
+// Breach log seed data: two made-up breaches a preview's breach log
 // can show, led by the seeded staff admin. One is still open; the other was
 // contained and its two affected members were told (one notice row per
 // channel each). Ids are fixed and times are counted back from the clock

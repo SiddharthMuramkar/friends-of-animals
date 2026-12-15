@@ -69,7 +69,7 @@ function realIo(config: WorkerConfig, errors: WorkerErrors): WorkerIo {
         import("../server/ports/media-stamp"),
       ]);
       // Images in a child process with a hard deadline; videos in ffmpeg,
-      // which has its own per clip (#86).
+      // which has its own per clip.
       const images = processMediaInChild(timeoutSeconds);
       const videos = ffmpegVideoProcessor();
       const pdfs = popplerPdfProcessor();

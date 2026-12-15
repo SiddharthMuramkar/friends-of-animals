@@ -1,6 +1,6 @@
 // Turns India Post's "All India Pincode Directory" (data.gov.in, Government
-// Open Data Licence - India; FOA confirms the licence, HR-59) into one
-// centre per pin code (#128). The file lists post offices, several per pin
+// Open Data Licence - India; FOA confirms the licence) into one
+// centre per pin code. The file lists post offices, several per pin
 // code, and some have no coordinates or wrong ones. The import script reads the CSV, calls this, and upserts the
 // result into `pincode_location`, so running it again changes nothing.
 //

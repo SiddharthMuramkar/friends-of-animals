@@ -1,4 +1,4 @@
-// #115b: the export's sections against the data inventory. A table the
+// the export's sections against the data inventory. A table the
 // inventory says holds a person's data is exported, referenced, or left out
 // with a reason; a ticket that adds such a table fails here until it says
 // which.

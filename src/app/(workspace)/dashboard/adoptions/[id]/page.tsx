@@ -34,7 +34,7 @@ import {
   withdrawStoryConsentAction,
 } from "../_lib/actions";
 
-// One of the signed-in user's adoption applications (#130): where it
+// One of the signed-in user's adoption applications: where it
 // stands, what they told FOA, withdrawing it while it is open, and after an
 // adoption, sharing a success story with their consent, or withdrawing
 // that consent.

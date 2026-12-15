@@ -1,4 +1,4 @@
-// The refusals the photo upload form can show (#129). A plain module, so
+// The refusals the photo upload form can show. A plain module, so
 // the server page can build their labels: a "use client" file's exports
 // other than components reach the server only as client references.
 

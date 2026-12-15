@@ -26,9 +26,9 @@ import {
   type School,
 } from "./testing";
 
-// #79: staff list the payments needing review and resolve each with an
+// staff list the payments needing review and resolve each with an
 // outcome and a reason. Confirming accepts the money through the capture
-// path; refunding marks the payment for the refunds ticket (#80) and calls
+// path; refunding marks the payment for the refunds ticket and calls
 // no gateway; keeping moves no money.
 
 const REASON = "The school's bursar confirmed the payment by phone.";

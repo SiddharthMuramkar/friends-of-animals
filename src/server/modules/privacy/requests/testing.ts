@@ -1,4 +1,4 @@
-// Shared set-up for the privacy request tests (#115). Test code only;
+// Shared set-up for the privacy request tests. Test code only;
 // nothing in the app imports it.
 
 import { asc } from "drizzle-orm";

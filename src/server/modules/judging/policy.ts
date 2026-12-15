@@ -1,4 +1,4 @@
-// Who may do what with rubrics (#88). Competition managers write and read
+// Who may do what with rubrics. Competition managers write and read
 // them, for the competitions their grant covers (one competition, or all
 // of them for a global grant). Coordinators and admins of registered
 // institutions read the published ones in the judging guide.

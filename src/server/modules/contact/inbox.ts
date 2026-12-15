@@ -1,4 +1,4 @@
-// The staff inbox (#113): list, read, assign, change status, add notes.
+// The staff inbox: list, read, assign, change status, add notes.
 //
 //   listContactInbox({ status?, team?, topic?, assignee? })
 //   getContactMessage({ messageId })

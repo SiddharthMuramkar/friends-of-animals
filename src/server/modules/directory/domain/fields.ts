@@ -1,4 +1,4 @@
-// The listing form's fields, in form order (#127). On its own, so the
+// The listing form's fields, in form order. On its own, so the
 // browser's form loads it without the input schema.
 //
 // Loads anywhere: no imports.

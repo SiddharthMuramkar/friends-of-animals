@@ -1,8 +1,8 @@
 // The media processor port: an original in, derived copies out. For an
 // image it makes the sizes planImageDerivatives() plans, as WebP, with the
-// orientation baked into the pixels; for a video (#86), the H.264 and AAC
+// orientation baked into the pixels; for a video, the H.264 and AAC
 // MP4 copy and JPEG poster planVideoTranscode() plans; for an essay PDF
-// (#96), a freshly rendered, raster-only PDF. No derivative
+// a freshly rendered, raster-only PDF. No derivative
 // carries any metadata (no EXIF or QuickTime location, camera, creation
 // time; no XMP, no IPTC), because participants are often children and a
 // photo's or a clip's GPS is a safeguarding leak. It never touches storage
@@ -15,7 +15,7 @@
 //     without Docker.
 //   - ffmpeg (./media-ffmpeg.ts) for videos: local ffprobe and ffmpeg.
 //   - Poppler (./media-pdf.ts) for essay PDFs: local pdftoppm.
-//   - the in-memory fake (src/test/fakes/media.ts): Seam 1 tests.
+//   - the in-memory fake (src/test/fakes/media.ts): unit-test tests.
 // Each passes ./media.contract.ts for what it handles; the real video and
 // PDF adapter runs are *.media.test.ts (`pnpm test:media`).
 //
@@ -87,7 +87,7 @@ export interface ImageProcessor {
   processImage(input: MediaInput): Promise<MediaResult>;
 }
 
-/** A video adapter's half of the port (ffmpeg, #86). */
+/** A video adapter's half of the port (ffmpeg).*/
 export interface VideoProcessor {
   /**
    * The video's watchable copy and poster. Rejects with a MediaError when
@@ -97,7 +97,7 @@ export interface VideoProcessor {
   processVideo(input: VideoInput): Promise<VideoResult>;
 }
 
-/** An essay PDF rendered into a new, inert, raster-only PDF (#96). */
+/** An essay PDF rendered into a new, inert, raster-only PDF.*/
 export type PdfDerivative = {
   kind: PdfDerivativeKind;
   contentType: "application/pdf";
@@ -141,11 +141,11 @@ export type MediaErrorCode =
   | "image_too_large"
   /** The media process ran past its deadline. */
   | "media_timeout"
-  /** A video longer than its limit, as ffprobe measures it (#86). */
+  /** A video longer than its limit, as ffprobe measures it.*/
   | "video_too_long"
-  /** A video file with no picture in it, only sound or data (#86). */
+  /** A video file with no picture in it, only sound or data.*/
   | "no_video_stream"
-  /** An essay PDF exceeds the safe raster/page or output limits (#96). */
+  /** An essay PDF exceeds the safe raster/page or output limits.*/
   | "pdf_too_large";
 
 export const MEDIA_ERROR_CODES = [
@@ -198,8 +198,7 @@ export type FileProcessingErrorCode =
 export class MediaNotConfiguredError extends Error {
   constructor() {
     super(
-      "No media processor is available. Production processing is deferred; " +
-        "see docs/media-activation.md."
+      "No media processor is available. Production processing is deferred."
     );
     this.name = "MediaNotConfiguredError";
   }

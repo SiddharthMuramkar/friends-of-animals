@@ -30,9 +30,9 @@ import {
   type ResolveFormState,
 } from "./form-state";
 
-// The payments admin pages' Server Actions (#79). Recording an offline
+// The payments admin pages' Server Actions. Recording an offline
 // payment and resolving a case move money, so the use cases ask for a
-// second factor passed in the last 10 minutes (#60): a refusal sends the
+// second factor passed in the last 10 minutes: a refusal sends the
 // user to step up, then back to the page to submit again. Anything
 // unexpected is logged by class only and shown as "nothing was saved".
 

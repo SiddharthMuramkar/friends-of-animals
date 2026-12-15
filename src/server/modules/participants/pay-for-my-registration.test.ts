@@ -332,7 +332,7 @@ describe("payForMyRegistration", () => {
   });
 });
 
-describe("payForMyRegistration while a payment is in review (#79)", () => {
+describe("payForMyRegistration while a payment is in review", () => {
   it("opens no second order for a registration staff are deciding about", async () => {
     const h = await createHarness();
     const ravi = await registered(h);

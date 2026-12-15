@@ -1,4 +1,4 @@
-// What the payments on a donation's gateway order do to it (#106).
+// What the payments on a donation's gateway order do to it.
 // Payments fetches the order's payments from the gateway, locks the
 // donation's payment batch and hands them here inside the sync transaction
 // (../capture.ts); this decides, and the caller moves the status
@@ -22,7 +22,7 @@ export type OrderPayment = {
   international: boolean;
 };
 
-/** Why a payment on a donation goes to finance's review (#79). */
+/** Why a payment on a donation goes to finance's review.*/
 export type DonationReviewReason =
   /** Domestic money that isn't the donation's amount, or money in another
    * currency, which refunds can't send: finance refunds it by hand. */
@@ -37,7 +37,7 @@ export type DonationPaymentsDecision = {
   capture: string | null;
   /** Foreign INR payments refunded in full at once, while FCRA is off. */
   refundForeign: OrderPayment[];
-  /** Payments for review, never refunded automatically (#55). */
+  /** Payments for review, never refunded automatically.*/
   review: { paymentId: string; reason: DonationReviewReason }[];
   /** How the donation's status moves, if it does. */
   event: DonationEvent | null;
@@ -45,7 +45,7 @@ export type DonationPaymentsDecision = {
 
 /**
  * Whether a payment counts as foreign money. Until the accountant rules
- * (HR-47) both tests apply: a currency other than INR, or an international
+ * both tests apply: a currency other than INR, or an international
  * card or account even when it was charged in INR.
  */
 export function isForeignPayment(

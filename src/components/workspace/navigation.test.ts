@@ -105,7 +105,7 @@ describe("staff navigation mirrors list policy", () => {
         "/admin/competitions",
         "/admin/directory",
         "/admin/gallery",
-        // #370: a super admin publishes the privacy notice and terms, and
+        // a super admin publishes the privacy notice and terms, and
         // records legal reviews, there; saving drafts stays the content
         // manager's.
         "/admin/cms",

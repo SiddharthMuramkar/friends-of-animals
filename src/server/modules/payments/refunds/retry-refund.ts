@@ -1,12 +1,12 @@
 // retryRefund({ refundId }) and recordManualRefund({ refundId, method,
-// reference }) (#80): finance's two ways of finishing an approved refund
+// reference }): finance's two ways of finishing an approved refund
 // the gateway didn't, behind a second factor from the last 10 minutes.
 //
 // - retry: a refund the gateway failed is approved again as a new attempt,
 //   with its own idempotency key (refund id and attempt number), and goes
 //   out through the same funnel (refund.approved → refunds.send). Finance
 //   may instead close it (rejectRefund), freeing its students.
-// - record a manual refund: a batch paid offline (#79) is paid back by
+// - record a manual refund: a batch paid offline is paid back by
 //   hand. Finance records the method and its reference (the transfer's
 //   UTR, the cheque number or the cash receipt, normalised as an offline
 //   payment's is), and the refund is refunded at once: its registrations

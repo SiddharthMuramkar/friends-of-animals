@@ -43,7 +43,7 @@ it("requires the separate worker role, pooled Neon hostname and verified TLS", (
 
 it("opens a new pool for the first Queue callback after a quiet spell, like the website", async () => {
   // A frozen Function instance resumes with connections that already timed
-  // out; the first query after a quiet spell must not use them (#324).
+  // out; the first query after a quiet spell must not use them.
   let now = 1_000_000;
   const pools: { id: number; ended: boolean }[] = [];
   const db = freshWorkerDb(

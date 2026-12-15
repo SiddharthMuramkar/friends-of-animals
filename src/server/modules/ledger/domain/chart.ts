@@ -4,7 +4,7 @@
 // relabels and deactivates those. System accounts are the ones posting
 // rules write to, so nobody may change them.
 //
-// The seeded chart is a default for FOA's accountant to confirm (HR-47).
+// The seeded chart is a default for FOA's accountant to confirm.
 // A custom migration inserts the same accounts into every database, since
 // production needs them as much as a preview does. Pure: no I/O.
 
@@ -20,7 +20,7 @@ export const ACCOUNT_KINDS = [
 
 export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
-/** How the transparency page (#110) groups income and expense accounts. */
+/** How the transparency page groups income and expense accounts.*/
 export const PUBLIC_GROUPS = [
   "income",
   "programs",
@@ -57,14 +57,14 @@ export const SYSTEM_ACCOUNT_CODES = {
   bank: "1000",
   cash: "1010",
   gatewayClearing: "1100",
-  /** Foreign money held until it goes back (FCRA off, #106). */
+  /** Foreign money held until it goes back (FCRA off).*/
   foreignContributions: "2100",
   creatorSharePayable: "2200",
   auctionReviewLiability: "2210",
   auctionProceeds: "4300",
   accumulatedFund: "3000",
   registrationFees: "4100",
-  /** Donations by donor type (#106). */
+  /** Donations by donor type.*/
   individualDonations: "4200",
   corporateDonations: "4210",
   csrDonations: "4220",
@@ -79,7 +79,7 @@ export type SeededAccount = {
   publicGroup: PublicGroup | null;
 };
 
-/** The chart every database starts with (HR-47 confirms codes and names). */
+/** The chart every database starts with (confirms codes and names).*/
 export const SEEDED_ACCOUNTS: readonly SeededAccount[] = [
   {
     code: "1000",

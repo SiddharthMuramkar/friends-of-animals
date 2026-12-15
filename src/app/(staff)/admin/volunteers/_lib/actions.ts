@@ -10,7 +10,7 @@ import { as, currentActor } from "@/server/app";
 import { adminCall } from "../../_lib/boundary";
 import { refusedState, type DecisionState } from "./form-state";
 
-// The community team's decisions on a volunteer application (#123). Each
+// The community team's decisions on a volunteer application. Each
 // calls one use case, which authorizes (community managers and super
 // admins, with this session's second factor; approving asks for a fresh
 // one) and checks the input. A second-factor refusal goes to the page that

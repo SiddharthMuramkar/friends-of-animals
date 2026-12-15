@@ -5,7 +5,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 
 /**
  * What anyone the refunds use cases refuse sees on the refund pages
- * (#80): there is nothing to show. A page never calls forbidden():
+ *there is nothing to show. A page never calls forbidden:
  * authInterrupts is off. `headingLevel` is "h1" on a page with no heading
  * of its own.
  */

@@ -3,12 +3,12 @@
 These drawings fill the public site with life until commissioned illustrations arrive (planned for
 about four months). They were made with AI image and video models, used through ElevenLabs:
 `gpt-image-2.5-sunburst` for stills, and `bytedance-seedance-v2-mini` for the short clips that
-become living illustrations. ADR 0003 records
-why AI illustrations are allowed here and photos are not.
+become living illustrations. AI illustrations are allowed here, while
+photos stay real.
 
 ## Rules
 
-- **Alt text & provenance.** Meaningful drawings carry plain descriptive alt text (no "AI illustration:" prefix) and decorative pieces have `alt: null` (hidden from screen readers). Public UI carries no AI badges, footer disclosures, or `/credits` provenance cards; `art.json` and the source files' IPTC `trainedAlgorithmicMedia` metadata keep internal provenance records (ADR 0003, superseded).
+- **Alt text & provenance.** Meaningful drawings carry plain descriptive alt text (no "AI illustration:" prefix) and decorative pieces have `alt: null` (hidden from screen readers). Public UI carries no AI badges, footer disclosures, or `/credits` provenance cards; `art.json` and the source files' IPTC `trainedAlgorithmicMedia` metadata keep internal provenance records.
 - **Photos stay real.** Illustrations must look drawn. The home gallery can show
   illustrations as activity prompts. Use professional editorial art for those prompts.
   The gallery shows children's Entries only with permission.

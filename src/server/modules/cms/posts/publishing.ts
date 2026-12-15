@@ -1,4 +1,4 @@
-// Scheduling, publishing, archiving and restoring posts (#112).
+// Scheduling, publishing, archiving and restoring posts.
 //
 //   schedulePost({ postId, publishAt }) → content manager (also reschedules)
 //   unschedulePost({ postId })          → content manager

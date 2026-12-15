@@ -2,7 +2,7 @@ import { connection, type NextRequest } from "next/server";
 
 import { as, currentActor } from "@/server/app";
 
-// An adoption photo's resized copy (#129), same-origin, so the public CSP
+// An adoption photo's resized copy, same-origin, so the public CSP
 // needs no storage origin and no URL to the bucket leaves the server. The
 // adoption module decides (readAdoptionPhoto): never the original, only a
 // ready copy, to anyone while the animal's page is public and otherwise

@@ -1,5 +1,5 @@
 /**
- * Whether search engines may index this deployment (#29). Shared by
+ * Whether search engines may index this deployment. Shared by
  * next.config.ts and src/app/robots.ts, so keep it free of server-only and
  * framework imports. Both run at build time, so APP_ENV at `next build`
  * decides.

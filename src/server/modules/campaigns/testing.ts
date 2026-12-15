@@ -1,4 +1,4 @@
-// Shared set-up for the campaigns module's Seam 1 tests (#126): a signed-in
+// Shared set-up for the campaigns module's unit-test tests: a signed-in
 // community manager, people who consented to News and updates (or didn't),
 // and a guardian who consented to messages about their child. Everything is
 // made through the real use cases, so consent is the consent module's own.

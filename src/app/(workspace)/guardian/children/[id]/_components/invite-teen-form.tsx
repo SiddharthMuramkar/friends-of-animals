@@ -17,7 +17,7 @@ export type InviteTeenFormLabels = {
 };
 
 /**
- * The teen's own email address, and a button (#81). The action comes back
+ * The teen's own email address, and a button. The action comes back
  * to the child's page once it has sent the invitation, or returns why not
  * with the address typed.
  */

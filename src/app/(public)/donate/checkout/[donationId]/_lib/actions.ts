@@ -15,7 +15,7 @@ import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 
-// A donation's checkout page's Server Actions (#106): the Checkout
+// A donation's checkout page's Server Actions: the Checkout
 // island's three, which the page binds to the donation and its checkout
 // token: open the order, the fallback's test checkout, and confirm what
 // Checkout hands back. Whoever holds the token may use them, signed in or

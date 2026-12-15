@@ -1,4 +1,4 @@
-// The safeguarding columns the field cipher (#58) protects, and the
+// The safeguarding columns the field cipher protects, and the
 // purpose each is encrypted for. The purpose binds a value to its column,
 // so a description copied into the outcome column won't decrypt. Loads
 // under plain Node (the seed script): relative imports only.

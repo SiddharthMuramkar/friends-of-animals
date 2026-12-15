@@ -1,4 +1,4 @@
-// Preview-only sample rounds and judges (#95). Terms are sample documents,
+// Preview-only sample rounds and judges. Terms are sample documents,
 // never published to staging or production by this seed.
 import { and, eq, inArray } from "drizzle-orm";
 import {

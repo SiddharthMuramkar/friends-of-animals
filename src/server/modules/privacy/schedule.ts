@@ -1,4 +1,4 @@
-// Manual retention sweep (#114). Production runs the sweep's bounded
+// Manual retention sweep. Production runs the sweep's bounded
 // durable Outbox pages nightly; this definition stays for manual runs and
 // the disposition test.
 

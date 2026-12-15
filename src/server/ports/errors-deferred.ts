@@ -1,4 +1,4 @@
-// An ErrorReporter for while the real one is still starting (#324 round 2).
+// An ErrorReporter for while the real one is still starting.
 // Loading and starting the Sentry SDK takes about 230 ms of a Vercel
 // Function's cold start; the server no longer waits for it before its first
 // request (src/instrumentation.ts). Reports made in that window are kept and

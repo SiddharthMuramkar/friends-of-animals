@@ -15,7 +15,7 @@ import {
 import type { DonateFormView } from "./form-state";
 import { rupeesText } from "./rupees";
 
-// The donate form's Server Action (#106): checks the form, starts the
+// The donate form's Server Action: checks the form, starts the
 // donation as whoever is on the site (signed in or not), and hands back
 // its checkout page, with the donation's checkout token, for the island to
 // load in full. A use

@@ -1,10 +1,10 @@
-// Conduct certification (#87): once per institution registration, one of
+// Conduct certification: once per institution registration, one of
 // the institution's coordinators (or its authorised person) confirms that
 // the competition was run in the school according to FOA's guidelines.
-// Finalising the school round (#89) requires it. A row is written once and
+// Finalising the school round requires it. A row is written once and
 // never changed: the unique registration id is what makes it "once", so
 // two coordinators certifying at the same moment can't both insert. There
-// is no revoking in M2.
+// is no revoking.
 //
 // Personal data: `certified_by_user_id` (the data inventory lists it, in
 // src/server/modules/privacy/inventory.ts). Who certified, with their IP and

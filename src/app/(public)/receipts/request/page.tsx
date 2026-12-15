@@ -10,7 +10,7 @@ import { ROUTES } from "@/lib/routes";
 
 import { requestReceiptLinkAction } from "./_lib/actions";
 
-// Asking for a new receipt link (#106): a donor who lost the email, or
+// Asking for a new receipt link: a donor who lost the email, or
 // whose link expired, gives their email and receipt number, and a match
 // gets a new 7-day link by email. Works without JavaScript: the form posts
 // to a Server Action that comes back here saying what happened.

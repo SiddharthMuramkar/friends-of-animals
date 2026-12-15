@@ -1,4 +1,4 @@
-// Who may run the school round's use cases (#89): their rules in the
+// Who may run the school round's use cases: their rules in the
 // platform policy (src/server/access/policies.ts). Running the round is the
 // institution's own business: its coordinators and its authorised person,
 // at that institution's scope, as `institution.coordinate`. FOA staff don't

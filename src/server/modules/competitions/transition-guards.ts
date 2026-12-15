@@ -1,4 +1,4 @@
-// The guards on the competition status machine (#88), and the one place
+// The guards on the competition status machine, and the one place
 // the schedule's moves are made through them.
 //
 // A scheduled move whose guard finds something in the way is refused: the
@@ -192,7 +192,7 @@ export async function makeScheduledMoves(
       actorRole: null,
     });
   }
-  // Its school rounds open (#89).
+  // Its school rounds open.
   if (made.some((move) => move.to === "school_judging")) {
     await emit(tx, ctx.clock, {
       type: "competition.school_judging_started",

@@ -1,4 +1,4 @@
-// Who a lot goes to once bidding ends (#133). At close, the highest bidder
+// Who a lot goes to once bidding ends. At close, the highest bidder
 // gets a payment offer if their bid reached the reserve; otherwise the lot is
 // unsold. When an offer expires unpaid, the next bidder gets one: bidders
 // are ranked by their own best bid (ties go to whoever bid first), anyone
@@ -11,7 +11,7 @@
 // row the use case has locked, so a repeated or stale job decides nothing
 // new.
 //
-// Pure: money is bigint paise (#55).
+// Pure: money is bigint paise.
 
 import type { OfferStatus } from "./payment-offer";
 

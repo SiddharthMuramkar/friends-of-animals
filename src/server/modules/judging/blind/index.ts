@@ -151,8 +151,8 @@ function scoreAudit(sheet: ScoreSheet, complete: boolean) {
 }
 async function saveScoreSheet(ctx: UseCaseContext, input: SaveScoreSheetInput) {
   return ctx.db.transaction(async (tx) => {
-    // Lock the round before looking at its assignment/score. #95 uses the
-    // same lock for conflict/removal mutations, and #97 uses it for lock.
+    // Lock the round before looking at its assignment/score. uses the
+    // same lock for conflict/removal mutations, and uses it for lock.
     const access = await scoringRound(
       { ...ctx, db: tx },
       input.roundId,

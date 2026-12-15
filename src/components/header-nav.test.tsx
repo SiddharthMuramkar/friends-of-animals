@@ -76,7 +76,7 @@ describe("grouped header navigation", () => {
   it("keeps the desktop disclosures in the static shell while the URL is unknown", async () => {
     // A disclosure that waits for the URL is first painted as an inert
     // placeholder and swapped in later: a key press in between is lost and
-    // focus drops to the page (#315 sync, CI run 46870286566).
+    // focus drops to the page (sync, CI run 46870286566).
     const controller = new AbortController();
     const rendering = prerender(
       <header>

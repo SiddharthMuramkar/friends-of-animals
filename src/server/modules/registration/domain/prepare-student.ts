@@ -1,11 +1,11 @@
-// One student made ready to enrol in a competition (#75), from the raw
+// One student made ready to enrol in a competition, from the raw
 // details a coordinator gives on the form or in a row of a CSV import
-// (#76), so both are held to the same rules: the details are checked,
+// so both are held to the same rules: the details are checked,
 // the student is placed in one of the competition's age groups, a missing
 // location is taken from the institution, and the student gets the keys
 // that recognise the same child entered twice (./identity-key.ts).
 //
-// Pure: the caller loads the context, and passes #58's phone normaliser
+// Pure: the caller loads the context, and passes the phone normaliser
 // and blind index. Loads under plain Node.
 
 import { ageGroupFor, type AgeGroup } from "./age-group";
@@ -34,11 +34,11 @@ export type EnrolmentContext = {
   };
 };
 
-/** #58's blind index: a keyed hash of a normalised value, per purpose. */
+/** the blind index: a keyed hash of a normalised value, per purpose.*/
 export type BlindIndexer = { of(purpose: string, value: string): string };
 
 export type PrepareStudentTools = {
-  /** #58's normaliser: E.164, or null when it isn't a phone number. */
+  /** the normaliser: E.164, or null when it isn't a phone number.*/
   normalisePhone: (raw: string) => string | null;
   blindIndex: BlindIndexer;
 };

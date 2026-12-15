@@ -1,7 +1,7 @@
-// The donor's messages (#106), as outbox handlers. A guest donor has no
+// The donor's messages, as outbox handlers. A guest donor has no
 // account, so no route row can name them: each handler reads its event's
 // route row (audience `donor`) and, while it is enabled, renders the row's
-// template (staff edit the wording, HR-50) and emails the address the
+// template (staff edit the wording) and emails the address the
 // donor gave through the shared contact delivery, which sends each message
 // once per event (../notifications/contact-delivery.ts). A signed-in donor
 // also gets the in-app wording, which carries no link.

@@ -1,14 +1,14 @@
-// What the payment receipt (#77) says, read when the message goes: the
+// What the payment receipt says, read when the message goes: the
 // competition, the institution, its registration's reference, the amount
 // in rupees, how many students it paid for and the gateway's payment id,
-// or for a batch paid offline (#79), the cheque, transfer or receipt
+// or for a batch paid offline, the cheque, transfer or receipt
 // reference finance recorded.
-// The receipt goes by #69's route rows to whoever started the payment
+// The receipt goes route rows to whoever started the payment
 // (`subject_user`, from payment.batch_captured's payerUserId). It is not a
 // numbered tax receipt: FY-sequential receipt numbers belong to donations
-// (#106).
 //
-// An adult paying for their own registration (#78) gets a receipt of their
+//
+// An adult paying for their own registration gets a receipt of their
 // own (`individual_payer`, template payment.receipt_individual), with the
 // registration number and their FOA Participant ID in place of the
 // institution's details.
@@ -41,7 +41,7 @@ export const RECEIPT_VARIABLES = [
   "payment.amount",
   "payment.students",
   "payment.reference",
-  // An adult's own payment (#78).
+  // An adult's own payment.
   "registration.number",
   "participant.code",
 ] as const;

@@ -1,4 +1,4 @@
-// Participants seed data (#78): two adults who registered themselves for
+// Participants seed data: two adults who registered themselves for
 // Neighbours on My Street (NEIGH27), so previews show both states on the
 // participant dashboard.
 //

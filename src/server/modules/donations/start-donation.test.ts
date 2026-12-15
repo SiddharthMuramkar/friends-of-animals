@@ -90,7 +90,7 @@ describe("startDonation", () => {
     expect(giver!.userId).toBe(member.id);
   });
 
-  it("starts nothing while donations are off, as in production until HR-15", async () => {
+  it("starts nothing while donations are off", async () => {
     const h = await createHarness();
 
     expect(await h.as(h.visitor()).startDonation(donationForm())).toEqual({

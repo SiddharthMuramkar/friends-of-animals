@@ -1,5 +1,5 @@
-// The account's own participant profile (#78), as who may become a guardian
-// or a child's login weighs it (#81): none, an adult's, or a minor's. A
+// The account's own participant profile, as who may become a guardian
+// or a child's login weighs it: none, an adult's, or a minor's. A
 // 13- to 17-year-old who registers alone keeps a profile of their own
 // holding their date of birth, held for the guardian they asked. A later
 // registration refuses a different date of birth, so the account stays

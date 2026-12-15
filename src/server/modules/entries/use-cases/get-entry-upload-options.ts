@@ -17,8 +17,8 @@ const inputSchema = z.object({ registrationId: z.uuid() });
 
 /**
  * The first-submission form for a confirmed individual or their guardian,
- * or a school's coordinator for their student (#87): every discipline the
- * competition offers that takes entries (pictures, videos and essays, #86).
+ * or a school's coordinator for their student: every discipline the
+ * competition offers that takes entries (pictures, videos and essays).
  */
 export async function getEntryUploadOptions(
   ctx: UseCaseContext,

@@ -21,7 +21,7 @@ const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 /**
- * The teen variant of an invitation's page (#81): a guardian invited them
+ * The teen variant of an invitation's page: a guardian invited them
  * to their own login. Signed out they're asked to sign in or up with the
  * invited address; signed in with it they accept; signed in with another
  * they're told so. The guardian's name shows only to the invited teen.

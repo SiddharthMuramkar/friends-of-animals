@@ -1,9 +1,9 @@
-// The guardian's one-time code (#81):
+// The guardian's one-time code:
 //
 //   startGuardianVerification()            → a fresh code to the member's
 //                                            own verified email, sent
 //                                            straight through the email
-//                                            port, not the outbox (#55
+//                                            port, not the outbox (
 //                                            ruling for codes)
 //   confirmGuardianVerification({ code })  → verified now, by email code,
 //                                            with the global guardian role

@@ -18,7 +18,7 @@ import {
   type TestCheckoutResult,
 } from "@/components/payments/pay-view";
 
-// The pay page's server actions (#77): open the batch's order, confirm
+// The pay page's server actions: open the batch's order, confirm
 // what Checkout hands back, and the fallback's test checkout. The page
 // binds each to the institution and registration it pays for. Every
 // message is translated here, so the island ships no catalogue. A use

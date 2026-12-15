@@ -1,7 +1,7 @@
-// A global role that a flow grants by itself, not a staff member (#81):
+// A global role that a flow grants by itself, not a staff member:
 // verifying as a guardian gives `guardian`, and accepting a teen login gives
 // `participant`. No user grants it, so the grant and its audit entry name no
-// granting user or role. Approving a volunteer application (#123) gives
+// granting user or role. Approving a volunteer application gives
 // `volunteer`: the community manager who approved is named as the granting
 // user, with the role that allowed it. Staff roles never come this way,
 // because granting one also caps the grantee's sessions (./manage-roles.ts).

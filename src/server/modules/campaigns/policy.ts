@@ -1,4 +1,4 @@
-// Who may do what with campaigns (#126): community managers write, preview
+// Who may do what with campaigns: community managers write, preview
 // and send them. Anyone holding a message's withdrawal link may open it and
 // withdraw the consent it was sent on: the link is the bearer credential,
 // signed in or not.

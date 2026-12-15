@@ -1,4 +1,4 @@
-// The Artwork ID (#93): the competition code, `-A-` and six random
+// The Artwork ID: the competition code, `-A-` and six random
 // Crockford base32 symbols, such as `PAWS26-A-8H3TZ0`. The codes module
 // draws the symbols and retries on a collision; this file says what the
 // code looks like and reads one back from what staff type.

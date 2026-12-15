@@ -116,7 +116,7 @@ describe("acceptAttribute", () => {
   });
 });
 
-describe("checkUpload with the default video rule (#86)", () => {
+describe("checkUpload with the default video rule", () => {
   const clip = (
     overrides: Partial<Parameters<typeof checkUpload>[0]> = {}
   ) => ({
@@ -198,7 +198,7 @@ describe("checkUpload with the default video rule (#86)", () => {
   });
 });
 
-describe("checkUpload with the default document rule (#86)", () => {
+describe("checkUpload with the default document rule", () => {
   it("takes a PDF up to 10 MB, and nothing else", () => {
     expect(
       checkUpload(

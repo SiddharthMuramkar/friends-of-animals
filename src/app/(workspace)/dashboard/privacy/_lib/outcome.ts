@@ -1,4 +1,4 @@
-// What a requester's privacy pages say after a step (#115). Each form posts
+// What a requester's privacy pages say after a step. Each form posts
 // to a Server Action, which runs the use case and sends the browser back
 // with the outcome in the address (`?result=filed`, `?error=already_open`),
 // so the pages work without JavaScript and a reload never repeats a step.

@@ -1,12 +1,12 @@
 // What cancelling a competition does to its registrations and payments
-// (#80). Every paid fee goes back without finance's approval: one
+// Every paid fee goes back without finance's approval: one
 // cancellation refund per paid batch, for each student not already
 // refunded and not held by an approved or processing refund. A discretionary
 // refund awaiting finance or definitively failed is superseded. A student
 // an approved or processing refund holds, even with no paise allocated to
 // them, stays with it: that refund settles them. A student a reviewed
 // receipt leaves no share of is covered by their batch's refund with no
-// paise, as a whole-batch refund covers them (#80), when the batch has a
+// paise, as a whole-batch refund covers them, when the batch has a
 // share to pay back; otherwise they are cancelled.
 // Unpaid and free registrations are cancelled, open batches with them, and
 // everyone still taking part is told, with how their fee comes back, as

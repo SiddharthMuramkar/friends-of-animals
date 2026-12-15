@@ -1,4 +1,4 @@
-// What one runtime setting is (#62): a schema its value must pass, the
+// What one runtime setting is: a schema its value must pass, the
 // default that applies while nothing is stored, and the kind of input the
 // settings screen shows for it. Labels and descriptions are visible copy,
 // so they live in messages/en-IN, not here.

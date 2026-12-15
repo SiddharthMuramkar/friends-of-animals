@@ -7,7 +7,7 @@ export type Loaded<T> =
 /**
  * Runs `load`. An actor the use case refuses gets why instead of the
  * error: not on a team that handles contact messages (`forbidden`), or a
- * member of staff who hasn't passed this session's second step (#60). Any
+ * member of staff who hasn't passed this session's second step. Any
  * other error goes on.
  */
 export async function unlessRefused<T>(

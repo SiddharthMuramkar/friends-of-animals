@@ -25,7 +25,7 @@ import { formatPaise } from "@/server/modules/payments/domain/money-format";
 import { adminCall } from "../_lib/boundary";
 import { DonationsDenied, DonationsFrame } from "./_components/frame";
 
-// Finance's donations (#106): every online donation, newest first, with
+// Finance's donations: every online donation, newest first, with
 // filters by status, donor type and IST dates. Finance only: donors'
 // names are personal data, and super admin is no wildcard.
 

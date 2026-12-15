@@ -1,8 +1,8 @@
-// Why the schedule refused to move a competition (#88). Each guard on the
+// Why the schedule refused to move a competition. Each guard on the
 // status machine (../transition-guards.ts) refuses with one reason here
 // and the details that go with it; the refusal is stored as a
 // competition_transition_block row and named in the managers' notice.
-// #90 added `school_rounds_unfinished`.
+//  added `school_rounds_unfinished`.
 //
 // Plain TypeScript and zod, no I/O: loads under plain Node (the worker).
 
@@ -24,7 +24,7 @@ export const TRANSITION_BLOCK = z.discriminatedUnion("reason", [
   }),
   z.object({
     /**
-     * School rounds not finished yet (#90): confirmed schools whose round
+     * School rounds not finished yet: confirmed schools whose round
      * never opened, rounds still open, and overdue rounds.
      */
     reason: z.literal("school_rounds_unfinished"),

@@ -100,7 +100,7 @@ describe("a teen registering while their guardian accepts", () => {
     }
 
     const [accepted, registered] = results;
-    // Both stay held for the guardian's participation consent (#82).
+    // Both stay held for the guardian's participation consent.
     expect(accepted).toMatchObject({ ok: true, released: [] });
     // A linked teen whose guardian has verified: held for that consent,
     // and then the guardian pays.

@@ -7,7 +7,7 @@ export type TestGateway = "fallback" | "razorpay-test";
  * Pays in whichever checkout the pay page's island just opened, and says
  * which it was. The app decides, never the test: the fallback gateway's
  * test checkout where no Razorpay keys are set (CI, local runs), Razorpay's
- * Checkout in test mode where they are (HR-09). The page that shows the
+ * Checkout in test mode where they are. The page that shows the
  * payment then says which gateway made the order (data-gateway).
  */
 export async function payInOpenCheckout(page: Page): Promise<TestGateway> {
@@ -28,7 +28,7 @@ export async function payInOpenCheckout(page: Page): Promise<TestGateway> {
  * opens Razorpay's mock bank page, whose Success button pays
  * (razorpay.com/docs/payments/payment-gateway/web-integration/standard/
  * integration-steps, "Test Integration"). Not yet run against a deployment
- * with test keys (HR-09): check these steps when R-RZP-E2E runs.
+ * with test keys: check these steps when R-RZP-E2E runs.
  */
 async function payInRazorpayTestMode(page: Page): Promise<void> {
   const checkout = page.frameLocator("iframe.razorpay-checkout-frame");

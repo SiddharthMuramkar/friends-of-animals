@@ -1,4 +1,4 @@
-// Message templates (#69): content managers read and edit the wording of
+// Message templates: content managers read and edit the wording of
 // each message without a deploy.
 //
 //   listMessageTemplates()                → every key, its channels, its events

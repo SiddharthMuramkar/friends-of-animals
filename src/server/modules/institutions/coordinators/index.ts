@@ -1,4 +1,4 @@
-// The coordinators part of the Institutions module (#74): the authorised
+// The coordinators part of the Institutions module: the authorised
 // person invites teachers to coordinate, an invitee accepts, and the
 // authorised person lists and removes coordinators. Its use cases join
 // `as(actor)` through `coordinatorsUseCases`.

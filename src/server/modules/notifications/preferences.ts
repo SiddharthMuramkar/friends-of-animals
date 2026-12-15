@@ -1,4 +1,4 @@
-// A user's channel choices (#69): email, SMS or both. In-app is the
+// A user's channel choices: email, SMS or both. In-app is the
 // inbox, always on. Messages the law requires ignore these choices
 // (src/server/modules/notifications/domain/delivery-plan.ts), and SMS goes only
 // while `sms.enabled` is on and its template is DLT-registered.
@@ -48,7 +48,7 @@ export async function updateNotificationPreferences(
   }
   const preferences = parsed.data;
   // Email, SMS or both: someone who wants no messages withdraws their
-  // consent to messages (#64) instead.
+  // consent to messages instead.
   if (!preferences.email && !preferences.sms) {
     return { ok: false, error: "invalid_input", fields: ["email", "sms"] };
   }

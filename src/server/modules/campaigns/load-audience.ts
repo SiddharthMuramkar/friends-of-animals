@@ -1,4 +1,4 @@
-// Reads everyone a segment could hold (#126), with what each criterion
+// Reads everyone a segment could hold, with what each criterion
 // matches them on and the consent that decides them, for the pure planner
 // (./domain/audience.ts). Read-only; preview, send and the counts all plan
 // through here, so the numbers a community manager sees are the people the
@@ -14,7 +14,7 @@
 //     registrations and city, and the guardians who look after it now.
 //
 // A school's student without an account has no consent to messages on the
-// platform, so is never a candidate. (#119 adds community members here, as
+// platform, so is never a candidate. (adds community members here, as
 // a criterion over accounts; see ./domain/segment.ts.)
 //
 // The whole roster is read in a few queries and planned in memory: right

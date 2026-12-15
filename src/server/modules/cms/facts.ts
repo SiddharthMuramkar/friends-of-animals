@@ -1,11 +1,11 @@
-// Reading FOA's organisation facts (#111).
+// Reading FOA's organisation facts.
 //
 //   getOrgFacts()            → anyone
 //   getOrgFactsForPreview()  → content manager
 //   orgFactsReadiness()      → staff admin, super admin, content manager
 //
 // One read merges the two owners of the facts: the tax and registration
-// facts a super admin keeps in runtime settings (#62), and the published
+// facts a super admin keeps in runtime settings, and the published
 // `site_facts` document a content manager keeps. Anyone may read them:
 // every public page shows them. In Draft Mode a content manager sees the
 // open site facts draft in their place, to check it before publishing.
@@ -62,7 +62,7 @@ export type OrgFactsReadiness = { missing: PlaceholderKey[] };
 
 /**
  * The facts FOA still has to confirm, in page order: what the admin shell
- * shows staff, so someone enters them before launch (HR-21).
+ * shows staff, so someone enters them before launch.
  */
 export async function orgFactsReadiness(
   ctx: CmsContext

@@ -1,4 +1,4 @@
-// What a breach's audit rows may say (#116). The audit log is append-only
+// What a breach's audit rows may say. The audit log is append-only
 // and outlives the breach record, so `before` and `after` carry the
 // record's lifecycle fields, flags and counts only: never its title, the
 // impact text, a timeline note, who was affected, or the authority's

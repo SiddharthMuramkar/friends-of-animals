@@ -22,7 +22,7 @@ import {
   WORKER,
 } from "./testing";
 
-// #84 84b AC2, AC3, AC6 and AC9: a reminder goes, at its time, only to
+//  84b AC2, AC3, AC6 and AC9: a reminder goes, at its time, only to
 // whoever owes the deadline when it runs: an adult without an entry (or
 // whose upload was rejected) and a minor's guardian, never the minor.
 // Whoever has made an entry, or registered without confirming, gets

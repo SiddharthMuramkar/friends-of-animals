@@ -131,7 +131,7 @@ const registerInput = fields
 export type RegisterFormInput = z.input<typeof registerInput>;
 
 /**
- * What the register form sends (#78, #81). A guardian registering their
+ * What the register form sends. A guardian registering their
  * child names the child's profile and sends no name or date of birth: the
  * profile's are used, as for a teen whose login is linked. A teen with no
  * guardian on the platform names one.

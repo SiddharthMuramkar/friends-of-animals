@@ -1,12 +1,12 @@
-// Who may run the adoption use cases (#129): their rules in the platform
+// Who may run the adoption use cases: their rules in the platform
 // policy (src/server/access/policies.ts). A directory listing's
-// organisation representatives (#127) manage its animals: the resource is
+// organisation representatives manage its animals: the resource is
 // the directory listing's scope, `organisation:<directoryListingId>`. FOA
 // staff don't write what an organisation says about its animals;
 // suspending the directory listing is FOA's lever. Anyone may read what is
 // public.
 //
-// Applications (#130): any signed-in user may apply; the use case refuses
+// Applications: any signed-in user may apply; the use case refuses
 // minors, the organisation's own representatives and closed animals. The
 // applicant reads, withdraws and writes a success story for their own
 // (the use case names them the owner). FOA's adoption coordinator, global

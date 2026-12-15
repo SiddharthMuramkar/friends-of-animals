@@ -20,7 +20,7 @@ const ALLOWED: readonly (readonly [
   [null, "open"],
   // The coordinator attests the judging and finalises the shortlist.
   ["open", "finalised"],
-  // The shortlist deadline passes with the round unfinished (#90).
+  // The shortlist deadline passes with the round unfinished.
   ["open", "overdue"],
   // The school can still finalise late.
   ["overdue", "finalised"],

@@ -11,7 +11,7 @@ import {
   type CapturedBatch,
 } from "./testing";
 
-// #80 slice 5 (reads): the finance queue, one refund's page and the
+//  slice 5 (reads): the finance queue, one refund's page and the
 // request page's batch. Students appear by registration number, never by
 // name.
 

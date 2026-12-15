@@ -1,9 +1,9 @@
-// Who may file which rights request about whom (#115). Adults file for
+// Who may file which rights request about whom. Adults file for
 // themselves. A verified guardian files for a child linked to them while
 // the child is under 18; from 18 the child's rights are their own. A 13- to
 // 17-year-old with their own login may ask for access and correction, but
 // erasure of a minor's data goes through the guardian (default until
-// counsel rules, HR-30). An under-13 has no login, so never files.
+// counsel rules). An under-13 has no login, so never files.
 //
 // Pure: the use case loads the requester's age (their own participant
 // profile's date of birth, decrypted) and the guardian link, and passes

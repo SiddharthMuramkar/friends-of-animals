@@ -1,5 +1,5 @@
 // Where a refused use case sends the user so they can go on: to enrol a
-// second factor, to pass it for this session, or to step up (#60). Edges
+// second factor, to pass it for this session, or to step up. Edges
 // (Server Actions, staff layouts) catch the DomainError and redirect here
 // with `next`, the page to come back to. Pure, no I/O.
 

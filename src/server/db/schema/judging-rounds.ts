@@ -1,4 +1,4 @@
-// FOA rounds, rubric pins and the pool/assignment relation (#95).
+// FOA rounds, rubric pins and the pool/assignment relation.
 import { sql } from "drizzle-orm";
 import {
   boolean,

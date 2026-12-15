@@ -1,4 +1,4 @@
-// Races on a real Postgres (#126): two sends of one draft queue its
+// Races on a real Postgres: two sends of one draft queue its
 // messages once, and of two runs settling a campaign's last messages at
 // once only one marks it sent and audits the counts.
 import { and, eq, inArray } from "drizzle-orm";

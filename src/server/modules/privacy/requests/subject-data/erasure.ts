@@ -1,5 +1,5 @@
 import { endSessions } from "../../../../identity/session-mutations";
-// Erasure (#115b).
+// Erasure.
 //
 //   previewErasure({ id })                  the grievance officer sees what
 //                                           erasure would delete, anonymise
@@ -17,7 +17,7 @@ import { endSessions } from "../../../../identity/session-mutations";
 // already gone isn't found, so nothing happens twice.
 //
 // Carrying out an erasure is off until counsel rules on what it must keep
-// (setting privacy.erasureEnabled, HR-30); previewing is always allowed.
+// (setting privacy.erasureEnabled); previewing is always allowed.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -1055,7 +1055,7 @@ async function eraseRecords(
   await tx
     .delete(entryUploadGrant)
     .where(within(entryUploadGrant.registrationId, registrationIds));
-  // Judging (#95) references the entry with composite foreign keys.
+  // Judging references the entry with composite foreign keys.
   // Remove its assignments and conflict flags before the pool row and entry.
   await tx
     .delete(roundAssignment)

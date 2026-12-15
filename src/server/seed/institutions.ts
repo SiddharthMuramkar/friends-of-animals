@@ -1,4 +1,4 @@
-// Institution seed data (#73): one verified institution (the scope #59's
+// Institution seed data: one verified institution (the scope the
 // seed grants point at), one pending verification and one rejected, so a
 // preview's staff queue and the authorised person's page have something
 // in each state. Placeholder details only: example.test addresses and
@@ -16,7 +16,7 @@ import type { SeedDeps } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Fixed ids, so links and Seam 2 journeys can name them. */
+/** Fixed ids, so links and E2E journeys can name them.*/
 export const SEED_INSTITUTIONS = {
   verified: {
     id: SEED_SCOPES.institution.id,

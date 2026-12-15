@@ -1,4 +1,4 @@
-// How the register form shows each refusal (#78): the message, as a key in
+// How the register form shows each refusal: the message, as a key in
 // the participant namespace, and the field it belongs to when the person
 // can fix it there. The competition's own refusals show above the form.
 //
@@ -27,12 +27,12 @@ const VIEWS: Record<Refusal, RefusalView> = {
     message: "register.refusal.dob_invalid",
     field: "dateOfBirth",
   },
-  // A profile's date of birth stays the one first given (#81).
+  // A profile's date of birth stays the one first given.
   dob_mismatch: {
     message: "register.refusal.dob_mismatch",
     field: "dateOfBirth",
   },
-  // A guardian registers a child under 13 (#81).
+  // A guardian registers a child under 13.
   under_13_needs_guardian: {
     message: "register.refusal.under_13_needs_guardian",
     field: "dateOfBirth",
@@ -48,7 +48,7 @@ const VIEWS: Record<Refusal, RefusalView> = {
     field: "consents",
   },
   not_found: { message: "register.refusal.not_found" },
-  // A teen on their own names a parent or guardian (#81).
+  // A teen on their own names a parent or guardian.
   guardian_details_required: {
     message: "register.refusal.guardian_details_required",
   },

@@ -1,6 +1,6 @@
 // The institution registration a coordinator's submission pages are about
-// (#87), found by its reference within the institution the actor acts for,
-// as #75's enrolment pages find it: a reference of another institution
+// found by its reference within the institution the actor acts for,
+// as the enrolment pages find it: a reference of another institution
 // finds nothing, exactly like one that doesn't exist. With it, what these
 // pages show about it: the institution's and competition's names, the
 // competition's status and digital submission scope, and how many of its

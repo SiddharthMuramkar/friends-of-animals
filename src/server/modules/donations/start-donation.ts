@@ -1,4 +1,4 @@
-// startDonation(input) (#106): someone on the donate page gives once, in
+// startDonation(input): someone on the donate page gives once, in
 // INR. It writes the donor, a pending donation and its payment batch of
 // purpose `donation` (../payments/purposes.ts), and hands back the
 // donation's checkout token: the bearer that opens its checkout and
@@ -6,8 +6,8 @@
 // gateway yet: the checkout page opens the order (./checkout.ts).
 //
 // - Off while the `donations.enabled` setting is off (production until
-//   HR-15 and HR-47): `donations_closed`, nothing written.
-// - Adults only (#55): a signed-in account known to be a minor's is
+// and): `donations_closed`, nothing written.
+// - Adults only: a signed-in account known to be a minor's is
 //   refused with `minor_must_ask_guardian`, nothing written. Everyone
 //   declares being an adult and giving their own Indian-source money.
 // - A guest may give while `donations.allowGuest`.

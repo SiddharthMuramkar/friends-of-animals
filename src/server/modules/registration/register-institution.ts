@@ -1,4 +1,4 @@
-// registerInstitutionForCompetition({ institutionId, competitionId }) (#75):
+// registerInstitutionForCompetition({ institutionId, competitionId }):
 // a coordinator, or the authorised person, of a verified institution
 // registers it for a competition that takes institutions while
 // registration is open. The registration gets its reference.

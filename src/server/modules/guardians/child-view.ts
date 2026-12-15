@@ -1,4 +1,4 @@
-// How a guardian sees their children (#81): each child's age today on
+// How a guardian sees their children: each child's age today on
 // India's calendar, the kind of profile that age gives (managed under 13,
 // linked from 13 to 17, adult from 18), and where their own login stands.
 // Read fresh each time, so a child who has had a birthday shows their new

@@ -11,7 +11,7 @@ import {
   type RequestEvent,
 } from "./request-status";
 
-// The transition table from the M5 conventions, written out cell by cell:
+// The transition table, written out cell by cell:
 // [from, event, type or "any", expected status or refusal].
 type Cell = [
   PrivacyRequestStatus,

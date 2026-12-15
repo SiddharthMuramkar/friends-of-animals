@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { StaffGate } from "./_components/staff-gate";
 
 // Staff pages are signed-in pages, so they carry a per-request CSP nonce
-// (src/proxy.ts, #65) that a static shell's build-time scripts can't have.
+// (src/proxy.ts) that a static shell's build-time scripts can't have.
 // As in app/account/layout.tsx, waiting for the request here, above the
 // gate's Suspense boundary, leaves the whole document to request time (the
 // boundary's fallback would otherwise prerender as the shell), and

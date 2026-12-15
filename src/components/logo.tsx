@@ -11,7 +11,7 @@ type LogoProps = {
 /**
  * The registered FOA logo (see public/brand/README.md): the full-colour master,
  * and in dark mode its all-white version, which FOA approved for dark
- * backgrounds (#17). Decorative (`alt=""`): name the organisation in nearby
+ * backgrounds. Decorative (`alt=""`): name the organisation in nearby
  * text, such as a link label or a heading.
  */
 export function Logo({ className, wrapperClassName }: LogoProps) {

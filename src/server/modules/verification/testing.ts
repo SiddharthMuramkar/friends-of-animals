@@ -1,4 +1,4 @@
-// Shared set-up for #92's Seam 1 tests: an FOA verifier, an individual
+// Shared set-up unit-test tests: an FOA verifier, an individual
 // entry that reaches FOA when submissions close, and a school's shortlisted
 // entries that reach FOA when its round is finalised. Test code only;
 // nothing in the app imports it.

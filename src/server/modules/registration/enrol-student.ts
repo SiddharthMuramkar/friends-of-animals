@@ -1,4 +1,4 @@
-// enrolStudent({ institutionId, reference, student }) (#75): a coordinator,
+// enrolStudent({ institutionId, reference, student }): a coordinator,
 // or the authorised person, of an institution registered for a
 // competition adds one student while registration is open. The student
 // becomes a participant profile the institution manages, with a

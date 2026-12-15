@@ -1,4 +1,4 @@
-// The field cipher: encrypts personal-data columns (phone numbers from #58;
+// The field cipher: encrypts personal-data columns (phone numbers;
 // dates of birth, addresses, guardian details and PAN later) so a leaked
 // backup or a raw query shows no plain values. AES-256-GCM with a fresh
 // 12-byte IV per value; the purpose (the column, e.g. "user.phone") is bound

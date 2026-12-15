@@ -1,5 +1,5 @@
 // What an account holds beyond being a member, as becoming a child's own
-// login weighs it (#81): a guardian (declared, or the role) never becomes a
+// login weighs it: a guardian (declared, or the role) never becomes a
 // child's login, and nor does a staff, school or judge account. Both the
 // teen login invitation and the guardian request refuse them,
 // so a teen's linked login never adds or manages other children.

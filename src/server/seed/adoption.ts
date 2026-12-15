@@ -1,5 +1,5 @@
-// Adoption seed data (#129): animals listed by the seeded directory
-// listings (#127), so a preview's /adopt has something to browse and
+// Adoption seed data: animals listed by the seeded directory
+// listings, so a preview's /adopt has something to browse and
 // filter, and the NGO's representative has a draft, a published, an
 // on-hold and an adopted animal to manage. One published animal belongs to
 // the suspended foster home, so it stays hidden.
@@ -75,7 +75,7 @@ type SeedAnimal = {
 
 const { ngo, rescuer, suspended } = SEED_DIRECTORY;
 
-/** Fixed slugs, so links and Seam 2 journeys can name them. */
+/** Fixed slugs, so links and E2E journeys can name them.*/
 export const SEED_ADOPTION = {
   published: "seed-bruno-dog-pune",
   onHold: "seed-sheru-dog-pune",
@@ -86,7 +86,7 @@ export const SEED_ADOPTION = {
   /** The NGO's draft, for its representative to finish. */
   draftId: ids(4).id,
   publishedId: ids(1).id,
-  /** The adopted cat and a published one, for #130's seeded applications. */
+  /** The adopted cat and a published one, seeded applications.*/
   adoptedId: ids(3).id,
   raniId: ids(5).id,
 } as const;

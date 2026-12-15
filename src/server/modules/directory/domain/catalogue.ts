@@ -1,6 +1,6 @@
-// What a directory listing can be and offer (#127). The schema builds its
+// What a directory listing can be and offer. The schema builds its
 // enums from these lists, so they can't drift. The service list is FOA's to
-// confirm (HR-62); adding one later is a new enum value in its own
+// confirm; adding one later is a new enum value in its own
 // migration.
 //
 // Loads under plain Node (schema, seed script): no "server-only", no `@/`
@@ -27,7 +27,7 @@ export function isIndividualListing(type: ListingType): boolean {
   return (INDIVIDUAL_LISTING_TYPES as readonly ListingType[]).includes(type);
 }
 
-/** What a listing offers. #128 searches by these. */
+/** What a listing offers. searches by these.*/
 export const DIRECTORY_SERVICES = [
   "rescue",
   "shelter",
@@ -45,7 +45,7 @@ export type DirectoryService = (typeof DIRECTORY_SERVICES)[number];
 /**
  * The contacts a listing may choose to show the public, one by one. The
  * address is never on this list: the public page shows only city, state
- * and pin code, so an individual rescuer's home stays private (HR-61).
+ * and pin code, so an individual rescuer's home stays private.
  */
 export const PUBLIC_CONTACT_FIELDS = ["phone", "email", "website"] as const;
 

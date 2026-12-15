@@ -29,7 +29,7 @@ import {
   submittedImage,
 } from "../testing";
 
-// #85: what an upload's checks do to its entry. The scan, then the media
+// what an upload's checks do to its entry. The scan, then the media
 // job, run as the worker runs them (h.drain(), with the scanner, storage
 // and media fakes): a clean picture whose derivatives are made submits the
 // entry and its participant (or their guardian) is told; an infected one

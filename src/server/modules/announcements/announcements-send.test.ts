@@ -12,7 +12,7 @@ import {
   sampleContent,
 } from "./testing";
 
-// #84 AC3 and AC9: sending marks the draft sent (when, by whom, to how
+//  AC3 and AC9: sending marks the draft sent (when, by whom, to how
 // many) and writes one competition.announcement_sent event and one audit
 // row in the same transaction. A sent announcement is never sent again or
 // edited.

@@ -1,4 +1,4 @@
-// Adoption application seed data (#130), so a preview can demo the whole
+// Adoption application seed data, so a preview can demo the whole
 // workflow: an adoption coordinator with the seed authenticator, an
 // application waiting for review on Seed Bruno, one in contact with the
 // NGO on Seed Rani, and the adoption of Seed Moti with its published

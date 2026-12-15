@@ -1,4 +1,4 @@
-// The public URL segment, /adopt/<slug> (#129). Made from the animal's
+// The public URL segment, /adopt/<slug>. Made from the animal's
 // name, species and city when the listing is created, and kept after that
 // so shared links keep working when details are edited. Many dogs are
 // called Bruno, so numbered candidates follow, and the last one carries the

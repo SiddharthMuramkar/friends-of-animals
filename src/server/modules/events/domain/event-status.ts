@@ -1,4 +1,4 @@
-// The event status machine (#125). An event or campaign starts as a draft,
+// The event status machine. An event or campaign starts as a draft,
 // is published for people to see and register for, and ends cancelled or
 // completed. Edits to a published event (time, place, capacity) are not
 // status changes; they notify registrants instead (./changes.ts).

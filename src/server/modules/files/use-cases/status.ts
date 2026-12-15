@@ -1,4 +1,4 @@
-// Reading a file's status (#63).
+// Reading a file's status.
 //
 //   getFileStatus({ fileId }) → whoever may read the file: its uploader,
 //                               staff admins and super admins

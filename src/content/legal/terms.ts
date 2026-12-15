@@ -1,8 +1,8 @@
 import { type LegalDoc, POLICIES_UPDATED } from "./model";
 
-// Covers registration, consent and minors. The pilot is free (#370): no
+// Covers registration, consent and minors. The pilot is free: no
 // fees, so this says so instead of describing them. One-time online
-// donations go through Razorpay (#501, #503); refunds of gifts beyond what
+// donations go through Razorpay; refunds of gifts beyond what
 // the code does wait for FOA's lawyer.
 export const terms: LegalDoc = {
   updated: POLICIES_UPDATED,

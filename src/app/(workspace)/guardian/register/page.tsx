@@ -26,7 +26,7 @@ import {
 } from "../_lib/form-state";
 import { DeclareForm } from "./_components/declare-form";
 
-// Registering as a guardian (#81): the declaration, then the code emailed
+// Registering as a guardian: the declaration, then the code emailed
 // to the member's own address (`?step=code`). A verified guardian has
 // nothing to do here and goes to their children.
 

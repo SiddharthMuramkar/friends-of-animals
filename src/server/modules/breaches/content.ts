@@ -1,4 +1,4 @@
-// The breach log's columns the field cipher (#58) protects, and the purpose
+// The breach log's columns the field cipher protects, and the purpose
 // each is encrypted for. The purpose binds a value to its column, so an
 // impact copied into a note won't decrypt. Loads under plain Node (the seed
 // script): relative imports only.

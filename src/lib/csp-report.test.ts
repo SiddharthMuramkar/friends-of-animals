@@ -71,7 +71,7 @@ describe("parseCspReport: application/csp-report", () => {
     });
   });
 
-  it("omits the Entry ID from an entry page's report (#85)", () => {
+  it("omits the Entry ID from an entry page's report", () => {
     const result = parseCspReport(
       "application/reports+json",
       JSON.stringify([

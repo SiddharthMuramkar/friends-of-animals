@@ -1,5 +1,5 @@
 // A trial balance: every account's debit and credit totals, and whether the
-// books balance. Tests use it to prove a set of postings is balanced; #109's
+// books balance. Tests use it to prove a set of postings is balanced; the
 // budget report and export build on it. Pure; no imports.
 
 export type LineTotals = {

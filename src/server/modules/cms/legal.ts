@@ -1,4 +1,4 @@
-// The legal pages in the CMS (#111): their current version, and the
+// The legal pages in the CMS: their current version, and the
 // consent documents that rest on them.
 //
 //   currentLegalVersion({ key })  → anyone

@@ -154,11 +154,11 @@ export async function requestGuardianWithdrawalCode(
     throw error;
   }
 
-  // Sent now, not through the outbox (ADR 0008): a code is useful only
+  // Sent now, not through the outbox: a code is useful only
   // while the guardian waits, like a guardian's phone code. It names no
   // template: production never sends it (`ctx.emailReady` is false there
-  // until #388 approves it), and production's sender refuses any send
-  // without an approved template (#502).
+  //  approves it), and production's sender refuses any send
+  // without an approved template.
   try {
     await ctx.email.send({
       to: email,

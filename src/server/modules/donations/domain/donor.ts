@@ -1,4 +1,4 @@
-// Who gives (#106). A donor is a person, a company or a CSR partner; for
+// Who gives. A donor is a person, a company or a CSR partner; for
 // the last two the name on the donation is the contact person's and the
 // organisation's name is kept beside it. Corporate and CSR donors choose
 // whether their organisation's name may be shown in public (the donor wall,

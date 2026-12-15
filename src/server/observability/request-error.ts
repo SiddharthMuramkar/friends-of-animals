@@ -1,4 +1,4 @@
-// Server-side error tracking (#66): starts the SDK when the server starts,
+// Server-side error tracking: starts the SDK when the server starts,
 // and reports every error Next.js catches in a page, route handler, server
 // action or the proxy (`onRequestError` in src/instrumentation.ts).
 //

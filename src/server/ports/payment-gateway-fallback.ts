@@ -4,11 +4,11 @@ import type {
   SubscriptionCheckoutReturn,
 } from "./subscription-gateway";
 import { gatewayTestPlan, gatewayTestSubscription } from "../db/schema";
-// The non-production fallback adapter of the payment-gateway port (#77):
+// The non-production fallback adapter of the payment-gateway port:
 // what local and ci runs (CI's E2E servers) pay through while no
-// Razorpay test keys are set (HR-09). It plays the gateway: it makes
+// Razorpay test keys are set. It plays the gateway: it makes
 // orders, and its test checkout (the dialog on the pay page) lets a tester
-// pay or decline one. Refunds (#80) are processed the moment they are
+// pay or decline one. Refunds are processed the moment they are
 // made. Its record lives in the database
 // (src/server/db/schema/payment-test-gateway.ts), because previews run
 // serverless and an order must outlive the request that made it.
@@ -66,7 +66,7 @@ export type FallbackWebhookBody = {
   id: string;
   event: string;
   orderId: string;
-  /** For a refund event (#80). */
+  /** For a refund event.*/
   refund?: { refundId: string; paymentId: string };
 };
 

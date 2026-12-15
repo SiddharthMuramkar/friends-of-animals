@@ -7,7 +7,7 @@ import { createHarness, type Harness } from "@/test/harness";
 import { ledgerTrialBalance, postToLedger } from "./index";
 import { ledgerAudit, signInAs, type Staff } from "./testing";
 
-// #109 unit 109b: the accountant's export. Every line of every posting
+// the accountant's export. Every line of every posting
 // that happened on the IST days asked for, as a CSV whose debits equal its
 // credits. The harness clock starts on 15 January 2027 (IST).
 
@@ -224,7 +224,7 @@ describe("the accountant's export", () => {
     ).toEqual([]);
   });
 
-  it("stays off until a super admin turns it on (HR-47)", async () => {
+  it("stays off until a super admin turns it on", async () => {
     const h = await createHarness();
     const finance = await signInAs(h);
     expect(

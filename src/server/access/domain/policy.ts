@@ -1,4 +1,4 @@
-// The decision behind `can(actor, action, resource)` (#59). A policy maps
+// The decision behind `can(actor, action, resource)`. A policy maps
 // each action to one rule; a rule looks at who is acting and at what, and
 // allows or refuses. This core is pure: the caller loads the acting user's
 // grants (fresh on every use case, so a grant or revoke counts at once) and
@@ -28,7 +28,7 @@ export type Resource = {
 /**
  * Allowed, with the role that allowed it (recorded in the audit log), or
  * `null` when no role was needed: the owner, the system, a signed-in user.
- * `stepUp` asks for a fresh second factor first (#60; can() checks it).
+ * `stepUp` asks for a fresh second factor first (; can checks it).
  */
 export type Decision =
   | { allowed: true; role: Role | null; stepUp?: true }
@@ -97,7 +97,7 @@ export function system(
 
 /**
  * Allows what `rule` allows, but a signed-in user must also have passed a
- * second factor within the step-up window (#60): for sensitive actions
+ * second factor within the step-up window: for sensitive actions
  * such as granting roles, publishing results, moving money or exporting
  * data. The platform's own processes have no second factor and are not
  * asked.

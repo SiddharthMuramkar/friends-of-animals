@@ -1,4 +1,4 @@
-// A campaign's life and wording (#126). A community manager writes a draft
+// A campaign's life and wording. A community manager writes a draft
 // and sends it once: sending queues one message per recipient and the
 // campaign is `sending` until the worker has settled every one, then
 // `sent`. A sent campaign is never edited or sent again; a correction is a

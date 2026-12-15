@@ -1,5 +1,5 @@
-// The files API (#63), as plain functions over the use cases so they are
-// tested at Seam 1; the route handlers only resolve the actor and pass the
+// The files API, as plain functions over the use cases so they are
+// tested at unit-test; the route handlers only resolve the actor and pass the
 // request in.
 //
 //   POST /api/files/presign        { purpose, contentType, sizeBytes }

@@ -31,7 +31,7 @@ import {
 
 import { applyAction } from "../../_lib/actions";
 
-// Applying to adopt an animal (#130): how to reach the applicant, a few
+// Applying to adopt an animal: how to reach the applicant, a few
 // answers about their home, their date of birth when no profile has one
 // (only adults adopt), and their consent to share their contact with the
 // listing organisation. A plain form posting to a Server Action: no

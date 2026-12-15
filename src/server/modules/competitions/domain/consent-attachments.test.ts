@@ -14,7 +14,7 @@ const v1 = { id: "doc-terms-v1", version: 1 };
 const v2 = { id: "doc-terms-v2", version: 2 };
 
 describe("attachable purposes", () => {
-  it("lists the competition terms, the privacy notice and the guardian consent documents (#82)", () => {
+  it("lists the competition terms, the privacy notice and the guardian consent documents", () => {
     expect(ATTACHABLE_PURPOSES).toEqual([
       "competition_terms",
       "privacy_notice",

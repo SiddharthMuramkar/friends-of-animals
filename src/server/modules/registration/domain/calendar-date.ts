@@ -1,4 +1,4 @@
-// Calendar dates for registration rules (#75): dates of birth, the
+// Calendar dates for registration rules: dates of birth, the
 // competition's age cut-off and "today" in India. A calendar date has no
 // time or zone, so no birthday ever shifts by a day because of UTC.
 //

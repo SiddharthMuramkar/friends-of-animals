@@ -1,4 +1,4 @@
-// The life of a guardian consent link (#83). A coordinator sends a link to
+// The life of a guardian consent link. A coordinator sends a link to
 // the guardian contact the school holds; the guardian opens it, asks for a
 // one-time code to that same contact, enters it, and then has a short
 // window to give or decline each public use. One answer uses the link up.

@@ -1,6 +1,6 @@
-// The capture mailbox (#57): outside production, every email (and, from
-// #58, every SMS) is stored here instead of being sent, so staff and the
-// Seam 2 journeys can read sign-in codes. The table exists in every
+// The capture mailbox: outside production, every email (and, from
+// every SMS) is stored here instead of being sent, so staff and the
+// E2E journeys can read sign-in codes. The table exists in every
 // environment's schema; production never writes to it. The privacy sweep
 // applies the configured capture retention period.
 //

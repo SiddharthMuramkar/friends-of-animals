@@ -1,4 +1,4 @@
-// Passing the public forms' human check in a Seam 1 test, the way the form
+// Passing the public forms' human check in a unit-test test, the way the form
 // island does it: get a challenge, solve it, and take a few seconds to fill
 // the form (the bot screen drops anything under 3). The harness issues
 // easy challenges, so solving takes a few hashes.

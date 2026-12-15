@@ -4,7 +4,7 @@ import { FormAlert } from "@/components/form";
 import { ExplainState } from "@/components/site/explain-state";
 import { APP_ROUTES } from "@/lib/app-routes";
 
-/** The status as icon plus word, the same chip the public pages use (#71). */
+/** The status as icon plus word, the same chip the public pages use.*/
 export { CompetitionStatusChip as StatusChip } from "@/components/competitions/status-chip";
 
 /**

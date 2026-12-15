@@ -25,7 +25,7 @@ import {
   submittedImage,
 } from "../testing";
 
-// #85: a confirmed individual participant uploads a picture of their work,
+// a confirmed individual participant uploads a picture of their work,
 // with a title, a short description and an optional statement. Starting
 // checks the file against the discipline's rule and presigns its upload;
 // completing takes it and creates the entry, with its Entry ID, in
@@ -491,7 +491,7 @@ describe("startEntryUpload and completeEntryUpload", () => {
     const h = await createHarness();
     const asha = await confirmedAdult(h, { disciplines: ["drawing", "essay"] });
 
-    // An essay takes a PDF, not a picture (#86).
+    // An essay takes a PDF, not a picture.
     const essay = await h.as(asha.actor).startEntryUpload({
       registrationId: asha.registrationId,
       discipline: "essay",

@@ -1,4 +1,4 @@
-// Every column the database schema declares (#114), read from the Drizzle
+// Every column the database schema declares, read from the Drizzle
 // schema barrel, so the inventory coverage test sees a new column the
 // moment a ticket adds it, without anyone remembering to mark it.
 //

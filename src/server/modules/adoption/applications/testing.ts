@@ -1,4 +1,4 @@
-// Test helpers for adoption applications (#130): the consent documents
+// Test helpers for adoption applications: the consent documents
 // published, a published animal under a verified organisation, an adult
 // applicant, a coordinator who passed their second factor, and readers for
 // the rows a compliance rule cares about. Tests only: nothing in the app

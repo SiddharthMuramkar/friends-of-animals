@@ -1,4 +1,4 @@
-// submitContactMessage: the public contact form (#113).
+// submitContactMessage: the public contact form.
 //
 //   submitContactMessage({ topic, name, email, organisation?, subject,
 //                          message, website?, humanCheck })

@@ -1,7 +1,7 @@
-// listMyEntries() (#85): the entries on the participant dashboard. The
+// listMyEntries: the entries on the participant dashboard. The
 // signed-in member's own entries and, for a guardian, those of each child
 // they look after (the same profiles as their registrations,
-// ../../participants/list-my-registrations.ts), newest first, each with its
+// /../participants/list-my-registrations.ts), newest first, each with its
 // Entry ID, its status and whether an upload is still being checked.
 //
 // Loads under plain Node: relative imports only, no "server-only".

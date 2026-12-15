@@ -12,7 +12,7 @@ const notEnrolled = { enrolled: false, verifiedAt: null };
 const enrolledNotVerified = { enrolled: true, verifiedAt: null };
 
 describe("staff roles", () => {
-  it("are the eight FOA staff roles from the ticket, the safeguarding lead (#116) the grievance officer (#115) and the FOA verifier (#92)", () => {
+  it("are the FOA staff roles, the safeguarding lead, the grievance officer and the FOA verifier", () => {
     expect([...STAFF_ROLES].sort()).toEqual([
       "adoption_coordinator",
       "auction_manager",

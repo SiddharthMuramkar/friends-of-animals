@@ -4,7 +4,7 @@ import { Chip } from "@/components/site/chip";
 import type { AdoptionAnswers } from "@/server/modules/adoption/domain/application-input";
 import type { AdoptionApplicationStatus } from "@/server/modules/adoption/domain/application-status";
 
-// Pieces the adoption application pages share (#130): the status as a
+// Pieces the adoption application pages share: the status as a
 // chip, and what an applicant told FOA. Server Components only.
 
 const TONE: Record<

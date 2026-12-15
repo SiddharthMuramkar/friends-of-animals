@@ -1,4 +1,4 @@
-// What one retention policy does to its candidate rows in one run (#114).
+// What one retention policy does to its candidate rows in one run.
 // The engine loads rows whose anchor is past the policy's cutoff, the
 // subjects each row belongs to and the active legal holds; this decides,
 // row by row, whether the policy's action applies, and counts the outcome

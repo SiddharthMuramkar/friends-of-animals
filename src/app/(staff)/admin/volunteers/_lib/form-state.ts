@@ -1,5 +1,5 @@
 // What a decision form on a volunteer application shows after a refusal
-// (#123): why, in words, and the decline reason that was typed, so nothing
+// why, in words, and the decline reason that was typed, so nothing
 // is lost. A decision itself goes back to the application page. Pure; the
 // words arrive translated.
 

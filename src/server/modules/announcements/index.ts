@@ -1,4 +1,4 @@
-// The announcements module (#84): a competition manager writes, previews
+// The announcements module: a competition manager writes, previews
 // and sends an announcement to a competition's confirmed registrants. The
 // fan-out runs in the worker (./fan-out.ts), through the notifications
 // module. Its use cases join `as(actor)` through `announcementsUseCases`.

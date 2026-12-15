@@ -1,4 +1,4 @@
-// The capture path (#77, #79): the one way a batch becomes paid, whether
+// The capture path: the one way a batch becomes paid, whether
 // the gateway captured its order (./sync-batch.ts), finance recorded an
 // offline payment (./record-offline-payment.ts) or staff accepted money
 // that was in review (./resolve-review-case.ts). So "the same effect as an
@@ -104,7 +104,7 @@ export async function captureBatch(
       capturedAt: now.toISOString(),
       confirmed: confirmed.length,
       // Withdrawn after the order opened: paid for, but not confirmed.
-      // Refunds (#80) settle them.
+      // Refunds settle them.
       notConfirmed: refused,
     },
     actorRole,
@@ -122,7 +122,7 @@ export async function captureBatch(
 }
 
 /**
- * The competition a fee batch pays for. A donation's batch (#106) has
+ * The competition a fee batch pays for. A donation's batch has
  * none and never reaches the registration capture path.
  */
 export function feeCompetitionOf(

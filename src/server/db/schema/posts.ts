@@ -1,4 +1,4 @@
-// Blog posts and stories (#112). A post's body is the stored, sanitised
+// Blog posts and stories. A post's body is the stored, sanitised
 // block shape (src/server/rich-text/post-body.ts), never HTML. Its images
 // are uploads attached to the post (`cms_post_image`): the public site shows
 // only their resized public copies, never the original file. Every status
@@ -119,7 +119,7 @@ export const cmsPostImage = pgTable("cms_post_image", {
     .notNull()
     .references((): AnyPgColumn => cmsPost.id, { onDelete: "cascade" }),
   /**
-   * The private original (#63), never shown publicly. One post image per
+   * The private original, never shown publicly. One post image per
    * upload. Restricted, as its derivatives are: whatever deletes the file
    * deletes this row and its public copies first.
    */

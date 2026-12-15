@@ -14,7 +14,7 @@ export type SniffedContentType =
 /**
  * How many leading bytes `sniffContentType` reads: enough for a HEIF's or
  * a phone video's `ftyp` box, whose compatible brands may name its codec
- * (#85, #86), and a WebM's EBML header.
+ *and a WebM's EBML header.
  */
 export const SNIFF_BYTES = 64;
 

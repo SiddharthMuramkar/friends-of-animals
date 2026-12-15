@@ -63,7 +63,7 @@ describe("grantRole", () => {
       scope: { type: "global" },
     });
 
-    // A staff role needs a second factor before it acts (#60).
+    // A staff role needs a second factor before it acts.
     await expect(grantJudge()).rejects.toMatchObject({
       code: "enrolment_required",
     });

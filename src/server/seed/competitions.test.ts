@@ -84,14 +84,14 @@ describe("the competitions seed", () => {
         participation: "institutions",
         status: "school_judging",
       },
-      // The school-route submissions seed's (#87).
+      // The school-route submissions seed's.
       {
         code: "TREES27",
         slug: "trees-for-birds",
         participation: "institutions",
         status: "registration_closed",
       },
-      // Cancelled after it was published (#80): still listed, as cancelled.
+      // Cancelled after it was published: still listed, as cancelled.
       {
         code: "WINGS26",
         slug: "wings-at-dusk",
@@ -233,14 +233,14 @@ describe("the competitions seed", () => {
           closingPassed: true,
           submissionsClosed: true,
         },
-        // Open for the school's submissions (#87).
+        // Open for the school's submissions.
         {
           status: "registration_closed",
           openingPassed: true,
           closingPassed: true,
           submissionsClosed: false,
         },
-        // Cancelled while registration was open (#80): its dates stay as
+        // Cancelled while registration was open: its dates stay as
         // they were, and nothing moves it.
         {
           status: "cancelled",
@@ -310,7 +310,7 @@ describe("the competitions seed", () => {
     expect(await statusOf("a-bowl-of-water")).toBe("registration_open");
     expect(await statusOf("kinder-skies")).toBe("school_judging");
 
-    // Every one of its rubrics is published (the judging seed, #88).
+    // Every one of its rubrics is published (the judging seed).
     const neighbourSubmissions = await opensOf(
       "neighbours-on-my-street",
       "submissions_close"

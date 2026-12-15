@@ -1,11 +1,11 @@
-// FOA verification rules for digital entries (#92): what a verifier's
+// FOA verification rules for digital entries: what a verifier's
 // decision, a resubmission, a resubmitted file going live or the submission
 // deadline does to one entry. Pure: the use cases load the entry, call
 // `decide`, then write the transition, the verification record, the audit
 // row and the outbox event it names. Nothing here reads the database, the
 // clock or the settings; `now` and the resubmission days come in.
 //
-// Owner decision on #92: there is no separate "resubmitted" state.
+// Owner decision on there is no separate "resubmitted" state.
 // Resubmitting returns the entry to `submitted_to_foa` and the history is
 // kept. The resubmission deadline is the send-back time plus N days, a
 // runtime setting (default 7). Once it passes, the entry stays `sent_back`.

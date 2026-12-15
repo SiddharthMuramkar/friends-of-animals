@@ -11,7 +11,7 @@ import { as, currentActor } from "@/server/app";
 
 import { withdrawByLinkAction } from "./_lib/actions";
 
-// A campaign message's withdrawal link (#126). The token in the address is
+// A campaign message's withdrawal link. The token in the address is
 // its only key: the page is never indexed, analytics leaves the prefix
 // out, and opening it changes nothing (mail scanners open links). The
 // button withdraws.

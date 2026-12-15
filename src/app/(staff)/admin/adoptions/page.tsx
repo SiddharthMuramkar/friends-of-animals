@@ -21,7 +21,7 @@ import { ADOPTION_APPLICATION_STATUSES } from "@/server/modules/adoption/domain/
 import { AdminDenied } from "../_components/admin-denied";
 import { adminCall } from "../_lib/boundary";
 
-// The adoption coordinator's queue (#130): open applications by default,
+// The adoption coordinator's queue: open applications by default,
 // oldest first; a filter shows one status. Coordinators (global, or for
 // their organisations) with their second factor.
 

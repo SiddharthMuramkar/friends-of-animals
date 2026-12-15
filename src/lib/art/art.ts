@@ -48,7 +48,7 @@ export const artSchema = z
     digitalSourceType: z.literal("trainedAlgorithmicMedia"),
     review: z.strictObject({
       method: z.literal("rubric-panel"),
-      /** AI judges on the panel, each with its own lens (README, Rubric). */
+      /** AI judges on the panel, each with its own lens.*/
       judges: z.int().min(3),
       mean: z.number().min(4).max(5),
       gatesPassed: z.literal(true),

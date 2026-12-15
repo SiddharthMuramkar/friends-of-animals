@@ -47,12 +47,12 @@ import {
 //
 // A route row names an audience by key. Each audience turns an event into
 // the users who receive it: by default on every channel the route names; a
-// member may be limited to the inbox, or recorded as told nothing (#81: a
+// member may be limited to the inbox, or recorded as told nothing (a
 // minor with no verified guardian). Later tickets add an audience here and
-// route rows that use it, in a migration; #88 added `competition_managers`,
-// #81 `guardian_of_participant`, #80 `institution_coordinators`, #123
+// route rows that use it, in a migration; added `competition_managers`,
+//  `guardian_of_participant`, `institution_coordinators`,
 // `volunteer_applicant`, `volunteer_guardians` and `community_managers`,
-// #130 `adoption_applicant`, `adoption_listing_representatives` and
+//  `adoption_applicant`, `adoption_listing_representatives` and
 // `adoption_coordinators`.
 //
 // Every message knows its recipient (RECIPIENT_VARIABLES). An event may
@@ -178,7 +178,7 @@ function subjectUserOf(delivery: Delivery): string | null {
       return delivery.payload.userId;
     case "consent.withdrawn":
       // The withdrawal receipt answers a person's own messages consent
-      // only: a child's consents (#82) are no user's, and the receipt
+      // only: a child's consents are no user's, and the receipt
       // speaks of messages, not of any other purpose.
       return delivery.payload.subjectType === "user" &&
         delivery.payload.purpose === "messages"
@@ -186,7 +186,7 @@ function subjectUserOf(delivery: Delivery): string | null {
         : null;
     case "consent.link_sent":
     case "contact_message.received":
-      // A visitor's message (#113): its sender has no account.
+      // A visitor's message: its sender has no account.
       return null;
     case "files.file_uploaded":
     case "files.processing_requested":
@@ -199,32 +199,32 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "files.file_rejected":
     case "entry.upload_grant_issued":
     case "entry.sweep_staged_upload":
-      // A file's own pipeline (#63, #85), not a message route: no route
+      // A file's own pipeline, not a message route: no route
       // row names these events.
       return null;
     case "institution.verified":
     case "institution.rejected":
     case "institution.suspended":
     case "institution.reinstated":
-      // The authorised person, who registered the institution (#73).
+      // The authorised person, who registered the institution.
       return delivery.payload.userId;
     case "directory.listing_verified":
     case "directory.listing_rejected":
     case "directory.listing_suspended":
     case "directory.listing_reinstated":
-      // The person who registered the listing hears FOA's decision (#127).
+      // The person who registered the listing hears FOA's decision.
       return delivery.payload.userId;
     case "directory.listing_submitted":
       // For staff, who find it in the review queue; no route row names it.
       return null;
     case "competitions.key_date_scheduled":
-      // A status job (#71): it's about a competition, not a user, and no
+      // A status job: it's about a competition, not a user, and no
       // route row names it.
       return null;
     case "competition.published":
     case "competition.key_dates_changed":
     case "competition.cancelled":
-      // Keep a competition's reminders in step (#84); no route row names them.
+      // Keep a competition's reminders in step; no route row names them.
       return null;
     case "identity.session_ended":
     case "identity.workos_erasure_approved":
@@ -240,12 +240,12 @@ function subjectUserOf(delivery: Delivery): string | null {
       return null;
     case "reminder.due":
       // For whoever owes the deadline (`reminder_registrants`,
-      // `reminder_contacts`), planned by the reminders handler (#84).
+      // `reminder_contacts`), planned by the reminders handler.
       return null;
     case "judging.judge_invited":
     case "institution.coordinator_invited":
       // The invitee may have no account yet: the invitation goes to the
-      // invited address by its own handler (#74), not by a route row.
+      // invited address by its own handler, not by a route row.
       return null;
     case "gallery.reported":
     case "gallery.purge_requested":
@@ -256,25 +256,25 @@ function subjectUserOf(delivery: Delivery): string | null {
       return null;
     case "cms.post_scheduled":
     case "cms.post_published":
-      // A post (#112): it's about content, not a user.
+      // A post: it's about content, not a user.
       return null;
     case "competition.transition_blocked":
       // For the competition's managers (`competition_managers`).
       return null;
     case "rubric.published":
     case "competition.disciplines_changed":
-      // Re-runs a refused move (#88); no route row names it.
+      // Re-runs a refused move; no route row names it.
       return null;
     case "registration.institution_registered":
       // The principal isn't a user: their message goes by its own handler
-      // (#75), not by a route row.
+      // not by a route row.
       return null;
     case "registration.confirmed":
       // The family contact isn't a user: their message goes by its own
-      // handler (#77), not by a route row.
+      // handler, not by a route row.
       return null;
     case "payment.batch_captured":
-      // Whoever started the payment gets the receipt (#77).
+      // Whoever started the payment gets the receipt.
       return delivery.payload.payerUserId;
     case "recurring_donation.activated":
     case "recurring_donation.charge_failed":
@@ -287,14 +287,14 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "donation.refunded":
     case "receipt.link_requested":
       // A guest donor has no account: the donations module emails the
-      // address they gave, and tells a signed-in donor in-app (#106).
+      // address they gave, and tells a signed-in donor in-app.
       return null;
     case "guardian.teen_invited":
       // The teen may have no account yet: the invitation goes to the
-      // invited address by its own handler (#81), not by a route row.
+      // invited address by its own handler, not by a route row.
       return null;
     case "refund.approved":
-      // The funnel to the gateway (#80); no route row names it.
+      // The funnel to the gateway; no route row names it.
       return null;
     case "refund.processed":
     case "refund.dashboard_processed":
@@ -305,15 +305,15 @@ function subjectUserOf(delivery: Delivery): string | null {
       return null;
     case "guardian.guardian_requested":
       // The guardian a teen names may have no account yet: the request
-      // goes to the address the teen gave by its own handler (#81).
+      // goes to the address the teen gave by its own handler.
       return null;
     case "breach.principal_notice":
       // Possibly a guardian, told about a child: `breach_recipient` names
-      // whoever the breaches module planned (#116).
+      // whoever the breaches module planned.
       return null;
     case "breach.fan_out_requested":
     case "breach.authority_notice":
-      // The fan-out job and the authority's own email (#116); no route row
+      // The fan-out job and the authority's own email; no route row
       // sends to a user for either.
       return null;
     case "entry.foa_verified":
@@ -321,7 +321,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "entry.submitted":
     case "entry.file_rejected":
     case "entry.file_failed":
-      // About a registration's entry (#85): `registration_owner` and
+      // About a registration's entry: `registration_owner` and
       // `guardian_of_participant` find who hears of it.
       return null;
     case "competition.announcement_sent":
@@ -330,22 +330,22 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "registration.competition_cancelled":
       // The family contact goes by its own handler; an adult's own by
       // `registration_owner`, a minor's guardians by
-      // `guardian_of_participant` (#80).
+      // `guardian_of_participant`.
       return null;
     case "institution_registration.competition_cancelled":
-      // For its coordinators (`institution_coordinators`, #80).
+      // For its coordinators (`institution_coordinators`).
       return null;
     case "privacy_request.submitted":
     case "privacy_request.rejected":
     case "privacy_request.completed":
     case "privacy_request.overdue_digest":
       // A request's requester (`privacy_requester`), the grievance
-      // officers (`grievance_officers`, `grievance_digest`), #115.
+      // officers (`grievance_officers`, `grievance_digest`).
       return null;
     case "privacy_request.export_requested":
     case "privacy_request.export_expired":
     case "privacy_request.erasure_approved":
-      // The export and erasure jobs (#115b); no route row names them.
+      // The export and erasure jobs; no route row names them.
       return null;
     case "club.decision_recorded":
     case "volunteer.guardian_approval_requested":
@@ -355,13 +355,13 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "volunteer.task_assigned":
     case "volunteer.hours_approved":
     case "volunteer.hours_rejected":
-      // About an application or service (#123/#124): `volunteer_applicant`,
+      // About an application or service: `volunteer_applicant`,
       // `volunteer_guardians` and `community_managers` find who hears.
       return null;
     case "competition_invitation.due":
     case "survey.invitation_due":
     case "campaign.message_due":
-      // The campaigns module sends it to its planned recipient (#126).
+      // The campaigns module sends it to its planned recipient.
       return null;
     case "artwork.verified":
     case "artwork.discrepancy_raised":
@@ -413,17 +413,17 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "competition.school_judging_started":
     case "school_round.shortlist_finalised":
     case "school_round.closed_on_behalf":
-      // Open the rounds and queue the families' messages (#89, #90); no
+      // Open the rounds and queue the families' messages; no
       // route row names them.
       return null;
     case "school_round.overdue":
-      // For the school's coordinators (`institution_coordinators`, #90).
+      // For the school's coordinators (`institution_coordinators`).
       return null;
     case "entry.school_shortlisted":
     case "entry.not_shortlisted":
     case "registration.not_shortlisted":
       // The family contact isn't a user: their message goes by the school
-      // round's own handler (#89), not by a route row.
+      // round's own handler, not by a route row.
       return null;
     case "adoption.application_submitted":
     case "adoption.application_under_review":
@@ -433,14 +433,14 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "adoption.application_declined":
     case "adoption.application_withdrawn":
     case "adoption.application_listing_closed":
-      // About an adoption application (#130): `adoption_applicant`,
+      // About an adoption application: `adoption_applicant`,
       // `adoption_listing_representatives` and `adoption_coordinators`
       // find who hears.
       return null;
   }
 }
 
-/** The adoption application an event is about (#130). */
+/** The adoption application an event is about.*/
 function adoptionApplicationOf(delivery: Delivery): string | null {
   switch (delivery.eventType) {
     case "adoption.application_submitted":
@@ -480,7 +480,7 @@ function volunteerWorkOf(delivery: Delivery) {
       return null;
   }
 }
-/** The volunteer application an event is about (#123). */
+/** The volunteer application an event is about.*/
 function volunteerApplicationOf(delivery: Delivery): string | null {
   switch (delivery.eventType) {
     case "volunteer.guardian_approval_requested":
@@ -595,19 +595,19 @@ export const AUDIENCES = {
       .where(eq(auctionBid.id, delivery.payload.previousBidId));
     return bid?.userId ? [bid.userId] : [];
   },
-  /** Whoever paid for their own registration (#78): their receipt. */
+  /** Whoever paid for their own registration: their receipt.*/
   individual_payer: async (db, delivery) =>
     delivery.eventType === "payment.batch_captured"
       ? payerOn(db, delivery.payload.batchId, "individual")
       : [],
   /**
-   * The adult whose own registration it is (#78), for its confirmation and
-   * its entry's messages (#85); a school's student has none, so nobody
+   * The adult whose own registration it is, for its confirmation and
+   * its entry's messages; a school's student has none, so nobody
    * receives it here.
    */
   registration_owner: async (db, delivery) => {
     // A registration still held for a guardian when its competition was
-    // cancelled (#80) is a minor's: their guardians hear of it instead.
+    // cancelled is a minor's: their guardians hear of it instead.
     if (delivery.eventType === "registration.competition_cancelled") {
       return delivery.payload.awaitingGuardian
         ? []
@@ -617,7 +617,7 @@ export const AUDIENCES = {
     return registrationId ? ownerOfRegistration(db, registrationId) : [];
   },
   /**
-   * The guardians of the child a registration is for (#81): messages about
+   * The guardians of the child a registration is for: messages about
    * a minor go to them, and a teen with an own login gets an inbox copy. A
    * minor with no verified guardian is told nothing. An adult's own
    * registration has none here: `registration_owner` tells them.
@@ -637,8 +637,8 @@ export const AUDIENCES = {
   },
   /**
    * Everyone who acts for an institution registration's institution: its
-   * coordinators and its authorised person (#80: its competition was
-   * cancelled; #90: its school round is overdue).
+   * coordinators and its authorised person (its competition was
+   * cancelled; its school round is overdue).
    */
   institution_coordinators: async (db, delivery) =>
     (delivery.eventType === "institution_registration.competition_cancelled" ||
@@ -649,35 +649,35 @@ export const AUDIENCES = {
       ? institutionCoordinators(db, delivery.payload.institutionRegistrationId)
       : [],
   /**
-   * Whoever wrote through the contact form (#113). They have no account, so
+   * Whoever wrote through the contact form. They have no account, so
    * no user receives it here: the contact module emails their address with
    * this route's template while the route is enabled.
    */
   contact_sender: async () => [],
   /**
-   * A confirmed registration's family contact (#77): a minor's guardian or
+   * A confirmed registration's family contact: a minor's guardian or
    * the adult student, kept on the participant profile, not a user. No user
    * receives it here: the registration module emails them with this
    * route's template while the route is enabled.
    */
   family_contact: async () => [],
   /**
-   * Whoever gave a donation (#106), who may have no account. No user
+   * Whoever gave a donation, who may have no account. No user
    * receives it here: the donations module sends the route's template to
    * the donor's address, and in-app to a signed-in donor.
    */
   donor: async () => [],
-  /** The staff team a contact message was routed to (#113). */
+  /** The staff team a contact message was routed to.*/
   contact_team: async (db, delivery) =>
     delivery.eventType === "contact_message.received"
       ? contactTeamMembers(db, delivery.payload.messageId)
       : [],
-  /** Every safeguarding lead (#116), whatever the event. */
+  /** Every safeguarding lead, whatever the event.*/
   safeguarding_leads: async (db) =>
     (await safeguardingLeads(db)).map((lead) => lead.id),
   /**
    * Everyone who manages the event's competition: a competition manager
-   * scoped to it, or one with a global grant (#88).
+   * scoped to it, or one with a global grant.
    */
   competition_managers: async (db, delivery) => {
     const competitionId = competitionOf(delivery);
@@ -700,12 +700,12 @@ export const AUDIENCES = {
       .orderBy(asc(userRole.userId));
     return rows.map((row) => row.userId);
   },
-  /** Everyone holding the finance role (#80): a refund needs them. */
+  /** Everyone holding the finance role: a refund needs them.*/
   finance_team: async (db) => financeTeam(db),
   /** The announcements handler resolves both audiences from one roster. */
   announcement_registrants: async () => [],
   announcement_contacts: async () => [],
-  /** Whoever filed a privacy request (#115): its receipt and outcome. */
+  /** Whoever filed a privacy request: its receipt and outcome.*/
   privacy_requester: async (db, delivery) => {
     switch (delivery.eventType) {
       case "privacy_request.submitted":
@@ -716,17 +716,17 @@ export const AUDIENCES = {
         return [];
     }
   },
-  /** Every grievance officer (#115), whatever the event. */
+  /** Every grievance officer, whatever the event.*/
   grievance_officers: async (db) =>
     (await grievanceOfficers(db)).map((officer) => officer.id),
-  /** The grievance officer one overdue digest is for (#115). */
+  /** The grievance officer one overdue digest is for.*/
   grievance_digest: async (_db, delivery) =>
     delivery.eventType === "privacy_request.overdue_digest"
       ? [delivery.payload.officerUserId]
       : [],
   /**
    * The reminders handler resolves both from who owes the deadline when it
-   * runs (#84): accounts, and roster contacts without one.
+   * runs: accounts, and roster contacts without one.
    */
   reminder_registrants: async () => [],
   reminder_contacts: async () => [],
@@ -736,13 +736,13 @@ export const AUDIENCES = {
    */
   breach_recipient: async () => [],
   /**
-   * The authority a breach is reported to (#116). It is an address, not a
+   * The authority a breach is reported to. It is an address, not a
    * user, so no user receives it here: the breaches module emails the
    * configured address with this route's template while it is enabled.
    */
   breach_authority: async () => [],
   /**
-   * Whoever applied to volunteer (#123): an adult on every channel the
+   * Whoever applied to volunteer: an adult on every channel the
    * route names, a teen in the inbox only.
    */
   ambassador_applicant: async (db, delivery) => {
@@ -769,34 +769,34 @@ export const AUDIENCES = {
     const applicationId = volunteerApplicationOf(delivery);
     return applicationId ? volunteerApplicant(db, applicationId) : [];
   },
-  /** A teen applicant's verified guardians (#123); nobody for an adult's. */
+  /** A teen applicant's verified guardians; nobody for an adult's.*/
   volunteer_guardians: async (db, delivery) => {
     const work = volunteerWorkOf(delivery);
     if (work) return volunteerWorkAudience(db, work, true);
     const applicationId = volunteerApplicationOf(delivery);
     return applicationId ? volunteerGuardians(db, applicationId) : [];
   },
-  /** Everyone holding the community manager role everywhere (#123). */
+  /** Everyone holding the community manager role everywhere.*/
   community_managers: async (db) => communityManagers(db),
-  /** Whoever applied to adopt an animal (#130). */
+  /** Whoever applied to adopt an animal.*/
   adoption_applicant: async (db, delivery) => {
     const applicationId = adoptionApplicationOf(delivery);
     return applicationId ? adoptionApplicant(db, applicationId) : [];
   },
-  /** The animal's organisation's representatives (#130). */
+  /** The animal's organisation's representatives.*/
   adoption_listing_representatives: async (db, delivery) => {
     const applicationId = adoptionApplicationOf(delivery);
     return applicationId
       ? adoptionListingRepresentatives(db, applicationId)
       : [];
   },
-  /** Adoption coordinators, global or for the organisation (#130). */
+  /** Adoption coordinators, global or for the organisation.*/
   adoption_coordinators: async (db, delivery) => {
     const applicationId = adoptionApplicationOf(delivery);
     return applicationId ? adoptionCoordinators(db, applicationId) : [];
   },
   /**
-   * A campaign's recipient (#126): the campaigns handler sends to the
+   * A campaign's recipient: the campaigns handler sends to the
    * person it planned, on the consent the message rests on, so the generic
    * resolver grants no recipients.
    */
@@ -822,7 +822,7 @@ type EventVariables<T extends EventType> = {
 };
 
 /**
- * An institution's name and, once verified, its Institution ID (#73). Both
+ * An institution's name and, once verified, its Institution ID. Both
  * are read when the message goes: neither changes after the decision.
  */
 async function institutionValues(
@@ -862,7 +862,7 @@ const disciplineWords = createTranslator({
 const format = createFormatter({ locale: LOCALE, formats });
 
 /**
- * A refused move (#88): the competition, where it was going, and one
+ * A refused move: the competition, where it was going, and one
  * sentence on what stands in the way, from the block as it is when the
  * message goes.
  */
@@ -993,7 +993,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
     load: async (db, delivery) =>
       (await contactMessageValues(db, delivery.payload.messageId)) ?? {},
   },
-  // Nothing of the report: the alert says only that one came in (#116).
+  // Nothing of the report: the alert says only that one came in.
   "safeguarding.report_submitted": { names: [], load: async () => ({}) },
   "gallery.reported": { names: [], load: async () => ({}) },
   "gallery.purge_requested": { names: [], load: async () => ({}) },
@@ -1024,7 +1024,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
     names: RECEIPT_VARIABLES,
     load: (db, { payload }) => receiptValues(db, payload.batchId),
   },
-  // The donations module renders these itself (#106): only it can mint a
+  // The donations module renders these itself: only it can mint a
   // receipt link as the email goes. Declared so templates check out.
   "recurring_donation.activated": { names: [], load: async () => ({}) },
   "recurring_donation.charge_failed": { names: [], load: async () => ({}) },
@@ -1070,7 +1070,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
     load: (db, { payload }) => refundValues(db, payload.refundId),
   },
   "guardian.guardian_requested": { names: [], load: async () => ({}) },
-  // Whose data it involved, never what happened (#116).
+  // Whose data it involved, never what happened.
   "breach.principal_notice": {
     names: PRINCIPAL_NOTICE_VARIABLES,
     // Revalidated separately for each channel by the breach dispatcher.

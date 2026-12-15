@@ -17,7 +17,7 @@ const LRI = String.fromCodePoint(0x2066);
 const PDI = String.fromCodePoint(0x2069);
 const BOM = String.fromCodePoint(0xfeff);
 
-// The `essay` profile (#86): a typed essay is paragraphs of lines of plain
+// The `essay` profile: a typed essay is paragraphs of lines of plain
 // text. Nothing in it is ever markup, because nothing renders it as HTML;
 // the profile keeps only that shape and removes characters that can hide
 // or reorder text.

@@ -1,4 +1,4 @@
-// What a safeguarding audit row may say (#116). Every view and change of a
+// What a safeguarding audit row may say. Every view and change of a
 // report is audited, and the audit log is append-only and outlives the
 // report, so its `before` and `after` carry the report's status, severity
 // and assignee only: never the description, the reporter, the child, the

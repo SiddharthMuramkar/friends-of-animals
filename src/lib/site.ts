@@ -51,7 +51,7 @@ export const SITE = {
     "Nurturing compassion for animals among children and young adults through creative competitions, community and awareness.",
   /**
    * The registered logo's vector master, and its all-white version for dark
-   * backgrounds (approved by FOA in #17); see public/brand/README.md.
+   * backgrounds (approved by FOA); see public/brand/README.md.
    */
   logo: {
     src: "/brand/foa-logo.svg",

@@ -27,8 +27,8 @@ export function jumpTo(target: HTMLElement, { scroll = true } = {}) {
  * A link to a section on the same page ("On this page", jump chips).
  *
  * A plain `<a href="#id">` pushes a history entry without Next.js router
- * state, so Back then fails to re-render the previous page (#36), and on
- * /safeguarding it leaves an entry Quick exit can't replace (#35). With
+ * state, so Back then fails to re-render the previous page, and on
+ * /safeguarding it leaves an entry Quick exit can't replace. With
  * JavaScript, this replaces the current entry instead (Next copies its state
  * across), scrolls and focuses the target. Without it, the href still works.
  */

@@ -6,7 +6,7 @@ import { createHarness } from "@/test/harness";
 
 import { anotherSchool, schoolInJudging } from "./testing";
 
-// #89: the coordinator records who judged the school round: each member's
+// the coordinator records who judged the school round: each member's
 // full name and designation, 1 to 10 of them. Saving again replaces the
 // list.
 

@@ -1,6 +1,6 @@
-// recordPanel({ institutionId, reference, members }) (#89): the coordinator
+// recordPanel({ institutionId, reference, members }): the coordinator
 // records who judged the school round, each member's full name and
-// designation (HR-37: 1 to 10 members, no contact details). Saving again
+// designation (: 1 to 10 members, no contact details). Saving again
 // replaces the whole list. Only while the round is open.
 //
 // Loads under plain Node: relative imports only, no "server-only".

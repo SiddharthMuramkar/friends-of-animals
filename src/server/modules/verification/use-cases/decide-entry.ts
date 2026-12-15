@@ -1,9 +1,9 @@
-// verifyEntry({ entryId }) and sendBackEntry({ entryId, reason }) (#92):
+// verifyEntry({ entryId }) and sendBackEntry({ entryId, reason }):
 // an FOA verifier's decision on an entry waiting for verification. In one
 // transaction:
 //
 // 1. on the school route, lock the entry's school round first (F15: a
-//    reopening of the round, #90, waits for the decision, and refuses once
+//    reopening of the round,, waits for the decision, and refuses once
 //    an entry is verified); then lock the entry;
 // 2. ask the pure rules (../domain/decide.ts) with the entry's status and
 //    its latest record; a send-back needs a preset reason, "other" a note

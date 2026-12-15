@@ -1,4 +1,4 @@
-// What a judge declares before judging a round (#95): either "no
+// What a judge declares before judging a round: either "no
 // conflicts", or the institutions they are connected to and a free-text
 // statement. Institutions become conflicts with every entry from them;
 // staff read the statement and turn the people it names into conflicts
@@ -6,7 +6,7 @@
 // statement may name third parties: it is personal data, never logged or
 // audited in full.
 //
-// Wording of the declaration is FOA's to confirm (HR-39).
+// Wording of the declaration is FOA's to confirm.
 //
 // Loads under plain Node (seed script): relative imports only.
 

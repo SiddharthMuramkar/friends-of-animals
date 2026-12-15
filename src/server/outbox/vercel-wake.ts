@@ -10,7 +10,7 @@ import type { WakeQueue, Wakeup } from "./wake";
 
 export const OUTBOX_TOPIC = "foa-outbox";
 export const NIGHTLY_TOPIC = "foa-nightly";
-/** The media consumer's topics (#349): one per dedicated queue. */
+/** The media consumer's topics: one per dedicated queue.*/
 export const SCAN_TOPIC = "foa-scan";
 export const MEDIA_TOPIC = "foa-media";
 const OUTBOX_NAMESPACE = "foa-outbox";
@@ -31,7 +31,7 @@ const RETENTION_SECONDS = 7 * 24 * 60 * 60;
 // Leave at least one day of retention for redelivery after the delay.
 const DELAY_LIMIT = 6 * 24 * 60 * 60;
 
-/** The default queue's message is unchanged since #317; a Scan or media
+/** The default queue's message is unchanged; a Scan or media
  * message names its queue, never an Outbox ID or business data. */
 export type WakeMessage =
   | { kind: "wake"; dueAt: string }

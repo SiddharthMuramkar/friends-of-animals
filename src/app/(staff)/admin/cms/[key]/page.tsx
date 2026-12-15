@@ -41,14 +41,14 @@ import { publishRevisionAction, startPreviewAction } from "../_lib/actions";
 import { noticeOf, type EditorNotice as Notice } from "../_lib/editor-state";
 import { kindForm } from "../_lib/kind-forms";
 
-// One CMS document's editor (#111). A legal page is edited in #64's
+// One CMS document's editor. A legal page is edited
 // plain-text markup, and Save keeps it as the draft, which this page shows
 // as it will read. Home, about, impact and site facts are edited as forms
 // (../_lib/kind-forms.ts). Preview opens the public page in Draft Mode;
 // Publish makes the draft the next version. The privacy notice and terms
 // also publish a Consent document Version that can never change, so a
 // super admin publishes those, after Step-up and a ticked confirmation;
-// content managers see who does (#370).
+// content managers see who does.
 
 type Props = PageProps<"/admin/cms/[key]">;
 

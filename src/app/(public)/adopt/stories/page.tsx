@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 
 import { publishedStories } from "../_lib/public-reads";
 
-// Adopters' success stories (#130), each shared with the adopter's
+// Adopters' success stories, each shared with the adopter's
 // consent: the animal, the organisation that listed it and the adopter's
 // words, never their name. A static shell with the stories streamed in
 // from a cached read that publishing or withdrawing a story refreshes.

@@ -1,4 +1,4 @@
-// Building blocks for the CMS kinds' body schemas (#111). A kind checks a
+// Building blocks for the CMS kinds' body schemas. A kind checks a
 // body when a content manager saves it, and checks it again when a page
 // renders it, so a row that slipped past an older schema can't reach the
 // page: the same schema strips markup both times.

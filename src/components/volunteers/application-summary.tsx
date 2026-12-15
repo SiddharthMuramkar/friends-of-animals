@@ -10,7 +10,7 @@ import {
 import type { VolunteerApplicationStatus } from "@/server/modules/volunteers/domain/application-status";
 
 // One volunteer application as its applicant, their guardian or the
-// community team reads it (#123): where it stands, in words for whoever
+// community team reads it: where it stands, in words for whoever
 // reads it, then what the applicant offered. A server component.
 
 /** Status words come with a tone; never colour alone. */

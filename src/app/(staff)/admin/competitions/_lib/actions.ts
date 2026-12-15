@@ -20,7 +20,7 @@ import { translate } from "./translate";
 
 /**
  * Whether a use case threw because the policy refused the actor. A refusal
- * for want of the second factor (#60) redirects instead, through
+ * for want of the second factor redirects instead, through
  * orSecondFactor, to the page that lifts it and back.
  */
 function isRefusal(error: unknown): boolean {

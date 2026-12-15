@@ -1,4 +1,4 @@
-// The refund state machine (#80). A refund returns some or all of what a
+// The refund state machine. A refund returns some or all of what a
 // payment batch captured. A discretionary refund waits for finance; a
 // cancellation or duplicate refund is approved the moment it is made. Pure:
 // no database, no clock. The schema's `refund_status`, `refund_kind` and
@@ -15,7 +15,7 @@ export const REFUND_KINDS = [
   /** The payer paid twice; the extra payment goes back. */
   "duplicate",
   /** A donation paid from abroad while FOA can't take foreign money (FCRA
-   * off, #106): the whole payment goes back at once, with no approval. */
+   * off,): the whole payment goes back at once, with no approval.*/
   "foreign_payment",
   "recurring_after_cancel",
 ] as const;

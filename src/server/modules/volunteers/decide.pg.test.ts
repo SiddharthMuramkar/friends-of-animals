@@ -6,7 +6,7 @@ import { createPgWorld, type PgWorld } from "@/test/pg";
 
 import { applicationInput, bornYearsAgo, openVolunteering } from "./testing";
 
-// Races on one person's volunteering (#123), on a real Postgres: what
+// Races on one person's volunteering, on a real Postgres: what
 // PGlite's single connection can't show.
 
 let world: PgWorld;

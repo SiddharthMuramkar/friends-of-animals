@@ -1,4 +1,4 @@
-// The campaigns module (#126): a community manager writes a message once,
+// The campaigns module: a community manager writes a message once,
 // previews who its segment holds (only people with current consent) and
 // sends it through the outbox; every message carries a withdrawal link.
 // The worker's handler is ./deliver.ts. Its use cases join `as(actor)`

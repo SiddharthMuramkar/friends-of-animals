@@ -39,7 +39,7 @@ describe("sniffContentType", () => {
     expect(sniffContentType(heif)).toBe("image/heif");
   });
 
-  it("doesn't take an AVIF or a video for a HEIF, and takes the video for one (#86)", () => {
+  it("doesn't take an AVIF or a video for a HEIF, and takes the video for one", () => {
     const avif = new Uint8Array(24);
     avif.set(bytes(0, 0, 0, 24), 0);
     avif.set(ascii("ftypmif1"), 4);
@@ -51,7 +51,7 @@ describe("sniffContentType", () => {
     expect(sniffContentType(mp4)).toBe("video/mp4");
   });
 
-  it("recognises the phone video fixtures (#86)", () => {
+  it("recognises the phone video fixtures", () => {
     expect(sniffContentType(readMediaFixture("gpsMov").subarray(0, 64))).toBe(
       "video/quicktime"
     );

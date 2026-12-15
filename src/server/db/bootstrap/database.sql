@@ -1,4 +1,4 @@
--- Rights inside FOA's database (#306, #316). Run by `pnpm db:bootstrap` as
+-- Rights inside FOA's database. Run by `pnpm db:bootstrap` as
 -- foa_migrator (the database's owner), connected to the database, after
 -- roles.sql and BEFORE the first migration. Idempotent.
 

@@ -1,4 +1,4 @@
-// Reminders seed data (#84): the seeded competitions are inserted rather
+// Reminders seed data: the seeded competitions are inserted rather
 // than published, so this plans their reminders the way publishing does:
 // one reminder_job row per offset still ahead, each with its delayed
 // `reminder.due` event. Nothing is sent now; a local worker left running

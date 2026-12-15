@@ -23,7 +23,7 @@ import {
 } from "../../_lib/form-state";
 import { AddChildForm } from "./_components/add-child-form";
 
-// Adding a child (#81), for a verified guardian. Anyone else is sent to
+// Adding a child, for a verified guardian. Anyone else is sent to
 // register or verify first.
 
 export async function generateMetadata(): Promise<Metadata> {

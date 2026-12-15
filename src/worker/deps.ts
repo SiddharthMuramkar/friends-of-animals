@@ -35,7 +35,7 @@ function cipherOnFirstUse(env: FieldKeyEnv): FieldCipher {
 
 /**
  * The blind index, made at its first use like the cipher: it keys an
- * announcement's external delivery by destination (#84).
+ * announcement's external delivery by destination.
  */
 function blindIndexOnFirstUse(env: FieldKeyEnv): BlindIndex {
   let index: BlindIndex | undefined;
@@ -118,7 +118,7 @@ export function workerOutboxDeps(
       isMedia && config.gotenbergUrl
         ? gotenbergPdfRenderer({ baseUrl: config.gotenbergUrl })
         : unconfiguredPdfRenderer,
-    // Refunds (#80), through the adapter the app picks for this
+    // Refunds, through the adapter the app picks for this
     // environment and keys: the fallback lives in this database.
     payments: paymentGatewayFor(
       {

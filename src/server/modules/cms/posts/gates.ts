@@ -1,5 +1,5 @@
 // What a post needs before it may go live, or stay live while it is
-// edited (#112): every field going live needs (checkPostFields, not as a
+// edited: every field going live needs (checkPostFields, not as a
 // draft), alt text for an uploaded cover, and a public copy of every
 // uploaded image it shows. Checked when it is scheduled or published, on
 // every edit of a scheduled or published post (its fields in updatePost,

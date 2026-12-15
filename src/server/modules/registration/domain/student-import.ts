@@ -1,5 +1,5 @@
-// The student import (#76) between reading the file and enrolling: each
-// row checked by the single-student rules (#75's prepareStudent), keyed as
+// The student import between reading the file and enrolling: each
+// row checked by the single-student rules (prepareStudent), keyed as
 // enrolling keys a student (./identity-key.ts) so the same child is
 // recognised twice, and, once the rows are enrolled, the counts and what
 // to report for every row that wasn't.
@@ -45,7 +45,7 @@ export type NotEnrolledRow = {
 };
 
 /**
- * Checks every row with `prepare` (#75's rules for one student) and keys
+ * Checks every row with `prepare` (rules for one student) and keys
  * the valid ones, so the plan can find a student twice.
  */
 export function prepareImportRows(

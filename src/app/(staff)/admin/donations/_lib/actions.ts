@@ -12,10 +12,10 @@ import { DomainError, errorSummaryForLogs } from "@/server/errors";
 
 import type { LinkFormState } from "./link-state";
 
-// The donation page's Server Actions (#106). Asking for and deciding a
+// The donation page's Server Actions. Asking for and deciding a
 // refund come back to the donation's page saying what happened (`done` or
 // `problem` in the query); a decision needs a second factor passed in the
-// last 10 minutes (#60), so a refusal sends finance to step up, then back.
+// last 10 minutes, so a refusal sends finance to step up, then back.
 // A new receipt link comes back to the form that asked, never in a URL.
 // Anything unexpected is logged by class only.
 

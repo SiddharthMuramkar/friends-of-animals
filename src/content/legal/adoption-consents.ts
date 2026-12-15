@@ -1,8 +1,8 @@
 import type { LegalDoc } from "./model";
 
-// DRAFT copy for an adopter's two consents (#130): sharing their contact
+// DRAFT copy for an adopter's two consents: sharing their contact
 // details with the listing organisation when they apply, and sharing their
-// success story. FOA approves the final words (HR-61) and staff publish
+// success story. FOA approves the final words and staff publish
 // them through /admin/consent-documents; previews seed this text as
 // version 1. Production has no version until FOA publishes one, so
 // applying there is refused until then. They are not policy pages, so they

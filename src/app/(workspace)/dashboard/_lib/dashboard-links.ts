@@ -1,7 +1,7 @@
 // Where each of a user's dashboards lives. The URL says which area is
 // open, so the switcher is a list of links and no "active role" is
 // stored. No area has its own route yet, so each is a section of
-// /dashboard; #73 (institutions), #95 (judging) and the rest point
+// /dashboard; (institutions), (judging) and the rest point
 // theirs at real routes here.
 
 import { ADMIN_HOME, APP_ROUTES, JUDGE_DASHBOARD } from "@/lib/app-routes";

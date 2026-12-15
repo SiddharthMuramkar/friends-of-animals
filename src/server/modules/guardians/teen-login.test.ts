@@ -494,7 +494,7 @@ describe("acceptTeenInvitation", () => {
     expect(await profileOf(h, teenId)).toMatchObject({ loginUserId: null });
   });
 
-  it("refuses an adult who registered themselves (#78): nothing is linked, and their roles stay as they were", async () => {
+  it("refuses an adult who registered themselves: nothing is linked, and their roles stay as they were", async () => {
     const h = await createHarness();
     const competition = await openToIndividuals(h);
     const arjun = await signedIn(h, ARJUN);

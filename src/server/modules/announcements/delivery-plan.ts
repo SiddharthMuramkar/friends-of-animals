@@ -1,5 +1,5 @@
 // The enabled routes and available channels used by preview, send and
-// fan-out (#84). The audience comes from loadAnnouncementAudience; this
+// fan-out. The audience comes from loadAnnouncementAudience; this
 // file decides, per contact, which of the announcement's routes and
 // channels reach them, so the counts a manager sees are the people the
 // fan-out sends to. Reminders (84b) plan their roster deliveries the same

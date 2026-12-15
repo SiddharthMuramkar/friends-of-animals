@@ -21,23 +21,23 @@ const ALLOWED_ENTRY_MOVES: ReadonlyArray<[EntryStatus | null, EntryStatus]> = [
   ["processing", "failed"],
   ["rejected", "processing"],
   ["failed", "processing"],
-  // The school round is finalised (#89): a picked entry is shortlisted and
+  // The school round is finalised: a picked entry is shortlisted and
   // goes straight on to FOA; every other entry is not shortlisted.
   ["submitted", "school_shortlisted"],
-  // Also the shortlist-only path (#91): a created entry goes on to FOA once
+  // Also the shortlist-only path: a created entry goes on to FOA once
   // its upload is live and its round is finished.
   ["school_shortlisted", "submitted_to_foa"],
   ["processing", "not_shortlisted"],
   ["rejected", "not_shortlisted"],
   ["failed", "not_shortlisted"],
   ["submitted", "not_shortlisted"],
-  // A typed essay (#86).
+  // A typed essay.
   [null, "submitted"],
-  // Shortlist-only scope (#91): the coordinator creates the entry in the
+  // Shortlist-only scope: the coordinator creates the entry in the
   // school round, already shortlisted. No upload outcome moves it, and it
   // is never not_shortlisted.
   [null, "school_shortlisted"],
-  // A competition manager reopens the school round (#90): each entry goes
+  // A competition manager reopens the school round: each entry goes
   // back to where it was before the round was decided.
   ["school_shortlisted", "submitted"],
   ["submitted_to_foa", "submitted"],
@@ -48,7 +48,7 @@ const ALLOWED_ENTRY_MOVES: ReadonlyArray<[EntryStatus | null, EntryStatus]> = [
   ["not_shortlisted", "submitted"],
   ["not_shortlisted", "rejected"],
   ["not_shortlisted", "failed"],
-  // FOA verification (#92): an individual entry is forwarded once
+  // FOA verification: an individual entry is forwarded once
   // submissions close; a verifier verifies it or sends it back; a
   // sent-back entry is resubmitted and waits for a verifier again.
   ["submitted", "submitted_to_foa"],
@@ -61,7 +61,7 @@ const ALLOWED_FILE_MOVES: ReadonlyArray<
   [EntryFileStatus | null, EntryFileStatus]
 > = [
   [null, "pending"],
-  // A typed essay (#86).
+  // A typed essay.
   [null, "live"],
   ["pending", "processing"],
   ["pending", "rejected"],

@@ -11,7 +11,7 @@ import type { IndividualRegistrationForm } from "@/server/modules/participants";
 
 import { RegistrationView } from "./_components/registration-view";
 
-// The individual register form (#78, #81), for a signed-in member: for
+// The individual register form, for a signed-in member: for
 // themselves, or with `?child=<id>` for a child they look after. A teen
 // whose login is linked, and a child, register with the name and date of
 // birth on their profile. It takes a date of birth, phone and address, so

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { startDatabaseWake } from "./database-wake";
 
 // <DatabaseWake /> calls startDatabaseWake once when its page mounts in a
-// Visitor's browser (#324 round 3). A link prefetch never mounts a page,
+// Visitor's browser. A link prefetch never mounts a page,
 // so it never wakes the database.
 
 describe("startDatabaseWake", () => {

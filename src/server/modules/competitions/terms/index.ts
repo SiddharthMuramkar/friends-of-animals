@@ -1,7 +1,7 @@
-// A competition's terms (#72): fees per participation route, an award
+// A competition's terms: fees per participation route, an award
 // scheme per planned round, and the consent document versions it pins.
 // Its use cases join `as(actor)` through `competitionTermsUseCases`;
-// the public read model (#70) and registration (#75, #77, #78) read
+// the public read model and registration read
 // through `publicCompetitionTerms` and `getRegistrationTerms`.
 
 import type { UseCaseContext } from "../../../use-cases";

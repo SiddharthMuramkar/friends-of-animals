@@ -55,7 +55,7 @@ const WAIT_ART: Partial<Record<PrimaryAction, SiteArtId>> = {
 };
 
 /**
- * A route's fee: the competition's own (#72) when its terms are read, else
+ * A route's fee: the competition's own when its terms are read, else
  * the card's (a sample's amount, or a placeholder).
  */
 async function Fee({
@@ -440,7 +440,7 @@ export async function CompetitionDetail({
                 <Fee fee={self.fee} line={termsFee("individual")} />
               </p>
               {/* Recommend the school route via the chooser only when
-                  that route is also offered by this competition (#78). */}
+                  that route is also offered by this competition.*/}
               {registration ? (
                 <ButtonLink
                   href={

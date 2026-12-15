@@ -125,7 +125,7 @@ export function afterSetRoundAwards(
 
 /**
  * Where a change refused for want of a second factor sends the manager:
- * fees are money, so they step up (#60), then come back to this page to
+ * fees are money, so they step up, then come back to this page to
  * save again. Null for anything else.
  */
 export function secondFactorRedirect(

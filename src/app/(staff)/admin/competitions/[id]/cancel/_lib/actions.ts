@@ -15,8 +15,8 @@ import { isCompetitionId } from "@/server/modules/competitions/manage";
 
 import { afterCancel, type CancelFormState } from "./form-state";
 
-// The cancel page's Server Action (#80). Cancelling moves money, so the
-// use case asks for a second factor passed in the last 10 minutes (#60): a
+// The cancel page's Server Action. Cancelling moves money, so the
+// use case asks for a second factor passed in the last 10 minutes: a
 // refusal sends the super admin to step up, then back to the page to send
 // it again. Anything unexpected is logged by class only and shown as
 // "nothing was cancelled".

@@ -1,4 +1,4 @@
-// The public pages' CMS content (#111): the home page, about and impact
+// The public pages' CMS content: the home page, about and impact
 // show their document through here, typed by its kind: the published
 // revision, or in Draft Mode the open draft for a content manager (111a's
 // loadShownDocument); the contact page shows the facts' preview status.

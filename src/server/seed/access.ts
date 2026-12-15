@@ -1,4 +1,4 @@
-// Access seed data (#59): grants, so previews have a super admin, a staff
+// Access seed data: grants, so previews have a super admin, a staff
 // admin and a member with several roles across scopes. Loads under plain
 // Node (the seed script): relative imports only, no "server-only".
 

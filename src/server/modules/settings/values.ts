@@ -1,4 +1,4 @@
-// The rules for setting values (#62), free of the database: which value
+// The rules for setting values, free of the database: which value
 // applies, whether a submitted value is allowed, and what a change
 // records. The settings use cases and the typed accessor build on these.
 //

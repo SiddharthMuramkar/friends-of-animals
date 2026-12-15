@@ -91,7 +91,7 @@ describe("checkoutPageHeaders", () => {
     expect(matching(pathname)).toHaveLength(1);
   });
 
-  it("does the same on an adult's own pay page (#78)", () => {
+  it("does the same on an adult's own pay page", () => {
     const { pathname } = new URL(
       payMyRegistrationPath("0193a8f0-0000-7000-8000-000000000001"),
       "http://localhost:3000"
@@ -106,7 +106,7 @@ describe("checkoutPageHeaders", () => {
     });
   });
 
-  it("does the same on a donation's checkout (#106), and not on /donate", () => {
+  it("does the same on a donation's checkout, and not on /donate", () => {
     const { pathname } = new URL(
       donationCheckoutPath(
         "0193a8f0-0000-7000-8000-000000000001",

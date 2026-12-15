@@ -9,7 +9,7 @@ import { as, currentActor } from "@/server/app";
 
 /**
  * Staff pages open only for a signed-in user whose staff roles' second
- * factor is in order (#60): one without a factor is sent to enrol, one who
+ * factor is in order: one without a factor is sent to enrol, one who
  * hasn't passed it in this session to pass it, each then back here.
  * Someone without a staff role passes; each page still checks its own
  * permission. Reads the session, so it renders under <Suspense>.

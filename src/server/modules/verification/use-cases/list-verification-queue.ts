@@ -1,4 +1,4 @@
-// listVerificationQueue({ competitionId?, route? }) (#92): the FOA
+// listVerificationQueue({ competitionId?, route? }): the FOA
 // verifier's queue: every entry waiting for verification
 // (`submitted_to_foa`), from both routes, oldest arrival first. An entry
 // arrives when its school round is finalised (school route), when

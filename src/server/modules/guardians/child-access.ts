@@ -1,4 +1,4 @@
-// Which children a guardian may act for (#81): those an active
+// Which children a guardian may act for: those an active
 // guardian_link joins to the acting user's guardian record. The guardian
 // policy's per-child rule (./policy.ts) allows a guardian acting on a
 // child whose owner, as this file reports it, is themselves.

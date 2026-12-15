@@ -28,12 +28,12 @@ const CONTEXT: EnrolmentContext = {
 };
 
 const TOOLS: PrepareStudentTools = {
-  // Stands in for #58's E.164 normaliser: ten digits from 6-9, +91 optional.
+  // Stands in E.164 normaliser: ten digits from 6-9, +91 optional.
   normalisePhone: (raw) => {
     const digits = raw.replace(/[\s-]/g, "").replace(/^\+91/, "");
     return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
   },
-  // Shows what is hashed under which purpose: #58's blind index is a keyed
+  // Shows what is hashed under which purpose: the blind index is a keyed
   // HMAC of exactly these two.
   blindIndex: { of: (purpose, value) => `hmac(${purpose}, ${value})` },
 };

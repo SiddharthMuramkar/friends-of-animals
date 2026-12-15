@@ -1,7 +1,7 @@
 // The relay: claims the deliveries that are due, runs their handlers and
 // settles each one (./retry-policy.ts): dispatched, pending again after a
 // backoff, or failed and kept for staff to see. The same code runs in the
-// VPS worker (#61's worker runtime), the preview drain route and the Seam 1
+// VPS worker (worker runtime), the preview drain route and the unit-test
 // harness (`h.drain()`), so tests drain with the real relay on PGlite.
 //
 // Every time comes from the injected clock, never SQL now(), so the fake
@@ -319,7 +319,7 @@ async function run(deps: OutboxDeps, row: OutboxRow): Promise<DeliveryOutcome> {
     if (error instanceof DeferredDelivery)
       return { ok: false, error: error.message, deferredUntil: error.until };
     // Providers can include rendered copy and personal details in their
-    // diagnostics, and an announcement's copy can name help contacts (#84).
+    // diagnostics, and an announcement's copy can name help contacts.
     return {
       ok: false,
       error:
