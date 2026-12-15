@@ -2652,7 +2652,7 @@ This historical register records 51 unresolved owner items. "Later" entries are 
 
 ## How to work a ticket
 
-The only git remote is `foa`, not `origin`. Paths assume the clone is `/root/friends-of-animals`, so worktrees land beside it as `/root/foa-<n>`. Issue-tracker rules are also in [`CLAUDE.md`](CLAUDE.md).
+The only git remote is `foa`, not `origin`. Worktrees live inside the repo at `.claude/worktrees/<branch-with-slashes-as-hyphens>` (see [`AGENTS.md`](AGENTS.md)). Issue-tracker rules are also in [`CLAUDE.md`](CLAUDE.md).
 
 ### The loop
 
@@ -2660,12 +2660,11 @@ The only git remote is `foa`, not `origin`. Paths assume the clone is `/root/fri
    ```sh
    gh api repos/SiddharthMuramkar/friends-of-animals/issues/<n> --jq .issue_dependencies_summary.blocked_by   # 0
    ```
-2. **Fetch and branch** in a fresh worktree from the latest `main`. Branch names are `ticket/<n>-<slug>`:
+2. **Fetch and branch** in a fresh worktree from the latest `main`. Branch names are `ticket/<n>-<slug>`, so the worktree path is `.claude/worktrees/ticket-<n>-<slug>` (run from the repository root):
    ```sh
-   cd /root/friends-of-animals
    git fetch foa
-   git worktree add ../foa-<n> -b ticket/<n>-<slug> foa/main
-   cd ../foa-<n>
+   git worktree add -b ticket/<n>-<slug> .claude/worktrees/ticket-<n>-<slug> foa/main
+   cd .claude/worktrees/ticket-<n>-<slug>
    ```
 3. **Read the issue and its context:** `gh issue view <n> --json number,title,body,labels,comments`. Read the matching module in [Domain modules](#domain-modules), the unit scope on the board,. Use `GLOSSARY.md` words; call out anything that contradicts an ADR. Read the Next.js docs in `node_modules/next/dist/docs/` before writing Next code (`AGENTS.md`).
 4. **Install.** Each worktree needs its own `node_modules`:
@@ -2690,10 +2689,9 @@ The only git remote is `foa`, not `origin`. Paths assume the clone is `/root/fri
    gh pr update-branch <pr>
    gh pr merge <pr> --merge          # or --merge --auto
    ```
-10. **Clean up:**
+10. **Clean up** from the repository root:
     ```sh
-    cd /root/friends-of-animals
-    git worktree remove ../foa-<n>
+    git worktree remove .claude/worktrees/ticket-<n>-<slug>
     git branch -D ticket/<n>-<slug>
     git fetch foa --prune
     ```

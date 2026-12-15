@@ -28,6 +28,7 @@ next-env.d.ts
 .pnpm-store
 *.db-shm
 .claude/settings.local.json
+.claude/worktrees/
 
 # JetBrains
 /.idea/
