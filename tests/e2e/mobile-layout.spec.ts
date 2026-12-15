@@ -270,6 +270,8 @@ test("resizing an open menu hands focus to the desktop navigation", async ({
   await desktopNav.getByRole("link", { name: "Schools" }).click();
   await expect(page).toHaveURL(/\/schools$/);
 
+  // The URL changes before the browser finishes the navigation transition.
+  await page.evaluate(() => document.activeViewTransition?.finished);
   await page.setViewportSize({ width: 844, height: 320 });
   await trigger.click();
   await expect(menu).toBeVisible();
