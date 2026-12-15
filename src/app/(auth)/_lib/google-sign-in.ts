@@ -70,6 +70,7 @@ export function googleSignInFailure(
   error:
     | "unavailable"
     | "invalid_state"
+    | "cancelled"
     | "provider_error"
     | "rate_limited"
     | "no_account",

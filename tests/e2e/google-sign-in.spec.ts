@@ -94,14 +94,21 @@ test("an existing member can sign in through the Google fake", async ({
       const state = callback.searchParams.get("state") ?? "";
       const wrongState = (state.startsWith("A") ? "B" : "A") + state.slice(1);
       callback.searchParams.set("state", wrongState);
+      callback.searchParams.delete("code");
+      callback.searchParams.set("error", "access_denied");
       await page.goto(callback.href);
       await expect(page).toHaveURL(/\/sign-in\?googleError=invalid_state$/);
       await expect(signInError).toContainText("Please start again.");
 
       callback.searchParams.set("state", state);
-      callback.searchParams.delete("code");
-      callback.searchParams.set("error", "access_denied");
       await page.goto(callback.href);
+      await expect(page).toHaveURL(/\/sign-in\?googleError=cancelled$/);
+      await expect(signInError).toContainText("Google sign-in was cancelled.");
+
+      const providerFailure = await pendingCallback(page);
+      providerFailure.searchParams.delete("code");
+      providerFailure.searchParams.set("error", "server_error");
+      await page.goto(providerFailure.href);
       await expect(page).toHaveURL(/\/sign-in\?googleError=provider_error$/);
       await expect(signInError).toContainText(
         "Google sign-in couldn't be completed."
