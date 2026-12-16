@@ -6,6 +6,7 @@ import {
   guardianChildTimelinePath,
   guardianChildVolunteerPath,
 } from "../../../lib/app-routes";
+import { ROUTES } from "../../../lib/routes";
 
 export const INVITATION_ACTIONS = [
   "join_community",
@@ -13,6 +14,7 @@ export const INVITATION_ACTIONS = [
   "start_club",
   "join_campaigns",
   "attend_events",
+  "future_competitions",
 ] as const;
 export type InvitationAction = (typeof INVITATION_ACTIONS)[number];
 export type InvitationRecipient = {
@@ -60,6 +62,7 @@ export function actionDestination(
     return recipient.relation === "self"
       ? CLUB_APPLY
       : guardianChildPath(recipient.profileId);
+  if (action === "future_competitions") return ROUTES.competitions.path;
   // The public listing includes campaigns and events; their registration
   // page explicitly allows an authorized guardian to select the child.
   return "/events";

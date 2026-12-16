@@ -202,6 +202,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/modules/participants/index.ts` (D12)
 - `src/lib/app-routes.ts` (D12)
 - `messages/en-IN/adminLedgerPeriods.json` (D22)
+- `messages/en-IN/competitionInvitations.json` (D26)
 
 ---
 
@@ -977,14 +978,19 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D26. "Future contests" in post-contest invitations
 
-- **Status:** TODO
-- **Where (unverified):** `INVITATION_ACTIONS` in `src/server/modules/invitations/queue.ts:22-126` has no future-contests action.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/invitations/actions.ts`, `src/server/modules/invitations/queue.ts`, `messages/en-IN/competitionInvitations.json`.
 - **Do:** add one that links to `/competitions`. `invitations.enabled` stays off.
 - **Tests:** the action is offered and links correctly.
 - **Files touched:**
+  - `src/server/modules/invitations/actions.ts`
+  - `src/server/modules/invitations/invitations.test.ts`
+  - `messages/en-IN/competitionInvitations.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/invitations/invitations.test.ts` (verified `future_competitions` is offered in post-contest invitations and links to `/competitions`; `invitations.enabled` stays off by default).
+- **Commit:** `D26: add future_competitions action to post-contest invitations`
 - **Notes:**
+  - Added `"future_competitions"` action linking to `"/competitions"` in `INVITATION_ACTIONS` with localized copy in `messages/en-IN/competitionInvitations.json`; `invitations.enabled` stays off.
 
 #### D27. Contest eligibility text
 
@@ -1128,6 +1134,7 @@ _(Empty)_
 - 2026-12-16: D22 DONE — routed high-value ledger reversals through the two-approver `finance_approval` flow while keeping below-threshold reversals immediate.
 - 2026-12-16: D24 DONE — added `prefillAnnouncementFields` & `getAnnouncementPrefill` to pre-fill all 8 announcement composer fields from competition metadata while keeping them editable.
 - 2026-12-16: D25 DONE — added print stylesheet classes and a Print button to `/institution/competitions/[code]/judging-guide` reusing `PrintButton`.
+- 2026-12-16: D26 DONE — added `future_competitions` action linking to `/competitions` in post-contest invitations (`invitations.enabled` stays off).
 
 ---
 

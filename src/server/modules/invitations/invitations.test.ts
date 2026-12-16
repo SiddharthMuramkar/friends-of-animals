@@ -143,6 +143,7 @@ it("guards the worker and pilot use cases, uses true immutable publication, and 
     "start_club",
     "join_campaigns",
     "attend_events",
+    "future_competitions",
   ]);
   const visitor = h.as(h.visitor());
   await expect(visitor.myCompetitionInvitations()).rejects.toMatchObject({
@@ -168,6 +169,7 @@ it("guards the worker and pilot use cases, uses true immutable publication, and 
     start_club: "/clubs/apply",
     join_campaigns: "/events",
     attend_events: "/events",
+    future_competitions: "/competitions",
   }) as [(typeof invite.actions)[number], string][]) {
     expect(
       await api.acceptCompetitionInvitation({
@@ -346,6 +348,7 @@ it("routes linked minors and unknown ages only to verified guardians, skips nonc
     "join_community",
     "join_campaigns",
     "attend_events",
+    "future_competitions",
   ]);
   expect(
     await h.as(unknown.actor).acceptCompetitionInvitation({
