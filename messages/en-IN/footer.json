@@ -13,20 +13,8 @@
     "links": {
       "schools": "For schools",
       "transparency": "Our accounts",
-      "events": "Events and campaigns"
-    },
-    "helplines": {
-      "title": "If a child is in danger",
-      "intro": "Call straight away. You can also tell a teacher or another adult you trust.",
-      "emergency": "Emergency",
-      "childline": "Childline",
-      "cyber": "Online harm",
-      "cyberOr": "or",
-      "safeguarding": "How we keep children safe",
-      "emergencyNumber": "112",
-      "childlineNumber": "1098",
-      "cyberNumber": "1930",
-      "cyberSite": "cybercrime.gov.in"
+      "events": "Events and campaigns",
+      "safeguarding": "Keeping children safe"
     },
     "sampleNote": "This is a test site. Anything tagged “Sample” is example content, not a real competition, person or number.",
     "copyright": "© {year} Friends of Animals"

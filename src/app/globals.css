@@ -576,6 +576,56 @@
     color: var(--link-hover);
     text-decoration-thickness: 0.14em;
   }
+
+  /* Full-bleed tinted section bands fade softly to transparent at their top
+     and bottom edges instead of cutting sharply into neighbouring bands.
+     Capping each ramp at 20% keeps a >=60% solid core on short mobile bands. */
+  .section-band {
+    --band-fade: clamp(2rem, 6vh, 5rem);
+    --band-top: transparent;
+    --band-bottom: transparent;
+
+    background-color: transparent;
+    background-image: linear-gradient(
+      to bottom,
+      var(--band-top) 0,
+      var(--band-colour) min(var(--band-fade), 20%),
+      var(--band-colour) max(calc(100% - var(--band-fade)), 80%),
+      var(--band-bottom) 100%
+    );
+  }
+
+  @supports (
+    background-image: linear-gradient(to bottom in oklab, transparent, black)
+  ) {
+    .section-band {
+      background-image: linear-gradient(
+        to bottom in oklab,
+        var(--band-top) 0,
+        var(--band-colour) min(var(--band-fade), 20%),
+        var(--band-colour) max(calc(100% - var(--band-fade)), 80%),
+        var(--band-bottom) 100%
+      );
+    }
+  }
+
+  /* Keep the top edge solid where a page opens directly under the header. */
+  main > section.section-band:first-of-type:not(article ~ section),
+  main
+    > article:first-of-type:not(section ~ article)
+    > section.section-band:first-of-type {
+    --band-top: var(--band-colour);
+  }
+
+  /* Adjacent tinted bands meet directly without a pale sliver between them.
+     Two rules so Firefox 111-120 (no :has()) still drops the second band's
+     top fade. */
+  .section-band:has(+ .section-band) {
+    --band-bottom: var(--band-colour);
+  }
+  .section-band + .section-band {
+    --band-top: var(--band-colour);
+  }
 }
 
 /*
