@@ -4,7 +4,11 @@ import { authorize } from "../../access/can";
 import { galleryItem, type GalleryItemRow } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
 import { ObjectMissingError } from "../../ports/storage";
-import { liveGallerySource } from "./evidence";
+import {
+  liveGallerySource,
+  liveGallerySources,
+  type LiveGallerySource,
+} from "./evidence";
 
 export const galleryPath = (itemId: string) => `/gallery/${itemId}`;
 export const galleryMediaPath = (itemId: string) => `/media/gallery/${itemId}`;
@@ -21,9 +25,10 @@ export async function galleryRow(
     .where(eq(galleryItem.id, itemId));
   return row ?? null;
 }
-async function toPublic(ctx: UseCaseContext, row: GalleryItemRow) {
-  const source = await liveGallerySource(ctx, row);
-  if (!source?.image) return null;
+function formatPublicGalleryItem(
+  row: GalleryItemRow,
+  source: LiveGallerySource
+) {
   return {
     itemId: row.id,
     title: row.title,
@@ -44,6 +49,15 @@ async function toPublic(ctx: UseCaseContext, row: GalleryItemRow) {
       sampleIllustration: source.image.sampleIllustration,
     },
   };
+}
+async function toPublic(ctx: UseCaseContext, row: GalleryItemRow) {
+  const source = await liveGallerySource(ctx, row);
+  if (!source?.image || !source.thumbnail) return null;
+  return formatPublicGalleryItem(row, {
+    ...source,
+    image: source.image,
+    thumbnail: source.thumbnail,
+  });
 }
 export type PublicGalleryItem = NonNullable<
   Awaited<ReturnType<typeof toPublic>>
@@ -75,6 +89,7 @@ export async function listPublicGallery(
   // Use the exact live projection gate for both, retaining only distinct
   // public values and one page of items. Featured artwork needs no facets.
   const collectFacets = !options.featured;
+  const batchSize = collectFacets ? 500 : Math.max(limit * 2, 12);
   while (collectFacets || items.length <= limit) {
     const rows = await ctx.db
       .select()
@@ -82,41 +97,38 @@ export async function listPublicGallery(
       .where(
         and(
           eq(galleryItem.status, "published"),
+          eq(galleryItem.reviewed, true),
           options.featured ? eq(galleryItem.featured, true) : undefined,
           cursor ? lt(galleryItem.id, cursor) : undefined
         )
       )
       .orderBy(desc(galleryItem.id))
-      .limit(12);
-    for (
-      let i = 0;
-      i < rows.length && (collectFacets || items.length <= limit);
-      i += 6
-    ) {
-      const projected = await Promise.all(
-        rows.slice(i, i + 6).map((r) => toPublic(ctx, r))
-      );
-      for (const item of projected) {
-        if (!item) continue;
-        const recognition = item.recognition?.value ?? "none";
-        if (collectFacets) {
-          competitions.set(item.competition.slug, item.competition);
-          disciplines.add(item.discipline);
-          categories.add(item.category);
-          recognitions.add(recognition);
-        }
-        if (
-          items.length <= limit &&
-          (!after || item.itemId < after) &&
-          (!input.competition || item.competition.slug === input.competition) &&
-          (!input.discipline || item.discipline === input.discipline) &&
-          (!input.category || item.category === input.category) &&
-          (!input.recognition || recognition === input.recognition)
-        )
-          items.push(item);
+      .limit(batchSize);
+    if (rows.length === 0) break;
+    const sources = await liveGallerySources(ctx, rows);
+    for (const row of rows) {
+      if (!collectFacets && items.length > limit) break;
+      const source = sources.get(row.id);
+      if (!source) continue;
+      const item = formatPublicGalleryItem(row, source);
+      const recognition = item.recognition?.value ?? "none";
+      if (collectFacets) {
+        competitions.set(item.competition.slug, item.competition);
+        disciplines.add(item.discipline);
+        categories.add(item.category);
+        recognitions.add(recognition);
       }
+      if (
+        items.length <= limit &&
+        (!after || item.itemId < after) &&
+        (!input.competition || item.competition.slug === input.competition) &&
+        (!input.discipline || item.discipline === input.discipline) &&
+        (!input.category || item.category === input.category) &&
+        (!input.recognition || recognition === input.recognition)
+      )
+        items.push(item);
     }
-    if (rows.length < 12) break;
+    if (rows.length < batchSize) break;
     cursor = rows.at(-1)?.id;
   }
   return {

@@ -784,14 +784,19 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D16. The gallery page loads everything (N+1 query)
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/gallery/read.ts:78-121`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/gallery/read.ts:78-121`, `src/server/modules/gallery/evidence.ts:28-181`.
 - **Do:** fetch with batches or joins; same results, same filters.
 - **Tests:** same output as before; the number of queries no longer grows with the number of items.
 - **Files touched:**
+  - `src/server/modules/gallery/evidence.ts`
+  - `src/server/modules/gallery/read.ts`
+  - `src/server/modules/gallery/list-batching.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/gallery/list-batching.test.ts` (verifies identical results/filters/safeguarding exclusions and constant O(1) SQL query count `<= 10` for 3 vs 13 gallery items, down from 61 vs 242).
+- **Commit:** `D16: batch public gallery queries to eliminate N+1 reads`
 - **Notes:**
+  - Added `liveGallerySources(ctx, items)` batching entry facts, pinned consent docs, consent events/forms, verified guardian links, live entry files/derivatives, and published awards via `inArray` into `Map`/`Set` lookups; kept `eligibleEntry(..., lock)` and `liveGallerySource` intact for single-item mutations/reads.
 
 #### D17. Gallery credits
 
@@ -1044,6 +1049,7 @@ _(Empty)_
 - 2026-12-16: D2 DONE — filtered entry submission disciplines by `competition_category` for `(competitionId, ageGroupId)` with defensive guards in `start-entry-upload.ts` and `submit-essay-text.ts`.
 - 2026-12-16: D5 DONE — emitted `entry.submitted` once when a shortlist-only entry's first file becomes live (`submission.ts`, `store.ts`, `shortlisted-entry-receipt.test.ts`).
 - 2026-12-16: D15 NOT-REAL — verified `overdue` rounds are intentionally editable until finalised or `closed_on_behalf`; added lock-in test (`shortlist-only-overdue.test.ts`).
+- 2026-12-16: D16 DONE — added batched `liveGallerySources` in `gallery/evidence.ts` & `gallery/read.ts`, reducing public gallery queries from O(N) (242 for 13 items) to constant O(1) (`<= 10`).
 
 ---
 
