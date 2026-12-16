@@ -66,6 +66,19 @@ for (const width of [390, 1440]) {
       ).toHaveAttribute("href", item.href);
     }
     await expect(
+      footer.getByRole("link", { name: "Keeping children safe", exact: true })
+    ).toHaveAttribute("href", "/safeguarding");
+    await expect(
+      footer.getByRole("link", {
+        name: "Child protection policy",
+        exact: true,
+      })
+    ).toHaveAttribute("href", "/child-protection-policy");
+    await expect(footer.getByText("If a child is in danger")).toHaveCount(0);
+    await expect(footer.getByText("1098")).toHaveCount(0);
+    await expect(footer.getByText("1930")).toHaveCount(0);
+    await expect(footer.getByText("cybercrime.gov.in")).toHaveCount(0);
+    await expect(
       footer.getByRole("link", { name: "Verify a certificate", exact: true })
     ).toHaveAttribute("href", "/verify");
     await expect(
