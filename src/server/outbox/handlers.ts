@@ -116,6 +116,7 @@ import {
   queueFamilyOutcomes,
   sendFamilyOutcome,
 } from "../modules/school-round/family-outcomes";
+import type { OffsiteBucketConnector } from "../modules/offsite-copy/schedule";
 import type { Clock } from "../ports/clock";
 import type { ErrorReporter } from "../ports/errors";
 import { runNightlyStep } from "./nightly-jobs";
@@ -163,6 +164,11 @@ export type OutboxDeps = {
   pdf: PdfRenderer;
   /** Sends approved refunds and reads them back.*/
   payments: PaymentGateway;
+  /** Optional off-site backup env/bucket overrides; defaults to process.env and S3. */
+  offsiteCopy?: {
+    env?: Record<string, string | undefined>;
+    connect?: OffsiteBucketConnector;
+  };
 } & Pick<Deps, "appEnv">;
 
 /** The event a handler listens to, from SUBSCRIBERS. */
@@ -219,6 +225,7 @@ export const HANDLERS: Handlers = {
   "nightly.privacy_overdue": runNightlyStep,
   "nightly.reminders_sync": runNightlyStep,
   "nightly.solo_judging_recovery": runNightlyStep,
+  "nightly.offsite_copy": runNightlyStep,
   "community.record_results": async (deps, { payload }) => {
     await recordPublishedEngagement(
       { ...deps, actor: { kind: "system", process: "worker" } },

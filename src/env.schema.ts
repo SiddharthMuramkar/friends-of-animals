@@ -388,6 +388,19 @@ const fileProcessingVariables = {
     .pipe(z.array(fileProcessingStep)),
 };
 
+/** Leave the nightly R2-to-B2 off-site backup off until B2 credentials are configured. */
+const offsiteCopyVariables = {
+  OFFSITE_COPY_ENABLED: z
+    .enum(["true", "false"], {
+      error: 'must be "true" or "false" (or unset)',
+    })
+    .default("false")
+    .transform((value) => value === "true"),
+};
+
+/** Whether the nightly off-site copy job is switched on; default off. */
+export const offsiteCopyEnvSchema = z.object(offsiteCopyVariables);
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
@@ -658,6 +671,7 @@ export const envSchema = z
     ...secretVariables,
     ...storageVariables,
     ...fileProcessingVariables,
+    ...offsiteCopyVariables,
     ...razorpayVariables,
     ...resendVariables,
     ...errorTrackingVariables,

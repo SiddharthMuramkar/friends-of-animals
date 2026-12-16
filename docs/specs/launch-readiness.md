@@ -203,6 +203,10 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/lib/app-routes.ts` (D12)
 - `messages/en-IN/adminLedgerPeriods.json` (D22)
 - `messages/en-IN/competitionInvitations.json` (D26)
+- `.env.example` (B2)
+- `src/env.schema.ts` (B2)
+- `src/server/outbox/events.ts` (B2)
+- `src/server/outbox/handlers.ts` (B2)
 
 ---
 
@@ -509,14 +513,34 @@ These stay switched off in production. The goal: when a human switches them on, 
 
 #### B2. Off-site backup: a switch instead of hard-coded off
 
-- **Status:** TODO
-- **Where (unverified):** `offsite_copy` (R2 to B2) is hard-coded `"disabled"` in `src/server/outbox/nightly.ts:16` and `src/server/modules/offsite-copy/schedule.ts:1-3,88-93`.
+- **Status:** DONE
+- **Where (verified):** `src/server/outbox/nightly.ts`, `src/server/outbox/nightly-policy.ts`, `src/server/outbox/nightly-jobs.ts`, `src/server/outbox/nightly-monitor.ts`, `src/server/modules/offsite-copy/config.ts`, `src/server/modules/offsite-copy/errors.ts`, `src/server/modules/offsite-copy/schedule.ts`.
 - **Do:** read an on/off switch from config (follow how similar infrastructure switches work in this repo: an env var or the settings catalogue), default off. Switched on with missing credentials → a clear error, not a silent skip. Add any new env vars to `.env.example` with empty values and a comment.
 - **Tests:** off by default; on → scheduled; on without credentials → clear error.
 - **Files touched:**
+  - `src/env.schema.ts`
+  - `.env.example`
+  - `src/server/modules/offsite-copy/config.ts`
+  - `src/server/modules/offsite-copy/config.test.ts`
+  - `src/server/modules/offsite-copy/errors.ts`
+  - `src/server/modules/offsite-copy/schedule.ts`
+  - `src/server/modules/offsite-copy/schedule.test.ts`
+  - `src/server/outbox/events.ts`
+  - `src/server/outbox/handlers.ts`
+  - `src/server/outbox/nightly-policy.ts`
+  - `src/server/outbox/nightly-jobs.ts`
+  - `src/server/outbox/nightly-monitor.ts`
+  - `src/server/outbox/nightly.ts`
+  - `src/server/outbox/nightly.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/offsite-copy/config.test.ts`: default-off, invalid flag, restore-while-disabled, and `env.schema` `OFFSITE_COPY_ENABLED` tests; updated existing enabled-path fixtures (Rule 8) to pass `OFFSITE_COPY_ENABLED: "true"`.
+  - `src/server/modules/offsite-copy/schedule.test.ts`: default-off skip, error message env-var-naming / no-secret-leak tests; updated enabled-path fixtures (Rule 8) to pass `OFFSITE_COPY_ENABLED: "true"`.
+  - `src/server/outbox/nightly.test.ts`: updated disposition assertion (`offsite_copy` -> `"nightly.offsite_copy"`), retry policy assertions, and 3 end-to-end nightly tests (off by default, on + mocked buckets copies R2->B2, on without credentials fails loudly with `OffsiteCopyNotConfiguredError` and reports to `deps.errors` without leaking secret values).
+- **Commit:** `B2: gate nightly off-site backup behind OFFSITE_COPY_ENABLED switch`
 - **Notes:**
+  - `OFFSITE_COPY_ENABLED` defaults to OFF (`false`). `pnpm offsite:restore` remains usable while nightly copy is off.
+  - Updated `nightly-monitor.ts` query to track `ALL_NIGHTLY_JOBS` while keeping `NIGHTLY_JOBS.every(...)` for core jobs so Sentry cron check-ins reflect optional `nightly.offsite_copy` when enabled without breaking default-off runs.
+  - F1 runbook note: `RUN_BUDGET_MS` is 2h while Vercel's `/api/queues/outbox` `maxDuration` is 180s (below the 5m lease); copied objects are recorded incrementally so retries resume idempotently, though large initial backfills should be seeded/run off-Vercel or paginated before relying solely on Vercel callbacks.
 
 #### B3. The ClamAV sandbox snapshot expires after 48 hours
 
@@ -1135,6 +1159,7 @@ _(Empty)_
 - 2026-12-16: D24 DONE — added `prefillAnnouncementFields` & `getAnnouncementPrefill` to pre-fill all 8 announcement composer fields from competition metadata while keeping them editable.
 - 2026-12-16: D25 DONE — added print stylesheet classes and a Print button to `/institution/competitions/[code]/judging-guide` reusing `PrintButton`.
 - 2026-12-16: D26 DONE — added `future_competitions` action linking to `/competitions` in post-contest invitations (`invitations.enabled` stays off).
+- 2026-12-16: B2 DONE — wired nightly `offsite_copy` behind default-off `OFFSITE_COPY_ENABLED` env switch, failing loudly with `OffsiteCopyNotConfiguredError` when enabled without credentials.
 
 ---
 

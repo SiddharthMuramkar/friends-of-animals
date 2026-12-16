@@ -15,6 +15,7 @@ import { runScheduledOffsiteCopy } from "./schedule";
 
 const PRODUCTION = {
   APP_ENV: "production",
+  OFFSITE_COPY_ENABLED: "true",
   OFFSITE_SOURCE_BUCKETS: "foa-files-prod",
   R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
   OFFSITE_R2_ACCESS_KEY_ID: "r2-read-key",
@@ -40,21 +41,48 @@ describe("the offsite_copy schedule", () => {
 });
 
 describe("runScheduledOffsiteCopy", () => {
-  it("does nothing outside production", async () => {
+  it("skips cleanly by default when OFFSITE_COPY_ENABLED is unset or false", async () => {
     const h = await createHarness();
 
     await runScheduledOffsiteCopy(
       h.deps,
       { finalAttempt: true },
-      { env: { APP_ENV: "ci" }, connect: noBuckets }
+      { env: { APP_ENV: "production" }, connect: noBuckets }
+    );
+    await runScheduledOffsiteCopy(
+      h.deps,
+      { finalAttempt: true },
+      {
+        env: { ...PRODUCTION, OFFSITE_COPY_ENABLED: "false" },
+        connect: noBuckets,
+      }
     );
 
     expect(h.errors.reported).toEqual([]);
   });
 
-  it("fails in production without its settings, and reports it on the final attempt", async () => {
+  it("does nothing outside production even when switched on", async () => {
     const h = await createHarness();
-    const env = { APP_ENV: "production", B2_KEY_ID: "b2-key-id" };
+
+    await runScheduledOffsiteCopy(
+      h.deps,
+      { finalAttempt: true },
+      {
+        env: { APP_ENV: "ci", OFFSITE_COPY_ENABLED: "true" },
+        connect: noBuckets,
+      }
+    );
+
+    expect(h.errors.reported).toEqual([]);
+  });
+
+  it("fails in production without its settings when switched on, and reports it on the final attempt", async () => {
+    const h = await createHarness();
+    const env = {
+      APP_ENV: "production",
+      OFFSITE_COPY_ENABLED: "true",
+      B2_KEY_ID: "b2-key-id",
+    };
 
     await expect(
       runScheduledOffsiteCopy(
@@ -72,6 +100,12 @@ describe("runScheduledOffsiteCopy", () => {
     ).catch((thrown: unknown) => thrown);
 
     expect(error).toBeInstanceOf(OffsiteCopyNotConfiguredError);
+    if (!(error instanceof OffsiteCopyNotConfiguredError)) {
+      throw new Error("expected OffsiteCopyNotConfiguredError");
+    }
+    expect(error.message).toContain("OFFSITE_SOURCE_BUCKETS is not set");
+    expect(error.message).toContain("B2_APPLICATION_KEY is not set");
+    expect(error.message).not.toContain("b2-key-id");
     expect(h.errors.reported).toEqual([
       expect.objectContaining({
         error,
@@ -92,7 +126,7 @@ describe("runScheduledOffsiteCopy", () => {
 
     await expect(
       runScheduledOffsiteCopy(h.deps, undefined, {
-        env: { APP_ENV: "production" },
+        env: { APP_ENV: "production", OFFSITE_COPY_ENABLED: "true" },
         connect: noBuckets,
       })
     ).rejects.toThrow(OffsiteCopyNotConfiguredError);

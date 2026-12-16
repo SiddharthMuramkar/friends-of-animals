@@ -4,13 +4,19 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { readOffsiteSettings, readRestoreSettings } from "./config";
+import { envSchema, offsiteCopyEnvSchema, parseEnv } from "@/env.schema";
+import {
+  isOffsiteCopyEnabled,
+  readOffsiteSettings,
+  readRestoreSettings,
+} from "./config";
 
 const ACCOUNT = "0123456789abcdef0123456789abcdef";
 
 /** What the Worker's environment holds once B2 and R2 exist. */
 const PRODUCTION = {
   APP_ENV: "production",
+  OFFSITE_COPY_ENABLED: "true",
   OFFSITE_SOURCE_BUCKETS: "foa-files-prod, foa-media-prod",
   R2_ACCOUNT_ID: ACCOUNT,
   OFFSITE_R2_ACCESS_KEY_ID: "r2-read-key",
@@ -88,14 +94,57 @@ describe("readOffsiteSettings", () => {
     ["local", "local"],
     [undefined, "local"],
   ])("needs nothing outside production (APP_ENV=%s)", (appEnv, expected) => {
-    expect(readOffsiteSettings({ APP_ENV: appEnv })).toEqual({
+    expect(
+      readOffsiteSettings({ APP_ENV: appEnv, OFFSITE_COPY_ENABLED: "true" })
+    ).toEqual({
       kind: "not_production",
       appEnv: expected,
     });
   });
 
-  it("names every variable production is missing", () => {
+  it("is disabled by default when OFFSITE_COPY_ENABLED is unset or false", () => {
+    expect(isOffsiteCopyEnabled({})).toBe(false);
+    expect(isOffsiteCopyEnabled({ OFFSITE_COPY_ENABLED: "" })).toBe(false);
+    expect(isOffsiteCopyEnabled({ OFFSITE_COPY_ENABLED: "false" })).toBe(false);
+    expect(isOffsiteCopyEnabled({ OFFSITE_COPY_ENABLED: "yes" })).toBe(false);
+    expect(isOffsiteCopyEnabled({ OFFSITE_COPY_ENABLED: "true" })).toBe(true);
+
     expect(readOffsiteSettings({ APP_ENV: "production" })).toEqual({
+      kind: "disabled",
+    });
+    expect(
+      readOffsiteSettings({
+        ...PRODUCTION,
+        OFFSITE_COPY_ENABLED: "false",
+      })
+    ).toEqual({ kind: "disabled" });
+    expect(
+      readOffsiteSettings({
+        ...PRODUCTION,
+        OFFSITE_COPY_ENABLED: undefined,
+      })
+    ).toEqual({ kind: "disabled" });
+  });
+
+  it("rejects an invalid OFFSITE_COPY_ENABLED value without repeating it", () => {
+    const settings = readOffsiteSettings({
+      APP_ENV: "production",
+      OFFSITE_COPY_ENABLED: "secret-flag-value",
+    });
+    expect(settings).toEqual({
+      kind: "invalid",
+      problems: ['OFFSITE_COPY_ENABLED must be "true" or "false"'],
+    });
+    expect(JSON.stringify(settings)).not.toContain("secret-flag-value");
+  });
+
+  it("names every variable production is missing when switched on", () => {
+    expect(
+      readOffsiteSettings({
+        APP_ENV: "production",
+        OFFSITE_COPY_ENABLED: "true",
+      })
+    ).toEqual({
       kind: "invalid",
       problems: [
         "OFFSITE_SOURCE_BUCKETS is not set",
@@ -221,5 +270,46 @@ describe("readRestoreSettings", () => {
         "OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY is not set",
       ],
     });
+  });
+
+  it("allows restore even when nightly copying is switched off", () => {
+    const { OFFSITE_COPY_ENABLED: _, ...disabled } = PRODUCTION;
+    expect(
+      readRestoreSettings({
+        ...disabled,
+        OFFSITE_RESTORE_R2_ACCESS_KEY_ID: "r2-write-key",
+        OFFSITE_RESTORE_R2_SECRET_ACCESS_KEY: "r2-write-secret",
+      })
+    ).toMatchObject({ ok: true, targetBucket: "foa-offsite" });
+  });
+});
+
+describe("OFFSITE_COPY_ENABLED in env.schema", () => {
+  const DATABASE_URL = "postgres://foa:foa@localhost:5432/foa";
+
+  it("defaults to false and accepts only true or false", () => {
+    expect(parseEnv(offsiteCopyEnvSchema, {}).OFFSITE_COPY_ENABLED).toBe(false);
+    expect(
+      parseEnv(offsiteCopyEnvSchema, { OFFSITE_COPY_ENABLED: "" })
+        .OFFSITE_COPY_ENABLED
+    ).toBe(false);
+    expect(
+      parseEnv(offsiteCopyEnvSchema, { OFFSITE_COPY_ENABLED: "false" })
+        .OFFSITE_COPY_ENABLED
+    ).toBe(false);
+    expect(
+      parseEnv(offsiteCopyEnvSchema, { OFFSITE_COPY_ENABLED: "true" })
+        .OFFSITE_COPY_ENABLED
+    ).toBe(true);
+    expect(parseEnv(envSchema, { DATABASE_URL }).OFFSITE_COPY_ENABLED).toBe(
+      false
+    );
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, OFFSITE_COPY_ENABLED: "true" })
+        .OFFSITE_COPY_ENABLED
+    ).toBe(true);
+    expect(() =>
+      parseEnv(offsiteCopyEnvSchema, { OFFSITE_COPY_ENABLED: "yes" })
+    ).toThrow(/OFFSITE_COPY_ENABLED/);
   });
 });

@@ -13,6 +13,7 @@ import { expirePendingDonationsPage } from "../modules/donations/expire";
 import { expireAbandonedRecurringDonationsPage } from "../modules/donations/recurring/cancel";
 import { expireFinanceRequestsPage } from "../modules/ledger/approvals";
 import { backfillLedgerPage } from "../modules/ledger/backfill";
+import { runScheduledOffsiteCopy } from "../modules/offsite-copy/schedule";
 import { flagOverduePrivacyRequests } from "../modules/privacy/requests/overdue";
 import { runWorkOSIdentityRetention } from "../modules/privacy/workos-identity-retention";
 import { runScheduledRetentionPage } from "../modules/privacy/sweep";
@@ -21,7 +22,7 @@ import { silentErrorReporter } from "../ports/errors";
 import { emitOnce } from "./emit";
 import type { Delivery, OutboxDeps } from "./handlers";
 import type { NightlyPayload } from "./nightly-payload";
-import type { NightlyJob } from "./nightly-policy";
+import { SCHEDULED_DELIVERY_POLICIES, type NightlyJob } from "./nightly-policy";
 
 const WORKER = { kind: "system", process: "worker" } as const;
 
@@ -151,6 +152,28 @@ export async function runNightlyStep(
           await next(tx, { phase: 0, after: last.id });
         }
       });
+      return;
+    }
+    case "nightly.offsite_copy": {
+      const rawEnv = deps.offsiteCopy?.env ?? process.env;
+      const env =
+        rawEnv.APP_ENV !== undefined
+          ? rawEnv
+          : { ...rawEnv, APP_ENV: deps.appEnv };
+      await runScheduledOffsiteCopy(
+        ctx,
+        {
+          finalAttempt:
+            delivery.attempt >=
+            SCHEDULED_DELIVERY_POLICIES["nightly.offsite_copy"].maxAttempts,
+        },
+        {
+          env,
+          ...(deps.offsiteCopy?.connect
+            ? { connect: deps.offsiteCopy.connect }
+            : {}),
+        }
+      );
       return;
     }
   }

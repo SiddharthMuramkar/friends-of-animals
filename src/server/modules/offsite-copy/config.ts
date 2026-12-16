@@ -35,6 +35,7 @@ export type OffsiteConfig = {
 type Env = Record<string, string | undefined>;
 
 export type OffsiteSettings =
+  | { kind: "disabled" }
   | { kind: "not_production"; appEnv: Exclude<AppEnv, "production"> }
   | { kind: "invalid"; problems: string[] }
   | {
@@ -64,8 +65,12 @@ const COPY_CONCURRENCY = 4;
 const BUCKET_LIST_ERROR =
   "must list bucket names (3-63 of a-z, 0-9 and -), separated by commas";
 const RETENTION_ERROR = "must be a whole number of days from 1 to 3650";
+const ENABLED_ERROR = 'must be "true" or "false"';
 
 const schemas = {
+  enabled: z
+    .enum(["true", "false"], { error: ENABLED_ERROR })
+    .transform((value) => value === "true"),
   bucketList: z
     .string()
     .transform((value) =>
@@ -214,9 +219,21 @@ function readB2(
   };
 }
 
+/** Whether the nightly off-site copy switch is turned on (default off). */
+export function isOffsiteCopyEnabled(env: Env): boolean {
+  return new EnvReader(env).raw("OFFSITE_COPY_ENABLED") === "true";
+}
+
 /** What the nightly run needs, from the worker's environment. */
 export function readOffsiteSettings(env: Env): OffsiteSettings {
   const read = new EnvReader(env);
+  const enabled = read.optional("OFFSITE_COPY_ENABLED", schemas.enabled, false);
+  if (read.problems.length > 0 || enabled === undefined) {
+    return { kind: "invalid", problems: read.problems };
+  }
+  if (!enabled) {
+    return { kind: "disabled" };
+  }
   const appEnv = read.optional(
     "APP_ENV",
     z.enum(APP_ENVS, { error: `must be one of ${APP_ENVS.join(", ")}` }),
