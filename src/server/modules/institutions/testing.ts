@@ -22,6 +22,7 @@ export function validRegistration(
     principalName: "Meera Kulkarni",
     principalEmail: "principal@sunrise-school.example.test",
     principalPhone: "090000 00202",
+    authorisedPersonPhone: "090000 00203",
     expectedParticipants: 240,
     ...overrides,
   };

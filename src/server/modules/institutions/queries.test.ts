@@ -92,6 +92,7 @@ describe("getInstitutionForReview", () => {
         name: "Sunrise Public School",
         principalEmail: "principal@sunrise-school.example.test",
         principalPhone: "+919000000202",
+        authorisedPersonPhone: "+919000000203",
         status: "pending_verification",
         authorisedPerson: {
           id: person.id,
@@ -113,15 +114,33 @@ describe("getInstitutionForReview", () => {
     ).toEqual({ ok: false, error: "not_found" });
   });
 
-  it("is for FOA admins: the authorised person and a member are refused", async () => {
+  it("is for FOA admins: a visitor, a member and an institution's admin are refused", async () => {
     const h = await createHarness();
     const { actor, institutionId } = await registeredInstitution(h);
     const member = await h.signIn(await h.seed.member());
 
-    for (const refused of [member, actor]) {
+    for (const refused of [h.visitor(), member, actor]) {
       await expect(
         h.as(refused).getInstitutionForReview({ institutionId })
       ).rejects.toMatchObject({ code: "forbidden" });
+    }
+  });
+
+  it("never leaks the authorised person's phone through listInstitutions", async () => {
+    const h = await createHarness();
+    await registeredInstitution(h, {
+      authorisedPersonPhone: "9000000299",
+    });
+    const staff = await signedInStaff(h);
+
+    const listed = await h.as(staff).listInstitutions({});
+
+    expect(listed.ok).toBe(true);
+    expect(JSON.stringify(listed)).not.toContain("9000000299");
+    if (listed.ok) {
+      expect(listed.institutions[0]).not.toHaveProperty(
+        "authorisedPersonPhone"
+      );
     }
   });
 });

@@ -8,7 +8,10 @@ import { fieldCryptoFor } from "../../../src/server/crypto/keys";
 import { directTls } from "../../../src/server/db/database-url";
 import * as schema from "../../../src/server/db/schema";
 import { uuidv7 } from "../../../src/server/ids";
-import { sealPrincipalContact } from "../../../src/server/modules/institutions/principal-contact";
+import {
+  sealAuthorisedPersonPhone,
+  sealPrincipalContact,
+} from "../../../src/server/modules/institutions/principal-contact";
 import { systemClock } from "../../../src/server/ports/clock";
 import { localSeedUrl, test as base } from "./seed-account";
 
@@ -82,6 +85,10 @@ export const test = base.extend<{
                 principalEmail: "principal@example.test",
                 principalPhone: "+919000000222" as E164Phone,
               }
+            ),
+            authorisedPersonPhoneCiphertext: sealAuthorisedPersonPhone(
+              { cipher },
+              "+919000000223" as E164Phone
             ),
             expectedParticipants: 240,
             status: "pending_verification",

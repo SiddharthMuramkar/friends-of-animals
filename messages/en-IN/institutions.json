@@ -25,7 +25,8 @@
         "institution": "About the institution",
         "address": "Where it is",
         "contact": "How to reach the office",
-        "principal": "The principal"
+        "principal": "The principal",
+        "authorisedPerson": "Authorised person"
       },
       "fields": {
         "name": {
@@ -81,6 +82,11 @@
           "hint": "An Indian mobile number, 10 digits. Stored encrypted.",
           "error": "Enter a 10-digit Indian mobile number."
         },
+        "authorisedPersonPhone": {
+          "label": "Authorised person's mobile number",
+          "hint": "An Indian mobile number, 10 digits. Stored encrypted.",
+          "error": "Enter a 10-digit Indian mobile number."
+        },
         "expectedParticipants": {
           "label": "How many students may take part",
           "hint": "Your best guess. You can change your plans later.",
@@ -133,6 +139,7 @@
         "principalName": "Principal",
         "principalEmail": "Principal's email",
         "principalPhone": "Principal's mobile",
+        "authorisedPersonPhone": "Authorised person's mobile",
         "expectedParticipants": "Students who may take part"
       }
     }

@@ -154,6 +154,7 @@ test("an authorised person fixes a refused PIN code, registers the institution a
   await field("Principal's name").fill("Seed Principal");
   await field("Principal's email").fill("principal@example.test");
   await field("Principal's mobile number").fill("90000 00222");
+  await field("Authorised person's mobile number").fill("90000 00223");
   await page.getByRole("button", { name: "Send for checking" }).click();
   // In <main>: Next's route announcer is an alert too.
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
@@ -195,6 +196,7 @@ test("FOA's staff admin finds a pending institution in the queue and opens it", 
   await reviewLink.click();
   await expect(page).toHaveURL(`/admin/institutions/${school.id}`);
   await expect(page.getByRole("heading", { name: school.name })).toBeVisible();
+  await expect(page.getByText("+91 90000 00223")).toBeVisible();
   await checkBothThemes(page, "/admin/institutions/[id]");
   expect(violations).toEqual([]);
 });

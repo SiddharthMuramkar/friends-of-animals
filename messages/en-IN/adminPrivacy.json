@@ -370,6 +370,7 @@
           "body_ciphertext": "Shows the recipient the announcement instructions and help contacts"
         },
         "institution": {
+          "authorised_person_phone_ciphertext": "Lets FOA staff reach the authorised person about the institution's registration (encrypted)",
           "contact_email": "Reaches the institution's office about its registration",
           "contact_phone": "Reaches the institution's office about its registration",
           "created_by": "Links the institution to its authorised person, who becomes its admin",

@@ -51,6 +51,7 @@ export const registrationSchema = z.object({
   principalName: text(200),
   principalEmail: email,
   principalPhone: mobile,
+  authorisedPersonPhone: mobile,
   expectedParticipants: z.coerce
     .number()
     .int()

@@ -12,16 +12,23 @@ describe("the registration form's state", () => {
   it("starts empty, with India as the country", () => {
     expect(START.values.country).toBe("India");
     expect(START.values.name).toBe("");
+    expect(START.values.authorisedPersonPhone).toBe("");
     expect(START.errors).toEqual([]);
   });
 
   it("reads every field as text, and nothing else the browser sends", () => {
     const values = valuesFrom(
-      form({ name: "Sunrise School", expectedParticipants: "240", extra: "x" })
+      form({
+        name: "Sunrise School",
+        authorisedPersonPhone: "90000 00203",
+        expectedParticipants: "240",
+        extra: "x",
+      })
     );
 
     expect(values).toMatchObject({
       name: "Sunrise School",
+      authorisedPersonPhone: "90000 00203",
       expectedParticipants: "240",
       city: "",
     });
@@ -29,18 +36,22 @@ describe("the registration form's state", () => {
   });
 
   it("keeps what was typed and marks the fields the use case refused", () => {
-    const values = { ...START.values, pinCode: "011001" };
+    const values = {
+      ...START.values,
+      pinCode: "011001",
+      authorisedPersonPhone: "020 2612 3456",
+    };
 
     const next = afterResult(START, values, {
       ok: false,
       error: "invalid_input",
-      fields: ["pinCode", "notAField"],
+      fields: ["pinCode", "authorisedPersonPhone", "notAField"],
     });
 
     expect(next).toEqual({
       attempt: 1,
       values,
-      errors: ["pinCode"],
+      errors: ["pinCode", "authorisedPersonPhone"],
       alert: "invalid_input",
     });
   });

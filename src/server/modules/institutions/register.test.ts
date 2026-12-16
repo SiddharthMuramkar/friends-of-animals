@@ -38,6 +38,7 @@ describe("registerInstitution", () => {
         principalName: "Meera Kulkarni",
         principalEmail: "principal@sunrise-school.example.test",
         principalPhone: "+919000000202",
+        authorisedPersonPhone: "+919000000203",
         expectedParticipants: 240,
         status: "pending_verification",
         statusReason: null,
@@ -48,11 +49,12 @@ describe("registerInstitution", () => {
     });
   });
 
-  it("stores the principal's email and phone encrypted, never as written", async () => {
+  it("stores the principal's email and phone and the authorised person's phone encrypted, never as written", async () => {
     const h = await createHarness();
     const { institutionId } = await registeredInstitution(h, {
       principalEmail: "Head.Teacher@Sunrise.example.test",
       principalPhone: "9000000202",
+      authorisedPersonPhone: "9000000203",
     });
 
     const [row] = await h.db
@@ -63,8 +65,10 @@ describe("registerInstitution", () => {
 
     expect(stored).not.toContain("head.teacher@sunrise.example.test");
     expect(stored).not.toContain("9000000202");
+    expect(stored).not.toContain("9000000203");
     expect(row?.principalEmailCiphertext).toMatch(/^v\d+:/);
     expect(row?.principalPhoneCiphertext).toMatch(/^v\d+:/);
+    expect(row?.authorisedPersonPhoneCiphertext).toMatch(/^v\d+:/);
   });
 
   it("records one audit entry with the status only", async () => {
@@ -105,6 +109,16 @@ describe("registerInstitution", () => {
       "principalPhone",
     ],
     [
+      "a landline for the authorised person",
+      { authorisedPersonPhone: "020 2612 3456" },
+      "authorisedPersonPhone",
+    ],
+    [
+      "a blank phone for the authorised person",
+      { authorisedPersonPhone: "   " },
+      "authorisedPersonPhone",
+    ],
+    [
       "a contact email without a domain",
       { contactEmail: "office@" },
       "contactEmail",
@@ -129,6 +143,24 @@ describe("registerInstitution", () => {
       expect(await institutionRows(h)).toBe(0);
     }
   );
+
+  it("refuses a registration without the authorised person's phone and stores nothing", async () => {
+    const h = await createHarness();
+    const actor = await h.signIn(await h.seed.member());
+    const input = { ...validRegistration() } as Record<string, unknown>;
+    delete input.authorisedPersonPhone;
+
+    const result = await h
+      .as(actor)
+      .registerInstitution(input as ReturnType<typeof validRegistration>);
+
+    expect(result).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: ["authorisedPersonPhone"],
+    });
+    expect(await institutionRows(h)).toBe(0);
+  });
 
   it("refuses a second registration while the first is still open", async () => {
     const h = await createHarness();

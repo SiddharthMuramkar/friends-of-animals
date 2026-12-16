@@ -23,7 +23,10 @@ import {
 type FieldLabels = { label: string; hint?: string; error: string };
 
 export type RegistrationFormLabels = {
-  sections: Record<"institution" | "address" | "contact" | "principal", string>;
+  sections: Record<
+    "institution" | "address" | "contact" | "principal" | "authorisedPerson",
+    string
+  >;
   fields: Record<RegistrationField, FieldLabels>;
   types: Record<InstitutionType, string>;
   alerts: Record<RegistrationAlert, string>;
@@ -95,7 +98,7 @@ function describedBy(id: string, hint?: string, error?: string) {
 }
 
 /**
- * Registering an institution, in four groups. Every word comes in
+ * Registering an institution, in five groups. Every word comes in
  * `labels`; the action returns which fields to fix and keeps what was
  * typed.
  */
@@ -246,6 +249,16 @@ export function RegistrationForm({
           type: "tel",
           inputMode: "tel",
           autoComplete: "off",
+          maxLength: 20,
+        })}
+      </fieldset>
+
+      <fieldset className={FIELDSET}>
+        <legend className={LEGEND}>{labels.sections.authorisedPerson}</legend>
+        {text("authorisedPersonPhone", {
+          type: "tel",
+          inputMode: "tel",
+          autoComplete: "tel",
           maxLength: 20,
         })}
       </fieldset>

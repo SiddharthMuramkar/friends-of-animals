@@ -5,10 +5,10 @@
 // src/server/modules/codes) and the authorised person the institution_admin
 // role scoped to it.
 //
-// The principal's email and phone are encrypted with the field cipher. The
-// institution's own address and contact details, and the principal's name,
-// are stored plain; the data inventory lists all of them
-// (src/server/modules/privacy/inventory.ts).
+// The principal's email and phone, and the authorised person's phone, are
+// encrypted with the field cipher. The institution's own address and
+// contact details, and the principal's name, are stored plain; the data
+// inventory lists all of them (src/server/modules/privacy/inventory.ts).
 //
 // Loads under plain Node (drizzle-kit, the seed script): relative imports
 // only, no "server-only".
@@ -73,6 +73,14 @@ export const institution = pgTable(
     principalPhoneCiphertext: encryptedText(
       "principal_phone_ciphertext"
     ).notNull(),
+    /**
+     * E.164, encrypted for purpose "institution.authorised_person_phone".
+     * Nullable for rows registered before this field was collected; required
+     * on new registrations by `registrationSchema`.
+     */
+    authorisedPersonPhoneCiphertext: encryptedText(
+      "authorised_person_phone_ciphertext"
+    ),
     expectedParticipants: integer("expected_participants").notNull(),
     status: institutionStatusEnum().notNull().default("pending_verification"),
     /** Why staff made the latest decision; null until the first one. */

@@ -12,7 +12,10 @@ import {
   generateCode,
   INSTITUTION_CODE,
 } from "../../../src/server/modules/codes/codes";
-import { sealPrincipalContact } from "../../../src/server/modules/institutions/principal-contact";
+import {
+  sealAuthorisedPersonPhone,
+  sealPrincipalContact,
+} from "../../../src/server/modules/institutions/principal-contact";
 import { systemClock } from "../../../src/server/ports/clock";
 import { localSeedUrl } from "./seed-account";
 import { test as base } from "./seed-institution";
@@ -92,6 +95,10 @@ export const test = base.extend<{
                 principalEmail,
                 principalPhone: "+919000000232" as E164Phone,
               }
+            ),
+            authorisedPersonPhoneCiphertext: sealAuthorisedPersonPhone(
+              { cipher },
+              "+919000000233" as E164Phone
             ),
             expectedParticipants: 240,
             status: "verified",
