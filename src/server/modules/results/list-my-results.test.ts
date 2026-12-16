@@ -1,12 +1,19 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { createHarness } from "@/test/harness";
-import { entry, guardian, guardianLink } from "../../db/schema";
+import {
+  certificate,
+  entry,
+  guardian,
+  guardianLink,
+  registration,
+} from "../../db/schema";
 import { uuidv7 } from "../../ids";
+import { SEED_SCORING_COMPETITION } from "../../seed/competitions";
 import { SEED_GUARDIANS } from "../../seed/guardians";
 import { SEED_RESULTS } from "../../seed/results";
 import { GUARDIAN_PURPOSE } from "../guardians/guardian-record";
-import { scoringWorld } from "../judging/blind-testing";
+import { scoringWorld, withdrawJudgedEntry } from "../judging/blind-testing";
 import { managerOf, signedInWith } from "../judging/testing";
 
 describe("listMyResults", () => {
@@ -68,6 +75,25 @@ describe("listMyResults", () => {
     await expect(
       h.as({ kind: "system", process: "worker" }).listMyResults()
     ).rejects.toMatchObject({ code: "forbidden" });
+
+    // A registration match alone is insufficient for a certificate.
+    const { registrationId, certificates } = teenResults[0]!;
+    const winner = certificates.find((cert) => cert.type === "winner")!;
+    const participation = certificates.find(
+      (cert) => cert.type === "participation"
+    )!;
+    await h.db
+      .update(certificate)
+      .set({ participantProfileId: SEED_GUARDIANS.heldTeen.profileId })
+      .where(eq(certificate.id, winner.id));
+    await h.db
+      .update(certificate)
+      .set({ competitionId: SEED_SCORING_COMPETITION.id })
+      .where(eq(certificate.id, participation.id));
+
+    expect(await h.as(teenActor).listMyResults()).toMatchObject([
+      { registrationId, outcome: "winner", certificates: [] },
+    ]);
   });
 
   it("never shows unapproved, approved-but-unpublished, or rejected releases, and shows non-winning published entries", async () => {
@@ -78,18 +104,16 @@ describe("listMyResults", () => {
     // Link each entry's profile to a verified guardian so they can read the dashboard.
     const winnerUser = await h.seed.member();
     const nonWinnerUser = await h.seed.member();
-    const [winnerEntry] = await h.db
-      .select({ profileId: entry.participantProfileId })
+    const withdrawnEntryId = w.school.entryIds[3]!;
+    const entries = await h.db
+      .select({ id: entry.id, profileId: entry.participantProfileId })
       .from(entry)
-      .where(eq(entry.id, w.entryId));
-    const [otherEntry] = await h.db
-      .select({ profileId: entry.participantProfileId })
-      .from(entry)
-      .where(eq(entry.id, w.otherEntryId));
+      .where(inArray(entry.id, [w.entryId, w.otherEntryId, withdrawnEntryId]));
+    const profiles = new Map(entries.map((row) => [row.id, row.profileId]));
     const now = h.clock.now();
-    for (const [user, profileId, name] of [
-      [winnerUser, winnerEntry!.profileId, "Winner Guardian"],
-      [nonWinnerUser, otherEntry!.profileId, "Other Guardian"],
+    for (const [user, entryIds, name] of [
+      [winnerUser, [w.entryId], "Winner Guardian"],
+      [nonWinnerUser, [w.otherEntryId, withdrawnEntryId], "Other Guardian"],
     ] as const) {
       const guardianId = uuidv7(now);
       await h.db.insert(guardian).values({
@@ -105,13 +129,15 @@ describe("listMyResults", () => {
         createdAt: now,
         updatedAt: now,
       });
-      await h.db.insert(guardianLink).values({
-        id: uuidv7(now),
-        guardianId,
-        participantProfileId: profileId,
-        relationship: "parent",
-        createdAt: now,
-      });
+      await h.db.insert(guardianLink).values(
+        entryIds.map((entryId) => ({
+          id: uuidv7(now),
+          guardianId,
+          participantProfileId: profiles.get(entryId)!,
+          relationship: "parent" as const,
+          createdAt: now,
+        }))
+      );
     }
 
     for (const [actor, entryCode, score] of [
@@ -177,6 +203,8 @@ describe("listMyResults", () => {
       deliveryNote: "Prizes will be handed out at school.",
     };
 
+    await withdrawJudgedEntry(h, withdrawnEntryId);
+
     // Pending approval: still empty.
     const first = await manager.prepareResultsRelease(prepare);
     if (!first.ok) throw Error(first.error);
@@ -239,5 +267,16 @@ describe("listMyResults", () => {
     // Neither sees the other's entry.
     expect(winnerRows.map((r) => r.entryId)).not.toContain(w.otherEntryId);
     expect(nonWinnerRows.map((r) => r.entryId)).not.toContain(w.entryId);
+
+    await h.db
+      .update(registration)
+      .set({ status: "withdrawn" })
+      .where(eq(registration.id, nonWinnerRows[0]!.registrationId));
+    expect(await nonWinnerApi.listMyResults()).toEqual([]);
+
+    await withdrawJudgedEntry(h, w.entryId);
+    expect(await winnerApi.listMyResults()).toMatchObject([
+      { entryId: w.entryId, outcome: "winner", awardBand: "first" },
+    ]);
   });
 });

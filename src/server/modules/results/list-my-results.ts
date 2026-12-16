@@ -5,7 +5,7 @@
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
-import { and, asc, desc, eq, inArray, isNotNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, not, or } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
 import {
@@ -14,6 +14,7 @@ import {
   entry,
   fileAsset,
   participantProfile,
+  registration,
   resultAward,
   resultRelease,
 } from "../../db/schema";
@@ -21,6 +22,7 @@ import type { UseCaseContext } from "../../use-cases";
 import type { CertificateType } from "../certificates/domain/status";
 import type { AwardBand } from "../competitions/domain/award-schemes";
 import type { Discipline } from "../competitions/domain/vocabulary";
+import { participationWithdrawn } from "../consent/participation-withdrawal";
 import type { RoundOutcome } from "../judging/domain/outcomes";
 import { visibleProfiles } from "../participants/list-my-registrations";
 
@@ -82,6 +84,14 @@ export async function listMyResults(ctx: UseCaseContext): Promise<MyResult[]> {
       awardPosition: resultAward.awardPosition,
     })
     .from(entry)
+    .innerJoin(
+      registration,
+      and(
+        eq(registration.id, entry.registrationId),
+        eq(registration.competitionId, entry.competitionId),
+        eq(registration.participantProfileId, entry.participantProfileId)
+      )
+    )
     .innerJoin(competition, eq(competition.id, entry.competitionId))
     .innerJoin(
       resultRelease,
@@ -106,7 +116,19 @@ export async function listMyResults(ctx: UseCaseContext): Promise<MyResult[]> {
         inArray(entry.participantProfileId, [...visible.keys()]),
         eq(competition.status, "results_published"),
         isNotNull(resultRelease.publishedAt),
-        or(isNotNull(resultAward.entryId), isNotNull(entry.submittedAt))
+        or(
+          isNotNull(resultAward.entryId),
+          and(
+            isNotNull(entry.submittedAt),
+            eq(registration.status, "confirmed"),
+            not(
+              participationWithdrawn(
+                registration.participantProfileId,
+                registration.competitionId
+              )
+            )
+          )
+        )
       )
     )
     .orderBy(desc(resultRelease.publishedAt), desc(entry.id));
@@ -125,6 +147,14 @@ export async function listMyResults(ctx: UseCaseContext): Promise<MyResult[]> {
       pdfFileId: fileAsset.id,
     })
     .from(certificate)
+    .innerJoin(
+      registration,
+      and(
+        eq(registration.id, certificate.registrationId),
+        eq(registration.competitionId, certificate.competitionId),
+        eq(registration.participantProfileId, certificate.participantProfileId)
+      )
+    )
     .leftJoin(
       fileAsset,
       and(
