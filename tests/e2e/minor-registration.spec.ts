@@ -65,7 +65,12 @@ async function fillContact(page: Page) {
 }
 
 const register = (page: Page) =>
-  page.getByRole("button", { name: "Register", exact: true }).click();
+  page
+    .getByRole("button", {
+      name: "Participate as an Individual",
+      exact: true,
+    })
+    .click();
 
 /**
  * The signed-in teen registers on their own for the open competition,

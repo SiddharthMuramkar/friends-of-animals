@@ -354,6 +354,7 @@ describe("childConsents' credit preview", () => {
         city: "London",
         state: "Greater London",
         country: "GB",
+        phone: "+44 20 7946 0958",
         pinCode: "SW1A 1AA",
         consents: [...competition.documents.slice(0, 2), displayDocId],
       })

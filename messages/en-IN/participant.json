@@ -22,7 +22,7 @@
         "dateOfBirth": "Date of birth",
         "dateOfBirthHint": "Under 18? You'll be asked who your parent or guardian is, so they can confirm.",
         "phone": "Mobile number",
-        "phoneHint": "You need an Indian mobile number to register, so we can reach you about your entry.",
+        "phoneHint": "In India, enter a 10-digit mobile number. Outside India, include your country code, such as +44 20 7946 0958.",
         "pinCode": "PIN code",
         "city": "City",
         "state": "State",
@@ -36,14 +36,19 @@
         "social_media": "I'm 18 or older and allow FOA to share my work and full name on social media.",
         "auction": "I'm 18 or older and allow FOA to auction my artwork and credit me by my full name."
       },
-      "participationConsent": "I give permission for my child to take part (optional)",
+      "participationConsent": "I give permission for my child to take part",
+      "communicationConsent": {
+        "messages": "Email me news and updates from Friends of Animals.",
+        "communications": "Send me messages and updates about my child."
+      },
+      "optionalConsent": "(optional)",
       "consentLink": "Read the {title}",
-      "submit": "Register",
+      "submit": "Participate as an Individual",
       "problems": "Some details need another look.",
       "invalid": {
         "fullName": "Enter your full name.",
         "dateOfBirth": "Enter your date of birth.",
-        "phone": "Enter an Indian mobile number, such as 98765 43210.",
+        "phone": "Enter a 10-digit Indian mobile number, or an international number with country code (such as +44 20 7946 0958) if you live outside India.",
         "pinCode": "Enter the six-digit PIN code, or your postal code if you live outside India.",
         "city": "Enter your city.",
         "state": "Enter your state.",

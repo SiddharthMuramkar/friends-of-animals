@@ -35,7 +35,9 @@ export type RegisterFormLabels = {
     label: string;
     link: string;
     href: string;
+    required: boolean;
   }[];
+  optional: string;
   countries: { value: string; label: string }[];
   countryPlaceholder: string;
   /** A teen's parent or guardian.*/
@@ -291,11 +293,24 @@ export function RegisterForm({
                 type="checkbox"
                 name="consents"
                 value={document.documentId}
+                required={document.required}
                 defaultChecked={values.consents.includes(document.documentId)}
-                aria-invalid={consentError ? true : undefined}
+                aria-invalid={
+                  consentError && document.required ? true : undefined
+                }
                 className="mt-0.5 size-6 shrink-0 accent-primary"
               />
-              <span className="min-w-0">{document.label}</span>
+              <span className="min-w-0">
+                {document.label}
+                {document.required ? null : (
+                  <>
+                    {" "}
+                    <span className="font-normal text-ink-muted">
+                      {labels.optional}
+                    </span>
+                  </>
+                )}
+              </span>
             </label>
             <SiteLink href={document.href} className={cn(inlineLink, "ms-9")}>
               {document.link}

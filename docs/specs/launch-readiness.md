@@ -218,6 +218,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/lib/app-routes.ts` (D10)
 - `messages/en-IN/certificates.json` (D10)
 - `messages/en-IN/workspace.json` (D10)
+- `messages/en-IN/participant.json` (D20)
+- `messages/en-IN/competitions.json` (D20)
 
 ---
 
@@ -1015,17 +1017,40 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D20. Solo registration form fixes
 
-- **Status:** TODO
-- **Where (unverified):** `src/app/(workspace)/participant/register/[slug]/_components/register-form.tsx`, `src/server/modules/participants/register-input.ts:106-112`.
+- **Status:** DONE
+- **Where (verified):** `src/lib/phone.ts`, `src/server/modules/participants/{register-input,registration-form,register-as-individual}.ts`, `src/app/(workspace)/participant/register/[slug]/_components/{register-form,registration-view}.tsx`, `messages/en-IN/{participant,competitions}.json`.
 - **Do:**
   - an optional communication-consent checkbox, unticked by default, saved through the existing consent path with the current `communications` consent document (skip this part if no such purpose or document exists);
   - accept international phone numbers (E.164) when the country isn't India; Indian numbers keep today's rules;
   - button text "Participate as an Individual" (the spec's wording), in every locale.
 - **Tests:** consent recorded only when ticked; a foreign number accepted for a foreign country; invalid Indian numbers still rejected.
 - **Files touched:**
+  - `src/lib/phone.ts`
+  - `src/lib/phone.test.ts`
+  - `src/server/modules/participants/register-input.ts`
+  - `src/server/modules/participants/register-input.test.ts`
+  - `src/server/modules/participants/registration-form.ts`
+  - `src/server/modules/participants/register-as-individual.ts`
+  - `src/server/modules/participants/register-as-individual.test.ts`
+  - `src/server/modules/participants/solo-registration-d20.test.ts`
+  - `src/server/modules/consent/child-consent-history.test.ts`
+  - `src/app/(workspace)/participant/register/[slug]/_components/register-form.tsx`
+  - `src/app/(workspace)/participant/register/[slug]/_components/registration-view.tsx`
+  - `src/app/(workspace)/participant/register/[slug]/_components/registration-view.test.tsx`
+  - `messages/en-IN/participant.json`
+  - `messages/en-IN/competitions.json`
+  - `tests/e2e/individual-registration.spec.ts`
+  - `tests/e2e/minor-registration.spec.ts`
+  - `tests/e2e/competitions-public.spec.ts`
+  - `tests/e2e/cancel-competition.spec.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/lib/phone.test.ts` (+31 tests for E.164 international phone validation/formatting & Indian rules preserved).
+  - `src/server/modules/participants/register-input.test.ts` (+7 tests), `solo-registration-d20.test.ts` (8 integration tests for optional adult `messages` / guardian `communications` consent recorded only when ticked, skipped if unpublished, minor-guarded, and foreign E.164 encryption), `registration-view.test.tsx` (+2 tests).
+  - Updated existing test fixtures/selectors (per Never 8) for non-India E.164 (`register-as-individual.test.ts`, `child-consent-history.test.ts`) and updated button copy `"Participate as an Individual"` in 4 Playwright E2E specs.
+- **Commit:** `D20: add optional comms consent, international E.164 phones, and solo CTA copy`
 - **Notes:**
+  - Adult solo forms offer `latestDocument("messages")` and guardian child forms offer `latestDocument("communications")` unticked & optional; minors self-registering are never offered optional comms consent.
+  - Non-India countries require strict leading-`+` E.164 (`+[1-9]\d{6,14}`) while India retains `parsePhoneNumber` rules.
 
 #### D21. Small security fixes (one commit each is fine)
 
@@ -1274,6 +1299,7 @@ _(Empty)_
 - 2026-12-16: D3 DONE — reconciled competition age groups and categories in place during edits and returned structured form validation errors (`age_group_in_use` / `category_in_use`) instead of crashing on FK deletes.
 - 2026-12-16: B5 DONE — added default-off `CSP_MODE=report-only|enforce` switch, emitted `frame-ancestors 'none'` in both modes, and emitted `upgrade-insecure-requests` only when enforcing.
 - 2026-12-16: D10 DONE — added `/institution/certificates`, a top-level Certificates link on `/institution` & workspace nav, and verified coordinator/admin per-student PDF downloads via `/api/certificates/[id]/pdf`.
+- 2026-12-16: D20 DONE — added unticked optional communication-consent checkbox on solo/guardian registration forms, E.164 international phone validation for non-India countries, and updated button copy to `"Participate as an Individual"`.
 
 ---
 
