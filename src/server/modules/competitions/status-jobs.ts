@@ -8,7 +8,10 @@
 //
 // Loads under plain Node (the worker): relative imports only.
 
+import { and, asc, eq, gt, lte } from "drizzle-orm";
+
 import type { AppDb } from "../../db/app-db";
+import { competition, competitionKeyDate } from "../../db/schema";
 import { emit } from "../../outbox/emit";
 import type { EventOf } from "../../outbox/events";
 import type { Clock } from "../../ports/clock";
@@ -42,4 +45,30 @@ export async function saveStatusJobs(
       availableAt: job.dueAt,
     });
   }
+}
+
+/** Finds solo contests whose old submission-close job may already have run. */
+export function overdueSoloJudging(
+  db: AppDb,
+  closedBy: Date,
+  page: { after?: string; limit: number }
+) {
+  return db
+    .select({ id: competition.id, dueAt: competitionKeyDate.at })
+    .from(competition)
+    .innerJoin(
+      competitionKeyDate,
+      eq(competitionKeyDate.competitionId, competition.id)
+    )
+    .where(
+      and(
+        eq(competition.status, "school_judging"),
+        eq(competition.participation, "individuals"),
+        eq(competitionKeyDate.kind, "submissions_close"),
+        lte(competitionKeyDate.at, closedBy),
+        page.after ? gt(competition.id, page.after) : undefined
+      )
+    )
+    .orderBy(asc(competition.id))
+    .limit(page.limit);
 }

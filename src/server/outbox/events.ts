@@ -1200,6 +1200,7 @@ export const EVENT_PAYLOADS = {
   "nightly.recurring_expire": nightlyPayload,
   "nightly.privacy_overdue": nightlyPayload,
   "nightly.reminders_sync": nightlyPayload,
+  "nightly.solo_judging_recovery": nightlyPayload,
   "reminder.due": z.object({ reminderJobId: z.uuid() }),
   "judging.judge_invited": z.object({ invitationId: z.uuid() }),
   "institution.coordinator_invited": z.object({ invitationId: z.uuid() }),
@@ -1533,6 +1534,7 @@ export const SUBSCRIBERS = {
   "nightly.recurring_expire": ["nightly.recurring_expire"],
   "nightly.privacy_overdue": ["nightly.privacy_overdue"],
   "nightly.reminders_sync": ["nightly.reminders_sync"],
+  "nightly.solo_judging_recovery": ["nightly.solo_judging_recovery"],
   "reminder.due": ["reminders.run"],
   // An invitee has no account yet, so no route row can name them: the
   // invitation goes to the invited address itself.

@@ -236,6 +236,7 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "nightly.recurring_expire":
     case "nightly.privacy_overdue":
     case "nightly.reminders_sync":
+    case "nightly.solo_judging_recovery":
       // Internal job steps, never notification routes.
       return null;
     case "reminder.due":
@@ -926,6 +927,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "nightly.recurring_expire": { names: [], load: async () => ({}) },
   "nightly.privacy_overdue": { names: [], load: async () => ({}) },
   "nightly.reminders_sync": { names: [], load: async () => ({}) },
+  "nightly.solo_judging_recovery": { names: [], load: async () => ({}) },
 
   "consent.form_reviewed": { names: [], load: async () => ({}) },
   "identity.user_signed_up": { names: [], load: async () => ({}) },

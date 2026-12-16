@@ -218,6 +218,7 @@ export const HANDLERS: Handlers = {
   "nightly.recurring_expire": runNightlyStep,
   "nightly.privacy_overdue": runNightlyStep,
   "nightly.reminders_sync": runNightlyStep,
+  "nightly.solo_judging_recovery": runNightlyStep,
   "community.record_results": async (deps, { payload }) => {
     await recordPublishedEngagement(
       { ...deps, actor: { kind: "system", process: "worker" } },

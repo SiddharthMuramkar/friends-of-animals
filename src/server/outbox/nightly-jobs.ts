@@ -5,6 +5,10 @@ import { createHash } from "node:crypto";
 
 import type { AppDb } from "../db/app-db";
 import { uuidv7 } from "../ids";
+import {
+  keyDateScheduled,
+  overdueSoloJudging,
+} from "../modules/competitions/status-jobs";
 import { expirePendingDonationsPage } from "../modules/donations/expire";
 import { expireAbandonedRecurringDonationsPage } from "../modules/donations/recurring/cancel";
 import { expireFinanceRequestsPage } from "../modules/ledger/approvals";
@@ -125,6 +129,28 @@ export async function runNightlyStep(
         { ...page, offsetKey: payload.offsetKey },
         (cursor) => next(deps.db, cursor)
       );
+      return;
+    }
+    case "nightly.solo_judging_recovery": {
+      await deps.db.transaction(async (tx) => {
+        const rows = await overdueSoloJudging(
+          tx,
+          new Date(payload.occurrence),
+          page
+        );
+        for (const { id, dueAt } of rows) {
+          await emitOnce(
+            tx,
+            deps.clock,
+            keyDateScheduled(id, { kind: "submissions_close", dueAt }),
+            scheduledId(payload.occurrence, payload.runId + ":solo:" + id)
+          );
+        }
+        const last = rows.at(-1);
+        if (last && rows.length === page.limit) {
+          await next(tx, { phase: 0, after: last.id });
+        }
+      });
       return;
     }
   }

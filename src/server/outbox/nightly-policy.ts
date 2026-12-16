@@ -9,6 +9,7 @@ export const NIGHTLY_JOBS = [
   "nightly.recurring_expire",
   "nightly.privacy_overdue",
   "nightly.reminders_sync",
+  "nightly.solo_judging_recovery",
 ] as const;
 
 export type NightlyJob = (typeof NIGHTLY_JOBS)[number];
@@ -48,6 +49,7 @@ export const SCHEDULED_DELIVERY_POLICIES = {
     firstDelayMs: 5 * MINUTE,
     maxDelayMs: 5 * MINUTE,
   },
+  "nightly.solo_judging_recovery": DEFAULT_SCHEDULED,
 } satisfies Record<NightlyJob, RetryPolicy>;
 
 export function scheduledDeliveryPolicy(

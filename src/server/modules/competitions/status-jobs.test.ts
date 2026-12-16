@@ -1,8 +1,13 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/server/actor";
-import { auditLog, competition } from "@/server/db/schema";
+import { auditLog, competition, competitionKeyDate } from "@/server/db/schema";
+import {
+  statusOf,
+  submittedIndividualEntry,
+} from "@/server/modules/verification/testing";
+import { runNightly } from "@/server/outbox/nightly";
 import { createHarness, type Harness } from "@/test/harness";
 
 import type { CompetitionFields, UpdateCompetitionInput } from ".";
@@ -458,9 +463,10 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
   async function publishRubrics(
     h: Harness,
     manager: Actor,
-    competitionId: string
+    competitionId: string,
+    disciplines: CompetitionFields["disciplines"] = ["drawing", "painting"]
   ) {
-    for (const discipline of ["drawing", "painting"] as const) {
+    for (const discipline of disciplines) {
       const draft = await h
         .as(manager)
         .createRubricDraft({ competitionId, discipline });
@@ -471,6 +477,37 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
       if (!published.ok) throw new Error(published.error);
     }
   }
+
+  it("forwards a submitted solo entry before moving the contest into FoA judging", async () => {
+    const h = await createHarness();
+    const submitted = await submittedIndividualEntry(h, {
+      participation: "individuals",
+      disciplines: ["photography"],
+    });
+    const competitionId = submitted.competition.id;
+    const manager = await signInManager(h);
+    await publishRubrics(h, manager, competitionId, ["photography"]);
+    const [deadline] = await h.db
+      .select({ at: competitionKeyDate.at })
+      .from(competitionKeyDate)
+      .where(
+        and(
+          eq(competitionKeyDate.competitionId, competitionId),
+          eq(competitionKeyDate.kind, "submissions_close")
+        )
+      );
+    expect(deadline).toBeDefined();
+    h.clock.set(deadline!.at);
+    expect(await statusOf(h, submitted.entryId)).toBe("submitted");
+    expect(
+      await h.as(WORKER).advanceCompetitionStatus({
+        competitionId,
+        kind: "submissions_close",
+        dueAt: deadline!.at.toISOString(),
+      })
+    ).toEqual({ ok: true, outcome: "advanced", status: "foa_judging" });
+    expect(await statusOf(h, submitted.entryId)).toBe("submitted_to_foa");
+  });
 
   it("moves an individuals-only contest to foa_judging at submissions_close and allows opening a FoA judging round", async () => {
     const h = await createHarness();
@@ -531,6 +568,11 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
       await h.drain();
       expect(await publicStatus(h, slug)).toBe("school_judging");
 
+      h.clock.set("2027-02-28T22:00:00.000Z");
+      await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+      await h.drain();
+      expect(await publicStatus(h, slug)).toBe("school_judging");
+
       h.clock.set(SCHOOL_ROUND_CLOSES);
       await h.drain();
       expect(await publicStatus(h, slug)).toBe("foa_judging");
@@ -556,20 +598,26 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
     if (!published.ok) throw new Error(published.error);
     await publishRubrics(h, manager, competitionId);
 
-    // Simulate a pre-fix individuals-only competition left stuck in school_judging.
+    h.clock.set(SUBMISSIONS_CLOSE);
+    await h.drain();
+    // Recreate the historical state after the last key-date job has run.
     await h.db
       .update(competition)
       .set({ status: "school_judging" })
       .where(eq(competition.id, competitionId));
-    h.clock.set(new Date(SUBMISSIONS_CLOSE.getTime() + 60_000));
+    h.clock.set("2027-02-28T22:00:00.000Z");
+    await h.drain();
+    expect(await publicStatus(h, slug)).toBe("school_judging");
+    const moveCount = (await statusChanges(h)).length;
 
-    expect(
-      await h.as(WORKER).advanceCompetitionStatus({
-        competitionId,
-        kind: "submissions_close",
-        dueAt: SUBMISSIONS_CLOSE.toISOString(),
-      })
-    ).toEqual({ ok: true, outcome: "advanced", status: "foa_judging" });
+    await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+    await h.drain();
     expect(await publicStatus(h, slug)).toBe("foa_judging");
+    expect(await statusChanges(h)).toHaveLength(moveCount + 1);
+
+    h.clock.advance({ days: 1 });
+    await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+    await h.drain();
+    expect(await statusChanges(h)).toHaveLength(moveCount + 1);
   });
 });
