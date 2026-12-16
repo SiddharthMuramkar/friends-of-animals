@@ -9,51 +9,44 @@ import { FILE_STATUSES } from "./file-status";
 
 describe("deliveryDecision", () => {
   it("delivers a clean file to anyone the policy allows", () => {
-    for (const isOwner of [true, false]) {
-      expect(
-        deliveryDecision({ status: "clean", isOwner, authorized: true })
-      ).toEqual({ allow: true });
-    }
+    expect(deliveryDecision({ status: "clean", authorized: true })).toEqual({
+      allow: true,
+    });
   });
 
   it("refuses anyone the policy refuses, without saying why", () => {
     for (const status of FILE_STATUSES) {
-      expect(
-        deliveryDecision({ status, isOwner: false, authorized: false })
-      ).toEqual({ allow: false, reason: "forbidden" });
+      expect(deliveryDecision({ status, authorized: false })).toEqual({
+        allow: false,
+        reason: "forbidden",
+      });
     }
   });
 
-  it("lets only the uploader open a file that hasn't been scanned yet", () => {
+  it("refuses everyone, including the uploader, before the scan passes", () => {
     for (const status of ["uploaded", "scanning"] as const) {
-      expect(
-        deliveryDecision({ status, isOwner: true, authorized: true })
-      ).toEqual({ allow: true });
-      expect(
-        deliveryDecision({ status, isOwner: false, authorized: true })
-      ).toEqual({ allow: false, reason: "file_not_ready" });
+      expect(deliveryDecision({ status, authorized: true })).toEqual({
+        allow: false,
+        reason: "file_not_ready",
+      });
     }
   });
 
   it("has nothing to deliver before the upload finishes", () => {
-    for (const isOwner of [true, false]) {
-      expect(
-        deliveryDecision({
-          status: "pending_upload",
-          isOwner,
-          authorized: true,
-        })
-      ).toEqual({ allow: false, reason: "file_not_ready" });
-    }
+    expect(
+      deliveryDecision({
+        status: "pending_upload",
+        authorized: true,
+      })
+    ).toEqual({ allow: false, reason: "file_not_ready" });
   });
 
   it("never delivers a quarantined, rejected or deleted file, even to its uploader or staff", () => {
     for (const status of ["quarantined", "rejected", "deleted"] as const) {
-      for (const isOwner of [true, false]) {
-        expect(deliveryDecision({ status, isOwner, authorized: true })).toEqual(
-          { allow: false, reason: "file_unavailable" }
-        );
-      }
+      expect(deliveryDecision({ status, authorized: true })).toEqual({
+        allow: false,
+        reason: "file_unavailable",
+      });
     }
   });
 });

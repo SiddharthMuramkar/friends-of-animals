@@ -397,14 +397,27 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A8. Uploaders can download files before the virus scan
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/files/domain/delivery.ts:48` lets the owner download `adoption_photo`, `cms_image` and `offline_payment_proof` files before the scan.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/files/domain/delivery.ts:48` (`if (AWAITING_SCAN.has(status) && isOwner) return { allow: true }`) let the uploader download non-staff-only files (including `adoption_photo`, `cms_image`, `offline_payment_proof`, `test_upload`) while status was `"uploaded"` or `"scanning"`.
 - **Do:** no download until the scan has passed, like every other file purpose.
 - **Tests:** pending or failed scan → refused; clean → allowed.
 - **Files touched:**
+  - `src/server/modules/files/domain/delivery.ts`
+  - `src/server/modules/files/domain/delivery.test.ts`
+  - `src/server/modules/files/use-cases/delivery.ts`
+  - `src/server/modules/files/use-cases/derivative-url.ts`
+  - `src/server/modules/payments/offline-proof.ts`
+  - `src/server/modules/files/delivery.test.ts`
+  - `src/server/modules/files/scan-retry.test.ts`
+  - `src/app/api/files/_lib/file-requests.test.ts`
+  - `src/server/modules/payments/offline-proof.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/files/domain/delivery.test.ts`: asserts `deliveryDecision` refuses `uploaded`/`scanning` (`file_not_ready`) and `quarantined`/`rejected`/`deleted` (`file_unavailable`) regardless of ownership.
+  - `src/server/modules/files/delivery.test.ts`: `it.each(["adoption_photo", "cms_image", "offline_payment_proof"])` verifies uploader cannot download while `uploaded`/`scanning` (`file_not_ready`) or `quarantined` (`file_unavailable`), and succeeds once `clean`.
+- **Commit:** `A8: block file downloads until virus scan passes`
 - **Notes:**
+  - Removed the `AWAITING_SCAN` / `isOwner` bypass from `deliveryDecision` and dropped the now-unused `isOwner` parameter from its 3 callers (`files/use-cases/delivery.ts`, `files/use-cases/derivative-url.ts`, `payments/offline-proof.ts`).
+  - Updated 4 existing tests that asserted the old pre-scan owner download behavior (per Never 8): `src/server/modules/files/delivery.test.ts` (`uploaded`/`scanning` gate expectations), `src/server/modules/files/scan-retry.test.ts` (owner download while scanning), `src/app/api/files/_lib/file-requests.test.ts` (`downloadRequest` asserts 409 before scan and 302 once clean), and `src/server/modules/payments/offline-proof.test.ts` (uploader also gets `file_not_ready` while scanning).
 
 #### A9. No rate limits on `/api/wake`, `/api/health` and `/monitoring`
 
@@ -946,6 +959,7 @@ _(Empty)_
 - 2026-12-16: A6 DONE — disallowed production email templates throw `EmailTemplateNotAllowedError`, are recorded as `suppressed` (`email_disabled`), and no longer fail/retry in-app or contact notifications (`drizzle/0183_email_disabled_suppression.sql`).
 - 2026-12-16: 6-task checkpoint (`pnpm check`) ran 952 files / 11,546 tests (typecheck/lint/format green; 950/952 test files passed, 0 baseline flakes). Fixed the 2 A4-related test assertions (`audience.test.ts` UUID sort nondeterminism, `overdue-school-rounds.test.ts` admin+coordinator shortlist reminder) and verified both pass.
 - 2026-12-16: A7 DONE — `file-requests.ts` now returns 403 JSON for all `DomainError` codes (`enrolment_required`, `second_factor_required`, `step_up_required`, `forbidden`) without propagating to Sentry.
+- 2026-12-16: A8 DONE — removed pre-scan owner download bypass from `deliveryDecision`; all files require `status === "clean"` before signed URLs are issued.
 
 ---
 

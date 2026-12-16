@@ -3,9 +3,9 @@
 //
 // A cheque image shows an account number and a signature, so only
 // finance, staff admins and super admins may open it (not the payer, who
-// holds the original). The file's status still gates it as every file
-// nobody opens a flagged file, and only its uploader opens one
-// whose scan hasn't passed. Every read is on the audit log.
+// holds the original). The file's status still gates it as every file:
+// nobody opens a flagged file or one whose scan hasn't passed. Every read
+// is on the audit log.
 
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -59,7 +59,6 @@ export async function getOfflinePaymentProof(
 
   const decision = deliveryDecision({
     status: file.status,
-    isOwner: ctx.actor.kind === "user" && ctx.actor.userId === file.ownerUserId,
     authorized: true,
   });
   if (!decision.allow) {

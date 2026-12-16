@@ -83,9 +83,6 @@ export async function getFileDerivativeUrl(
   });
   const decision = deliveryDecision({
     status: file.status,
-    // Only a clean file has derivatives: the owner's early access to an
-    // unscanned original doesn't extend to them.
-    isOwner: false,
     authorized: policy.allowed,
   });
   if (!decision.allow) {

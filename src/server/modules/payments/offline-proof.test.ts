@@ -75,7 +75,7 @@ describe("getOfflinePaymentProof", () => {
     }
   );
 
-  it("holds a proof back from everyone but its uploader until the scan passes", async () => {
+  it("holds a proof back from everyone, including its uploader, until the scan passes", async () => {
     const h = await createHarness();
     const { batchId, uploader } = await paidByCheque(h, "scanning");
     const colleague = await signInStaff(h, "finance");
@@ -85,7 +85,7 @@ describe("getOfflinePaymentProof", () => {
     ).toEqual({ ok: false, error: "file_not_ready" });
     expect(
       await h.as(uploader.actor).getOfflinePaymentProof({ batchId })
-    ).toMatchObject({ ok: true });
+    ).toEqual({ ok: false, error: "file_not_ready" });
   });
 
   it("says when the batch wasn't paid offline", async () => {

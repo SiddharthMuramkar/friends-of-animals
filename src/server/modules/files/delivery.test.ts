@@ -286,7 +286,7 @@ describe("getFileDownloadUrl", () => {
     [
       "uploaded",
       {
-        owner: "url",
+        owner: "file_not_ready",
         staffAdmin: "file_not_ready",
         superAdmin: "file_not_ready",
       },
@@ -294,7 +294,7 @@ describe("getFileDownloadUrl", () => {
     [
       "scanning",
       {
-        owner: "url",
+        owner: "file_not_ready",
         staffAdmin: "file_not_ready",
         superAdmin: "file_not_ready",
       },
@@ -392,4 +392,37 @@ describe("getFileDownloadUrl", () => {
       h.as(actors.owner).getFileDownloadUrl({ fileId: MISSING })
     ).rejects.toMatchObject({ code: "forbidden" });
   });
+
+  it.each(["adoption_photo", "cms_image", "offline_payment_proof"] as const)(
+    "refuses the uploader %s until its virus scan passes",
+    async (purpose) => {
+      const { h, fileId, actors } = await world();
+      await h.db
+        .update(fileAsset)
+        .set({ purpose, status: "uploaded" })
+        .where(eq(fileAsset.id, fileId));
+
+      expect(await h.as(actors.owner).getFileDownloadUrl({ fileId })).toEqual({
+        ok: false,
+        error: "file_not_ready",
+      });
+
+      await setStatus(h, fileId, "scanning");
+      expect(await h.as(actors.owner).getFileDownloadUrl({ fileId })).toEqual({
+        ok: false,
+        error: "file_not_ready",
+      });
+
+      await setStatus(h, fileId, "quarantined");
+      expect(await h.as(actors.owner).getFileDownloadUrl({ fileId })).toEqual({
+        ok: false,
+        error: "file_unavailable",
+      });
+
+      await setStatus(h, fileId, "clean");
+      expect(
+        await h.as(actors.owner).getFileDownloadUrl({ fileId })
+      ).toMatchObject({ ok: true });
+    }
+  );
 });

@@ -267,8 +267,18 @@ describe("completeRequest", () => {
 });
 
 describe("downloadRequest", () => {
-  it("redirects to a signed URL that serves the file", async () => {
+  it("redirects to a signed URL that serves the file once clean", async () => {
     const { h, owner, fileId } = await uploaded();
+
+    expect(await downloadRequest(h.as(owner), fileId)).toEqual({
+      status: 409,
+      body: { error: "file_not_ready" },
+    });
+
+    await h.db
+      .update(fileAsset)
+      .set({ status: "clean" })
+      .where(eq(fileAsset.id, fileId));
 
     const response = await downloadRequest(h.as(owner), fileId);
 
