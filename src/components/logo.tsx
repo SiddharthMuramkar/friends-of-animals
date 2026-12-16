@@ -1,5 +1,6 @@
+import { clsx } from "clsx";
+
 import { SITE } from "@/lib/site";
-import { cn } from "@/lib/utils";
 
 type LogoProps = {
   /** Classes for the image itself: size only. Never round or crop it. */
@@ -16,14 +17,14 @@ type LogoProps = {
  */
 export function Logo({ className, wrapperClassName }: LogoProps) {
   return (
-    <span className={cn("inline-block", wrapperClassName)}>
+    <span className={clsx("inline-block", wrapperClassName)}>
       {/* oxlint-disable-next-line nextjs/no-img-element -- SVG master, nothing to optimise */}
       <img
         src={SITE.logo.src}
         alt=""
         width={SITE.logo.width}
         height={SITE.logo.height}
-        className={cn("block dark:hidden", className)}
+        className={clsx("block dark:not-print:hidden", className)}
       />
       {/* Lazy, so light mode never downloads it while it is hidden; React
           also skips the image preload it adds for eager images. */}
@@ -34,7 +35,7 @@ export function Logo({ className, wrapperClassName }: LogoProps) {
         width={SITE.logo.width}
         height={SITE.logo.height}
         loading="lazy"
-        className={cn("hidden dark:block", className)}
+        className={clsx("hidden dark:not-print:block", className)}
       />
     </span>
   );

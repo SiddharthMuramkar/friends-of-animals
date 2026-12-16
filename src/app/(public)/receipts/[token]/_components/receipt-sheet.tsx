@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { Logo } from "@/components/logo";
 import type { ReceiptSnapshot } from "@/server/modules/donations";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 
@@ -33,8 +34,9 @@ export async function ReceiptSheet({
       aria-labelledby="receipt-title"
       className="rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-8 print:rounded-none print:border-0 print:p-0 print:shadow-none"
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-4 border-b-2 border-border pb-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-border pb-4">
         <div>
+          <Logo className="mb-3 h-12 w-auto" />
           <p className="text-lead font-semibold text-ink">
             {snapshot.org.legalName ?? snapshot.org.name}
           </p>

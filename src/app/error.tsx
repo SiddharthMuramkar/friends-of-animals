@@ -1,10 +1,11 @@
 "use client";
 
-import { SiteLink } from "@/components/site/site-link";
-import { useEffect } from "react";
-
+import { Logo } from "@/components/logo";
 import { buttonStyles } from "@/components/site/button-styles";
+import { SiteLink } from "@/components/site/site-link";
 import { reportBoundaryError } from "@/lib/observability/boundary";
+import { SITE } from "@/lib/site";
+import { useEffect } from "react";
 
 // Client component: strings come from the message file directly (no next-intl
 // client runtime on every page).
@@ -39,6 +40,13 @@ export default function ErrorPage({
       className="flex-1 bg-section-red py-16 [--section-heading:var(--section-red-heading)] sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <SiteLink
+          href="/"
+          aria-label={SITE.name}
+          className="mb-6 inline-block rounded-lg"
+        >
+          <Logo className="h-11 w-auto" />
+        </SiteLink>
         <h1 className="text-(--section-heading)">{m.title}</h1>
         <p className="mt-5 max-w-prose text-lead text-ink-muted">{m.body}</p>
         {digest ? (

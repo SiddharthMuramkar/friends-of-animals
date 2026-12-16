@@ -56,6 +56,7 @@ export async function SiteHeader({
     items,
     donateHref: ROUTES.donate.path,
     labels: {
+      home: t("homeLink"),
       menu: t("menu"),
       close: t("closeMenu"),
       nav: t("label"),

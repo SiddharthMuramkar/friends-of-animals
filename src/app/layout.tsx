@@ -39,10 +39,10 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     icons: {
       icon: [
-        { url: "/brand/favicon.svg?v=5", type: "image/svg+xml" },
-        { url: "/favicon.ico?v=5", sizes: "16x16 24x24 32x32 48x48" },
+        { url: "/brand/favicon.svg?v=6", type: "image/svg+xml" },
+        { url: "/favicon.ico?v=6", sizes: "16x16 24x24 32x32 48x48" },
       ],
-      apple: "/brand/apple-touch-icon.png?v=5",
+      apple: "/brand/apple-touch-icon.png?v=6",
     },
   };
 }
