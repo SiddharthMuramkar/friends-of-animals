@@ -211,6 +211,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/institutionSubmissions.json` (D13)
 - `messages/en-IN/gallery.json` (D17)
 - `src/server/modules/consent/index.ts` (D17)
+- `messages/en-IN/adminCompetitions.json` (D3)
 
 ---
 
@@ -677,14 +678,31 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D3. Editing categories or age groups after registrations no longer crashes
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/competitions/manage.ts:361-363`, `src/server/modules/competitions/store.ts:184-186` delete rows that registrations still point to (foreign-key error).
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/competitions/manage.ts`, `src/server/modules/competitions/store.ts`, `src/server/modules/competitions/fields.ts`, `src/app/(staff)/admin/competitions/_components/competition-form.tsx`, `src/app/(staff)/admin/competitions/_lib/{form-data,form-view}.ts`.
 - **Do:** update in place, add new ones, delete unused ones. Deleting one that's in use returns a clear validation error, shown in the form.
 - **Tests:** rename, add, delete unused → OK; delete in use → friendly error, no crash.
 - **Files touched:**
+  - `src/server/modules/competitions/fields.ts`
+  - `src/server/modules/competitions/store.ts`
+  - `src/server/modules/competitions/manage.ts`
+  - `src/server/modules/competitions/update-with-registrations.test.ts`
+  - `src/server/modules/competitions/create.test.ts`
+  - `src/server/modules/competitions/update.test.ts`
+  - `src/app/(staff)/admin/competitions/_components/competition-form.tsx`
+  - `src/app/(staff)/admin/competitions/_lib/form-data.ts`
+  - `src/app/(staff)/admin/competitions/_lib/form-data.test.ts`
+  - `src/app/(staff)/admin/competitions/_lib/form-view.ts`
+  - `src/app/(staff)/admin/competitions/_lib/form-view.test.ts`
+  - `src/app/(staff)/admin/competitions/_lib/competition-form.test.tsx`
+  - `messages/en-IN/adminCompetitions.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/competitions/update-with-registrations.test.ts` (12 tests covering in-place rename/reorder/swap, adding/deleting unused age groups & categories, and returning structured `age_group_in_use`/`category_in_use` errors with DB untouched when referenced by registrations, entries, or shortlist picks).
+  - `src/app/(staff)/admin/competitions/_lib/competition-form.test.tsx` (2 tests), `form-data.test.ts` (+1), `form-view.test.ts` (+3).
+  - Updated exact `.toEqual` ageGroup assertions in `create.test.ts` and `update.test.ts` (per Never 8) to include persisted `id: expect.any(String)`.
+- **Commit:** `D3: reconcile competition age groups and categories in place when registrations exist`
 - **Notes:**
+  - `planAgeGroupReconciliation` + `applyAgeGroupReconciliation` update rows in place using two-phase temporary negative positions & temp labels so swaps/reorders never trip unique indexes, with defense-in-depth `23503` catch in `manage.ts`.
 
 #### D4. The artwork request list skips withdrawn and unconfirmed entries
 
@@ -1217,6 +1235,7 @@ _(Empty)_
 - 2026-12-16: B2 DONE — wired nightly `offsite_copy` behind default-off `OFFSITE_COPY_ENABLED` env switch, failing loudly with `OffsiteCopyNotConfiguredError` when enabled without credentials.
 - 2026-12-16: D13 DONE — restored essay optional statement, synced UI video limit to server 200 MB rule, added client video-length check to shortlisted-entry form, and added videography + video/PDF previews to coordinator student view.
 - 2026-12-16: D17 DONE — enabled adult `display_school`/`display_city` consent credits (minors unchanged), added `country` under `display_city` rule across gallery/results/social-export, and rendered translated `discipline` labels on gallery artwork cards.
+- 2026-12-16: D3 DONE — reconciled competition age groups and categories in place during edits and returned structured form validation errors (`age_group_in_use` / `category_in_use`) instead of crashing on FK deletes.
 
 ---
 

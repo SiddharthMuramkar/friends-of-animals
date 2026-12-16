@@ -1,7 +1,7 @@
 // The competition form's fields from what it submits. The form's inputs:
 // one per scalar field, `disciplines` and `categories` checkboxes (a
 // category's value is "<discipline>:<age group row>"), the age group rows
-// as parallel `ageGroup.label|minAge|maxAge` inputs, and one
+// as parallel `ageGroup.id|label|minAge|maxAge` inputs, and one
 // `keyDates.<kind>` datetime-local input per key date. Anything malformed
 // passes through for the use case to refuse with the field's name.
 
@@ -29,14 +29,19 @@ function whole(value: string): number {
 type Fields = CompetitionFields;
 
 export function fieldsFromForm(form: FormData): CompetitionFields {
+  const ids = texts(form, "ageGroup.id");
   const labels = texts(form, "ageGroup.label");
   const minAges = texts(form, "ageGroup.minAge");
   const maxAges = texts(form, "ageGroup.maxAge");
-  const ageGroups = labels.map((label, row) => ({
-    label,
-    minAge: whole(minAges[row] ?? ""),
-    maxAge: whole(maxAges[row] ?? ""),
-  }));
+  const ageGroups = labels.map((label, row) => {
+    const id = ids[row]?.trim() ?? "";
+    return {
+      ...(id !== "" ? { id } : {}),
+      label,
+      minAge: whole(minAges[row] ?? ""),
+      maxAge: whole(maxAges[row] ?? ""),
+    };
+  });
 
   const categories = texts(form, "categories").map((value) => {
     const [discipline = "", row = ""] = value.split(":");

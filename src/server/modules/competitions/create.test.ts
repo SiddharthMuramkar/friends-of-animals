@@ -41,7 +41,13 @@ describe("createCompetition", () => {
         slug: "neighbours-on-my-street",
         status: "draft",
         publishedAt: null,
-        fields,
+        fields: {
+          ...fields,
+          ageGroups: fields.ageGroups.map((group) => ({
+            ...group,
+            id: expect.any(String),
+          })),
+        },
         nextChange: null,
         // Only a super admin may cancel it.
         mayCancel: false,

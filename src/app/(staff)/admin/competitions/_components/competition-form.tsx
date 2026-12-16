@@ -144,7 +144,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type Row = { key: number; label: string; minAge: string; maxAge: string };
+type Row = {
+  key: number;
+  id?: string;
+  label: string;
+  minAge: string;
+  maxAge: string;
+};
 
 const sameLabel = (a: string, b: string) =>
   a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -182,6 +188,7 @@ function Fields({
   const [rows, setRows] = useState<Row[]>(() =>
     values.ageGroups.map((group, key) => ({
       key,
+      id: group.id,
       label: group.label,
       minAge: numberText(group.minAge),
       maxAge: numberText(group.maxAge),
@@ -324,6 +331,11 @@ function Fields({
                     <legend className="px-1 font-semibold text-ink">
                       {name}
                     </legend>
+                    <input
+                      type="hidden"
+                      name="ageGroup.id"
+                      value={row.id ?? ""}
+                    />
                     <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
                       <TextField
                         id={`${stem}-label`}

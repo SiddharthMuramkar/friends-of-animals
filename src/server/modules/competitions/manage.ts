@@ -46,10 +46,14 @@ import {
 } from "./fields";
 import { saveStatusJobs } from "./status-jobs";
 import {
+  applyAgeGroupReconciliation,
   columnsOf,
   loadCompetition,
+  planAgeGroupReconciliation,
   replaceAgeGroups,
   replaceKeyDates,
+  type AgeGroupReconciliationPlan,
+  type AgeGroupReconciliationRefusal,
 } from "./store";
 import { hasRefusedMove } from "./transition-guards";
 
@@ -85,19 +89,44 @@ export type CreateCompetitionResult =
   | FieldsRefusal
   | { ok: false; error: "code_taken" };
 
-/** Whether `error` is a unique violation of the competition code. */
-function isCodeTaken(error: unknown): boolean {
-  if (sqlState(error) !== "23505") return false;
+/** The Postgres constraint name on a driver error, up to 3 causes deep. */
+function constraintName(error: unknown): string | undefined {
   let current = error;
   for (let depth = 0; depth < 3; depth++) {
-    if (typeof current !== "object" || current === null) return false;
+    if (typeof current !== "object" || current === null) return undefined;
     // PGlite's errors name it `constraint`, postgres-js's `constraint_name`.
     const record = current as Record<string, unknown>;
     const name = record.constraint ?? record.constraint_name;
-    if (name === "competition_code_unique") return true;
+    if (typeof name === "string") return name;
     current = record.cause;
   }
-  return false;
+  return undefined;
+}
+
+/** Whether `error` is a unique violation of the competition code. */
+function isCodeTaken(error: unknown): boolean {
+  return (
+    sqlState(error) === "23505" &&
+    constraintName(error) === "competition_code_unique"
+  );
+}
+
+/**
+ * Fallback mapping for a concurrent foreign-key violation (23503) if a
+ * registration or school-round pick was inserted after the pre-check.
+ */
+function inUseFromFkError(
+  error: unknown
+): AgeGroupReconciliationRefusal | null {
+  if (sqlState(error) !== "23503") return null;
+  const name = constraintName(error);
+  if (name === "registration_age_group_id_competition_age_group_id_fk") {
+    return { ok: false, error: "age_group_in_use", ageGroups: [] };
+  }
+  if (name === "school_round_pick_category_id_competition_category_id_fk") {
+    return { ok: false, error: "category_in_use", categories: [] };
+  }
+  return null;
 }
 
 /** Whether another competition already has this code. */
@@ -285,7 +314,10 @@ export async function getCompetitionForEdit(
       slug: row.slug,
       status: row.status,
       publishedAt: row.publishedAt,
-      fields: fieldsOf(values),
+      fields: fieldsOf(
+        values,
+        stored.ageGroups.map((group) => group.id)
+      ),
       nextChange: upcomingChange(
         row.status,
         values.keyDates,
@@ -304,14 +336,18 @@ export type UpdateCompetitionInput = {
 export type UpdateCompetitionResult =
   | { ok: true; changed: boolean }
   | FieldsRefusal
+  | AgeGroupReconciliationRefusal
   | { ok: false; error: "code_taken" | "code_locked" | "not_found" }
   | { ok: false; error: "not_ready"; problems: PublishProblem[] };
 
 /**
  * Saves changes to a competition: the fields given, the others as they
- * were. Age groups, categories and key dates are replaced whole when
- * given. New disciplines or age groups without categories make every
- * pairing a category. Changing nothing records nothing (`changed: false`).
+ * were. Age groups and categories are reconciled in place (preserving ids
+ * of existing rows and refusing removals still referenced by
+ * registrations, entries, or school-round picks). Key dates are replaced
+ * whole when given. New disciplines or age groups without categories make
+ * every pairing a category. Changing nothing records nothing
+ * (`changed: false`).
  *
  * Once published, a competition keeps its code (registration numbers are
  * made from it: `code_locked`) and must stay publishable (`not_ready`),
@@ -340,14 +376,20 @@ export async function updateCompetition(
       const stored = await loadCompetition(tx, competitionId, { lock: true });
       if (!stored) return { ok: false, error: "not_found" } as const;
       const given_ = withoutUndefined(given);
-      const merged: FieldsToSave = { ...fieldsOf(stored.values), ...given_ };
+      const merged: FieldsToSave = {
+        ...fieldsOf(
+          stored.values,
+          stored.ageGroups.map((group) => group.id)
+        ),
+        ...given_,
+      };
       const regroup =
         given_.categories === undefined &&
         (given_.disciplines !== undefined || given_.ageGroups !== undefined);
       if (regroup) delete merged.categories;
       const parsed = parseFields(merged);
       if (!parsed.ok) return parsed;
-      const { values } = parsed;
+      const { values, ageGroupIds } = parsed;
       if (
         values.disciplines.includes("videography") &&
         !stored.values.disciplines.includes("videography") &&
@@ -372,14 +414,27 @@ export async function updateCompetition(
       const changed = Object.keys(diff.after);
       if (changed.length === 0) return { ok: true, changed: false } as const;
 
+      // Plan and validate age-group / category reconciliation BEFORE any
+      // writes so an in-use refusal leaves the database completely unchanged.
+      let ageGroupPlan: AgeGroupReconciliationPlan | null = null;
+      if (changed.includes("ageGroups") || changed.includes("categories")) {
+        const planned = await planAgeGroupReconciliation(
+          tx,
+          competitionId,
+          stored,
+          values,
+          ageGroupIds
+        );
+        if (!planned.ok) return planned;
+        ageGroupPlan = planned.plan;
+      }
+
       await tx
         .update(competition)
         .set({ ...columnsOf(values), updatedAt: now })
         .where(eq(competition.id, competitionId));
-      // Only a change to them replaces the rows, so the categories keep
-      // their ids through other edits.
-      if (changed.includes("ageGroups") || changed.includes("categories")) {
-        await replaceAgeGroups(tx, competitionId, values, now);
+      if (ageGroupPlan !== null) {
+        await applyAgeGroupReconciliation(tx, competitionId, ageGroupPlan, now);
       }
       const extraStatusJobs =
         changed.includes("participation") &&
@@ -438,6 +493,8 @@ export async function updateCompetition(
     });
   } catch (error) {
     if (isCodeTaken(error)) return { ok: false, error: "code_taken" };
+    const inUse = inUseFromFkError(error);
+    if (inUse) return inUse;
     throw error;
   }
 }

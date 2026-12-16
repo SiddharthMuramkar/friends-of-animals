@@ -173,7 +173,9 @@
       "not_ready": "This competition is published, so it can't have gaps. Each one is marked below.",
       "not_found": "This competition isn't there any more.",
       "refused": "Your account can't make this change.",
-      "not_draft": "This competition is already published."
+      "not_draft": "This competition is already published.",
+      "age_group_in_use": "An age group with registrations can't be removed.",
+      "category_in_use": "A category that is already in use can't be removed."
     },
     "errors": {
       "name": "Enter a name.",
@@ -184,7 +186,11 @@
       "codeFormat": "Use 3 to 6 letters and two digits, like PAWS27.",
       "codeTaken": "Another competition already uses this code.",
       "codeLocked": "The code can't change once published.",
-      "date": "This date doesn't exist. Check the day and month."
+      "date": "This date doesn't exist. Check the day and month.",
+      "ageGroupInUse": "An age group with registrations can't be removed.",
+      "ageGroupInUseNamed": "{label}: already has registrations and can't be removed.",
+      "categoryInUse": "A category that is already in use can't be removed.",
+      "categoryInUseNamed": "{discipline} ({ageGroup}): already in use and can't be removed."
     },
     "problems": {
       "required": "{field}: fill this in.",
