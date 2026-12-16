@@ -19,6 +19,15 @@
     "notAwarded": "No published recognition",
     "competition": "Competition",
     "discipline": "Discipline",
+    "disciplines": {
+      "drawing": "Drawing",
+      "painting": "Painting",
+      "art": "Art",
+      "craft": "Craft",
+      "essay": "Essay",
+      "photography": "Photography",
+      "videography": "Videography"
+    },
     "filterCategory": "Age category",
     "recognition": "Recognition",
     "filter": "Filter artworks",

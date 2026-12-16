@@ -167,10 +167,12 @@ export async function eligibleEntry(
   )
     delete credit.school;
   if (
-    credit.city &&
+    (credit.city || credit.country) &&
     !(await approved(events.find((e) => e.purpose === "display_city")))
-  )
+  ) {
     delete credit.city;
+    delete credit.country;
+  }
   // A concurrent change between evidence and credit reads cannot combine an
   // old credit with a newer grant; refuse until the next consistent read.
   const latest = await evidence();
@@ -532,11 +534,13 @@ export async function liveGallerySources(
       fullName: profile.fullName,
       schoolName: profile.schoolName,
       city: profile.city,
+      country: profile.country,
     };
 
     let credit: PublicCredit | null = null;
     if (!minor) {
-      const offer = offeredPurposes(setup).find(
+      const offers = offeredPurposes(setup);
+      const offer = offers.find(
         (choice) => choice.purpose === "public_display"
       );
       if (offer) {
@@ -551,10 +555,29 @@ export async function liveGallerySources(
           state.status === "given" &&
           state.documentId === offer.document.id
         ) {
+          const given = new Set<GuardianPurpose>(["public_display"]);
+          for (const extra of ["display_school", "display_city"] as const) {
+            const extraOffer = offers.find(
+              (choice) => choice.purpose === extra
+            );
+            if (!extraOffer) continue;
+            const extraState = currentConsent(
+              events.filter(
+                (event) =>
+                  event.purpose === extra && event.giverUserId === subjectId
+              )
+            );
+            if (
+              extraState.status === "given" &&
+              extraState.documentId === extraOffer.document.id
+            ) {
+              given.add(extra);
+            }
+          }
           credit = resolvePublicCredit(
             { ...person, minor: false },
             "gallery",
-            new Set<GuardianPurpose>(["public_display"])
+            given
           );
         }
       }
@@ -624,10 +647,12 @@ export async function liveGallerySources(
     )
       delete credit.school;
     if (
-      credit.city &&
+      (credit.city || credit.country) &&
       !approved(events.find((e) => e.purpose === "display_city"))
-    )
+    ) {
       delete credit.city;
+      delete credit.country;
+    }
 
     consented.push({
       ...candidate,

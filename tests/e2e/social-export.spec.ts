@@ -79,7 +79,7 @@ test("a content manager queues consented gallery art, edits its caption, downloa
   expect(caption.ok()).toBe(true);
   expect(caption.headers()["cache-control"]).toContain("no-store");
   expect(await caption.text()).toBe(
-    "Kindness to every creature.\n\nCredit: Isha D. · Green Valley School · Pune\n"
+    "Kindness to every creature.\n\nCredit: Isha D. · Green Valley School · Pune, India\n"
   );
   await row.getByRole("button", { name: "Mark as posted" }).click();
   await expect(row.getByText("Posted", { exact: true })).toBeVisible();

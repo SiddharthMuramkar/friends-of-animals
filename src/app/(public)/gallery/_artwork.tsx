@@ -2,6 +2,7 @@ import { SiteLink } from "@/components/site/site-link";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { buttonStyles } from "@/components/site/button-link";
+import { formatPublicCreditDetails } from "@/server/modules/consent/domain/public-credit";
 import type { PublicGalleryItem } from "@/server/modules/gallery";
 
 export async function ArtworkDetails({
@@ -12,19 +13,17 @@ export async function ArtworkDetails({
   priority?: boolean;
 }) {
   const t = await getTranslations("gallery");
+  const creditDetails = formatPublicCreditDetails(item.credit);
   return (
     <>
       <div className="mt-2 space-y-2 text-ink wrap-anywhere">
         <p className="font-semibold">
           {t("credit", { name: item.credit.name })}
         </p>
-        {item.credit.school || item.credit.city ? (
-          <p>
-            {[item.credit.school, item.credit.city].filter(Boolean).join(" · ")}
-          </p>
-        ) : null}
+        {creditDetails ? <p>{creditDetails}</p> : null}
         <p className="text-sm">
-          {item.competition.name} · {t("category", { category: item.category })}
+          {item.competition.name} · {t(`disciplines.${item.discipline}`)} ·{" "}
+          {t("category", { category: item.category })}
         </p>
         {item.recognition ? (
           <p className="text-sm font-semibold">

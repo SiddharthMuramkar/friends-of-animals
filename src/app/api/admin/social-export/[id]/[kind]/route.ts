@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
+import { formatPublicCredit } from "@/server/modules/consent/domain/public-credit";
 import { StorageNotConfiguredError } from "@/server/ports/storage";
 
 export async function GET(
@@ -32,9 +33,7 @@ export async function GET(
         headers: { ...headers, Location: result.url },
       });
     const t = await getTranslations("socialExport");
-    const name = [result.credit.name, result.credit.school, result.credit.city]
-      .filter(Boolean)
-      .join(" · ");
+    const name = formatPublicCredit(result.credit);
     return new Response(
       `${result.caption}\n\n${t("creditDownload", { name })}\n`,
       {

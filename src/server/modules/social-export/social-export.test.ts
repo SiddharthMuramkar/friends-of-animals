@@ -324,6 +324,7 @@ it("recomputes the small credit fields, checks source visibility and retires the
     name: "Isha D.",
     school: "Sample Learning School",
     city: "Nagpur",
+    country: "IN",
   };
   expect(await curator.listSocialExports()).toMatchObject([{ ...id, credit }]);
   expect(await curator.getSocialExportDownload(id)).toMatchObject({
@@ -339,10 +340,15 @@ it("recomputes the small credit fields, checks source visibility and retires the
   expect((await curator.listSocialExports())[0]?.credit).toEqual({
     name: "Isha D.",
     city: "Nagpur",
+    country: "IN",
   });
   const download = await curator.getSocialExportDownload(id);
   if (!download.ok) throw Error(download.error);
-  expect(download.credit).toEqual({ name: "Isha D.", city: "Nagpur" });
+  expect(download.credit).toEqual({
+    name: "Isha D.",
+    city: "Nagpur",
+    country: "IN",
+  });
   expect(download.caption).not.toContain("Sample Learning School");
   // Hide is moderation, not just a temporary pause. A fresh review and
   // publication may be queued again but must never reuse its old caption.

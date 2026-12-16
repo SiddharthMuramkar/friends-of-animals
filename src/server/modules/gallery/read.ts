@@ -78,7 +78,7 @@ export async function listPublicGallery(
   const limit = options.limit ?? 24;
   const items: PublicGalleryItem[] = [];
   const competitions = new Map<string, PublicGalleryItem["competition"]>();
-  const disciplines = new Set<string>();
+  const disciplines = new Set<PublicGalleryItem["discipline"]>();
   const categories = new Set<string>();
   const recognitions = new Set<string>();
   const after = z.uuid().safeParse(input.cursor).success

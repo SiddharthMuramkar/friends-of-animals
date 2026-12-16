@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { as, currentActor } from "@/server/app";
+import { formatPublicCredit } from "@/server/modules/consent/domain/public-credit";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { adminCall } from "../_lib/boundary";
 import { AdminDenied } from "../_components/admin-denied";
@@ -13,8 +14,6 @@ export const metadata = {
   title: "Social media export",
   robots: { index: false, follow: false },
 };
-const creditText = (credit: { name: string; school?: string; city?: string }) =>
-  [credit.name, credit.school, credit.city].filter(Boolean).join(" · ");
 const card = "min-w-0 rounded-2xl border-2 border-border bg-surface p-5";
 const grid = "mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2";
 export default async function Page({
@@ -64,7 +63,7 @@ export default async function Page({
                     {t(`status.${item.status}`)}
                   </p>
                   <p className="mt-2 wrap-anywhere">
-                    {t("credit", { name: creditText(item.credit) })}
+                    {t("credit", { name: formatPublicCredit(item.credit) })}
                   </p>
                   {item.sampleIllustration ? (
                     <p className="mt-2 text-sm text-ink-muted">{t("sample")}</p>
@@ -172,7 +171,7 @@ export default async function Page({
               <li className={card} key={item.itemId}>
                 <h3 className="text-h4 text-ink wrap-anywhere">{item.title}</h3>
                 <p className="mt-2 wrap-anywhere">
-                  {t("credit", { name: creditText(item.credit) })}
+                  {t("credit", { name: formatPublicCredit(item.credit) })}
                 </p>
                 {item.sampleIllustration ? (
                   <p className="mt-2 text-sm text-ink-muted">{t("sample")}</p>

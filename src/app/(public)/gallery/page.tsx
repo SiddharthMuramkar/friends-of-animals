@@ -82,7 +82,10 @@ async function Gallery({
   const page = await api.listPublicGallery(filters);
   const choices = {
     competition: page.facets.competition.map(({ slug, name }) => [slug, name]),
-    discipline: page.facets.discipline.map((value) => [value, value]),
+    discipline: page.facets.discipline.map((value) => [
+      value,
+      t(`disciplines.${value}`),
+    ]),
     category: page.facets.category.map((value) => [value, value]),
     recognition: page.facets.recognition.map((value) => [
       value,

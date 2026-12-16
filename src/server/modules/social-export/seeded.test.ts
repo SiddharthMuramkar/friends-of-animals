@@ -47,7 +47,12 @@ it("seeds distinct demo grants and actual social stamps, and lets the adult crea
     {
       itemId: SEED_GALLERY.items[2],
       title: "Our friends",
-      credit: { name: "Isha D.", school: "Green Valley School", city: "Pune" },
+      credit: {
+        name: "Isha D.",
+        school: "Green Valley School",
+        city: "Pune",
+        country: "IN",
+      },
       sampleIllustration: true,
     },
   ]);

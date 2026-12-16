@@ -371,7 +371,7 @@ describe("listPublicGallery batching (D16)", () => {
     expect(idsBefore.has(revokeItemId)).toBe(false);
     expect(
       beforeRestore.items.find((i) => i.itemId === keepItemId)?.credit
-    ).toEqual({ name: "Isha D.", city: "Pune" });
+    ).toEqual({ name: "Isha D.", city: "Pune", country: "IN" });
     expect(beforeRestore.items.find((i) => i.itemId === keepItemId)).toEqual(
       await visitor.getPublicGalleryItem({ itemId: keepItemId })
     );
@@ -495,5 +495,113 @@ describe("listPublicGallery batching (D16)", () => {
     expect(
       await visitor.getPublicGalleryItem({ itemId: pick.itemId })
     ).toBeNull();
+  });
+
+  it("shows adult school, city and country with consent and omits them without consent across single and batched gallery reads", async () => {
+    const h = await createHarness();
+    await seedAuctionResults(h.deps);
+    await seedGallery(h.deps);
+
+    // Seeded adult item (items[0], Asha Rao) starts with public_display only.
+    const itemId = SEED_GALLERY.items[0];
+    const [row] = await h.db
+      .select({
+        entryId: galleryItem.entryId,
+        competitionId: entry.competitionId,
+        profileId: participantProfile.id,
+        ownerUserId: participantProfile.ownerUserId,
+      })
+      .from(galleryItem)
+      .innerJoin(entry, eq(galleryItem.entryId, entry.id))
+      .innerJoin(
+        participantProfile,
+        eq(entry.participantProfileId, participantProfile.id)
+      )
+      .where(eq(galleryItem.id, itemId));
+    if (!row?.ownerUserId) throw new Error("Missing seeded adult item");
+
+    await h.db
+      .update(participantProfile)
+      .set({
+        schoolName: "City Art College",
+        city: "Bengaluru",
+        country: "IN",
+      })
+      .where(eq(participantProfile.id, row.profileId));
+
+    const [doc] = await h.db
+      .select({ id: competitionConsentDocument.consentDocumentId })
+      .from(competitionConsentDocument)
+      .where(
+        and(
+          eq(competitionConsentDocument.competitionId, row.competitionId),
+          eq(competitionConsentDocument.purpose, "public_display")
+        )
+      );
+    if (!doc) throw new Error("Missing public_display pin");
+
+    const visitor = h.as(h.visitor());
+    const readBoth = async () => {
+      const single = await visitor.getPublicGalleryItem({ itemId });
+      const listed = (await visitor.listPublicGallery()).items.find(
+        (i) => i.itemId === itemId
+      );
+      expect(listed).toEqual(single);
+      return single?.credit;
+    };
+
+    // With public_display only: school, city and country are omitted.
+    expect(await readBoth()).toEqual({ name: "Asha Rao" });
+
+    // Unapproved display_city (staff_recorded instead of web_form) omits BOTH city and country.
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      id: uuidv7(h.clock.now()),
+      subjectType: "user",
+      subjectId: row.ownerUserId,
+      giverUserId: row.ownerUserId,
+      competitionId: row.competitionId,
+      purpose: "display_city",
+      documentId: doc.id,
+      action: "given",
+      method: "staff_recorded",
+      occurredAt: h.clock.now(),
+    });
+    expect(await readBoth()).toEqual({ name: "Asha Rao" });
+
+    // Adult grants display_school and display_city by web_form: all three appear identically in both paths.
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values([
+      {
+        id: uuidv7(h.clock.now()),
+        subjectType: "user",
+        subjectId: row.ownerUserId,
+        giverUserId: row.ownerUserId,
+        competitionId: row.competitionId,
+        purpose: "display_school",
+        documentId: doc.id,
+        action: "given",
+        method: "web_form",
+        occurredAt: h.clock.now(),
+      },
+      {
+        id: uuidv7(h.clock.now()),
+        subjectType: "user",
+        subjectId: row.ownerUserId,
+        giverUserId: row.ownerUserId,
+        competitionId: row.competitionId,
+        purpose: "display_city",
+        documentId: doc.id,
+        action: "given",
+        method: "web_form",
+        occurredAt: h.clock.now(),
+      },
+    ]);
+    expect(await readBoth()).toEqual({
+      name: "Asha Rao",
+      school: "City Art College",
+      city: "Bengaluru",
+      country: "IN",
+    });
   });
 });

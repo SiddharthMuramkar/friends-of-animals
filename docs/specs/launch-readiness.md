@@ -209,6 +209,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/outbox/handlers.ts` (B2)
 - `messages/en-IN/schoolRound.json` (D13)
 - `messages/en-IN/institutionSubmissions.json` (D13)
+- `messages/en-IN/gallery.json` (D17)
+- `src/server/modules/consent/index.ts` (D17)
 
 ---
 
@@ -884,16 +886,46 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D17. Gallery credits
 
-- **Status:** TODO
-- **Where (unverified):**
-  - Adults can never show their school or city, even with consent (`src/server/modules/consent/child-consent.ts:518-522`): fix it; minors stay as they are.
-  - `country` is missing from `PublicCredit` (`src/server/modules/consent/domain/public-credit.ts:38-99`, `src/server/modules/gallery/read.ts:24-50`): add it, shown under the same rule as city.
-  - `discipline` is fetched but never shown (`src/app/(public)/gallery/_artwork.tsx:7-95`): show it.
+- **Status:** DONE
+- **Where (verified):**
+  - `src/server/modules/consent/child-consent.ts`
+  - `src/server/modules/consent/domain/public-credit.ts`
+  - `src/server/modules/gallery/evidence.ts`
+  - `src/server/modules/gallery/read.ts`
+  - `src/server/modules/social-export/evidence.ts`
+  - `src/app/(public)/gallery/_artwork.tsx`
 - **Tests:** adult with and without consent; minors unchanged; country follows the city rule.
 - **Files touched:**
+  - `src/server/modules/consent/domain/public-credit.ts`
+  - `src/server/modules/consent/domain/public-credit.test.ts`
+  - `src/server/modules/consent/index.ts`
+  - `src/server/modules/consent/child-consent.ts`
+  - `src/server/modules/consent/child-consent-history.test.ts`
+  - `src/server/modules/gallery/evidence.ts`
+  - `src/server/modules/gallery/read.ts`
+  - `src/server/modules/gallery/gallery.test.ts`
+  - `src/server/modules/gallery/list-batching.test.ts`
+  - `src/server/modules/social-export/evidence.ts`
+  - `src/server/modules/social-export/social-export.test.ts`
+  - `src/server/modules/social-export/seeded.test.ts`
+  - `src/server/seed/consent.test.ts`
+  - `tests/e2e/social-export.spec.ts`
+  - `messages/en-IN/gallery.json`
+  - `src/app/(public)/gallery/_artwork.tsx`
+  - `src/app/(public)/gallery/_artwork.test.tsx`
+  - `src/app/(public)/gallery/page.tsx`
+  - `src/app/(public)/competitions/[slug]/results/page.tsx`
+  - `src/app/(staff)/admin/gallery/page.tsx`
+  - `src/app/(staff)/admin/social-export/page.tsx`
+  - `src/app/api/admin/social-export/[id]/[kind]/route.ts`
+  - `src/app/(workspace)/guardian/children/[id]/consents/page.tsx`
 - **Tests added:**
-- **Commit:**
+  - `src/app/(public)/gallery/_artwork.test.tsx` (translated discipline + formatted country/school/city credit rendering).
+  - `src/server/modules/consent/domain/public-credit.test.ts`, `child-consent-history.test.ts`, `gallery/list-batching.test.ts` (adult `display_school`/`display_city` opt-in & withdrawal, `country` gated strictly under `display_city` rule, minor auction cap preserved).
+  - Updated existing exact-match credit/caption assertions (per Never 8) for `country: "IN"` / `, India` in `gallery.test.ts`, `social-export.test.ts`, `seeded.test.ts`, `seed/consent.test.ts`, `tests/e2e/social-export.spec.ts`.
+- **Commit:** `D17: support adult display credits, country under city rule, and gallery discipline labels`
 - **Notes:**
+  - `PublicCredit.country` stores normalized ISO 3166-1 alpha-2 codes strictly under `permission.showCity` and formats via `formatCountryName` / `formatPublicCreditDetails` / `formatPublicCredit`; also stripped `credit.country` in `social-export/evidence.ts` when mismatched.
 
 #### D18. Share buttons and link previews on results and the gallery
 
@@ -1184,6 +1216,7 @@ _(Empty)_
 - 2026-12-16: D26 DONE — added `future_competitions` action linking to `/competitions` in post-contest invitations (`invitations.enabled` stays off).
 - 2026-12-16: B2 DONE — wired nightly `offsite_copy` behind default-off `OFFSITE_COPY_ENABLED` env switch, failing loudly with `OffsiteCopyNotConfiguredError` when enabled without credentials.
 - 2026-12-16: D13 DONE — restored essay optional statement, synced UI video limit to server 200 MB rule, added client video-length check to shortlisted-entry form, and added videography + video/PDF previews to coordinator student view.
+- 2026-12-16: D17 DONE — enabled adult `display_school`/`display_city` consent credits (minors unchanged), added `country` under `display_city` rule across gallery/results/social-export, and rendered translated `discipline` labels on gallery artwork cards.
 
 ---
 
