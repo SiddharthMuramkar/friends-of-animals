@@ -267,6 +267,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `package.json` (F2)
 - `drizzle/meta/_journal.json` (F3: squashed `0183`..`0191` into single entry `0183_launch_readiness`)
 - `drizzle/meta/0183_snapshot.json` (F3: single squashed snapshot replacing `0183`..`0191`)
+- `next.config.ts` (B1 Phase 3 follow-up: `outputFileTracingIncludes["/api/queues/media"]`)
 
 ---
 
@@ -574,15 +575,18 @@ These stay switched off in production. The goal: when a human switches them on, 
   - `src/app/(workspace)/dashboard/certificates/page.tsx`
   - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.tsx`
   - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.test.tsx`
+  - `next.config.ts` (Phase 3 follow-up `0f9063a0`)
+  - `src/server/ports/media-stamp.ts` (Phase 3 follow-up `0f9063a0`)
 - **Tests added:**
   - `src/server/outbox/vercel-worker.test.ts`: stamping capability gating + `consumeOutboxWake` processing `stamping.render` with mocked `StampProcessor` when enabled and skipping when disabled.
   - `src/worker-media/hosted-stamp.test.ts`: verifies `hostedStampProcessor()` produces a valid stamped PNG.
   - `src/server/modules/stamping/variants.test.ts`: `queueStamp` accepts `FileProcessingConfig` (`{ appEnv, processing }`).
   - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.test.tsx`: hides "Prepare share image" button when stamping is off, shows it when on, preserves download link when ready.
-- **Commit:** `B1: wire hosted stamping.render consumer and gate certificate share button`
+- **Commit:** `B1: wire hosted stamping.render consumer and gate certificate share button` (`4ac3a43a`), follow-up `B1: scope media-stamp brand asset tracing in next.config.ts` (`0f9063a0`)
 - **Notes:**
   - Stamping stays OFF in production (`fileCapabilities()` untouched).
-  - F1 runbook notes: `stampProcessor()` uses `pdftoppm` for `certificate_share` PDFs (not present on default Vercel Node functions — needs Poppler sandbox/runner), `next.config.ts` `outputFileTracingIncludes["/api/queues/media"]` needs `public/brand/*` traced before enabling hosted stamping, and `queueStamp` callers still passing string `appEnv` should switch to `ctx.files` once `FILE_PROCESSING` gates stamping.
+  - Phase 3 build follow-up (`0f9063a0`): added `/* turbopackIgnore: true */` to `src/server/ports/media-stamp.ts` and explicitly traced the 4 watermark PNGs in `next.config.ts` (`outputFileTracingIncludes["/api/queues/media"]`), eliminating 2 Turbopack whole-project tracing warnings while ensuring the hosted function bundles the watermark assets.
+  - F1 runbook notes: `stampProcessor()` uses `pdftoppm` for `certificate_share` PDFs (not present on default Vercel Node functions — needs Poppler sandbox/runner), and `queueStamp` callers still passing string `appEnv` should switch to `ctx.files` once `FILE_PROCESSING` gates stamping.
 
 #### B2. Off-site backup: a switch instead of hard-coded off
 
@@ -1569,6 +1573,7 @@ Do these last, so they describe the final code.
 - 2026-12-16: A5 DONE — added `listMyResults` (published-only, own + guardian's children, with issued certificates) and replaced the `/participant` placeholder with the published results section.
 - 2026-12-16: A6 DONE — disallowed production email templates throw `EmailTemplateNotAllowedError`, are recorded as `suppressed` (`email_disabled`), and no longer fail/retry in-app or contact notifications (`drizzle/0183_email_disabled_suppression.sql`).
 - 2026-12-16: 6-task checkpoint (`pnpm check`) ran 952 files / 11,546 tests (typecheck/lint/format green; 950/952 test files passed, 0 baseline flakes). Fixed the 2 A4-related test assertions (`audience.test.ts` UUID sort nondeterminism, `overdue-school-rounds.test.ts` admin+coordinator shortlist reminder) and verified both pass.
+- 2026-12-16: Checkpoint review integrated A1 nightly recovery (`6d2badc2`), A3 credit and replay fixes (`db70082c`, `abb38104`, `26ee04b1`), A5 result ownership checks (`757a3205`), and A6 suppression without Resend (`882ed02e`).
 - 2026-12-16: A7 DONE — `file-requests.ts` now returns 403 JSON for all `DomainError` codes (`enrolment_required`, `second_factor_required`, `step_up_required`, `forbidden`) without propagating to Sentry.
 - 2026-12-16: A8 DONE — removed pre-scan owner download bypass from `deliveryDecision`; all files require `status === "clean"` before signed URLs are issued.
 - 2026-12-16: A9 DONE — added fail-open per-IP `takeFormAllowance` rate limits on `/api/health` (120/min), `/api/wake` (10/min), and `/monitoring` (60/min).
@@ -1619,11 +1624,100 @@ Do these last, so they describe the final code.
 - 2026-12-16: F1 DONE — wrote production launch runbook (`docs/launch-runbook.md`) covering all 9 sections with verified `file:line` citations, verbatim client-decision bullets, and Discovered `X1`.
 - 2026-12-16: F2 DONE — added read-only `pnpm owner:launch-check` script (`scripts/launch-check.ts`, `scripts/launch-check-report.ts`) and 8 PGlite/CLI tests (`scripts/launch-check.test.ts`).
 - 2026-12-16: F3 DONE — squashed 9 branch migrations (`0183`..`0191`) into `drizzle/0183_launch_readiness.sql` (all 5 DDL changes + 4 custom DML blocks), verified `drizzle-kit check`, `db:migrate`, `db:check-migration-ledger`, and `pnpm test:pg` (60/60 files, 104/104 tests), and documented post-merge regeneration steps. Track F complete!
+- 2026-12-16: Phase 3 final checks complete — `pnpm check` passed 994/994 files (11,893/11,893 tests, 0 failures), `pnpm test:pg` passed 60/60 files (104/104 tests), `pnpm test:media` passed 3/3 files (17/17 tests), and `pnpm vercel-build` (`build` + `check:build`) passed with 0 Turbopack warnings after scoping `media-stamp.ts` brand asset tracing in `next.config.ts` (`0f9063a0`) and re-verifying typecheck, lint, format:check, build, media, and all 6 affected test files (124/124 tests).
 
 ---
 
 ## Outcome
 
-_(To be written in Phase 4)_
+Completed on `chore/launch-readiness` (base `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2`, 2026-12-16). **50/50 tasks resolved:** 49 `DONE`, 1 `NOT-REAL` (`D15`), 0 `BLOCKED`, 0 `BLOCKED-OVERLAP`, 0 `SKIPPED`.
 
-- 2026-12-16: Checkpoint review integrated A1 nightly recovery, A3 credit and replay fixes, A5 result ownership checks, and A6 suppression without Resend.
+### Task Summary
+
+| Task | Status   | Commit                                         | Summary                                                                                                                     |
+| ---- | -------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| A1   | DONE     | `99ae6973`, `6d2badc2`                         | Individuals-only contests skip school round at `submissions_close` and stalled ones recover on schedule                     |
+| A2   | DONE     | `b479d91e`                                     | Home page & announcement banner load real published competitions via cached read model                                      |
+| A3   | DONE     | `8b31a401`, `db70082c`, `abb38104`, `26ee04b1` | Withdrawing `participation` consent unpublishes gallery items, purges CDN/exports, and hides public credits                 |
+| A4   | DONE     | `f5fd31e7`, `be89e5c7`                         | Announcements & reminders reach deduplicated `institution_admin` and `institution_coordinator` roles                        |
+| A5   | DONE     | `c119a8a6`, `757a3205`                         | Added ownership-scoped `listMyResults` and replaced `/participant` placeholder with published results & certificates        |
+| A6   | DONE     | `4360e255`, `882ed02e`                         | Suppressed disallowed production email templates (`email_disabled`) without failing or retrying in-app delivery             |
+| A7   | DONE     | `3f9886cd`                                     | Staff 2FA denials on file downloads return 403 JSON instead of unhandled 500s                                               |
+| A8   | DONE     | `58cf3114`                                     | Blocked pre-scan owner downloads on all file purposes until virus scan passes                                               |
+| A9   | DONE     | `5baf31c4`                                     | Added fail-open per-IP rate limits on `/api/health`, `/api/wake`, and `/monitoring`                                         |
+| A10  | DONE     | `e0c9fb12`                                     | Refreshed expired WorkOS sessions on authenticated `/api/files/*`, `/api/certificates/*`, `/api/admin/*` routes             |
+| B1   | DONE     | `4ac3a43a`, `0f9063a0`                         | Wired hosted `stamping.render` consumer, gated certificate share button, and scoped brand asset tracing                     |
+| B2   | DONE     | `d562c900`                                     | Gated nightly `offsite_copy` behind default-off `OFFSITE_COPY_ENABLED` switch with loud missing-credential errors           |
+| B3   | DONE     | `9e2ade43`, `f01da941`                         | Added `clamav_snapshot` DB pointer and default-off `SANDBOX_CLAMAV_AUTO_REFRESH` before 48h expiry                          |
+| B4   | DONE     | `3742c7ef`                                     | Fixed videography capability checks and verified end-to-end video & essay-PDF upload flows behind switches                  |
+| B5   | DONE     | `2e32243a`                                     | Added default-off `CSP_MODE=report-only\|enforce`, `frame-ancestors 'none'`, and enforce-only `upgrade-insecure-requests`   |
+| C1   | DONE     | `58d4ccf0`                                     | Added end-to-end PGlite school-route journey integration test (`c1-school-route.test.ts`)                                   |
+| C2   | DONE     | `d12db46c`                                     | Added end-to-end PGlite solo-only contest journey test for adult + 13–17 guardian/teen (`c2-solo-route.test.ts`)            |
+| C3   | DONE     | `c858fc44`                                     | Added end-to-end PGlite physical-originals journey test (`c3-originals-route.test.ts`)                                      |
+| D1   | DONE     | `0fc808c7`                                     | Enforced registration window on fee payment start & free confirmation while completing late captures                        |
+| D2   | DONE     | `43a0edf9`                                     | Enforced `competition_category` match for `(competitionId, ageGroupId)` on entry uploads and essays                         |
+| D3   | DONE     | `9d431b2b`                                     | Reconciled competition age groups & categories in place and returned friendly validation errors when in use                 |
+| D4   | DONE     | `3b2fe603`                                     | Filtered withdrawn, unconfirmed, and participation-withdrawn entries out of artwork request candidates                      |
+| D5   | DONE     | `f3a1f07e`                                     | Emitted `entry.submitted` receipt once when a shortlist-only entry's first file goes live                                   |
+| D6   | DONE     | `7b6b8f44`, `d620c670`, `21a74291`             | Notified families and schools (deduplicated) when entries advance to a later FoA judging round                              |
+| D7   | DONE     | `b614759c`, `d620c670`                         | Notified all non-winning participants and participating schools when results are published                                  |
+| D8   | DONE     | `95a7abf1`, `d620c670`, `21a74291`             | Notified schools and school families (with verified contact) once all release certificates render                           |
+| D9   | DONE     | `b6a63e0d`                                     | Included FOA Participant ID (`{{participant.code}}`) in `registration.confirmed_*` messages                                 |
+| D10  | DONE     | `98064d94`                                     | Added `/institution/certificates` page, top-level Certificates link, and per-student PDF downloads                          |
+| D11  | DONE     | `1a2929bc`                                     | Added `special_mention` certificates and school award band labels on `school_merit` certificates                            |
+| D12  | DONE     | `3e5fdf72`                                     | Added solo fee payment receipt page (`/participant/registrations/[id]/receipt`) for participants & guardians                |
+| D13  | DONE     | `29f64977`                                     | Restored essay statement, synced 200 MB video limit, added video-length browser check & coordinator media previews          |
+| D14  | DONE     | `68345d81`                                     | Added typed-essay submission support for `shortlist_only` school rounds                                                     |
+| D15  | NOT-REAL | `a480ee8b`                                     | Verified overdue shortlist-only rounds stay intentionally editable until finalised/closed; added lock-in test               |
+| D16  | DONE     | `d5612546`                                     | Batched public gallery source/evidence loading to eliminate O(N) queries                                                    |
+| D17  | DONE     | `fbb5888c`                                     | Enabled adult school/city credits with consent, added `country` under city rule, and showed gallery discipline labels       |
+| D18  | DONE     | `2b40a08c`                                     | Added Share/Copy-link buttons and privacy-safe OG/Twitter metadata (`noindex` kept) on results & gallery                    |
+| D19  | DONE     | `a51dca7a`                                     | Exposed published/locked judging rubric criteria and weights on the public competition detail page                          |
+| D20  | DONE     | `ac2c75a2`                                     | Added optional unticked comms consent, international E.164 phone validation, and "Participate as an Individual" copy        |
+| D21  | DONE     | `e461fa16`, `a92ca99c`                         | Hardened `/api/files/[id]/complete`, redirect `Referrer-Policy`, survey CSV `no-store`, judging guide & conduct-cert checks |
+| D22  | DONE     | `368bf30f`                                     | Enforced two-approver `finance_approval` flow on high-value ledger reversals                                                |
+| D23  | DONE     | `894b706e`                                     | Required pinned legal/consent documents and fee rows before publishing a competition                                        |
+| D24  | DONE     | `e8f2e828`                                     | Pre-filled all 8 announcement composer fields from competition metadata while keeping them editable                         |
+| D25  | DONE     | `629070f8`                                     | Added print styles and Print button to `/institution/competitions/[code]/judging-guide`                                     |
+| D26  | DONE     | `e3433f09`                                     | Added `future_competitions` action linking to `/competitions` in post-contest invitations                                   |
+| D27  | DONE     | `dce757f1`                                     | Added nullable `competition.eligibility` column, admin form field, and conditional public display                           |
+| E1   | DONE     | `d0d74ed2`                                     | Added browse-all, listing-type filter, and name/city/state search on `/ngos` including unknown-PIN listings                 |
+| E2   | DONE     | `ee8cf061`, `7925999c`                         | Added staff-only possible duplicate registrations report (`/admin/competitions/[id]/duplicates`) via blind index            |
+| E3   | DONE     | `a12cdc22`                                     | Added grouped multi-artwork batch dispatch forms on `/institution/artwork` and `/dashboard/artwork`                         |
+| F1   | DONE     | `7f72eea8`                                     | Wrote comprehensive 9-section production launch runbook (`docs/launch-runbook.md`) with verified `file:line` citations      |
+| F2   | DONE     | `8e065a30`                                     | Added read-only `pnpm owner:launch-check` script (`scripts/launch-check.ts`) and 8 tests (`scripts/launch-check.test.ts`)   |
+| F3   | DONE     | `cde01ee2`                                     | Squashed 9 branch migrations (`0183`..`0191`) into `drizzle/0183_launch_readiness.sql` and documented merge steps           |
+
+### Verification: Baseline vs Final
+
+| Check                                         | Phase 0 Baseline (`a39145ae`)                                                | Phase 3 Final (`cde01ee2` / `0f9063a0`)                                                                                                                                                                                                                       |
+| --------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`                              | PASS                                                                         | PASS                                                                                                                                                                                                                                                          |
+| `pnpm lint`                                   | PASS (0 warn, 0 err, 3,443 files)                                            | PASS (0 warn, 0 err, 3,510 files)                                                                                                                                                                                                                             |
+| `pnpm format:check`                           | PASS (3,583 files)                                                           | PASS (3,652 files)                                                                                                                                                                                                                                            |
+| `pnpm test`                                   | 946 passed, 3 failed (949 files) · 11,517 passed, 3 failed (11,520 tests)    | **994 passed, 0 failed (994 files) · 11,893 passed, 0 failed (11,893 tests)** (+45 files, +373 tests; 0 baseline flakes reproduced)                                                                                                                           |
+| `pnpm test:pg`                                | 60 passed, 0 failed (60 files) · 104 passed, 0 failed (104 tests)            | **60 passed, 0 failed (60 files) · 104 passed, 0 failed (104 tests)** (fresh PG 17 cluster, `db:migrate` + `db:check-migration-ledger` green)                                                                                                                 |
+| `pnpm vercel-build` (`build` + `check:build`) | PASS (276 pages, 104 chunks, 153 prerendered / 253 CSP-checked)              | **PASS** (279 pages, 106 chunks, 154 prerendered / 256 CSP-checked, 0 Turbopack warnings)                                                                                                                                                                     |
+| `pnpm test:media`                             | 3 passed (3 files) · 17 passed (17 tests)                                    | **3 passed (3 files) · 17 passed (17 tests)** (real FFmpeg + Poppler)                                                                                                                                                                                         |
+| `pnpm test:e2e`                               | Skipped (requires running `next start` + isolated seeded Postgres instances) | Skipped (same reason: `playwright.config.ts` requires an external running `next start` server + migrated/seeded local Postgres with separate isolated DBs for `transparency.spec.ts` and `guardian-launch-pause.spec.ts`; CI runs 10 sharded Playwright jobs) |
+
+Note: after the full `pnpm check` run at `cde01ee2`, commit `0f9063a0` scoped `media-stamp.ts` brand asset tracing in `next.config.ts` (eliminating 2 Turbopack warnings) and re-verified `pnpm vercel-build`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test:media`, and all 6 affected unit test files (`124/124` tests).
+
+### Blocked / Blocked-Overlap Tasks
+
+None. Every task in Tracks A–F completed without hitting three strikes or an unresolved overlap.
+
+### Discovered Items
+
+- **X1 (high — left for human activation):** Direct `deps.email.send(...)` callers outside `notifications/dispatch.ts` and `notifications/contact-delivery.ts` omit `options.templateKey` (15 files listed in `## Discovered` above). Because `emailSenderFor()` (`src/server/ports/email-sender-for.ts:73`) checks `PRODUCTION_EMAIL_TEMPLATES.has(options?.templateKey ?? "")`, adding keys to `PRODUCTION_EMAIL_TEMPLATES` alone will not enable those direct sends. When opening production contest emails, either switch `emailSenderFor` / `emailSenderReady` to general Resend delivery or pass explicit `templateKey` values at each direct caller. Documented in `docs/launch-runbook.md` Section 5.
+
+### Merge Order and Notes
+
+1. `fix/school-signup-gaps` (PR #540, ending at `0182_authorised_person_phone`) is **already merged** in this branch's base commit `origin/main` (`a39145ae`), and `src/server/journeys/c1-school-route.test.ts` already passes `authorisedPersonPhone: "9999900003"`.
+2. If merging onto an older branch or after additional commits land on `main`: merge `fix/school-signup-gaps` first, then `chore/launch-readiness`.
+3. If any migration lands on `main` ahead of `0183_launch_readiness.sql`, regenerate the single branch migration using the exact 6-step procedure in **F3 Notes** above (preserving the 4 custom DML blocks for D9, D6, D7, D8 and verifying `drizzle-kit check` + `pnpm test:pg`).
+4. Expect easy additive merge conflicts only in the shared files listed under `### Shared files touched on this branch (for merge)` (`messages/en-IN/*.json`, `src/server/outbox/{emit,events,handlers}.ts`, `src/server/modules/notifications/audiences.ts`, `src/server/modules/privacy/non-personal.ts`, `src/server/db/schema/index.ts`, module `index.ts` barrels, `src/lib/app-routes.ts`, `.env.example`, `src/env.schema.ts`, `package.json`, `next.config.ts`, `drizzle/meta/_journal.json`).
+
+### Still Needed From the Client
+
+See `docs/launch-runbook.md` (Section 4 for client-supplied inputs and exact target tables/env vars; Section 5 for the ordered switch-activation plan; Section 8 for the 11 open client product/policy decisions) and run `pnpm owner:launch-check` against production/staging to print every remaining blocker without exposing secret values.
