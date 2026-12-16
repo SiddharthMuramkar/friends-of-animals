@@ -94,9 +94,8 @@
       "withdrawal": "Withdraw a child’s school competition consent",
       "eyebrow": "Take part",
       "title": "We encourage you to participate through your school.",
-      "body": "Ask a teacher or your principal to register your school. Students can also enter on their own if their school does not take part.",
-      "openTitle": "School registration opens with our first competition",
-      "openBody": "When the first competition is announced, this is where your school signs up. Until then, write to us and we will tell you when it opens.",
+      "body": "Ask a teacher or your principal to register your school. FOA verifies each school before its coordinator signs up for open competitions. Students can also enter on their own if their school does not take part.",
+      "registerCta": "Register your school",
       "contactCta": "Contact us",
       "contactLabel": "Email:"
     }

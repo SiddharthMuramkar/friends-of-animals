@@ -62,6 +62,7 @@ describe("seedInstitutions", () => {
         status: "verified",
         principalEmail: expect.stringMatching(/@example\.test$/),
         principalPhone: expect.stringMatching(/^\+919000000\d{3}$/),
+        authorisedPersonPhone: expect.stringMatching(/^\+919000000\d{3}$/),
       },
     });
   });

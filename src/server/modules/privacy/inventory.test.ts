@@ -142,6 +142,9 @@ describe("the data inventory", () => {
     );
 
     expect(encrypted).toContain("institution.principal_email_ciphertext");
+    expect(encrypted).toContain(
+      "institution.authorised_person_phone_ciphertext"
+    );
     expect(encrypted).toContain("user.phone_ciphertext");
     expect(encrypted.filter((column) => !listed.has(column))).toEqual([]);
   });
@@ -165,6 +168,7 @@ describe("the data inventory", () => {
         "principal_name",
         "principal_email_ciphertext",
         "principal_phone_ciphertext",
+        "authorised_person_phone_ciphertext",
         "contact_email",
         "contact_phone",
         "created_by",

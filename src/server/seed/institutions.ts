@@ -8,7 +8,10 @@
 import { institution } from "../db/schema";
 import { ensureVerifiedAccount } from "../identity/verified-account";
 import type { InstitutionDecision } from "../modules/institutions/domain/status";
-import { sealPrincipalContact } from "../modules/institutions/principal-contact";
+import {
+  sealAuthorisedPersonPhone,
+  sealPrincipalContact,
+} from "../modules/institutions/principal-contact";
 import type { E164Phone } from "../../lib/phone";
 import { ensureGrant } from "./access";
 import { SEED_SCOPES } from "./scopes";
@@ -78,6 +81,7 @@ function rowFor(deps: SeedDeps, seed: SeedRow, now: Date) {
       principalEmail: `principal${seed.number}@example.test`,
       principalPhone: phone(2),
     }),
+    authorisedPersonPhoneCiphertext: sealAuthorisedPersonPhone(deps, phone(3)),
     expectedParticipants: 120 * seed.number,
     createdBy: seed.createdBy,
     createdAt: registeredAt,

@@ -15,7 +15,10 @@ import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import type { InstitutionType } from "./domain/registration";
 import { INSTITUTION_STATUSES, type InstitutionStatus } from "./domain/status";
-import { openPrincipalContact } from "./principal-contact";
+import {
+  openAuthorisedPersonPhone,
+  openPrincipalContact,
+} from "./principal-contact";
 
 /** An institution as its authorised person and FOA staff see it. */
 export type InstitutionDetails = {
@@ -32,6 +35,7 @@ export type InstitutionDetails = {
   principalName: string;
   principalEmail: string;
   principalPhone: E164Phone;
+  authorisedPersonPhone: E164Phone | null;
   expectedParticipants: number;
   status: InstitutionStatus;
   /** Why staff made the latest decision; null while pending. */
@@ -60,6 +64,10 @@ export function detailsOf(
     contactPhone: row.contactPhone as E164Phone,
     principalName: row.principalName,
     ...openPrincipalContact(ctx, row),
+    authorisedPersonPhone: openAuthorisedPersonPhone(
+      ctx,
+      row.authorisedPersonPhoneCiphertext
+    ),
     expectedParticipants: row.expectedParticipants,
     status: row.status,
     statusReason: row.statusReason,

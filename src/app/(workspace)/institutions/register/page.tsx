@@ -69,6 +69,7 @@ async function Register() {
       address: t("sections.address"),
       contact: t("sections.contact"),
       principal: t("sections.principal"),
+      authorisedPerson: t("sections.authorisedPerson"),
     },
     fields: Object.fromEntries(
       REGISTRATION_FIELDS.map((field) => [
@@ -98,6 +99,7 @@ async function Register() {
     contactPhone: t("fields.contactPhone.hint"),
     principalEmail: t("fields.principalEmail.hint"),
     principalPhone: t("fields.principalPhone.hint"),
+    authorisedPersonPhone: t("fields.authorisedPersonPhone.hint"),
     expectedParticipants: t("fields.expectedParticipants.hint"),
   };
   for (const [field, hint] of Object.entries(hints)) {

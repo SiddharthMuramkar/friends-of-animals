@@ -74,6 +74,7 @@
         "principalName": "Principal",
         "principalEmail": "Principal's email",
         "principalPhone": "Principal's mobile",
+        "authorisedPersonPhone": "Authorised person's mobile",
         "expectedParticipants": "Students who may take part",
         "institutionId": "Institution ID",
         "reason": "Latest reason"

@@ -18,6 +18,7 @@ export const REGISTRATION_FIELDS = [
   "principalName",
   "principalEmail",
   "principalPhone",
+  "authorisedPersonPhone",
   "expectedParticipants",
 ] as const;
 

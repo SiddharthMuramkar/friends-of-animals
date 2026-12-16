@@ -7,12 +7,12 @@ import { JudgingPath } from "@/components/showcase/judging-path";
 import { QuoteFigure } from "@/components/showcase/quote-figure";
 import { ButtonLink } from "@/components/site/button-link";
 import { ContactFact } from "@/components/site/contact-fact";
-import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Photo } from "@/components/site/photo";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { type TileHue, TileMarker } from "@/components/site/tile";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 import { WithOrgFacts } from "@/components/site/with-org-facts";
@@ -223,7 +223,7 @@ export default async function Page() {
         <JudgingPath headingLevel={2} />
       </Section>
 
-      {/* Call to action (registration is built later: explain, don't 404). */}
+      {/* Call to action: register a school, or contact FOA with questions. */}
       <Section
         id="take-part"
         labelledBy="schools-cta"
@@ -237,27 +237,24 @@ export default async function Page() {
           title={t("contact.title")}
           lead={t("contact.body")}
         />
-        <ExplainState
-          title={t("contact.openTitle")}
-          headingLevel="h3"
-          art="wait-calendar-pup"
-          className="mt-10"
-        >
-          <p>{t("contact.openBody")}</p>
-          <WithOrgFacts>
-            {({ email }) =>
-              isFactShown(email) ? (
-                <p className="flex flex-wrap items-center gap-2">
-                  {t("contact.contactLabel")}
-                  <ContactFact kind="email" fact={email} />
-                </p>
-              ) : null
-            }
-          </WithOrgFacts>
-        </ExplainState>
-        <ButtonLink href={ROUTES.contact.path} size="lg" className="mt-8">
-          {t("contact.contactCta")}
-        </ButtonLink>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <ButtonLink href={APP_ROUTES.institutionRegister} size="lg">
+            {t("contact.registerCta")}
+          </ButtonLink>
+          <ButtonLink href={ROUTES.contact.path} variant="secondary" size="lg">
+            {t("contact.contactCta")}
+          </ButtonLink>
+        </div>
+        <WithOrgFacts>
+          {({ email }) =>
+            isFactShown(email) ? (
+              <p className="mt-6 flex flex-wrap items-center gap-2 text-ink-muted">
+                {t("contact.contactLabel")}
+                <ContactFact kind="email" fact={email} />
+              </p>
+            ) : null
+          }
+        </WithOrgFacts>
         <p className="mt-5">
           <SiteLink
             href={ROUTES.guardianWithdrawal.path}

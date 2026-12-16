@@ -29,6 +29,7 @@ export async function sendInstitutionForChecking(page: Page, name: string) {
   await field("Principal's name").fill("Seed Principal");
   await field("Principal's email").fill("principal@example.test");
   await field("Principal's mobile number").fill("90000 00242");
+  await field("Authorised person's mobile number").fill("90000 00243");
   await page.getByRole("button", { name: "Send for checking" }).click();
   await expect(page).toHaveURL(/\/institution\?registered=1$/);
   await expect(page.getByText("Waiting for FOA to check")).toBeVisible();

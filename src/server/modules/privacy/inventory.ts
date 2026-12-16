@@ -1327,6 +1327,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   institution("principal_name", "identity"),
   institution("principal_email_ciphertext", "contact"),
   institution("principal_phone_ciphertext", "contact"),
+  institution("authorised_person_phone_ciphertext", "contact"),
   institution("status_reason", "content"),
   institution("created_by", "identity", {
     subject: { kind: "user", via: "created_by" },

@@ -184,6 +184,16 @@ async function Review({
                   .filter(Boolean)
                   .join(", "),
               },
+              ...(institution.authorisedPersonPhone
+                ? [
+                    {
+                      label: t("review.details.authorisedPersonPhone"),
+                      value: formatPhoneNumber(
+                        institution.authorisedPersonPhone
+                      ),
+                    },
+                  ]
+                : []),
               {
                 label: t("review.details.institutionId"),
                 value: institution.institutionCode ?? t("table.noId"),

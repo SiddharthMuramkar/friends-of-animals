@@ -209,6 +209,16 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
                 label: t("details.principalPhone"),
                 value: formatPhoneNumber(institution.principalPhone),
               },
+              ...(institution.authorisedPersonPhone
+                ? [
+                    {
+                      label: t("details.authorisedPersonPhone"),
+                      value: formatPhoneNumber(
+                        institution.authorisedPersonPhone
+                      ),
+                    },
+                  ]
+                : []),
               {
                 label: t("details.expectedParticipants"),
                 value: format.number(institution.expectedParticipants),

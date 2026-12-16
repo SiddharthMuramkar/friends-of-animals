@@ -1,0 +1,1 @@
+ALTER TABLE "institution" ADD COLUMN "authorised_person_phone_ciphertext" text;

@@ -14,7 +14,10 @@ import {
   registrationSchema,
   type RegisterInstitutionInput,
 } from "./domain/registration";
-import { sealPrincipalContact } from "./principal-contact";
+import {
+  sealAuthorisedPersonPhone,
+  sealPrincipalContact,
+} from "./principal-contact";
 
 export type RegisterInstitutionResult =
   | { ok: true; institutionId: string }
@@ -28,7 +31,8 @@ export async function registerInstitution(
   const { role: actorRole } = await authorize(ctx, "institution.register");
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
-  const { principalEmail, principalPhone, ...details } = parsed.data;
+  const { principalEmail, principalPhone, authorisedPersonPhone, ...details } =
+    parsed.data;
   const { userId } = signedInUser(ctx);
   const now = ctx.clock.now();
   const id = uuidv7(now);
@@ -42,6 +46,10 @@ export async function registerInstitution(
         id,
         ...details,
         ...sealPrincipalContact(ctx, { principalEmail, principalPhone }),
+        authorisedPersonPhoneCiphertext: sealAuthorisedPersonPhone(
+          ctx,
+          authorisedPersonPhone
+        ),
         status: "pending_verification",
         createdBy: userId,
         createdAt: now,
