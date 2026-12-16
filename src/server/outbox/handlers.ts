@@ -32,7 +32,10 @@ import { sendFamilyReissue } from "../modules/certificates/messages";
 import { renderCertificate } from "../modules/certificates/render";
 import type { PdfRenderer } from "../ports/pdf";
 import { publishResultsRelease } from "../modules/results/releases";
-import { sendFamilyPrize } from "../modules/results/messages";
+import {
+  sendFamilyPrize,
+  sendFamilyResultsPublished,
+} from "../modules/results/messages";
 import {
   runOpenLot,
   runCloseLot,
@@ -276,6 +279,7 @@ export const HANDLERS: Handlers = {
     );
   },
   "results.send_family_prize": sendFamilyPrize,
+  "results.send_family_published": sendFamilyResultsPublished,
   "verification.forward_individual_entries": (deps, { payload }) =>
     forwardOnSubmissionsClosed(deps, payload),
   "verification.forward_late_entry": (deps, { payload }) =>

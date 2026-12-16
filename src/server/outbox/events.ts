@@ -511,6 +511,24 @@ export type DomainEvent =
       };
     }
   | {
+      type: "results.published_participant";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        registrationId: string;
+      };
+    }
+  | {
+      type: "results.published_institution";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        institutionRegistrationId: string;
+      };
+    }
+  | {
       /** Actual public release, emitted transactionally by Results.*/
       type: "results.published";
       aggregate: { type: "competition"; id: string };
@@ -1295,6 +1313,16 @@ export const EVENT_PAYLOADS = {
     entryId: z.uuid(),
     registrationId: z.uuid(),
   }),
+  "results.published_participant": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
+  "results.published_institution": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
   "results.published": z.object({
     competitionId: z.uuid(),
     releaseId: z.uuid(),
@@ -1619,6 +1647,11 @@ export const SUBSCRIBERS = {
     "notifications.dispatch",
     "results.send_family_prize",
   ],
+  "results.published_participant": [
+    "notifications.dispatch",
+    "results.send_family_published",
+  ],
+  "results.published_institution": ["notifications.dispatch"],
   "results.published": [
     "invitations.queue_published",
     "artwork.open_results_window",

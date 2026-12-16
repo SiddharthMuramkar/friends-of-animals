@@ -1,19 +1,27 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, not } from "drizzle-orm";
 import type { FieldCipher } from "../../crypto/field-cipher";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
   entry,
+  institution,
+  institutionRegistration,
+  messageRoute,
   participantProfile,
   registration,
   resultAward,
   resultRelease,
 } from "../../db/schema";
 import type { Delivery, OutboxDeps } from "../../outbox/handlers";
+import { EmailTemplateNotAllowedError } from "../../ports/email";
+import { participationWithdrawn } from "../consent/participation-withdrawal";
 import { guardianLinksByProfile } from "../guardians/participant-audience";
 import { isAdultAt } from "../participants/domain/age";
 import { parseIsoDate } from "../registration/domain/calendar-date";
-import { familyContactEmail } from "../registration/confirmation-message";
+import {
+  FAMILY_AUDIENCE,
+  familyContactEmail,
+} from "../registration/confirmation-message";
 import { PROFILE_PURPOSE } from "../registration/student-profile";
 import type { AwardBand } from "../competitions/domain/award-schemes";
 
@@ -23,6 +31,18 @@ export const PRIZE_VARIABLES = [
   "award.name",
   "award.prize",
   "award.delivery",
+] as const;
+
+export const RESULTS_PARTICIPANT_VARIABLES = [
+  "participant.name",
+  "competition.name",
+  "results.link",
+] as const;
+
+export const RESULTS_INSTITUTION_VARIABLES = [
+  "institution.name",
+  "competition.name",
+  "results.link",
 ] as const;
 const bandLabels: Record<AwardBand, string> = {
   first: "First place",
@@ -134,4 +154,153 @@ export async function sendFamilyPrize(
     values: () => prizeValues(deps.db, delivery.payload),
   });
   if (message) await deps.email.send(message, { deliveryId: delivery.id });
+}
+
+type ResultsParticipantPayload =
+  Delivery<"results.published_participant">["payload"];
+type ResultsInstitutionPayload =
+  Delivery<"results.published_institution">["payload"];
+
+async function resultsParticipantFacts(
+  db: AppDb,
+  p: ResultsParticipantPayload
+) {
+  const [row] = await db
+    .select({
+      competitionName: competition.name,
+      competitionSlug: competition.slug,
+      participantName: participantProfile.fullName,
+      route: registration.route,
+      registeredAt: registration.createdAt,
+      dob: participantProfile.dobCiphertext,
+      guardianName: participantProfile.guardianNameCiphertext,
+      guardianEmail: participantProfile.guardianEmailCiphertext,
+    })
+    .from(resultRelease)
+    .innerJoin(competition, eq(competition.id, resultRelease.competitionId))
+    .innerJoin(
+      registration,
+      and(
+        eq(registration.id, p.registrationId),
+        eq(registration.competitionId, competition.id)
+      )
+    )
+    .innerJoin(
+      participantProfile,
+      eq(participantProfile.id, registration.participantProfileId)
+    )
+    .where(
+      and(
+        eq(resultRelease.id, p.releaseId),
+        eq(resultRelease.status, "published"),
+        eq(competition.id, p.competitionId),
+        eq(competition.status, "results_published"),
+        eq(registration.status, "confirmed"),
+        not(
+          participationWithdrawn(
+            registration.participantProfileId,
+            registration.competitionId
+          )
+        )
+      )
+    );
+  return row ?? null;
+}
+
+export async function resultsParticipantValues(
+  db: AppDb,
+  p: ResultsParticipantPayload
+): Promise<Record<string, string>> {
+  const row = await resultsParticipantFacts(db, p);
+  if (!row) return {};
+  return {
+    "participant.name": row.participantName,
+    "competition.name": row.competitionName,
+    "results.link": `/competitions/${row.competitionSlug}/results`,
+  };
+}
+
+export async function resultsInstitutionValues(
+  db: AppDb,
+  p: ResultsInstitutionPayload
+): Promise<Record<string, string>> {
+  const [row] = await db
+    .select({
+      institutionName: institution.name,
+      competitionName: competition.name,
+      competitionSlug: competition.slug,
+    })
+    .from(resultRelease)
+    .innerJoin(competition, eq(competition.id, resultRelease.competitionId))
+    .innerJoin(
+      institutionRegistration,
+      and(
+        eq(institutionRegistration.id, p.institutionRegistrationId),
+        eq(institutionRegistration.competitionId, competition.id)
+      )
+    )
+    .innerJoin(
+      institution,
+      eq(institution.id, institutionRegistration.institutionId)
+    )
+    .where(
+      and(
+        eq(resultRelease.id, p.releaseId),
+        eq(resultRelease.status, "published"),
+        eq(competition.id, p.competitionId),
+        eq(competition.status, "results_published")
+      )
+    );
+  if (!row) return {};
+  return {
+    "institution.name": row.institutionName,
+    "competition.name": row.competitionName,
+    "results.link": `/competitions/${row.competitionSlug}/results`,
+  };
+}
+
+export async function sendFamilyResultsPublished(
+  deps: OutboxDeps,
+  delivery: Delivery<"results.published_participant">
+): Promise<void> {
+  const row = await resultsParticipantFacts(deps.db, delivery.payload);
+  if (!row || row.route !== "institution" || !row.dob) return;
+  const dob = parseIsoDate(deps.cipher.decrypt(PROFILE_PURPOSE.dob, row.dob));
+  if (!dob) return;
+  // Never let the family helper fall back to a minor's own address.
+  if (
+    !isAdultAt(dob, row.registeredAt) &&
+    (!row.guardianName || !row.guardianEmail)
+  ) {
+    return;
+  }
+  const [route] = await deps.db
+    .select({ templateKey: messageRoute.templateKey })
+    .from(messageRoute)
+    .where(
+      and(
+        eq(messageRoute.eventType, delivery.eventType),
+        eq(messageRoute.audience, FAMILY_AUDIENCE),
+        eq(messageRoute.enabled, true)
+      )
+    )
+    .orderBy(asc(messageRoute.createdAt))
+    .limit(1);
+  if (!route) return;
+  const message = await familyContactEmail(deps, {
+    eventType: delivery.eventType,
+    registrationId: delivery.payload.registrationId,
+    sendWhile: (s) => s === "confirmed",
+    values: () => resultsParticipantValues(deps.db, delivery.payload),
+  });
+  if (!message) return;
+  try {
+    await deps.email.send(message, {
+      deliveryId: delivery.id,
+      templateKey: route.templateKey,
+    });
+  } catch (error) {
+    if (error instanceof EmailTemplateNotAllowedError) return;
+    throw error;
+  }
 }

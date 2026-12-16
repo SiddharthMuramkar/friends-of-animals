@@ -31,8 +31,12 @@ import {
 } from "../certificates/messages";
 import {
   PRIZE_VARIABLES,
+  RESULTS_INSTITUTION_VARIABLES,
+  RESULTS_PARTICIPANT_VARIABLES,
   prizeRecipients,
   prizeValues,
+  resultsInstitutionValues,
+  resultsParticipantValues,
 } from "../results/messages";
 import {
   ARTWORK_VARIABLES,
@@ -384,6 +388,8 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "artwork.returned":
     case "results.release_due":
     case "results.prize_awarded":
+    case "results.published_participant":
+    case "results.published_institution":
     case "stamping.requested":
     case "event.places_changed":
     case "event.published":
@@ -509,6 +515,7 @@ function registrationOf(delivery: Delivery): string | null {
   switch (delivery.eventType) {
     case "registration.confirmed":
     case "judging.entry_advanced":
+    case "results.published_participant":
     case "entry.foa_verified":
     case "entry.sent_back":
     case "entry.submitted":
@@ -656,6 +663,7 @@ export const AUDIENCES = {
     (delivery.eventType === "institution_registration.competition_cancelled" ||
       delivery.eventType === "school_round.overdue" ||
       delivery.eventType === "judging.school_entries_advanced" ||
+      delivery.eventType === "results.published_institution" ||
       delivery.eventType === "entry.foa_verified" ||
       delivery.eventType === "entry.sent_back") &&
     delivery.payload.institutionRegistrationId
@@ -1130,6 +1138,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "results.prize_awarded": {
     names: PRIZE_VARIABLES,
     load: (db, delivery) => prizeValues(db, delivery.payload),
+  },
+  "results.published_participant": {
+    names: RESULTS_PARTICIPANT_VARIABLES,
+    load: (db, delivery) => resultsParticipantValues(db, delivery.payload),
+  },
+  "results.published_institution": {
+    names: RESULTS_INSTITUTION_VARIABLES,
+    load: (db, delivery) => resultsInstitutionValues(db, delivery.payload),
   },
   "ambassador.application_submitted": { names: [], load: async () => ({}) },
   "ambassador.application_approved": { names: [], load: async () => ({}) },
