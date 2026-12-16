@@ -48,6 +48,7 @@ describe("emailSenderFor", () => {
     });
 
     expect(emailSenderReady("production")).toBe(false);
+    await expect(attempt).rejects.toBeInstanceOf(EmailTemplateNotAllowedError);
     await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
     await expect(attempt).rejects.toBeInstanceOf(EmailNotSentError);
     await expect(attempt).rejects.not.toThrow(/asha@example\.test|Private/);
@@ -121,6 +122,9 @@ describe("emailSenderFor", () => {
     });
 
     await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
+    await expect(attempt).rejects.not.toBeInstanceOf(
+      EmailTemplateNotAllowedError
+    );
   });
 
   it.each(["local", "ci"] as const)(

@@ -57,15 +57,17 @@ export function emailSenderFor(
   fetchImpl: typeof fetch = fetch
 ): EmailSender {
   if (appEnv !== "production") return captureEmailSender(deps);
-  if (!resend.apiKey || !resend.replyTo) return unconfiguredEmailSender;
-  const sender = resendEmailSender(
-    {
-      apiKey: resend.apiKey,
-      from: PRODUCTION_EMAIL_FROM,
-      replyTo: resend.replyTo,
-    },
-    fetchImpl
-  );
+  const sender =
+    resend.apiKey && resend.replyTo
+      ? resendEmailSender(
+          {
+            apiKey: resend.apiKey,
+            from: PRODUCTION_EMAIL_FROM,
+            replyTo: resend.replyTo,
+          },
+          fetchImpl
+        )
+      : unconfiguredEmailSender;
   return {
     send(message, options) {
       if (!PRODUCTION_EMAIL_TEMPLATES.has(options?.templateKey ?? "")) {

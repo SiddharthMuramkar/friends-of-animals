@@ -5,7 +5,7 @@
 //   - the in-memory fake (src/test/fakes/email.ts): unit-test tests.
 //   - Resend (src/server/ports/email-resend.ts): production, for the
 //     templates email-sender-for.ts allows.
-//   - unconfiguredEmailSender: refuses every other production message.
+//   - unconfiguredEmailSender: refuses email when the provider is missing.
 // Adapters that deliver messages pass ./email.contract.ts.
 
 /** One email. `text` is required; `html` is an optional alternative. */
@@ -91,9 +91,8 @@ export class EmailNotConfiguredError extends EmailNotSentError {
 }
 
 /**
- * Thrown in production when Resend is configured but this message's
- * template is not in `PRODUCTION_EMAIL_TEMPLATES` — an intentional,
- * permanent refusal rather than a transient failure.
+ * Thrown when production policy permanently refuses a template outside
+ * `PRODUCTION_EMAIL_TEMPLATES`.
  */
 export class EmailTemplateNotAllowedError extends EmailNotConfiguredError {
   constructor() {
@@ -103,8 +102,8 @@ export class EmailTemplateNotAllowedError extends EmailNotConfiguredError {
 }
 
 /**
- * Production's refusal for every message Resend may not send. WorkOS sends
- * auth email separately.
+ * Production's fallback when the email provider is unconfigured.
+ * WorkOS sends auth email separately.
  */
 export const unconfiguredEmailSender: EmailSender = {
   send: () => Promise.reject(new EmailNotConfiguredError()),
