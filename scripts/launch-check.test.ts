@@ -1,0 +1,483 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+import { eq, sql } from "drizzle-orm";
+import { describe, expect, it, onTestFinished } from "vitest";
+
+import {
+  clamavSnapshot,
+  competition,
+  competitionFee,
+  messageTemplate,
+  setting,
+} from "@/server/db/schema";
+import { uuidv7 } from "@/server/ids";
+import type { LegalReviewPage } from "@/server/modules/cms/domain/legal-review";
+import { createHarness, type Harness } from "@/test/harness";
+
+import { formatLaunchCheckReport, runLaunchCheck } from "./launch-check-report";
+
+const SCRIPT = fileURLToPath(new URL("./launch-check.ts", import.meta.url));
+const TSX = createRequire(import.meta.url).resolve("tsx/cli");
+
+const FULL_FAKE_ENV: Record<string, string> = {
+  APP_ENV: "production",
+  RESEND_API_KEY: "re_fake_secret_token_9f8e7d6c5b4a",
+  RESEND_REPLY_TO: "reply-secret-addr@example.com",
+  SANDBOX_REGION: "sin1",
+  SANDBOX_CERTIFICATE_SNAPSHOT_ID: "snap_cert_fake_12345",
+  SANDBOX_CLAMAV_SNAPSHOT_ID: "snap_clamav_fake_67890",
+  SANDBOX_CLAMAV_AUTO_REFRESH: "false",
+  OFFSITE_COPY_ENABLED: "false",
+  CSP_MODE: "report-only",
+  FILE_PROCESSING: "",
+};
+
+const FULL_OFFSITE_ENV: Record<string, string> = {
+  ...FULL_FAKE_ENV,
+  OFFSITE_COPY_ENABLED: "true",
+  OFFSITE_SOURCE_BUCKETS: "foa-private-prod,foa-public-prod",
+  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+  OFFSITE_R2_ACCESS_KEY_ID: "r2_access_key_never_print_111",
+  OFFSITE_R2_SECRET_ACCESS_KEY: "r2_secret_key_never_print_222",
+  B2_S3_ENDPOINT: "https://s3.us-west-004.backblazeb2.example",
+  B2_REGION: "us-west-004",
+  B2_BUCKET: "foa-offsite-backups",
+  B2_KEY_ID: "b2_key_id_never_print_333",
+  B2_APPLICATION_KEY: "b2_app_key_never_print_444",
+};
+
+function legalBody(paragraph: string) {
+  return {
+    short: [["Short summary."]],
+    sections: [{ id: "about", title: "About", blocks: [{ p: [paragraph] }] }],
+  };
+}
+
+async function seedLaunchReadyDatabase(h: Harness) {
+  const admin = await h.seed.superAdmin();
+  const actor = await h.signIn(admin);
+  await h.seed.grant(admin, {
+    role: "content_manager",
+    scope: { type: "global" },
+  });
+
+  // 1. Publish and approve all 4 CMS legal pages + approve refunds.
+  const cmsLegalPages: Array<{
+    key:
+      | "legal_privacy"
+      | "legal_terms"
+      | "legal_safeguarding"
+      | "legal_child_protection";
+    page: LegalReviewPage;
+  }> = [
+    { key: "legal_privacy", page: "privacy" },
+    { key: "legal_terms", page: "terms" },
+    { key: "legal_safeguarding", page: "safeguarding" },
+    { key: "legal_child_protection", page: "childProtection" },
+  ];
+
+  for (const { key, page } of cmsLegalPages) {
+    const saved = await h
+      .as(actor)
+      .saveDraft({ key, body: legalBody(`Reviewed ${page} text.`) });
+    if (!saved.ok) throw new Error(JSON.stringify(saved));
+
+    if (page === "privacy" || page === "terms") {
+      const reviews = await h.as(actor).listLegalReviews();
+      const draftRef = reviews.find((r) => r.page === page)?.draft?.text.ref;
+      if (!draftRef) throw new Error(`Missing draft ref for ${page}`);
+      const approved = await h.as(actor).recordLegalReview({
+        page,
+        versionRef: draftRef,
+        reference: `counsel-approval-${page}`,
+      });
+      if (!approved.ok) throw new Error(JSON.stringify(approved));
+    }
+
+    const published = await h.as(actor).publishRevision({
+      revisionId: saved.revisionId,
+      ...(page === "privacy" || page === "terms" ? { confirmVersion: 1 } : {}),
+    });
+    if (!published.ok) throw new Error(JSON.stringify(published));
+
+    if (page !== "privacy" && page !== "terms") {
+      const reviews = await h.as(actor).listLegalReviews();
+      const shownRef = reviews.find((r) => r.page === page)?.shown?.ref;
+      if (!shownRef) throw new Error(`Missing shown ref for ${page}`);
+      const approved = await h.as(actor).recordLegalReview({
+        page,
+        versionRef: shownRef,
+        reference: `counsel-approval-${page}`,
+      });
+      if (!approved.ok) throw new Error(JSON.stringify(approved));
+    }
+  }
+
+  const allReviews = await h.as(actor).listLegalReviews();
+  const refundsRef = allReviews.find((r) => r.page === "refunds")?.shown?.ref;
+  if (!refundsRef) throw new Error("Missing refunds ref");
+  const refundsApproved = await h.as(actor).recordLegalReview({
+    page: "refunds",
+    versionRef: refundsRef,
+    reference: "counsel-approval-refunds",
+  });
+  if (!refundsApproved.ok) throw new Error(JSON.stringify(refundsApproved));
+
+  // 2. Publish complete site_facts including certificateSignatory.
+  const siteFactsDraft = await h.as(actor).saveDraft({
+    key: "site_facts",
+    body: {
+      email: "contact@example.com",
+      phone: "+91 99999 00001",
+      address: "100 Animal Kindness Road, Bengaluru 560001",
+      socials: ["https://instagram.com/examplefoa"],
+      grievanceOfficer: {
+        name: "Asha Rao",
+        email: "grievance@example.com",
+      },
+      certificateSignatory: {
+        name: "Dr. Meera Nair",
+        title: "Managing Trustee",
+      },
+    },
+  });
+  if (!siteFactsDraft.ok) throw new Error(JSON.stringify(siteFactsDraft));
+  const publishedFacts = await h
+    .as(actor)
+    .publishRevision({ revisionId: siteFactsDraft.revisionId });
+  if (!publishedFacts.ok) throw new Error(JSON.stringify(publishedFacts));
+
+  // 3. Set org.* tax facts and org.foaFacilityAddress.
+  const now = h.clock.now();
+  const orgSettings: Array<[string, string]> = [
+    ["org.legalName", "Friends of Animals Trust"],
+    ["org.registrationType", "Public Charitable Trust"],
+    ["org.registrationNumber", "TRUST-KA-2026-0001"],
+    ["org.pan", "AAAAT1234A"],
+    [
+      "org.foaFacilityAddress",
+      "Friends of Animals Receiving Desk, 100 Animal Kindness Road, Bengaluru 560001",
+    ],
+  ];
+  for (const [key, value] of orgSettings) {
+    await h.db
+      .insert(setting)
+      .values({ key, value, updatedAt: now })
+      .onConflictDoUpdate({
+        target: setting.key,
+        set: { value, updatedAt: now },
+      });
+  }
+
+  // 4. Populate DLT template IDs on every seeded SMS template.
+  const smsTemplates = await h.db
+    .select({ id: messageTemplate.id, key: messageTemplate.key })
+    .from(messageTemplate)
+    .where(eq(messageTemplate.channel, "sms"));
+  for (const [index, row] of smsTemplates.entries()) {
+    await h.db
+      .update(messageTemplate)
+      .set({ dltTemplateId: `17071690000000000${index + 10}` })
+      .where(eq(messageTemplate.id, row.id));
+  }
+
+  // 5. Add a published contest with a 0-paise (free) fee row.
+  const compId = uuidv7(now);
+  await h.db.insert(competition).values({
+    id: compId,
+    code: "PAWS27",
+    slug: "paws-2027",
+    name: "Paws for Kindness 2027",
+    participation: "institutions",
+    status: "published",
+    publishedAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  await h.db.insert(competitionFee).values({
+    competitionId: compId,
+    route: "institution",
+    amountMinor: 0n,
+    currency: "INR",
+    updatedAt: now,
+  });
+}
+
+describe("runLaunchCheck", () => {
+  it("reports every launch blocker on an empty database and empty environment", async () => {
+    const h = await createHarness();
+
+    const report = await runLaunchCheck({
+      db: h.db,
+      env: {},
+      now: h.clock.now(),
+    });
+
+    expect(report.ok).toBe(false);
+    const byId = new Map(report.checks.map((c) => [c.id, c]));
+    expect(byId.get("legal_reviews")?.ok).toBe(false);
+    expect(byId.get("site_facts")?.ok).toBe(false);
+    expect(byId.get("site_facts")?.detail).toContain(
+      "certificateSignatoryName"
+    );
+    expect(byId.get("site_facts")?.detail).toContain(
+      "certificateSignatoryTitle"
+    );
+    expect(byId.get("facility_address")?.ok).toBe(false);
+    expect(byId.get("facility_address")?.detail).toContain("missing");
+    expect(byId.get("sms_dlt_templates")?.ok).toBe(false);
+    expect(byId.get("email_provider")?.ok).toBe(false);
+    expect(byId.get("sandbox_snapshots")?.ok).toBe(false);
+    expect(byId.get("offsite_backup")?.ok).toBe(true);
+    expect(byId.get("csp_mode")?.ok).toBe(true);
+    expect(byId.get("csp_mode")?.detail).toContain("report-only");
+
+    // Current values of launch switches are always reported.
+    expect(report.switches["auth.signupMode"]).toBe("listed");
+    expect(report.switches["children.schoolConsentEnabled"]).toBe(false);
+    expect(report.switches["children.individualEnabled"]).toBe(false);
+    expect(report.switches["sms.enabled"]).toBe(false);
+    expect(report.switches["donations.enabled"]).toBe(false);
+    expect(report.switches["auctions.enabled"]).toBe(false);
+    expect(report.switches["OFFSITE_COPY_ENABLED"]).toBe(false);
+    expect(report.switches["SANDBOX_CLAMAV_AUTO_REFRESH"]).toBe(false);
+    expect(report.switches["CSP_MODE"]).toBe("report-only");
+
+    const text = formatLaunchCheckReport(report);
+    expect(text).toContain("Launch blockers remain");
+    expect(text).toContain("auth.signupMode");
+    expect(text).toContain("missing");
+  });
+
+  it("reports a clean pass on a fully set-up fake database and executes read-only SELECT queries only", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const report = await h.db.transaction(async (tx) => {
+      await tx.execute(sql`SET TRANSACTION READ ONLY`);
+      return runLaunchCheck({
+        db: tx,
+        env: FULL_FAKE_ENV,
+        now: h.clock.now(),
+      });
+    });
+
+    expect(report.checks.filter((c) => !c.ok)).toEqual([]);
+    expect(report.ok).toBe(true);
+    const text = formatLaunchCheckReport(report);
+    expect(text).toContain("No launch blockers found");
+    expect(text).toContain("RESEND_API_KEY: set");
+    expect(text).toContain("SANDBOX_CERTIFICATE_SNAPSHOT_ID: set");
+    expect(text).toContain("SANDBOX_CLAMAV_SNAPSHOT_ID: set");
+  });
+
+  it("flags published or upcoming contests missing a fee row, accepts 0 paise, and ignores drafts", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    const now = h.clock.now();
+
+    // Draft without fees does not block.
+    await h.db.insert(competition).values({
+      id: uuidv7(now),
+      code: "DRFT27",
+      slug: "draft-2027",
+      name: "Draft Contest 2027",
+      participation: "both",
+      status: "draft",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Published contest missing individual fee blocks.
+    const missingFeeCompId = uuidv7(now);
+    await h.db.insert(competition).values({
+      id: missingFeeCompId,
+      code: "SOLO27",
+      slug: "solo-2027",
+      name: "Solo Contest 2027",
+      participation: "both",
+      status: "registration_open",
+      publishedAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await h.db.insert(competitionFee).values({
+      competitionId: missingFeeCompId,
+      route: "institution",
+      amountMinor: 5000n,
+      currency: "INR",
+      updatedAt: now,
+    });
+
+    const failing = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(failing.ok).toBe(false);
+    const feeCheck = failing.checks.find((c) => c.id === "competition_fees");
+    expect(feeCheck?.ok).toBe(false);
+    expect(feeCheck?.detail).toContain("SOLO27");
+    expect(feeCheck?.detail).toContain("individual");
+    expect(feeCheck?.detail).not.toContain("DRFT27");
+
+    // Adding a 0n (free) row clears the blocker.
+    await h.db.insert(competitionFee).values({
+      competitionId: missingFeeCompId,
+      route: "individual",
+      amountMinor: 0n,
+      currency: "INR",
+      updatedAt: now,
+    });
+
+    const passing = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(passing.ok).toBe(true);
+  });
+
+  it("blocks when OFFSITE_COPY_ENABLED=true without credentials and passes when credentials are complete", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const missingCreds = await runLaunchCheck({
+      db: h.db,
+      env: { ...FULL_FAKE_ENV, OFFSITE_COPY_ENABLED: "true" },
+      now: h.clock.now(),
+    });
+    expect(missingCreds.ok).toBe(false);
+    expect(missingCreds.checks.find((c) => c.id === "offsite_backup")?.ok).toBe(
+      false
+    );
+
+    const completeCreds = await runLaunchCheck({
+      db: h.db,
+      env: FULL_OFFSITE_ENV,
+      now: h.clock.now(),
+    });
+    expect(completeCreds.ok).toBe(true);
+    expect(
+      completeCreds.checks.find((c) => c.id === "offsite_backup")?.detail
+    ).toContain("on");
+  });
+
+  it("accepts a fresh clamav_snapshot DB pointer when SANDBOX_CLAMAV_SNAPSHOT_ID env is omitted", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    const now = h.clock.now();
+
+    await h.db.insert(clamavSnapshot).values({
+      region: "sin1",
+      snapshotId: "snap_clamav_db_fresh_999",
+      refreshedAt: now,
+      expiresAt: new Date(now.getTime() + 72 * 60 * 60 * 1000),
+      updatedAt: now,
+    });
+
+    const { SANDBOX_CLAMAV_SNAPSHOT_ID: _, ...envWithoutStaticClamav } =
+      FULL_FAKE_ENV;
+    const report = await runLaunchCheck({
+      db: h.db,
+      env: envWithoutStaticClamav,
+      now,
+    });
+    expect(report.ok).toBe(true);
+    const text = formatLaunchCheckReport(report);
+    expect(text).not.toContain("snap_clamav_db_fresh_999");
+  });
+
+  it("never prints secret values in the formatted report", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const secretEnv: Record<string, string> = {
+      ...FULL_OFFSITE_ENV,
+      DATABASE_URL:
+        "postgres://foa_app:super_secret_db_pw_777@127.0.0.1:5432/foa",
+      DIRECT_URL:
+        "postgres://foa_migrator:super_secret_direct_pw_888@127.0.0.1:5432/foa",
+      MSG91_AUTH_KEY: "msg91_secret_auth_key_555",
+      MSG91_OTP_TEMPLATE_ID: "msg91_otp_tpl_secret_666",
+      MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: "msg91_coord_tpl_secret_777",
+      WORKOS_API_KEY: "sk_live_workos_secret_999",
+    };
+
+    const report = await runLaunchCheck({
+      db: h.db,
+      env: secretEnv,
+      now: h.clock.now(),
+    });
+    const output = formatLaunchCheckReport(report);
+
+    const forbiddenValues = [
+      secretEnv.RESEND_API_KEY!,
+      secretEnv.RESEND_REPLY_TO!,
+      secretEnv.SANDBOX_CERTIFICATE_SNAPSHOT_ID!,
+      secretEnv.SANDBOX_CLAMAV_SNAPSHOT_ID!,
+      secretEnv.OFFSITE_R2_ACCESS_KEY_ID!,
+      secretEnv.OFFSITE_R2_SECRET_ACCESS_KEY!,
+      secretEnv.B2_KEY_ID!,
+      secretEnv.B2_APPLICATION_KEY!,
+      secretEnv.R2_ACCOUNT_ID!,
+      secretEnv.MSG91_AUTH_KEY!,
+      secretEnv.MSG91_OTP_TEMPLATE_ID!,
+      secretEnv.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID!,
+      "super_secret_db_pw_777",
+      "super_secret_direct_pw_888",
+      "sk_live_workos_secret_999",
+    ];
+    for (const secret of forbiddenValues) {
+      expect(output).not.toContain(secret);
+    }
+  });
+});
+
+describe("scripts/launch-check.ts CLI", () => {
+  async function runCli(
+    args: string[],
+    env: Record<string, string | undefined>
+  ): Promise<{ code: number | null; output: string }> {
+    const cli = spawn(process.execPath, [TSX, SCRIPT, ...args], {
+      env: {
+        PATH: process.env.PATH,
+        NODE_ENV: "test",
+        ...env,
+      },
+    });
+    onTestFinished(() => {
+      cli.kill();
+    });
+    let output = "";
+    cli.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      output += chunk;
+    });
+    cli.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      output += chunk;
+    });
+    const [code] = (await once(cli, "close")) as [number | null];
+    return { code, output };
+  }
+
+  it("refuses unexpected command-line arguments without echoing them", async () => {
+    const result = await runCli(["--secret", "never-echo-this-arg"], {
+      DATABASE_URL: "postgres://foa:pw@127.0.0.1:1/foa",
+    });
+    expect(result.code).toBe(2);
+    expect(result.output).not.toContain("never-echo-this-arg");
+  });
+
+  it("exits non-zero with a clean message when DATABASE_URL is missing or invalid without printing it", async () => {
+    const result = await runCli([], {
+      DATABASE_URL: "not-a-secret-url-token-xyz",
+      DIRECT_URL: "",
+    });
+    expect(result.code).toBe(2);
+    expect(result.output).toContain("DATABASE_URL");
+    expect(result.output).not.toContain("not-a-secret-url-token-xyz");
+  });
+});

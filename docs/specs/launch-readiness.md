@@ -264,6 +264,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/artwork.json` (E3)
 - `src/server/modules/directory/index.ts` (E1)
 - `messages/en-IN/directory.json` (E1)
+- `package.json` (F2)
 
 ---
 
@@ -1505,16 +1506,22 @@ Do these last, so they describe the final code.
 
 #### F2. A launch check script
 
-- **Status:** TODO
-- **Do (unverified):**
+- **Status:** DONE
+- **Do (verified):**
   - A read-only script that prints what's still missing for launch: legal documents signed off; `site_facts` complete, including the certificate signatory; `org.foaFacilityAddress` set; a fee row for every published or upcoming contest; DLT IDs on SMS templates; email provider env present; certificate and ClamAV snapshot IDs set; backup switch and credentials; CSP mode; and the current value of every launch switch. Print "set" or "missing", never the secret values. Read only (SELECT). Exit non-zero while launch blockers remain.
   - Follow the style and naming of the existing `owner:open-donations` script (`scripts/production-operations.ts`) and add the script to `package.json`. No new packages.
   - Test it only against PGlite or a local seeded database. Never point it at a real one.
 - **Tests:** blockers reported on an empty database; a clean report on a fully set-up fake database; no secret values printed.
 - **Files touched:**
+  - `scripts/launch-check-report.ts`
+  - `scripts/launch-check.ts`
+  - `scripts/launch-check.test.ts`
+  - `package.json`
 - **Tests added:**
-- **Commit:**
+  - `scripts/launch-check.test.ts`: 8 tests covering empty DB/env blockers, fully configured fake DB clean pass inside `SET TRANSACTION READ ONLY`, published/upcoming contest fee validation (0 paise accepted, drafts ignored), `OFFSITE_COPY_ENABLED` credential validation, fresh `clamav_snapshot` DB fallback, secret non-leakage across all env vars, and CLI arg/URL safety.
+- **Commit:** `F2: add read-only launch readiness check script`
 - **Notes:**
+  - Added `"owner:launch-check": "tsx scripts/launch-check.ts"` to `package.json` (no packages added; lockfile unchanged). Runs SELECT queries only and prints `"set"`/`"missing"`/`"invalid"` plus non-secret switch states, exiting `0` when clear, `1` when blockers remain or on DB error, and `2` on invalid CLI args or missing/invalid `DATABASE_URL`.
 
 #### F3. Migrations: one for this branch, and steps for the merge
 
@@ -1591,6 +1598,7 @@ Do these last, so they describe the final code.
 - 2026-12-16: E1 DONE — added browse-all, `type` filter, and escaped `ILIKE` name/city/state search on `/ngos` without requiring `pincode_location` rows for non-distance queries. Track E complete!
 - 2026-12-16: Track E end checkpoint (`pnpm check`) passed: 993/993 test files, 11,885/11,885 tests, 0 typecheck/lint/format errors. Track F started.
 - 2026-12-16: F1 DONE — wrote production launch runbook (`docs/launch-runbook.md`) covering all 9 sections with verified `file:line` citations, verbatim client-decision bullets, and Discovered `X1`.
+- 2026-12-16: F2 DONE — added read-only `pnpm owner:launch-check` script (`scripts/launch-check.ts`, `scripts/launch-check-report.ts`) and 8 PGlite/CLI tests (`scripts/launch-check.test.ts`).
 
 ---
 
