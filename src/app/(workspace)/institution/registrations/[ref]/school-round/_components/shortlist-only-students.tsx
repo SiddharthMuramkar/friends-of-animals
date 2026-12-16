@@ -50,9 +50,11 @@ const ERRORS = [
 export async function ShortlistOnlyStudents({
   round,
   institutionId,
+  capabilities,
 }: {
   round: SchoolRoundView;
   institutionId: string;
+  capabilities?: Parameters<typeof entryFileRefusal>[0];
 }) {
   const [t, discipline, files, format] = await Promise.all([
     getTranslations("schoolRound.shortlistOnly"),
@@ -60,7 +62,7 @@ export async function ShortlistOnlyStudents({
     getTranslations("files.types"),
     getFormatter(),
   ]);
-  const capabilities = productionDeps();
+  const caps = capabilities ?? productionDeps();
   const labels: Omit<ShortlistedLabels, "heading" | "submit"> = {
     discipline: t("discipline"),
     choose: t("choose"),
@@ -103,22 +105,28 @@ export async function ShortlistOnlyStudents({
             const rule = uploadRuleFor(value);
             if (
               !rule ||
-              entryFileRefusal(capabilities, ENTRY_UPLOAD_PURPOSES[rule.kind])
+              entryFileRefusal(caps, ENTRY_UPLOAD_PURPOSES[rule.kind])
             ) {
               return [];
             }
+            const types = format.list(
+              typeNameKeys(rule.acceptedTypes).map((key) => files(key)),
+              { type: "disjunction" }
+            );
+            const size = format.number(rule.maxBytes / 1024 / 1024);
             return [
               {
                 value,
                 rule,
                 label: discipline(value),
-                hint: t("limit", {
-                  types: format.list(
-                    typeNameKeys(rule.acceptedTypes).map((key) => files(key)),
-                    { type: "disjunction" }
-                  ),
-                  size: format.number(rule.maxBytes / 1024 / 1024),
-                }),
+                hint:
+                  rule.maxDurationMs === undefined
+                    ? t("limit", { types, size })
+                    : t("limitWithLength", {
+                        types,
+                        size,
+                        minutes: format.number(rule.maxDurationMs / 60_000),
+                      }),
               },
             ];
           });

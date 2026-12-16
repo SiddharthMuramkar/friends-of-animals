@@ -32,8 +32,9 @@ import {
   submissionFacts,
   submissionWindows,
 } from "../../entries/registration-facts";
-import { isImageDiscipline, isEntryDiscipline } from "../../entries/rules";
+import { formatOf, type EntryFormat } from "../../entries/rules";
 import { canSubmitDiscipline } from "../../entries/capabilities";
+import { moduleFileUrl } from "../../files/use-cases/delivery";
 import { moduleDerivativeUrl } from "../../files/use-cases/derivative-url";
 import { institutionResource } from "../../institutions/coordinators/policy";
 import { latestVerification } from "../../verification/store";
@@ -70,9 +71,26 @@ export type StudentSubmission = {
     statement: string | null;
     discipline: Discipline;
     submittedAt: Date | null;
-    /** The live file's large copy; null until one is live. */
+    /** How the discipline's work is submitted: picture, video or essay. */
+    format: EntryFormat;
+    /** The live picture's large copy; null until one is live. */
     picture: { url: string; width: number; height: number } | null;
-    essay: { body: EssayBody; wordCount: number } | null;
+    /**
+     * The live video's watchable copy and its poster; null until one
+     * is live. The original is never served.
+     */
+    video: {
+      url: string;
+      posterUrl: string | null;
+      width: number;
+      height: number;
+      durationMs: number | null;
+    } | null;
+    /** The live essay: typed text, or a PDF; null until one is live. */
+    essay:
+      | { kind: "text"; body: EssayBody; wordCount: number }
+      | { kind: "document"; url: string }
+      | null;
     /** Where the newest upload stands, unless it is the live one. */
     latestUpload: Extract<
       EntryFileStatus,
@@ -185,9 +203,33 @@ export async function getStudentSubmission(
     )
     .leftJoinLateral(newest, sql`true`)
     .where(eq(entry.registrationId, student.registrationId));
-  const picture = row?.liveAssetId
-    ? await moduleDerivativeUrl(ctx, row.liveAssetId, "display_1600")
-    : null;
+  const asset = row?.liveAssetId ?? null;
+  const picture =
+    asset && row?.liveKind === "image"
+      ? await moduleDerivativeUrl(ctx, asset, "display_1600")
+      : null;
+  const copy =
+    asset && row?.liveKind === "video"
+      ? await moduleDerivativeUrl(ctx, asset, "video_mp4")
+      : null;
+  const poster =
+    copy && asset
+      ? await moduleDerivativeUrl(ctx, asset, "video_poster")
+      : null;
+  const document =
+    asset && row?.liveKind === "document"
+      ? await moduleFileUrl(ctx, asset)
+      : null;
+  const essay: NonNullable<StudentSubmission["entry"]>["essay"] =
+    row?.liveKind === "text" && row.liveEssay && row.liveWordCount
+      ? {
+          kind: "text",
+          body: sanitizeEssayBody(row.liveEssay),
+          wordCount: row.liveWordCount,
+        }
+      : document
+        ? { kind: "document", url: document.url }
+        : null;
 
   const window =
     (await submissionWindows(ctx.db, [scope.competition.id])).get(
@@ -216,13 +258,7 @@ export async function getStudentSubmission(
       ? [row.discipline]
       : ((await submissionFacts(ctx.db, student.registrationId))?.competition
           .disciplines ?? [])
-  ).filter(
-    (discipline) =>
-      canSubmitDiscipline(ctx, discipline) &&
-      (correction
-        ? isEntryDiscipline(discipline)
-        : isImageDiscipline(discipline) || discipline === "essay")
-  );
+  ).filter((discipline) => canSubmitDiscipline(ctx, discipline));
   const decision =
     window && row
       ? decideUpload({
@@ -265,16 +301,20 @@ export async function getStudentSubmission(
           statement: row.statement,
           discipline: row.discipline,
           submittedAt: row.submittedAt,
+          format: formatOf(row.discipline) ?? "image",
           picture: picture
             ? { url: picture.url, width: picture.width, height: picture.height }
             : null,
-          essay:
-            row.liveKind === "text" && row.liveEssay && row.liveWordCount
-              ? {
-                  body: sanitizeEssayBody(row.liveEssay),
-                  wordCount: row.liveWordCount,
-                }
-              : null,
+          video: copy
+            ? {
+                url: copy.url,
+                posterUrl: poster?.url ?? null,
+                width: copy.width,
+                height: copy.height,
+                durationMs: copy.durationMs,
+              }
+            : null,
+          essay,
           latestUpload: row.newestStatus
             ? (LATEST[row.newestStatus] ?? null)
             : null,

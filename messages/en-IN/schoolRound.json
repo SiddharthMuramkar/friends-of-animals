@@ -146,6 +146,7 @@
       "file": "Choose digital work (required)",
       "photoHint": "Use a high-resolution photo or scan showing the full work clearly.",
       "limit": "Accepted: {types}. Up to {size} MB.",
+      "limitWithLength": "Accepted: {types}. Up to {size} MB and {minutes} minutes.",
       "declarations": "Required declarations",
       "declaration": {
         "original_work": "This is the student’s own work, made for this competition.",

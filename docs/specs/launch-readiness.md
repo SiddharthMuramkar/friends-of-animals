@@ -207,6 +207,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/env.schema.ts` (B2)
 - `src/server/outbox/events.ts` (B2)
 - `src/server/outbox/handlers.ts` (B2)
+- `messages/en-IN/schoolRound.json` (D13)
+- `messages/en-IN/institutionSubmissions.json` (D13)
 
 ---
 
@@ -807,17 +809,38 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D13. Entry form fixes
 
-- **Status:** TODO
-- **Where (unverified):**
-  - Essays hide the optional statement and send `""`: show it (`src/app/(workspace)/participant/entries/_components/entry-upload-form.tsx:274,410-419`).
-  - The UI says videos can be 500 MB, but the server allows 200 MB (`src/server/modules/files/domain/purposes.ts:165`): the UI must read the server's limit.
-  - The shortlisted-entry form doesn't check video length in the browser (`src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.tsx:98-105`): add the same limit the server uses.
-  - The coordinator's student view lacks videography and video/PDF previews (`src/server/modules/institution-submissions/use-cases/get-student-submission.ts:188-190,219-225,268-277`): add them.
+- **Status:** DONE
+- **Where (verified):**
+  - `src/app/(workspace)/participant/entries/_components/entry-upload-form.tsx`
+  - `src/components/competitions/model.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlist-only-students.tsx`
+  - `src/server/modules/institution-submissions/use-cases/get-student-submission.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/submissions/[number]/page.tsx`
 - **Tests:** one for each.
 - **Files touched:**
+  - `src/lib/video-length.ts`
+  - `src/app/(workspace)/participant/entries/_components/entry-upload-form.tsx`
+  - `src/app/(workspace)/participant/entries/_components/entry-upload-form.test.tsx`
+  - `src/components/competitions/model.ts`
+  - `src/components/competitions/model.test.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.test.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlist-only-students.tsx`
+  - `src/server/modules/institution-submissions/use-cases/get-student-submission.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/submissions/[number]/page.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/submissions/[number]/page.test.tsx`
+  - `src/server/modules/institution-submissions/submissions.test.ts`
+  - `messages/en-IN/schoolRound.json`
+  - `messages/en-IN/institutionSubmissions.json`
 - **Tests added:**
-- **Commit:**
+  - `entry-upload-form.test.tsx` (5 tests: statement field renders/prefills/submits for typed & PDF essays).
+  - `model.test.ts` (updated per Never 8 from old buggy `500` to `DEFAULT_VIDEO_RULE.maxBytes / (1024 * 1024)` = `200`).
+  - `shortlisted-entry-form.test.tsx` (6 tests: browser video duration check rejects over-length as `too_long`, forwards `durationMs`, handles undecodable duration, and renders `"Up to 200 MB and 3 minutes."`).
+  - `submissions.test.ts` (+2 tests: videography offered when capability enabled, live `video_mp4` + `video_poster` and essay PDF/typed text returned, pending/processing withheld, outsider refused) + `submissions/[number]/page.test.tsx`.
+- **Commit:** `D13: fix essay statement, video size/length limits, and coordinator media previews`
 - **Notes:**
+  - Extracted shared `readVideoLength` to `src/lib/video-length.ts`. Production defaults (`entry_video`, `essay_pdf`) untouched.
 
 #### D14. Typed essays for shortlist-only contests
 
@@ -1160,6 +1183,7 @@ _(Empty)_
 - 2026-12-16: D25 DONE — added print stylesheet classes and a Print button to `/institution/competitions/[code]/judging-guide` reusing `PrintButton`.
 - 2026-12-16: D26 DONE — added `future_competitions` action linking to `/competitions` in post-contest invitations (`invitations.enabled` stays off).
 - 2026-12-16: B2 DONE — wired nightly `offsite_copy` behind default-off `OFFSITE_COPY_ENABLED` env switch, failing loudly with `OffsiteCopyNotConfiguredError` when enabled without credentials.
+- 2026-12-16: D13 DONE — restored essay optional statement, synced UI video limit to server 200 MB rule, added client video-length check to shortlisted-entry form, and added videography + video/PDF previews to coordinator student view.
 
 ---
 

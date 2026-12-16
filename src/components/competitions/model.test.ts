@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_COMPETITIONS } from "@/content/sample";
 import { placeholder } from "@/lib/site";
 import type { PublicCompetition } from "@/server/modules/competitions";
+import { DEFAULT_VIDEO_RULE } from "@/server/modules/entries/domain/upload-rules";
 
 import {
   ageRange,
@@ -173,7 +174,8 @@ describe("fileRules", () => {
   it("uses the default size and resolution limits", () => {
     const [essay, video] = fileRules(["ESSAY", "VIDEOGRAPHY"]);
     expect(essay.maxMb).toBe(10);
-    expect(video.maxMb).toBe(500);
+    expect(video.maxMb).toBe(DEFAULT_VIDEO_RULE.maxBytes / (1024 * 1024));
+    expect(video.maxMb).toBe(200);
     expect(fileRules(["DRAWING"])[0].minPx).toBe(1200);
     expect(fileRules(["PHOTOGRAPHY"])[0].minPx).toBe(2000);
   });

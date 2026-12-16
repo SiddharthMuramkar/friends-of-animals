@@ -10,6 +10,7 @@ import {
 } from "@/components/form";
 import { buttonStyles } from "@/components/site/button-styles";
 import { putHeaders } from "@/app/(workspace)/account/files/_lib/upload";
+import { readVideoLength } from "@/lib/video-length";
 import { ENTRY_TEXT_LIMITS } from "@/server/modules/entries/domain/entry-text";
 import {
   acceptAttribute,
@@ -45,7 +46,131 @@ export type ShortlistedLabels = {
   errors: Record<string, string>;
 };
 
-type Choice = { value: string; label: string; rule: UploadRule; hint: string };
+export type ShortlistedChoice = {
+  value: string;
+  label: string;
+  rule: UploadRule;
+  hint: string;
+};
+
+export type ShortlistedSubmitDeps = {
+  start: typeof startShortlistedEntryAction;
+  complete: typeof completeShortlistedEntryAction;
+  put: (
+    url: string,
+    body: Blob,
+    headers: Record<string, string>
+  ) => Promise<void>;
+  readVideoLength: (file: File) => Promise<number | null>;
+};
+
+export type ShortlistedSubmitOutcome =
+  | { ok: true }
+  | { ok: false; error: string };
+
+const DEFAULT_SUBMIT_DEPS: ShortlistedSubmitDeps = {
+  start: startShortlistedEntryAction,
+  complete: completeShortlistedEntryAction,
+  put: async (url, body, headers) => {
+    // If the PUT response is lost, the completion still checks whether the bytes arrived.
+    await fetch(url, { method: "PUT", headers, body }).catch(() => null);
+  },
+  readVideoLength,
+};
+
+export async function submitShortlistedEntry(
+  input: {
+    data: FormData;
+    institutionId: string;
+    reference: string;
+    registrationId: string;
+    discipline: string;
+    choice: ShortlistedChoice | undefined;
+    canEdit: boolean;
+    currentPosition: number | null;
+    measuredLength?: Promise<number | null> | null;
+  },
+  deps: ShortlistedSubmitDeps = DEFAULT_SUBMIT_DEPS
+): Promise<ShortlistedSubmitOutcome> {
+  const field = (name: string) => {
+    const value = input.data.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const file = input.data.get("file");
+  if (!input.choice) return { ok: false, error: "discipline_required" };
+  if (!(file instanceof File)) return { ok: false, error: "empty" };
+  const initial = checkUpload(
+    { name: file.name, type: file.type, size: file.size },
+    input.choice.rule
+  );
+  if (!initial.ok) return { ok: false, error: initial.reason };
+  const target = {
+    institutionId: input.institutionId,
+    reference: input.reference,
+    registrationId: input.registrationId,
+    discipline: input.discipline,
+  };
+  try {
+    const durationMs =
+      input.choice.rule.kind === "video"
+        ? await (input.measuredLength ?? deps.readVideoLength(file))
+        : undefined;
+    if (durationMs !== undefined) {
+      const check = checkUpload(
+        { name: file.name, type: file.type, size: file.size, durationMs },
+        input.choice.rule
+      );
+      if (!check.ok) return { ok: false, error: check.reason };
+    }
+    const grant = await deps.start({
+      ...target,
+      file: {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        ...(durationMs === undefined ? {} : { durationMs }),
+      },
+      restartPendingUpload: true,
+    });
+    if (!grant.ok) {
+      return {
+        ok: false,
+        error:
+          grant.error === "shortlist_invalid"
+            ? (grant.problems[0]?.code ?? grant.error)
+            : grant.error,
+      };
+    }
+    await deps.put(grant.uploadUrl, file, putHeaders(grant.headers));
+    const result = await deps.complete({
+      ...target,
+      fileId: grant.fileId,
+      title: field("title"),
+      description: field("description"),
+      statement: field("statement"),
+      position: input.canEdit
+        ? input.data.get("position")
+          ? Number(field("position"))
+          : null
+        : input.currentPosition,
+      declarations: input.data
+        .getAll("declarations")
+        .filter((value): value is string => typeof value === "string"),
+    });
+    if (!result.ok) {
+      return {
+        ok: false,
+        error:
+          result.error === "shortlist_invalid"
+            ? (result.problems[0]?.code ?? result.error)
+            : result.error,
+      };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "unknown" };
+  }
+}
 
 export function ShortlistedEntryForm({
   student,
@@ -59,7 +184,7 @@ export function ShortlistedEntryForm({
   student: RoundStudent;
   institutionId: string;
   reference: string;
-  choices: Choice[];
+  choices: ShortlistedChoice[];
   positions: number;
   canEdit: boolean;
   labels: ShortlistedLabels;
@@ -72,6 +197,10 @@ export function ShortlistedEntryForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const notice = useRef<HTMLDivElement>(null);
+  const measuring = useRef<{
+    file: File;
+    promise: Promise<number | null>;
+  } | null>(null);
   const choice = choices.find((each) => each.value === discipline);
   const text = student.entry;
   const fail = (code: string) => {
@@ -82,81 +211,30 @@ export function ShortlistedEntryForm({
     event.preventDefault();
     if (busy) return;
     const data = new FormData(event.currentTarget);
-    const field = (name: string) => {
-      const value = data.get(name);
-      return typeof value === "string" ? value : "";
-    };
     const file = data.get("file");
-    if (!choice) {
-      fail("discipline_required");
-      return;
-    }
-    if (!(file instanceof File)) {
-      fail("empty");
-      return;
-    }
-    const check = checkUpload(
-      { name: file.name, type: file.type, size: file.size },
-      choice.rule
-    );
-    if (!check.ok) {
-      fail(check.reason);
-      return;
-    }
+    const measuredLength =
+      file instanceof File && measuring.current?.file === file
+        ? measuring.current.promise
+        : null;
     setError(null);
     setBusy(true);
-    const target = {
-      institutionId,
-      reference,
-      registrationId: student.registrationId,
-      discipline,
-    };
     try {
-      const grant = await startShortlistedEntryAction({
-        ...target,
-        file: { name: file.name, type: file.type, size: file.size },
-        restartPendingUpload: true,
+      const outcome = await submitShortlistedEntry({
+        data,
+        institutionId,
+        reference,
+        registrationId: student.registrationId,
+        discipline,
+        choice,
+        canEdit,
+        currentPosition: text?.position ?? null,
+        measuredLength,
       });
-      if (!grant.ok) {
-        fail(
-          grant.error === "shortlist_invalid"
-            ? (grant.problems[0]?.code ?? grant.error)
-            : grant.error
-        );
-        return;
-      }
-      // If the PUT response is lost, the completion still checks whether the bytes arrived.
-      await fetch(grant.uploadUrl, {
-        method: "PUT",
-        headers: putHeaders(grant.headers),
-        body: file,
-      }).catch(() => null);
-      const result = await completeShortlistedEntryAction({
-        ...target,
-        fileId: grant.fileId,
-        title: field("title"),
-        description: field("description"),
-        statement: field("statement"),
-        position: canEdit
-          ? data.get("position")
-            ? Number(field("position"))
-            : null
-          : (text?.position ?? null),
-        declarations: data
-          .getAll("declarations")
-          .filter((value): value is string => typeof value === "string"),
-      });
-      if (!result.ok) {
-        fail(
-          result.error === "shortlist_invalid"
-            ? (result.problems[0]?.code ?? result.error)
-            : result.error
-        );
+      if (!outcome.ok) {
+        fail(outcome.error);
         return;
       }
       router.refresh();
-    } catch {
-      fail("unknown");
     } finally {
       setBusy(false);
     }
@@ -194,7 +272,10 @@ export function ShortlistedEntryForm({
             placeholder={labels.choose}
             required
             value={discipline}
-            onChange={(event) => setDiscipline(event.target.value)}
+            onChange={(event) => {
+              setDiscipline(event.target.value);
+              measuring.current = null;
+            }}
           />
         )}
         {/* Artwork title, description and statement: no personal autocomplete token applies. */}
@@ -243,9 +324,18 @@ export function ShortlistedEntryForm({
           required
           label={labels.file}
           accept={choice ? acceptAttribute(choice.rule) : undefined}
+          onChange={(event) => {
+            const chosen = event.currentTarget.files?.[0];
+            measuring.current =
+              chosen && choice?.rule.kind === "video"
+                ? { file: chosen, promise: readVideoLength(chosen) }
+                : null;
+          }}
           hint={
             choice
-              ? `${choice.hint} ${choice.rule.kind === "image" ? labels.photoHint : ""}`
+              ? choice.rule.kind === "image"
+                ? `${choice.hint} ${labels.photoHint}`
+                : choice.hint
               : labels.photoHint
           }
         />

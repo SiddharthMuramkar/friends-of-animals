@@ -27,6 +27,11 @@ import type {
   PublicCompetition,
 } from "@/server/modules/competitions";
 import type { PublicCompetitionTerms } from "@/server/modules/competitions/terms";
+import {
+  DEFAULT_DOCUMENT_RULE,
+  DEFAULT_IMAGE_RULE,
+  DEFAULT_VIDEO_RULE,
+} from "@/server/modules/entries/domain/upload-rules";
 
 export type { CompetitionStatus, Discipline, KeyDateKind, ParticipationRoute };
 export { DISCIPLINES } from "@/content/sample/model";
@@ -183,15 +188,53 @@ export type FileRule = {
   maxWords?: number;
 };
 
+const BYTES_PER_MB = 1024 * 1024;
+const maxMbOf = (rule: { maxBytes: number }) => rule.maxBytes / BYTES_PER_MB;
+
 /** Default file rules for each discipline. */
 const FILE_RULES: Record<Discipline, Omit<FileRule, "discipline">> = {
-  DRAWING: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  PAINTING: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  ART: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  CRAFT: { types: "image", files: "craft", maxMb: 20, minPx: 1200 },
-  PHOTOGRAPHY: { types: "image", files: "one", maxMb: 20, minPx: 2000 },
-  ESSAY: { types: "essay", files: "one", maxMb: 10, maxWords: 1000 },
-  VIDEOGRAPHY: { types: "video", files: "one", maxMb: 500, minPx: 720 },
+  DRAWING: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  PAINTING: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  ART: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  CRAFT: {
+    types: "image",
+    files: "craft",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  PHOTOGRAPHY: {
+    types: "image",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 2000,
+  },
+  ESSAY: {
+    types: "essay",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_DOCUMENT_RULE),
+    maxWords: 1000,
+  },
+  VIDEOGRAPHY: {
+    types: "video",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_VIDEO_RULE),
+    minPx: 720,
+  },
 };
 
 export function fileRules(disciplines: readonly Discipline[]): FileRule[] {

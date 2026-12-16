@@ -112,6 +112,39 @@ async function StudentView({
   const { entry, upload, hold, student } = page;
   const checking =
     entry?.latestUpload === "pending" || entry?.latestUpload === "processing";
+  const kind = entry?.format ?? "image";
+  const outcome = (
+    key: NonNullable<NonNullable<typeof entry>["latestUpload"]>
+  ) =>
+    kind === "image"
+      ? entries(`outcome.${key}`)
+      : entries(`outcomeFormat.${kind}.${key}`);
+  const replacementNote = (key: "replacementChecking" | "replacementRefused") =>
+    kind === "image"
+      ? entries(`outcome.${key}`)
+      : entries(`outcomeFormat.${kind}.${key}`);
+  const uploadHeading = !upload
+    ? null
+    : upload.mode === "submit"
+      ? t("upload.submit")
+      : {
+          image: t(`upload.${upload.mode}`),
+          video: entries(
+            upload.mode === "retry"
+              ? "detail.retryVideo"
+              : "detail.replaceVideo"
+          ),
+          essay: entries(
+            upload.mode === "retry"
+              ? "detail.retryEssay"
+              : "detail.replaceEssay"
+          ),
+        }[kind];
+  const replaceHint = {
+    image: t("replaceHint"),
+    video: t("replaceHintVideo"),
+    essay: t("replaceHintEssay"),
+  }[kind];
   const backHref = institutionSubmissionsPath(page.reference, institutionId);
   return (
     <>
@@ -141,7 +174,7 @@ async function StudentView({
                   {entry.code}
                 </dd>
               </dl>
-              <EntryStatusChip status={entry.status} />
+              <EntryStatusChip status={entry.status} format={kind} />
             </div>
             <h2 className="mt-4 text-h3 wrap-anywhere">{entry.title}</h2>
             <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-ink">
@@ -155,35 +188,86 @@ async function StudentView({
                 </p>
               </div>
             ) : null}
-            {entry.essay ? (
-              <section aria-labelledby="student-essay-heading" className="mt-4">
-                <h3 id="student-essay-heading" className="text-h4">
-                  {entries("detail.essay")}
-                </h3>
-                <p className="text-sm text-ink-muted">
-                  {entries("detail.wordCount", {
-                    count: entry.essay.wordCount,
-                  })}
+            {kind === "image" ? (
+              entry.picture ? (
+                // oxlint-disable-next-line nextjs/no-img-element -- The browser fetches the already-resized private derivative with its signed URL.
+                <img
+                  src={entry.picture.url}
+                  alt={t("pictureAlt", { title: entry.title })}
+                  width={entry.picture.width}
+                  height={entry.picture.height}
+                  referrerPolicy="no-referrer"
+                  className="mt-4 h-auto max-w-full rounded-2xl"
+                />
+              ) : (
+                <p className="mt-4 text-sm text-ink-muted">
+                  {t("pictureUnavailable")}
                 </p>
-                <EssayText body={entry.essay.body} className="mt-2" />
-              </section>
-            ) : entry.picture ? (
-              // oxlint-disable-next-line nextjs/no-img-element -- The browser fetches the already-resized private derivative with its signed URL.
-              <img
-                src={entry.picture.url}
-                alt={t("pictureAlt", { title: entry.title })}
-                width={entry.picture.width}
-                height={entry.picture.height}
-                referrerPolicy="no-referrer"
-                className="mt-4 h-auto max-w-full rounded-2xl"
-              />
-            ) : (
-              <p className="mt-4 text-sm text-ink-muted">
-                {entry.discipline === "essay"
-                  ? entries("detail.essayUnavailable")
-                  : t("pictureUnavailable")}
-              </p>
-            )}
+              )
+            ) : null}
+            {kind === "video" ? (
+              entry.video ? (
+                // The transcoded copy, never the original.
+                // oxlint-disable-next-line jsx-a11y/media-has-caption -- A participant's own clip comes with no captions; a captions upload is a follow-up.
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  poster={entry.video.posterUrl ?? undefined}
+                  width={entry.video.width}
+                  height={entry.video.height}
+                  aria-label={entries("detail.videoLabel", {
+                    title: entry.title,
+                  })}
+                  className="mt-4 h-auto max-h-[70vh] w-full rounded-2xl bg-ink"
+                >
+                  <source src={entry.video.url} type="video/mp4" />
+                  {entries("detail.videoFallback")}
+                </video>
+              ) : (
+                <p className="mt-4 text-sm text-ink-muted">
+                  {entries("detail.videoUnavailable")}
+                </p>
+              )
+            ) : null}
+            {kind === "essay" ? (
+              entry.essay?.kind === "text" ? (
+                <section
+                  aria-labelledby="student-essay-heading"
+                  className="mt-4"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 id="student-essay-heading" className="text-h4">
+                      {entries("detail.essay")}
+                    </h3>
+                    <p className="text-sm text-ink-muted">
+                      {entries("detail.wordCount", {
+                        count: entry.essay.wordCount,
+                      })}
+                    </p>
+                  </div>
+                  <EssayText
+                    body={entry.essay.body}
+                    className="mt-2 rounded-2xl border-2 border-border p-4"
+                  />
+                </section>
+              ) : entry.essay?.kind === "document" ? (
+                <p className="mt-4">
+                  {/* A short-lived signed URL to private storage, not a page. */}
+                  <a
+                    href={entry.essay.url}
+                    rel="noreferrer"
+                    className="text-link underline underline-offset-4"
+                  >
+                    {entries("detail.openDocument")}
+                  </a>
+                </p>
+              ) : (
+                <p className="mt-4 text-sm text-ink-muted">
+                  {entries("detail.essayUnavailable")}
+                </p>
+              )
+            ) : null}
             {entry.submittedAt ? (
               <p className="mt-4 text-sm text-ink-muted">
                 {t("submittedOn", {
@@ -196,13 +280,11 @@ async function StudentView({
             ) : null}
             {entry.latestUpload ? (
               <div className="mt-4 text-ink">
-                <p>{entries(`outcome.${entry.latestUpload}`)}</p>
+                <p>{outcome(entry.latestUpload)}</p>
                 {entry.status === "submitted" ? (
                   <p className="mt-2">
-                    {entries(
-                      checking
-                        ? "outcome.replacementChecking"
-                        : "outcome.replacementRefused"
+                    {replacementNote(
+                      checking ? "replacementChecking" : "replacementRefused"
                     )}
                   </p>
                 ) : null}
@@ -229,7 +311,7 @@ async function StudentView({
       {upload ? (
         <section aria-labelledby="student-upload-heading" className="mt-8">
           <h2 id="student-upload-heading" className="text-h3">
-            {t(`upload.${upload.mode}`)}
+            {uploadHeading}
           </h2>
           {page.closesAt ? (
             <p className="mt-2 text-ink-muted">
@@ -239,7 +321,7 @@ async function StudentView({
             </p>
           ) : null}
           {upload.mode === "replace" ? (
-            <p className="mt-2 text-ink-muted">{t("replaceHint")}</p>
+            <p className="mt-2 text-ink-muted">{replaceHint}</p>
           ) : null}
           <EntryUpload
             registrationId={student.registrationId}
@@ -248,7 +330,7 @@ async function StudentView({
               rule: uploadRuleFor(value)!,
             }))}
             mode={upload.mode}
-            {...(entry?.essay
+            {...(entry?.essay?.kind === "text"
               ? { essay: essayBodyText(entry.essay.body) }
               : {})}
             {...(entry
