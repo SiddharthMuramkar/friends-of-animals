@@ -5,6 +5,7 @@ import { parsePhoneNumber } from "@/lib/phone";
 import {
   notificationPreference,
   registration,
+  user,
   userRole,
 } from "@/server/db/schema";
 import { planDelivery } from "@/server/modules/notifications/domain/delivery-plan";
@@ -1149,19 +1150,23 @@ describe("loadAnnouncementAudience", () => {
       coordinators: 2,
       unreachable: 0,
     });
-    expect(
-      plan.deliveries.map(({ channel, address, recipient }) => [
-        channel,
-        address,
-        recipient.roles,
+    const [coordinatorRow] = await h.db
+      .select({ email: user.email })
+      .from(user)
+      .where(eq(user.id, school.coordinator.userId));
+    const deliveries = plan.deliveries.map(
+      ({ channel, address, recipient }) => [channel, address, recipient.roles]
+    );
+    expect(deliveries).toHaveLength(5);
+    expect(deliveries).toEqual(
+      expect.arrayContaining([
+        ["email", "due@example.test", ["guardian"]],
+        ["email", school.admin.email, ["coordinator"]],
+        ["in_app", school.admin.id, ["coordinator"]],
+        ["email", coordinatorRow?.email, ["coordinator"]],
+        ["in_app", school.coordinator.userId, ["coordinator"]],
       ])
-    ).toEqual([
-      ["email", "due@example.test", ["guardian"]],
-      ["email", school.admin.email, ["coordinator"]],
-      ["in_app", school.admin.id, ["coordinator"]],
-      ["email", expect.any(String), ["coordinator"]],
-      ["in_app", school.coordinator.userId, ["coordinator"]],
-    ]);
+    );
     const empty = await audience(h, school.competition.id, {
       registrationIds: new Set(),
     });

@@ -314,6 +314,7 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
   - `src/server/modules/announcements/testing.ts`
   - `src/server/modules/announcements/audience.test.ts`
   - `src/server/modules/reminders/reminders-coordinators.test.ts`
+  - `src/server/modules/school-round/overdue-school-rounds.test.ts`
 - **Tests added:**
   - `src/server/modules/announcements/audience.test.ts`: verifies an admin-only school receives announcements, coordinators still receive, and a user holding both `institution_admin` and `institution_coordinator` receives one message.
   - `src/server/modules/reminders/reminders-coordinators.test.ts`: verifies an admin-only school receives submission reminders and a user holding both roles receives one reminder.
@@ -321,6 +322,7 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 - **Notes:**
   - Updated `coordinatorIds()` in `src/server/modules/announcements/load-audience.ts` to use `selectDistinct` with `inArray(userRole.role, ["institution_coordinator", "institution_admin"])`, matching `src/server/modules/competitions/cancellation-message.ts`.
   - Updated `announcements/testing.ts` `school()` helper so the named founder (`admins[0] ?? coordinators[0]`) registers and is verified as `institution_admin` instead of spawning an extra unnamed `test-member-N` admin, and updated 14 existing count assertions in `audience.test.ts` where `registeredSchool()` seeds both a separate `admin` and `coordinator` (`coordinators: 1 -> 2`) per Never 8.
+  - Checkpoint fix: made the `audience.test.ts` subset delivery assertion order-independent across the admin and coordinator UUIDs, and updated `src/server/modules/school-round/overdue-school-rounds.test.ts` to assert both `institution_admin` and `institution_coordinator` receive the shortlist reminder (per Never 8).
 
 #### A5. The kid's dashboard shows no results
 
@@ -934,6 +936,7 @@ _(Empty)_
 - 2026-12-16: A4 DONE — announcements and reminders now reach `institution_admin` and `institution_coordinator` (deduplicated per user).
 - 2026-12-16: A5 DONE — added `listMyResults` (published-only, own + guardian's children, with issued certificates) and replaced the `/participant` placeholder with the published results section.
 - 2026-12-16: A6 DONE — disallowed production email templates throw `EmailTemplateNotAllowedError`, are recorded as `suppressed` (`email_disabled`), and no longer fail/retry in-app or contact notifications (`drizzle/0183_email_disabled_suppression.sql`).
+- 2026-12-16: 6-task checkpoint (`pnpm check`) ran 952 files / 11,546 tests (typecheck/lint/format green; 950/952 test files passed, 0 baseline flakes). Fixed the 2 A4-related test assertions (`audience.test.ts` UUID sort nondeterminism, `overdue-school-rounds.test.ts` admin+coordinator shortlist reminder) and verified both pass.
 
 ---
 

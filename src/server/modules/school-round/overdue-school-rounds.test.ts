@@ -230,11 +230,14 @@ describe("reminding school rounds before the shortlist deadline", () => {
     const before = h.email.sent.length;
     h.clock.advance({ days: 7 });
     await h.drain();
-    const address = await emailOf(h, school.coordinator.userId);
+    const coordinatorEmail = await emailOf(h, school.coordinator.userId);
+    const adminEmail = await emailOf(h, school.admin.id);
     const reminder = h.email.sent
       .slice(before)
       .filter((m) => m.subject.startsWith("Reminder: school shortlists"));
-    expect(reminder.map((m) => m.to)).toEqual([address]);
+    expect(reminder.map((m) => m.to).sort()).toEqual(
+      [adminEmail, coordinatorEmail].sort()
+    );
     await readyRound(h, school);
     await h
       .as(school.coordinator.actor)
