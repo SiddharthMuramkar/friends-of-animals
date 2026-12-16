@@ -261,6 +261,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `drizzle/meta/0191_snapshot.json` (D8)
 - `src/server/modules/registration/index.ts` (E2)
 - `messages/en-IN/adminCompetitions.json` (E2)
+- `messages/en-IN/artwork.json` (E3)
 
 ---
 
@@ -1433,12 +1434,20 @@ Only if every task in Tracks A–D has a final status and the full check is gree
 
 #### E3. Dispatch several artworks in one form
 
-- **Status:** IN-PROGRESS
+- **Status:** DONE
 - **Where (verified):** `src/server/modules/physical-artwork/index.ts:428-460`, `src/components/artwork/sender-page.tsx`, `src/components/artwork/sender-action.ts`, `messages/en-IN/artwork.json`.
 - **Files touched:**
+  - `src/components/artwork/sender-action.ts`
+  - `src/components/artwork/sender-page.tsx`
+  - `src/components/artwork/sender-action.test.ts`
+  - `src/components/artwork/sender-page.test.tsx`
+  - `messages/en-IN/artwork.json`
 - **Tests added:**
-- **Commit:**
+  - `src/components/artwork/sender-action.test.ts`: 4 tests verifying empty selection fails safely without calling `recordArtworkDispatch`, multi-artwork selection dispatches in 1 batch call, single-item dispatch stays working, and mixed senders reject with `mixed_senders`.
+  - `src/components/artwork/sender-page.test.tsx`: 6 tests verifying grouped batch forms for 2+ artworks per sender (`institutionRegistrationId ?? registrationId`), unique IDs across multiple groups, single-item fallback for 1-item groups, guardian/school permission boundary, and individual-route single-item behavior.
+- **Commit:** `E3: allow dispatching multiple artworks in one form`
 - **Notes:**
+  - Added `dispatchArtworks` server action reading `artworkId` checkboxes and grouped dispatchable artworks by sender on `SenderArtworksView`, keeping single-item forms for 1-item groups and exposing no minor PII.
 
 ---
 
@@ -1559,6 +1568,7 @@ _(Empty)_
 - 2026-12-16: D8 DONE — emitted deduplicated `certificates.school_ready` (to coordinators & admins) and `certificates.family_ready` (preferring OTP-verified `consent_link` email or stored guardian contact, skipping families with none) once all certificates in a release render (`0190_certificate_ready_school_family.sql`, `0191_certificate_ready_school_family_messages.sql`). Track D complete!
 - 2026-12-16: Track D end checkpoint (`pnpm check`) passed: 988/988 test files, 11,838/11,838 tests, 0 typecheck/lint/format errors. Track E unlocked!
 - 2026-12-16: E2 DONE — added staff-only `listDuplicateRegistrations` use case (grouping active registrations by existing `identity_hash` blind index without blocking or exposing DOB/hash) and `/admin/competitions/[id]/duplicates` report page.
+- 2026-12-16: E3 DONE — added batch artwork dispatch form (`dispatchArtworks`) grouped per sender on `/institution/artwork` and `/dashboard/artwork`, keeping single-item cards for 1-item groups.
 
 ---
 
