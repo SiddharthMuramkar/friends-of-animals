@@ -191,10 +191,29 @@ describe("withdrawing participation consent removes a child from public views", 
       { exportId: export2.exportId, status: "pending" },
     ]);
 
+    const replayWithdrawal = async () => {
+      const [withdrawal] = await h.db
+        .select()
+        .from(outbox)
+        .where(eq(outbox.handler, "gallery.withdraw_consent"));
+      if (!withdrawal) throw new Error("Expected a participation withdrawal");
+      await h.db.transaction((tx) =>
+        emit(tx, h.clock, {
+          type: "consent.withdrawn",
+          aggregate: { type: "consent_event", id: withdrawal.aggregateId },
+          payload: EVENT_PAYLOADS["consent.withdrawn"].parse(
+            withdrawal.payload
+          ),
+        })
+      );
+      await h.drain();
+    };
+
     // A curator may publish a new review after consent is restored.
     expect(await curator.pickGalleryEntry({ entryId: entryId1 })).toMatchObject(
       { ok: true, itemId: ref1.itemId }
     );
+    await replayWithdrawal();
     expect(
       await curator.editGalleryItem({
         ...ref1,
@@ -207,19 +226,7 @@ describe("withdrawing participation consent removes a child from public views", 
     const renewed = await curator.queueSocialExport(ref1);
     if (!renewed.ok) throw new Error(renewed.error);
 
-    const [withdrawal] = await h.db
-      .select()
-      .from(outbox)
-      .where(eq(outbox.handler, "gallery.withdraw_consent"));
-    if (!withdrawal) throw new Error("Expected a participation withdrawal");
-    await h.db.transaction((tx) =>
-      emit(tx, h.clock, {
-        type: "consent.withdrawn",
-        aggregate: { type: "consent_event", id: withdrawal.aggregateId },
-        payload: EVENT_PAYLOADS["consent.withdrawn"].parse(withdrawal.payload),
-      })
-    );
-    await h.drain();
+    await replayWithdrawal();
     expect(await visitor.getPublicGalleryItem(ref1)).not.toBeNull();
     expect(await curator.listSocialExports()).toEqual(
       expect.arrayContaining([

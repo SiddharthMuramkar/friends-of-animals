@@ -3,9 +3,16 @@ import {
   consentEventFollows,
 } from "../consent/withdrawal-event";
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray } from "drizzle-orm";
 import { recordAudit } from "../../audit/record";
-import { consentEvent, galleryItem, galleryPurge } from "../../db/schema";
+import type { AppDb } from "../../db/app-db";
+import {
+  auditLog,
+  consentEvent,
+  galleryItem,
+  galleryPurge,
+  type GalleryItemRow,
+} from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { Delivery, OutboxDeps } from "../../outbox/handlers";
@@ -48,6 +55,30 @@ export async function requestGalleryPurge(
     payload: { purgeId: id },
   });
 }
+async function curatedAfterWithdrawal(
+  db: AppDb,
+  item: GalleryItemRow,
+  withdrawnAt: Date
+) {
+  if (item.publishedAt && item.publishedAt > withdrawnAt) return true;
+  if (item.status !== "draft" || item.updatedAt <= withdrawnAt) return false;
+
+  // Re-picking reuses the row. Only a fresh pick or restore is new curation.
+  const [curation] = await db
+    .select({ id: auditLog.id })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.entityType, "gallery_item"),
+        eq(auditLog.entityId, item.id),
+        inArray(auditLog.action, ["gallery.picked", "gallery.restored"]),
+        gt(auditLog.occurredAt, withdrawnAt)
+      )
+    )
+    .limit(1);
+  return curation !== undefined;
+}
+
 /** Apply only the withdrawal that follows the grant on which this item was
  * curated. Re-granting consent alone never resurrects the old item. */
 export async function withdrawGalleryConsent(
@@ -91,8 +122,7 @@ export async function withdrawGalleryConsent(
       if (!consentEventFollows(withdrawal, grant)) continue;
       if (
         isParticipation &&
-        item.publishedAt &&
-        item.publishedAt > withdrawal.occurredAt
+        (await curatedAfterWithdrawal(tx, item, withdrawal.occurredAt))
       )
         continue;
       if (payload.purpose === "public_display" || isParticipation)
