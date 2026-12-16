@@ -14,6 +14,7 @@ import { expireAbandonedRecurringDonationsPage } from "../modules/donations/recu
 import { expireFinanceRequestsPage } from "../modules/ledger/approvals";
 import { backfillLedgerPage } from "../modules/ledger/backfill";
 import { runScheduledOffsiteCopy } from "../modules/offsite-copy/schedule";
+import { runScheduledClamavRefresh } from "../modules/files/clamav-refresh";
 import { flagOverduePrivacyRequests } from "../modules/privacy/requests/overdue";
 import { runWorkOSIdentityRetention } from "../modules/privacy/workos-identity-retention";
 import { runScheduledRetentionPage } from "../modules/privacy/sweep";
@@ -171,6 +172,28 @@ export async function runNightlyStep(
           env,
           ...(deps.offsiteCopy?.connect
             ? { connect: deps.offsiteCopy.connect }
+            : {}),
+        }
+      );
+      return;
+    }
+    case "nightly.clamav_refresh": {
+      const rawEnv = deps.clamavRefresh?.env ?? process.env;
+      const env =
+        rawEnv.APP_ENV !== undefined
+          ? rawEnv
+          : { ...rawEnv, APP_ENV: deps.appEnv };
+      await runScheduledClamavRefresh(
+        ctx,
+        {
+          finalAttempt:
+            delivery.attempt >=
+            SCHEDULED_DELIVERY_POLICIES["nightly.clamav_refresh"].maxAttempts,
+        },
+        {
+          env,
+          ...(deps.clamavRefresh?.builder
+            ? { builder: deps.clamavRefresh.builder }
             : {}),
         }
       );

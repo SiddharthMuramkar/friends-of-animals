@@ -7,6 +7,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { auditLog } from "../db/schema";
 import { recordAudit } from "../audit/record";
 import { isOffsiteCopyEnabled } from "../modules/offsite-copy/config";
+import { isClamavAutoRefreshEnabled } from "../modules/files/clamav-refresh";
 import type { OutboxDeps } from "./handlers";
 import { emitNightlyStep, scheduledId } from "./nightly-jobs";
 import { NIGHTLY_JOBS, type NightlyJob } from "./nightly-policy";
@@ -49,11 +50,13 @@ export async function runNightly(
   const slot = occurrenceOf(occurrence);
   const stamp = slot.toISOString();
   const runId = nightlyRunId(occurrence);
-  const jobs: readonly NightlyJob[] = isOffsiteCopyEnabled(
-    deps.offsiteCopy?.env ?? process.env
-  )
-    ? [...NIGHTLY_JOBS, "nightly.offsite_copy"]
-    : NIGHTLY_JOBS;
+  const jobs: NightlyJob[] = [...NIGHTLY_JOBS];
+  if (isOffsiteCopyEnabled(deps.offsiteCopy?.env ?? process.env)) {
+    jobs.push("nightly.offsite_copy");
+  }
+  if (isClamavAutoRefreshEnabled(deps.clamavRefresh?.env ?? process.env)) {
+    jobs.push("nightly.clamav_refresh");
+  }
   // An occurrence and all of its initial job steps either exist together
   // or do not exist at all. If enqueue fails afterwards the callback
   // retries without creating more steps.

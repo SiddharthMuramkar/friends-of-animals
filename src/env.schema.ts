@@ -425,6 +425,12 @@ export const sandboxMediaEnvSchema = z.object({
     .string()
     .regex(/^snap_[a-zA-Z0-9_-]+$/)
     .optional(),
+  SANDBOX_CLAMAV_AUTO_REFRESH: z
+    .enum(["true", "false"], {
+      error: 'must be "true" or "false" (or unset)',
+    })
+    .default("false")
+    .transform((value) => value === "true"),
   SANDBOX_CERTIFICATE_SNAPSHOT_ID: z
     .string()
     .regex(/^snap_[a-zA-Z0-9_-]+$/)

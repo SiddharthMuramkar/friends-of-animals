@@ -222,6 +222,15 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/competitions.json` (D20)
 - `src/server/modules/school-round/index.ts` (D14)
 - `messages/en-IN/schoolRound.json` (D14)
+- `.env.example` (B3)
+- `src/env.schema.ts` (B3)
+- `src/server/db/schema/index.ts` (B3)
+- `src/server/modules/privacy/non-personal.ts` (B3)
+- `src/server/modules/notifications/audiences.ts` (B3)
+- `src/server/outbox/events.ts` (B3)
+- `src/server/outbox/handlers.ts` (B3)
+- `drizzle/meta/_journal.json` (B3)
+- `drizzle/meta/0184_snapshot.json` (B3)
 
 ---
 
@@ -245,6 +254,7 @@ Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 
 ### Migrations added on this branch (for F3)
 
 - `drizzle/0183_email_disabled_suppression.sql` (A6: adds `'email_disabled'` to `message_suppression_reason` enum)
+- `drizzle/0184_clamav_snapshot.sql` (B3: adds `clamav_snapshot` table for refreshed ClamAV sandbox snapshot pointers)
 
 ---
 
@@ -559,14 +569,36 @@ These stay switched off in production. The goal: when a human switches them on, 
 
 #### B3. The ClamAV sandbox snapshot expires after 48 hours
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/ports/malware-scanner-sandbox.ts:31,52-65`. Once the snapshot expires, uploads can't be virus-scanned.
+- **Status:** DONE
+- **Where (verified):** `src/server/ports/malware-scanner-sandbox.ts:31,52-65`, `src/server/ports/clamav-signatures.ts`, `src/server/ports/sandbox-vercel.ts:108-185`, `src/server/outbox/vercel-worker.ts:209`. Once the snapshot expires (48h `SIGNATURE_MAX_AGE_DAYS`), uploads can't be virus-scanned.
 - **Do:** first find out how the snapshot is made and where its ID is read. Then add an automatic refresh before it expires (for example a scheduled job that makes a new snapshot and stores its ID where the scanner reads it at runtime), or a fallback that rebuilds it when it's gone. Mocks only: never create real sandboxes and never run the `infra/` scripts. If it needs infrastructure decisions you can't make, write a short design note (in the spec, and later in F1) and mark it BLOCKED. That's an acceptable result for this task.
 - **Tests (if built):** the refresh runs before expiry; the scanner picks up the new ID; a failed refresh is loud.
 - **Files touched:**
+  - `src/server/db/schema/clamav-snapshot.ts`
+  - `src/server/db/schema/index.ts`
+  - `src/server/modules/privacy/non-personal.ts`
+  - `src/server/modules/notifications/audiences.ts`
+  - `drizzle/0184_clamav_snapshot.sql`
+  - `drizzle/meta/_journal.json`
+  - `drizzle/meta/0184_snapshot.json`
+  - `src/env.schema.ts`
+  - `.env.example`
+  - `src/server/modules/files/clamav-refresh.ts`
+  - `src/server/modules/files/clamav-refresh.test.ts`
+  - `src/server/outbox/events.ts`
+  - `src/server/outbox/handlers.ts`
+  - `src/server/outbox/nightly-policy.ts`
+  - `src/server/outbox/nightly-jobs.ts`
+  - `src/server/outbox/nightly.ts`
+  - `src/server/outbox/vercel-worker.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/files/clamav-refresh.test.ts` (6 tests: default-off switch & invalid values; nightly refresh before 48h expiry persists new snapshot ID and scanner picks it up via `resolveClamavSnapshot`; skips refresh while fresh at 12h and refreshes at 24h; rebuilds from base `node22` image when previous snapshot fails at `start`; falls back to env snapshot when DB pointer is past 48h; loud `deps.errors.report` on misconfiguration and refresh failure; nightly scheduling off vs on).
+- **Commit:** `B3: add scheduled ClamAV sandbox snapshot refresh and DB pointer`
 - **Notes:**
+  - Gated behind default-off `SANDBOX_CLAMAV_AUTO_REFRESH` env var (defaults `"false"`, Never 4).
+  - Nightly `nightly.clamav_refresh` refreshes when the stored pointer is older than 24h (or missing) before the 48h `SIGNATURE_MAX_AGE_DAYS` limit, falling back to a full base-image rebuild if starting from the prior snapshot fails, and reporting loudly to `deps.errors` on the final retry attempt.
+  - Also added missing `"nightly.offsite_copy"` alongside `"nightly.clamav_refresh"` in `src/server/modules/notifications/audiences.ts` so event variable/subject maps stay exhaustive.
+  - F1 runbook notes: document `SANDBOX_CLAMAV_AUTO_REFRESH`, `clamav_snapshot` DB pointer precedence over `SANDBOX_CLAMAV_SNAPSHOT_ID`, and the 48h freshness window alongside `SANDBOX_CERTIFICATE_SNAPSHOT_ID`.
 
 #### B4. Video and essay-PDF uploads work end to end, behind their switches
 
@@ -1370,6 +1402,7 @@ _(Empty)_
 - 2026-12-16: D19 DONE — exposed published/locked judging rubric criteria and weights on the public competition detail page and preview, with cache-tag invalidation on rubric publish.
 - 2026-12-16: D21 DONE — enforced Origin/Content-Type on `/api/files/[id]/complete`, `Referrer-Policy: no-referrer` on certificate/archive/social-export redirects, `Cache-Control: private, no-store` on survey CSV 403/404, active registration checks on judging guides, and verified-school + stage checks on conduct certification & school-round locks.
 - 2026-12-16: D23 DONE — required pinned `competition_terms`, `privacy_notice`, and `participation` consent documents plus a fee row per offered route before publishing, and blocked post-publish detachment of required documents.
+- 2026-12-16: B3 DONE — added `clamav_snapshot` DB pointer (`0184_clamav_snapshot.sql`), default-off `SANDBOX_CLAMAV_AUTO_REFRESH` nightly refresh before 48h expiry with base-image rebuild fallback, and dynamic snapshot resolution in `vercel-worker.ts`. Track B complete!
 
 ---
 

@@ -12,7 +12,10 @@ export const NIGHTLY_JOBS = [
   "nightly.solo_judging_recovery",
 ] as const;
 
-export const OPTIONAL_NIGHTLY_JOBS = ["nightly.offsite_copy"] as const;
+export const OPTIONAL_NIGHTLY_JOBS = [
+  "nightly.offsite_copy",
+  "nightly.clamav_refresh",
+] as const;
 
 export const ALL_NIGHTLY_JOBS = [
   ...NIGHTLY_JOBS,
@@ -58,6 +61,11 @@ export const SCHEDULED_DELIVERY_POLICIES = {
   },
   "nightly.solo_judging_recovery": DEFAULT_SCHEDULED,
   "nightly.offsite_copy": {
+    ...DEFAULT_SCHEDULED,
+    firstDelayMs: 15 * MINUTE,
+    maxDelayMs: 30 * MINUTE,
+  },
+  "nightly.clamav_refresh": {
     ...DEFAULT_SCHEDULED,
     firstDelayMs: 15 * MINUTE,
     maxDelayMs: 30 * MINUTE,

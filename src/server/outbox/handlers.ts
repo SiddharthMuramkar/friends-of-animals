@@ -117,6 +117,7 @@ import {
   sendFamilyOutcome,
 } from "../modules/school-round/family-outcomes";
 import type { OffsiteBucketConnector } from "../modules/offsite-copy/schedule";
+import type { ClamavRefreshBuilderFactory } from "../modules/files/clamav-refresh";
 import type { Clock } from "../ports/clock";
 import type { ErrorReporter } from "../ports/errors";
 import { runNightlyStep } from "./nightly-jobs";
@@ -168,6 +169,11 @@ export type OutboxDeps = {
   offsiteCopy?: {
     env?: Record<string, string | undefined>;
     connect?: OffsiteBucketConnector;
+  };
+  /** Optional ClamAV snapshot refresh env/builder overrides; defaults to process.env and Vercel Sandbox. */
+  clamavRefresh?: {
+    env?: Record<string, string | undefined>;
+    builder?: ClamavRefreshBuilderFactory;
   };
 } & Pick<Deps, "appEnv">;
 
@@ -226,6 +232,7 @@ export const HANDLERS: Handlers = {
   "nightly.reminders_sync": runNightlyStep,
   "nightly.solo_judging_recovery": runNightlyStep,
   "nightly.offsite_copy": runNightlyStep,
+  "nightly.clamav_refresh": runNightlyStep,
   "community.record_results": async (deps, { payload }) => {
     await recordPublishedEngagement(
       { ...deps, actor: { kind: "system", process: "worker" } },

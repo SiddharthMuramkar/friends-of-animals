@@ -16,6 +16,7 @@ import {
 } from "../db/database-url";
 import { freshAfterIdle } from "../db/fresh-after-idle";
 import * as schema from "../db/schema";
+import { resolveClamavSnapshot } from "../modules/files/clamav-refresh";
 import { canProcess } from "../modules/files/domain/capabilities";
 import { hostInDoubt } from "../seed/target";
 import { silentErrorReporter, type ErrorReporter } from "../ports/errors";
@@ -206,7 +207,12 @@ function workerDepsFor(
     ? sandboxScanner({
         runner,
         region: scan.region,
-        snapshot: async () => scan.snapshotId,
+        snapshot: () =>
+          resolveClamavSnapshot(db, {
+            region: scan.region,
+            fallbackSnapshotId: scan.snapshotId,
+            now: systemClock.now(),
+          }),
         errors,
       })
     : unconfiguredScanner;

@@ -273,6 +273,13 @@ export const NON_PERSONAL: NonPersonalColumns = {
   breach_timeline_event: ["breach_id", "id", "kind", "occurred_at"],
   breach_unreachable: ["breach_id", "reason", "recorded_at", "subject_type"],
   captured_message: ["channel", "created_at", "id"],
+  clamav_snapshot: [
+    "region",
+    "snapshot_id",
+    "refreshed_at",
+    "expires_at",
+    "updated_at",
+  ],
   cms_document: ["created_at", "id", "key", "kind"],
   // A link to where counsel's approval is recorded, not a person.
   legal_review: [
