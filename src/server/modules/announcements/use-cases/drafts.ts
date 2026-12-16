@@ -10,6 +10,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { isPlaceholder } from "../../../../lib/site";
 import { authorize } from "../../../access/can";
 import type { Resource } from "../../../access/domain/policy";
 import { recordAudit } from "../../../audit/record";
@@ -18,12 +19,15 @@ import type { AppDb } from "../../../db/app-db";
 import {
   announcement,
   competition,
+  competitionKeyDate,
   type AnnouncementRow,
 } from "../../../db/schema";
 import { HELP_CONTACTS_PURPOSE } from "../../../db/schema/announcements";
 import { uuidv7 } from "../../../ids";
 import type { InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import { getOrgFacts } from "../../cms/facts";
+import type { KeyDates } from "../../competitions/domain/key-dates";
 import {
   announcementContentSchema,
   type AnnouncementContent,
@@ -33,6 +37,7 @@ import {
   isAnnouncementEditable,
   type AnnouncementStatus,
 } from "../domain/status";
+import { prefillAnnouncementFromCompetition } from "../prefill";
 
 /** What the announcement use cases use. */
 export type AnnouncementContext = Pick<
@@ -68,6 +73,10 @@ export type AnnouncementCompetition = {
   name: string;
 };
 
+export type AnnouncementListCompetition = AnnouncementCompetition & {
+  prefill: AnnouncementContent;
+};
+
 type NotFound = { ok: false; error: "not_found" };
 
 export type CreateAnnouncementResult =
@@ -92,7 +101,7 @@ export type GetAnnouncementResult =
 export type ListAnnouncementsResult =
   | {
       ok: true;
-      competition: AnnouncementCompetition;
+      competition: AnnouncementListCompetition;
       announcements: AnnouncementSummary[];
     }
   | NotFound;
@@ -348,20 +357,72 @@ export async function listAnnouncements(
   );
   const competitionId = z.uuid().safeParse(input?.competitionId);
   if (!competitionId.success) return NOT_FOUND;
-  const found = await loadCompetition(ctx.db, competitionId.data);
-  if (!found) return NOT_FOUND;
-  const rows = await ctx.db
+  const [comp] = await ctx.db
     .select({
-      id: announcement.id,
-      subject: announcement.subject,
-      status: announcement.status,
-      createdAt: announcement.createdAt,
-      updatedAt: announcement.updatedAt,
-      sentAt: announcement.sentAt,
-      recipientCount: announcement.recipientCount,
+      id: competition.id,
+      code: competition.code,
+      name: competition.name,
+      theme: competition.theme,
+      permittedMaterials: competition.permittedMaterials,
+      duration: competition.duration,
+      rules: competition.rules,
+      participation: competition.participation,
+      digitalScope: competition.digitalScope,
+      shortlistPerCategory: competition.shortlistPerCategory,
+      schoolPositions: competition.schoolPositions,
+      physicalArtwork: competition.physicalArtwork,
+      physicalArtworkTopN: competition.physicalArtworkTopN,
     })
-    .from(announcement)
-    .where(eq(announcement.competitionId, competitionId.data))
-    .orderBy(desc(announcement.createdAt), desc(announcement.id));
-  return { ok: true, competition: found, announcements: rows };
+    .from(competition)
+    .where(eq(competition.id, competitionId.data));
+  if (!comp) return NOT_FOUND;
+  const [keyDateRows, facts, rows] = await Promise.all([
+    ctx.db
+      .select({ kind: competitionKeyDate.kind, at: competitionKeyDate.at })
+      .from(competitionKeyDate)
+      .where(eq(competitionKeyDate.competitionId, competitionId.data)),
+    getOrgFacts(ctx),
+    ctx.db
+      .select({
+        id: announcement.id,
+        subject: announcement.subject,
+        status: announcement.status,
+        createdAt: announcement.createdAt,
+        updatedAt: announcement.updatedAt,
+        sentAt: announcement.sentAt,
+        recipientCount: announcement.recipientCount,
+      })
+      .from(announcement)
+      .where(eq(announcement.competitionId, competitionId.data))
+      .orderBy(desc(announcement.createdAt), desc(announcement.id)),
+  ]);
+  const keyDates: KeyDates = {};
+  for (const row of keyDateRows) keyDates[row.kind] = row.at;
+  const prefill = prefillAnnouncementFromCompetition({
+    theme: comp.theme,
+    permittedMaterials: comp.permittedMaterials,
+    duration: comp.duration,
+    rules: comp.rules,
+    participation: comp.participation,
+    digitalScope: comp.digitalScope,
+    shortlistPerCategory: comp.shortlistPerCategory,
+    schoolPositions: comp.schoolPositions,
+    physicalArtwork: comp.physicalArtwork,
+    physicalArtworkTopN: comp.physicalArtworkTopN,
+    keyDates,
+    helpContact: {
+      email: isPlaceholder(facts.email) ? null : facts.email,
+      phone: isPlaceholder(facts.phone) ? null : facts.phone,
+    },
+  });
+  return {
+    ok: true,
+    competition: {
+      id: comp.id,
+      code: comp.code,
+      name: comp.name,
+      prefill,
+    },
+    announcements: rows,
+  };
 }

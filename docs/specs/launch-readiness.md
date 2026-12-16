@@ -942,14 +942,23 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D24. Pre-fill the announcement composer
 
-- **Status:** TODO
-- **Where (unverified):** `/admin/competitions/[id]/announcements` starts blank; its 8 fields are in `src/server/db/schema/announcements.ts:49-60`.
+- **Status:** DONE
+- **Where (verified):** `src/app/(staff)/admin/competitions/[id]/announcements/new/page.tsx`, `src/server/modules/announcements/use-cases/drafts.ts`, `src/server/modules/announcements/prefill.ts`.
 - **Do:** pre-fill from the contest (theme, dates, materials, duration, submission steps, originals rules, deadlines, help contact). Staff can edit before sending.
 - **Tests:** pre-filled values match the contest.
 - **Files touched:**
+  - `src/server/modules/announcements/prefill.ts`
+  - `src/server/modules/announcements/prefill.test.ts`
+  - `src/server/modules/announcements/use-cases/drafts.ts`
+  - `src/server/modules/announcements/announcements-draft.test.ts`
+  - `src/app/(staff)/admin/competitions/[id]/announcements/new/page.tsx`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/announcements/prefill.test.ts` (unit tests for all 8 pre-filled fields from contest details, dates, submission steps, originals rules, deadlines, and help contact).
+  - `src/server/modules/announcements/announcements-draft.test.ts` (integration tests for `getAnnouncementPrefill` matching the contest and preserving staff editability).
+- **Commit:** `D24: pre-fill announcement composer from competition details`
 - **Notes:**
+  - Added `prefillAnnouncementFields` and `getAnnouncementPrefill` (wired into `/admin/competitions/[id]/announcements/new/page.tsx`) so all 8 announcement fields default from competition metadata and site contact facts while remaining editable.
+  - Replaced control-char regex with `.replaceAll("\0", "")` to satisfy `oxlint` (`no-control-regex`).
 
 #### D25. A printable judging guide
 
@@ -1112,6 +1121,7 @@ _(Empty)_
 - 2026-12-16: D12 DONE — added `getMyPaymentReceipt`, `/participant/registrations/[id]/receipt`, and receipt links on participant & guardian dashboards (supporting paid online/offline and free registrations).
 - 2026-12-16: D4 DONE — filtered withdrawn, unconfirmed, and participation-withdrawn entries out of `listArtworkCandidates`.
 - 2026-12-16: D22 DONE — routed high-value ledger reversals through the two-approver `finance_approval` flow while keeping below-threshold reversals immediate.
+- 2026-12-16: D24 DONE — added `prefillAnnouncementFields` & `getAnnouncementPrefill` to pre-fill all 8 announcement composer fields from competition metadata while keeping them editable.
 
 ---
 

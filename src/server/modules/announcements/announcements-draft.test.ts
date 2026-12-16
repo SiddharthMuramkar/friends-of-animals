@@ -1,10 +1,16 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { announcement, auditLog } from "@/server/db/schema";
+import { announcementFormView } from "@/app/(staff)/admin/competitions/[id]/announcements/_lib/form";
+import {
+  announcement,
+  auditLog,
+  competition,
+  competitionKeyDate,
+} from "@/server/db/schema";
 import { createHarness } from "@/test/harness";
 
-import { announcementWorld, sampleContent } from "./testing";
+import { announcementWorld, sampleContent, signedInWith } from "./testing";
 
 describe("announcement drafts", () => {
   it("audits draft creation and editing under the authorizing manager role", async () => {
@@ -259,5 +265,153 @@ describe("announcement drafts", () => {
       { ok: false, error: "not_found" },
       { ok: false, error: "not_found" },
     ]);
+  });
+
+  it("pre-fills a new announcement from the competition's details and confirmed site facts, leaving existing drafts untouched", async () => {
+    const h = await createHarness();
+    const world = await announcementWorld(h);
+    const manager = await world.manager();
+
+    const opensAt = new Date("2027-01-20T04:30:00.000Z"); // 20 Jan 2027, 10:00 am IST
+    const closesAt = new Date("2027-02-10T18:29:00.000Z"); // 10 Feb 2027, 11:59 pm IST
+    const submissionsCloseAt = new Date("2027-02-20T18:29:00.000Z"); // 20 Feb 2027, 11:59 pm IST
+    const schoolRoundClosesAt = new Date("2027-03-05T18:29:00.000Z"); // 5 Mar 2027, 11:59 pm IST
+
+    await h.db
+      .update(competition)
+      .set({
+        theme: "Kindness to birds in our neighbourhood",
+        permittedMaterials: "Watercolours, crayons and pencils on A3 paper.",
+        duration: "90 minutes",
+        rules: "Make the work yourself without tracing.",
+        participation: "both",
+        digitalScope: "shortlist_only",
+        shortlistPerCategory: 4,
+        schoolPositions: 3,
+        physicalArtwork: "top_n",
+        physicalArtworkTopN: 10,
+      })
+      .where(eq(competition.id, world.competitionId));
+    await h.db
+      .delete(competitionKeyDate)
+      .where(eq(competitionKeyDate.competitionId, world.competitionId));
+    await h.db.insert(competitionKeyDate).values([
+      {
+        competitionId: world.competitionId,
+        kind: "registration_opens",
+        at: opensAt,
+      },
+      {
+        competitionId: world.competitionId,
+        kind: "registration_closes",
+        at: closesAt,
+      },
+      {
+        competitionId: world.competitionId,
+        kind: "submissions_close",
+        at: submissionsCloseAt,
+      },
+      {
+        competitionId: world.competitionId,
+        kind: "school_round_closes",
+        at: schoolRoundClosesAt,
+      },
+    ]);
+
+    // Before site_facts is published, helpContacts stays null (never a placeholder).
+    const beforeFacts = await world
+      .as(manager)
+      .listAnnouncements({ competitionId: world.competitionId });
+    if (!beforeFacts.ok) throw new Error(beforeFacts.error);
+    expect(beforeFacts.competition.prefill.helpContacts).toBeNull();
+
+    // Publish confirmed site_facts with email and phone.
+    const contentManager = await signedInWith(h, {
+      role: "content_manager",
+      scope: { type: "global" },
+    });
+    const draftFacts = await h.as(contentManager).saveDraft({
+      key: "site_facts",
+      body: {
+        email: "help@foa.example.test",
+        phone: "+91 99999 00001",
+        address: "",
+        socials: [],
+        grievanceOfficer: { name: "", email: "" },
+      },
+    });
+    if (!draftFacts.ok) throw new Error(draftFacts.error);
+    const publishedFacts = await h.as(contentManager).publishRevision({
+      revisionId: draftFacts.revisionId,
+    });
+    if (!publishedFacts.ok) throw new Error(publishedFacts.error);
+
+    // Save an existing draft with bespoke manager edits.
+    const existingId = await world.draft(manager, {
+      subject: "Bespoke draft",
+      confirmedTheme: "Manager's edited theme",
+      duration: "Custom duration",
+      helpContacts: "Ask Meera at meera@example.test",
+    });
+
+    const listed = await world
+      .as(manager)
+      .listAnnouncements({ competitionId: world.competitionId });
+    if (!listed.ok) throw new Error(listed.error);
+    const { prefill } = listed.competition;
+
+    expect(prefill).toEqual({
+      subject: "",
+      eventAt: opensAt,
+      confirmedTheme: "Kindness to birds in our neighbourhood",
+      permittedMaterials: "Watercolours, crayons and pencils on A3 paper.",
+      duration: "90 minutes",
+      submissionSteps: expect.stringContaining(
+        "Only its shortlist is sent online"
+      ),
+      physicalArtworkRequirements: expect.stringContaining("top 10"),
+      deadlines: expect.stringContaining("IST"),
+      helpContacts: "Email: help@foa.example.test\nPhone: +91 99999 00001",
+      message: null,
+    });
+    expect(prefill.submissionSteps).toContain("up to 4 entries");
+    expect(prefill.submissionSteps).toContain(
+      "Make the work yourself without tracing."
+    );
+    expect(prefill.deadlines).toContain("Registration opens: 20 January 2027");
+    expect(prefill.deadlines).toContain(
+      "Registration closes: 10 February 2027"
+    );
+    expect(prefill.deadlines).toContain("Submissions close: 20 February 2027");
+    expect(prefill.deadlines).toContain("School round closes: 5 March 2027");
+
+    // Composer form view maps the prefill cleanly and staff can save after adding a subject.
+    const view = announcementFormView(prefill);
+    expect(view.values.eventAt).toBe("2027-01-20T10:00");
+    expect(view.values.confirmedTheme).toBe(
+      "Kindness to birds in our neighbourhood"
+    );
+    expect(
+      await world.as(manager).createAnnouncement({
+        competitionId: world.competitionId,
+        content: { ...prefill, subject: "Competition day details" },
+      })
+    ).toMatchObject({ ok: true });
+
+    // Existing draft stays untouched.
+    const existing = await world
+      .as(manager)
+      .getAnnouncement({ id: existingId });
+    expect(existing).toMatchObject({
+      ok: true,
+      announcement: {
+        content: {
+          subject: "Bespoke draft",
+          confirmedTheme: "Manager's edited theme",
+          duration: "Custom duration",
+          helpContacts: "Ask Meera at meera@example.test",
+        },
+      },
+    });
   });
 });
