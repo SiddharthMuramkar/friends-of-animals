@@ -962,13 +962,18 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D25. A printable judging guide
 
-- **Status:** TODO
-- **Where (unverified):** `/institution/competitions/[code]/judging-guide` is HTML only (`src/server/modules/judging/judging-guide.ts:163-180`).
+- **Status:** DONE
+- **Where (verified):** `src/app/(workspace)/institution/competitions/[code]/judging-guide/page.tsx`, `src/app/(workspace)/institution/competitions/[code]/judging-guide/_components/guide-view.tsx`.
 - **Do:** print styles and a Print button (the browser's "Save as PDF"). No new packages.
 - **Files touched:**
+  - `src/app/(workspace)/institution/competitions/[code]/judging-guide/page.tsx`
+  - `src/app/(workspace)/institution/competitions/[code]/judging-guide/_components/guide-view.tsx`
+  - `src/app/(workspace)/institution/competitions/[code]/judging-guide/page.test.tsx`
 - **Tests added:**
-- **Commit:**
+  - `src/app/(workspace)/institution/competitions/[code]/judging-guide/page.test.tsx` (7 tests covering PrintButton rendering, `print:hidden` navigation/chrome, `break-inside-avoid` / print layout styling, and judging guide content).
+- **Commit:** `D25: add print styles and print button to institution judging guide`
 - **Notes:**
+  - Reused the existing `PrintButton` component (`src/app/(public)/receipts/[token]/_components/print-button.tsx`) with zero new packages.
 
 #### D26. "Future contests" in post-contest invitations
 
@@ -1122,6 +1127,7 @@ _(Empty)_
 - 2026-12-16: D4 DONE — filtered withdrawn, unconfirmed, and participation-withdrawn entries out of `listArtworkCandidates`.
 - 2026-12-16: D22 DONE — routed high-value ledger reversals through the two-approver `finance_approval` flow while keeping below-threshold reversals immediate.
 - 2026-12-16: D24 DONE — added `prefillAnnouncementFields` & `getAnnouncementPrefill` to pre-fill all 8 announcement composer fields from competition metadata while keeping them editable.
+- 2026-12-16: D25 DONE — added print stylesheet classes and a Print button to `/institution/competitions/[code]/judging-guide` reusing `PrintButton`.
 
 ---
 
