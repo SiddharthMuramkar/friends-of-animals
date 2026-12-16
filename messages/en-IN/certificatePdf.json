@@ -6,7 +6,18 @@
       "finalist": "Finalist certificate",
       "winner": "Winner certificate",
       "runner_up": "Runner-up certificate",
+      "special_mention": "Special mention certificate",
       "volunteer_service": "Certificate of volunteer service"
+    },
+    "bands": {
+      "first": "First place",
+      "second": "Second place",
+      "third": "Third place",
+      "gold": "Gold",
+      "silver": "Silver",
+      "bronze": "Bronze",
+      "grade_a": "Grade A",
+      "grade_b": "Grade B"
     },
     "presented": "Presented to",
     "recognition": "In recognition of taking part in",

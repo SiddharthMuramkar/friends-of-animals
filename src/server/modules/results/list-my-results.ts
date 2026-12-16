@@ -55,9 +55,10 @@ const CERTIFICATE_ORDER: Record<CertificateType, number> = {
   winner: 0,
   runner_up: 1,
   finalist: 2,
-  school_merit: 3,
-  participation: 4,
-  volunteer_service: 5,
+  special_mention: 3,
+  school_merit: 4,
+  participation: 5,
+  volunteer_service: 6,
 };
 
 export async function listMyResults(ctx: UseCaseContext): Promise<MyResult[]> {

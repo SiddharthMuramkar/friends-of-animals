@@ -13,9 +13,8 @@
 //   judged their work in person. Any award also counts as taking part.
 // - School merit goes to each student holding a school position in a
 //   decided school round.
-// - Winner, runner-up and finalist come from the published final round.
-//   A registration gets only its best award; a special mention earns no
-//   certificate of its own.
+// - Winner, runner-up, finalist and special mention come from the
+//   published final round. A registration gets only its best award.
 
 import type { CertificateType } from "./status";
 
@@ -70,10 +69,15 @@ export type CertificateIdentity = Pick<
   "registrationId" | "type" | "roundId"
 >;
 
-type Award = "winner" | "runner_up" | "finalist";
+type Award = "winner" | "runner_up" | "finalist" | "special_mention";
 
 /** Awards from best to worst; outcomes not listed earn no certificate. */
-const AWARD_RANK: readonly Award[] = ["winner", "runner_up", "finalist"];
+const AWARD_RANK: readonly Award[] = [
+  "winner",
+  "runner_up",
+  "finalist",
+  "special_mention",
+];
 
 function isAward(outcome: FinalOutcome["outcome"]): outcome is Award {
   return AWARD_RANK.some((award) => award === outcome);

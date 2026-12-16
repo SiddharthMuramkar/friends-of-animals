@@ -236,6 +236,10 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/competitions.json` (D27)
 - `drizzle/meta/_journal.json` (D27)
 - `drizzle/meta/0185_snapshot.json` (D27)
+- `messages/en-IN/certificatePdf.json` (D11)
+- `messages/en-IN/certificates.json` (D11)
+- `drizzle/meta/_journal.json` (D11)
+- `drizzle/meta/0186_snapshot.json` (D11)
 
 ---
 
@@ -261,6 +265,7 @@ Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 
 - `drizzle/0183_email_disabled_suppression.sql` (A6: adds `'email_disabled'` to `message_suppression_reason` enum)
 - `drizzle/0184_clamav_snapshot.sql` (B3: adds `clamav_snapshot` table for refreshed ClamAV sandbox snapshot pointers)
 - `drizzle/0185_competition_eligibility.sql` (D27: adds nullable `competition.eligibility` text column)
+- `drizzle/0186_certificate_special_mention.sql` (D11: adds `'special_mention'` to `certificate_type` enum)
 
 ---
 
@@ -870,14 +875,36 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D11. Special-mention certificates; school-merit labels
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/certificates/issue.ts:70-216`, `src/server/db/schema/certificates.ts:44,90`; outcomes in `src/server/modules/judging/domain/outcomes.ts:25-33`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/certificates/domain/{status,eligibility}.ts`, `src/server/modules/certificates/issue.ts`, `src/server/db/schema/certificates.ts`, `src/server/modules/certificates/template/certificate-html.ts`, `src/server/modules/results/list-my-results.ts`, `src/app/(public)/verify/[number]/page.tsx`, `messages/en-IN/{certificatePdf,certificates}.json`.
 - **Do:** `special_mention` outcomes get a certificate. `school_merit` certificates use the school round's award band labels instead of a generic one. If a new certificate type needs a schema change, follow Always 5.
 - **Tests:** a special mention is issued; school merit shows the band label.
 - **Files touched:**
+  - `src/server/modules/certificates/domain/status.ts`
+  - `src/server/modules/certificates/domain/status.test.ts`
+  - `src/server/modules/certificates/domain/eligibility.ts`
+  - `src/server/modules/certificates/domain/eligibility.test.ts`
+  - `src/server/modules/certificates/issue.ts`
+  - `src/server/modules/certificates/issue.test.ts`
+  - `src/server/modules/certificates/template/certificate-html.ts`
+  - `src/server/modules/certificates/template/certificate-html.test.ts`
+  - `src/server/modules/results/list-my-results.ts`
+  - `src/app/(public)/verify/[number]/page.tsx`
+  - `messages/en-IN/certificatePdf.json`
+  - `messages/en-IN/certificates.json`
+  - `drizzle/0186_certificate_special_mention.sql`
+  - `drizzle/meta/0186_snapshot.json`
+  - `drizzle/meta/_journal.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/certificates/domain/eligibility.test.ts`: updated `special_mention` row to expect `r special_mention round-final` and tested `finalist` > `special_mention` precedence.
+  - `src/server/modules/certificates/domain/status.test.ts`: updated `CERTIFICATE_TYPES` expectation to include `special_mention` (old test asserted pre-D11 enum list; allowed per Never 8).
+  - `src/server/modules/certificates/issue.test.ts`: added integration test verifying `special_mention` certificate issuance and `medals_gsb` (`gold`/`silver`) band labels on `school_merit` certificates, plus default `ranked_123` (`first`) label check.
+  - `src/server/modules/certificates/template/certificate-html.test.ts`: tested `Special mention certificate` title and formatted band label (`Grade A` instead of `Position 1`) on `school_merit` PDF HTML.
+- **Commit:** `D11: issue special-mention certificates and apply school-merit award band labels`
 - **Notes:**
+  - Added `'special_mention'` to `CERTIFICATE_TYPES` (`certificate_type` enum via `0186_certificate_special_mention.sql`) and `AWARD_RANK` after `finalist`.
+  - `issueCertificates` now loads `competitionAwardScheme` for `(comp.id, "school")` (defaulting to `DEFAULT_AWARD_SCHEME`) and writes `AWARD_BANDS[scheme][position - 1]` to `certificate.awardLabel` for `school_merit`.
+  - Updated `certificate-html.ts` and `/verify/[number]/page.tsx` to format `awardLabel` via translated `bands` labels (`First place`, `Gold`, `Grade A`, etc.) instead of raw band keys or generic `Position N`.
 
 #### D12. A receipt page for solo fee payments
 
@@ -1436,6 +1463,7 @@ _(Empty)_
 - 2026-12-16: D23 DONE — required pinned `competition_terms`, `privacy_notice`, and `participation` consent documents plus a fee row per offered route before publishing, and blocked post-publish detachment of required documents.
 - 2026-12-16: B3 DONE — added `clamav_snapshot` DB pointer (`0184_clamav_snapshot.sql`), default-off `SANDBOX_CLAMAV_AUTO_REFRESH` nightly refresh before 48h expiry with base-image rebuild fallback, and dynamic snapshot resolution in `vercel-worker.ts`. Track B complete!
 - 2026-12-16: D27 DONE — added optional nullable `competition.eligibility` text column (`0185_competition_eligibility.sql`), admin competition form textarea, and conditional public display on `<CompetitionDetail>`.
+- 2026-12-16: D11 DONE — added `'special_mention'` certificate type (`0186_certificate_special_mention.sql`), issued `special_mention` certificates, applied school award scheme band labels to `school_merit`, and formatted band labels in PDF HTML and `/verify/[number]`.
 
 ---
 

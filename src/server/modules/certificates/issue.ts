@@ -6,6 +6,7 @@ import {
   certificate,
   CERTIFICATE_NUMBER_UNIQUE,
   competition,
+  competitionAwardScheme,
   entry,
   participantProfile,
   registration,
@@ -18,6 +19,10 @@ import type { EventOf } from "../../outbox/events";
 import type { Clock } from "../../ports/clock";
 import type { Actor } from "../../actor";
 import { withUniqueCode, type RandomBytes } from "../codes/codes";
+import {
+  AWARD_BANDS,
+  DEFAULT_AWARD_SCHEME,
+} from "../competitions/domain/award-schemes";
 import { participationWithdrawn } from "../consent/participation-withdrawal";
 import { lockSubject } from "../privacy/requests/submit";
 import { publishedResults } from "../results/read-published";
@@ -185,8 +190,23 @@ export async function issueCertificates(
           : []
       )
     );
+    const [schoolAward] = await tx
+      .select({ scheme: competitionAwardScheme.scheme })
+      .from(competitionAwardScheme)
+      .where(
+        and(
+          eq(competitionAwardScheme.competitionId, comp.id),
+          eq(competitionAwardScheme.round, "school")
+        )
+      );
+    const schoolBands =
+      AWARD_BANDS[schoolAward?.scheme ?? DEFAULT_AWARD_SCHEME];
     for (const p of plan) {
       const award = release.lines.find((line) => line.entryId === p.entryId);
+      const schoolBand =
+        p.awardPosition != null
+          ? (schoolBands[p.awardPosition - 1] ?? null)
+          : null;
       await insertCertificate(tx, ctx.clock, {
         registrationId: p.registrationId,
         participantProfileId: p.participantProfileId,
@@ -197,7 +217,7 @@ export async function issueCertificates(
         roundId: p.type === "school_merit" ? null : p.roundId,
         awardPosition: p.awardPosition,
         awardLabel:
-          p.type === "school_merit" ? null : (award?.awardBand ?? null),
+          p.type === "school_merit" ? schoolBand : (award?.awardBand ?? null),
         nameSnapshot: rows.find((r) => r.registration.id === p.registrationId)!
           .name,
         sourceReleaseId: release.releaseId,

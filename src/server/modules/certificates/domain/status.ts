@@ -16,6 +16,7 @@ export const CERTIFICATE_TYPES = [
   "finalist",
   "winner",
   "runner_up",
+  "special_mention",
   "volunteer_service",
 ] as const;
 

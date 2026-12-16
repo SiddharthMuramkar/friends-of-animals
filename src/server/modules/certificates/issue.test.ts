@@ -3,8 +3,12 @@ import { eq } from "drizzle-orm";
 import {
   certificate,
   competition,
+  competitionAwardScheme,
+  competitionCategory,
+  entry,
   judgingRound,
   registration,
+  resultAward,
   resultRelease,
 } from "../../db/schema";
 import { createdEntry, shortlistOnlySchool } from "../school-round/testing";
@@ -91,7 +95,9 @@ it("issues participation to a shortlist-only school's unuploaded pupil after the
     .from(certificate)
     .where(eq(certificate.sourceReleaseId, releaseId));
   expect(rows.filter((r) => r.type === "participation")).toHaveLength(3);
-  expect(rows.filter((r) => r.type === "school_merit")).toHaveLength(1);
+  const defaultMerits = rows.filter((r) => r.type === "school_merit");
+  expect(defaultMerits).toHaveLength(1);
+  expect(defaultMerits[0]?.awardLabel).toBe("first");
   const regs = await h.db
     .select()
     .from(registration)
@@ -139,4 +145,127 @@ it("retries a forced number collision against the real unique constraint at the 
   expect(first.number).toBe("FOA-C-27-0000000000");
   expect(second.number).toBe("FOA-C-27-1111111111");
   expect(draws).toBe(2);
+});
+
+it("issues a special_mention certificate and labels school_merit certificates from the school award scheme", async () => {
+  const h = await createHarness();
+  const school = await shortlistOnlySchool(h, { students: 2 });
+  const entry1 = await createdEntry(h, school, 1, { position: 1 });
+  const entry2 = await createdEntry(h, school, 2, { position: 2 });
+  await h.drain();
+
+  const now = h.clock.now();
+  await h.db.insert(competitionAwardScheme).values({
+    competitionId: school.competition.id,
+    round: "school",
+    scheme: "medals_gsb",
+    prizes: {},
+    updatedAt: now,
+  });
+
+  const coordinator = h.as(school.coordinator.actor);
+  await coordinator.recordPanel({
+    ...school.ref,
+    members: [{ fullName: "Lata Kulkarni", designation: "Art teacher" }],
+  });
+  await coordinator.certifyConduct(school.ref);
+  expect(
+    await coordinator.finaliseSchoolRound({
+      ...school.ref,
+      judgingAttested: true,
+    })
+  ).toMatchObject({ ok: true, shortlisted: 2 });
+
+  const roundId = uuidv7(now);
+  const releaseId = uuidv7(now);
+  const competitionId = school.competition.id;
+  await h.db
+    .update(competition)
+    .set({ status: "results_published" })
+    .where(eq(competition.id, competitionId));
+  await h.db.insert(judgingRound).values({
+    id: roundId,
+    competitionId,
+    name: "Final",
+    nameKey: "final",
+    status: "locked",
+    lockedAt: now,
+    lockOverrideReason: "No complete scores",
+    tieBreakRule: TIE_BREAK_RULE,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const yesterday = new Date(now.getTime() - 86400000);
+  await h.db.insert(resultRelease).values({
+    id: releaseId,
+    competitionId,
+    sourceRoundId: roundId,
+    status: "pending_approval",
+    preparedAt: yesterday,
+    publishAt: now,
+    contentHash: "fixture-d11",
+    deliveryNote: "FOA contacts families",
+  });
+  const [entryRow] = await h.db
+    .select({
+      discipline: entry.discipline,
+    })
+    .from(entry)
+    .where(eq(entry.id, entry1.entryId));
+  const [catRow] = await h.db
+    .select({ id: competitionCategory.id })
+    .from(competitionCategory)
+    .where(eq(competitionCategory.competitionId, competitionId));
+  await h.db.insert(resultAward).values({
+    releaseId,
+    entryId: entry1.entryId,
+    discipline: entryRow!.discipline,
+    categoryId: catRow!.id,
+    categoryLabel: "Junior",
+    outcome: "special_mention",
+    awardPosition: null,
+    awardBand: null,
+    suitableForAuction: false,
+  });
+  await h.db
+    .update(resultRelease)
+    .set({
+      status: "approved",
+      approvedAt: yesterday,
+    })
+    .where(eq(resultRelease.id, releaseId));
+  await h.db
+    .update(resultRelease)
+    .set({
+      status: "published",
+      publishedAt: now,
+    })
+    .where(eq(resultRelease.id, releaseId));
+
+  expect(
+    await h.as(worker).issueCertificates({
+      competitionId,
+      releaseId,
+      publishedAt: now.toISOString(),
+    })
+  ).toEqual({ issued: 5 });
+
+  const rows = await h.db
+    .select()
+    .from(certificate)
+    .where(eq(certificate.sourceReleaseId, releaseId));
+
+  const special = rows.filter((r) => r.type === "special_mention");
+  expect(special).toHaveLength(1);
+  expect(special[0]?.entryId).toBe(entry1.entryId);
+  expect(special[0]?.roundId).toBe(roundId);
+
+  const merits = rows
+    .filter((r) => r.type === "school_merit")
+    .sort((a, b) => (a.awardPosition ?? 0) - (b.awardPosition ?? 0));
+  expect(merits).toHaveLength(2);
+  expect(merits[0]?.entryId).toBe(entry1.entryId);
+  expect(merits[0]?.awardLabel).toBe("gold");
+  expect(merits[1]?.entryId).toBe(entry2.entryId);
+  expect(merits[1]?.awardLabel).toBe("silver");
 });
