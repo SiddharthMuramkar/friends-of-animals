@@ -31,7 +31,13 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
-    "/api/queues/media": [HOSTED_IMAGE_JOB_PATH],
+    "/api/queues/media": [
+      HOSTED_IMAGE_JOB_PATH,
+      "public/brand/foa-logo-watermark.png",
+      "public/brand/foa-logo-watermark-white.png",
+      "public/brand/foa-logo-watermark-black.png",
+      "public/brand/apple-touch-icon.png",
+    ],
   },
   // No `X-Powered-By: Next.js` header.
   poweredByHeader: false,
