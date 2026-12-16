@@ -259,6 +259,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `drizzle/meta/_journal.json` (D8)
 - `drizzle/meta/0190_snapshot.json` (D8)
 - `drizzle/meta/0191_snapshot.json` (D8)
+- `src/server/modules/registration/index.ts` (E2)
+- `messages/en-IN/adminCompetitions.json` (E2)
 
 ---
 
@@ -1400,8 +1402,8 @@ Only if every task in Tracks A–D has a final status and the full check is gree
 
 #### E1. Directory search
 
-- **Status:** TODO
-- **Where (unverified):** `/ngos` searches only by PIN code or location (`src/server/modules/directory/domain/search-input.ts:38`, `src/server/db/schema/directory.ts:206-209`); listings whose PIN isn't in `pincode_location` vanish.
+- **Status:** IN-PROGRESS
+- **Where (verified):** `src/server/modules/directory/domain/search-input.ts`, `src/server/modules/directory/search.ts`, `src/server/modules/directory/index.ts`, `src/app/(public)/ngos/page.tsx`, `messages/en-IN/directory.json`.
 - **Do:** filter by listing type; search by name, city and state; browse all; listings with unknown PINs still appear in browse and name search. Don't download any PIN dataset.
 - **Files touched:**
 - **Tests added:**
@@ -1410,18 +1412,29 @@ Only if every task in Tracks A–D has a final status and the full check is gree
 
 #### E2. Possible duplicate registrations (staff report)
 
-- **Status:** TODO
-- **Where (unverified):** The same child can be registered twice in one contest, through a school and solo, or through two schools (`src/server/db/schema/registration.ts:104-107,274-286,368-370`).
+- **Status:** DONE
+- **Where (verified):** `src/server/db/schema/registration.ts:104-107,227,274-286,368-370`, `src/server/modules/registration/domain/identity-key.ts`, `src/server/modules/registration/index.ts`, `src/app/(staff)/admin/competitions/page.tsx`.
 - **Do:** a staff-only list of likely duplicates (same normalised name and the same date of birth via the existing blind index, if there is one). Report only; nothing is blocked. Skip it if there's no privacy-safe way to match dates of birth.
 - **Files touched:**
+  - `src/server/modules/registration/list-duplicate-registrations.ts`
+  - `src/server/modules/registration/list-duplicate-registrations.test.ts`
+  - `src/server/modules/registration/index.ts`
+  - `src/app/(staff)/admin/competitions/[id]/duplicates/_lib/href.ts`
+  - `src/app/(staff)/admin/competitions/[id]/duplicates/_lib/href.test.ts`
+  - `src/app/(staff)/admin/competitions/[id]/duplicates/page.tsx`
+  - `src/app/(staff)/admin/competitions/page.tsx`
+  - `messages/en-IN/adminCompetitions.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/registration/list-duplicate-registrations.test.ts`: 7 tests covering staff-only permissions (`competition.edit`), UUID validation/`not_found`, cross-route school + solo/guardian matching without blocking, two-school matches, exclusions (`withdrawn`, `refunded`, `cancelled`, `erased:%`, different DOB/competition), deterministic ordering, and privacy (zero exposure of `identityHash`, DOB, phone, email, address, or guardian details).
+  - `src/app/(staff)/admin/competitions/[id]/duplicates/_lib/href.test.ts`: 2 tests for URL building.
+- **Commit:** `E2: add staff-only possible duplicate registrations report`
 - **Notes:**
+  - Groups active registrations in a competition by existing keyed blind index `participant_profile.identity_hash` (normalised name + DOB); report-only with `robots: { index: false, follow: false }` and never exposes `identityHash` or PII beyond participant name and registration metadata.
 
 #### E3. Dispatch several artworks in one form
 
-- **Status:** TODO
-- **Where (unverified):** The backend accepts batches, but the forms send one item at a time (`src/server/modules/physical-artwork/index.ts:426`, `/institution/artwork`, `/dashboard/artwork`).
+- **Status:** IN-PROGRESS
+- **Where (verified):** `src/server/modules/physical-artwork/index.ts:428-460`, `src/components/artwork/sender-page.tsx`, `src/components/artwork/sender-action.ts`, `messages/en-IN/artwork.json`.
 - **Files touched:**
 - **Tests added:**
 - **Commit:**
@@ -1544,6 +1557,8 @@ _(Empty)_
 - 2026-12-16: D6 DONE — emitted `judging.entry_advanced` and deduplicated `judging.school_entries_advanced` on chained `admitToPool` admissions with `family_contact`, `registration_owner`, `guardian_of_participant`, and `institution_coordinators` templates/routes (`0188_judging_advancement_messages.sql`).
 - 2026-12-16: D7 DONE — emitted `results.published_participant` for all non-winner participants and deduplicated `results.published_institution` per school on results publication while keeping winners on `results.prize_awarded` (`0189_results_published_messages.sql`).
 - 2026-12-16: D8 DONE — emitted deduplicated `certificates.school_ready` (to coordinators & admins) and `certificates.family_ready` (preferring OTP-verified `consent_link` email or stored guardian contact, skipping families with none) once all certificates in a release render (`0190_certificate_ready_school_family.sql`, `0191_certificate_ready_school_family_messages.sql`). Track D complete!
+- 2026-12-16: Track D end checkpoint (`pnpm check`) passed: 988/988 test files, 11,838/11,838 tests, 0 typecheck/lint/format errors. Track E unlocked!
+- 2026-12-16: E2 DONE — added staff-only `listDuplicateRegistrations` use case (grouping active registrations by existing `identity_hash` blind index without blocking or exposing DOB/hash) and `/admin/competitions/[id]/duplicates` report page.
 
 ---
 

@@ -34,7 +34,9 @@
       "rubrics": "Rubrics",
       "rubricsLabel": "Rubrics of {name}",
       "announcements": "Announcements",
-      "announcementsLabel": "Announcements for {name}"
+      "announcementsLabel": "Announcements for {name}",
+      "duplicates": "Duplicates",
+      "duplicatesLabel": "Duplicates for {name}"
     },
     "new": {
       "meta": {
@@ -223,6 +225,34 @@
       "keyDateNotBefore": "{kind}: can't come before {other}.",
       "feeRequired": "{route}: set a fee (enter 0 for free) under Fees, prizes and terms.",
       "documentRequired": "{document}: attach a published version under Fees, prizes and terms."
+    },
+    "duplicates": {
+      "meta": {
+        "title": "Possible duplicate registrations",
+        "description": "Review active registrations that may belong to the same participant."
+      },
+      "title": "Possible duplicate registrations",
+      "lead": "Active registrations in this competition that share the same normalised name and date of birth.",
+      "loading": "Loading duplicate registrations…",
+      "competition": "{code} · {name}",
+      "back": "Back to the competition list",
+      "reportOnlyTitle": "Report only",
+      "reportOnlyBody": "This report flags possible duplicate registrations for staff review. No registration is blocked or changed automatically.",
+      "empty": "No possible duplicate registrations found.",
+      "summary": "{count, plural, one {# possible duplicate group} other {# possible duplicate groups}}",
+      "groupTitle": "Possible match {index} ({count} registrations)",
+      "route": {
+        "institution": "School",
+        "guardian": "Individual (guardian)",
+        "self": "Individual"
+      },
+      "fields": {
+        "ageGroup": "Age group",
+        "school": "School",
+        "schoolReference": "School reference",
+        "registrationNumber": "Registration number",
+        "createdAt": "Registered on"
+      }
     }
   }
 }
