@@ -1,1 +1,0 @@
-ALTER TYPE "public"."certificate_type" ADD VALUE 'special_mention' BEFORE 'volunteer_service';

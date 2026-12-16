@@ -1286,64 +1286,8 @@
     {
       "idx": 183,
       "version": "7",
-      "when": 1797411697355,
-      "tag": "0183_email_disabled_suppression",
-      "breakpoints": true
-    },
-    {
-      "idx": 184,
-      "version": "7",
-      "when": 1797418059260,
-      "tag": "0184_clamav_snapshot",
-      "breakpoints": true
-    },
-    {
-      "idx": 185,
-      "version": "7",
-      "when": 1797418326521,
-      "tag": "0185_competition_eligibility",
-      "breakpoints": true
-    },
-    {
-      "idx": 186,
-      "version": "7",
-      "when": 1797418696999,
-      "tag": "0186_certificate_special_mention",
-      "breakpoints": true
-    },
-    {
-      "idx": 187,
-      "version": "7",
-      "when": 1797419402385,
-      "tag": "0187_registration_confirmed_participant_code",
-      "breakpoints": true
-    },
-    {
-      "idx": 188,
-      "version": "7",
-      "when": 1797419674584,
-      "tag": "0188_judging_advancement_messages",
-      "breakpoints": true
-    },
-    {
-      "idx": 189,
-      "version": "7",
-      "when": 1797419963922,
-      "tag": "0189_results_published_messages",
-      "breakpoints": true
-    },
-    {
-      "idx": 190,
-      "version": "7",
-      "when": 1797420396392,
-      "tag": "0190_certificate_ready_school_family",
-      "breakpoints": true
-    },
-    {
-      "idx": 191,
-      "version": "7",
-      "when": 1797420402204,
-      "tag": "0191_certificate_ready_school_family_messages",
+      "when": 1797422880564,
+      "tag": "0183_launch_readiness",
       "breakpoints": true
     }
   ]
