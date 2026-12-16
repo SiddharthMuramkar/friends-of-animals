@@ -30,7 +30,7 @@ import {
   upcomingChange,
   type UpcomingChange,
 } from "./domain/status-schedule";
-import type { CompetitionStatus } from "./domain/vocabulary";
+import { schoolsTakePart, type CompetitionStatus } from "./domain/vocabulary";
 import {
   DEFAULT_FIELDS,
   fieldsOf,
@@ -271,7 +271,12 @@ export async function getCompetitionForEdit(
       status: row.status,
       publishedAt: row.publishedAt,
       fields: fieldsOf(values),
-      nextChange: upcomingChange(row.status, values.keyDates, ctx.clock.now()),
+      nextChange: upcomingChange(
+        row.status,
+        values.keyDates,
+        ctx.clock.now(),
+        values.participation
+      ),
       mayCancel,
     },
   };
@@ -361,18 +366,32 @@ export async function updateCompetition(
       if (changed.includes("ageGroups") || changed.includes("categories")) {
         await replaceAgeGroups(tx, competitionId, values, now);
       }
+      const extraStatusJobs =
+        changed.includes("participation") &&
+        stored.row.status === "school_judging" &&
+        values.participation !== null &&
+        !schoolsTakePart(values.participation) &&
+        values.keyDates.submissions_close
+          ? [
+              {
+                kind: "submissions_close" as const,
+                dueAt: values.keyDates.submissions_close,
+              },
+            ]
+          : [];
       if (changed.includes("keyDates")) {
         await replaceKeyDates(tx, competitionId, values.keyDates);
-        await saveStatusJobs(
-          tx,
-          ctx.clock,
-          competitionId,
-          rescheduledJobs(
-            stored.row.status,
-            stored.values.keyDates,
-            values.keyDates
-          )
+        const jobs = rescheduledJobs(
+          stored.row.status,
+          stored.values.keyDates,
+          values.keyDates
         );
+        const toSchedule =
+          extraStatusJobs.length > 0 &&
+          !jobs.some((job) => job.kind === "submissions_close")
+            ? [...jobs, ...extraStatusJobs]
+            : jobs;
+        await saveStatusJobs(tx, ctx.clock, competitionId, toSchedule);
         // Its reminders follow the new dates; a draft has none yet.
         if (stored.row.status !== "draft") {
           await emit(tx, ctx.clock, {
@@ -381,6 +400,8 @@ export async function updateCompetition(
             payload: { competitionId },
           });
         }
+      } else if (extraStatusJobs.length > 0) {
+        await saveStatusJobs(tx, ctx.clock, competitionId, extraStatusJobs);
       }
       if (
         changed.includes("disciplines") &&

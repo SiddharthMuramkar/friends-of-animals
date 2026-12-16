@@ -85,7 +85,11 @@ export async function advanceCompetitionStatus(
     const { status } = stored.row;
     const plan = planStatusJob(
       job,
-      { status, keyDates: stored.values.keyDates },
+      {
+        status,
+        keyDates: stored.values.keyDates,
+        participation: stored.values.participation,
+      },
       now
     );
     if (plan.kind === "stale") {
@@ -166,7 +170,12 @@ export async function retryBlockedMoves(
       tx,
       ctx,
       { id: competitionId, status, disciplines: stored.values.disciplines },
-      dueTransitions(status, stored.values.keyDates, now)
+      dueTransitions(
+        status,
+        stored.values.keyDates,
+        now,
+        stored.values.participation
+      )
     );
   });
 }

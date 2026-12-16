@@ -165,6 +165,68 @@ describe("dueTransitions", () => {
   it("moves nothing past the last status this machine knows", () => {
     expect(dueTransitions("school_judging", DATES, after(SUBMIT))).toEqual([]);
   });
+
+  it("moves an individuals-only contest straight to foa_judging when submissions close", () => {
+    expect(
+      dueTransitions("registration_closed", DATES, SUBMIT, "individuals")
+    ).toEqual([
+      {
+        from: "registration_closed",
+        to: "school_judging",
+        keyDate: "submissions_close",
+        at: SUBMIT,
+      },
+      {
+        from: "school_judging",
+        to: "foa_judging",
+        keyDate: "submissions_close",
+        at: SUBMIT,
+      },
+    ]);
+  });
+
+  it("moves an individuals-only contest already stuck in school_judging on to foa_judging", () => {
+    expect(
+      dueTransitions("school_judging", DATES, after(SUBMIT), "individuals")
+    ).toEqual([
+      {
+        from: "school_judging",
+        to: "foa_judging",
+        keyDate: "submissions_close",
+        at: SUBMIT,
+      },
+    ]);
+    expect(
+      dueTransitions("school_judging", DATES, before(SUBMIT), "individuals")
+    ).toEqual([]);
+  });
+
+  it("keeps school-only and mixed contests in school_judging until school_round_closes", () => {
+    const ROUND = new Date("2027-03-25T12:30:00.000Z");
+    const withRound = { ...DATES, school_round_closes: ROUND };
+    for (const participation of ["institutions", "both"] as const) {
+      expect(
+        dueTransitions("registration_closed", withRound, SUBMIT, participation)
+      ).toEqual([
+        {
+          from: "registration_closed",
+          to: "school_judging",
+          keyDate: "submissions_close",
+          at: SUBMIT,
+        },
+      ]);
+      expect(
+        dueTransitions("school_judging", withRound, ROUND, participation)
+      ).toEqual([
+        {
+          from: "school_judging",
+          to: "foa_judging",
+          keyDate: "school_round_closes",
+          at: ROUND,
+        },
+      ]);
+    }
+  });
 });
 
 describe("planStatusJob", () => {
@@ -260,6 +322,30 @@ describe("planStatusJob", () => {
       ],
     });
   });
+
+  it("moves a stuck individuals-only contest out of school_judging when its submissions_close job runs", () => {
+    expect(
+      planStatusJob(
+        { kind: "submissions_close", dueAt: SUBMIT },
+        {
+          status: "school_judging",
+          keyDates: DATES,
+          participation: "individuals",
+        },
+        after(SUBMIT)
+      )
+    ).toEqual({
+      kind: "advance",
+      transitions: [
+        {
+          from: "school_judging",
+          to: "foa_judging",
+          keyDate: "submissions_close",
+          at: SUBMIT,
+        },
+      ],
+    });
+  });
 });
 
 describe("upcomingChange", () => {
@@ -301,6 +387,12 @@ describe("upcomingChange", () => {
 
   it("has nothing ahead in school judging without a shortlist deadline", () => {
     expect(upcomingChange("school_judging", DATES, after(SUBMIT))).toBeNull();
+  });
+
+  it("reports foa_judging as due for an individuals-only contest in school_judging", () => {
+    expect(
+      upcomingChange("school_judging", DATES, after(SUBMIT), "individuals")
+    ).toEqual({ kind: "due", to: "foa_judging", at: SUBMIT });
   });
 
   it("counts down to FOA judging at the shortlist deadline", () => {

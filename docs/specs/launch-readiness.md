@@ -225,15 +225,26 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A1. Solo-only contests get stuck before FoA judging (critical)
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** a contest open to individuals only can't move from `school_judging` to `foa_judging`, so it can never be judged or publish results.
-- **Where (unverified):** `src/server/modules/competitions/domain/key-dates.ts:43-47` forbids `school_round_closes` for individuals-only contests, but `src/server/modules/competitions/domain/status-schedule.ts:48-52,120-122` needs that date to move from `school_judging` to `foa_judging`. Solo entries are forwarded at `submissions_close` by `src/server/modules/verification/forward-individual-entries.ts:47-149`. Releasing results needs the FoA stage (`src/server/modules/results/releases.ts:179,378`).
+- **Where (verified):** `src/server/modules/competitions/domain/key-dates.ts:43-47` forbids `school_round_closes` for individuals-only contests, while `src/server/modules/competitions/domain/status-schedule.ts:48-52,120-122` required `school_round_closes` to move from `school_judging` to `foa_judging`. Solo entries are forwarded at `submissions_close` by `src/server/modules/verification/forward-individual-entries.ts:47-149`. Releasing results needs the FoA stage (`src/server/modules/results/releases.ts:179,378`).
 - **Do:** individuals-only contests skip the school round: once `submissions_close` passes and solo entries are forwarded, they move to `foa_judging`. School-only and mixed contests behave exactly as before. A solo-only contest already stuck in `school_judging` moves on at the next schedule run.
 - **Tests:** schedule tests for individuals-only, school-only and mixed contests; a stuck contest moves on; a FoA judging round can be opened for an individuals-only contest.
 - **Files touched:**
+  - `src/server/modules/competitions/domain/status-schedule.ts`
+  - `src/server/modules/competitions/advance-status.ts`
+  - `src/server/modules/competitions/manage.ts`
+  - `src/app/(public)/competitions/_lib/cache-life.ts`
+  - `src/server/modules/competitions/domain/status-schedule.test.ts`
+  - `src/server/modules/competitions/status-jobs.test.ts`
+  - `src/server/modules/judging/school-judging-rerun.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/competitions/domain/status-schedule.test.ts`: individuals-only `dueTransitions` (from `registration_closed` and stuck in `school_judging`), `planStatusJob`, `upcomingChange`; school-only & mixed unchanged.
+  - `src/server/modules/competitions/status-jobs.test.ts`: individuals-only reaches `foa_judging` at `submissions_close` and opens a FoA judging round; school-only & mixed wait for `school_round_closes`; stuck individuals-only contest in `school_judging` advances to `foa_judging` on next status job.
+- **Commit:** `A1: advance individuals-only contests to foa_judging at submissions_close`
 - **Notes:**
+  - `ruleFor(from, participation)` keeps the `registration_closed -> school_judging` step so the published-rubrics guard still runs for individuals-only contests, then chains `school_judging -> foa_judging` on `submissions_close` when `!schoolsTakePart(participation)` (while treating `null`/`undefined` participation as `"both"`).
+  - Updated existing test assertion in `src/server/modules/judging/school-judging-rerun.test.ts` (line 276) from `"school_judging"` to `"foa_judging"` because it previously asserted the old buggy stopping point for an individuals-only competition after its rubric block cleared (allowed under Never 8).
 
 #### A2. The home page shows no contests in production
 
@@ -849,6 +860,7 @@ _(Empty)_
 ## Progress log
 
 - 2026-12-16: Phase 0 complete (branch `chore/launch-readiness` from `a39145ae`, `.env` from `.env.example`, baseline recorded). Phase 1 spec committed.
+- 2026-12-16: A1 DONE — individuals-only contests advance `registration_closed -> school_judging -> foa_judging` at `submissions_close` (including stuck contests on next schedule run).
 
 ---
 

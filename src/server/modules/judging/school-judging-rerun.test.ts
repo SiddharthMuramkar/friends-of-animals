@@ -273,7 +273,7 @@ describe("re-running a refused move into school judging", () => {
     await h.drain();
 
     const page = await rubricsPage(h, manager, competitionId);
-    expect(page.competition.status).toBe("school_judging");
+    expect(page.competition.status).toBe("foa_judging");
     expect(page.schoolJudgingBlock).toBeNull();
   });
 

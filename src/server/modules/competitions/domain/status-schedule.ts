@@ -12,6 +12,7 @@
 
 import { KEY_DATE_KINDS, type KeyDateKind, type KeyDates } from "./key-dates";
 import { canTransition, type CompetitionStatus } from "./status-machine";
+import { schoolsTakePart, type Participation } from "./vocabulary";
 
 /** One scheduled job: run at `dueAt`, for the key date `kind`. */
 export type StatusJob = { kind: KeyDateKind; dueAt: Date };
@@ -36,8 +37,9 @@ const RULES: readonly {
     to: "registration_closed",
     keyDate: "registration_closes",
   },
-  // Every competition, individuals-only too, passes through school
-  // judging; a guard holds the move until the rubrics are published.
+  // Every competition enters school_judging at submissions_close so the
+  // published-rubrics guard applies to individuals-only contests too; those
+  // then continue straight to foa_judging at the same instant (ruleFor).
   {
     from: "registration_closed",
     to: "school_judging",
@@ -51,6 +53,19 @@ const RULES: readonly {
     keyDate: "school_round_closes",
   },
 ];
+
+function ruleFor(from: CompetitionStatus, participation: Participation | null) {
+  const rule = RULES.find((r) => r.from === from);
+  if (
+    rule &&
+    rule.from === "school_judging" &&
+    participation !== null &&
+    !schoolsTakePart(participation)
+  ) {
+    return { ...rule, keyDate: "submissions_close" as const };
+  }
+  return rule;
+}
 
 for (const rule of RULES) {
   if (!canTransition(rule.from, rule.to, "schedule")) {
@@ -112,12 +127,13 @@ export function isStale(job: StatusJob, keyDates: KeyDates): boolean {
 export function dueTransitions(
   status: CompetitionStatus,
   keyDates: KeyDates,
-  now: Date
+  now: Date,
+  participation: Participation | null = "both"
 ): ScheduledTransition[] {
   const transitions: ScheduledTransition[] = [];
   let current = status;
   for (;;) {
-    const rule = RULES.find((r) => r.from === current);
+    const rule = ruleFor(current, participation);
     const at = rule && keyDates[rule.keyDate];
     if (!rule || !at || at.getTime() > now.getTime()) return transitions;
     transitions.push({
@@ -142,7 +158,11 @@ export type StatusJobPlan =
 /** Decides what a status job does for the competition as it is now. */
 export function planStatusJob(
   job: StatusJob,
-  competition: { status: CompetitionStatus; keyDates: KeyDates },
+  competition: {
+    status: CompetitionStatus;
+    keyDates: KeyDates;
+    participation?: Participation | null;
+  },
   now: Date
 ): StatusJobPlan {
   // A cancelled competition moves no more: every job of it is stale.
@@ -157,7 +177,12 @@ export function planStatusJob(
   }
   return {
     kind: "advance",
-    transitions: dueTransitions(competition.status, competition.keyDates, now),
+    transitions: dueTransitions(
+      competition.status,
+      competition.keyDates,
+      now,
+      competition.participation ?? "both"
+    ),
   };
 }
 
@@ -177,9 +202,10 @@ export type UpcomingChange = {
 export function upcomingChange(
   status: CompetitionStatus,
   keyDates: KeyDates,
-  now: Date
+  now: Date,
+  participation: Participation | null = "both"
 ): UpcomingChange {
-  const rule = RULES.find((r) => r.from === status);
+  const rule = ruleFor(status, participation);
   const at = rule && keyDates[rule.keyDate];
   if (!rule || !at) return null;
   return {
