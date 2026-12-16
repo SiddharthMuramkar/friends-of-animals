@@ -1,4 +1,6 @@
 import { env } from "@/env";
+import { fieldCryptoFor } from "@/server/crypto/keys";
+import { db } from "@/server/db";
 import { handleTunnelRequest } from "@/server/observability/tunnel";
 
 // The browser's Sentry tunnel: src/instrumentation-client.ts sends
@@ -6,9 +8,13 @@ import { handleTunnelRequest } from "@/server/observability/tunnel";
 // on the ones for our project, scrubbed. Answers 404 without a DSN.
 
 export async function POST(request: Request): Promise<Response> {
-  const { NEXT_PUBLIC_SENTRY_DSN, APP_ENV } = env();
+  const config = env();
   return handleTunnelRequest(request, {
-    dsn: NEXT_PUBLIC_SENTRY_DSN,
-    environment: APP_ENV,
+    dsn: config.NEXT_PUBLIC_SENTRY_DSN,
+    environment: config.APP_ENV,
+    rateLimit: {
+      db,
+      hash: fieldCryptoFor(config).blindIndex,
+    },
   });
 }

@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+
+import { fieldCryptoFor } from "@/server/crypto/keys";
+import { createTestDb } from "@/test/db";
 
 import { handleTunnelRequest, type TunnelInput } from "./tunnel";
 
@@ -222,5 +225,64 @@ describe("handleTunnelRequest", () => {
 
     expect(response.status).toBe(200);
     expect(cancelled).toBe(true);
+  });
+
+  it("returns 429 per IP once the rate limit is reached without forwarding", async () => {
+    const db = await createTestDb();
+    onTestFinished(() => db.$client.close());
+    const hash = fieldCryptoFor({ APP_ENV: "local" }).blindIndex;
+    const now = () => new Date("2026-12-16T10:00:00Z");
+    const fetch = sentryStub();
+    const postFrom = (ip: string) =>
+      new Request("https://friendsofanimals.dev/monitoring", {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=UTF-8",
+          "x-forwarded-for": ip,
+        },
+        body: browserEvent,
+      });
+    const rateLimit = { db, hash, now, max: 2, windowMs: 60_000 };
+
+    for (let i = 0; i < 2; i += 1) {
+      const ok = await handleTunnelRequest(
+        postFrom("203.0.113.40"),
+        tunnel({ fetch, rateLimit })
+      );
+      expect(ok.status).toBe(200);
+    }
+
+    const blocked = await handleTunnelRequest(
+      postFrom("203.0.113.40"),
+      tunnel({ fetch, rateLimit })
+    );
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("cache-control")).toBe("no-store");
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    const otherIp = await handleTunnelRequest(
+      postFrom("203.0.113.41"),
+      tunnel({ fetch, rateLimit })
+    );
+    expect(otherIp.status).toBe(200);
+  });
+
+  it("fails open when the rate-limit database is unreachable", async () => {
+    const db = await createTestDb();
+    await db.$client.close();
+    const hash = fieldCryptoFor({ APP_ENV: "local" }).blindIndex;
+    const fetch = sentryStub();
+
+    const response = await handleTunnelRequest(
+      post(browserEvent),
+      tunnel({
+        fetch,
+        rateLimit: { db, hash, max: 2, windowMs: 60_000 },
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

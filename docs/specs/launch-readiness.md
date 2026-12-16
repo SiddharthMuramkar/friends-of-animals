@@ -421,14 +421,29 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A9. No rate limits on `/api/wake`, `/api/health` and `/monitoring`
 
-- **Status:** TODO
-- **Where (unverified):** all three are unauthenticated; `/monitoring` (the Sentry tunnel) accepts up to 1 MiB (`src/server/observability/tunnel.ts:8`). The public `/verify` page is already rate-limited (30 per IP per 60 s): reuse that mechanism.
+- **Status:** DONE
+- **Where (verified):** `src/app/api/health/route.ts` + `_lib/health-response.ts`, `src/app/api/wake/route.ts` + `_lib/wake-response.ts`, and `src/app/monitoring/route.ts` + `src/server/observability/tunnel.ts:8` had no rate limits. `/verify` uses `takeFormAllowance` (`src/server/modules/public-forms/rate-limit.ts`). `vercel.json` only schedules `nightly-repair` on topic `foa-nightly`; no scheduled caller hits `/api/wake`.
 - **Do:** add per-IP limits: generous for health, tighter for wake. Health must still answer when the database is down (fail open). Don't break the scheduled callers (check `vercel.json` and the schedule config for who calls `/api/wake`).
 - **Tests:** 429 after the limit; normal use works; health still answers with the database down.
 - **Files touched:**
+  - `src/server/modules/public-forms/endpoint-rate-limit.ts`
+  - `src/app/api/health/_lib/health-response.ts`
+  - `src/app/api/health/route.ts`
+  - `src/app/api/health/route.test.ts`
+  - `src/app/api/wake/_lib/wake-response.ts`
+  - `src/app/api/wake/route.ts`
+  - `src/app/api/wake/route.test.ts`
+  - `src/server/observability/tunnel.ts`
+  - `src/server/observability/tunnel.test.ts`
+  - `src/app/monitoring/route.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/app/api/health/route.test.ts`: per-IP 429 after limit with `Retry-After` and `Cache-Control: no-store`, other IPs allowed, fail-open returns 503 when DB is closed.
+  - `src/app/api/wake/route.test.ts`: per-IP 429 after limit without running `select 1`, other IPs still return 204.
+  - `src/server/observability/tunnel.test.ts`: per-IP 429 after limit without forwarding to Sentry, other IPs allowed, fail-open when DB is closed.
+- **Commit:** `A9: add per-IP rate limits on /api/health, /api/wake and /monitoring`
 - **Notes:**
+  - Added `checkEndpointIpAllowance` + `tooManyRequestsResponse` in `src/server/modules/public-forms/endpoint-rate-limit.ts` reusing `takeFormAllowance` + `ipNetwork(requestMeta(headers).ip)` + `fieldCryptoFor(env()).blindIndex`, failing open when the database is unreachable.
+  - Configured limits per 60 s window: `/api/health` 120/min (generous for uptime monitors & CI startup polling), `/api/wake` 10/min (tighter for visitor wake pings), `/monitoring` 60/min (checked before reading the 1 MiB body).
 
 #### A10. `/api/*` calls don't refresh expired sessions
 
@@ -960,6 +975,7 @@ _(Empty)_
 - 2026-12-16: 6-task checkpoint (`pnpm check`) ran 952 files / 11,546 tests (typecheck/lint/format green; 950/952 test files passed, 0 baseline flakes). Fixed the 2 A4-related test assertions (`audience.test.ts` UUID sort nondeterminism, `overdue-school-rounds.test.ts` admin+coordinator shortlist reminder) and verified both pass.
 - 2026-12-16: A7 DONE — `file-requests.ts` now returns 403 JSON for all `DomainError` codes (`enrolment_required`, `second_factor_required`, `step_up_required`, `forbidden`) without propagating to Sentry.
 - 2026-12-16: A8 DONE — removed pre-scan owner download bypass from `deliveryDecision`; all files require `status === "clean"` before signed URLs are issued.
+- 2026-12-16: A9 DONE — added fail-open per-IP `takeFormAllowance` rate limits on `/api/health` (120/min), `/api/wake` (10/min), and `/monitoring` (60/min).
 
 ---
 

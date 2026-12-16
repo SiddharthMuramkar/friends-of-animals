@@ -1,3 +1,5 @@
+import { env } from "@/env";
+import { fieldCryptoFor } from "@/server/crypto/keys";
 import { db } from "@/server/db";
 
 import { wakeResponse } from "./_lib/wake-response";
@@ -9,6 +11,10 @@ import { wakeResponse } from "./_lib/wake-response";
 // itself never waits for it. A POST: link prefetches and crawlers never
 // send one, and no cache answers it.
 
-export async function POST() {
-  return wakeResponse({ db });
+export async function POST(request: Request) {
+  return wakeResponse({
+    db,
+    request,
+    rateLimit: { hash: fieldCryptoFor(env()).blindIndex },
+  });
 }
