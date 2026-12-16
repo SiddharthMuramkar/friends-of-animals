@@ -803,14 +803,25 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D6. Tell families when an entry moves up a FoA round
 
-- **Status:** TODO
-- **Where (unverified):** rounds chain in `src/server/modules/judging/domain/chain.ts:21-46`. Copy the school-round notice in `src/server/modules/school-round/family-outcomes.ts:55-145,203-291`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/judging/assignment.ts` (`admitToPool`), `src/server/modules/judging/advancement-messages.ts`, `src/server/outbox/{events,handlers}.ts`, `src/server/modules/notifications/audiences.ts`.
 - **Do:** when an entry is admitted to a later FoA round, notify the family (and the school, for school entries) through the existing path. New templates follow the repo's template pattern.
 - **Tests:** one notice per admitted entry; none for entries not admitted.
 - **Files touched:**
+  - `src/server/modules/judging/advancement-messages.ts`
+  - `src/server/modules/judging/advancement-messages.test.ts`
+  - `src/server/modules/judging/assignment.ts`
+  - `src/server/outbox/events.ts`
+  - `src/server/outbox/handlers.ts`
+  - `src/server/modules/notifications/audiences.ts`
+  - `drizzle/0188_judging_advancement_messages.sql`
+  - `drizzle/meta/_journal.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/judging/advancement-messages.test.ts` (3 tests: admitted school family + school coordinator notified once while non-admitted entries, initial rounds, and re-runs get nothing; deduplicated school notice for multiple advancing students + strict minor-email guard when guardian email missing; solo adult email+inbox and guardian email+inbox with teen inbox-only).
+- **Commit:** `D6: notify families and schools when entries advance to a later FoA round`
 - **Notes:**
+  - Emits `judging.entry_advanced` (one per newly inserted `round_entry` in a chained `round_finalists` round) and deduplicated `judging.school_entries_advanced` (one per school per admission batch) inside `admitToPool`.
+  - Routes `judging.entry_advanced` to `registration_owner`, `guardian_of_participant`, and `family_contact` (`judging.send_family_advancement`, enforcing minor-email guard and catching `EmailTemplateNotAllowedError`), and `judging.school_entries_advanced` to `institution_coordinators`.
 
 #### D7. Results notice for everyone, not only winners
 
@@ -1475,6 +1486,7 @@ _(Empty)_
 - 2026-12-16: D11 DONE — added `'special_mention'` certificate type (`0186_certificate_special_mention.sql`), issued `special_mention` certificates, applied school award scheme band labels to `school_merit`, and formatted band labels in PDF HTML and `/verify/[number]`.
 - 2026-12-16: 6-task checkpoint (`pnpm check`, covering D19, D21, D23, B3, D27, D11) passed: 985/985 test files, 11,831/11,831 tests, 0 typecheck/lint/format errors.
 - 2026-12-16: D9 DONE — added `"participant.code"` to `CONFIRMATION_VARIABLES` & `confirmationValues()` and updated `registration.confirmed_self` and `registration.confirmed_guardian` templates (`0187_registration_confirmed_participant_code.sql`).
+- 2026-12-16: D6 DONE — emitted `judging.entry_advanced` and deduplicated `judging.school_entries_advanced` on chained `admitToPool` admissions with `family_contact`, `registration_owner`, `guardian_of_participant`, and `institution_coordinators` templates/routes (`0188_judging_advancement_messages.sql`).
 
 ---
 

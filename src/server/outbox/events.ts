@@ -636,6 +636,32 @@ export type DomainEvent =
     }
   | {
       /**
+       * An entry was admitted to a later FOA judging round
+       * (`entry_source = 'round_finalists'`).
+       */
+      type: "judging.entry_advanced";
+      aggregate: { type: "entry"; id: string };
+      payload: {
+        competitionId: string;
+        roundId: string;
+        entryId: string;
+        registrationId: string;
+      };
+    }
+  | {
+      /**
+       * One or more of a school's entries advanced to a later FOA judging round.
+       */
+      type: "judging.school_entries_advanced";
+      aggregate: { type: "judging_round"; id: string };
+      payload: {
+        competitionId: string;
+        roundId: string;
+        institutionRegistrationId: string;
+      };
+    }
+  | {
+      /**
        * An FOA verifier verified an entry. The participant or their
        * guardian is told; on the school route, its coordinators.
        */
@@ -1308,6 +1334,17 @@ export const EVENT_PAYLOADS = {
   "auction.sale_captured": z.object({ offerId: z.uuid() }),
   "auction.lot_cancelled": z.object({ lotId: z.uuid() }),
   "artwork.retain_unrequested": z.object({ competitionId: z.uuid() }),
+  "judging.entry_advanced": z.object({
+    competitionId: z.uuid(),
+    roundId: z.uuid(),
+    entryId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
+  "judging.school_entries_advanced": z.object({
+    competitionId: z.uuid(),
+    roundId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
   "entry.foa_verified": ENTRY_VERIFICATION_EVENT,
   "entry.sent_back": ENTRY_VERIFICATION_EVENT,
   "entry.replacement_live": z.object({
@@ -1617,6 +1654,11 @@ export const SUBSCRIBERS = {
   ],
   "auction.lot_cancelled": ["notifications.dispatch"],
 
+  "judging.entry_advanced": [
+    "notifications.dispatch",
+    "judging.send_family_advancement",
+  ],
+  "judging.school_entries_advanced": ["notifications.dispatch"],
   "entry.foa_verified": ["notifications.dispatch"],
   "entry.sent_back": ["notifications.dispatch"],
   // A resubmitted file went live: the entry returns to FOA.

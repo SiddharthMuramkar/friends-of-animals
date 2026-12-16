@@ -40,6 +40,12 @@ import {
   artworkValues,
 } from "../physical-artwork/messages";
 import {
+  ENTRY_ADVANCEMENT_VARIABLES,
+  SCHOOL_ADVANCEMENT_VARIABLES,
+  entryAdvancementValues,
+  schoolAdvancementValues,
+} from "../judging/advancement-messages";
+import {
   VERIFICATION_VARIABLES,
   verificationValues,
 } from "../verification/message-values";
@@ -319,6 +325,8 @@ function subjectUserOf(delivery: Delivery): string | null {
       // The fan-out job and the authority's own email; no route row
       // sends to a user for either.
       return null;
+    case "judging.entry_advanced":
+    case "judging.school_entries_advanced":
     case "entry.foa_verified":
     case "entry.sent_back":
     case "entry.submitted":
@@ -500,6 +508,7 @@ function volunteerApplicationOf(delivery: Delivery): string | null {
 function registrationOf(delivery: Delivery): string | null {
   switch (delivery.eventType) {
     case "registration.confirmed":
+    case "judging.entry_advanced":
     case "entry.foa_verified":
     case "entry.sent_back":
     case "entry.submitted":
@@ -646,6 +655,7 @@ export const AUDIENCES = {
   institution_coordinators: async (db, delivery) =>
     (delivery.eventType === "institution_registration.competition_cancelled" ||
       delivery.eventType === "school_round.overdue" ||
+      delivery.eventType === "judging.school_entries_advanced" ||
       delivery.eventType === "entry.foa_verified" ||
       delivery.eventType === "entry.sent_back") &&
     delivery.payload.institutionRegistrationId
@@ -1169,6 +1179,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   },
   "auction.lot_cancelled": { names: [], load: async () => ({}) },
   "artwork.retain_unrequested": { names: [], load: async () => ({}) },
+  "judging.entry_advanced": {
+    names: ENTRY_ADVANCEMENT_VARIABLES,
+    load: (db, { payload }) => entryAdvancementValues(db, payload),
+  },
+  "judging.school_entries_advanced": {
+    names: SCHOOL_ADVANCEMENT_VARIABLES,
+    load: (db, { payload }) => schoolAdvancementValues(db, payload),
+  },
   "entry.foa_verified": {
     names: VERIFICATION_VARIABLES,
     load: (db, { payload }) => verificationValues(db, payload.verificationId),

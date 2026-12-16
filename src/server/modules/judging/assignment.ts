@@ -3,6 +3,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { recordAudit } from "../../audit/record";
+import { emitBatch } from "../../outbox/emit";
 import {
   entry,
   judgeConflict,
@@ -149,7 +150,7 @@ export async function admitToPool(
           .onConflictDoNothing()
           .returning({ entryId: roundEntry.entryId })
       : [];
-    if (inserted.length)
+    if (inserted.length) {
       await recordAudit(tx, ctx, {
         action: "judging.pool_admitted",
         entity: { type: "judging_round", id: round.id },
@@ -157,6 +158,57 @@ export async function admitToPool(
         after: { entryIds: inserted.map((r) => r.entryId) },
         actorRole: role,
       });
+      if (
+        current.entrySource === "round_finalists" &&
+        current.sourceRoundId !== null
+      ) {
+        const admittedRows = await tx
+          .select({
+            entryId: entry.id,
+            registrationId: entry.registrationId,
+            institutionRegistrationId: registration.institutionRegistrationId,
+          })
+          .from(entry)
+          .innerJoin(registration, eq(registration.id, entry.registrationId))
+          .where(
+            and(
+              inArray(
+                entry.id,
+                inserted.map((r) => r.entryId)
+              ),
+              eq(registration.status, "confirmed")
+            )
+          );
+        const schoolIds = [
+          ...new Set(
+            admittedRows
+              .map((r) => r.institutionRegistrationId)
+              .filter((id): id is string => id !== null)
+          ),
+        ];
+        await emitBatch(tx, ctx.clock, [
+          ...admittedRows.map((row) => ({
+            type: "judging.entry_advanced" as const,
+            aggregate: { type: "entry" as const, id: row.entryId },
+            payload: {
+              competitionId: round.competitionId,
+              roundId: round.id,
+              entryId: row.entryId,
+              registrationId: row.registrationId,
+            },
+          })),
+          ...schoolIds.map((institutionRegistrationId) => ({
+            type: "judging.school_entries_advanced" as const,
+            aggregate: { type: "judging_round" as const, id: round.id },
+            payload: {
+              competitionId: round.competitionId,
+              roundId: round.id,
+              institutionRegistrationId,
+            },
+          })),
+        ]);
+      }
+    }
     return {
       ok: true,
       admitted: inserted.length,
