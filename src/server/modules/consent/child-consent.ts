@@ -522,13 +522,16 @@ export async function publicUse(
     );
   }
 
-  const [latestParticipation] = await subjectEvents(
-    ctx.db,
-    { type: "participant_profile", id: profileId },
-    "participation",
-    competitionId
-  );
-  if (latestParticipation?.action === "withdrawn") return null;
+  // Auction credit follows its own separate consent.
+  if (use !== "auction") {
+    const [latestParticipation] = await subjectEvents(
+      ctx.db,
+      { type: "participant_profile", id: profileId },
+      "participation",
+      competitionId
+    );
+    if (latestParticipation?.action === "withdrawn") return null;
+  }
 
   if (child.ownerKind === "institution") {
     if (registration.route !== "institution") return null;

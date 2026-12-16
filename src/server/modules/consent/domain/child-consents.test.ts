@@ -159,20 +159,29 @@ describe("childConsentsView, what counts", () => {
     });
   });
 
-  it("withholds every public credit preview when participation consent is withdrawn", () => {
+  it("withholds gallery, results, and social credit after participation withdrawal", () => {
+    const auction = doc("auction-v1");
+    const social = doc("social-v1");
     const view = viewOf(
       statesFrom({
         "art-2026/participation": withdrawnFrom(participationV1),
         "art-2026/public_display": givenOn(publicDisplayV2),
         "art-2026/display_city": givenOn(publicDisplayV2),
-      })
+        "art-2026/social_media": givenOn(social),
+        "art-2026/auction": givenOn(auction),
+      }),
+      {
+        ...artCompetition,
+        auctionAllowed: true,
+        attached: { ...artCompetition.attached, auction, social_media: social },
+      }
     );
 
     expect(view.competitions[0]?.creditPreview).toEqual({
       gallery: null,
       results: null,
       social_media: null,
-      auction: null,
+      auction: { name: "Asha K." },
     });
   });
 

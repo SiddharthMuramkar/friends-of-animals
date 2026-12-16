@@ -119,7 +119,9 @@ export function childConsentsView(input: {
     const creditPreview = Object.fromEntries(
       PUBLIC_USES.map((use) => [
         use,
-        participationWithdrawn ? null : resolvePublicCredit(person, use, given),
+        participationWithdrawn && use !== "auction"
+          ? null
+          : resolvePublicCredit(person, use, given),
       ])
     ) as Record<PublicUse, PublicCredit | null>;
     return {
