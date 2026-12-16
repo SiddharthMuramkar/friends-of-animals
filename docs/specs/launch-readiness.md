@@ -214,6 +214,10 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/adminCompetitions.json` (D3)
 - `.env.example` (B5)
 - `src/env.schema.ts` (B5)
+- `src/server/modules/certificates/index.ts` (D10)
+- `src/lib/app-routes.ts` (D10)
+- `messages/en-IN/certificates.json` (D10)
+- `messages/en-IN/workspace.json` (D10)
 
 ---
 
@@ -796,14 +800,31 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D10. School certificates: a top-level link and one PDF per student
 
-- **Status:** TODO
-- **Where (unverified):** schools only get a bulk ZIP on the registration page, and only once every certificate is rendered (`src/server/modules/certificates/archive.ts:203-530`, `src/app/(workspace)/institution/registrations/[ref]/page.tsx:432-554`).
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/certificates/{policy,read,index}.ts`, `src/app/api/certificates/[id]/pdf/route.ts`, `src/app/(workspace)/institution/page.tsx`, `src/app/(workspace)/institution/certificates/page.tsx`, `src/app/(workspace)/institution/registrations/[ref]/page.tsx`, `src/components/workspace/navigation.ts`, `src/lib/app-routes.ts`.
 - **Do:** a Certificates link on `/institution`, and a page listing the school's students' certificates with a PDF download for each. Only that school's coordinators and admins; only their own students.
 - **Tests:** other schools and the public are refused; the download works.
 - **Files touched:**
+  - `src/server/modules/certificates/policy.ts`
+  - `src/server/modules/certificates/read.ts`
+  - `src/server/modules/certificates/index.ts`
+  - `src/server/modules/certificates/institution-certificates.test.ts`
+  - `src/app/api/certificates/[id]/pdf/route.ts`
+  - `src/app/(workspace)/institution/page.tsx`
+  - `src/app/(workspace)/institution/certificates/page.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/page.tsx`
+  - `src/components/workspace/navigation.ts`
+  - `src/lib/app-routes.ts`
+  - `src/lib/app-routes.test.ts`
+  - `messages/en-IN/certificates.json`
+  - `messages/en-IN/workspace.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/certificates/institution-certificates.test.ts` (3 tests covering verified coordinator & `institution_admin` listing + individual PDF download + 302/409/403 route responses while pending certs coexist, dual-school scoping, strict refusal for other schools/unverified/suspended/revoked/outsiders/visitors, revoked cert handling, and institution navigation).
+  - Updated `src/lib/app-routes.test.ts` to assert `INSTITUTION_CERTIFICATES` (`/institution/certificates`).
+- **Commit:** `D10: add school certificates page, top-level link, and per-student PDF downloads`
 - **Notes:**
+  - `institution/page.tsx` edit is additive-only (approved exception; PR #540 already merged in base `a39145ae`).
+  - Added `certificates.list_institution` and extended `certificate.download` policy for verified `institution_coordinator`/`institution_admin` actors on their own confirmed school students; share-image downloads stay owner-only. Added `Referrer-Policy: no-referrer` on `/api/certificates/[id]/pdf`.
 
 #### D11. Special-mention certificates; school-merit labels
 
@@ -1252,6 +1273,7 @@ _(Empty)_
 - 2026-12-16: D17 DONE — enabled adult `display_school`/`display_city` consent credits (minors unchanged), added `country` under `display_city` rule across gallery/results/social-export, and rendered translated `discipline` labels on gallery artwork cards.
 - 2026-12-16: D3 DONE — reconciled competition age groups and categories in place during edits and returned structured form validation errors (`age_group_in_use` / `category_in_use`) instead of crashing on FK deletes.
 - 2026-12-16: B5 DONE — added default-off `CSP_MODE=report-only|enforce` switch, emitted `frame-ancestors 'none'` in both modes, and emitted `upgrade-insecure-requests` only when enforcing.
+- 2026-12-16: D10 DONE — added `/institution/certificates`, a top-level Certificates link on `/institution` & workspace nav, and verified coordinator/admin per-student PDF downloads via `/api/certificates/[id]/pdf`.
 
 ---
 

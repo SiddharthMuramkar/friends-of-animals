@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, can } from "../../access/can";
+import { grantsOf } from "../../access/grants";
 import { recordAudit } from "../../audit/record";
 import {
   certificate,
@@ -9,11 +10,18 @@ import {
   fileDerivative,
   guardian,
   guardianLink,
+  institution,
+  institutionRegistration,
   outbox,
   participantProfile,
+  registration,
+  user,
 } from "../../db/schema";
 import type { UseCaseContext } from "../../use-cases";
+import { StorageNotConfiguredError } from "../../ports/storage";
 import { verifiedLink } from "../guardians/child-access";
+import { institutionResource } from "../institutions/coordinators/policy";
+import { lockLiveSession } from "../second-factor/session-factor";
 import { publicUse } from "../consent";
 import {
   firstNameAndInitial,
@@ -283,24 +291,309 @@ export async function listMyCertificates(ctx: UseCaseContext) {
       }))
     );
 }
+async function institutionGrantIds(db: UseCaseContext["db"], userId: string) {
+  const grants = await grantsOf(db, userId);
+  return [
+    ...new Set(
+      grants.flatMap((g) =>
+        (g.role === "institution_coordinator" ||
+          g.role === "institution_admin") &&
+        g.scope.type === "institution"
+          ? [g.scope.id]
+          : []
+      )
+    ),
+  ];
+}
+
+export type ListInstitutionCertificatesInput = {
+  institutionId?: string;
+  reference?: string;
+};
+
+export async function listInstitutionCertificates(
+  ctx: UseCaseContext,
+  input: ListInstitutionCertificatesInput = {}
+) {
+  if (ctx.actor.kind !== "user") {
+    await authorize(ctx, "certificates.list_institution");
+    throw invalid();
+  }
+  if (
+    input.institutionId !== undefined &&
+    !z.uuid().safeParse(input.institutionId).success
+  )
+    throw invalid();
+  const actor = ctx.actor;
+  return ctx.db.transaction(async (tx) => {
+    const txCtx = { ...ctx, db: tx };
+    await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.id, actor.userId))
+      .for("share");
+    await lockLiveSession(tx, actor, ctx.clock);
+
+    let candidateIds: string[];
+    if (input.institutionId !== undefined) {
+      await authorize(
+        txCtx,
+        "certificates.list_institution",
+        institutionResource(input.institutionId)
+      );
+      candidateIds = [input.institutionId];
+    } else {
+      candidateIds = await institutionGrantIds(tx, actor.userId);
+      if (!candidateIds.length) {
+        await authorize(txCtx, "certificates.list_institution");
+        throw invalid();
+      }
+    }
+
+    const verifiedRows = await tx
+      .select({ id: institution.id })
+      .from(institution)
+      .where(
+        and(
+          inArray(institution.id, candidateIds),
+          eq(institution.status, "verified")
+        )
+      )
+      .for("share");
+    const verifiedIds = verifiedRows.map((row) => row.id);
+    if (!verifiedIds.length) throw invalid();
+
+    for (const institutionId of verifiedIds) {
+      await authorize(
+        txCtx,
+        "certificates.list_institution",
+        institutionResource(institutionId)
+      );
+    }
+
+    const rows = await tx
+      .select({
+        id: certificate.id,
+        institutionId: institution.id,
+        institutionName: institution.name,
+        institutionRegistrationId: institutionRegistration.id,
+        registrationId: registration.id,
+        competitionId: competition.id,
+        competitionName: competition.name,
+        competitionCode: competition.code,
+        registrationRef: institutionRegistration.reference,
+        studentName: certificate.nameSnapshot,
+        number: certificate.number,
+        type: certificate.type,
+        awardPosition: certificate.awardPosition,
+        awardLabel: certificate.awardLabel,
+        issuedAt: certificate.issuedAt,
+        renderStatus: certificate.renderStatus,
+        fileId: fileAsset.id,
+      })
+      .from(certificate)
+      .innerJoin(
+        registration,
+        and(
+          eq(registration.id, certificate.registrationId),
+          eq(
+            registration.participantProfileId,
+            certificate.participantProfileId
+          ),
+          eq(registration.competitionId, certificate.competitionId)
+        )
+      )
+      .innerJoin(
+        institutionRegistration,
+        and(
+          eq(
+            institutionRegistration.id,
+            registration.institutionRegistrationId
+          ),
+          eq(institutionRegistration.competitionId, registration.competitionId)
+        )
+      )
+      .innerJoin(
+        institution,
+        eq(institution.id, institutionRegistration.institutionId)
+      )
+      .innerJoin(competition, eq(competition.id, certificate.competitionId))
+      .leftJoin(
+        fileAsset,
+        and(
+          eq(certificate.pdfFileId, fileAsset.id),
+          eq(fileAsset.purpose, "certificate_pdf"),
+          eq(fileAsset.status, "clean")
+        )
+      )
+      .where(
+        and(
+          inArray(institutionRegistration.institutionId, verifiedIds),
+          eq(institution.status, "verified"),
+          eq(institutionRegistration.status, "active"),
+          eq(registration.route, "institution"),
+          eq(registration.status, "confirmed"),
+          eq(certificate.status, "issued"),
+          input.reference !== undefined
+            ? eq(institutionRegistration.reference, input.reference)
+            : undefined
+        )
+      )
+      .orderBy(
+        asc(institution.name),
+        asc(competition.name),
+        asc(institutionRegistration.reference),
+        asc(certificate.nameSnapshot),
+        asc(certificate.number)
+      );
+
+    return rows.map(({ fileId, ...row }) => ({
+      ...row,
+      downloadable: row.renderStatus === "rendered" && fileId !== null,
+    }));
+  });
+}
+
 export async function getCertificateDownloadUrl(
   ctx: UseCaseContext,
   { certificateId }: { certificateId: string }
 ) {
-  // Missing IDs and a wrong owner are indistinguishable, including staff.
+  // Missing IDs and unauthorized targets are indistinguishable, including staff.
   if (ctx.actor.kind !== "user" || !z.uuid().safeParse(certificateId).success)
     throw invalid();
-  const owned = await certificateOwnershipFilter(ctx);
+  const actor = ctx.actor;
   return ctx.db.transaction(async (tx) => {
-    const [row] = await tx
+    const txCtx = { ...ctx, db: tx };
+    const owned = await certificateOwnershipFilter(txCtx);
+    let [row] = await tx
       .select()
       .from(certificate)
       .where(and(eq(certificate.id, certificateId), owned))
       .for("update");
-    const ownerId = row
-      ? await certificateOwner({ ...ctx, db: tx }, row)
-      : undefined;
-    await authorize({ ...ctx, db: tx }, "certificate.download", { ownerId });
+    let actorRole: Awaited<ReturnType<typeof authorize>>["role"] = null;
+
+    if (row) {
+      const ownerId = await certificateOwner(txCtx, row);
+      ({ role: actorRole } = await authorize(txCtx, "certificate.download", {
+        ownerId,
+      }));
+    } else {
+      await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(eq(user.id, actor.userId))
+        .for("share");
+      await lockLiveSession(tx, actor, ctx.clock);
+      const grantedIds = await institutionGrantIds(tx, actor.userId);
+      const [match] = grantedIds.length
+        ? await tx
+            .select({
+              institutionId: institutionRegistration.institutionId,
+              institutionRegistrationId: institutionRegistration.id,
+            })
+            .from(certificate)
+            .innerJoin(
+              registration,
+              and(
+                eq(registration.id, certificate.registrationId),
+                eq(
+                  registration.participantProfileId,
+                  certificate.participantProfileId
+                ),
+                eq(registration.competitionId, certificate.competitionId)
+              )
+            )
+            .innerJoin(
+              institutionRegistration,
+              and(
+                eq(
+                  institutionRegistration.id,
+                  registration.institutionRegistrationId
+                ),
+                eq(
+                  institutionRegistration.competitionId,
+                  registration.competitionId
+                )
+              )
+            )
+            .innerJoin(
+              institution,
+              eq(institution.id, institutionRegistration.institutionId)
+            )
+            .where(
+              and(
+                eq(certificate.id, certificateId),
+                inArray(institutionRegistration.institutionId, grantedIds),
+                eq(institution.status, "verified"),
+                eq(institutionRegistration.status, "active"),
+                eq(registration.route, "institution"),
+                eq(registration.status, "confirmed")
+              )
+            )
+        : [];
+      if (!match) {
+        await authorize(txCtx, "certificate.download", {});
+        throw invalid();
+      }
+      const [lockedInstitution] = await tx
+        .select({ status: institution.status })
+        .from(institution)
+        .where(eq(institution.id, match.institutionId))
+        .for("share");
+      const [lockedSchoolReg] = await tx
+        .select({
+          status: institutionRegistration.status,
+          institutionId: institutionRegistration.institutionId,
+          competitionId: institutionRegistration.competitionId,
+        })
+        .from(institutionRegistration)
+        .where(eq(institutionRegistration.id, match.institutionRegistrationId))
+        .for("share");
+      if (
+        lockedInstitution?.status !== "verified" ||
+        lockedSchoolReg?.status !== "active" ||
+        lockedSchoolReg.institutionId !== match.institutionId
+      )
+        throw invalid();
+      ({ role: actorRole } = await authorize(
+        txCtx,
+        "certificate.download",
+        institutionResource(match.institutionId)
+      ));
+      const [lockedCert] = await tx
+        .select()
+        .from(certificate)
+        .where(eq(certificate.id, certificateId))
+        .for("update");
+      if (
+        !lockedCert ||
+        !lockedCert.registrationId ||
+        !lockedCert.participantProfileId
+      )
+        throw invalid();
+      const [verifiedReg] = await tx
+        .select({ id: registration.id })
+        .from(registration)
+        .where(
+          and(
+            eq(registration.id, lockedCert.registrationId),
+            eq(
+              registration.institutionRegistrationId,
+              match.institutionRegistrationId
+            ),
+            eq(
+              registration.participantProfileId,
+              lockedCert.participantProfileId
+            ),
+            eq(registration.competitionId, lockedSchoolReg.competitionId),
+            eq(registration.route, "institution"),
+            eq(registration.status, "confirmed")
+          )
+        );
+      if (!verifiedReg) throw invalid();
+      row = lockedCert;
+    }
+
     if (
       !row ||
       row.status !== "issued" ||
@@ -332,7 +625,7 @@ export async function getCertificateDownloadUrl(
       entity: { type: "certificate", id: row.id },
       before: null,
       after: null,
-      actorRole: null,
+      actorRole,
     });
     return {
       ok: true,
@@ -340,6 +633,34 @@ export async function getCertificateDownloadUrl(
       expiresAt: new Date(ctx.clock.now().getTime() + 300000),
     } as const;
   });
+}
+
+export async function certificatePdfResponse(
+  resolve: () => Promise<
+    | { ok: true; url: string; expiresAt: Date }
+    | { ok: false; error: "not_ready" }
+  >
+): Promise<Response> {
+  const headers = {
+    "Cache-Control": "private, no-store",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex",
+  };
+  try {
+    const result = await resolve();
+    return result.ok
+      ? new Response(null, {
+          status: 302,
+          headers: { ...headers, Location: result.url },
+        })
+      : new Response(null, { status: 409, headers });
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "forbidden")
+      return new Response(null, { status: 403, headers });
+    if (error instanceof StorageNotConfiguredError)
+      return new Response(null, { status: 503, headers });
+    throw error;
+  }
 }
 export async function verifyCertificate(
   ctx: UseCaseContext,

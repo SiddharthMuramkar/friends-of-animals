@@ -14,6 +14,7 @@ import {
   getCertificateDownloadUrl,
   getCertificateReadiness,
   listCertificates,
+  listInstitutionCertificates,
   listVolunteerCertificates,
   listCertificateCompetitions,
   listMyCertificates,
@@ -51,6 +52,9 @@ export const certificateUseCases = (ctx: UseCaseContext) => ({
   retryCertificateRender: (input: { certificateId: string }) =>
     retryCertificateRender(ctx, input),
   listMyCertificates: () => listMyCertificates(ctx),
+  listInstitutionCertificates: (
+    input?: Parameters<typeof listInstitutionCertificates>[1]
+  ) => listInstitutionCertificates(ctx, input),
   requestCertificateShare: (input: { certificateId: string }) =>
     requestCertificateShare(ctx, input),
   getCertificateShareUrl: (input: { certificateId: string }) =>

@@ -320,6 +320,7 @@ export const CERTIFICATE_VERIFY_PREFIX = "/verify";
 export const GALLERY_REPORT_PREFIX = "/gallery-report";
 export const ADMIN_CERTIFICATES = "/admin/certificates";
 export const MY_CERTIFICATES = "/dashboard/certificates";
+export const INSTITUTION_CERTIFICATES = "/institution/certificates";
 export const ADMIN_ARTWORK = "/admin/artwork";
 export const ADMIN_ARTWORK_DISCREPANCIES = "/admin/artwork/discrepancies";
 export const INSTITUTION_ARTWORK = "/institution/artwork";
@@ -678,6 +679,7 @@ export const APP_ROUTE_TEMPLATES = [
 
   ADMIN_CERTIFICATES,
   MY_CERTIFICATES,
+  INSTITUTION_CERTIFICATES,
   ADMIN_ARTWORK,
   "/admin/artwork/[artworkCode]",
   "/admin/artwork/[artworkCode]/verify",
