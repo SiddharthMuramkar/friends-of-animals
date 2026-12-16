@@ -142,7 +142,7 @@ export type DomainEvent =
         subjectType: ConsentSubjectType;
         subjectId: string;
         purpose: WithdrawablePurpose;
-        documentId: string;
+        documentId: string | null;
         /** The competition a child's consent was for; null otherwise. */
         competitionId: string | null;
       };
@@ -1142,7 +1142,7 @@ export const EVENT_PAYLOADS = {
     subjectType: z.enum(CONSENT_SUBJECT_TYPES),
     subjectId: z.uuid(),
     purpose: z.enum(WITHDRAWABLE_PURPOSES),
-    documentId: z.uuid(),
+    documentId: z.uuid().nullable(),
     competitionId: z.uuid().nullable(),
   }),
   "files.processing_requested": z.object({ fileId: z.uuid() }),

@@ -22,7 +22,9 @@ export async function resolveWithdrawalEvent(
           ? isNull(consentEvent.competitionId)
           : eq(consentEvent.competitionId, payload.competitionId),
         eq(consentEvent.purpose, payload.purpose),
-        eq(consentEvent.documentId, payload.documentId)
+        payload.documentId === null
+          ? isNull(consentEvent.documentId)
+          : eq(consentEvent.documentId, payload.documentId)
       )
     );
   return event ?? null;

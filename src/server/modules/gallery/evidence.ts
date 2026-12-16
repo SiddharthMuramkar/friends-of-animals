@@ -74,6 +74,14 @@ export async function eligibleEntry(
   if (!subjectId)
     return { eligible: false, reason: "no_public_display_consent" } as const;
   if (lock && !minor) await lockUserSubject(ctx.db, subjectId);
+  const purposes = minor
+    ? ([
+        "participation",
+        "public_display",
+        "display_school",
+        "display_city",
+      ] as const)
+    : (["public_display", "display_school", "display_city"] as const);
   const evidence = async () => {
     return ctx.db
       .select()
@@ -83,11 +91,7 @@ export async function eligibleEntry(
           eq(consentEvent.subjectType, minor ? "participant_profile" : "user"),
           eq(consentEvent.subjectId, subjectId),
           eq(consentEvent.competitionId, facts.competition.id),
-          inArray(consentEvent.purpose, [
-            "public_display",
-            "display_school",
-            "display_city",
-          ])
+          inArray(consentEvent.purpose, [...purposes])
         )
       )
       .orderBy(
@@ -97,6 +101,11 @@ export async function eligibleEntry(
       );
   };
   const events = await evidence();
+  if (
+    minor &&
+    events.find((e) => e.purpose === "participation")?.action === "withdrawn"
+  )
+    return { eligible: false, reason: "no_public_display_consent" } as const;
   const grant = events.find((e) => e.purpose === "public_display");
   if (!grant || grant.action !== "given")
     return { eligible: false, reason: "no_public_display_consent" } as const;
@@ -136,7 +145,7 @@ export async function eligibleEntry(
   // old credit with a newer grant; refuse until the next consistent read.
   const latest = await evidence();
   if (
-    ["public_display", "display_school", "display_city"].some(
+    purposes.some(
       (purpose) =>
         latest.find((e) => e.purpose === purpose)?.id !==
         events.find((e) => e.purpose === purpose)?.id

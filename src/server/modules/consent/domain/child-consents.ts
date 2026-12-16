@@ -109,12 +109,18 @@ export function childConsentsView(input: {
         ];
       }
     );
+    const participationWithdrawn =
+      purposes.find((each) => each.purpose === "participation")?.state
+        .status === "withdrawn";
     const given = new Set(
       purposes.filter((each) => each.counts).map((each) => each.purpose)
     );
     const person: CreditPerson = { ...child, minor: competition.minor };
     const creditPreview = Object.fromEntries(
-      PUBLIC_USES.map((use) => [use, resolvePublicCredit(person, use, given)])
+      PUBLIC_USES.map((use) => [
+        use,
+        participationWithdrawn ? null : resolvePublicCredit(person, use, given),
+      ])
     ) as Record<PublicUse, PublicCredit | null>;
     return {
       id: competition.id,

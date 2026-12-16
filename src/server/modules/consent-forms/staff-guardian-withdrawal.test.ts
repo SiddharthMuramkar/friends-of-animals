@@ -212,7 +212,15 @@ it("records verified phone-only participation withdrawal while both routes are p
     },
   ]);
   const { outbox } = await consentRows(h);
-  expect(outbox).toMatchObject([{ eventType: "consent.withdrawn" }]);
+  expect(outbox).toHaveLength(3);
+  expect(outbox.map((row) => row.handler).sort()).toEqual([
+    "gallery.withdraw_consent",
+    "notifications.dispatch",
+    "social_export.withdraw_consent",
+  ]);
+  expect(outbox.every((row) => row.eventType === "consent.withdrawn")).toBe(
+    true
+  );
   expect(
     await schoolParticipationUse(h.deps, {
       profileId: student.participantProfileId,

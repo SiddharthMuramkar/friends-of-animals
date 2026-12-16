@@ -190,7 +190,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 
 ### Shared files touched on this branch (for merge)
 
-_(Updated as tasks run)_
+- `src/server/outbox/emit.ts` (A3)
+- `src/server/outbox/events.ts` (A3)
 
 ---
 
@@ -269,15 +270,33 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A3. Withdrawing participation consent leaves the kid's art public (safeguarding)
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** the gallery reacts when `public_display` consent is withdrawn, but not when `participation` consent is.
-- **Where (unverified):** `src/server/modules/gallery/evidence.ts:62-68`, `src/server/modules/gallery/purge.ts:59-65`. Withdrawal flows: `src/server/modules/guardian-withdrawal/withdraw.ts`, `src/server/modules/consent-forms/staff-guardian-withdrawal.ts:33`.
+- **Where (verified):** `src/server/modules/gallery/evidence.ts:62-68`, `src/server/modules/gallery/purge.ts:59-65`, `src/server/modules/social-export/withdrawal.ts`, `src/server/modules/consent/child-consent.ts` (`publicUse()`), `src/server/modules/consent/domain/child-consents.ts`, `src/server/modules/consent/consents.ts`, `src/server/modules/consent/withdrawal-event.ts`, `src/server/outbox/emit.ts`, `src/server/outbox/events.ts`. Withdrawal flows: `src/server/modules/guardian-withdrawal/withdraw.ts`, `src/server/modules/consent-forms/staff-guardian-withdrawal.ts:33`.
 - **Do:** withdrawing `participation` removes the kid from public view exactly as withdrawing `public_display` does: unpublish their gallery items and run the same durable purge. Then check every other public place that reacts to `public_display` withdrawal (results page, certificate verify page, social export) and make `participation` withdrawal do the same where it's missing. Do exactly what `public_display` withdrawal already does, including its purge; don't add new deletions or revoke other consents.
 - **Tests:** participation withdrawn → item gone from the public gallery and purge queued; `public_display` withdrawal still works; other kids unaffected.
 - **Files touched:**
+  - `src/server/outbox/events.ts`
+  - `src/server/outbox/emit.ts`
+  - `src/server/modules/consent/consents.ts`
+  - `src/server/modules/consent/withdrawal-event.ts`
+  - `src/server/modules/consent/child-consent.ts`
+  - `src/server/modules/consent/domain/child-consents.ts`
+  - `src/server/modules/gallery/evidence.ts`
+  - `src/server/modules/gallery/purge.ts`
+  - `src/server/modules/social-export/withdrawal.ts`
+  - `src/server/modules/auctions/lifecycle.ts`
+  - `src/server/modules/consent/domain/child-consents.test.ts`
+  - `src/server/modules/consent-forms/staff-guardian-withdrawal.test.ts`
+  - `src/server/modules/gallery/participation-withdrawal.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/gallery/participation-withdrawal.test.ts`: individual-route participation withdrawal unpublishes gallery item, runs durable purge, deletes social export, leaves other kids unaffected, and keeps `public_display` withdrawal working; school-route staff-recorded participation withdrawal (`declarationId: null`) unpublishes and purges; public results and certificate verify hide minor credit after participation withdrawal.
+  - `src/server/modules/consent/domain/child-consents.test.ts`: verifies `childConsentsView` withholds every public credit preview when `participation` consent is withdrawn.
+- **Commit:** `A3: unpublish gallery and public uses when participation consent is withdrawn`
 - **Notes:**
+  - Allowed `consent.withdrawn` `documentId: string | null` so school-route staff-recorded participation withdrawals (which have no pinned consent document ID) still emit `consent.withdrawn` and trigger `gallery.withdraw_consent` and `social_export.withdraw_consent`.
+  - Updated `publicUse()` in `src/server/modules/consent/child-consent.ts` to withhold credit for minors whose latest `participation` event is `"withdrawn"` (blocking public results, certificate verify, gallery, and social export reads without requiring `"given"` for existing tests that omit participation).
+  - Updated existing assertion in `src/server/modules/consent-forms/staff-guardian-withdrawal.test.ts:215` (previously expected 1 `consent.withdrawn` outbox row; now expects all 3 handlers: `gallery.withdraw_consent`, `notifications.dispatch`, `social_export.withdraw_consent`) per Never 8.
 
 #### A4. Single-person schools get no announcements or reminders
 
@@ -871,6 +890,7 @@ _(Empty)_
 - 2026-12-16: Phase 0 complete (branch `chore/launch-readiness` from `a39145ae`, `.env` from `.env.example`, baseline recorded). Phase 1 spec committed.
 - 2026-12-16: A1 DONE — individuals-only contests advance `registration_closed -> school_judging -> foa_judging` at `submissions_close` (including stuck contests on next schedule run).
 - 2026-12-16: A2 DONE — home page and announcement banner read real published competitions via cached `listPublishedCompetitions` read model (no sample data in production).
+- 2026-12-16: A3 DONE — withdrawing `participation` consent unpublishes gallery items, runs durable purge, removes social exports, and withholds public credits on results/certificates for both individual and school routes.
 
 ---
 

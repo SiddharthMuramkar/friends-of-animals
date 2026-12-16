@@ -159,6 +159,23 @@ describe("childConsentsView, what counts", () => {
     });
   });
 
+  it("withholds every public credit preview when participation consent is withdrawn", () => {
+    const view = viewOf(
+      statesFrom({
+        "art-2026/participation": withdrawnFrom(participationV1),
+        "art-2026/public_display": givenOn(publicDisplayV2),
+        "art-2026/display_city": givenOn(publicDisplayV2),
+      })
+    );
+
+    expect(view.competitions[0]?.creditPreview).toEqual({
+      gallery: null,
+      results: null,
+      social_media: null,
+      auction: null,
+    });
+  });
+
   it("shows the communications consent apart from any competition", () => {
     const communications = doc("communications-v1");
     const view = viewOf(

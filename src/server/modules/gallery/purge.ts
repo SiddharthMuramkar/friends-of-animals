@@ -58,11 +58,16 @@ export async function withdrawGalleryConsent(
   const competitionId = payload.competitionId;
   if (
     !competitionId ||
-    !["public_display", "display_school", "display_city"].includes(
-      payload.purpose
-    )
+    ![
+      "participation",
+      "public_display",
+      "display_school",
+      "display_city",
+    ].includes(payload.purpose)
   )
     return;
+  const isParticipation = payload.purpose === "participation";
+  if (!isParticipation && payload.documentId === null) return;
   await deps.db.transaction(async (tx) => {
     const withdrawal = await resolveWithdrawalEvent(tx, payload);
     if (!withdrawal) return;
@@ -75,14 +80,16 @@ export async function withdrawGalleryConsent(
           eq(consentEvent.subjectType, payload.subjectType),
           eq(consentEvent.subjectId, payload.subjectId),
           eq(consentEvent.competitionId, competitionId),
-          eq(consentEvent.documentId, payload.documentId),
+          isParticipation
+            ? undefined
+            : eq(consentEvent.documentId, payload.documentId!),
           inArray(galleryItem.status, ["published", "draft", "hidden"])
         )
       )
       .for("update", { of: galleryItem });
     for (const { item, grant } of items) {
       if (!consentEventFollows(withdrawal, grant)) continue;
-      if (payload.purpose === "public_display")
+      if (payload.purpose === "public_display" || isParticipation)
         await retireGalleryItem(
           { ...deps, db: tx, actor },
           item,
