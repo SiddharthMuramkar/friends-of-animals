@@ -343,10 +343,11 @@ function DonateFormRound({
           {labels.wall.hint}
         </p>
         <div hidden={!onWall} className="min-w-0">
+          {/* Public recognition alias: leave blank to keep the shortened default rather than autofilling the donor's full name. */}
           <TextField
             id="donate-wall-name"
             name="wallName"
-            autoComplete="name"
+            autoComplete="off"
             disabled={!onWall}
             maxLength={60}
             defaultValue={entered.wallName}

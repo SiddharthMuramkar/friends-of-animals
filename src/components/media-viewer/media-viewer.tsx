@@ -200,7 +200,7 @@ function ImageViewer({
               height={media.height ?? undefined}
               draggable={false}
               onError={onError}
-              className="max-h-full max-w-full object-contain"
+              className="max-h-full w-auto max-w-full object-contain"
               style={{
                 transform: `translate(${transform.pan.x}px, ${transform.pan.y}px) scale(${transform.zoom})`,
               }}

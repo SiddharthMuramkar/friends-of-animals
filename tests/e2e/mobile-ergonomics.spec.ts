@@ -144,21 +144,21 @@ test("coarse pointers expand checkbox/radio and skip-link targets without deskto
   });
   try {
     const page = await coarseContext.newPage();
-    await page.goto("/donate");
-    await expect(
-      page.locator('main input[type="checkbox"]').first()
-    ).toBeVisible();
+    await page.goto("/adopt");
+    const checkbox = page.locator('input[type="checkbox"][name="sterilised"]');
+    const label = checkbox.locator("xpath=ancestor::label[1]");
+    await expect(checkbox).toBeVisible();
     const coarse = await page.evaluate(() => {
       const isCoarse = window.matchMedia("(pointer: coarse)").matches;
       const skip = document.querySelector<HTMLAnchorElement>('a[href="#main"]');
       let skipHeight = 0;
       if (skip) {
-        skip.focus();
+        skip.focus({ preventScroll: true });
         skipHeight = skip.getBoundingClientRect().height;
         skip.blur();
       }
       const box = document.querySelector<HTMLInputElement>(
-        'main input[type="checkbox"]'
+        'input[type="checkbox"][name="sterilised"]'
       );
       const after = box ? getComputedStyle(box, "::after") : null;
       return {
@@ -172,6 +172,19 @@ test("coarse pointers expand checkbox/radio and skip-link targets without deskto
     expect(coarse.skipHeight).toBeGreaterThanOrEqual(44);
     expect(coarse.afterWidth).toBeGreaterThanOrEqual(44);
     expect(coarse.afterHeight).toBeGreaterThanOrEqual(44);
+
+    // Tap inside the expanded 44px hit box, strictly outside both the
+    // native checkbox and its wrapping label.
+    await checkbox.scrollIntoViewIfNeeded();
+    await expect(checkbox).not.toBeChecked();
+    const box = (await checkbox.boundingBox())!;
+    const labelBox = (await label.boundingBox())!;
+    const tapX = Math.min(box.x, labelBox.x) - 8;
+    const tapY = box.y + box.height / 2;
+    expect(tapX).toBeGreaterThan(box.x + box.width / 2 - 22);
+    expect(tapX).toBeLessThan(Math.min(box.x, labelBox.x));
+    await page.touchscreen.tap(tapX, tapY);
+    await expect(checkbox).toBeChecked();
   } finally {
     await coarseContext.close();
   }
@@ -185,14 +198,15 @@ test("coarse pointers expand checkbox/radio and skip-link targets without deskto
   });
   try {
     const page = await fineContext.newPage();
-    await page.goto("/donate");
-    await expect(
-      page.locator('main input[type="checkbox"]').first()
-    ).toBeVisible();
+    await page.goto("/adopt");
+    const checkbox = page.locator('input[type="checkbox"][name="sterilised"]');
+    const label = checkbox.locator("xpath=ancestor::label[1]");
+    await expect(checkbox).toBeVisible();
+    await checkbox.scrollIntoViewIfNeeded();
     const fine = await page.evaluate(() => {
       const isFine = window.matchMedia("(pointer: fine)").matches;
       const box = document.querySelector<HTMLInputElement>(
-        'main input[type="checkbox"]'
+        'input[type="checkbox"][name="sterilised"]'
       );
       return {
         isFine,
@@ -201,6 +215,14 @@ test("coarse pointers expand checkbox/radio and skip-link targets without deskto
     });
     expect(fine.isFine).toBe(true);
     expect(fine.afterContent).toBe("none");
+
+    const box = (await checkbox.boundingBox())!;
+    const labelBox = (await label.boundingBox())!;
+    await page.mouse.click(
+      Math.min(box.x, labelBox.x) - 8,
+      box.y + box.height / 2
+    );
+    await expect(checkbox).not.toBeChecked();
   } finally {
     await fineContext.close();
   }
