@@ -109,6 +109,7 @@ async function Gallery({
               >
                 {t(label)}
               </label>
+              {/* Catalogue filter selects: no personal autocomplete token applies. */}
               <select
                 id={`filter-${key}`}
                 name={key}

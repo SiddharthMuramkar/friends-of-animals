@@ -193,7 +193,8 @@ export function ListingForm({
   const area = (
     field: "description" | "address",
     rows: number,
-    max: number
+    max: number,
+    autoComplete?: string
   ) => (
     <Labelled
       id={field}
@@ -207,6 +208,7 @@ export function ListingForm({
         required
         rows={rows}
         maxLength={max}
+        autoComplete={autoComplete}
         defaultValue={values[field]}
         aria-describedby={describedBy(
           field,
@@ -265,6 +267,7 @@ export function ListingForm({
           autoComplete: "organization",
           maxLength: 120,
         })}
+        {/* Free-form organisation description: no autocomplete token applies. */}
         {area("description", 5, 2000)}
         <Checkboxes
           id="services"
@@ -279,7 +282,7 @@ export function ListingForm({
 
       <fieldset className={FIELDSET}>
         <legend className={LEGEND}>{labels.sections.area}</legend>
-        {area("address", 3, 300)}
+        {area("address", 3, 300, "street-address")}
         {text("city", {
           required: true,
           autoComplete: "address-level2",
@@ -303,11 +306,13 @@ export function ListingForm({
         {text("contactPhone", {
           required: true,
           type: "tel",
+          inputMode: "tel",
           autoComplete: "tel",
           maxLength: 20,
         })}
         {text("contactEmail", {
           type: "email",
+          inputMode: "email",
           autoComplete: "email",
           spellCheck: false,
           maxLength: 254,

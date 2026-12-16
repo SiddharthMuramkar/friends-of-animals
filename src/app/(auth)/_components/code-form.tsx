@@ -137,6 +137,7 @@ export function CodeForm({
             id="email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="username"
             maxLength={254}
             spellCheck={false}

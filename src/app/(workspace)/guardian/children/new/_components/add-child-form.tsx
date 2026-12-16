@@ -66,6 +66,7 @@ export function AddChildForm({ labels }: { labels: AddChildFormLabels }) {
         </FormAlert>
       ) : null}
       <div className={FIELDSET}>
+        {/* Child's name entered by a guardian: keep autocomplete off to avoid filling the parent's name. */}
         <TextField
           id="fullName"
           name="fullName"

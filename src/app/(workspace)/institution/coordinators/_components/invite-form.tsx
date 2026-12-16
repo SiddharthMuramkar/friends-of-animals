@@ -52,6 +52,7 @@ export function InviteForm({
         id="identifier"
         name="identifier"
         type="email"
+        inputMode="email"
         autoComplete="off"
         spellCheck={false}
         required

@@ -40,13 +40,13 @@ export function StartForm({
       <p id="monthly-amount-hint" className="text-sm text-ink-muted">
         {labels.amountHelp}
       </p>
+      {/* Whole-rupee amount (/^\d{1,6}$/ server-side): text + numeric avoids browser spinners; no autocomplete applies. */}
       <input
         id="monthly-amount"
         name="amount"
-        type="number"
-        min={100}
-        max={15000}
-        step={1}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
         defaultValue={1000}
         required
         aria-describedby="monthly-amount-hint"

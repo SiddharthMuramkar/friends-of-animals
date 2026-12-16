@@ -86,6 +86,7 @@ function SendLinkForm({
         name="address"
         label={labels.address}
         type="email"
+        inputMode="email"
         autoComplete="off"
         defaultValue={contact?.email ?? ""}
         error={invalidAddress ? state.message : undefined}

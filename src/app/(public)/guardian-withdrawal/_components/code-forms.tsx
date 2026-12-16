@@ -169,6 +169,7 @@ function CodeFormsRound({
         id="guardian-withdrawal-email"
         name="email"
         type="email"
+        inputMode="email"
         autoComplete="email"
         spellCheck={false}
         required

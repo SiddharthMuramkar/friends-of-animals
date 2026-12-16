@@ -26,6 +26,7 @@ export function ReportFields({
 }) {
   return (
     <>
+      {/* Report reason and free-form details: no personal autocomplete token applies. */}
       <label htmlFor="reason">{labels.reason}</label>
       <select
         name="reason"
@@ -52,6 +53,7 @@ export function ReportFields({
       <label htmlFor="contact">{labels.contact}</label>
       <input
         type="email"
+        inputMode="email"
         autoComplete="email"
         name="contact"
         id="contact"

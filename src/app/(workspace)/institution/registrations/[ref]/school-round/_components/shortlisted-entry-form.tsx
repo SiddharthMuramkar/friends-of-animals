@@ -197,6 +197,7 @@ export function ShortlistedEntryForm({
             onChange={(event) => setDiscipline(event.target.value)}
           />
         )}
+        {/* Artwork title, description and statement: no personal autocomplete token applies. */}
         <TextField
           id={`${id}-title`}
           name="title"

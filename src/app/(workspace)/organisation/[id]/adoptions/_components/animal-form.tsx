@@ -59,12 +59,14 @@ function Select({
   options,
   value,
   error,
+  autoComplete,
 }: {
   id: keyof AnimalFormValues;
   labels: FieldLabels;
   options: Option[];
   value: string;
   error?: string;
+  autoComplete?: string;
 }) {
   return (
     <div className="flex flex-col gap-2">
@@ -76,6 +78,7 @@ function Select({
         id={id}
         name={id}
         defaultValue={value}
+        autoComplete={autoComplete}
         aria-describedby={error ? `${id}-error` : undefined}
         aria-invalid={error ? true : undefined}
         className={inputStyles}
@@ -146,7 +149,8 @@ export function AnimalForm({
     />
   );
   const select = (
-    field: "species" | "sex" | "size" | "sterilised" | "state"
+    field: "species" | "sex" | "size" | "sterilised" | "state",
+    autoComplete?: string
   ) => (
     <Select
       id={field}
@@ -154,6 +158,7 @@ export function AnimalForm({
       options={labels.options[field]}
       value={values[field]}
       error={errorOf(field)}
+      autoComplete={autoComplete}
     />
   );
   const ageError = errorOf("age");
@@ -178,6 +183,7 @@ export function AnimalForm({
 
       <fieldset className={FIELDSET}>
         <legend className={LEGEND}>{labels.sections.animal}</legend>
+        {/* Non-personal animal listing attributes: no autocomplete token applies. */}
         {text("name", { required: true, maxLength: 60 })}
         {select("species")}
         {text("breed", { maxLength: 60 })}
@@ -235,7 +241,7 @@ export function AnimalForm({
 
       <fieldset className={FIELDSET}>
         <legend className={LEGEND}>{labels.sections.place}</legend>
-        {select("state")}
+        {select("state", "address-level1")}
         {text("city", {
           required: true,
           autoComplete: "address-level2",
@@ -243,6 +249,7 @@ export function AnimalForm({
         })}
         {text("pinCode", {
           required: true,
+          type: "text",
           inputMode: "numeric",
           autoComplete: "postal-code",
           maxLength: 6,

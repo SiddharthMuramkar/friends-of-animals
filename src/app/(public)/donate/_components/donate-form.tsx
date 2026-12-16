@@ -207,6 +207,7 @@ function DonateFormRound({
           <TextField
             id="donate-other-amount"
             name="otherAmount"
+            type="text"
             disabled={amount !== "other"}
             inputMode="decimal"
             autoComplete="off"
@@ -268,6 +269,7 @@ function DonateFormRound({
         id="donate-email"
         name="email"
         type="email"
+        inputMode="email"
         autoComplete="email"
         maxLength={254}
         required
@@ -344,6 +346,7 @@ function DonateFormRound({
           <TextField
             id="donate-wall-name"
             name="wallName"
+            autoComplete="name"
             disabled={!onWall}
             maxLength={60}
             defaultValue={entered.wallName}

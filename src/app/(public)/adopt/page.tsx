@@ -85,7 +85,8 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
   const select = (
     name: keyof AdoptionFilters,
     label: string,
-    options: { value: string; label: string }[]
+    options: { value: string; label: string }[],
+    autoComplete?: string
   ) => (
     <div className="flex flex-col gap-2">
       <label htmlFor={`filter-${name}`} className={LABEL}>
@@ -95,6 +96,7 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
         id={`filter-${name}`}
         name={name}
         defaultValue={String(filters[name] ?? "")}
+        autoComplete={autoComplete}
         className={inputStyles}
       >
         <option value="">{t("any")}</option>
@@ -118,6 +120,7 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
         {t("title")}
       </h2>
       <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Catalogue attribute filters (species/age/sex/size): no personal autocomplete token applies. */}
         {select(
           "species",
           t("species"),
@@ -147,7 +150,8 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
           INDIAN_STATES.map((state) => ({
             value: state.key,
             label: state.name,
-          }))
+          })),
+          "address-level1"
         )}
         <div className="flex flex-col gap-2">
           <label htmlFor="filter-city" className={LABEL}>
@@ -156,6 +160,7 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
           <input
             id="filter-city"
             name="city"
+            type="text"
             defaultValue={filters.city ?? ""}
             maxLength={80}
             autoComplete="address-level2"
@@ -169,6 +174,7 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
           <input
             id="filter-pin"
             name="pin"
+            type="text"
             defaultValue={filters.pin ?? ""}
             inputMode="numeric"
             maxLength={6}

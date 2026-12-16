@@ -44,6 +44,7 @@ export function InviteTeenForm({
         id="email"
         name="email"
         type="email"
+        inputMode="email"
         required
         autoComplete="off"
         spellCheck={false}
