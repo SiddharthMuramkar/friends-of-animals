@@ -37,7 +37,7 @@ test("the sign-in page matches the expected Google rollout state", async ({
   page,
 }) => {
   const modeSwitch = page.getByRole("navigation", {
-    name: "Choose sign-in or account creation",
+    name: "Sign in or create an account",
   });
   await page.goto(ROUTES.signIn.path);
   await expect(modeSwitch).toBeVisible();
