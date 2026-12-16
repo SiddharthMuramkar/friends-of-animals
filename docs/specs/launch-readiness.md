@@ -548,12 +548,15 @@ First check whether such a test already exists; if so, extend it. Write these as
 
 #### C2. Solo-only contest, start to finish
 
-- **Status:** TODO
-- **Do (unverified):** An individuals-only contest → an adult solo entrant registers, confirms (fee 0) and uploads → `submissions_close` passes → the entry is forwarded → the contest reaches `foa_judging` (A1) → judging → results → certificate → dashboard result. If the helpers make it reasonable, add a 13–17-year-old entrant with a guardian (switch the setting on inside the test).
+- **Status:** DONE
+- **Do (verified):** An individuals-only contest → an adult solo entrant registers, confirms (fee 0) and uploads → `submissions_close` passes → the entry is forwarded → the contest reaches `foa_judging` (A1) → judging → results → certificate → dashboard result. If the helpers make it reasonable, add a 13–17-year-old entrant with a guardian (switch the setting on inside the test).
 - **Files touched:**
+  - `src/server/journeys/c2-solo-route.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/journeys/c2-solo-route.test.ts` (1 full PGlite journey test covering individuals-only contest with adult solo entrant + 13–17-year-old entrant with verified guardian under `children.individualEnabled = true`, `submissions_close` forwarding & A1 direct advance to `foa_judging`, FoA verification/judging/outcomes, two-staff results release, 4 rendered certificates, and A5 `listMyResults` + PDF download for adult, teen, guardian, and outsider refusal).
+- **Commit:** `C2: add end-to-end solo-only contest journey integration test`
 - **Notes:**
+  - Sets `children.individualEnabled = true` inside test only; pins required legal/consent docs and sets `free: true` before `publishCompetition` (D23-compatible).
 
 #### C3. Originals path
 
@@ -991,6 +994,7 @@ _(Empty)_
 - 2026-12-16: A10 DONE — added WorkOS session refresh in `src/proxy.ts` + `src/request-proxy.ts` for `/api/files/*`, `/api/certificates/*`, and `/api/admin/*` (excluding webhooks, queues, health/wake, monitoring, and auth callbacks). Track A complete!
 - 2026-12-16: Track A end checkpoint (`pnpm check`) passed: 952/952 files, 11,560/11,560 tests, 0 typecheck/lint/format errors.
 - 2026-12-16: C1 DONE — added full in-process PGlite school-route end-to-end journey test (`src/server/journeys/c1-school-route.test.ts`).
+- 2026-12-16: C2 DONE — added full in-process PGlite solo-only contest end-to-end journey test including adult + 13–17 guardian/teen route (`src/server/journeys/c2-solo-route.test.ts`).
 
 ---
 
