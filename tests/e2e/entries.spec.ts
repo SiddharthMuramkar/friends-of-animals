@@ -110,7 +110,9 @@ test("a confirmed individual validates and submits a picture from their dashboar
   await page.getByRole("textbox", { name: "City" }).fill("Pune");
   await page.getByRole("textbox", { name: "State" }).fill("Maharashtra");
   for (const box of await page.getByRole("checkbox").all()) await box.check();
-  await page.getByRole("button", { name: "Register", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Participate as an Individual", exact: true })
+    .click();
   await page.getByRole("button", { name: "Pay ₹100.00" }).click();
   await page.getByRole("button", { name: "Pay (test)" }).click();
   await expect(

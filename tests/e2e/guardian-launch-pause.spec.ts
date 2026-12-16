@@ -208,7 +208,10 @@ test("the adult form remains available while child registration choices are paus
     .toHaveCount(0);
   await expect(main.getByLabel("Date of birth")).toBeVisible();
   await expect(
-    main.getByRole("button", { name: "Register", exact: true })
+    main.getByRole("button", {
+      name: "Participate as an Individual",
+      exact: true,
+    })
   ).toBeEnabled();
   await expectAccessibleInDark(page, path);
 });

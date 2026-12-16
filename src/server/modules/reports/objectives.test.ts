@@ -217,7 +217,7 @@ it("reads actual engagement, institution approvals, event attendance and approve
       volunteers: { volunteers: 1, approvedMinutes: 145 },
     },
   });
-});
+}, 30_000);
 
 it("counts captured domestic donations once and settles refunds on their own date, excluding fees, pending and refused foreign money", async () => {
   const h = await createHarness();

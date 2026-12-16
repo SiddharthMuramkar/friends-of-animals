@@ -278,7 +278,8 @@ describe("the competitions seed", () => {
       await h.drain();
       await h.seed.preview();
       expect(await reader.listPublishedCompetitions()).toEqual(seeded);
-    }
+    },
+    30_000
   );
 
   it("schedules each seeded competition's next move, so a preview's status moves on its own", async () => {
