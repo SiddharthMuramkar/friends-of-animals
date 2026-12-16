@@ -137,6 +137,13 @@ test("an authorised person registers their institution and the principal is told
   );
   expect(email.text).toContain(reference!);
   expect(email.text).toContain("E2E Authorised Person");
+
+  const adminEmail = await readEmail(
+    request,
+    school.adminEmail,
+    `${school.name} is registered for ${OPEN}`
+  );
+  expect(adminEmail.text).toContain(reference!);
 });
 
 test("a member who acts for no institution is told why there is nothing to register", async ({

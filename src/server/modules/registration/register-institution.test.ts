@@ -6,6 +6,7 @@ import { auditLog, institutionRegistration } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import type { CompetitionFields } from "@/server/modules/competitions";
 import {
+  registeredInstitution,
   signedInStaff,
   validRegistration,
 } from "@/server/modules/institutions/testing";
@@ -223,7 +224,7 @@ describe("registerInstitutionForCompetition", () => {
     }
   );
 
-  describe("the principal's message", () => {
+  describe("the registration reference emails", () => {
     it("tells the principal, by email, once the outbox delivers", async () => {
       const h = await createHarness();
       const { institution: x } = await seedInstitution(h, {
@@ -260,6 +261,177 @@ describe("registerInstitutionForCompetition", () => {
       }
     });
 
+    it("also sends the reference to the registering coordinator and the school's other coordinators and admin", async () => {
+      const h = await createHarness();
+      const { institution: x, admin } = await seedInstitution(h, {
+        name: "Green Valley School",
+      });
+      const registeringEmail = "meena.coordinator@green-valley.example.test";
+      const otherCoordinatorEmail =
+        "ravi.coordinator@green-valley.example.test";
+      const { actor } = await signInCoordinator(h, x.id, {
+        name: "Meena Iyer",
+        email: registeringEmail,
+      });
+      await signInCoordinator(h, x.id, {
+        name: "Ravi Deshmukh",
+        email: otherCoordinatorEmail,
+      });
+      const competition = await openCompetition(h, {
+        code: "PAWS27",
+        name: "Paws on the Pavement",
+      });
+      const before = h.email.sent.length;
+
+      const result = await h.as(actor).registerInstitutionForCompetition({
+        institutionId: x.id,
+        competitionId: competition.id,
+      });
+      if (!result.ok) throw new Error(result.error);
+      // Outbox only: nothing is sent synchronously inside the use case.
+      expect(h.email.sent).toHaveLength(before);
+
+      await h.drain();
+
+      for (const recipient of [
+        PRINCIPAL,
+        registeringEmail,
+        otherCoordinatorEmail,
+        admin.email!,
+      ]) {
+        const messages = h.email
+          .inbox(recipient)
+          .filter(
+            (m) =>
+              m.subject ===
+              "Green Valley School is registered for Paws on the Pavement"
+          );
+        expect(messages, `email to ${recipient}`).toHaveLength(1);
+        expect(messages[0]!.text).toContain(result.reference);
+        expect(messages[0]!.text).toContain("Green Valley School");
+        expect(messages[0]!.text).toContain("Paws on the Pavement");
+      }
+    });
+
+    it("sends only one email when the same address appears twice across principal, coordinator, and admin roles", async () => {
+      const h = await createHarness();
+      const sharedEmail = "shared.contact@green-valley.example.test";
+      const dualRoleEmail = "dual.role@green-valley.example.test";
+      const { person: founder, institutionId } = await registeredInstitution(
+        h,
+        {
+          name: "Green Valley School",
+          principalEmail: sharedEmail,
+        }
+      );
+      const staff = h.as(await signedInStaff(h));
+      const verified = await staff.decideInstitution({
+        institutionId,
+        decision: "verify",
+        reason: "Verified",
+      });
+      if (!verified.ok) throw new Error(verified.error);
+      await h.drain();
+
+      // A coordinator whose email matches the principal's address, and who
+      // also holds institution_admin.
+      const { actor: sharedCoordinator, userId: sharedUserId } =
+        await signInCoordinator(h, institutionId, {
+          name: "Same Email Principal",
+          email: sharedEmail.toUpperCase(),
+        });
+      await h.seed.grant(
+        { id: sharedUserId },
+        {
+          role: "institution_admin",
+          scope: { type: "institution", id: institutionId },
+        }
+      );
+
+      // A second person holding both institution_coordinator and institution_admin.
+      const { userId: dualUserId } = await signInCoordinator(h, institutionId, {
+        name: "Dual Role Teacher",
+        email: dualRoleEmail,
+      });
+      await h.seed.grant(
+        { id: dualUserId },
+        {
+          role: "institution_admin",
+          scope: { type: "institution", id: institutionId },
+        }
+      );
+
+      const competition = await openCompetition(h, {
+        code: "PAWS27",
+        name: "Paws on the Pavement",
+      });
+      const result = await h
+        .as(sharedCoordinator)
+        .registerInstitutionForCompetition({
+          institutionId,
+          competitionId: competition.id,
+        });
+      if (!result.ok) throw new Error(result.error);
+
+      await h.drain();
+
+      const registrationEmails = (address: string) =>
+        h.email
+          .inbox(address)
+          .filter(
+            (m) =>
+              m.subject ===
+              "Green Valley School is registered for Paws on the Pavement"
+          );
+
+      expect(registrationEmails(sharedEmail)).toHaveLength(1);
+      expect(registrationEmails(sharedEmail)[0]!.text).toContain(
+        result.reference
+      );
+      expect(registrationEmails(dualRoleEmail)).toHaveLength(1);
+      expect(registrationEmails(dualRoleEmail)[0]!.text).toContain(
+        result.reference
+      );
+      expect(registrationEmails(founder.email!)).toHaveLength(1);
+      expect(registrationEmails(founder.email!)[0]!.text).toContain(
+        result.reference
+      );
+    });
+
+    it("sends the reference when the school only has an institution_admin user", async () => {
+      const h = await createHarness();
+      const { institution: x, admin } = await seedInstitution(h, {
+        name: "Solo Admin School",
+      });
+      const actor = await h.signIn(admin);
+      const competition = await openCompetition(h, {
+        code: "PAWS27",
+        name: "Paws on the Pavement",
+      });
+
+      const result = await h.as(actor).registerInstitutionForCompetition({
+        institutionId: x.id,
+        competitionId: competition.id,
+      });
+      if (!result.ok) throw new Error(result.error);
+
+      await h.drain();
+
+      const adminEmails = h.email
+        .inbox(admin.email!)
+        .filter(
+          (m) =>
+            m.subject ===
+            "Solo Admin School is registered for Paws on the Pavement"
+        );
+      const principalEmails = h.email.inbox(PRINCIPAL);
+
+      expect(adminEmails).toHaveLength(1);
+      expect(adminEmails[0]!.text).toContain(result.reference);
+      expect(principalEmails).toHaveLength(1);
+      expect(principalEmails[0]!.text).toContain(result.reference);
+    });
+
     it("sends nothing when it refuses", async () => {
       const h = await createHarness();
       const { institution: x } = await seedInstitution(h);
@@ -267,6 +439,7 @@ describe("registerInstitutionForCompetition", () => {
       const competition = await openCompetition(h, {
         participation: "individuals",
       });
+      const before = h.email.sent.length;
       await h.as(actor).registerInstitutionForCompetition({
         institutionId: x.id,
         competitionId: competition.id,
@@ -274,7 +447,7 @@ describe("registerInstitutionForCompetition", () => {
 
       await h.drain();
 
-      expect(h.email.inbox(PRINCIPAL)).toEqual([]);
+      expect(h.email.sent).toHaveLength(before);
     });
   });
 

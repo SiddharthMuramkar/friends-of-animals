@@ -5,6 +5,12 @@
       "email": "Dear {principal},\n\n{coordinator} has registered {institution} for {competition} on Friends of Animals.\n\nThe registration reference is {reference}. Please quote it when you contact FOA about this competition.\n\nThe institution's coordinators now add the students who take part. You don't need to do anything. If you didn't expect this registration, please contact FOA.\n\nFriends of Animals",
       "someone": "A coordinator"
     },
+    "coordinatorMessage": {
+      "subject": "{institution} is registered for {competition}",
+      "email": "Dear {recipient},\n\n{coordinator} has registered {institution} for {competition} on Friends of Animals.\n\nThe registration reference is {reference}. Please quote it when you contact FOA about this competition.\n\nYou can now add the students who will take part from your institution's competitions page.\n\nFriends of Animals",
+      "someone": "A coordinator",
+      "recipientFallback": "Coordinator"
+    },
     "competitions": {
       "meta": {
         "title": "Competitions for your institution",
@@ -44,8 +50,8 @@
       "about": "About this competition",
       "aboutName": "About {competition}",
       "outcome": {
-        "registered": "{institution} is registered for {competition}. Its reference is {reference}. We'll let your principal know by email.",
-        "registeredElsewhere": "Your institution is registered. We'll let your principal know by email.",
+        "registered": "{institution} is registered for {competition}. Its reference is {reference}. We'll email the reference to the principal and your coordinators.",
+        "registeredElsewhere": "Your institution is registered. We'll email the reference to the principal and your coordinators.",
         "not_found": "That competition isn't taking registrations.",
         "institutions_not_accepted": "That competition is for individuals only, so institutions can't register for it.",
         "institution_not_verified": "Your institution isn't verified at the moment, so it can't register.",
