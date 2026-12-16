@@ -212,6 +212,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/gallery.json` (D17)
 - `src/server/modules/consent/index.ts` (D17)
 - `messages/en-IN/adminCompetitions.json` (D3)
+- `.env.example` (B5)
+- `src/env.schema.ts` (B5)
 
 ---
 
@@ -579,14 +581,27 @@ These stay switched off in production. The goal: when a human switches them on, 
 
 #### B5. CSP: an enforce switch and the missing directives
 
-- **Status:** TODO
-- **Where (unverified):** `src/lib/csp.ts:159-167` sends the production CSP as Report-Only, without `frame-ancestors` and `upgrade-insecure-requests`.
+- **Status:** DONE
+- **Where (verified):** `src/lib/csp.ts`, `src/lib/csp-sources.ts`, `src/request-proxy.ts`, `src/env.schema.ts`, `.env.example`.
 - **Do:** add `frame-ancestors` (`'none'`, unless the app frames its own pages). Add a switch (for example env `CSP_MODE=report-only|enforce`), default report-only. Add `upgrade-insecure-requests` to the enforced policy only (browsers ignore it in Report-Only and log a warning). Note where the reports go, for F1.
 - **Tests:** default sends Report-Only with `frame-ancestors`; enforce sends `Content-Security-Policy` with both directives.
 - **Files touched:**
+  - `src/lib/csp.ts`
+  - `src/lib/csp-sources.ts`
+  - `src/lib/csp.test.ts`
+  - `src/request-proxy.ts`
+  - `src/request-proxy.test.ts`
+  - `src/env.schema.ts`
+  - `src/env.schema.test.ts`
+  - `.env.example`
 - **Tests added:**
-- **Commit:**
+  - `src/lib/csp.test.ts` (+4 tests: default report-only with `frame-ancestors 'none'` and no `upgrade-insecure-requests`, explicit `enforce` sending `Content-Security-Policy` with both directives, `process.env.CSP_MODE` fallback, local HTTP no-upgrade; updated 1 existing assertion per Never 8 to expect `frame-ancestors: ["'none'"]`).
+  - `src/request-proxy.test.ts` (4 tests verifying production default Report-Only, explicit `CSP_MODE=report-only`, and `CSP_MODE=enforce` across signed-in/bearer/404).
+  - `src/env.schema.test.ts` (+6 tests for `CSP_MODE` default `"report-only"`, `"enforce"`, invalid rejection).
+- **Commit:** `B5: add CSP_MODE enforce switch, frame-ancestors, and upgrade-insecure-requests`
 - **Notes:**
+  - Confirmed zero pages frame themselves (`X-Frame-Options: DENY` already active); `frame-ancestors 'none'` is sent in both report-only and enforce modes; `upgrade-insecure-requests` is sent only when enforcing in non-local environments.
+  - F1 runbook note: CSP reports go to `POST /api/csp-report` (`src/app/api/csp-report/route.ts`) via `report-uri` + `report-to csp` (`Reporting-Endpoints: csp="/api/csp-report"`), scrubbed and logged as JSON to `console.warn` (`csp.violation`) in Vercel runtime logs. `CSP_MODE=enforce` must be set at both build time (`next.config.ts`) and runtime (`src/proxy.ts`).
 
 ---
 
@@ -1236,6 +1251,7 @@ _(Empty)_
 - 2026-12-16: D13 DONE — restored essay optional statement, synced UI video limit to server 200 MB rule, added client video-length check to shortlisted-entry form, and added videography + video/PDF previews to coordinator student view.
 - 2026-12-16: D17 DONE — enabled adult `display_school`/`display_city` consent credits (minors unchanged), added `country` under `display_city` rule across gallery/results/social-export, and rendered translated `discipline` labels on gallery artwork cards.
 - 2026-12-16: D3 DONE — reconciled competition age groups and categories in place during edits and returned structured form validation errors (`age_group_in_use` / `category_in_use`) instead of crashing on FK deletes.
+- 2026-12-16: B5 DONE — added default-off `CSP_MODE=report-only|enforce` switch, emitted `frame-ancestors 'none'` in both modes, and emitted `upgrade-insecure-requests` only when enforcing.
 
 ---
 

@@ -17,7 +17,12 @@ import {
   isSignedInPath,
   isUnderPrefix,
 } from "@/lib/app-routes";
-import { createNonce, publicCsp, signedInCsp } from "@/lib/csp";
+import {
+  createNonce,
+  publicCsp,
+  signedInCsp,
+  type CspContext,
+} from "@/lib/csp";
 import { cspContext } from "@/lib/csp-sources";
 import { ROUTES } from "@/lib/routes";
 import { signInNext } from "@/lib/sign-in-next";
@@ -64,6 +69,10 @@ function decodedSlug(raw: string): string {
   }
 }
 
+function requestCspContext(): CspContext {
+  return { ...cspContext(), cspMode: process.env.CSP_MODE };
+}
+
 /**
  * Lets a request through under a fresh nonce policy. Next
  * reads the nonce from the policy on the page's request headers and puts
@@ -72,7 +81,11 @@ function decodedSlug(raw: string): string {
  */
 function withNonceCsp(request: NextRequest): NextResponse {
   const nonce = createNonce();
-  const policy = signedInCsp(cspContext(), nonce, request.nextUrl.pathname);
+  const policy = signedInCsp(
+    requestCspContext(),
+    nonce,
+    request.nextUrl.pathname
+  );
   const headers = new Headers(request.headers);
   // Next reads an enforced policy before a report-only one: drop any the
   // client sent, so only this request's nonce reaches the page.
@@ -99,7 +112,7 @@ function withNonceCsp(request: NextRequest): NextResponse {
  * stream a 200.)
  */
 function missingSignedInPage(request: NextRequest): NextResponse {
-  const policy = publicCsp(cspContext());
+  const policy = publicCsp(requestCspContext());
   const response = NextResponse.rewrite(new URL(MISSING, request.url));
   response.headers.set(policy.key, policy.value);
   return response;

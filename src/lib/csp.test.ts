@@ -3,18 +3,23 @@ import { createHash } from "node:crypto";
 import { buildCustomRoute } from "next/dist/lib/build-custom-route";
 import { modifyRouteRegex } from "next/dist/lib/redirect-status";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { individualRegisterPath, SIGNED_IN_PREFIXES } from "./app-routes";
 import {
   createNonce,
   cspHeaderRules,
+  cspMode,
   publicCsp,
   reportingEndpoints,
   signedInCsp,
   type CspSources,
 } from "./csp";
 import { themeScript } from "./theme";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 /** A policy value as directive -> sources, for readable assertions. */
 function directives(value: string): Record<string, string[]> {
@@ -62,13 +67,13 @@ describe("publicCsp", () => {
     }
   });
 
-  it("reports without enforcing on ci and production", () => {
+  it("reports without enforcing on ci and production by default, with frame-ancestors and without upgrade-insecure-requests", () => {
     for (const appEnv of ["ci", "production"]) {
       const header = publicCsp({ appEnv, nodeEnv: "production" });
       expect(header.key).toBe("Content-Security-Policy-Report-Only");
-      // Browsers ignore these two in a report-only policy and warn about it
-      // in the console; X-Frame-Options and HSTS cover them meanwhile.
-      expect(directives(header.value)).not.toHaveProperty("frame-ancestors");
+      expect(directives(header.value)["frame-ancestors"]).toEqual(["'none'"]);
+      // Browsers ignore upgrade-insecure-requests in a report-only policy and
+      // warn about it in the console; HSTS covers HTTPS meanwhile.
       expect(directives(header.value)).not.toHaveProperty(
         "upgrade-insecure-requests"
       );
@@ -76,6 +81,55 @@ describe("publicCsp", () => {
         "/api/csp-report",
       ]);
     }
+  });
+
+  it("enforces on ci and production when cspMode is enforce, with frame-ancestors and upgrade-insecure-requests", () => {
+    for (const appEnv of ["ci", "production"]) {
+      const header = publicCsp({
+        appEnv,
+        nodeEnv: "production",
+        cspMode: "enforce",
+      });
+      expect(header.key).toBe("Content-Security-Policy");
+      expect(directives(header.value)["frame-ancestors"]).toEqual(["'none'"]);
+      expect(directives(header.value)).toHaveProperty(
+        "upgrade-insecure-requests",
+        []
+      );
+      expect(header.value).toContain("upgrade-insecure-requests");
+    }
+  });
+
+  it("reads CSP_MODE from process.env when omitted from context", () => {
+    vi.stubEnv("CSP_MODE", "enforce");
+    const enforced = publicCsp({ appEnv: "production", nodeEnv: "production" });
+    expect(enforced.key).toBe("Content-Security-Policy");
+    expect(directives(enforced.value)["frame-ancestors"]).toEqual(["'none'"]);
+    expect(directives(enforced.value)).toHaveProperty(
+      "upgrade-insecure-requests",
+      []
+    );
+
+    vi.stubEnv("CSP_MODE", "report-only");
+    const reportOnly = publicCsp({
+      appEnv: "production",
+      nodeEnv: "production",
+    });
+    expect(reportOnly.key).toBe("Content-Security-Policy-Report-Only");
+    expect(directives(reportOnly.value)["frame-ancestors"]).toEqual(["'none'"]);
+    expect(directives(reportOnly.value)).not.toHaveProperty(
+      "upgrade-insecure-requests"
+    );
+  });
+
+  it("falls back safely when CSP_MODE is invalid or empty", () => {
+    for (const bad of ["", "strict", "on"]) {
+      expect(cspMode("production", bad)).toBe("report-only");
+      expect(cspMode("ci", bad)).toBe("report-only");
+      expect(cspMode("local", bad)).toBe("enforce");
+    }
+    expect(cspMode("local", "report-only")).toBe("report-only");
+    expect(cspMode("production", "enforce")).toBe("enforce");
   });
 
   it("enforces locally, so E2E catches breakage", () => {
@@ -91,6 +145,16 @@ describe("publicCsp", () => {
       const { value } = publicCsp({ appEnv, nodeEnv: "production" });
       expect(directives(value)).not.toHaveProperty("upgrade-insecure-requests");
       expect(directives(value)["frame-ancestors"]).toEqual(["'none'"]);
+      const explicit = publicCsp({
+        appEnv,
+        nodeEnv: "production",
+        cspMode: "enforce",
+      });
+      expect(explicit.key).toBe("Content-Security-Policy");
+      expect(directives(explicit.value)).not.toHaveProperty(
+        "upgrade-insecure-requests"
+      );
+      expect(directives(explicit.value)["frame-ancestors"]).toEqual(["'none'"]);
     }
   });
 
@@ -136,9 +200,28 @@ describe("signedInCsp", () => {
   });
 
   it("follows the same rollout mode as public pages", () => {
-    const header = signedInCsp({ appEnv: "ci", nodeEnv: "production" }, nonce);
-    expect(header.key).toBe("Content-Security-Policy-Report-Only");
-    expect(header.value).toContain(`'nonce-${nonce}'`);
+    const reportOnly = signedInCsp(
+      { appEnv: "ci", nodeEnv: "production" },
+      nonce
+    );
+    expect(reportOnly.key).toBe("Content-Security-Policy-Report-Only");
+    expect(reportOnly.value).toContain(`'nonce-${nonce}'`);
+    expect(directives(reportOnly.value)["frame-ancestors"]).toEqual(["'none'"]);
+    expect(directives(reportOnly.value)).not.toHaveProperty(
+      "upgrade-insecure-requests"
+    );
+
+    const enforced = signedInCsp(
+      { appEnv: "production", nodeEnv: "production", cspMode: "enforce" },
+      nonce
+    );
+    expect(enforced.key).toBe("Content-Security-Policy");
+    expect(enforced.value).toContain(`'nonce-${nonce}'`);
+    expect(directives(enforced.value)["frame-ancestors"]).toEqual(["'none'"]);
+    expect(directives(enforced.value)).toHaveProperty(
+      "upgrade-insecure-requests",
+      []
+    );
   });
 
   it("refuses a nonce that could break out of the header", () => {
@@ -365,6 +448,37 @@ describe("cspHeaderRules", () => {
         reportingEndpoints()
       );
     }
+  });
+
+  it("switches public header rules in production via CSP_MODE", () => {
+    const prodContext = { appEnv: "production", nodeEnv: "production" };
+    const defaultPolicies = headersFor(
+      cspHeaderRules(prodContext, ["/account"]),
+      "/"
+    ).filter((h) => POLICY_KEYS.includes(h.key));
+    expect(defaultPolicies).toHaveLength(1);
+    expect(defaultPolicies[0]!.key).toBe("Content-Security-Policy-Report-Only");
+    expect(directives(defaultPolicies[0]!.value)["frame-ancestors"]).toEqual([
+      "'none'",
+    ]);
+    expect(directives(defaultPolicies[0]!.value)).not.toHaveProperty(
+      "upgrade-insecure-requests"
+    );
+
+    vi.stubEnv("CSP_MODE", "enforce");
+    const enforcedPolicies = headersFor(
+      cspHeaderRules(prodContext, ["/account"]),
+      "/"
+    ).filter((h) => POLICY_KEYS.includes(h.key));
+    expect(enforcedPolicies).toHaveLength(1);
+    expect(enforcedPolicies[0]!.key).toBe("Content-Security-Policy");
+    expect(directives(enforcedPolicies[0]!.value)["frame-ancestors"]).toEqual([
+      "'none'",
+    ]);
+    expect(directives(enforcedPolicies[0]!.value)).toHaveProperty(
+      "upgrade-insecure-requests",
+      []
+    );
   });
 
   it("refuses a prefix that isn't a plain lower-case path", () => {

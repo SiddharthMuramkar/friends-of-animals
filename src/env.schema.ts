@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
+import { CSP_MODES } from "./lib/csp";
 import { parseDsn } from "./lib/observability/config";
 import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
@@ -401,6 +402,19 @@ const offsiteCopyVariables = {
 /** Whether the nightly off-site copy job is switched on; default off. */
 export const offsiteCopyEnvSchema = z.object(offsiteCopyVariables);
 
+/**
+ * Whether production (and ci) enforces the Content-Security-Policy or only
+ * reports violations. Default `report-only`; set `enforce` once production
+ * `/api/csp-report` logs are clean.
+ */
+const cspVariables = {
+  CSP_MODE: z
+    .enum(CSP_MODES, {
+      error: 'must be "report-only" or "enforce" (or unset)',
+    })
+    .default("report-only"),
+};
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
@@ -672,6 +686,7 @@ export const envSchema = z
     ...storageVariables,
     ...fileProcessingVariables,
     ...offsiteCopyVariables,
+    ...cspVariables,
     ...razorpayVariables,
     ...resendVariables,
     ...errorTrackingVariables,

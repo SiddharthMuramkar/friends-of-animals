@@ -84,10 +84,12 @@ export type CspSources = {
   directives: Partial<Record<FeatureDirective, readonly string[]>>;
 };
 
-/** What a policy depends on: the deployment, the Node mode, the features. */
+/** What a policy depends on: the deployment, the Node mode, the CSP mode override, the features. */
 export type CspContext = {
   appEnv: string | undefined;
   nodeEnv: string | undefined;
+  /** Optional explicit `CSP_MODE` ("report-only" | "enforce"). When omitted, reads `process.env.CSP_MODE`. */
+  cspMode?: string | undefined;
   sources?: readonly CspSources[];
 };
 
@@ -150,14 +152,29 @@ function withFeatures(
 
 /**
  * Enforce, or only report. Production (and CI's production-shaped ci
- * server) report first, so problems show up before anything is blocked; the
- * owner picks when to enforce. Local runs enforce, so E2E catches
- * breakage.
+ * server) default to report-only, so problems show up before anything is
+ * blocked; set `CSP_MODE=enforce` once reports are clean to enforce. Local
+ * runs enforce by default, so E2E catches breakage.
  */
-export type CspMode = "enforce" | "report-only";
+export const CSP_MODES = ["report-only", "enforce"] as const;
 
-export function cspMode(appEnv: string | undefined): CspMode {
+export type CspMode = (typeof CSP_MODES)[number];
+
+/** Parses a raw `CSP_MODE` value; unset, empty or unknown returns undefined. */
+function parseCspMode(value: string | undefined): CspMode | undefined {
+  if (value === "enforce" || value === "report-only") return value;
+  return undefined;
+}
+
+export function cspMode(appEnv: string | undefined, mode?: string): CspMode {
+  const configured = parseCspMode(mode);
+  if (configured !== undefined) return configured;
   return appEnv === "ci" || appEnv === "production" ? "report-only" : "enforce";
+}
+
+function resolvedMode(context: CspContext): CspMode {
+  const raw = "cspMode" in context ? context.cspMode : process.env.CSP_MODE;
+  return cspMode(context.appEnv, raw);
 }
 
 function headerName(mode: CspMode): string {
@@ -172,12 +189,13 @@ function isLocal(appEnv: string | undefined): boolean {
 }
 
 /**
- * The whole policy around `scripts` (the area's script-src). Browsers
- * ignore `frame-ancestors` and `upgrade-insecure-requests` in a report-only
- * policy and warn in the console, so those two go only into an enforced one.
+ * The whole policy around `scripts` (the area's script-src). `frame-ancestors`
+ * is always included; `upgrade-insecure-requests` goes only into an enforced
+ * non-local policy (browsers ignore it in report-only and warn in the console,
+ * and local runs serve plain http).
  */
 function policyWith(scripts: readonly string[], context: CspContext): Policy {
-  const mode = cspMode(context.appEnv);
+  const mode = resolvedMode(context);
   const enforced = mode === "enforce";
   // React rebuilds server error stacks with eval under next dev only.
   const devEval = context.nodeEnv === "development" ? ["'unsafe-eval'"] : [];
@@ -197,7 +215,7 @@ function policyWith(scripts: readonly string[], context: CspContext): Policy {
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
     "form-action": ["'self'"],
-    ...(enforced && { "frame-ancestors": ["'none'"] }),
+    "frame-ancestors": ["'none'"],
     ...(enforced &&
       !isLocal(context.appEnv) && { "upgrade-insecure-requests": [] }),
     "report-uri": [CSP_REPORT_PATH],
@@ -218,7 +236,7 @@ function header(
   pathname?: string
 ): SecurityHeader {
   return {
-    key: headerName(cspMode(context.appEnv)),
+    key: headerName(resolvedMode(context)),
     value: serialize(
       withFeatures(policyWith(scripts, context), area, context, pathname)
     ),

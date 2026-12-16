@@ -98,6 +98,7 @@ export function cspContext(
   return {
     appEnv: env.APP_ENV,
     nodeEnv: env.NODE_ENV,
+    cspMode: env.CSP_MODE,
     sources: [
       ...CSP_SOURCES,
       ...fileStorageSources(env),
