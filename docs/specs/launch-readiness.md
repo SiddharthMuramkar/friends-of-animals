@@ -1474,8 +1474,8 @@ Do these last, so they describe the final code.
 
 #### F1. `docs/launch-runbook.md`
 
-- **Status:** TODO
-- **Do (unverified):** A human will follow this to go live. Every setting, env var and path in it must exist in the code (cite file:line). Never include real values. Sections:
+- **Status:** DONE
+- **Do (verified):** A human will follow this to go live. Every setting, env var and path in it must exist in the code (cite file:line). Never include real values. Sections:
   1. What's already safe in production, and why nothing opens by itself.
   2. Env vars, grouped by service (from `.env.example` and every `process.env` use): required in production or not, and where the value comes from.
   3. Infrastructure: the certificate PDF sandbox snapshot → `SANDBOX_CERTIFICATE_SNAPSHOT_ID` (scripts in `infra/certificate-sandbox/`); the ClamAV snapshot and its refresh (B3); the log archive (`infra/log-archive/`); queues and schedules (`vercel.json`); the off-site backup (B2); the CSP mode (B5) and where reports go; database backups and a restore drill (Neon).
@@ -1497,9 +1497,11 @@ Do these last, so they describe the final code.
      - No web analytics is installed. Want any?
   9. Left for later (not done in this run): auctions, donations, adoption, clubs, events, ambassadors, CMS-editable pages, social posting, the auction-income label on `/transparency`, blog images in production, per-winner prize tracking, a judges' "suitable for auction" flag, separate national and global certificates, video and essays in the gallery, stripping location data from private uploads, a guardian phone for 13–17-year-olds, Participant IDs for school students, per-entry declarations, a minimum scan resolution, a separate submissions-open date, and everything marked BLOCKED in the spec.
 - **Files touched:**
-- **Tests added:**
-- **Commit:**
+  - `docs/launch-runbook.md`
+- **Tests added:** N/A (documentation; every cited file path, line number, env var, template key, and setting verified against current codebase).
+- **Commit:** `F1: write production launch runbook`
 - **Notes:**
+  - Covers all 9 required sections with verified `file:line` citations, zero real secrets, verbatim Section 8 client-decision bullets, complete env-var matrix across `.env.example`/`src/env.schema.ts`/`src/worker/config.ts`/`offsite-copy`/`infra/log-archive`, ordered launch switches, manual smoke test + cleanup, rollback table, and Discovered `X1` note on direct `deps.email.send` callers.
 
 #### F2. A launch check script
 
@@ -1527,7 +1529,7 @@ Do these last, so they describe the final code.
 
 ## Discovered
 
-_(Empty)_
+- **X1 (high — affects email activation in production):** Direct `deps.email.send(...)` callers outside `notifications/dispatch.ts` and `notifications/contact-delivery.ts` omit `options.templateKey` (`src/server/modules/entries/family-receipt.ts:42`, `src/server/modules/school-round/family-outcomes.ts:281`, `src/server/modules/results/messages.ts:156`, `src/server/modules/certificates/messages.ts:209`, `src/server/modules/registration/confirmation-message.ts:101`, `src/server/modules/registration/principal-message.ts:96,142`, `src/server/modules/institutions/coordinators/invitation-message.ts:98`, `src/server/modules/judging/invitation-message.ts:46`, `src/server/modules/guardians/verify-guardian.ts:111`, `src/server/modules/guardians/guardian-request-message.ts:95`, `src/server/modules/guardians/teen-invitation-message.ts:102`, `src/server/modules/guardian-withdrawal/request-code.ts:163`, `src/server/modules/consent-links/delivery.ts:40`, `src/server/modules/contact/acknowledge.ts:83`, `src/server/modules/breaches/authority-message.ts:79`). Because `emailSenderFor()` (`src/server/ports/email-sender-for.ts:73`) checks `PRODUCTION_EMAIL_TEMPLATES.has(options?.templateKey ?? "")`, simply adding keys to `PRODUCTION_EMAIL_TEMPLATES` will not allow those direct sends; when activating production contest email, either switch `emailSenderFor` / `emailSenderReady` to general Resend delivery or wire explicit `templateKey` values at each direct caller (documented in `docs/launch-runbook.md` Section 5). Left for human activation (cannot modify `email-sender-for.ts` production allowlist under Never 4, and `principal-message.ts` is do-not-touch under Never 5).
 
 ---
 
@@ -1587,6 +1589,8 @@ _(Empty)_
 - 2026-12-16: E2 DONE — added staff-only `listDuplicateRegistrations` use case (grouping active registrations by existing `identity_hash` blind index without blocking or exposing DOB/hash) and `/admin/competitions/[id]/duplicates` report page.
 - 2026-12-16: E3 DONE — added batch artwork dispatch form (`dispatchArtworks`) grouped per sender on `/institution/artwork` and `/dashboard/artwork`, keeping single-item cards for 1-item groups.
 - 2026-12-16: E1 DONE — added browse-all, `type` filter, and escaped `ILIKE` name/city/state search on `/ngos` without requiring `pincode_location` rows for non-distance queries. Track E complete!
+- 2026-12-16: Track E end checkpoint (`pnpm check`) passed: 993/993 test files, 11,885/11,885 tests, 0 typecheck/lint/format errors. Track F started.
+- 2026-12-16: F1 DONE — wrote production launch runbook (`docs/launch-runbook.md`) covering all 9 sections with verified `file:line` citations, verbatim client-decision bullets, and Discovered `X1`.
 
 ---
 
