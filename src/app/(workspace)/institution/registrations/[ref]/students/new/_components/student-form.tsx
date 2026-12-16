@@ -69,13 +69,14 @@ export function StudentForm({
     extra: {
       type?: string;
       autoComplete?: string;
-      inputMode?: "tel" | "email";
+      inputMode?: "tel" | "email" | "numeric";
     } = {}
   ) => (
     <TextField
       id={name}
       name={name}
       type={extra.type ?? "text"}
+      // Coordinators enter multiple students: keep autocomplete off by default.
       autoComplete={extra.autoComplete ?? "off"}
       inputMode={extra.inputMode}
       maxLength={300}
@@ -151,7 +152,7 @@ export function StudentForm({
 
       <Group title={labels.location.title} hint={labels.location.hint}>
         {field("address")}
-        {field("pinCode", { inputMode: "tel" })}
+        {field("pinCode", { inputMode: "numeric" })}
         {field("city")}
         {field("state")}
       </Group>

@@ -207,6 +207,7 @@ function DonateFormRound({
           <TextField
             id="donate-other-amount"
             name="otherAmount"
+            type="text"
             disabled={amount !== "other"}
             inputMode="decimal"
             autoComplete="off"
@@ -268,6 +269,7 @@ function DonateFormRound({
         id="donate-email"
         name="email"
         type="email"
+        inputMode="email"
         autoComplete="email"
         maxLength={254}
         required
@@ -341,9 +343,11 @@ function DonateFormRound({
           {labels.wall.hint}
         </p>
         <div hidden={!onWall} className="min-w-0">
+          {/* Public recognition alias: leave blank to keep the shortened default rather than autofilling the donor's full name. */}
           <TextField
             id="donate-wall-name"
             name="wallName"
+            autoComplete="off"
             disabled={!onWall}
             maxLength={60}
             defaultValue={entered.wallName}

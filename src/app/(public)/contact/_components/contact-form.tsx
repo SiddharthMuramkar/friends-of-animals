@@ -254,6 +254,7 @@ function ContactFormRound({
             id="contact-email"
             name="email"
             type="email"
+            inputMode="email"
             autoComplete="email"
             spellCheck={false}
             required
@@ -273,6 +274,7 @@ function ContactFormRound({
           label={labels.organisation.label}
           error={text.errors.organisation}
         />
+        {/* Free-form enquiry subject and body: no autocomplete token applies. */}
         <TextField
           id="contact-subject"
           name="subject"

@@ -309,3 +309,47 @@ test("the menu remains usable when short and text is enlarged", async ({
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test("responsive images carry sizes and intrinsic dimensions", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of [
+    "/",
+    "/competitions",
+    "/schools",
+    "/gallery",
+    "/adopt",
+    "/about",
+    "/blog",
+    "/contact",
+    "/donate",
+  ]) {
+    const response = await page.goto(path);
+    expect(response?.ok(), path).toBe(true);
+    const issues = await page.evaluate(() => {
+      const problems: string[] = [];
+      for (const img of document.querySelectorAll("img")) {
+        const src = img.getAttribute("src") ?? "(no src)";
+        if (img.hasAttribute("srcset") && !img.getAttribute("sizes")?.trim()) {
+          problems.push(`missing sizes on srcset image: ${src}`);
+        }
+        const style = getComputedStyle(img);
+        if (style.display === "none" || style.visibility === "hidden") continue;
+        const rect = img.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) continue;
+        const hasDimensions =
+          img.hasAttribute("width") && img.hasAttribute("height");
+        const isSizedFill =
+          img.getAttribute("data-nimg") === "fill" &&
+          rect.width > 0 &&
+          rect.height > 0;
+        if (!hasDimensions && !isSizedFill) {
+          problems.push(`missing intrinsic dimensions: ${src}`);
+        }
+      }
+      return problems;
+    });
+    expect(issues, path).toEqual([]);
+  }
+});

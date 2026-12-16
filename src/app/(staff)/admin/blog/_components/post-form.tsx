@@ -236,7 +236,10 @@ export function PostForm({
             sourceMessages.length > 0 && "post-source-errors"
           )}
           aria-invalid={sourceMessages.length > 0 ? true : undefined}
-          className={cn(inputStyles, "font-mono text-sm leading-relaxed")}
+          className={cn(
+            inputStyles,
+            "font-mono leading-relaxed sm:pointer-fine:text-sm"
+          )}
         />
       </div>
 

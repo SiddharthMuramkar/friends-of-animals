@@ -347,6 +347,7 @@ export function EntryUploadForm({
             {first.label}
           </p>
         )}
+        {/* Artwork title, description, statement and essay: no personal autocomplete token applies. */}
         <TextField
           id="entry-title"
           name="title"

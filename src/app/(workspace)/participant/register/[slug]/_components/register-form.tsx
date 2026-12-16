@@ -1,7 +1,7 @@
 "use client";
 
 import { OctagonAlert } from "lucide-react";
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useState } from "react";
 
 import {
   FormAlert,
@@ -91,6 +91,14 @@ export function RegisterForm({
     START
   );
   const { values, destination } = state;
+  const [pickedCountry, setPickedCountry] = useState<{
+    attempt: number;
+    value: string;
+  } | null>(null);
+  const country =
+    pickedCountry?.attempt === state.attempt
+      ? pickedCountry.value
+      : values.country;
   // Registered: the next page (the pay page), loaded in full so its CSP
   // and headers come with its own document. A client-side navigation would
   // keep this page's.
@@ -196,7 +204,12 @@ export function RegisterForm({
           inputMode: "tel",
           maxLength: 32,
         })}
-        {text("pinCode", { autoComplete: "postal-code", maxLength: 12 })}
+        {text("pinCode", {
+          type: "text",
+          inputMode: country === "IN" ? "numeric" : undefined,
+          autoComplete: "postal-code",
+          maxLength: 12,
+        })}
         {text("city", { autoComplete: "address-level2", maxLength: 80 })}
         {text("state", { autoComplete: "address-level1", maxLength: 60 })}
         <SelectField
@@ -205,6 +218,12 @@ export function RegisterForm({
           required
           autoComplete="country"
           defaultValue={values.country}
+          onChange={(event) =>
+            setPickedCountry({
+              attempt: state.attempt,
+              value: event.target.value,
+            })
+          }
           label={labels.fields.country}
           placeholder={labels.countryPlaceholder}
           options={labels.countries}
@@ -223,6 +242,7 @@ export function RegisterForm({
           <p id="guardian-lead" className="text-ink">
             {labels.guardian.lead}
           </p>
+          {/* Third-party guardian details entered by a teen: keep autocomplete off. */}
           {guardianText("guardianName", {
             autoComplete: "off",
             maxLength: 100,

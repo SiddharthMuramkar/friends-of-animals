@@ -204,6 +204,7 @@ export function RegistrationForm({
           />
         </Labelled>
         {text("pinCode", {
+          type: "text",
           inputMode: "numeric",
           autoComplete: "postal-code",
           maxLength: 6,
@@ -217,12 +218,14 @@ export function RegistrationForm({
         <legend className={LEGEND}>{labels.sections.contact}</legend>
         {text("contactEmail", {
           type: "email",
+          inputMode: "email",
           autoComplete: "email",
           spellCheck: false,
           maxLength: 254,
         })}
         {text("contactPhone", {
           type: "tel",
+          inputMode: "tel",
           autoComplete: "tel",
           maxLength: 20,
         })}
@@ -230,15 +233,18 @@ export function RegistrationForm({
 
       <fieldset className={FIELDSET}>
         <legend className={LEGEND}>{labels.sections.principal}</legend>
+        {/* Third-party principal details entered by a coordinator: keep autocomplete off. */}
         {text("principalName", { autoComplete: "off", maxLength: 200 })}
         {text("principalEmail", {
           type: "email",
+          inputMode: "email",
           autoComplete: "off",
           spellCheck: false,
           maxLength: 254,
         })}
         {text("principalPhone", {
           type: "tel",
+          inputMode: "tel",
           autoComplete: "off",
           maxLength: 20,
         })}

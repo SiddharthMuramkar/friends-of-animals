@@ -86,6 +86,7 @@ export async function Correction({
             aria-label={t("resubmit")}
             className="mt-4 space-y-4"
           >
+            {/* Artwork title, description and statement: no personal autocomplete token applies. */}
             <div>
               <label htmlFor="correction-title" className="block font-semibold">
                 {t("title")}

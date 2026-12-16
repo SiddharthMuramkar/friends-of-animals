@@ -36,7 +36,10 @@ export async function AnswerForm({
                   value={j}
                   className="size-5 shrink-0"
                 />
-                <label className="flex-1" htmlFor={`survey-answer-${i}-${j}`}>
+                <label
+                  className="flex-1 pointer-coarse:flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+                  htmlFor={`survey-answer-${i}-${j}`}
+                >
                   {choice}
                 </label>
               </div>

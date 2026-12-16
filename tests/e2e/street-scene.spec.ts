@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "./support/test";
+import { expect, type Locator, type Page, test } from "./support/test";
 
 // "Spot the neighbour" on /awareness: each ring in the street picture links
 // to its neighbour's card. Its name shows on keyboard focus (and on hover
@@ -61,30 +61,66 @@ for (const turned of [false, true]) {
   });
 }
 
+async function centerScene(page: Page, scene: Locator) {
+  // Wait for fonts and any above-the-fold layout shifts to settle, then
+  // center the picture and verify every ring centre sits inside the viewport.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await expect
+    .poll(async () => {
+      return scene.evaluate(async (list) => {
+        const before = list.getBoundingClientRect().top + window.scrollY;
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        );
+        const after = list.getBoundingClientRect().top + window.scrollY;
+        if (Math.abs(after - before) > 1) return false;
+        list.scrollIntoView({ block: "center", behavior: "instant" });
+        const rect = list.getBoundingClientRect();
+        const rings = [...list.querySelectorAll("a")];
+        if (rect.height === 0 || rings.length === 0) return false;
+        return (
+          rect.top >= 0 &&
+          rect.bottom <= window.innerHeight &&
+          rings.every((a) => {
+            const r = a.getBoundingClientRect();
+            const x = r.x + r.width / 2;
+            const y = r.y + r.height / 2;
+            return (
+              x >= 0 &&
+              x <= window.innerWidth &&
+              y >= 0 &&
+              y <= window.innerHeight
+            );
+          })
+        );
+      });
+    })
+    .toBe(true);
+}
+
 for (const width of [768, 1280]) {
   test(`at ${width}px a hovered ring's name covers no other ring, stays while hovered, and Escape hides it`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const scene = await openScene(page);
-    // Hit-testing needs the entire picture in view after the layout settles.
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-    });
-    await scene.scrollIntoViewIfNeeded();
-    await scene.evaluate((list) =>
-      list.scrollIntoView({ block: "center", behavior: "instant" })
-    );
-    await expect(scene).toBeInViewport({ ratio: 1 });
+    await centerScene(page, scene);
     const rings = scene.getByRole("link");
     const count = await rings.count();
     expect(count).toBe(10);
 
     for (let i = 0; i < count; i++) {
+      await centerScene(page, scene);
       const ring = rings.nth(i);
       const label = (await ring.textContent()) ?? "";
       const name = ring.locator("span");
-      await ring.hover();
+      const ringBox = (await ring.boundingBox())!;
+      await page.mouse.move(
+        ringBox.x + ringBox.width / 2,
+        ringBox.y + ringBox.height / 2
+      );
       await expect(name, label).toHaveCSS("opacity", "1");
       // Every other ring still takes the pointer at its centre, and the
       // name's box stays clear of its circle.

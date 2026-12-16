@@ -46,6 +46,7 @@ export default async function Page({ searchParams }: Props) {
           id="receipt-email"
           name="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
           required
           maxLength={254}

@@ -487,6 +487,31 @@
     color: var(--link-hover);
     text-decoration-thickness: 0.14em;
   }
+  /* Prevent iOS Safari focus-zoom on form controls below 16px. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(1rem, var(--text-sm));
+  }
+  /* Expand native checkbox/radio tap area to 44x44 on touch pointers without
+     changing visual sizing or disturbing sr-only/full-chip overlay inputs. */
+  @media (pointer: coarse) {
+    :where(input[type="checkbox"], input[type="radio"]):not(.sr-only):not(
+        .absolute
+      ) {
+      position: relative;
+    }
+    :where(input[type="checkbox"], input[type="radio"]):not(.sr-only):not(
+        .absolute
+      )::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      translate: -50% -50%;
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
 }
 
 /* Page navigation: a short cross-fade; the header stays pinned. */
