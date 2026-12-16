@@ -87,6 +87,22 @@
         "no_public_display_consent": "No valid public-display consent",
         "no_safe_image": "No safe image"
       }
+    },
+    "meta": {
+      "title": "The gallery",
+      "description": "Art celebrating compassion for animals, shared with permission by participants and their families."
+    },
+    "item": {
+      "meta": {
+        "title": "Artist stories",
+        "description": "Artwork celebrating compassion for animals, shared in the Friends of Animals gallery with permission."
+      }
+    },
+    "share": {
+      "share": "Share",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "failed": "Could not copy link"
     }
   }
 }

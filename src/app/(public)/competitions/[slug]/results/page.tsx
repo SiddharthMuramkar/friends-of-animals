@@ -1,19 +1,34 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { ShareButton } from "@/components/share-button";
 import { ButtonLink } from "@/components/site/button-link";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { slugHref } from "@/lib/routes";
+import { pageMetadata } from "@/lib/seo";
 import { as } from "@/server/app";
 import { PUBLIC_READER } from "../../_lib/public-reader";
 
 // No cached credit or indexing: the guardian can withdraw consent at any time.
-export const metadata = {
-  title: "Competition results",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: PageProps<"/competitions/[slug]/results">): Promise<Metadata> {
+  const [{ slug }, t] = await Promise.all([
+    params,
+    getTranslations("competitions.results.meta"),
+  ]);
+  return {
+    ...pageMetadata({
+      title: t("title"),
+      description: t("description"),
+      path: slugHref("competitionResults", slug),
+    }),
+    robots: { index: false, follow: false },
+  };
+}
 export function generateStaticParams() {
   return [{ slug: "__placeholder__" }];
 }
@@ -113,14 +128,29 @@ async function Results({ params }: PageProps<"/competitions/[slug]/results">) {
 export default async function Page(
   props: PageProps<"/competitions/[slug]/results">
 ) {
-  const t = await getTranslations("results");
+  const [t, tShare] = await Promise.all([
+    getTranslations("results"),
+    getTranslations("competitions.results"),
+  ]);
   return (
     <Section hue="pink" tone="tint" className="min-h-svh pt-10 sm:pt-14">
-      <PageHeader
-        title={t("publicPageTitle")}
-        lead={t("consentNote")}
-        tile="pink"
-      />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader
+          title={t("publicPageTitle")}
+          lead={t("consentNote")}
+          tile="pink"
+        />
+        <ShareButton
+          title={tShare("meta.title")}
+          text={tShare("meta.description")}
+          labels={{
+            share: tShare("share.share"),
+            copyLink: tShare("share.copyLink"),
+            copied: tShare("share.copied"),
+            failed: tShare("share.failed"),
+          }}
+        />
+      </div>
       <div className="mt-8">
         <Suspense
           fallback={

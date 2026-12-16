@@ -246,6 +246,18 @@
       },
       "loading": "Opening the competition",
       "liveResultsLink": "Results"
+    },
+    "results": {
+      "meta": {
+        "title": "Competition results",
+        "description": "Published competition results from Friends of Animals, showing approved recognition with consented credits only."
+      },
+      "share": {
+        "share": "Share",
+        "copyLink": "Copy link",
+        "copied": "Link copied",
+        "failed": "Could not copy link"
+      }
     }
   }
 }

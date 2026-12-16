@@ -196,6 +196,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/participant.json` (A5)
 - `drizzle/meta/_journal.json` (A6)
 - `drizzle/meta/0183_snapshot.json` (A6)
+- `messages/en-IN/gallery.json` (D18)
+- `messages/en-IN/competitions.json` (D18)
 
 ---
 
@@ -813,14 +815,24 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D18. Share buttons and link previews on results and the gallery
 
-- **Status:** TODO
-- **Where (unverified):** `src/app/(public)/competitions/[slug]/results/page.tsx:13-16,57-111` and `/gallery` have no share buttons and no OpenGraph or Twitter metadata.
+- **Status:** DONE
+- **Where (verified):** `src/app/(public)/competitions/[slug]/results/page.tsx`, `src/app/(public)/gallery/page.tsx`, `src/app/(public)/gallery/[itemId]/page.tsx`.
 - **Do:** add metadata (title, description, a generic FoA or contest image; never a kid's personal data) and Share / Copy link buttons (the Web Share API, falling back to copying the link). Keep `robots: noindex` as it is: that's the client's call.
 - **Tests:** metadata present and free of personal data; buttons render.
 - **Files touched:**
+  - `src/components/share-button.tsx`
+  - `src/components/share-button.test.tsx`
+  - `src/app/(public)/competitions/[slug]/results/page.tsx`
+  - `src/app/(public)/gallery/page.tsx`
+  - `src/app/(public)/gallery/[itemId]/page.tsx`
+  - `messages/en-IN/gallery.json`
+  - `messages/en-IN/competitions.json`
 - **Tests added:**
-- **Commit:**
+  - `src/components/share-button.test.tsx` (11 tests covering `ShareButton` Web Share + copy-link fallback + accessible `<output>` status region, OpenGraph/Twitter metadata with `robots: noindex` and zero kid PII on `/competitions/[slug]/results`, `/gallery`, and `/gallery/[itemId]`). Also verified `src/lib/seo.test.ts` (14/14).
+- **Commit:** `D18: add share buttons and privacy-safe OG/Twitter metadata on results and gallery`
 - **Notes:**
+  - Used `pageMetadata(...)` with generic `DEFAULT_SOCIAL_IMAGE`, kept `robots: { index: false, follow: false }`, and emitted zero minor PII or dynamic artwork URLs in link previews.
+  - Changed `<span role="status">` to semantic `<output>` to satisfy `oxlint` `jsx-a11y(prefer-tag-over-role)`.
 
 #### D19. Judging criteria on the public contest page
 
@@ -1050,6 +1062,7 @@ _(Empty)_
 - 2026-12-16: D5 DONE — emitted `entry.submitted` once when a shortlist-only entry's first file becomes live (`submission.ts`, `store.ts`, `shortlisted-entry-receipt.test.ts`).
 - 2026-12-16: D15 NOT-REAL — verified `overdue` rounds are intentionally editable until finalised or `closed_on_behalf`; added lock-in test (`shortlist-only-overdue.test.ts`).
 - 2026-12-16: D16 DONE — added batched `liveGallerySources` in `gallery/evidence.ts` & `gallery/read.ts`, reducing public gallery queries from O(N) (242 for 13 items) to constant O(1) (`<= 10`).
+- 2026-12-16: D18 DONE — added reusable `ShareButton` and privacy-safe OpenGraph/Twitter metadata (`noindex` preserved) on results and gallery pages.
 
 ---
 
