@@ -34,6 +34,7 @@ import { recordAudit } from "../../audit/record";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
+  competitionKeyDate,
   participantProfile,
   paymentBatch,
   paymentBatchItem,
@@ -63,6 +64,7 @@ import { nextPaymentBatchStatus } from "../payments/domain/batch-status";
 import { syncBatch } from "../payments/sync-batch";
 import { confirmRegistrations } from "../registration/confirm";
 import { canTransition } from "../registration/domain/registration-status";
+import { registrationWindow } from "../registration/domain/registration-window";
 import { paysFor } from "./owner";
 
 export type PayForMyRegistrationInput = { registrationId: string };
@@ -79,6 +81,7 @@ export type PayForMyRegistrationResult =
       ok: false;
       error:
         | "nothing_to_pay"
+        | "registration_closed"
         | "unavailable"
         | "awaiting_guardian"
         | "participation_consent_required"
@@ -210,6 +213,7 @@ async function planPayment(
         competitionId: registration.competitionId,
         competitionCode: competition.code,
         competitionName: competition.name,
+        competitionStatus: competition.status,
         participantCode: participantProfile.participantCode,
       })
       .from(registration)
@@ -231,6 +235,23 @@ async function planPayment(
         registrationNumber: mine.registrationNumber,
       });
     }
+    const [closes] = await tx
+      .select({ at: competitionKeyDate.at })
+      .from(competitionKeyDate)
+      .where(
+        and(
+          eq(competitionKeyDate.competitionId, mine.competitionId),
+          eq(competitionKeyDate.kind, "registration_closes")
+        )
+      );
+    const windowOpen =
+      registrationWindow(
+        {
+          status: mine.competitionStatus,
+          registrationClosesAt: closes?.at ?? null,
+        },
+        now
+      ) === "open";
     if (mine.status === "pending_guardian") {
       if (
         mine.ownerKind !== "self" ||
@@ -242,6 +263,9 @@ async function planPayment(
             ? "awaiting_guardian"
             : "unavailable",
         });
+      }
+      if (!windowOpen) {
+        return done({ ok: false, error: "registration_closed" });
       }
       if (
         !canTransition("pending_guardian", "pending_payment", "participant")
@@ -298,6 +322,9 @@ async function planPayment(
       if (askable && open.id !== checked) {
         return { kind: "check", batchId: open.id };
       }
+      if (!windowOpen) {
+        return done({ ok: false, error: "registration_closed" });
+      }
       if (askable && open.amountMinor === fee.amountMinor) {
         const total: Money = { amountMinor: open.amountMinor, currency: "INR" };
         return done({
@@ -312,6 +339,10 @@ async function planPayment(
         });
       }
       await endUnpaidBatch(tx, ctx, open, "superseded", actorRole);
+    }
+
+    if (!windowOpen) {
+      return done({ ok: false, error: "registration_closed" });
     }
 
     if (fee.amountMinor === 0n) {

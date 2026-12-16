@@ -64,7 +64,8 @@
         "checkout_unavailable": "The payment window couldn't open. Check your connection and try again.",
         "payment_failed": "The payment didn't go through, so nothing was charged. You can try again.",
         "forbidden": "You can't pay for this institution any more.",
-        "failed": "Something went wrong. Nothing was charged. Try again."
+        "failed": "Something went wrong. Nothing was charged. Try again.",
+        "registration_closed": "Registration for this competition has closed, so fees can no longer be paid or confirmed."
       },
       "checkoutName": "Friends of Animals",
       "testCheckout": {

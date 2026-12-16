@@ -1,18 +1,28 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { auditLog, paymentBatch, paymentBatchItem } from "@/server/db/schema";
+import {
+  auditLog,
+  competition,
+  paymentBatch,
+  paymentBatchItem,
+} from "@/server/db/schema";
 import { createApp } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import { unconfiguredPaymentGateway } from "@/server/ports/payment-gateway";
 import { signInReviewer } from "@/server/modules/consent-forms/testing";
+import { REGISTRATION_NUMBER } from "@/server/modules/registration/domain/registration-number";
 import { createHarness } from "@/test/harness";
 
 import {
   batchRow,
+  closeRegistration,
   FEE_PAISE,
+  openOrder,
   registrationsOf,
+  reviewCasesOf,
   schoolWithStudents,
+  signInStaff,
 } from "./testing";
 
 describe("payInstitutionFees", () => {
@@ -254,5 +264,104 @@ describe("payInstitutionFees", () => {
     });
 
     expect(result).toMatchObject({ ok: false, error: "invalid_input" });
+  });
+
+  describe("registration window", () => {
+    it("refuses starting a paid batch after registration_closes", async () => {
+      const h = await createHarness();
+      const school = await schoolWithStudents(h, { students: 2 });
+      await closeRegistration(h, school);
+
+      const result = await school.pay();
+
+      expect(result).toEqual({ ok: false, error: "registration_closed" });
+      expect(h.gateway.orders).toEqual([]);
+      expect(await h.db.select().from(paymentBatch)).toEqual([]);
+    });
+
+    it("refuses starting a paid batch once competition status has left registration_open", async () => {
+      const h = await createHarness();
+      const school = await schoolWithStudents(h, { students: 1 });
+      await h.db
+        .update(competition)
+        .set({ status: "registration_closed" })
+        .where(eq(competition.id, school.competition.id));
+
+      const result = await school.pay();
+
+      expect(result).toEqual({ ok: false, error: "registration_closed" });
+      expect(h.gateway.orders).toEqual([]);
+    });
+
+    it("refuses confirming a free school registration after registration_closes", async () => {
+      const h = await createHarness();
+      const school = await schoolWithStudents(h, { students: 2, feePaise: 0n });
+      await closeRegistration(h, school);
+
+      const result = await school.pay();
+
+      expect(result).toEqual({ ok: false, error: "registration_closed" });
+      expect(
+        (await registrationsOf(h, school.registrationIds)).map((r) => ({
+          status: r.status,
+          registrationNumber: r.registrationNumber,
+        }))
+      ).toEqual([
+        { status: "enrolled", registrationNumber: null },
+        { status: "enrolled", registrationNumber: null },
+      ]);
+    });
+
+    it("refuses reusing an unpaid open order after registration_closes", async () => {
+      const h = await createHarness();
+      const school = await schoolWithStudents(h, { students: 2 });
+      const { batchId } = await openOrder(school);
+      await closeRegistration(h, school);
+
+      const result = await school.pay();
+
+      expect(result).toEqual({ ok: false, error: "registration_closed" });
+      expect(h.gateway.orders).toHaveLength(1);
+      expect((await batchRow(h, batchId)).status).toBe("order_created");
+    });
+
+    it("still completes a payment started before registration_closes and captured after it via review and confirmation", async () => {
+      const h = await createHarness();
+      const school = await schoolWithStudents(h, { students: 2 });
+      const { batchId, orderId } = await openOrder(school);
+      await closeRegistration(h, school);
+      const returned = h.gateway.capture(orderId);
+
+      // Capture signal after close is accepted cleanly into payment review
+      // rather than rejected or dropped.
+      const confirmed = await h.as(school.coordinator.actor).confirmCheckout({
+        institutionId: school.institutionId,
+        batchId,
+        ...returned,
+      });
+      expect(confirmed).toEqual({ ok: true, outcome: "needs_review" });
+      const cases = await reviewCasesOf(h, batchId);
+      expect(cases).toMatchObject([
+        {
+          reason: "registration_closed",
+          gatewayPaymentId: returned.paymentId,
+        },
+      ]);
+
+      // Finance staff confirm the captured money and every student gets a number.
+      const finance = await signInStaff(h, "finance");
+      const resolved = await h.as(finance.actor).resolvePaymentReviewCase({
+        caseId: cases[0]!.id,
+        outcome: "confirm",
+        reason: "Order opened before deadline and captured right after close.",
+      });
+      expect(resolved).toEqual({ ok: true, batchStatus: "captured" });
+      expect((await batchRow(h, batchId)).status).toBe("captured");
+      const students = await registrationsOf(h, school.registrationIds);
+      expect(students.map((r) => r.status)).toEqual(["confirmed", "confirmed"]);
+      for (const student of students) {
+        expect(student.registrationNumber).toMatch(REGISTRATION_NUMBER);
+      }
+    });
   });
 });

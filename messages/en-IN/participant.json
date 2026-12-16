@@ -165,7 +165,8 @@
         "superseded": "Someone changed this payment while you were paying. Please try again.",
         "invalid_input": "Something went wrong. Please try again.",
         "awaiting_guardian": "This registration waits for a parent or guardian to confirm it. It can be paid for after that.",
-        "participation_consent_required": "This place needs a parent or guardian's consent to take part. A parent or guardian can give it on the child's consents page."
+        "participation_consent_required": "This place needs a parent or guardian's consent to take part. A parent or guardian can give it on the child's consents page.",
+        "registration_closed": "Registration for this competition has closed, so this place can no longer be paid for or confirmed."
       },
       "paying": "Opening payment…",
       "confirming": "Confirming…",

@@ -198,6 +198,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `drizzle/meta/0183_snapshot.json` (A6)
 - `messages/en-IN/gallery.json` (D18)
 - `messages/en-IN/competitions.json` (D18)
+- `messages/en-IN/payments.json` (D1)
 
 ---
 
@@ -605,14 +606,25 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D1. Re-check the registration window when paying or confirming a free registration
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/payments/pay-institution-fees.ts:192-194`, `src/server/modules/participants/pay-for-my-registration.ts:204-315`. Window rules: `src/server/modules/registration/domain/registration-window.ts:24-41`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/payments/pay-institution-fees.ts`, `src/server/modules/participants/pay-for-my-registration.ts`, `src/server/modules/registration/domain/registration-window.ts`.
 - **Do:** after `registration_closes`, refuse to start a payment or confirm a free registration. A payment started before the close and captured after it must still complete (the money is already taken).
 - **Tests:** before the close → OK; after → refused; started before, captured after → completes.
 - **Files touched:**
+  - `src/server/modules/payments/pay-institution-fees.ts`
+  - `src/server/modules/payments/pay-institution-fees.test.ts`
+  - `src/server/modules/participants/pay-for-my-registration.ts`
+  - `src/server/modules/participants/pay-for-my-registration.test.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/pay/_lib/actions.ts`
+  - `src/app/(workspace)/participant/registrations/[id]/pay/_lib/pay-outcome.ts`
+  - `messages/en-IN/payments.json`
+  - `messages/en-IN/participant.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/payments/pay-institution-fees.test.ts` (+5 tests: paid start/free confirm/unpaid-order reuse refused after `registration_closes` or closed status; pre-close order captured post-close lands in `needs_review` (`registration_closed`) and completes when staff confirm).
+  - `src/server/modules/participants/pay-for-my-registration.test.ts` (+5 tests: same 5 scenarios on individual route).
+- **Commit:** `D1: enforce registration window on fee payment start and free confirmation`
 - **Notes:**
+  - Kept `capture.ts` and `review-case.ts` untouched so late captures on pre-close orders still record captured money and route cleanly through the existing `needs_review` (`registration_closed`) → staff confirm path without breaking existing review tests.
 
 #### D2. Uploads must match the contest's categories
 
@@ -1063,6 +1075,7 @@ _(Empty)_
 - 2026-12-16: D15 NOT-REAL — verified `overdue` rounds are intentionally editable until finalised or `closed_on_behalf`; added lock-in test (`shortlist-only-overdue.test.ts`).
 - 2026-12-16: D16 DONE — added batched `liveGallerySources` in `gallery/evidence.ts` & `gallery/read.ts`, reducing public gallery queries from O(N) (242 for 13 items) to constant O(1) (`<= 10`).
 - 2026-12-16: D18 DONE — added reusable `ShareButton` and privacy-safe OpenGraph/Twitter metadata (`noindex` preserved) on results and gallery pages.
+- 2026-12-16: D1 DONE — enforced `registrationWindow(...) === "open"` on `payInstitutionFees` and `payForMyRegistration` while preserving late capture completion via `needs_review`.
 
 ---
 
