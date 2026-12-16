@@ -771,13 +771,16 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D15. Late shortlist-only uploads while overdue (investigate first)
 
-- **Status:** TODO
-- **Where (unverified):** under `shortlist_only`, uploads stay open forever while the school round is `overdue`.
+- **Status:** NOT-REAL
+- **Where (verified):** `src/server/modules/school-round/domain/status.ts:31-36,45-49,89-92`, `src/server/modules/school-round/open-school-rounds.ts:66-71`, `src/server/modules/school-round/domain/reopen.ts:70-71,117-123`, `src/server/modules/school-round/rounds-finished-guard.ts:18-45`, `src/server/modules/school-round/use-cases/manage-round.ts:60-149`, `src/server/modules/school-round/use-cases/shortlisted-entry.ts:216-229`, `messages/en-IN/schoolRound.json:194`.
 - **Do:** find out whether the overdue / takeover / reopen design means this on purpose. If it's a bug, enforce the deadline (respecting a manager's reopen). If it's intended, mark it NOT-REAL with the reason.
 - **Files touched:**
+  - `src/server/modules/school-round/shortlist-only-overdue.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/school-round/shortlist-only-overdue.test.ts` (2 lock-in tests verifying shortlist-only uploads remain allowed while `overdue` and are refused with `round_not_editable` once `closed_on_behalf`).
+- **Commit:** `D15: confirm overdue shortlist-only uploads are intentional and add lock-in test`
 - **Notes:**
+  - Intended by design: `EDITABLE_STATUSES = ["open", "overdue"]` so late-opening rounds (`open-school-rounds.ts:66-71`) and post-deadline manager reopens (`reopen.ts:117-123`) remain editable until the school finalises late or a manager closes the round via `closed_on_behalf`, after which new shortlisted uploads are refused (`round_not_editable`). Zero production code changes.
 
 #### D16. The gallery page loads everything (N+1 query)
 
@@ -1040,6 +1043,7 @@ _(Empty)_
 - 2026-12-16: B4 DONE — fixed `disciplineOffered` capability checks in `competitions/manage.ts` and admin new/edit competition pages; added end-to-end video + essay-PDF capability tests (`media-capabilities-e2e.test.ts`).
 - 2026-12-16: D2 DONE — filtered entry submission disciplines by `competition_category` for `(competitionId, ageGroupId)` with defensive guards in `start-entry-upload.ts` and `submit-essay-text.ts`.
 - 2026-12-16: D5 DONE — emitted `entry.submitted` once when a shortlist-only entry's first file becomes live (`submission.ts`, `store.ts`, `shortlisted-entry-receipt.test.ts`).
+- 2026-12-16: D15 NOT-REAL — verified `overdue` rounds are intentionally editable until finalised or `closed_on_behalf`; added lock-in test (`shortlist-only-overdue.test.ts`).
 
 ---
 
