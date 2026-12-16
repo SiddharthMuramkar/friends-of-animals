@@ -248,15 +248,24 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A2. The home page shows no contests in production
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** the home page and its banner read sample data, which is empty in production, so real contests never appear.
-- **Where (unverified):** `src/app/(public)/page.tsx:96-126,320-385` calls `getSampleCompetitions()`. The `/competitions` page already reads real contests: `src/server/modules/competitions/read-model.ts:23-30,69`.
+- **Where (verified):** `src/app/(public)/page.tsx:96-126,320-385` called `getSampleCompetitions()` (and rendered `<SampleTag />` in the banner). `/competitions` already reads real contests via `src/server/modules/competitions/read-model.ts` and `src/app/(public)/competitions/_lib/public-reads.ts`.
 - **Do:** use the same read model and caching approach as `/competitions`: published public contests, open ones first, a sensible limit. The banner shows the next open contest, or hides. Show an empty state when there are none. No sample data in production code paths.
 - **Tests:** in production mode, published contests show; drafts and unpublished contests never do; empty state.
 - **Files touched:**
+  - `src/app/_components/home-layout.ts`
+  - `src/app/(public)/competitions/_lib/public-reads.ts`
+  - `src/app/(public)/page.tsx`
+  - `src/app/_components/home-layout.test.ts`
+  - `src/app/(public)/home-competitions.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/app/(public)/home-competitions.test.ts`: verifies no `@/content/sample` imports in home page/layout, empty state + hidden banner on empty DB in production mode, published open-first ordering (max 3), banner picks next open contest, drafts hidden.
+  - `src/app/_components/home-layout.test.ts`: pure selector tests for `homeCompetitions` (including `SCHOOL_JUDGING`/`FOA_JUDGING`, excluding `DRAFT`/`CANCELLED`/`RESULTS_PUBLISHED`) and `openAnnouncement` (skipping expired open contests when `now` is given).
+- **Commit:** `A2: load published competitions on the home page and banner`
 - **Notes:**
+  - Added `publishedHomeCompetitions` (`"use cache"` tagged with `COMPETITION_TAGS.list`, `publicCacheLife`, `isNextBuild()` fallback returning `null` for DB-free prerender) and `liveHomeCompetitions` mirroring `events/_lib/public-reads.ts`, wired through `<Live>` in `src/app/(public)/page.tsx`.
+  - Removed `<SampleTag />` from the home announcement banner and removed all `@/content/sample` imports from `page.tsx` and `home-layout.ts`.
 
 #### A3. Withdrawing participation consent leaves the kid's art public (safeguarding)
 
@@ -861,6 +870,7 @@ _(Empty)_
 
 - 2026-12-16: Phase 0 complete (branch `chore/launch-readiness` from `a39145ae`, `.env` from `.env.example`, baseline recorded). Phase 1 spec committed.
 - 2026-12-16: A1 DONE — individuals-only contests advance `registration_closed -> school_judging -> foa_judging` at `submissions_close` (including stuck contests on next schedule run).
+- 2026-12-16: A2 DONE — home page and announcement banner read real published competitions via cached `listPublishedCompetitions` read model (no sample data in production).
 
 ---
 

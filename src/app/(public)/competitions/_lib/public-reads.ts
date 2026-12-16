@@ -1,12 +1,19 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
+import { unstable_rethrow } from "next/navigation";
 
 import {
   type CompetitionView,
   fromPublic,
 } from "@/components/competitions/model";
 import { as } from "@/server/app";
+import { errorSummaryForLogs } from "@/server/errors";
+import {
+  BUILD_SHELL_LIFE,
+  FAILED_READ_SHELL_LIFE,
+  isNextBuild,
+} from "@/server/modules/cms/cached";
 import { COMPETITION_TAGS } from "@/server/modules/competitions";
 import { COMPETITION_SLUG_PATTERN } from "@/server/modules/competitions/domain/slug";
 
@@ -43,4 +50,48 @@ export async function publishedCompetition(
   });
   cacheLife(publicCacheLife(competition ? [competition] : [], new Date()));
   return competition ? fromPublic(competition) : null;
+}
+
+/**
+ * Published competitions for the home page's cached static shell. Returns
+ * null during `next build` (no database) so the shell keeps its fallback and
+ * regenerates on the first live request.
+ */
+export async function publishedHomeCompetitions(): Promise<
+  readonly CompetitionView[] | null
+> {
+  "use cache";
+  cacheTag(COMPETITION_TAGS.list);
+  if (isNextBuild()) {
+    cacheLife(BUILD_SHELL_LIFE);
+    return null;
+  }
+  try {
+    const list = await as(PUBLIC_READER).listPublishedCompetitions();
+    cacheLife(publicCacheLife(list, new Date()));
+    return list.map(fromPublic);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      `Competitions: could not read the home listing: ${errorSummaryForLogs(error)}`
+    );
+    cacheLife(FAILED_READ_SHELL_LIFE);
+    return [];
+  }
+}
+
+/** Live fallback for Draft Mode and streaming home requests. */
+export async function liveHomeCompetitions(): Promise<
+  readonly CompetitionView[]
+> {
+  try {
+    const list = await as(PUBLIC_READER).listPublishedCompetitions();
+    return list.map(fromPublic);
+  } catch (error) {
+    unstable_rethrow(error);
+    console.error(
+      `Competitions: could not read the live home listing: ${errorSummaryForLogs(error)}`
+    );
+    return [];
+  }
 }
