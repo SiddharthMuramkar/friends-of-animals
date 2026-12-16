@@ -84,6 +84,9 @@ export default defineConfig({
       "**/*.media.test.ts",
     ],
     environment: "node",
+    // A PGlite case that seeds and re-seeds takes 4-5.5s on a GitHub runner
+    // with one worker, so the 5s default fails healthy tests at random.
+    testTimeout: 15_000,
     // Migrates the PGlite template once per run, before any test file.
     globalSetup: ["src/test/global-setup.ts"],
     setupFiles: ["./src/test/setup.ts"],
