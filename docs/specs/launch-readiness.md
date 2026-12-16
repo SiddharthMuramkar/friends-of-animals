@@ -382,14 +382,18 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A7. A file download returns 500 instead of 403 for staff without 2FA
 
-- **Status:** TODO
-- **Where (unverified):** `src/app/api/files/_lib/file-requests.ts:96`, `src/server/modules/files/domain/delivery.ts:83` throw an unhandled error when the staff 2FA check says no.
+- **Status:** DONE
+- **Where (verified):** `src/app/api/files/_lib/file-requests.ts:96` only caught `DomainError` with `code === "forbidden"`, rethrowing `enrolment_required`, `second_factor_required`, and `step_up_required` thrown by `authorize(ctx, staffAction)` in `src/server/modules/files/use-cases/delivery.ts:83`.
 - **Do:** return the repo's normal 403 or step-up response (copy how other routes handle a 2FA denial). Don't report it to Sentry as an error.
 - **Tests:** denied → 403, not 500; allowed → unchanged.
 - **Files touched:**
+  - `src/app/api/files/_lib/file-requests.ts`
+  - `src/app/api/files/_lib/file-requests.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/app/api/files/_lib/file-requests.test.ts`: verifies `downloadRequest` returns 403 (`enrolment_required`, `second_factor_required`, `step_up_required`) instead of throwing when staff 2FA denies a download, and returns 302 once 2FA is passed.
+- **Commit:** `A7: return 403 for staff 2FA denials on file downloads`
 - **Notes:**
+  - Mapped `enrolment_required`, `second_factor_required`, and `step_up_required` to HTTP 403 in `STATUS_FOR` and updated `answering()` to catch any `DomainError` (`return refused({ ok: false, error: error.code })`), preventing unhandled 500s and Sentry reports.
 
 #### A8. Uploaders can download files before the virus scan
 
@@ -941,6 +945,7 @@ _(Empty)_
 - 2026-12-16: A5 DONE — added `listMyResults` (published-only, own + guardian's children, with issued certificates) and replaced the `/participant` placeholder with the published results section.
 - 2026-12-16: A6 DONE — disallowed production email templates throw `EmailTemplateNotAllowedError`, are recorded as `suppressed` (`email_disabled`), and no longer fail/retry in-app or contact notifications (`drizzle/0183_email_disabled_suppression.sql`).
 - 2026-12-16: 6-task checkpoint (`pnpm check`) ran 952 files / 11,546 tests (typecheck/lint/format green; 950/952 test files passed, 0 baseline flakes). Fixed the 2 A4-related test assertions (`audience.test.ts` UUID sort nondeterminism, `overdue-school-rounds.test.ts` admin+coordinator shortlist reminder) and verified both pass.
+- 2026-12-16: A7 DONE — `file-requests.ts` now returns 403 JSON for all `DomainError` codes (`enrolment_required`, `second_factor_required`, `step_up_required`, `forbidden`) without propagating to Sentry.
 
 ---
 

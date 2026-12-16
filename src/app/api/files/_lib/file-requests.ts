@@ -33,6 +33,9 @@ const STATUS_FOR: Readonly<Record<string, number>> = {
   empty: 400,
   purpose_unavailable: 400,
   forbidden: 403,
+  enrolment_required: 403,
+  second_factor_required: 403,
+  step_up_required: 403,
   not_found: 404,
   /** Not uploaded yet, or not scanned yet: try again later. */
   upload_missing: 409,
@@ -85,16 +88,16 @@ function parse<T>(
 }
 
 /**
- * Runs a use case call and answers what it throws on purpose: forbidden
- * (403) and storage that isn't configured (503). Anything else is a bug
- * and propagates.
+ * Runs a use case call and answers what it throws on purpose: authorisation
+ * or second-factor refusals (403) and storage that isn't configured (503).
+ * Anything else is a bug and propagates.
  */
 async function answering(run: () => Promise<FileAnswer>): Promise<FileAnswer> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof DomainError && error.code === "forbidden") {
-      return refused({ ok: false, error: "forbidden" });
+    if (error instanceof DomainError) {
+      return refused({ ok: false, error: error.code });
     }
     if (error instanceof StorageNotConfiguredError) {
       return refused({ ok: false, error: "storage_unavailable" });

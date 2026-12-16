@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { createApp, type UseCases } from "@/server/app";
 import { fileAsset } from "@/server/db/schema";
+import { DomainError } from "@/server/errors";
+import { formWorld, uploadScan } from "@/server/modules/consent-forms/testing";
 import { unconfiguredStorage } from "@/server/ports/storage";
 import { createHarness } from "@/test/harness";
 
@@ -321,6 +323,58 @@ describe("downloadRequest", () => {
         body: { error: "forbidden" },
       });
     }
+  });
+
+  it("answers 403 instead of throwing when a staff download is refused for 2FA", async () => {
+    const w = await formWorld();
+    const { h, school } = w;
+    const fileId = await uploadScan(w);
+    await h.db
+      .update(fileAsset)
+      .set({ status: "clean" })
+      .where(eq(fileAsset.id, fileId));
+    await h.seed.grant(
+      { id: school.coordinator.userId },
+      { role: "staff_admin", scope: { type: "global" } }
+    );
+
+    // Staff without a second factor enrolled → 403 enrolment_required, not 500.
+    expect(
+      await downloadRequest(h.as(school.coordinator.actor), fileId)
+    ).toEqual({
+      status: 403,
+      body: { error: "enrolment_required" },
+    });
+
+    // Enrolled but not verified in this session → 403 second_factor_required.
+    await h.seed.authenticator({ id: school.coordinator.userId });
+    expect(
+      await downloadRequest(h.as(school.coordinator.actor), fileId)
+    ).toEqual({
+      status: 403,
+      body: { error: "second_factor_required" },
+    });
+
+    // Step-up refusal is also answered 403 instead of propagating.
+    const stepUpUseCases: UseCases = {
+      ...h.as(school.coordinator.actor),
+      getFileDownloadUrl: async () => {
+        throw new DomainError("step_up_required", "step up required");
+      },
+    };
+    expect(await downloadRequest(stepUpUseCases, fileId)).toEqual({
+      status: 403,
+      body: { error: "step_up_required" },
+    });
+
+    // Once 2FA is passed in the session, delivery works as before.
+    await h.passSecondFactor(school.coordinator.actor);
+    expect(
+      await downloadRequest(h.as(school.coordinator.actor), fileId)
+    ).toEqual({
+      status: 302,
+      location: expect.any(String),
+    });
   });
 });
 
