@@ -104,9 +104,9 @@ export function needsSecondApprover(
         thresholdMinor: bigint;
       }
 ): boolean {
-  if (input.operation === "period_lock" || input.operation === "period_unlock")
-    return true;
-  return input.totalMinor > input.thresholdMinor;
+  if (input.operation === "manual_entry" || input.operation === "reversal")
+    return input.totalMinor > input.thresholdMinor;
+  return true;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

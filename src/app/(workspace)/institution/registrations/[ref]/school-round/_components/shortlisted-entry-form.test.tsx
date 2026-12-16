@@ -81,17 +81,15 @@ function makeFormData(file: File): FormData {
   return data;
 }
 
-function makeDeps(
-  overrides: Partial<ShortlistedSubmitDeps> = {}
-): ShortlistedSubmitDeps & {
-  start: ReturnType<typeof vi.fn<ShortlistedSubmitDeps["start"]>>;
-  complete: ReturnType<typeof vi.fn<ShortlistedSubmitDeps["complete"]>>;
-  submitEssay: ReturnType<typeof vi.fn<ShortlistedSubmitDeps["submitEssay"]>>;
-  put: ReturnType<typeof vi.fn<ShortlistedSubmitDeps["put"]>>;
-  readVideoLength: ReturnType<
-    typeof vi.fn<ShortlistedSubmitDeps["readVideoLength"]>
+type MockShortlistedSubmitDeps = {
+  [K in keyof ShortlistedSubmitDeps]: ReturnType<
+    typeof vi.fn<ShortlistedSubmitDeps[K]>
   >;
-} {
+};
+
+function makeDeps(
+  overrides: Partial<MockShortlistedSubmitDeps> = {}
+): MockShortlistedSubmitDeps {
   return {
     start: vi.fn<ShortlistedSubmitDeps["start"]>(async () => ({
       ok: true,

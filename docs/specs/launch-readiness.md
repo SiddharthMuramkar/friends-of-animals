@@ -1316,6 +1316,7 @@ _(Empty)_
 - 2026-12-16: D10 DONE — added `/institution/certificates`, a top-level Certificates link on `/institution` & workspace nav, and verified coordinator/admin per-student PDF downloads via `/api/certificates/[id]/pdf`.
 - 2026-12-16: D20 DONE — added unticked optional communication-consent checkbox on solo/guardian registration forms, E.164 international phone validation for non-India countries, and updated button copy to `"Participate as an Individual"`.
 - 2026-12-16: D14 DONE — added server use case, server action, and coordinator UI for typed essays under `shortlist_only` school rounds (working in production with `essay_pdf` off).
+- 2026-12-16: Mid-run checkpoint (`pnpm check`) passed: 977/977 test files, 11,755/11,755 tests, 0 typecheck/lint/format errors (after fixing 3 minor typecheck errors in `approval.ts`, `judging-guide/page.test.tsx`, and `shortlisted-entry-form.test.tsx`).
 
 ---
 

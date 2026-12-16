@@ -35,7 +35,6 @@ async function realGuideResult(): Promise<GetJudgingGuideResult> {
     scope: { type: "institution", id: institutionId },
   });
   const competition = await seedCompetition(h, {
-    code: "PAWS27",
     name: "Paws for Kindness",
     disciplines: ["drawing", "painting"],
   });
