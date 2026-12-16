@@ -252,7 +252,6 @@ describe("FoA round advancement notices (D6)", () => {
     const h = await createHarness();
     // Create an adult solo entry in an individuals competition.
     const adult = await confirmedAdult(h, {
-      participationMode: "individuals_only",
       disciplines: ["photography"],
       ageGroups: [
         { label: "6–12", minAge: 6, maxAge: 12 },

@@ -210,6 +210,7 @@ describe("certificate-ready notices for schools and school families (D8)", () =>
       const linkedGuardian = await h.seed.guardian({
         name: "Linked Guardian D8",
         email: "linked-guardian-d8@example.test",
+        children: [],
       });
       linkedGuardianEmail = linkedGuardian.account.email;
       await h.db.insert(guardianLink).values({
