@@ -125,7 +125,7 @@ export function ApplyForm({
         {invalid("interests") ? (
           <FieldError id="interests-error">{labels.interests.error}</FieldError>
         ) : null}
-        <div className="grid gap-1 sm:grid-cols-2">
+        <div className="grid gap-1 pointer-coarse:gap-2.5 sm:grid-cols-2">
           {interests.map((interest) => (
             <label key={interest.value} className={CHOICE}>
               <input
@@ -164,7 +164,7 @@ export function ApplyForm({
           {days.map((day) => (
             <fieldset key={day.value} className="flex flex-col gap-1">
               <legend className="font-semibold text-ink">{day.label}</legend>
-              <div className="flex flex-wrap gap-x-6">
+              <div className="flex flex-wrap gap-x-6 pointer-coarse:gap-y-2.5">
                 {parts.map((part) => {
                   const slot = `${day.value}:${part.value}`;
                   return (

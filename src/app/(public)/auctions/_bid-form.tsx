@@ -100,17 +100,20 @@ export async function BidForm({
               }
             />
           </div>
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 pointer-coarse:items-center">
             <input
               type="checkbox"
-              className="mt-1 size-5 accent-current"
+              className="mt-1 size-5 accent-current pointer-coarse:mt-0"
               id="bid-adult"
               name="adult"
               aria-invalid={declarationError || undefined}
               aria-describedby={declarationError ? "bid-response" : undefined}
               required
             />
-            <label htmlFor="bid-adult" className="text-ink">
+            <label
+              htmlFor="bid-adult"
+              className="text-ink pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+            >
               {t("declaration")}
             </label>
           </div>

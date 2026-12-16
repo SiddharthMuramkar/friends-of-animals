@@ -69,7 +69,10 @@ export function StartForm({
           error={state.panError}
         />
       ) : null}
-      <label htmlFor="monthly-adult" className="flex items-start gap-3">
+      <label
+        htmlFor="monthly-adult"
+        className="flex items-start gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center"
+      >
         <input
           id="monthly-adult"
           type="checkbox"
@@ -79,7 +82,10 @@ export function StartForm({
         />
         {labels.adult}
       </label>
-      <label htmlFor="monthly-indian" className="flex items-start gap-3">
+      <label
+        htmlFor="monthly-indian"
+        className="flex items-start gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center"
+      >
         <input
           id="monthly-indian"
           type="checkbox"
@@ -89,7 +95,10 @@ export function StartForm({
         />
         {labels.indian}
       </label>
-      <label htmlFor="monthly-wall" className="flex items-start gap-3">
+      <label
+        htmlFor="monthly-wall"
+        className="flex items-start gap-3 pointer-coarse:min-h-11 pointer-coarse:items-center"
+      >
         <input
           id="monthly-wall"
           type="checkbox"

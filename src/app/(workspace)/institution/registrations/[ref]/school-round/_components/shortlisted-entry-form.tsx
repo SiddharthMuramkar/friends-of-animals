@@ -249,7 +249,7 @@ export function ShortlistedEntryForm({
               : labels.photoHint
           }
         />
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-2 pointer-coarse:gap-2.5">
           <legend className="font-semibold text-ink">
             {labels.declarations}
           </legend>
