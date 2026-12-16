@@ -296,7 +296,6 @@ describe("ClamAV snapshot automatic refresh (B3)", () => {
       })
     );
 
-    h.errors.reported.length = 0;
     const broken = fakeBuilder({ failUpdate: true });
     await expect(
       runScheduledClamavRefresh(
@@ -312,6 +311,7 @@ describe("ClamAV snapshot automatic refresh (B3)", () => {
         }
       )
     ).rejects.toThrow("ClamAV signatures refresh failed: update");
+    expect(h.errors.reported).toHaveLength(2);
     expect(h.errors.reported).toContainEqual(
       expect.objectContaining({
         message: "ClamAV signatures refresh failed: update",

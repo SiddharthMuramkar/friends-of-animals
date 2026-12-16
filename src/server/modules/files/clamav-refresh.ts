@@ -206,7 +206,7 @@ const defaultBuilderFactory: ClamavRefreshBuilderFactory = ({
  * loudly on the final attempt and rethrows.
  */
 export async function runScheduledClamavRefresh(
-  deps: ScheduleDeps,
+  deps: Pick<ScheduleDeps, "db" | "clock" | "errors">,
   job: ScheduleJob | undefined,
   {
     env,
