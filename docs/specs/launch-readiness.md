@@ -614,14 +614,20 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D2. Uploads must match the contest's categories
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/entries/use-cases/start-entry-upload.ts:143-147` checks disciplines only, never `competition_category`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/entries/registration-facts.ts`, `src/server/modules/entries/use-cases/start-entry-upload.ts:143-147`, `src/server/modules/entries/use-cases/submit-essay-text.ts`.
 - **Do:** reject an upload whose category the contest doesn't allow or that doesn't match the registration.
 - **Tests:** right category → OK; wrong category → refused with a clear error.
 - **Files touched:**
+  - `src/server/modules/entries/registration-facts.ts`
+  - `src/server/modules/entries/use-cases/start-entry-upload.ts`
+  - `src/server/modules/entries/use-cases/submit-essay-text.ts`
+  - `src/server/modules/entries/use-cases/entry-category.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/entries/use-cases/entry-category.test.ts` (4 tests covering individual, essay text + PDF, coordinator school uploads, disallowed/other-contest categories, auto-selection, and existing-entry defensive check).
+- **Commit:** `D2: enforce competition_category match on entry uploads and essays`
 - **Notes:**
+  - Filtered `submissionFacts().competition.disciplines` against `competition_category` rows for `(registration.competitionId, registration.ageGroupId)` (preserving order) and added defensive `facts.competition.disciplines.includes(chosen.discipline)` guards in `start-entry-upload.ts` and `submit-essay-text.ts` returning `"discipline_not_offered"`.
 
 #### D3. Editing categories or age groups after registrations no longer crashes
 
@@ -1026,6 +1032,7 @@ _(Empty)_
 - 2026-12-16: C3 DONE — added full in-process PGlite physical-originals journey test (`src/server/journeys/c3-originals-route.test.ts`). Track C complete!
 - 2026-12-16: B1 DONE — wired hosted `stamping.render` consumer (`vercel-worker.ts`, `vercel-media-worker.ts`, `api/queues/media/route.ts`, `hosted-stamp.ts`) and hid "Prepare share image" when `stamping` capability is off.
 - 2026-12-16: B4 DONE — fixed `disciplineOffered` capability checks in `competitions/manage.ts` and admin new/edit competition pages; added end-to-end video + essay-PDF capability tests (`media-capabilities-e2e.test.ts`).
+- 2026-12-16: D2 DONE — filtered entry submission disciplines by `competition_category` for `(competitionId, ageGroupId)` with defensive guards in `start-entry-upload.ts` and `submit-essay-text.ts`.
 
 ---
 

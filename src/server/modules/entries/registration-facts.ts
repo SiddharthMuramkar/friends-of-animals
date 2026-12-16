@@ -21,6 +21,7 @@ import type { Role } from "../../access/domain/roles";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
+  competitionCategory,
   competitionKeyDate,
   entry,
   institutionRegistration,
@@ -44,6 +45,7 @@ export type SubmissionFacts = {
     code: string;
     name: string;
     slug: string;
+    /** Disciplines offered by the competition for this registration's age group. */
     disciplines: readonly Discipline[];
     /** Null until both its dates are set. */
     window: SubmissionWindow | null;
@@ -184,6 +186,7 @@ export async function submissionFacts(
     .select({
       registrationId: registration.id,
       status: registration.status,
+      ageGroupId: registration.ageGroupId,
       participantProfileId: registration.participantProfileId,
       participantName: participantProfile.fullName,
       competitionId: competition.id,
@@ -201,6 +204,19 @@ export async function submissionFacts(
     .where(eq(registration.id, registrationId));
   if (!row) return null;
   const windows = await submissionWindows(db, [row.competitionId]);
+  const categories = await db
+    .select({ discipline: competitionCategory.discipline })
+    .from(competitionCategory)
+    .where(
+      and(
+        eq(competitionCategory.competitionId, row.competitionId),
+        eq(competitionCategory.ageGroupId, row.ageGroupId)
+      )
+    );
+  const offered = new Set(categories.map((category) => category.discipline));
+  const disciplines = row.disciplines.filter((discipline) =>
+    offered.has(discipline)
+  );
   return {
     registrationId: row.registrationId,
     status: row.status,
@@ -211,7 +227,7 @@ export async function submissionFacts(
       code: row.code,
       name: row.name,
       slug: row.slug,
-      disciplines: row.disciplines,
+      disciplines,
       window: windows.get(row.competitionId) ?? null,
     },
   };
