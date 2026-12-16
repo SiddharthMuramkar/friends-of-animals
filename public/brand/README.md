@@ -17,9 +17,11 @@ The FOA logo is a **registered mark**. Use these files as they are. Don't recolo
 | `foa-logo-watermark.png` | 1024 × 590, transparent | Full-colour watermark for stamping onto artwork photos (`StampSettings.logoAssetId`). Use it on light or mid-tone areas, because the wordmark is black. |
 | `foa-logo-watermark-white.png` | 1024 × 590, transparent | All-white watermark for dark photos. |
 | `foa-logo-watermark-black.png` | 1024 × 590, transparent | All-black watermark. Suggested use: very light photos. |
-| `favicon.svg` | vector, 64 × 64 viewBox | Scalable browser tab icon: warm-obsidian beveled squircle with three equal-height rounded vertical bars in FOA's Red, Green, and Blue brand colours. |
-| `favicon.ico` | 16, 24, 32, 48 px | Multi-size raster browser tab icon fallback with optically tuned 16 px and 24 px frames. A copy sits at `/favicon.ico`. |
-| `apple-touch-icon.png` | 180 × 180 | Opaque iOS / iPadOS home-screen icon: full-bleed dark ground with the recessed inner squircle and three FOA RGB bars centred inside iOS's native squircle mask. |
+| `favicon.svg` | vector, 64 × 64 viewBox | Scalable browser tab icon: the three F-O-A tiles alone on a transparent square for crisp high-DPI rendering on both light and dark tabs. |
+| `favicon.ico` | 16, 24, 32, 48 px | Multi-size raster browser tab icon fallback: transparent pixel-hinted F-O-A tiles with crisp 16 px / 24 px lettering and full paw detail from 32 px upwards. A copy sits at `/favicon.ico`. |
+| `apple-touch-icon.png` | 180 × 180 | Opaque iOS / iPadOS home-screen icon (and small-size watermark asset): the F-O-A tiles centred on `#FFFFFF` with margin for iOS's squircle mask. |
+| `icon-192.png` | 192 × 192 | Web App Manifest icon: the F-O-A tiles centred on `#FFFFFF`. |
+| `icon-512.png` | 512 × 512 | Web App Manifest icon: the F-O-A tiles centred on `#FFFFFF`. |
 | `foa-social-1200x630.png` | 1200 × 630 | Open Graph / Twitter preview image (`og:image`), the full logo. |
 | `foa-logo-source.png` | 368 × 219 | The original screenshot that the master was traced from. Kept for reference. Don't use it on the site. |
 
@@ -61,15 +63,15 @@ The derivations live in `scripts/brand-logo.ts`, and `scripts/brand-logo.test.ts
 - `darkModeLogo`: full-colour tiles and white letters with a white wordmark for dark UI surfaces.
 - `tilesOnly`: the master without the wordmark, cropped to the tiles.
 - `singleColour`: flat tiles and wordmark in one colour, with the letters and paw cut out by an SVG mask.
-- `appIconSvg`: dark warm-obsidian beveled squircle + three equal-height rounded vertical bars in FOA's Red, Green, and Blue colours (`favicon` and opaque `apple-touch` variants).
+- `faviconSvg` / `hintedTiles`: transparent browser tab icons built from `tilesOnly`, with whole-pixel gutters and hand-placed 16 px / 24 px bitmap letters for ICO frames.
 
 ## Browser tab & app icons
 
-At 16–48 px the full F-O-A letterforms and paw detail collapse into unreadable noise, so the browser tab and home-screen icon uses a clean, full-frame geometric emblem derived from FOA's three vertical RGB tiles:
+Small-size icons omit the `"Friends of Animals"` wordmark (approved by FOA) and use the three F-O-A tiles directly:
 
-- **`favicon.svg`:** scalable `64 × 64` dark warm-obsidian beveled squircle with a subtle top-center sheen and three equal-height rounded vertical bars in FOA's Red, Green, and Blue gradients. Serves modern high-DPI tabs crisply on both light and dark browser chrome.
-- **`favicon.ico`:** 16, 24, 32, and 48 px PNG-encoded fallback for legacy browsers and crawlers, with optically tuned 16 px and 24 px frames (`opticalSmall: true`) so the three coloured bars stay vivid and distinct at 1× density.
-- **`apple-touch-icon.png`:** 180 × 180 fully opaque dark ground so iOS/iPadOS applies its native squircle mask cleanly without dark corner artefacts.
+- **`favicon.svg`:** scalable `64 × 64` transparent canvas containing `tilesOnly`, serving modern high-DPI tabs cleanly on both light and dark browser chrome.
+- **`favicon.ico`:** 16, 24, 32, and 48 px transparent PNG-encoded fallback for legacy browsers and crawlers, pixel-hinted with whole-pixel gutters and outer margins (`hintedTiles`), using crisp bitmap `F O A` at 16–24 px and the full paw-in-hands vector from 32 px upwards.
+- **`apple-touch-icon.png` (180 × 180), `icon-192.png`, `icon-512.png`:** opaque `#FFFFFF` squares with the F-O-A tiles centred inside generous margins for iOS, Android, and PWA home screens.
 
 ## Uses FOA approved
 

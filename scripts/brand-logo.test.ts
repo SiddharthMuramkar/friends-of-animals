@@ -4,10 +4,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { SITE } from "../src/lib/site";
 import {
   type Artwork,
-  appIconSvg,
+  canvasSvg,
   darkModeLogo,
-  FAVICON_SIZES,
+  FAVICON_GRIDS,
+  faviconSvg,
   fullLogo,
+  hintedTiles,
+  type PixelGrid,
   parseMaster,
   singleColour,
   standaloneSvg,
@@ -290,9 +293,123 @@ describe("singleColour", () => {
   });
 });
 
-describe("appIconSvg", () => {
-  /** Scans the middle horizontal band and returns mean X of red, green, blue bar pixels. */
-  function barCentroids(pixels: Uint8Array, size: number) {
+describe("hintedTiles", () => {
+  /** RGBA pixels of a hinted icon, rendered at its own size. */
+  const renderIcon = (grid: PixelGrid) =>
+    new Resvg(
+      canvasSvg(
+        hintedTiles(master, grid),
+        { width: grid.size, height: grid.size, logoWidth: grid.size },
+        "test"
+      ),
+      { font: { loadSystemFonts: false } }
+    ).render();
+
+  it.each(FAVICON_GRIDS.map((grid) => [grid.size, grid] as const))(
+    "has transparent gutters, balanced margins, and distinct RGB tiles at %i px",
+    (_, grid) => {
+      const { size, tileWidth, tileHeight, gap } = grid;
+      const { pixels } = renderIcon(grid);
+      const left = (size - 3 * tileWidth - 2 * gap) / 2;
+      const top = (size - tileHeight) / 2;
+      expect(left).toBeGreaterThanOrEqual(1);
+      expect(gap).toBeGreaterThanOrEqual(1);
+      expect(Number.isInteger(left) && Number.isInteger(top)).toBe(true);
+
+      const tilePredicates = [isRedTile, isGreenTile, isBlueTile] as const;
+      const tileMatched = [0, 0, 0];
+      const tileWhite = [0, 0, 0];
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const [r, g, b, a] = pixels.subarray(i, i + 4);
+          const tile = Math.floor((x - left) / (tileWidth + gap));
+          const tileLeft = left + tile * (tileWidth + gap);
+          const inTile =
+            tile >= 0 &&
+            tile < 3 &&
+            x >= tileLeft &&
+            x < tileLeft + tileWidth &&
+            y >= top &&
+            y < top + tileHeight;
+
+          if (!inTile) {
+            expect(a, `outside pixel (${x},${y})`).toBe(0);
+            continue;
+          }
+
+          if (a === 255) {
+            if (tilePredicates[tile](r, g, b)) tileMatched[tile]++;
+            if (r >= 245 && g >= 245 && b >= 245) tileWhite[tile]++;
+          }
+        }
+      }
+
+      // Every tile renders its brand colour and white letter pixels.
+      for (const tile of [0, 1, 2]) {
+        expect(tileMatched[tile]).toBeGreaterThan(0);
+        expect(tileWhite[tile]).toBeGreaterThan(0);
+      }
+    }
+  );
+
+  it.each(
+    FAVICON_GRIDS.filter((grid) => grid.letters).map(
+      (grid) => [grid.size, grid] as const
+    )
+  )("draws the hand-placed letters pixel for pixel at %i px", (_, grid) => {
+    const { size, tileWidth, tileHeight, gap, letters } = grid;
+    const { pixels } = renderIcon(grid);
+    const left = Math.floor((size - (3 * tileWidth + 2 * gap)) / 2);
+    const top = Math.floor((size - tileHeight) / 2);
+    letters?.bitmaps.forEach((bitmap, tile) => {
+      const x0 =
+        left +
+        tile * (tileWidth + gap) +
+        Math.floor((tileWidth - bitmap[0].length) / 2);
+      bitmap.forEach((row, y) =>
+        row.split("").forEach((cell, x) => {
+          const i = ((top + letters.top + y) * size + x0 + x) * 4;
+          const white = [0, 1, 2, 3].every((c) => pixels[i + c] === 255);
+          expect(white, `tile ${tile}, row ${y}, column ${x}`).toBe(
+            cell === "X"
+          );
+        })
+      );
+    });
+  });
+
+  it("ships every generated frame at both public ICO paths", () => {
+    const ico = readFileSync(new URL("../public/favicon.ico", import.meta.url));
+    const brandIco = readFileSync(
+      new URL("../public/brand/favicon.ico", import.meta.url)
+    );
+    expect(brandIco).toEqual(ico);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    expect(ico.readUInt16LE(4)).toBe(FAVICON_GRIDS.length);
+    FAVICON_GRIDS.forEach((grid, index) => {
+      const entry = 6 + index * 16;
+      expect(ico[entry]).toBe(grid.size);
+      expect(ico[entry + 1]).toBe(grid.size);
+      const length = ico.readUInt32LE(entry + 8);
+      const offset = ico.readUInt32LE(entry + 12);
+      expect(ico.subarray(offset, offset + length)).toEqual(
+        renderIcon(grid).asPng()
+      );
+    });
+  });
+
+  it("refuses tiles that don't fit the icon", () => {
+    expect(() =>
+      hintedTiles(master, { size: 16, tileWidth: 6, tileHeight: 7, gap: 0 })
+    ).toThrow(/fit/);
+  });
+});
+
+describe("faviconSvg and app icons", () => {
+  /** Scans the middle horizontal band and returns mean X of red, green, blue tile pixels. */
+  function tileCentroids(pixels: Uint8Array, size: number) {
     const sums = { r: 0, g: 0, b: 0 };
     const counts = { r: 0, g: 0, b: 0 };
     const yStart = Math.floor(size * 0.35);
@@ -302,13 +419,13 @@ describe("appIconSvg", () => {
         const i = (y * size + x) * 4;
         const [r, g, b, a] = pixels.subarray(i, i + 4);
         if (a < 200) continue;
-        if (r > 130 && r - g > 70 && r - b > 70) {
+        if (isRedTile(r, g, b)) {
           sums.r += x;
           counts.r++;
-        } else if (g > 110 && g - r > 60 && g - b > 60) {
+        } else if (isGreenTile(r, g, b)) {
           sums.g += x;
           counts.g++;
-        } else if (b > 140 && b - r > 70 && b - g > 60) {
+        } else if (isBlueTile(r, g, b)) {
           sums.b += x;
           counts.b++;
         }
@@ -324,86 +441,75 @@ describe("appIconSvg", () => {
     };
   }
 
-  it.each(FAVICON_SIZES)(
-    "renders a dark squircle with transparent corners and three distinct RGB bars at %i px",
-    (size) => {
-      const rendered = renderSvg(
-        appIconSvg("favicon", SITE.name, { opticalSmall: size <= 24 }),
-        size
-      );
-      const { pixels } = rendered;
-      const alphaAt = (x: number, y: number) => pixels[(y * size + x) * 4 + 3];
-
-      // Outer corners are transparent so the squircle floats cleanly on tabs.
-      expect(alphaAt(0, 0)).toBe(0);
-      expect(alphaAt(size - 1, 0)).toBe(0);
-      expect(alphaAt(0, size - 1)).toBe(0);
-      expect(alphaAt(size - 1, size - 1)).toBe(0);
-
-      // Center interior is opaque.
-      expect(alphaAt(Math.floor(size / 2), Math.floor(size / 2))).toBe(255);
-
-      // Distinct Red, Green, Blue bars in left-to-right order.
-      const bars = barCentroids(pixels, size);
-      expect(bars.counts.r).toBeGreaterThan(0);
-      expect(bars.counts.g).toBeGreaterThan(0);
-      expect(bars.counts.b).toBeGreaterThan(0);
-      expect(bars.x.r).toBeLessThan(bars.x.g);
-      expect(bars.x.g).toBeLessThan(bars.x.b);
-    }
-  );
-
-  it("renders apple-touch as 100% opaque 180×180 with three distinct RGB bars", () => {
-    const rendered = renderSvg(appIconSvg("apple-touch", SITE.name), 180);
-    expect(rendered.width).toBe(180);
-    expect(rendered.height).toBe(180);
-
-    let nonOpaque = 0;
-    for (let i = 3; i < rendered.pixels.length; i += 4) {
-      if (rendered.pixels[i] !== 255) nonOpaque++;
-    }
-    expect(nonOpaque).toBe(0);
-
-    const bars = barCentroids(rendered.pixels, 180);
-    expect(bars.counts.r).toBeGreaterThan(100);
-    expect(bars.counts.g).toBeGreaterThan(100);
-    expect(bars.counts.b).toBeGreaterThan(100);
-    expect(bars.x.r).toBeLessThan(bars.x.g);
-    expect(bars.x.g).toBeLessThan(bars.x.b);
-  });
-
-  it("ships matching favicon.svg, multi-size ICO at both paths, and apple-touch-icon.png", () => {
+  it("renders favicon.svg as transparent F-O-A tiles and matches the committed file", () => {
+    const svg = faviconSvg(master, SITE.name);
     const committedSvg = readFileSync(
       new URL("../public/brand/favicon.svg", import.meta.url),
       "utf8"
     );
-    expect(committedSvg).toBe(appIconSvg("favicon", SITE.name) + "\n");
+    expect(committedSvg).toBe(svg + "\n");
+    expect(svg).not.toContain('id="wordmark"');
+    expect(svg).toContain('id="tiles"');
+    expect(svg).toContain('id="letters"');
 
-    const ico = readFileSync(new URL("../public/favicon.ico", import.meta.url));
-    const brandIco = readFileSync(
-      new URL("../public/brand/favicon.ico", import.meta.url)
-    );
-    expect(brandIco).toEqual(ico);
-    expect(ico.readUInt16LE(2)).toBe(1);
-    expect(ico.readUInt16LE(4)).toBe(FAVICON_SIZES.length);
-    FAVICON_SIZES.forEach((size, index) => {
-      const entry = 6 + index * 16;
-      expect(ico[entry]).toBe(size);
-      expect(ico[entry + 1]).toBe(size);
-      const length = ico.readUInt32LE(entry + 8);
-      const offset = ico.readUInt32LE(entry + 12);
-      const expectedPng = renderSvg(
-        appIconSvg("favicon", SITE.name, { opticalSmall: size <= 24 }),
-        size
-      ).asPng();
-      expect(ico.subarray(offset, offset + length)).toEqual(expectedPng);
-    });
+    const { pixels } = renderSvg(svg, 64);
+    const alphaAt = (x: number, y: number) => pixels[(y * 64 + x) * 4 + 3];
 
-    const committedTouch = readFileSync(
-      new URL("../public/brand/apple-touch-icon.png", import.meta.url)
-    );
-    expect(committedTouch).toEqual(
-      renderSvg(appIconSvg("apple-touch", SITE.name), 180).asPng()
-    );
+    // Transparent above and below the tiles (no dark or white box on tabs).
+    expect(alphaAt(0, 0)).toBe(0);
+    expect(alphaAt(63, 0)).toBe(0);
+    expect(alphaAt(0, 63)).toBe(0);
+    expect(alphaAt(63, 63)).toBe(0);
+
+    const centroids = tileCentroids(pixels, 64);
+    expect(centroids.counts.r).toBeGreaterThan(50);
+    expect(centroids.counts.g).toBeGreaterThan(50);
+    expect(centroids.counts.b).toBeGreaterThan(50);
+    expect(centroids.x.r).toBeLessThan(centroids.x.g);
+    expect(centroids.x.g).toBeLessThan(centroids.x.b);
   });
+
+  it.each([
+    { filename: "apple-touch-icon.png", size: 180, logoWidth: 156 },
+    { filename: "icon-192.png", size: 192, logoWidth: 164 },
+    { filename: "icon-512.png", size: 512, logoWidth: 440 },
+  ] as const)(
+    "ships $filename as opaque white $size×$size with FOA tiles matching the generator",
+    ({ filename, size, logoWidth }) => {
+      const rendered = new Resvg(
+        canvasSvg(
+          tilesOnly(master),
+          { width: size, height: size, logoWidth, background: "#FFFFFF" },
+          SITE.name
+        ),
+        { font: { loadSystemFonts: false } }
+      ).render();
+
+      expect(rendered.width).toBe(size);
+      expect(rendered.height).toBe(size);
+
+      // Read `pixels` once (resvg exposes it as a getter that copies from native memory).
+      const { pixels } = rendered;
+
+      // Fully opaque with white corners (no dark squircle background).
+      let nonOpaque = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] !== 255) nonOpaque++;
+      }
+      expect(nonOpaque).toBe(0);
+      expect([...pixels.subarray(0, 4)]).toEqual([255, 255, 255, 255]);
+
+      const centroids = tileCentroids(pixels, size);
+      expect(centroids.counts.r).toBeGreaterThan(100);
+      expect(centroids.counts.g).toBeGreaterThan(100);
+      expect(centroids.counts.b).toBeGreaterThan(100);
+      expect(centroids.x.r).toBeLessThan(centroids.x.g);
+      expect(centroids.x.g).toBeLessThan(centroids.x.b);
+
+      const committed = readFileSync(
+        new URL(`../public/brand/${filename}`, import.meta.url)
+      );
+      expect(committed.equals(rendered.asPng())).toBe(true);
+    }
+  );
 });

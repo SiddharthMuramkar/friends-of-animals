@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { Logo } from "@/components/logo";
 import { buttonStyles } from "@/components/site/button-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { clsx } from "clsx";
@@ -100,6 +101,7 @@ export function DesktopNav(props: {
 }
 
 type MenuLabels = {
+  home: string;
   menu: string;
   close: string;
   nav: string;
@@ -245,7 +247,15 @@ export function MobileMenu({
           "m-0 ms-auto h-dvh max-h-dvh w-[min(24rem,100%)] max-w-none overflow-y-auto overscroll-contain border-s border-border bg-background p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[rgb(23_21_17/0.5)] open:flex open:flex-col"
         )}
       >
-        <div className="flex shrink-0 items-center justify-end border-b border-border px-3 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-3 sm:px-5">
+          <SiteLink
+            href="/"
+            aria-label={labels.home}
+            onClick={close}
+            className="min-w-0 rounded-xl"
+          >
+            <Logo className="h-9 w-auto max-w-full object-contain object-left" />
+          </SiteLink>
           <button
             type="button"
             {...({ command: "close", commandfor: MENU_ID } as object)}
