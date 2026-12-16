@@ -5,8 +5,8 @@
 // with its Entry ID; a later one (after a failed file, or to replace the
 // photo) supersedes any upload still being checked and waits to replace the
 // live file, while the entry keeps its status. No upload outcome moves the
-// entry (./domain/submission.ts treats every one as a replacement's): it
-// goes on to FOA by the school round's promotion.
+// entry (it goes on to FOA by the school round's promotion), though its
+// first live file still emits `entry.submitted` once for the family receipt.
 //
 // Loads under plain Node: relative imports only.
 

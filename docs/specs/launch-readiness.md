@@ -652,14 +652,20 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D5. A receipt for shortlist-only uploads
 
-- **Status:** TODO
-- **Where (unverified):** under `shortlist_only`, entries are created straight in `school_shortlisted` and never emit `entry.submitted` (`src/server/modules/entries/shortlisted-entry.ts:70`, `src/server/modules/entries/family-receipt.ts:14`).
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/entries/domain/submission.ts`, `src/server/modules/entries/store.ts`, `src/server/modules/entries/shortlisted-entry.ts`, `src/server/modules/entries/family-receipt.ts`.
 - **Do:** send the same receipt as other uploads, through the existing notification path.
 - **Tests:** a shortlist-only upload emits the receipt exactly once.
 - **Files touched:**
+  - `src/server/modules/entries/domain/submission.ts`
+  - `src/server/modules/entries/store.ts`
+  - `src/server/modules/entries/shortlisted-entry.ts`
+  - `src/server/modules/entries/shortlisted-entry-receipt.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/entries/shortlisted-entry-receipt.test.ts` (5 tests: 2 pure `decideFileOutcome` unit tests + 3 integration tests verifying first live shortlist-only upload emits `entry.submitted` and delivers privacy-safe family receipt once, retry after failed scan emits once, post-finalisation upload emits once, and replacements/replays never duplicate).
+- **Commit:** `D5: emit entry.submitted receipt once for shortlist-only uploads`
 - **Notes:**
+  - Added `becameLive?: boolean` to `EntrySnapshot["files"]` (from `becameLiveAt !== null`) so `decideFileOutcome` emits `"entry.submitted"` on the first live file for `school_shortlisted` entries without altering entry status (`entry: null`), preserving `promoteShortlistedEntry` and idempotency across replacements/re-deliveries.
 
 #### D6. Tell families when an entry moves up a FoA round
 
@@ -1033,6 +1039,7 @@ _(Empty)_
 - 2026-12-16: B1 DONE — wired hosted `stamping.render` consumer (`vercel-worker.ts`, `vercel-media-worker.ts`, `api/queues/media/route.ts`, `hosted-stamp.ts`) and hid "Prepare share image" when `stamping` capability is off.
 - 2026-12-16: B4 DONE — fixed `disciplineOffered` capability checks in `competitions/manage.ts` and admin new/edit competition pages; added end-to-end video + essay-PDF capability tests (`media-capabilities-e2e.test.ts`).
 - 2026-12-16: D2 DONE — filtered entry submission disciplines by `competition_category` for `(competitionId, ageGroupId)` with defensive guards in `start-entry-upload.ts` and `submit-essay-text.ts`.
+- 2026-12-16: D5 DONE — emitted `entry.submitted` once when a shortlist-only entry's first file becomes live (`submission.ts`, `store.ts`, `shortlisted-entry-receipt.test.ts`).
 
 ---
 
