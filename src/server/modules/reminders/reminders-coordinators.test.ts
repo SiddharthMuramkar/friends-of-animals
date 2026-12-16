@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
-import { messageDelivery } from "@/server/db/schema";
+import { messageDelivery, userRole } from "@/server/db/schema";
 import { listFailedDeliveries } from "@/server/outbox";
 import { createHarness } from "@/test/harness";
 
@@ -80,6 +80,72 @@ describe("the submission reminder for schools", () => {
       "asha@example.test",
       "kavita@example.test",
     ]);
+  });
+
+  it("reminds an admin-only school without a separate coordinator", async () => {
+    const h = await createHarness();
+    const world = await reminderWorld(h, { school: false });
+    await world.add.school({
+      name: "Admin Only School",
+      coordinators: [],
+      admins: [{ name: "Priya Nair", email: "priya@example.test" }],
+      students: [
+        {
+          fullName: "Aanya Rao",
+          dateOfBirth: "2017-01-01",
+          guardian: {
+            name: "Kiran Rao",
+            email: "kiran@example.test",
+            phone: "+919000000303",
+          },
+          status: "confirmed",
+        },
+      ],
+    });
+    await scheduleFor(h, world.competitionId);
+
+    h.clock.set(hoursBefore(72));
+    await h.drain();
+
+    const expected = [
+      "asha@example.test",
+      "kavita@example.test",
+      "priya@example.test",
+    ];
+    expect(remindedByEmail(h)).toEqual(expected);
+    expect(await remindedInApp(h)).toEqual(expected);
+  });
+
+  it("reminds a user holding both institution_admin and institution_coordinator only once", async () => {
+    const h = await createHarness();
+    const world = await reminderWorld(h, { school: true });
+    const school = world.school!;
+    // hillSchool's founder Meera holds both institution_admin and institution_coordinator.
+    const roles = await h.db
+      .select({ role: userRole.role })
+      .from(userRole)
+      .where(
+        and(
+          eq(userRole.userId, school.admin.id),
+          eq(userRole.scopeId, school.institutionId)
+        )
+      );
+    expect(roles.map((r) => r.role).sort()).toEqual([
+      "institution_admin",
+      "institution_coordinator",
+    ]);
+    await scheduleFor(h, world.competitionId);
+
+    h.clock.set(hoursBefore(72));
+    await h.drain();
+
+    const expected = [
+      "asha@example.test",
+      "kavita@example.test",
+      "meera@example.test",
+    ];
+    expect(remindedByEmail(h)).toEqual(expected);
+    expect(await remindedInApp(h)).toEqual(expected);
   });
 });
 

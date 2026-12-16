@@ -8,6 +8,10 @@ import type { Grant } from "@/server/access/domain/roles";
 import type { Actor } from "@/server/actor";
 import { participantProfile, registration } from "@/server/db/schema";
 import {
+  signedInStaff,
+  validRegistration,
+} from "@/server/modules/institutions/testing";
+import {
   adultForm,
   openToIndividuals,
   type OpenCompetition,
@@ -15,7 +19,7 @@ import {
 import { setInstitutionFee } from "@/server/modules/payments/testing";
 import { acceptSyntheticSchoolDeclaration } from "@/server/modules/registration/testing";
 import type { Harness } from "@/test/harness";
-import { makeCoordinator, seedInstitution } from "@/test/institutions";
+import { makeCoordinator } from "@/test/institutions";
 
 import { isUnder18On } from "./domain/age";
 import type { AnnouncementContentInput } from "./domain/content";
@@ -191,24 +195,61 @@ export function registrants(h: Harness, competition: OpenCompetition) {
     async school(options: {
       name: string;
       coordinators: { name: string; email: string }[];
+      admins?: { name: string; email: string }[];
       students: SchoolStudent[];
     }) {
-      const { institution } = await seedInstitution(h, { name: options.name });
+      const firstPerson = options.admins?.[0] ?? options.coordinators[0];
+      if (!firstPerson) {
+        throw new Error(
+          "A test school needs at least one coordinator or admin"
+        );
+      }
+      const founder = await h.seed.member(firstPerson);
+      const founderActor = await h.signIn(founder);
+      const created = await h
+        .as(founderActor)
+        .registerInstitution(validRegistration({ name: options.name }));
+      if (!created.ok) {
+        throw new Error(`Could not register institution: ${created.error}`);
+      }
+      const institutionId = created.institutionId;
+      const staff = h.as(await signedInStaff(h));
+      const verified = await staff.decideInstitution({
+        institutionId,
+        decision: "verify",
+        reason: "Checked the school's records",
+      });
+      if (!verified.ok) {
+        throw new Error(`Could not verify institution: ${verified.error}`);
+      }
+      await h.drain();
+      const admins = [founder];
+      for (const details of options.admins?.slice(1) ?? []) {
+        const extra = await h.seed.member(details);
+        await h.seed.grant(extra, {
+          role: "institution_admin",
+          scope: { type: "institution", id: institutionId },
+        });
+        admins.push(extra);
+      }
       const coordinators = [];
-      for (const details of options.coordinators) {
-        const teacher = await h.seed.member(details);
-        await makeCoordinator(h, teacher, institution.id);
+      for (const [index, details] of options.coordinators.entries()) {
+        const teacher =
+          !options.admins?.length && index === 0
+            ? founder
+            : await h.seed.member(details);
+        await makeCoordinator(h, teacher, institutionId);
         coordinators.push(teacher);
       }
-      const coordinator = h.as(await h.signIn(coordinators[0]!));
-      const registered = await coordinator.registerInstitutionForCompetition({
-        institutionId: institution.id,
+      const operator = h.as(await h.signIn(coordinators[0] ?? admins[0]!));
+      const registered = await operator.registerInstitutionForCompetition({
+        institutionId,
         competitionId: competition.id,
       });
       if (!registered.ok)
         throw new Error(`Could not register school: ${registered.error}`);
       const school = {
-        institutionId: institution.id,
+        institutionId,
         reference: registered.reference,
       };
       const students = new Map<SchoolStudent, { registrationId: string }>();
@@ -222,7 +263,7 @@ export function registrants(h: Harness, competition: OpenCompetition) {
           phone: "+919000000505",
           email: null,
         };
-        const enrolled = await coordinator.enrolStudent({
+        const enrolled = await operator.enrolStudent({
           ...school,
           student: {
             fullName: student.fullName,
@@ -259,7 +300,7 @@ export function registrants(h: Harness, competition: OpenCompetition) {
             .where(eq(participantProfile.id, row!.profileId));
         }
         if (student.status === "withdrawn") {
-          const withdrawn = await coordinator.withdrawStudent({
+          const withdrawn = await operator.withdrawStudent({
             ...school,
             registrationId,
           });
@@ -273,12 +314,12 @@ export function registrants(h: Harness, competition: OpenCompetition) {
       );
       for (const student of confirmed) await enrol(student);
       if (confirmed.length > 0) {
-        await acceptSyntheticSchoolDeclaration(h, coordinator, {
+        await acceptSyntheticSchoolDeclaration(h, operator, {
           institutionId: school.institutionId,
           registrationId: registered.registrationId,
         });
         await setInstitutionFee(h, { competition }, 0n);
-        const paid = await coordinator.payInstitutionFees(school);
+        const paid = await operator.payInstitutionFees(school);
         if (
           !paid.ok ||
           paid.kind !== "confirmed_free" ||
@@ -295,6 +336,8 @@ export function registrants(h: Harness, competition: OpenCompetition) {
       return {
         ...school,
         institutionRegistrationId: registered.registrationId,
+        admin: founder,
+        admins,
         coordinators,
         students: options.students.map((student) => students.get(student)!),
       };

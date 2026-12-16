@@ -300,15 +300,23 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A4. Single-person schools get no announcements or reminders
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** the audience query picks only `institution_coordinator`, so a school whose only user is an `institution_admin` gets nothing.
-- **Where (unverified):** `src/server/modules/announcements/load-audience.ts:163`. Check that `src/server/modules/reminders/schedule.ts` uses the same audience; fix it too if not.
+- **Where (verified):** `src/server/modules/announcements/load-audience.ts:156-170` filtered `userRole.role` by `eq(..., "institution_coordinator")` only. `src/server/modules/reminders/run-reminder.ts` uses `loadRosterDeliveryPlan` -> `loadAnnouncementAudience` (no other reminder file queried `institution_coordinator` directly).
 - **Do:** include both roles. One message per person, even if they hold both roles.
 - **Tests:** an admin-only school receives; coordinators still receive; a person with both roles gets one message.
 - **Files touched:**
+  - `src/server/modules/announcements/load-audience.ts`
+  - `src/server/modules/announcements/testing.ts`
+  - `src/server/modules/announcements/audience.test.ts`
+  - `src/server/modules/reminders/reminders-coordinators.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/announcements/audience.test.ts`: verifies an admin-only school receives announcements, coordinators still receive, and a user holding both `institution_admin` and `institution_coordinator` receives one message.
+  - `src/server/modules/reminders/reminders-coordinators.test.ts`: verifies an admin-only school receives submission reminders and a user holding both roles receives one reminder.
+- **Commit:** `A4: include institution_admin in announcement and reminder audience`
 - **Notes:**
+  - Updated `coordinatorIds()` in `src/server/modules/announcements/load-audience.ts` to use `selectDistinct` with `inArray(userRole.role, ["institution_coordinator", "institution_admin"])`, matching `src/server/modules/competitions/cancellation-message.ts`.
+  - Updated `announcements/testing.ts` `school()` helper so the named founder (`admins[0] ?? coordinators[0]`) registers and is verified as `institution_admin` instead of spawning an extra unnamed `test-member-N` admin, and updated 14 existing count assertions in `audience.test.ts` where `registeredSchool()` seeds both a separate `admin` and `coordinator` (`coordinators: 1 -> 2`) per Never 8.
 
 #### A5. The kid's dashboard shows no results
 
@@ -891,6 +899,7 @@ _(Empty)_
 - 2026-12-16: A1 DONE — individuals-only contests advance `registration_closed -> school_judging -> foa_judging` at `submissions_close` (including stuck contests on next schedule run).
 - 2026-12-16: A2 DONE — home page and announcement banner read real published competitions via cached `listPublishedCompetitions` read model (no sample data in production).
 - 2026-12-16: A3 DONE — withdrawing `participation` consent unpublishes gallery items, runs durable purge, removes social exports, and withholds public credits on results/certificates for both individual and school routes.
+- 2026-12-16: A4 DONE — announcements and reminders now reach `institution_admin` and `institution_coordinator` (deduplicated per user).
 
 ---
 

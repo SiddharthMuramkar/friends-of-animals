@@ -1,8 +1,12 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { parsePhoneNumber } from "@/lib/phone";
-import { notificationPreference, registration } from "@/server/db/schema";
+import {
+  notificationPreference,
+  registration,
+  userRole,
+} from "@/server/db/schema";
 import { planDelivery } from "@/server/modules/notifications/domain/delivery-plan";
 import {
   adultForm,
@@ -143,10 +147,10 @@ describe("loadAnnouncementAudience", () => {
     const plan = await audience(h, school.competition.id, { smsEnabled: true });
 
     expect(plan.counts).toEqual({
-      recipients: 3,
+      recipients: 4,
       participants: 2,
       guardians: 0,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 0,
     });
     expect(
@@ -197,10 +201,10 @@ describe("loadAnnouncementAudience", () => {
 
     const full = {
       counts: {
-        recipients: 3,
+        recipients: 4,
         participants: 2,
         guardians: 0,
-        coordinators: 1,
+        coordinators: 2,
         unreachable: 0,
       },
       unreachable: [],
@@ -212,10 +216,10 @@ describe("loadAnnouncementAudience", () => {
     };
     const subset = {
       counts: {
-        recipients: 2,
+        recipients: 3,
         participants: 1,
         guardians: 0,
-        coordinators: 1,
+        coordinators: 2,
         unreachable: 0,
       },
       unreachable: [],
@@ -268,10 +272,10 @@ describe("loadAnnouncementAudience", () => {
     const plan = await audience(h, school.competition.id, { smsEnabled: true });
 
     expect(plan.counts).toEqual({
-      recipients: 3,
+      recipients: 4,
       participants: 2,
       guardians: 0,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 0,
     });
     expect(
@@ -323,24 +327,24 @@ describe("loadAnnouncementAudience", () => {
     for (const phase of [beforeVerification, verified, linked]) {
       expect(phase.map(({ counts }) => counts)).toEqual([
         {
+          recipients: 4,
+          participants: 1,
+          guardians: 1,
+          coordinators: 2,
+          unreachable: 0,
+        },
+        {
           recipients: 3,
           participants: 1,
-          guardians: 1,
-          coordinators: 1,
-          unreachable: 0,
-        },
-        {
-          recipients: 2,
-          participants: 1,
           guardians: 0,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
         {
-          recipients: 2,
+          recipients: 3,
           participants: 0,
           guardians: 1,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
       ]);
@@ -372,10 +376,10 @@ describe("loadAnnouncementAudience", () => {
       guardianDeliveries: guardianDestinations(plan),
     }).toEqual({
       counts: {
-        recipients: 3,
+        recipients: 4,
         participants: 0,
         guardians: 2,
-        coordinators: 1,
+        coordinators: 2,
         unreachable: 0,
       },
       guardianDeliveries: [
@@ -405,10 +409,10 @@ describe("loadAnnouncementAudience", () => {
     expect(before).toEqual([
       {
         counts: {
-          recipients: 3,
+          recipients: 4,
           participants: 0,
           guardians: 2,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
         guardianDeliveries: [
@@ -419,10 +423,10 @@ describe("loadAnnouncementAudience", () => {
       },
       {
         counts: {
-          recipients: 2,
+          recipients: 3,
           participants: 0,
           guardians: 1,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
         guardianDeliveries: [
@@ -474,7 +478,7 @@ describe("loadAnnouncementAudience", () => {
       }))
     ).toEqual([
       {
-        recipients: 3,
+        recipients: 4,
         guardians: 2,
         guardianDeliveries: [
           `email:${FAMILY_EMAIL}`,
@@ -484,7 +488,7 @@ describe("loadAnnouncementAudience", () => {
         ],
       },
       {
-        recipients: 2,
+        recipients: 3,
         guardians: 1,
         guardianDeliveries: [
           `email:${FAMILY_EMAIL}`,
@@ -513,20 +517,20 @@ describe("loadAnnouncementAudience", () => {
     ).toEqual([
       {
         counts: {
-          recipients: 3,
+          recipients: 4,
           participants: 0,
           guardians: 2,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
         unreachable: [],
       },
       {
         counts: {
-          recipients: 2,
+          recipients: 3,
           participants: 0,
           guardians: 1,
-          coordinators: 1,
+          coordinators: 2,
           unreachable: 0,
         },
         unreachable: [],
@@ -572,11 +576,11 @@ describe("loadAnnouncementAudience", () => {
         deliveries: guardianDestinations(plan),
       }))
     ).toEqual([
-      { recipients: 3, guardians: 2, deliveries: direct },
-      { recipients: 3, guardians: 2, deliveries: direct },
-      { recipients: 2, guardians: 1, deliveries: direct },
+      { recipients: 4, guardians: 2, deliveries: direct },
+      { recipients: 4, guardians: 2, deliveries: direct },
+      { recipients: 3, guardians: 1, deliveries: direct },
       {
-        recipients: 3,
+        recipients: 4,
         guardians: 2,
         deliveries: [
           `email:${FAMILY_EMAIL}`,
@@ -626,10 +630,10 @@ describe("loadAnnouncementAudience", () => {
     const plan = await audience(h, school.competition.id, { smsEnabled: true });
 
     expect(plan.counts).toEqual({
-      recipients: 2,
+      recipients: 3,
       participants: 0,
       guardians: 1,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 0,
     });
     expect(
@@ -645,10 +649,10 @@ describe("loadAnnouncementAudience", () => {
     const withSmsOff = await audience(h, school.competition.id);
 
     expect(withSmsOff.counts).toEqual({
-      recipients: 1,
+      recipients: 2,
       participants: 0,
       guardians: 0,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 1,
     });
     expect(withSmsOff.unreachable.map(({ reason }) => reason)).toEqual([
@@ -714,10 +718,10 @@ describe("loadAnnouncementAudience", () => {
     const plan = await audience(h, school.competition.id);
 
     expect(plan.counts).toEqual({
-      recipients: 2,
+      recipients: 3,
       participants: 0,
       guardians: 1,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 0,
     });
     expect(plan.unreachable).toEqual([]);
@@ -731,7 +735,7 @@ describe("loadAnnouncementAudience", () => {
       registrationIds: new Set([phoneOnly]),
     });
     expect(subset.counts).toMatchObject({
-      recipients: 1,
+      recipients: 2,
       guardians: 0,
       unreachable: 1,
     });
@@ -783,10 +787,10 @@ describe("loadAnnouncementAudience", () => {
     const plan = await audience(h, school.competition.id);
 
     expect(plan.counts).toEqual({
-      recipients: 3,
+      recipients: 4,
       participants: 0,
       guardians: 2,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 1,
     });
     expect(
@@ -826,10 +830,10 @@ describe("loadAnnouncementAudience", () => {
     const subset = await audience(h, school.competition.id, options);
 
     expect(subset.counts).toEqual({
-      recipients: 2,
+      recipients: 3,
       participants: 0,
       guardians: 1,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 1,
     });
     expect(subset.unreachable).toEqual([
@@ -1139,10 +1143,10 @@ describe("loadAnnouncementAudience", () => {
     });
 
     expect(plan.counts).toEqual({
-      recipients: 2,
+      recipients: 3,
       participants: 0,
       guardians: 1,
-      coordinators: 1,
+      coordinators: 2,
       unreachable: 0,
     });
     expect(
@@ -1153,6 +1157,8 @@ describe("loadAnnouncementAudience", () => {
       ])
     ).toEqual([
       ["email", "due@example.test", ["guardian"]],
+      ["email", school.admin.email, ["coordinator"]],
+      ["in_app", school.admin.id, ["coordinator"]],
       ["email", expect.any(String), ["coordinator"]],
       ["in_app", school.coordinator.userId, ["coordinator"]],
     ]);
@@ -1166,6 +1172,63 @@ describe("loadAnnouncementAudience", () => {
       coordinators: 0,
       unreachable: 0,
     });
+  });
+
+  it("includes institution_admin users and sends one message when a user holds both roles", async () => {
+    const h = await createHarness();
+    const school = await schoolRoster(h);
+    await school.enrol(sibling("Confirmed Pupil", "confirmed@example.test"));
+    await school.confirm();
+
+    // Remove the separate coordinator so the school has only its institution_admin.
+    await h.db
+      .delete(userRole)
+      .where(
+        and(
+          eq(userRole.userId, school.coordinator.userId),
+          eq(userRole.scopeId, school.institutionId)
+        )
+      );
+
+    const adminOnly = await audience(h, school.competition.id);
+    const adminOnlyCoords = adminOnly.deliveries
+      .filter(({ recipient }) => recipient.roles.includes("coordinator"))
+      .map(({ channel, address }) => `${channel}:${address}`)
+      .sort();
+    expect(adminOnly.counts.coordinators).toBe(1);
+    expect(adminOnlyCoords).toEqual([
+      `email:${school.admin.email}`,
+      `in_app:${school.admin.id}`,
+    ]);
+
+    // Give the admin the coordinator role too, plus a separate coordinator.
+    await h.seed.grant(school.admin, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: school.institutionId },
+    });
+    const extraCoord = await h.seed.member({
+      name: "Second Coordinator",
+      email: "second-coord@example.test",
+    });
+    await h.seed.grant(extraCoord, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: school.institutionId },
+    });
+
+    const both = await audience(h, school.competition.id);
+    const bothCoords = both.deliveries
+      .filter(({ recipient }) => recipient.roles.includes("coordinator"))
+      .map(({ channel, address }) => `${channel}:${address}`)
+      .sort();
+    expect(both.counts.coordinators).toBe(2);
+    expect(bothCoords).toEqual(
+      [
+        `email:${school.admin.email}`,
+        `email:${extraCoord.email}`,
+        `in_app:${school.admin.id}`,
+        `in_app:${extraCoord.id}`,
+      ].sort()
+    );
   });
 });
 

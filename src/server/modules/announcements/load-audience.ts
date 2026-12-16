@@ -156,17 +156,20 @@ function accountContact(deps: Deps, row: AccountRow): AccountContact {
 async function coordinatorIds(db: AppDb, institutionIds: readonly string[]) {
   if (institutionIds.length === 0) return [];
   const rows = await db
-    .select({ userId: userRole.userId })
+    .selectDistinct({ userId: userRole.userId })
     .from(userRole)
     .where(
       and(
-        eq(userRole.role, "institution_coordinator"),
+        inArray(userRole.role, [
+          "institution_coordinator",
+          "institution_admin",
+        ]),
         eq(userRole.scopeType, "institution"),
         inArray(userRole.scopeId, [...new Set(institutionIds)])
       )
     )
     .orderBy(asc(userRole.userId));
-  return [...new Set(rows.map(({ userId }) => userId))];
+  return rows.map(({ userId }) => userId);
 }
 
 type AudienceRow = Awaited<ReturnType<typeof audienceRows>>[number];
