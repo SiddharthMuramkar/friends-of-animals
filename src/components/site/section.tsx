@@ -4,16 +4,21 @@ import type { SectionHue } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 // Static class strings so Tailwind sees every one. Each hue sets the section's
-// background tint and --section-heading, which headings and eyebrows use.
+// band colour (faded at top/bottom by `.section-band`) and --section-heading,
+// which headings and eyebrows use.
 const TINT: Record<SectionHue, string> = {
-  multi: "bg-surface-muted [--section-heading:var(--ink)]",
-  neutral: "bg-surface-muted [--section-heading:var(--ink)]",
-  red: "bg-section-red [--section-heading:var(--section-red-heading)]",
-  green: "bg-section-green [--section-heading:var(--section-green-heading)]",
-  blue: "bg-section-blue [--section-heading:var(--section-blue-heading)]",
-  yellow: "bg-section-yellow [--section-heading:var(--section-yellow-heading)]",
-  teal: "bg-section-teal [--section-heading:var(--section-teal-heading)]",
-  pink: "bg-section-pink [--section-heading:var(--section-pink-heading)]",
+  multi:
+    "section-band [--band-colour:var(--surface-muted)] [--section-heading:var(--ink)]",
+  neutral:
+    "section-band [--band-colour:var(--surface-muted)] [--section-heading:var(--ink)]",
+  red: "section-band [--band-colour:var(--section-red)] [--section-heading:var(--section-red-heading)]",
+  green:
+    "section-band [--band-colour:var(--section-green)] [--section-heading:var(--section-green-heading)]",
+  blue: "section-band [--band-colour:var(--section-blue)] [--section-heading:var(--section-blue-heading)]",
+  yellow:
+    "section-band [--band-colour:var(--section-yellow)] [--section-heading:var(--section-yellow-heading)]",
+  teal: "section-band [--band-colour:var(--section-teal)] [--section-heading:var(--section-teal-heading)]",
+  pink: "section-band [--band-colour:var(--section-pink)] [--section-heading:var(--section-pink-heading)]",
 };
 
 const HEADING_ONLY: Record<SectionHue, string> = {

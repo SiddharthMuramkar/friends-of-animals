@@ -52,9 +52,11 @@ test("credits and footer links fit a compact phone with enlarged text", async ({
     thumbnailBox!.y + thumbnailBox!.height
   );
 
-  const address = page.getByRole("link", { name: "cybercrime.gov.in" });
-  await address.scrollIntoViewIfNeeded();
-  await expect(address).toBeInViewport({ ratio: 1 });
+  const policyLink = page
+    .getByRole("contentinfo")
+    .getByRole("link", { name: "Child protection policy", exact: true });
+  await policyLink.scrollIntoViewIfNeeded();
+  await expect(policyLink).toBeInViewport({ ratio: 1 });
 });
 
 test("public content reflows on a compact phone with enlarged text", async ({
