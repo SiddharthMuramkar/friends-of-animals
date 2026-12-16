@@ -220,6 +220,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/workspace.json` (D10)
 - `messages/en-IN/participant.json` (D20)
 - `messages/en-IN/competitions.json` (D20)
+- `src/server/modules/school-round/index.ts` (D14)
+- `messages/en-IN/schoolRound.json` (D14)
 
 ---
 
@@ -902,14 +904,27 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D14. Typed essays for shortlist-only contests
 
-- **Status:** TODO
-- **Where (unverified):** `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlist-only-students.tsx:102-124`. There's no way to submit a typed essay under `shortlist_only`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/entries/shortlisted-entry.ts`, `src/server/modules/school-round/{store,index,use-cases/shortlisted-entry}.ts`, `src/app/(workspace)/institution/registrations/[ref]/school-round/_lib/actions.ts`, `_components/{shortlisted-entry-form,shortlist-only-students}.tsx`, `messages/en-IN/schoolRound.json`.
 - **Do:** add one, reusing the solo typed-essay parts.
 - **Tests:** a coordinator submits a typed essay for a shortlisted student.
 - **Files touched:**
+  - `src/server/modules/entries/shortlisted-entry.ts`
+  - `src/server/modules/school-round/store.ts`
+  - `src/server/modules/school-round/use-cases/shortlisted-entry.ts`
+  - `src/server/modules/school-round/index.ts`
+  - `src/server/modules/school-round/shortlist-only-essay.test.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_lib/actions.ts`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.test.tsx`
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlist-only-students.tsx`
+  - `messages/en-IN/schoolRound.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/school-round/shortlist-only-essay.test.ts` (6 integration tests: coordinator submits & updates typed essay in production with `essay_pdf` off, single `entry.submitted` receipt without minor title leak, retry of failed PDF after finalise promotes straight to `submitted_to_foa`, invalid word counts/wrong school/outsider/finalised round/disallowed discipline refused).
+  - `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.test.tsx` (+6 UI tests, 12 total).
+- **Commit:** `D14: support typed essays in shortlist-only school rounds`
 - **Notes:**
+  - Reuses `checkEssayText` and `essayBodyFromText`; works in production with `essay_pdf` off while showing an optional PDF toggle when `essay_pdf` is enabled.
 
 #### D15. Late shortlist-only uploads while overdue (investigate first)
 
@@ -1300,6 +1315,7 @@ _(Empty)_
 - 2026-12-16: B5 DONE — added default-off `CSP_MODE=report-only|enforce` switch, emitted `frame-ancestors 'none'` in both modes, and emitted `upgrade-insecure-requests` only when enforcing.
 - 2026-12-16: D10 DONE — added `/institution/certificates`, a top-level Certificates link on `/institution` & workspace nav, and verified coordinator/admin per-student PDF downloads via `/api/certificates/[id]/pdf`.
 - 2026-12-16: D20 DONE — added unticked optional communication-consent checkbox on solo/guardian registration forms, E.164 international phone validation for non-India countries, and updated button copy to `"Participate as an Individual"`.
+- 2026-12-16: D14 DONE — added server use case, server action, and coordinator UI for typed essays under `shortlist_only` school rounds (working in production with `essay_pdf` off).
 
 ---
 

@@ -132,6 +132,7 @@
       "notShortlisted": "Not shortlisted.",
       "createFor": "Create shortlisted entry for {name}",
       "replaceFor": "Upload work again for {name}",
+      "replaceEssayFor": "Update essay for {name}",
       "create": "Create shortlisted entry",
       "replace": "Upload replacement",
       "correct": "Review FOA correction request",
@@ -155,10 +156,21 @@
         "physical_work_kept": "The physical work stays with the school or student until FOA requests it."
       },
       "busy": "Uploading…",
+      "essay": {
+        "method": "How will you submit the essay?",
+        "typed": "Type it here",
+        "document": "Upload a PDF",
+        "text": "Essay text (required)",
+        "textHint": "Up to {max} words. Leave a blank line between paragraphs.",
+        "count": "{count} of {max} words",
+        "replace": "Save replacement essay",
+        "busy": "Saving essay…"
+      },
       "problem": "The entry wasn’t saved",
       "upload": {
         "checking": "The upload is being checked. It will go to FOA once the round is finalised and checks pass.",
         "live": "The upload passed its checks.",
+        "typed": "Typed essay saved ({count, plural, one {# word} other {# words}}).",
         "rejected": "The upload was rejected. Please upload safe work again.",
         "failed": "The upload couldn’t be processed. Please upload it again."
       },
@@ -176,6 +188,9 @@
         "wrong_type": "Choose a file in one of the accepted formats.",
         "too_large": "Choose a smaller file.",
         "too_long": "Choose a shorter video.",
+        "too_many_words": "The essay is over the word limit. Shorten it and try again.",
+        "essay_empty": "Type the essay before submitting.",
+        "essay_too_long": "The essay is too long. Shorten it and try again.",
         "upload_limit": "You have reached the pending upload limit. Try again shortly.",
         "shortlist_invalid": "Check the category’s shortlist and positions.",
         "shortlist_full": "This category has reached its shortlist limit.",

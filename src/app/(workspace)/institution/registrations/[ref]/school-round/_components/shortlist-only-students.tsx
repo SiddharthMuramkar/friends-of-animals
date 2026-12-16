@@ -6,12 +6,14 @@ import { EntryStatusChip } from "@/app/(workspace)/participant/entries/_componen
 import { typeNameKeys } from "@/app/(workspace)/account/files/_lib/upload";
 import { productionDeps } from "@/server/deps";
 import {
-  ENTRY_UPLOAD_PURPOSES,
+  canSubmitDiscipline,
   entryFileRefusal,
 } from "@/server/modules/entries/capabilities";
-import { uploadRuleFor } from "@/server/modules/entries/rules";
+import { DEFAULT_ESSAY_RULE } from "@/server/modules/entries/domain/essay-text";
+import { formatOf, uploadRuleFor } from "@/server/modules/entries/rules";
 import { SHORTLIST_ONLY_DECLARATIONS } from "@/server/modules/school-round/domain/shortlist-only";
 import type { SchoolRoundView } from "@/server/modules/school-round";
+import { essayBodyText } from "@/server/rich-text/essay";
 import {
   ShortlistedEntryForm,
   type ShortlistedLabels,
@@ -31,6 +33,9 @@ const ERRORS = [
   "wrong_type",
   "too_large",
   "too_long",
+  "too_many_words",
+  "essay_empty",
+  "essay_too_long",
   "upload_limit",
   "shortlist_invalid",
   "shortlist_full",
@@ -63,6 +68,8 @@ export async function ShortlistOnlyStudents({
     getFormatter(),
   ]);
   const caps = capabilities ?? productionDeps();
+  const allowEssayDocument = !entryFileRefusal(caps, "entry_document");
+  const maxWords = format.number(DEFAULT_ESSAY_RULE.maxWords);
   const labels: Omit<ShortlistedLabels, "heading" | "submit"> = {
     discipline: t("discipline"),
     choose: t("choose"),
@@ -74,6 +81,16 @@ export async function ShortlistOnlyStudents({
     declarations: t("declarations"),
     file: t("file"),
     photoHint: t("photoHint"),
+    essay: {
+      method: t("essay.method"),
+      typed: t("essay.typed"),
+      document: t("essay.document"),
+      text: t("essay.text"),
+      textHint: t("essay.textHint", { max: maxWords }),
+      count: t("essay.count", { max: maxWords, count: "{count}" }),
+      replace: t("essay.replace"),
+      busy: t("essay.busy"),
+    },
     busy: t("busy"),
     declarationLabels: Object.fromEntries(
       SHORTLIST_ONLY_DECLARATIONS.map((key) => [key, t(`declaration.${key}`)])
@@ -102,11 +119,9 @@ export async function ShortlistOnlyStudents({
             (round.competition.status === "school_judging" ||
               round.competition.status === "foa_judging");
           const choices = student.disciplines.flatMap((value) => {
+            const formatKind = formatOf(value);
             const rule = uploadRuleFor(value);
-            if (
-              !rule ||
-              entryFileRefusal(caps, ENTRY_UPLOAD_PURPOSES[rule.kind])
-            ) {
+            if (!formatKind || !rule || !canSubmitDiscipline(caps, value)) {
               return [];
             }
             const types = format.list(
@@ -117,6 +132,7 @@ export async function ShortlistOnlyStudents({
             return [
               {
                 value,
+                format: formatKind,
                 rule,
                 label: discipline(value),
                 hint:
@@ -130,6 +146,9 @@ export async function ShortlistOnlyStudents({
               },
             ];
           });
+          const availableChoices = entry
+            ? choices.filter((choice) => choice.value === entry.discipline)
+            : choices;
           return (
             <li
               key={student.registrationId}
@@ -153,7 +172,11 @@ export async function ShortlistOnlyStudents({
                       {t("placed", { position: entry.position })}
                     </p>
                   ) : null}
-                  {entry.upload ? (
+                  {entry.upload === "live" && entry.essay ? (
+                    <p className="mt-2 text-ink-muted">
+                      {t("upload.typed", { count: entry.essay.wordCount })}
+                    </p>
+                  ) : entry.upload ? (
                     <p className="mt-2 text-ink-muted">
                       {t(`upload.${entry.upload}`)}
                     </p>
@@ -179,7 +202,7 @@ export async function ShortlistOnlyStudents({
                   {t("correct")}
                 </ButtonLink>
               ) : null}
-              {(editable || canRetry) && choices.length ? (
+              {(editable || canRetry) && availableChoices.length ? (
                 <ShortlistedEntryForm
                   key={`${student.registrationId}-${entry?.upload ?? "new"}`}
                   student={student}
@@ -187,12 +210,23 @@ export async function ShortlistOnlyStudents({
                   reference={round.reference}
                   canEdit={round.canEdit}
                   positions={round.limits.positions}
-                  choices={choices}
+                  choices={availableChoices}
+                  allowEssayDocument={allowEssayDocument}
+                  {...(entry?.essay
+                    ? { essay: essayBodyText(entry.essay.body) }
+                    : {})}
                   labels={{
                     ...labels,
-                    heading: t(entry ? "replaceFor" : "createFor", {
-                      name: student.name,
-                    }),
+                    heading: t(
+                      entry
+                        ? entry.discipline === "essay"
+                          ? "replaceEssayFor"
+                          : "replaceFor"
+                        : "createFor",
+                      {
+                        name: student.name,
+                      }
+                    ),
                     submit: t(entry ? "replace" : "create"),
                   }}
                 />

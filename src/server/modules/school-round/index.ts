@@ -35,8 +35,10 @@ import {
 import {
   completeShortlistedEntry,
   startShortlistedEntry,
+  submitShortlistedEssayText,
   type CompleteShortlistedEntryInput,
   type StartShortlistedEntryInput,
+  type SubmitShortlistedEssayTextInput,
 } from "./use-cases/shortlisted-entry";
 
 export type {
@@ -59,12 +61,15 @@ export type { FinaliseBlocker } from "./domain/finalise";
 export {
   completeShortlistedEntryInput,
   startShortlistedEntryInput,
+  submitShortlistedEssayTextInput,
 } from "./use-cases/shortlisted-entry";
 export type {
   CompleteShortlistedEntryInput,
   CompleteShortlistedEntryResult,
   StartShortlistedEntryInput,
   StartShortlistedEntryResult,
+  SubmitShortlistedEssayTextInput,
+  SubmitShortlistedEssayTextResult,
 } from "./use-cases/shortlisted-entry";
 export {
   SHORTLIST_ONLY_DECLARATIONS,
@@ -91,4 +96,6 @@ export const schoolRoundUseCases = (ctx: UseCaseContext) => ({
     startShortlistedEntry(ctx, input),
   completeShortlistedEntry: (input: CompleteShortlistedEntryInput) =>
     completeShortlistedEntry(ctx, input),
+  submitShortlistedEssayText: (input: SubmitShortlistedEssayTextInput) =>
+    submitShortlistedEssayText(ctx, input),
 });
