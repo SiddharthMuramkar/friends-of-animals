@@ -11,6 +11,10 @@ import {
   type ConfirmMyPaymentInput,
 } from "./confirm-my-payment";
 import {
+  getMyPaymentReceipt,
+  type GetMyPaymentReceiptInput,
+} from "./get-my-payment-receipt";
+import {
   hasMyRegistrations,
   listMyRegistrations,
 } from "./list-my-registrations";
@@ -32,6 +36,11 @@ export type {
   ConfirmMyPaymentInput,
   ConfirmMyPaymentResult,
 } from "./confirm-my-payment";
+export type {
+  GetMyPaymentReceiptInput,
+  GetMyPaymentReceiptResult,
+  IndividualPaymentReceipt,
+} from "./get-my-payment-receipt";
 export type { IndividualRegistrationRefusal } from "./domain/individual-eligibility";
 export type { MyRegistration } from "./list-my-registrations";
 export type { IndividualRegistrationForm } from "./registration-form";
@@ -59,6 +68,8 @@ export const participantsUseCases = (ctx: UseCaseContext) => ({
     payMyTestCheckout(ctx, input),
   listMyRegistrations: () => listMyRegistrations(ctx),
   hasMyRegistrations: () => hasMyRegistrations(ctx),
+  getMyPaymentReceipt: (input: GetMyPaymentReceiptInput) =>
+    getMyPaymentReceipt(ctx, input),
   individualRegistrationForm: (input: {
     competitionSlug: string;
     forChildId?: string;

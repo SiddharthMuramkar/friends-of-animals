@@ -18,6 +18,7 @@ import {
   guardianChildVolunteerPath,
   guardianChildTimelinePath,
   guardianChildEventsPath,
+  myRegistrationReceiptPath,
 } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
@@ -90,19 +91,34 @@ async function Child({
 }: Pick<Props, "params" | "searchParams">) {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  const [{ id }, query, t, registrationRefusal, callout, format] =
-    await Promise.all([
-      params,
-      searchParams,
-      getTranslations("guardian.child"),
-      getTranslations("participant.register.refusal"),
-      getTranslations("common.callout"),
-      getFormatter(),
-    ]);
+  const [
+    { id },
+    query,
+    t,
+    registrationRefusal,
+    participantDashboard,
+    callout,
+    format,
+  ] = await Promise.all([
+    params,
+    searchParams,
+    getTranslations("guardian.child"),
+    getTranslations("participant.register.refusal"),
+    getTranslations("participant.dashboard"),
+    getTranslations("common.callout"),
+    getFormatter(),
+  ]);
   const child = await childFor(actor, id);
   if (!child) notFound();
   const deps = productionDeps();
-  const setupAvailable = await guardianFlowsActive(deps.db, env().APP_ENV);
+  const [setupAvailable, registrations] = await Promise.all([
+    guardianFlowsActive(deps.db, env().APP_ENV),
+    as(actor).listMyRegistrations(),
+  ]);
+  const childReceipts = registrations.filter(
+    (registration) =>
+      registration.childId === child.id && registration.hasPaymentReceipt
+  );
   const invitationAvailable = setupAvailable && deps.emailReady;
   const name = child.fullName;
   const born = parseIsoDate(child.dateOfBirth);
@@ -252,6 +268,42 @@ async function Child({
             </div>
           </section>
         )}
+
+        {childReceipts.length > 0 ? (
+          <section aria-labelledby="child-receipts" className={CARD}>
+            <SectionHeading
+              id="child-receipts"
+              title={participantDashboard("childReceiptsTitle")}
+            />
+            <ul className="flex flex-col gap-3">
+              {childReceipts.map((registration) => (
+                <li
+                  key={registration.registrationId}
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0"
+                >
+                  <div>
+                    <p className="font-semibold text-ink">
+                      {registration.competition.name}
+                    </p>
+                    {registration.registrationNumber ? (
+                      <p className="font-mono text-sm text-ink-muted">
+                        {registration.registrationNumber}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ButtonLink
+                    href={myRegistrationReceiptPath(
+                      registration.registrationId
+                    )}
+                    variant="secondary"
+                  >
+                    {participantDashboard("viewReceipt")}
+                  </ButtonLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <p>
           <SiteLink href={APP_ROUTES.guardian} className={inlineLink}>

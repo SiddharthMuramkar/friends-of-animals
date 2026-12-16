@@ -538,6 +538,15 @@ export function payMyRegistrationPath(registrationId: string): string {
   return `${APP_ROUTES.participant}/registrations/${encodeURIComponent(registrationId)}/pay`;
 }
 
+/** An individual registration's payment receipt, as a route template.*/
+export const MY_REGISTRATION_RECEIPT_ROUTE =
+  "/participant/registrations/[id]/receipt";
+
+/** Where a participant, verified guardian or payer views a solo fee receipt.*/
+export function myRegistrationReceiptPath(registrationId: string): string {
+  return `${APP_ROUTES.participant}/registrations/${encodeURIComponent(registrationId)}/receipt`;
+}
+
 /** Where a coordinator pays their students' fees.*/
 export const PAY_FEES_ROUTE = "/institution/registrations/[ref]/pay";
 
@@ -781,6 +790,7 @@ export const APP_ROUTE_TEMPLATES = [
   DASHBOARD_VOLUNTEER_CERTIFICATE,
   "/admin/volunteers/[id]",
   PAY_MY_REGISTRATION_ROUTE,
+  MY_REGISTRATION_RECEIPT_ROUTE,
   PAY_FEES_ROUTE,
   PAYMENT_BATCH_ROUTE,
   AUCTION_CHECKOUT_ROUTE,

@@ -131,6 +131,8 @@
       "giveConsent": "Manage consents for {name}",
       "guardianPays": "Your parent or guardian pays the fee for this place.",
       "seeCertificates": "See certificates",
+      "viewReceipt": "View receipt",
+      "childReceiptsTitle": "Payment receipts",
       "results": {
         "heading": "Published results",
         "empty": "No published results yet.",
@@ -170,7 +172,48 @@
       },
       "paying": "Opening payment…",
       "confirming": "Confirming…",
-      "guardianPays": "Your parent or guardian pays the fee for this place."
+      "guardianPays": "Your parent or guardian pays the fee for this place.",
+      "viewReceipt": "View receipt"
+    },
+    "receipt": {
+      "meta": {
+        "title": "Payment receipt",
+        "description": "Your individual competition registration payment receipt."
+      },
+      "eyebrow": "Payment receipt",
+      "title": "Registration receipt",
+      "for": "Registration for {competition}",
+      "summaryTitle": "Payment details",
+      "registrationTitle": "Registration details",
+      "statusPaid": "Paid",
+      "statusFree": "Free registration",
+      "paidOn": "Paid on {date}.",
+      "paidNoDate": "Payment received.",
+      "freeBody": "No fee was charged for this registration. This competition is free to enter.",
+      "amount": "Amount paid",
+      "freeAmount": "₹0.00 (Free — no fee)",
+      "feeStatus": "Fee",
+      "noFeeValue": "No fee (free registration)",
+      "receiptReference": "Receipt reference",
+      "gateway": "Payment service",
+      "paymentId": "Payment ID",
+      "paymentMethod": "Payment method",
+      "offlineReference": "Payment reference",
+      "offlineMethod": {
+        "cheque": "Cheque",
+        "bank_transfer": "Bank transfer",
+        "cash": "Cash"
+      },
+      "paidDate": "Paid on",
+      "confirmedDate": "Confirmed on",
+      "competition": "Competition",
+      "participant": "Participant",
+      "participantCode": "FOA Participant ID",
+      "registrationNumber": "Registration number",
+      "noNumber": "Not assigned",
+      "registrationStatus": "Registration status",
+      "print": "Print or save as PDF",
+      "back": "Back to my competitions"
     }
   }
 }

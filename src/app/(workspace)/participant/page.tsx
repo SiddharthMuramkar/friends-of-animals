@@ -12,6 +12,7 @@ import {
   entryDetailPath,
   guardianChildConsentsPath,
   MY_CERTIFICATES,
+  myRegistrationReceiptPath,
   newEntryPath,
   PARTICIPANT_ENTRIES,
   payMyRegistrationPath,
@@ -336,20 +337,32 @@ async function RegistrationCard({
           {t("giveConsent", { name: registration.participantName })}
         </ButtonLink>
       ) : null}
-      {entryCode || registration.maySubmitEntry ? (
-        <div className="mt-4">
-          <ButtonLink
-            href={
-              entryCode
-                ? entryDetailPath(entryCode)
-                : newEntryPath(registration.registrationId)
-            }
-            variant="secondary"
-          >
-            {entryCode
-              ? te("viewEntry", { code: entryCode })
-              : te("submitWork", { competition: competition.name })}
-          </ButtonLink>
+      {entryCode ||
+      registration.maySubmitEntry ||
+      registration.hasPaymentReceipt ? (
+        <div className="mt-4 flex flex-wrap gap-3">
+          {entryCode || registration.maySubmitEntry ? (
+            <ButtonLink
+              href={
+                entryCode
+                  ? entryDetailPath(entryCode)
+                  : newEntryPath(registration.registrationId)
+              }
+              variant="secondary"
+            >
+              {entryCode
+                ? te("viewEntry", { code: entryCode })
+                : te("submitWork", { competition: competition.name })}
+            </ButtonLink>
+          ) : null}
+          {registration.hasPaymentReceipt ? (
+            <ButtonLink
+              href={myRegistrationReceiptPath(registration.registrationId)}
+              variant="secondary"
+            >
+              {t("viewReceipt")}
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
     </article>

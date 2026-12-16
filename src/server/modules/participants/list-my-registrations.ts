@@ -9,7 +9,7 @@
 // nobody else's registrations ever show. Entries, results and
 // certificates join it with later tickets.
 
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
 import type { AppDb } from "../../db/app-db";
@@ -19,6 +19,8 @@ import {
   guardian,
   guardianLink,
   participantProfile,
+  paymentBatch,
+  paymentBatchItem,
   registration,
 } from "../../db/schema";
 import type { Money } from "../../ports/payment-gateway";
@@ -43,6 +45,8 @@ export type MyRegistration = {
   registrationNumber: string | null;
   /** The confirmed individual or their guardian meets the participation conditions to submit work. */
   maySubmitEntry: boolean;
+  /** True when a solo payment receipt is available (paid batch captured, or confirmed free registration). */
+  hasPaymentReceipt: boolean;
   /**
    * The individual fee still owed, to the member who pays it; null once
    * nothing is owed, or when someone else (a teen's guardian) pays.
@@ -172,6 +176,30 @@ export async function listMyRegistrations(
       )
       .map((row) => row.registrationId)
   );
+  const paidRegistrationIds = new Set(
+    rows.length === 0
+      ? []
+      : (
+          await ctx.db
+            .select({ registrationId: paymentBatchItem.registrationId })
+            .from(paymentBatchItem)
+            .innerJoin(
+              paymentBatch,
+              eq(paymentBatch.id, paymentBatchItem.batchId)
+            )
+            .where(
+              and(
+                inArray(
+                  paymentBatchItem.registrationId,
+                  rows.map((row) => row.registrationId)
+                ),
+                isNull(paymentBatchItem.releasedAt),
+                eq(paymentBatch.status, "captured"),
+                eq(paymentBatch.route, "individual")
+              )
+            )
+        ).map((row) => row.registrationId)
+  );
   return rows.map((row) => {
     const { whose, pays } = visible.get(row.profileId)!;
     const canContinue =
@@ -196,6 +224,9 @@ export async function listMyRegistrations(
       participantCode: row.participantCode ?? "",
       registrationNumber: row.registrationNumber,
       maySubmitEntry: row.status === "confirmed" && hasParticipation,
+      hasPaymentReceipt:
+        paidRegistrationIds.has(row.registrationId) ||
+        (row.status === "confirmed" && (row.fee === 0n || row.fee === null)),
       amountDue:
         pays &&
         heldFor === null &&

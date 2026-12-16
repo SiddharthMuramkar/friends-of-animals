@@ -199,6 +199,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/gallery.json` (D18)
 - `messages/en-IN/competitions.json` (D18)
 - `messages/en-IN/payments.json` (D1)
+- `src/server/modules/participants/index.ts` (D12)
+- `src/lib/app-routes.ts` (D12)
 
 ---
 
@@ -749,14 +751,29 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D12. A receipt page for solo fee payments
 
-- **Status:** TODO
-- **Where (unverified):** `/receipts/[token]` is for donations only; schools have `/institution/registrations/[ref]/payments/[batchId]`.
+- **Status:** DONE
+- **Where (verified):** `/receipts/[token]` is for donations only; schools have `/institution/registrations/[ref]/payments/[batchId]`. Added `/participant/registrations/[id]/receipt` backed by `getMyPaymentReceipt`.
 - **Do:** a receipt page for individual registration payments in the participant and guardian dashboards, reusing the school receipt's parts. Only the payer, the participant and their guardian can see it.
 - **Tests:** permissions; amounts and IDs correct; free registrations say there was no fee.
 - **Files touched:**
+  - `src/server/modules/participants/get-my-payment-receipt.ts`
+  - `src/server/modules/participants/get-my-payment-receipt.test.ts`
+  - `src/server/modules/participants/list-my-registrations.ts`
+  - `src/server/modules/participants/list-my-registrations.test.ts`
+  - `src/server/modules/participants/index.ts`
+  - `src/lib/app-routes.ts`
+  - `src/app/(workspace)/participant/page.tsx`
+  - `src/app/(workspace)/participant/registrations/[id]/pay/page.tsx`
+  - `src/app/(workspace)/participant/registrations/[id]/receipt/page.tsx`
+  - `src/app/(workspace)/guardian/children/[id]/page.tsx`
+  - `messages/en-IN/participant.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/participants/get-my-payment-receipt.test.ts` (9 tests covering paid online/offline receipts with amounts & gateway/UTR IDs, free registrations reporting `kind: "free"` & `0n`, strict access for payer/self/teen/verified guardian vs refusal of outsiders/unverified guardians/visitors/school registrations/unpaid registrations).
+  - Updated 1 `.toEqual` expectation in `src/server/modules/participants/list-my-registrations.test.ts` for the new `hasPaymentReceipt` field.
+- **Commit:** `D12: add solo fee payment receipt page for participants and guardians`
 - **Notes:**
+  - `listMyRegistrations` computes `hasPaymentReceipt` in one batched query; receipt links appear on `/participant`, `/participant/registrations/[id]/pay`, and `/guardian/children/[id]`.
+  - `/participant/registrations/[id]/receipt` reuses the school batch receipt card layout and `PrintButton` (kept out of `CHECKOUT_ROUTES` for tight CSP).
 
 #### D13. Entry form fixes
 
@@ -1076,6 +1093,7 @@ _(Empty)_
 - 2026-12-16: D16 DONE — added batched `liveGallerySources` in `gallery/evidence.ts` & `gallery/read.ts`, reducing public gallery queries from O(N) (242 for 13 items) to constant O(1) (`<= 10`).
 - 2026-12-16: D18 DONE — added reusable `ShareButton` and privacy-safe OpenGraph/Twitter metadata (`noindex` preserved) on results and gallery pages.
 - 2026-12-16: D1 DONE — enforced `registrationWindow(...) === "open"` on `payInstitutionFees` and `payForMyRegistration` while preserving late capture completion via `needs_review`.
+- 2026-12-16: D12 DONE — added `getMyPaymentReceipt`, `/participant/registrations/[id]/receipt`, and receipt links on participant & guardian dashboards (supporting paid online/offline and free registrations).
 
 ---
 
