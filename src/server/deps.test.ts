@@ -524,4 +524,30 @@ describe("settingsFor", () => {
     expect(await byDefault.get("auth.googleSignIn")).toBe(true);
     expect(await switchedOff.get("auth.googleSignIn")).toBe(false);
   });
+
+  it("keeps Google sign-in off when the provider cannot serve Google, while leaving email on", async () => {
+    const settings = settingsFor(
+      await storedSettings({
+        "auth.emailSignIn": true,
+        "auth.googleSignIn": true,
+      }),
+      { identityProviderReady: true, googleSignInReady: false }
+    );
+
+    expect(await settings.get("auth.emailSignIn")).toBe(true);
+    expect(await settings.get("auth.googleSignIn")).toBe(false);
+  });
+
+  it("keeps both sign-in methods off when the identity provider is unready even if Google is marked ready", async () => {
+    const settings = settingsFor(
+      await storedSettings({
+        "auth.emailSignIn": true,
+        "auth.googleSignIn": true,
+      }),
+      { identityProviderReady: false, googleSignInReady: true }
+    );
+
+    expect(await settings.get("auth.emailSignIn")).toBe(false);
+    expect(await settings.get("auth.googleSignIn")).toBe(false);
+  });
 });
