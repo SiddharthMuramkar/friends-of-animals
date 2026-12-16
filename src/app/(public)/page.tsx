@@ -142,7 +142,10 @@ const HERO_PHOTO_COLUMN = "mx-auto w-full max-w-xl lg:mr-3 lg:max-w-none";
 function Hero({ home }: { home: HomeLayout }) {
   const { hero } = home;
   return (
-    <section aria-labelledby="home-title" className="relative bg-surface-muted">
+    <section
+      aria-labelledby="home-title"
+      className="relative section-band [--band-colour:var(--surface-muted)]"
+    >
       {/* Tile field: a few loose logo-colour tiles, decorative. Only this
           layer clips, so the text and buttons can never be cut off. */}
       <div
