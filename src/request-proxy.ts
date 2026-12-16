@@ -43,6 +43,18 @@ import { errorSummaryForLogs } from "@/server/errors";
 // No route matches this path, so Next serves app/not-found.tsx with a 404.
 const MISSING = "/__not-found";
 
+/**
+ * Authenticated `/api/*` prefixes whose route handlers resolve a browser
+ * session via `currentActor()`. Webhooks, queues, health/wake, monitoring and
+ * auth callbacks are intentionally excluded so the proxy never touches
+ * sessions or sets cookies on them.
+ */
+const SESSION_API_PREFIXES = [
+  "/api/files",
+  "/api/certificates",
+  "/api/admin",
+] as const;
+
 /** The decoded path segment; a malformed escape can't be a real slug. */
 function decodedSlug(raw: string): string {
   try {
@@ -260,6 +272,41 @@ export function createProxy({
       return isDonationCheckoutPage(pathname)
         ? withNonceCsp(request)
         : missingSignedInPage(request);
+    }
+    // Session-authenticated `/api/*` routes refresh an expired access token
+    // without redirecting or attaching HTML CSP headers; missing/expired
+    // sessions pass through so the route handler answers 403 itself.
+    if (isUnderPrefix(pathname, SESSION_API_PREFIXES)) {
+      const environment = appEnv();
+      const sealed = readWorkosSessionCookie(request.headers, environment);
+      if (!sealed) return NextResponse.next();
+      const refresh = await refreshSignInSession?.(sealed);
+      const name = workosSessionCookieName(environment);
+      if (refresh?.status === "expired") {
+        request.cookies.delete(name);
+        const response = NextResponse.next({
+          request: { headers: new Headers(request.headers) },
+        });
+        response.cookies.set(name, "", {
+          ...workosSessionCookieOptions(environment, new Date(0)),
+          maxAge: 0,
+        });
+        response.headers.set("Cache-Control", "private, no-store");
+        return response;
+      }
+      if (refresh?.status === "refreshed") {
+        request.cookies.set(name, refresh.sealedSession);
+        const response = NextResponse.next({
+          request: { headers: new Headers(request.headers) },
+        });
+        response.cookies.set(
+          name,
+          refresh.sealedSession,
+          workosSessionCookieOptions(environment, refresh.expiresAt)
+        );
+        return response;
+      }
+      return NextResponse.next();
     }
     // Public and bearer-link paths never refresh WorkOS sessions.
     if (isSignedInPath(pathname)) {

@@ -447,15 +447,23 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A10. `/api/*` calls don't refresh expired sessions
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** the proxy skips `/api/*`, so once the short-lived access token expires, API calls (a teacher's uploads, for example) get 403 until the page reloads.
-- **Where (unverified):** `src/proxy.ts:69-107`, `src/request-proxy.ts:265-306`.
+- **Where (verified):** `src/proxy.ts:69-107` did not match any `/api/*` routes, and `src/request-proxy.ts:265-306` only refreshed sessions for `isSignedInPath(pathname)`. Session-authenticated API routes live under `/api/files/*`, `/api/certificates/*`, and `/api/admin/*`.
 - **Do:** refresh the session for `/api/*` calls that use one. Exclude everything that must not touch sessions or set cookies: webhooks (Razorpay and others), queue and schedule callbacks, `/api/health`, `/api/wake`, `/monitoring`, auth callbacks. Keep the CSRF and origin checks as they are. Choose the smallest safe change. If no safe change is clear after investigating, mark it BLOCKED with your findings instead of guessing. Never weaken auth.
 - **Tests:** expired access token with a valid refresh token → the API call succeeds and gets refreshed cookies; webhook routes set no cookies; no session → still denied.
 - **Files touched:**
+  - `src/proxy.ts`
+  - `src/request-proxy.ts`
+  - `src/proxy.test.ts`
+  - `src/app/api/files/_lib/file-requests.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/proxy.test.ts`: verifies `config.matcher` matches `/api/files/*`, `/api/certificates/*`, `/api/admin/*` and excludes webhooks, queues, health, wake, monitoring, CSP report, and auth callbacks; verifies expired session refreshes and forwards updated cookie + `Set-Cookie` while preserving `Origin`/`Content-Type` without redirect or HTML CSP; verifies missing session sets no cookies and unrefreshable expired session clears cookie without redirecting.
+  - `src/app/api/files/_lib/file-requests.test.ts`: end-to-end test pairing `createProxy` + `refreshWorkosCookie` + `resolveActor` + `presignRequest` proving expired access token fails 403 unrefreshed, refreshes through proxy and succeeds 201 with refreshed `Set-Cookie`, and no session remains 403 with no cookies set.
+- **Commit:** `A10: refresh expired WorkOS sessions on authenticated /api/* routes`
 - **Notes:**
+  - Added `/api/files/:path*`, `/api/certificates/:path*`, and `/api/admin/:path*` (the complete allowlist of `/api/*` routes calling `currentActor()`) to `config.matcher` and `SESSION_API_PREFIXES` in `src/request-proxy.ts`.
+  - Kept `SESSION_API_PREFIXES` inside `src/request-proxy.ts` rather than `src/lib/app-routes.ts` so it adds zero bytes to the client bundle.
 
 ---
 
@@ -976,6 +984,7 @@ _(Empty)_
 - 2026-12-16: A7 DONE — `file-requests.ts` now returns 403 JSON for all `DomainError` codes (`enrolment_required`, `second_factor_required`, `step_up_required`, `forbidden`) without propagating to Sentry.
 - 2026-12-16: A8 DONE — removed pre-scan owner download bypass from `deliveryDecision`; all files require `status === "clean"` before signed URLs are issued.
 - 2026-12-16: A9 DONE — added fail-open per-IP `takeFormAllowance` rate limits on `/api/health` (120/min), `/api/wake` (10/min), and `/monitoring` (60/min).
+- 2026-12-16: A10 DONE — added WorkOS session refresh in `src/proxy.ts` + `src/request-proxy.ts` for `/api/files/*`, `/api/certificates/*`, and `/api/admin/*` (excluding webhooks, queues, health/wake, monitoring, and auth callbacks). Track A complete!
 
 ---
 

@@ -1,9 +1,13 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createProxy } from "@/request-proxy";
 import { createApp, type UseCases } from "@/server/app";
 import { fileAsset } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { refreshWorkosCookie, resolveActor } from "@/server/identity/session";
+import { openLinkedWorkOSSession } from "@/server/identity/workos-session";
 import { formWorld, uploadScan } from "@/server/modules/consent-forms/testing";
 import { unconfiguredStorage } from "@/server/ports/storage";
 import { createHarness } from "@/test/harness";
@@ -411,5 +415,104 @@ describe("toResponse", () => {
       "https://storage.fake.test/b/k?x=1"
     );
     expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+});
+
+describe("API session refresh through proxy", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("refreshes an expired access token with a valid refresh token so presign succeeds, and still denies with no session", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    const h = await createHarness();
+    const member = await h.seed.member();
+    const baseIdentity = {
+      providerUserId: "user_workos_api_refresh",
+      providerSessionId: "session_workos_api_refresh",
+      email: member.email,
+      externalId: member.id,
+    };
+    await openLinkedWorkOSSession(h, baseIdentity, member.email, {
+      ip: "203.0.113.50",
+      userAgent: "Test browser",
+    });
+
+    const deps = {
+      ...h.deps,
+      appEnv: "production" as const,
+      identityProvider: {
+        ...h.deps.identityProvider!,
+        readSession: async (sealed: string) =>
+          sealed === "refreshed-sealed-token"
+            ? { ...baseIdentity, sealedSession: sealed }
+            : null,
+        refreshSession: async (sealed: string) =>
+          sealed === "expired-sealed-token"
+            ? { ...baseIdentity, sealedSession: "refreshed-sealed-token" }
+            : null,
+      },
+    };
+    const app = createApp(deps);
+    const proxy = createProxy({
+      isPublishedCompetitionSlug: async () => false,
+      isPublicPostSlug: async () => false,
+      refreshSignInSession: (sealed) => refreshWorkosCookie(deps, sealed),
+    });
+
+    const expiredCookie = "__Host-foa_workos_session=expired-sealed-token";
+    // Without the proxy refresh, the expired access token resolves as visitor -> 403.
+    const unrefreshedActor = await resolveActor(
+      deps,
+      new Headers({ cookie: expiredCookie })
+    );
+    expect(
+      await presignRequest(app.as(unrefreshedActor), {
+        ok: true,
+        value: pngUpload,
+      })
+    ).toEqual({ status: 403, body: { error: "forbidden" } });
+
+    // Through the proxy, the expired access token refreshes, forwards the new
+    // cookie to the route handler, and sets the refreshed Set-Cookie header.
+    const proxied = await proxy(
+      new NextRequest("https://foa.example.test/api/files/presign", {
+        method: "POST",
+        headers: {
+          cookie: expiredCookie,
+          "content-type": "application/json",
+        },
+      })
+    );
+    expect(proxied.cookies.get("__Host-foa_workos_session")?.value).toBe(
+      "refreshed-sealed-token"
+    );
+    const forwardedCookie = proxied.headers.get("x-middleware-request-cookie");
+    expect(forwardedCookie).toContain(
+      "__Host-foa_workos_session=refreshed-sealed-token"
+    );
+
+    const refreshedActor = await resolveActor(
+      deps,
+      new Headers({ cookie: forwardedCookie ?? "" })
+    );
+    expect(
+      await presignRequest(app.as(refreshedActor), {
+        ok: true,
+        value: pngUpload,
+      })
+    ).toMatchObject({ status: 201 });
+
+    // Without a session cookie, the request still has no cookies set and is denied.
+    const noSession = await proxy(
+      new NextRequest("https://foa.example.test/api/files/presign", {
+        method: "POST",
+      })
+    );
+    expect(noSession.headers.get("set-cookie")).toBeNull();
+    const visitor = await resolveActor(deps, new Headers());
+    expect(
+      await presignRequest(app.as(visitor), { ok: true, value: pngUpload })
+    ).toEqual({ status: 403, body: { error: "forbidden" } });
   });
 });
