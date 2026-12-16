@@ -13,6 +13,7 @@ import { unconfiguredStorage } from "@/server/ports/storage";
 import { createHarness } from "@/test/harness";
 
 import {
+  checkCompleteRequest,
   completeRequest,
   downloadRequest,
   presignRequest,
@@ -32,6 +33,28 @@ function post(body: string, contentType: string | null = "application/json") {
     method: "POST",
     body,
     headers: contentType ? { "content-type": contentType } : {},
+  });
+}
+
+function completePost(
+  fileId: string,
+  {
+    origin = "http://localhost:3000",
+    contentType = "application/json",
+    fetchSite,
+  }: {
+    origin?: string | null;
+    contentType?: string | null;
+    fetchSite?: string;
+  } = {}
+) {
+  const headers: Record<string, string> = {};
+  if (origin !== null) headers.origin = origin;
+  if (contentType !== null) headers["content-type"] = contentType;
+  if (fetchSite !== undefined) headers["sec-fetch-site"] = fetchSite;
+  return new Request(`http://localhost:3000/api/files/${fileId}/complete`, {
+    method: "POST",
+    headers,
   });
 }
 
@@ -55,7 +78,11 @@ async function uploaded() {
     headers: Record<string, string>;
   };
   await h.storage.put(uploadUrl, PNG, headers);
-  await completeRequest(h.as(owner), fileId);
+  await completeRequest(
+    h.as(owner),
+    fileId,
+    checkCompleteRequest(completePost(fileId))
+  );
   return { ...ctx, fileId };
 }
 
@@ -127,7 +154,11 @@ describe("validating each request at the edge", () => {
     const { useCases, calls } = recording(h.as(owner));
 
     for (const answer of [
-      await completeRequest(useCases, "../etc"),
+      await completeRequest(
+        useCases,
+        "../etc",
+        checkCompleteRequest(completePost("../etc"))
+      ),
       await downloadRequest(useCases, "x"),
     ]) {
       expect(answer).toEqual({
@@ -248,12 +279,24 @@ describe("completeRequest", () => {
       headers: Record<string, string>;
     };
 
-    expect(await completeRequest(h.as(owner), fileId)).toEqual({
+    expect(
+      await completeRequest(
+        h.as(owner),
+        fileId,
+        checkCompleteRequest(completePost(fileId))
+      )
+    ).toEqual({
       status: 409,
       body: { error: "upload_missing" },
     });
     await h.storage.put(uploadUrl, PNG, headers);
-    expect(await completeRequest(h.as(owner), fileId)).toEqual({
+    expect(
+      await completeRequest(
+        h.as(owner),
+        fileId,
+        checkCompleteRequest(completePost(fileId))
+      )
+    ).toEqual({
       status: 200,
       body: { fileId, status: "uploaded" },
     });
@@ -263,10 +306,82 @@ describe("completeRequest", () => {
     const { h, fileId } = await uploaded();
     const other = await h.signIn(await h.seed.member());
 
-    expect(await completeRequest(h.as(other), fileId)).toEqual({
+    expect(
+      await completeRequest(
+        h.as(other),
+        fileId,
+        checkCompleteRequest(completePost(fileId))
+      )
+    ).toEqual({
       status: 403,
       body: { error: "forbidden" },
     });
+  });
+
+  it("rejects cross-origin Origin and disallowed Content-Type without calling the use case, and accepts valid same-origin JSON", async () => {
+    const { h, owner } = await world();
+    const presigned = await presignRequest(
+      h.as(owner),
+      await readJson(post(JSON.stringify(pngUpload)))
+    );
+    const { fileId, uploadUrl, headers } = presigned.body as {
+      fileId: string;
+      uploadUrl: string;
+      headers: Record<string, string>;
+    };
+    await h.storage.put(uploadUrl, PNG, headers);
+    const { useCases, calls } = recording(h.as(owner));
+
+    for (const request of [
+      completePost(fileId, { origin: "https://evil.example" }),
+      completePost(fileId, { origin: null }),
+      completePost(fileId, { origin: "null" }),
+      completePost(fileId, { origin: "https://localhost:3000" }),
+      completePost(fileId, { fetchSite: "cross-site" }),
+    ]) {
+      expect(
+        await completeRequest(useCases, fileId, checkCompleteRequest(request))
+      ).toEqual({
+        status: 403,
+        body: { error: "invalid_origin" },
+      });
+    }
+
+    for (const contentType of [
+      "text/plain",
+      "application/x-www-form-urlencoded",
+      "multipart/form-data; boundary=---",
+      null,
+    ]) {
+      expect(
+        await completeRequest(
+          useCases,
+          fileId,
+          checkCompleteRequest(completePost(fileId, { contentType }))
+        )
+      ).toEqual({
+        status: 415,
+        body: { error: "json_required" },
+      });
+    }
+    expect(calls).toEqual([]);
+
+    expect(
+      await completeRequest(
+        useCases,
+        fileId,
+        checkCompleteRequest(
+          completePost(fileId, {
+            contentType: "application/json; charset=utf-8",
+            fetchSite: "same-origin",
+          })
+        )
+      )
+    ).toEqual({
+      status: 200,
+      body: { fileId, status: "uploaded" },
+    });
+    expect(calls).toEqual([["completeUpload", { fileId }]]);
   });
 });
 

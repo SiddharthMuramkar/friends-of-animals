@@ -1086,18 +1086,48 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D21. Small security fixes (one commit each is fine)
 
-- **Status:** TODO
-- **Where (unverified):**
-  - `POST /api/files/[id]/complete`: check Content-Type and Origin, like other state-changing routes.
-  - Certificate and social-export redirects: add `Referrer-Policy: no-referrer`.
-  - `admin/surveys/export.csv`: send `Cache-Control: no-store` on 403 and 404 too.
-  - The judging guide: only schools registered for that contest can see it (`src/server/modules/judging/judging-guide.ts:89-92`).
-  - Conduct certification: re-check that the school is verified and the contest is at the right stage (`src/server/db/schema/conduct-certification.ts:25-56`, `src/server/modules/school-round/domain/finalise.ts:82-84`).
+- **Status:** DONE
+- **Where (verified):**
+  - `POST /api/files/[id]/complete` (`src/app/api/files/_lib/file-requests.ts`, `src/app/api/files/[id]/complete/route.ts`)
+  - Certificate & social-export redirects (`src/app/api/certificates/[id]/{pdf,share}/route.ts`, `src/app/api/certificates/archives/[id]/route.ts`, `src/app/api/admin/social-export/[id]/[kind]/route.ts`)
+  - `admin/surveys/export.csv` (`src/app/(staff)/admin/surveys/export.csv/route.ts`)
+  - Judging guide (`src/server/modules/judging/judging-guide.ts`)
+  - Conduct certification & school-round lock (`src/server/modules/institution-submissions/{registration-scope,use-cases/certify-conduct,use-cases/get-conduct-certification}.ts`, `src/server/modules/school-round/use-cases/editable-round.ts`)
 - **Tests:** one for each.
 - **Files touched:**
+  - `src/server/modules/judging/judging-guide.ts`
+  - `src/server/modules/judging/judging-guide.test.ts`
+  - `src/app/(workspace)/institution/competitions/[code]/judging-guide/page.test.tsx`
+  - `src/server/modules/institution-submissions/registration-scope.ts`
+  - `src/server/modules/institution-submissions/use-cases/certify-conduct.ts`
+  - `src/server/modules/institution-submissions/use-cases/get-conduct-certification.ts`
+  - `src/server/modules/institution-submissions/conduct-certification.test.ts`
+  - `src/server/modules/school-round/use-cases/editable-round.ts`
+  - `src/server/modules/school-round/finalise-school-round.test.ts`
+  - `src/app/api/files/_lib/file-requests.ts`
+  - `src/app/api/files/[id]/complete/route.ts`
+  - `src/app/api/files/_lib/file-requests.test.ts`
+  - `src/app/api/files/[id]/complete/route.test.ts`
+  - `src/app/api/certificates/[id]/share/route.ts`
+  - `src/app/api/certificates/archives/[id]/route.ts`
+  - `src/app/api/certificates/redirect-headers.test.ts`
+  - `src/app/api/admin/social-export/_lib/response.ts`
+  - `src/app/api/admin/social-export/[id]/[kind]/route.ts`
+  - `src/app/api/admin/social-export/[id]/[kind]/route.test.ts`
+  - `src/app/(staff)/admin/surveys/export.csv/_lib/response.ts`
+  - `src/app/(staff)/admin/surveys/export.csv/route.ts`
+  - `src/app/(staff)/admin/surveys/export.csv/route.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/app/api/files/[id]/complete/route.test.ts` (12 tests) & `file-requests.test.ts` (+1 test) for `Origin`/`Sec-Fetch-Site` (403) and `Content-Type: application/json` (415) checks.
+  - `src/app/api/certificates/redirect-headers.test.ts` (3 tests) & `social-export/[id]/[kind]/route.test.ts` (2 tests) verifying `Referrer-Policy: no-referrer` on all certificate/archive/social-export redirects.
+  - `src/app/(staff)/admin/surveys/export.csv/route.test.ts` (2 tests) verifying `Cache-Control: private, no-store` on 403, 404, and 200.
+  - `src/server/modules/judging/judging-guide.test.ts`, `conduct-certification.test.ts`, `finalise-school-round.test.ts` verifying active registration requirement for judging guides and verified-institution + stage checks on conduct certification & school-round edits/finalisation.
+  - Updated existing pre-registration judging-guide test fixtures (`judging-guide.test.ts`, `judging-guide/page.test.tsx`) per Never 8 to seed an active `institution_registration`.
+- **Commit:** `e461fa16` (`D21: enforce school registration on judging guide and stage checks on conduct certification`) + `D21: harden file complete, redirect referrer, and survey export headers`
 - **Notes:**
+  - `POST /api/files/[id]/complete` enforces exact canonical `Origin` + `Sec-Fetch-Site` (403 `invalid_origin`) and `application/json` (415 `json_required`) before `currentActor()`.
+  - Certificate `pdf`/`share`/`archives` routes all share `certificatePdfResponse` with `Referrer-Policy: no-referrer`; social export & survey CSV routes use private `_lib/response.ts` helpers.
+  - Judging guide queries require an active `institution_registration` for the actor's verified institution; conduct certification & `withLockedRound` lock and re-check `institution.status === "verified"`, `institution_registration.status === "active"`, and contest stage (`registration_open | registration_closed | school_judging`).
 
 #### D22. Ledger reversals follow the two-approver rule
 
@@ -1335,6 +1365,7 @@ _(Empty)_
 - 2026-12-16: D14 DONE — added server use case, server action, and coordinator UI for typed essays under `shortlist_only` school rounds (working in production with `essay_pdf` off).
 - 2026-12-16: Mid-run checkpoint (`pnpm check`) passed: 977/977 test files, 11,755/11,755 tests, 0 typecheck/lint/format errors (after fixing 3 minor typecheck errors in `approval.ts`, `judging-guide/page.test.tsx`, and `shortlisted-entry-form.test.tsx`).
 - 2026-12-16: D19 DONE — exposed published/locked judging rubric criteria and weights on the public competition detail page and preview, with cache-tag invalidation on rubric publish.
+- 2026-12-16: D21 DONE — enforced Origin/Content-Type on `/api/files/[id]/complete`, `Referrer-Policy: no-referrer` on certificate/archive/social-export redirects, `Cache-Control: private, no-store` on survey CSV 403/404, active registration checks on judging guides, and verified-school + stage checks on conduct certification & school-round locks.
 
 ---
 
