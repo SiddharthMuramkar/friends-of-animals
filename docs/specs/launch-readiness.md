@@ -1,0 +1,857 @@
+# Launch readiness spec — Friends of Animals (FoA)
+
+- **Branch:** `chore/launch-readiness`
+- **Default branch & base commit:** `origin/main` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` (note: already includes PR #540 `fix/school-signup-gaps`; local `main` worktree is at `25de55bb`)
+- **Date started:** 2026-12-16
+- **Plan approvals from user:**
+  1. D10 allowed to add Certificates link to `src/app/(workspace)/institution/page.tsx` (PR #540 already merged in base `a39145ae`; keep all other school sign-up files untouched).
+  2. Work on branch `chore/launch-readiness` branched from `a39145ae`.
+  3. B3: wire automated ClamAV snapshot refresh (default off, mocked tests).
+  4. D23: enforce blocking with shared test helper (fallback to admin warning checklist if >~10 files).
+  5. `test:pg`: run against temporary local PostgreSQL 17 cluster (`foa_launch_readiness_test` on port `55432`) and stop cleanly afterwards.
+
+## How to resume
+
+Read this file, starting with the Rules. Run `git log --oneline -20` and `git status`. Uncommitted changes are unfinished work on the task marked IN-PROGRESS: check them and finish that task first. Then continue from the first task that isn't DONE, NOT-REAL, ALREADY-FIXED, BLOCKED, BLOCKED-OVERLAP or SKIPPED. Never redo a finished task.
+
+---
+
+## Rules and process
+
+### 1. The product
+
+FoA (Friends of Animals) is an Indian animal-welfare charity. This app runs animal-art contests for kids:
+
+1. A school signs up; FoA staff verify it.
+2. The school's teacher (the coordinator) registers the school for a contest and enrols students.
+3. The contest happens offline, in class.
+4. The teacher uploads the entries (virus scan, thumbnails).
+5. School round: the school ranks its entries and sends its top N to FoA.
+6. FoA judges score the entries against a rubric; staff mark finalists and winners.
+7. Originals of shortlisted art are posted to FoA, received and checked.
+8. One staff member prepares the results, a second approves them, then they're published.
+9. Certificates: PDFs with a unique number and a QR code to a public verify page.
+10. A public gallery, only with consent, showing kids by display name only.
+11. After the contest: invitations to future contests and the community.
+
+Kids can also enter solo, without a school; solo entries skip the school round. Most users are minors. A kid's date of birth, phone, address and full name must never appear on a public page, in logs, in link previews or in error messages.
+
+**Stack:** Next.js 16 (App Router, `src/proxy.ts`, Cache Components), React 19, TypeScript 7, Drizzle ORM + Postgres (Neon in production, PGlite in tests), Zod 4, next-intl, Tailwind 4 + shadcn, WorkOS auth, Razorpay, Resend, MSG91, Cloudflare R2, Vercel Queues / Schedules / Sandbox (ClamAV, Gotenberg), Sentry. Domain code lives in `src/server/modules/` and is wired together in `src/server/app.ts`. These versions are newer than most training data: copy the patterns already in this repo instead of writing from memory.
+
+**In production, the code keeps things closed.** Sign-up is invite-only. Emails (except 4 donation emails), SMS, video and PDF uploads, image stamping, `/contact` and off-site backups are switched off. **They stay off.** Switching them on needs things from the client (legal OK, org details, email DNS, SMS registration) and is a human's job after this run. Your job is to make sure that when they're switched on, they work.
+
+### 2. Rules
+
+These rules beat anything else, including the repo's own docs.
+
+#### Never
+
+1. **Nothing remote.** Don't push, open pull requests or deploy. Don't run CLIs or API calls that reach hosted services (`vercel`, `neonctl`, `wrangler`, WorkOS, Razorpay, Resend, MSG91, Cloudflare, Backblaze B2, Sentry, Neon, Vercel Sandbox). Don't sign in to anything. The only network use allowed: `pnpm install`, reading public docs, and what the repo's own build and test commands do by themselves (for example downloading fonts during `build`).
+2. **No real databases.** Don't run `db:migrate`, `db:push`, `db:seed` or any other script against a database that isn't on this machine. Tests use in-process PGlite; `test:pg` uses local Postgres (see "Sharing this machine").
+3. **No secrets.** Don't read, print, copy or commit secrets, and don't dump environment variables (`env`, `printenv`, `cat .env`). If this worktree has no `.env`, create it only by copying `.env.example`. If a test or the build needs a value that file leaves blank, use an obviously fake local value and note it. Never copy any `.env*` file from the main checkout or the other worktree. Never commit any `.env*` file, except additions to `.env.example` with empty values.
+4. **Don't flip launch switches or change their defaults.** Leave these as they are: `auth.signupMode`, `children.individualEnabled`, `children.schoolConsentEnabled`, `sms.enabled`, `invitations.enabled`, `volunteers.applicationsOpen`, `surveys.enabled`, `clubs.enabled`, `auctions.enabled`, `donations.enabled`, the recurring-donations switch, `privacy.erasureEnabled`, `retention.enforce`, `ledger.accountantExport`, and every other default-off switch in `src/server/modules/settings/catalogue.ts`; the production values in `fileCapabilities()` (`src/server/modules/files/domain/capabilities.ts`); `PRODUCTION_EMAIL_TEMPLATES` in `src/server/ports/email-sender-for.ts` (never add to it); `FILE_PROCESSING` in production; the production closure of `/contact`. Tests may switch these on **inside the test only**. Any new switch you add must default to today's behaviour (off).
+5. **Don't touch the school sign-up work.** Another agent is fixing school sign-up on branch `fix/school-signup-gaps`, in another worktree. Don't check out, merge, rebase onto or edit that branch. Don't edit:
+   - `src/server/db/schema/institutions.ts`
+   - `src/server/modules/registration/principal-message.ts`
+   - `src/server/modules/registration/register-institution.ts`, and the Zod input for school sign-up
+   - the school sign-up form, the school edit form, and the staff school review/detail page (find them under `src/app/`)
+   - `src/app/(public)/schools/page.tsx`
+   - the institution seed files in `src/server/seed/`
+   - the tests for all of these
+   - any other file already changed on `fix/school-signup-gaps` (Phase 0, step 6), except shared files (below)
+
+   **Shared files** are the exception: locale/message files, the migration journal and snapshots in `drizzle/meta/`, index/barrel files, registries (email or notification templates, notification routes, queues, settings), `src/server/app.ts`, `package.json` and `.env.example`. Many tasks must touch them, so you may edit them even if the other branch changed them. If it did, only add there (new keys, entries or lines; to change existing text, add a new key and use that); don't change, reorder, reformat or delete existing lines. List every shared file you touch in the spec, for the merge.
+
+   Calling do-not-touch code (for example from a test) is fine; editing it isn't. If a task needs a change in a do-not-touch file, mark it BLOCKED-OVERLAP, write down the change a human should make after the merge, and move on.
+
+6. **No destructive git.** No `reset --hard`, `push`, `--force`, `branch -D`, `clean`, history rewrites, `worktree remove` or `git config` changes. Don't throw away changes in bulk (`restore .`, `checkout .`); restoring one file you changed yourself in the current task is fine. Don't use `git stash`: it's shared with the other worktree.
+7. **No package changes.** Don't add, remove or upgrade packages. Install with `pnpm install --frozen-lockfile`. The lockfile must not change. (Adding a script entry to `package.json` for F2 is fine.)
+8. **Don't weaken checks.** Don't delete, skip or `.only` tests, loosen assertions, or update snapshots without reading the diff. No `@ts-ignore`, `@ts-expect-error`, `any` or `eslint-disable` to get to green. Don't change lint, tsconfig, test-runner or CI config. One exception: an existing test that asserted the old buggy behaviour may be updated; say so in the task's Notes.
+9. **No real people's data.** Fake data only: `@example.com` emails, made-up names, obviously fake phone numbers such as `9999900001`.
+10. **Stay in this worktree.** Don't install system software or change files outside this worktree. Exceptions: the shared lock file `/tmp/heavy.lock`; caches and temp files that pnpm and the repo's tools write by themselves; read-only use of the main checkout and the other worktree (Phase 0); whatever repo scripts normally start (for example a local Postgres for `test:pg`).
+11. **Don't edit migrations that exist on the default branch,** and never write a migration that drops or rewrites existing data.
+12. Don't edit agent config (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.agents/`, `.agent/`, `.gemini/` and the like) or `FOA_GAP_REPORT.md`.
+
+#### Always
+
+1. **Follow the repo.** Read `AGENTS.md`, `CLAUDE.md` (if present) and `README.md`, and obey them where they don't clash with these rules. Read 2–3 neighbouring files before writing code. Match the module layout, Zod input patterns, error handling, permission checks (`authorize()` / `can()`), the outbox and notification path, and the test style.
+2. **Test first.** For each task, write a test that fails for the right reason, then make it pass.
+3. **Small diffs.** Fix the task and nothing else. No drive-by refactors, renames or reformatting.
+4. **Strings:** every new user-facing string is a next-intl key, added to **every** locale file.
+5. **Schema changes only when there's no other way.** Use the repo's migration generate script (hand-write SQL only where the repo does that for the same kind of change). If the generator asks whether something is a rename, answer "create new"; never pick an option that drops data. Make the migration the last change of the task, and note it in the spec (see F3).
+6. **One commit per task.** The message starts with the task ID (`A1: …`). The commit includes that task's spec update.
+7. **Three strikes.** If a task still fails after 3 genuinely different attempts: move the attempt to a side branch (`git switch -c wip/<ID>`, `git add -A` after checking `git status` lists no `.env*` file, `git commit --no-verify -m "WIP <ID>: blocked"`, then `git switch <your branch>`), mark the task BLOCKED with what you tried, why it failed and the wip branch name, commit the spec, and move on. `--no-verify` is allowed only on `wip/` branches.
+8. **Privacy and permissions on every change:** nothing you add exposes a kid's personal data publicly, and every new read or write has a permission check.
+
+#### Sharing this machine
+
+Another agent works on this machine at the same time, and it has 24 GB of RAM.
+
+- Run heavy commands under the shared lock, so only one runs at a time:
+  `lockf -k /tmp/heavy.lock <command>`
+  Heavy means: the full test suite, the full check script, typecheck, lint or format check of the whole repo, `build`, `test:pg`, `test:e2e`, `test:media`. If the repo's git hooks run tests or typecheck on commit, run `git commit` under the lock too.
+- One test file, or one module's tests, doesn't need the lock.
+- Heavy commands can take 10+ minutes and may wait a long time for the lock. Give them a long timeout (30–60 minutes) or run them in the background and wait. Don't kill them early.
+- If you need a dev server, use port 3101 (3000 may be taken) and stop it when you're done.
+- Before `test:e2e`, check its port is free (`lsof -i :<port>`). If it's taken, set the port through the env var its config reads; if there's none, skip e2e and say why. Otherwise e2e may test the other worktree's server.
+- Never kill a process you didn't start.
+- `test:pg`: check how it chooses its database. If it reuses a fixed local database, point it at a separate one for this worktree (for example `foa_launch_readiness_test`) through the environment variable it reads, set on the command line, without editing config files.
+
+### 3. Out of scope
+
+- School sign-up: the authorised person's phone, who receives the per-contest registration reference, the `/schools` page button. (The other worktree does these.)
+- Anything only the client can provide: legal text, org details, the address originals are posted to, fees, SMS template IDs, email DNS. Make the code ready and list what's missing (F1, F2).
+- Flipping any launch switch (Never 4).
+- Features for later: auctions, donations, adoption, clubs, events, ambassadors, CMS, awareness pages, social posting.
+- Spec questions still waiting on the client (listed in F1). Don't build around a guess.
+
+### Phase 0 step 6 (re-run before each track)
+
+If branch `fix/school-signup-gaps` exists, list the files it has changed so far: `git diff --name-only <base commit>...fix/school-signup-gaps` (the base commit from step 2; this keeps working after that branch is merged), plus its uncommitted changes (read-only: find its folder with `git worktree list`, then run `git --no-optional-locks -C <that folder> status --porcelain`, which doesn't lock the other agent's index). Add them to the do-not-touch list; shared files keep their exception (Never 5). Re-run this before each track, because the other agent is still working.
+
+### Statuses
+
+Statuses: TODO, IN-PROGRESS, DONE, NOT-REAL (the audit was wrong), ALREADY-FIXED, BLOCKED (three strikes, or needs a human), BLOCKED-OVERLAP (needs a do-not-touch file), SKIPPED (always with a reason).
+
+### 6. Phase 2: the task loop
+
+For each task, in order:
+
+1. Mark it IN-PROGRESS in the spec.
+2. **Check it's real.** Read the code at the places cited. Line numbers may have moved, so search. If it isn't a problem or is already fixed, mark it NOT-REAL or ALREADY-FIXED with one line of proof, commit the spec, and go to the next task.
+3. **Check for overlap.** If the fix needs a do-not-touch file, mark it BLOCKED-OVERLAP with the change a human should make after the merge, and go to the next task.
+4. **Write the failing test.** Run it and confirm it fails for the reason the task describes.
+5. **Fix it** with the smallest change that follows the repo's patterns.
+6. Run the new test and the tests of the modules you touched. Format and lint the files you changed. Run the typecheck (under the lock).
+7. Update the spec: status DONE, files touched, tests added, any choice you made. Add a line to the Progress log.
+8. Commit code and spec together: `<ID>: <short summary>`.
+9. At the end of each track, and at least every 6 tasks, run the full check under the lock. If anything broke, fix it before the next task. Before starting a new track, re-run Phase 0 step 6.
+10. Go straight on to the next task.
+
+**New problems you find:** add them to Discovered (`X1: what, where, how bad`). Fix one now only if it's small, in scope, and blocks a task or the end-to-end tests (own commit, `X1: …`). Otherwise leave it for the human. Don't add any other new work.
+
+### 8. Phase 3: final checks
+
+1. Run each of these under the lock: the full check, `test:pg`, `build`. Also run `test:e2e` and `test:media` if they can run here without real services or secrets; if they can't, say why.
+2. Everything must pass, except failures already in the Phase 0 baseline: list those and leave them. Fix any new failure.
+3. Optional merge: if the default branch already contains the school sign-up commits, merge the default branch into yours (merge, not rebase). In shared files (Never 5), keep both sides' additions. If this branch has a migration, drop it (files, journal entry, snapshot) and regenerate it so it comes after theirs. Re-run the full check and `test:pg`. If any conflict is more than trivial, run `git merge --abort` and leave it for the human.
+4. `git status` must be clean. Don't push.
+
+### 9. Phase 4: stop and report
+
+Stop when every task has a final status with a reason, Phase 3 is done, and the spec's **Outcome** section is written. Don't start anything else.
+
+The Outcome section, and your final message (keep it short), contain:
+
+- A table: task ID | status | commit | one line.
+- Test counts, baseline vs final (files and tests, passed and failed), and which suites couldn't run and why.
+- Every BLOCKED and BLOCKED-OVERLAP task, with exactly what a human must do.
+- Discovered items, fixed or left.
+- Merge order: `fix/school-signup-gaps` first, then this branch, using the F3 steps if there's a migration. Expect easy conflicts in the shared files listed in the spec (locale files, registries). After the merge, C1's school sign-up step may need the new authorised-person phone in its fake data.
+- What's still needed from the client (point to F1).
+
+---
+
+## Do-not-touch list
+
+Checked at Phase 0 (`git diff --name-only a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2...fix/school-signup-gaps` = empty because PR #540 is already merged into `origin/main` at `a39145ae`; `.claude/worktrees/google` status = `?? FOA_GAP_REPORT.md` only).
+
+Non-shared files from Never 5 and PR #540 (`7ee92ad0...e7749a12`) kept untouched:
+
+- `drizzle/0182_authorised_person_phone.sql`
+- `src/app/(public)/schools/page.tsx`
+- `src/app/(public)/schools/page.test.tsx`
+- `src/app/(staff)/admin/institutions/[id]/page.tsx`
+- `src/app/(workspace)/institutions/register/_components/registration-form.tsx`
+- `src/app/(workspace)/institutions/register/_lib/form-state.ts`
+- `src/app/(workspace)/institutions/register/_lib/form-state.test.ts`
+- `src/app/(workspace)/institutions/register/page.tsx`
+- `src/server/db/schema/institutions.ts`
+- `src/server/modules/institutions/domain/registration.ts`
+- `src/server/modules/institutions/principal-contact.ts`
+- `src/server/modules/institutions/queries.ts`
+- `src/server/modules/institutions/queries.test.ts`
+- `src/server/modules/institutions/register.ts`
+- `src/server/modules/institutions/register.test.ts`
+- `src/server/modules/institutions/testing.ts`
+- `src/server/modules/registration/principal-message.ts`
+- `src/server/modules/registration/register-institution.ts` (and its Zod input / `register-institution.test.ts`)
+- `src/server/seed/institutions.ts`
+- `src/server/seed/institutions.test.ts`
+- `tests/e2e/institution-registration.spec.ts`
+- `tests/e2e/institutions.spec.ts`
+- `tests/e2e/support/institution-journey.ts`
+- `tests/e2e/support/seed-institution.ts`
+- `tests/e2e/support/seed-registration.ts`
+
+User-approved exception (PR #540 already merged in base `a39145ae`):
+
+- `src/app/(workspace)/institution/page.tsx` — allowed for D10 Certificates link only.
+
+### Shared files touched on this branch (for merge)
+
+_(Updated as tasks run)_
+
+---
+
+## Baseline
+
+Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 2026-12-16 with `.env` copied verbatim from `.env.example`:
+
+- **`pnpm typecheck`:** PASS (`next typegen && tsc --noEmit`)
+- **`pnpm lint`:** PASS (`oxlint --type-aware`, 0 warnings, 0 errors across 3443 files)
+- **`pnpm format:check`:** PASS (`oxfmt --check`, 3583 files)
+- **`pnpm test`:** 946 passed, 3 failed (949 files) | 11517 passed, 3 failed (11520 tests) in 432.07s
+  - Failing tests (all 5000ms PGlite timeouts under parallel worker load):
+    1. `src/server/modules/consent/documents.test.ts` > `the preview seed` > `publishes version 1 of the privacy notice, the terms and the messages consent, once`
+    2. `src/server/modules/donations/start-donation.test.ts` > `startDonation` > `refuses a guest while guests may not give, but not a member`
+    3. `src/server/modules/payments/refunds/request-refund.test.ts` > `requestRefund` > `lets only one live refund hold a student, even written directly`
+- **`pnpm build && pnpm check:build`** (with `DATABASE_URL="" DIRECT_URL="" APP_ENV=local APP_URL=http://localhost:3000`): PASS (276 static/partial pages, 104 client chunks checked for Safari 16.4, 58 pages within 170 kB gzip budget, 153 prerendered routes & 253 pages CSP-checked)
+- **`pnpm test:media`:** PASS — 3 passed (3 files) | 17 passed (17 tests) in 1.68s (FFmpeg and Poppler installed locally)
+- **`pnpm test:pg`** (temporary local PostgreSQL 17 cluster, DB `foa_launch_readiness_test`, port 55432, migrated via `pnpm db:migrate`): PASS — 60 passed (60 files) | 104 passed (104 tests) in 55.58s
+- **`pnpm test:e2e`:** Skipped at baseline — `playwright.config.ts` requires an external running `next start` server + migrated/seeded local Postgres with isolated DBs for `transparency.spec.ts` and `guardian-launch-pause.spec.ts` (CI runs 10 sharded Playwright jobs).
+
+### Migrations added on this branch (for F3)
+
+_(Updated as tasks run)_
+
+---
+
+## 7. The tasks
+
+The evidence comes from a code audit run on 2026-12-16. Paths and line numbers may have drifted since.
+
+### Track A: launch-blocking bugs and security
+
+#### A1. Solo-only contests get stuck before FoA judging (critical)
+
+- **Status:** TODO
+- **Problem:** a contest open to individuals only can't move from `school_judging` to `foa_judging`, so it can never be judged or publish results.
+- **Where (unverified):** `src/server/modules/competitions/domain/key-dates.ts:43-47` forbids `school_round_closes` for individuals-only contests, but `src/server/modules/competitions/domain/status-schedule.ts:48-52,120-122` needs that date to move from `school_judging` to `foa_judging`. Solo entries are forwarded at `submissions_close` by `src/server/modules/verification/forward-individual-entries.ts:47-149`. Releasing results needs the FoA stage (`src/server/modules/results/releases.ts:179,378`).
+- **Do:** individuals-only contests skip the school round: once `submissions_close` passes and solo entries are forwarded, they move to `foa_judging`. School-only and mixed contests behave exactly as before. A solo-only contest already stuck in `school_judging` moves on at the next schedule run.
+- **Tests:** schedule tests for individuals-only, school-only and mixed contests; a stuck contest moves on; a FoA judging round can be opened for an individuals-only contest.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A2. The home page shows no contests in production
+
+- **Status:** TODO
+- **Problem:** the home page and its banner read sample data, which is empty in production, so real contests never appear.
+- **Where (unverified):** `src/app/(public)/page.tsx:96-126,320-385` calls `getSampleCompetitions()`. The `/competitions` page already reads real contests: `src/server/modules/competitions/read-model.ts:23-30,69`.
+- **Do:** use the same read model and caching approach as `/competitions`: published public contests, open ones first, a sensible limit. The banner shows the next open contest, or hides. Show an empty state when there are none. No sample data in production code paths.
+- **Tests:** in production mode, published contests show; drafts and unpublished contests never do; empty state.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A3. Withdrawing participation consent leaves the kid's art public (safeguarding)
+
+- **Status:** TODO
+- **Problem:** the gallery reacts when `public_display` consent is withdrawn, but not when `participation` consent is.
+- **Where (unverified):** `src/server/modules/gallery/evidence.ts:62-68`, `src/server/modules/gallery/purge.ts:59-65`. Withdrawal flows: `src/server/modules/guardian-withdrawal/withdraw.ts`, `src/server/modules/consent-forms/staff-guardian-withdrawal.ts:33`.
+- **Do:** withdrawing `participation` removes the kid from public view exactly as withdrawing `public_display` does: unpublish their gallery items and run the same durable purge. Then check every other public place that reacts to `public_display` withdrawal (results page, certificate verify page, social export) and make `participation` withdrawal do the same where it's missing. Do exactly what `public_display` withdrawal already does, including its purge; don't add new deletions or revoke other consents.
+- **Tests:** participation withdrawn → item gone from the public gallery and purge queued; `public_display` withdrawal still works; other kids unaffected.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A4. Single-person schools get no announcements or reminders
+
+- **Status:** TODO
+- **Problem:** the audience query picks only `institution_coordinator`, so a school whose only user is an `institution_admin` gets nothing.
+- **Where (unverified):** `src/server/modules/announcements/load-audience.ts:163`. Check that `src/server/modules/reminders/schedule.ts` uses the same audience; fix it too if not.
+- **Do:** include both roles. One message per person, even if they hold both roles.
+- **Tests:** an admin-only school receives; coordinators still receive; a person with both roles gets one message.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A5. The kid's dashboard shows no results
+
+- **Status:** TODO
+- **Problem:** `/participant` shows a placeholder ("Results and certificates will show here too.") and there is no query for a kid's own results.
+- **Where (unverified):** `src/app/(workspace)/participant/page.tsx:28-29,124`, `src/server/modules/results/index.ts:12-24`. Published results are read in `src/server/modules/results/read-published.ts:13-62`.
+- **Do:** add `listMyResults`: published results only, for the signed-in person's own entries (and wherever a guardian sees a child's entries, if such a page exists). Show the contest, the outcome or award, a link to the public results page, and a link to the certificate if one is issued. Replace the placeholder.
+- **Tests:** a published result shows; an unapproved or unpublished release doesn't; nobody sees someone else's result.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A6. In-app notifications fail in production because email is blocked
+
+- **Status:** TODO
+- **Problem:** in production the email sender refuses every template except 4 donation ones. Notification routes with `{email, in_app}` then fail and retry, so the in-app message never arrives and the outbox keeps retrying.
+- **Where (unverified):** `src/server/ports/email-sender-for.ts:26-31,44-46,59-76`, `src/server/modules/notifications/dispatch.ts:185`.
+- **Do:** when the sender refuses because the template isn't allowed in this environment (a known, permanent refusal), record the email channel as skipped (use the repo's existing way of recording a deliberate non-send), don't retry it, and still deliver the other channels. Real failures (network, provider errors) keep retrying. Do the same for SMS while `sms.enabled` is off, if it has the same problem. Don't add anything to `PRODUCTION_EMAIL_TEMPLATES`.
+- **Tests:** production mode, a template that isn't allowed, route `{email, in_app}` → in-app delivered, email skipped, nothing retried; an allowed template still sends; a transient email failure still retries.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A7. A file download returns 500 instead of 403 for staff without 2FA
+
+- **Status:** TODO
+- **Where (unverified):** `src/app/api/files/_lib/file-requests.ts:96`, `src/server/modules/files/domain/delivery.ts:83` throw an unhandled error when the staff 2FA check says no.
+- **Do:** return the repo's normal 403 or step-up response (copy how other routes handle a 2FA denial). Don't report it to Sentry as an error.
+- **Tests:** denied → 403, not 500; allowed → unchanged.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A8. Uploaders can download files before the virus scan
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/files/domain/delivery.ts:48` lets the owner download `adoption_photo`, `cms_image` and `offline_payment_proof` files before the scan.
+- **Do:** no download until the scan has passed, like every other file purpose.
+- **Tests:** pending or failed scan → refused; clean → allowed.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A9. No rate limits on `/api/wake`, `/api/health` and `/monitoring`
+
+- **Status:** TODO
+- **Where (unverified):** all three are unauthenticated; `/monitoring` (the Sentry tunnel) accepts up to 1 MiB (`src/server/observability/tunnel.ts:8`). The public `/verify` page is already rate-limited (30 per IP per 60 s): reuse that mechanism.
+- **Do:** add per-IP limits: generous for health, tighter for wake. Health must still answer when the database is down (fail open). Don't break the scheduled callers (check `vercel.json` and the schedule config for who calls `/api/wake`).
+- **Tests:** 429 after the limit; normal use works; health still answers with the database down.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### A10. `/api/*` calls don't refresh expired sessions
+
+- **Status:** TODO
+- **Problem:** the proxy skips `/api/*`, so once the short-lived access token expires, API calls (a teacher's uploads, for example) get 403 until the page reloads.
+- **Where (unverified):** `src/proxy.ts:69-107`, `src/request-proxy.ts:265-306`.
+- **Do:** refresh the session for `/api/*` calls that use one. Exclude everything that must not touch sessions or set cookies: webhooks (Razorpay and others), queue and schedule callbacks, `/api/health`, `/api/wake`, `/monitoring`, auth callbacks. Keep the CSRF and origin checks as they are. Choose the smallest safe change. If no safe change is clear after investigating, mark it BLOCKED with your findings instead of guessing. Never weaken auth.
+- **Tests:** expired access token with a valid refresh token → the API call succeeds and gets refreshed cookies; webhook routes set no cookies; no session → still denied.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+### Track B: production plumbing
+
+These stay switched off in production. The goal: when a human switches them on, they just work.
+
+#### B1. Connect the certificate share-image (stamping) queue
+
+- **Status:** TODO
+- **Problem:** nothing consumes the `stamping.render` queue, so switching stamping on would do nothing. Also, `/dashboard/certificates` offers "Prepare share image" although stamping is off in production.
+- **Where (unverified):** `src/server/outbox/vercel-worker.ts:128-148,199`, `src/server/outbox/queues.ts:95-98,112`, `src/server/ports/media-stamp.ts:23-64,151-197`. The gallery uses it through `queueGalleryStamps`.
+- **Do:** register the consumer exactly as the other queues are registered (worker code, `vercel.json` or queue config, and the local worker in `src/worker/` if it has a registry). Hide the button while the `stamping` capability is off. Stamping stays off in production.
+- **Tests:** the consumer processes a job with the media port mocked; the button is hidden when off and shown when on.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### B2. Off-site backup: a switch instead of hard-coded off
+
+- **Status:** TODO
+- **Where (unverified):** `offsite_copy` (R2 to B2) is hard-coded `"disabled"` in `src/server/outbox/nightly.ts:16` and `src/server/modules/offsite-copy/schedule.ts:1-3,88-93`.
+- **Do:** read an on/off switch from config (follow how similar infrastructure switches work in this repo: an env var or the settings catalogue), default off. Switched on with missing credentials → a clear error, not a silent skip. Add any new env vars to `.env.example` with empty values and a comment.
+- **Tests:** off by default; on → scheduled; on without credentials → clear error.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### B3. The ClamAV sandbox snapshot expires after 48 hours
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/ports/malware-scanner-sandbox.ts:31,52-65`. Once the snapshot expires, uploads can't be virus-scanned.
+- **Do:** first find out how the snapshot is made and where its ID is read. Then add an automatic refresh before it expires (for example a scheduled job that makes a new snapshot and stores its ID where the scanner reads it at runtime), or a fallback that rebuilds it when it's gone. Mocks only: never create real sandboxes and never run the `infra/` scripts. If it needs infrastructure decisions you can't make, write a short design note (in the spec, and later in F1) and mark it BLOCKED. That's an acceptable result for this task.
+- **Tests (if built):** the refresh runs before expiry; the scanner picks up the new ID; a failed refresh is loud.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### B4. Video and essay-PDF uploads work end to end, behind their switches
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/files/domain/capabilities.ts:54-65,111-116` switches off `video`, `essay_pdf`, `consent_uploads` and `stamping` in production. Purposes and limits: `src/server/modules/files/domain/purposes.ts:163-179`. Processing: `src/server/modules/files/scan-handler.ts:82-332`.
+- **Do:** don't change the production values. With the capability switched on inside tests, prove that: a video upload is scanned, gets an FFmpeg derivative and poster, and becomes an entry; an essay PDF is scanned, gets a Poppler preview, and becomes an entry; a videography contest can be created and entered. Fix the bugs you find. Run `test:media` (under the lock) if FFmpeg and Poppler are installed; if not, note it.
+- **Tests:** the flows above, with the scanner and media ports mocked the way the repo already does.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### B5. CSP: an enforce switch and the missing directives
+
+- **Status:** TODO
+- **Where (unverified):** `src/lib/csp.ts:159-167` sends the production CSP as Report-Only, without `frame-ancestors` and `upgrade-insecure-requests`.
+- **Do:** add `frame-ancestors` (`'none'`, unless the app frames its own pages). Add a switch (for example env `CSP_MODE=report-only|enforce`), default report-only. Add `upgrade-insecure-requests` to the enforced policy only (browsers ignore it in Report-Only and log a warning). Note where the reports go, for F1.
+- **Tests:** default sends Report-Only with `frame-ancestors`; enforce sends `Content-Security-Policy` with both directives.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+### Track C: end-to-end tests with fake data
+
+First check whether such a test already exists; if so, extend it. Write these as in-process integration tests (PGlite) that call the server modules the way the app does, reusing the repo's test helpers and fixtures. Mock only what other tests already mock (virus scanner, media processing, PDF rendering, email and SMS providers, payment gateway). Switch on settings such as `children.schoolConsentEnabled` inside the test only. If a step can't pass because of a bug you can't fix within scope, end the test before that step, add `// TODO(launch-readiness Xn)`, and log Xn under Discovered.
+
+#### C1. School route, start to finish
+
+- **Status:** TODO
+- **Do (unverified):** Staff create and publish a school contest (fee 0, originals not required) → a school signs up (call the existing flow; don't change it) → staff verify the school → the coordinator registers it for the contest and enrols 3 students (school-consent mode on, inside the test) → uploads 3 entries → school round: rank, shortlist 2, certify conduct and judging, finalise → FoA verification → a FoA judging round: assign a judge, score, lock, set outcomes → one staff member prepares the results release and a different one approves it → results published → certificates issued → the kid's dashboard results (A5) show the result → gallery curation with consent → the public gallery shows the display name only.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### C2. Solo-only contest, start to finish
+
+- **Status:** TODO
+- **Do (unverified):** An individuals-only contest → an adult solo entrant registers, confirms (fee 0) and uploads → `submissions_close` passes → the entry is forwarded → the contest reaches `foa_judging` (A1) → judging → results → certificate → dashboard result. If the helpers make it reasonable, add a 13–17-year-old entrant with a guardian (switch the setting on inside the test).
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### C3. Originals path
+
+- **Status:** TODO
+- **Do (unverified):** A contest that needs originals for its top N: request → the sender sees the artwork ID, the address and the deadline → dispatched with tracking → received → verified → a judging round that judges originals admits only physically verified entries. Set `org.foaFacilityAddress` to a fake address inside the test.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+### Track D: remaining gaps from the audit
+
+None of these need anything from the client. Each one stands alone: if one is blocked, move on.
+
+#### D1. Re-check the registration window when paying or confirming a free registration
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/payments/pay-institution-fees.ts:192-194`, `src/server/modules/participants/pay-for-my-registration.ts:204-315`. Window rules: `src/server/modules/registration/domain/registration-window.ts:24-41`.
+- **Do:** after `registration_closes`, refuse to start a payment or confirm a free registration. A payment started before the close and captured after it must still complete (the money is already taken).
+- **Tests:** before the close → OK; after → refused; started before, captured after → completes.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D2. Uploads must match the contest's categories
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/entries/use-cases/start-entry-upload.ts:143-147` checks disciplines only, never `competition_category`.
+- **Do:** reject an upload whose category the contest doesn't allow or that doesn't match the registration.
+- **Tests:** right category → OK; wrong category → refused with a clear error.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D3. Editing categories or age groups after registrations no longer crashes
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/competitions/manage.ts:361-363`, `src/server/modules/competitions/store.ts:184-186` delete rows that registrations still point to (foreign-key error).
+- **Do:** update in place, add new ones, delete unused ones. Deleting one that's in use returns a clear validation error, shown in the form.
+- **Tests:** rename, add, delete unused → OK; delete in use → friendly error, no crash.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D4. The artwork request list skips withdrawn and unconfirmed entries
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/physical-artwork/index.ts:612-623` lists them, which makes the whole batch request fail.
+- **Tests:** withdrawn and unconfirmed entries aren't listed; a batch request succeeds.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D5. A receipt for shortlist-only uploads
+
+- **Status:** TODO
+- **Where (unverified):** under `shortlist_only`, entries are created straight in `school_shortlisted` and never emit `entry.submitted` (`src/server/modules/entries/shortlisted-entry.ts:70`, `src/server/modules/entries/family-receipt.ts:14`).
+- **Do:** send the same receipt as other uploads, through the existing notification path.
+- **Tests:** a shortlist-only upload emits the receipt exactly once.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D6. Tell families when an entry moves up a FoA round
+
+- **Status:** TODO
+- **Where (unverified):** rounds chain in `src/server/modules/judging/domain/chain.ts:21-46`. Copy the school-round notice in `src/server/modules/school-round/family-outcomes.ts:55-145,203-291`.
+- **Do:** when an entry is admitted to a later FoA round, notify the family (and the school, for school entries) through the existing path. New templates follow the repo's template pattern.
+- **Tests:** one notice per admitted entry; none for entries not admitted.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D7. Results notice for everyone, not only winners
+
+- **Status:** TODO
+- **Where (unverified):** when results are published, only winners are notified (`src/server/modules/results/releases.ts`, around lines 236-239).
+- **Do:** non-winners get a "results are out, thanks for taking part" notice with a link; each school's coordinators and admins get one notice covering their students. Winners keep theirs.
+- **Tests:** each group gets exactly one notice; nothing goes out before the release is approved.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D8. Certificate-ready notice for schools and school families
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/certificates/issue.ts:70-216`. Today schools, and school families without accounts, get no notice.
+- **Do:** notify the school's coordinators and admins. Notify school families through any verified contact the school route already stores; skip families with none.
+- **Tests:** school notified; family with a contact notified; family without one skipped, no error.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D9. The Participant ID in the registration confirmation
+
+- **Status:** TODO
+- **Where (unverified):** `registration.confirmed` leaves out the FoA Participant ID (`src/server/modules/participants/domain/participant-code.ts:3-4,17-28`).
+- **Do:** include it for entrants who have one. If the template lives in a do-not-touch file, mark it BLOCKED-OVERLAP.
+- **Tests:** the template data contains the ID.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D10. School certificates: a top-level link and one PDF per student
+
+- **Status:** TODO
+- **Where (unverified):** schools only get a bulk ZIP on the registration page, and only once every certificate is rendered (`src/server/modules/certificates/archive.ts:203-530`, `src/app/(workspace)/institution/registrations/[ref]/page.tsx:432-554`).
+- **Do:** a Certificates link on `/institution`, and a page listing the school's students' certificates with a PDF download for each. Only that school's coordinators and admins; only their own students.
+- **Tests:** other schools and the public are refused; the download works.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D11. Special-mention certificates; school-merit labels
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/certificates/issue.ts:70-216`, `src/server/db/schema/certificates.ts:44,90`; outcomes in `src/server/modules/judging/domain/outcomes.ts:25-33`.
+- **Do:** `special_mention` outcomes get a certificate. `school_merit` certificates use the school round's award band labels instead of a generic one. If a new certificate type needs a schema change, follow Always 5.
+- **Tests:** a special mention is issued; school merit shows the band label.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D12. A receipt page for solo fee payments
+
+- **Status:** TODO
+- **Where (unverified):** `/receipts/[token]` is for donations only; schools have `/institution/registrations/[ref]/payments/[batchId]`.
+- **Do:** a receipt page for individual registration payments in the participant and guardian dashboards, reusing the school receipt's parts. Only the payer, the participant and their guardian can see it.
+- **Tests:** permissions; amounts and IDs correct; free registrations say there was no fee.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D13. Entry form fixes
+
+- **Status:** TODO
+- **Where (unverified):**
+  - Essays hide the optional statement and send `""`: show it (`src/app/(workspace)/participant/entries/_components/entry-upload-form.tsx:274,410-419`).
+  - The UI says videos can be 500 MB, but the server allows 200 MB (`src/server/modules/files/domain/purposes.ts:165`): the UI must read the server's limit.
+  - The shortlisted-entry form doesn't check video length in the browser (`src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlisted-entry-form.tsx:98-105`): add the same limit the server uses.
+  - The coordinator's student view lacks videography and video/PDF previews (`src/server/modules/institution-submissions/use-cases/get-student-submission.ts:188-190,219-225,268-277`): add them.
+- **Tests:** one for each.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D14. Typed essays for shortlist-only contests
+
+- **Status:** TODO
+- **Where (unverified):** `src/app/(workspace)/institution/registrations/[ref]/school-round/_components/shortlist-only-students.tsx:102-124`. There's no way to submit a typed essay under `shortlist_only`.
+- **Do:** add one, reusing the solo typed-essay parts.
+- **Tests:** a coordinator submits a typed essay for a shortlisted student.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D15. Late shortlist-only uploads while overdue (investigate first)
+
+- **Status:** TODO
+- **Where (unverified):** under `shortlist_only`, uploads stay open forever while the school round is `overdue`.
+- **Do:** find out whether the overdue / takeover / reopen design means this on purpose. If it's a bug, enforce the deadline (respecting a manager's reopen). If it's intended, mark it NOT-REAL with the reason.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D16. The gallery page loads everything (N+1 query)
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/gallery/read.ts:78-121`.
+- **Do:** fetch with batches or joins; same results, same filters.
+- **Tests:** same output as before; the number of queries no longer grows with the number of items.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D17. Gallery credits
+
+- **Status:** TODO
+- **Where (unverified):**
+  - Adults can never show their school or city, even with consent (`src/server/modules/consent/child-consent.ts:518-522`): fix it; minors stay as they are.
+  - `country` is missing from `PublicCredit` (`src/server/modules/consent/domain/public-credit.ts:38-99`, `src/server/modules/gallery/read.ts:24-50`): add it, shown under the same rule as city.
+  - `discipline` is fetched but never shown (`src/app/(public)/gallery/_artwork.tsx:7-95`): show it.
+- **Tests:** adult with and without consent; minors unchanged; country follows the city rule.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D18. Share buttons and link previews on results and the gallery
+
+- **Status:** TODO
+- **Where (unverified):** `src/app/(public)/competitions/[slug]/results/page.tsx:13-16,57-111` and `/gallery` have no share buttons and no OpenGraph or Twitter metadata.
+- **Do:** add metadata (title, description, a generic FoA or contest image; never a kid's personal data) and Share / Copy link buttons (the Web Share API, falling back to copying the link). Keep `robots: noindex` as it is: that's the client's call.
+- **Tests:** metadata present and free of personal data; buttons render.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D19. Judging criteria on the public contest page
+
+- **Status:** TODO
+- **Where (unverified):** `src/components/competitions/competition-detail.tsx:494-497` shows a static `<JudgingPath />`; the rubric is only visible on the staff `/rubrics` screen.
+- **Do:** show the contest's rubric criteria and weights (read-only) once the rubric is published or locked; nothing for drafts.
+- **Tests:** a published rubric shows; a draft doesn't.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D20. Solo registration form fixes
+
+- **Status:** TODO
+- **Where (unverified):** `src/app/(workspace)/participant/register/[slug]/_components/register-form.tsx`, `src/server/modules/participants/register-input.ts:106-112`.
+- **Do:**
+  - an optional communication-consent checkbox, unticked by default, saved through the existing consent path with the current `communications` consent document (skip this part if no such purpose or document exists);
+  - accept international phone numbers (E.164) when the country isn't India; Indian numbers keep today's rules;
+  - button text "Participate as an Individual" (the spec's wording), in every locale.
+- **Tests:** consent recorded only when ticked; a foreign number accepted for a foreign country; invalid Indian numbers still rejected.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D21. Small security fixes (one commit each is fine)
+
+- **Status:** TODO
+- **Where (unverified):**
+  - `POST /api/files/[id]/complete`: check Content-Type and Origin, like other state-changing routes.
+  - Certificate and social-export redirects: add `Referrer-Policy: no-referrer`.
+  - `admin/surveys/export.csv`: send `Cache-Control: no-store` on 403 and 404 too.
+  - The judging guide: only schools registered for that contest can see it (`src/server/modules/judging/judging-guide.ts:89-92`).
+  - Conduct certification: re-check that the school is verified and the contest is at the right stage (`src/server/db/schema/conduct-certification.ts:25-56`, `src/server/modules/school-round/domain/finalise.ts:82-84`).
+- **Tests:** one for each.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D22. Ledger reversals follow the two-approver rule
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/ledger/reverse.ts:11-64` skips the two-approver threshold for high-value entries.
+- **Tests:** a high-value reversal needs a second approver; low-value ones are unchanged.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D23. Don't publish a contest nobody can register for
+
+- **Status:** TODO
+- **Where (unverified):** `src/server/modules/competitions/domain/publish-rules.ts:112-171` doesn't check that the terms, privacy notice and participation consent documents are pinned, or that a fee row exists (0 means free).
+- **Do:** refuse to publish and list what's missing. If this forces fixture changes in more than about 10 existing test files, show it as a warning checklist on the admin publish screen instead of blocking, and note why.
+- **Tests:** missing items listed; a complete contest publishes.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D24. Pre-fill the announcement composer
+
+- **Status:** TODO
+- **Where (unverified):** `/admin/competitions/[id]/announcements` starts blank; its 8 fields are in `src/server/db/schema/announcements.ts:49-60`.
+- **Do:** pre-fill from the contest (theme, dates, materials, duration, submission steps, originals rules, deadlines, help contact). Staff can edit before sending.
+- **Tests:** pre-filled values match the contest.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D25. A printable judging guide
+
+- **Status:** TODO
+- **Where (unverified):** `/institution/competitions/[code]/judging-guide` is HTML only (`src/server/modules/judging/judging-guide.ts:163-180`).
+- **Do:** print styles and a Print button (the browser's "Save as PDF"). No new packages.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D26. "Future contests" in post-contest invitations
+
+- **Status:** TODO
+- **Where (unverified):** `INVITATION_ACTIONS` in `src/server/modules/invitations/queue.ts:22-126` has no future-contests action.
+- **Do:** add one that links to `/competitions`. `invitations.enabled` stays off.
+- **Tests:** the action is offered and links correctly.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### D27. Contest eligibility text
+
+- **Status:** TODO
+- **Where (unverified):** contests have age groups, an age cut-off date and a participation mode, but no free-text eligibility (`src/server/db/schema/competitions.ts:80-115`, the form in `src/app/(staff)/admin/competitions/_components/competition-form.tsx`, the public page in `src/components/competitions/competition-detail.tsx`).
+- **Do:** an optional eligibility text on the contest form, shown on the public contest page. Needs a nullable column: follow Always 5.
+- **Tests:** saved and shown; empty shows nothing.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+### Track E: stretch
+
+Only if every task in Tracks A–D has a final status and the full check is green.
+
+#### E1. Directory search
+
+- **Status:** TODO
+- **Where (unverified):** `/ngos` searches only by PIN code or location (`src/server/modules/directory/domain/search-input.ts:38`, `src/server/db/schema/directory.ts:206-209`); listings whose PIN isn't in `pincode_location` vanish.
+- **Do:** filter by listing type; search by name, city and state; browse all; listings with unknown PINs still appear in browse and name search. Don't download any PIN dataset.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### E2. Possible duplicate registrations (staff report)
+
+- **Status:** TODO
+- **Where (unverified):** The same child can be registered twice in one contest, through a school and solo, or through two schools (`src/server/db/schema/registration.ts:104-107,274-286,368-370`).
+- **Do:** a staff-only list of likely duplicates (same normalised name and the same date of birth via the existing blind index, if there is one). Report only; nothing is blocked. Skip it if there's no privacy-safe way to match dates of birth.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### E3. Dispatch several artworks in one form
+
+- **Status:** TODO
+- **Where (unverified):** The backend accepts batches, but the forms send one item at a time (`src/server/modules/physical-artwork/index.ts:426`, `/institution/artwork`, `/dashboard/artwork`).
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+### Track F: launch docs and checks
+
+Do these last, so they describe the final code.
+
+#### F1. `docs/launch-runbook.md`
+
+- **Status:** TODO
+- **Do (unverified):** A human will follow this to go live. Every setting, env var and path in it must exist in the code (cite file:line). Never include real values. Sections:
+  1. What's already safe in production, and why nothing opens by itself.
+  2. Env vars, grouped by service (from `.env.example` and every `process.env` use): required in production or not, and where the value comes from.
+  3. Infrastructure: the certificate PDF sandbox snapshot → `SANDBOX_CERTIFICATE_SNAPSHOT_ID` (scripts in `infra/certificate-sandbox/`); the ClamAV snapshot and its refresh (B3); the log archive (`infra/log-archive/`); queues and schedules (`vercel.json`); the off-site backup (B2); the CSP mode (B5) and where reports go; database backups and a restore drill (Neon).
+  4. What the client must provide, and exactly where each item goes: legal sign-off (the counsel review flow, which documents), org details and the certificate signatory (`site_facts`), `org.foaFacilityAddress`, the fee per contest (`competition_fee`; 0 means free), SMS DLT template IDs, the email domain's DNS records for Resend (DKIM, SPF, DMARC).
+  5. Launch switches in order. For each: file or setting, what it opens, what must be true first. Email templates for the contest flow (list which to add to `PRODUCTION_EMAIL_TEMPLATES`), `FILE_PROCESSING`, `fileCapabilities()` (stamping first, then video and essay PDF, then consent uploads), `children.schoolConsentEnabled`, `children.individualEnabled`, `auth.signupMode`, `sms.enabled`, `/contact`, `invitations.enabled`, `volunteers.applicationsOpen`, `surveys.enabled`, `privacy.erasureEnabled`, `retention.enforce`, CSP enforce. Keep off: auctions, donations.
+  6. A manual smoke test in production with fake data (the C1 flow, by hand), and how to remove the test data afterwards.
+  7. Rollback: how to switch each thing off again.
+  8. Decisions the client still has to make (copy these as they are):
+     - Login is by email code or Google. The spec wanted the Participant ID and Registration Number, but those aren't secret, so they can't work as passwords. OK?
+     - Phone OTP login? It needs SMS, which needs DLT registration.
+     - Per contest: do all students upload, or only each school's top N?
+     - Do FoA judges score photos or the posted originals?
+     - Can a child enter more than one category in a contest? (Today: one entry per contest.)
+     - Adults entering solo: should they also tick a participation consent? (Today only minors' guardians do.)
+     - Photos of winners: there's no consent for children's photos. Will FoA publish any?
+     - Which goes live first, contests or donations?
+     - Auction: keep it off for the pilot?
+     - Results and gallery pages are hidden from search engines (`noindex`). Keep that?
+     - No web analytics is installed. Want any?
+  9. Left for later (not done in this run): auctions, donations, adoption, clubs, events, ambassadors, CMS-editable pages, social posting, the auction-income label on `/transparency`, blog images in production, per-winner prize tracking, a judges' "suitable for auction" flag, separate national and global certificates, video and essays in the gallery, stripping location data from private uploads, a guardian phone for 13–17-year-olds, Participant IDs for school students, per-entry declarations, a minimum scan resolution, a separate submissions-open date, and everything marked BLOCKED in the spec.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### F2. A launch check script
+
+- **Status:** TODO
+- **Do (unverified):**
+  - A read-only script that prints what's still missing for launch: legal documents signed off; `site_facts` complete, including the certificate signatory; `org.foaFacilityAddress` set; a fee row for every published or upcoming contest; DLT IDs on SMS templates; email provider env present; certificate and ClamAV snapshot IDs set; backup switch and credentials; CSP mode; and the current value of every launch switch. Print "set" or "missing", never the secret values. Read only (SELECT). Exit non-zero while launch blockers remain.
+  - Follow the style and naming of the existing `owner:open-donations` script (`scripts/production-operations.ts`) and add the script to `package.json`. No new packages.
+  - Test it only against PGlite or a local seeded database. Never point it at a real one.
+- **Tests:** blockers reported on an empty database; a clean report on a fully set-up fake database; no secret values printed.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+#### F3. Migrations: one for this branch, and steps for the merge
+
+- **Status:** TODO
+- **Do (unverified):** Skip this if the branch has no migration. The other branch adds a migration too, so ours will need regenerating after the merge. If you made 2 or more, squash them: delete this branch's migration files and their journal and snapshot entries, regenerate a single migration with the repo's script, check it holds all your schema changes and nothing else, and run `test:pg` under the lock. Either way, write in the spec the exact steps a human runs after merging `fix/school-signup-gaps`: drop our migration, journal entry and snapshot; regenerate; run `test:pg`.
+- **Files touched:**
+- **Tests added:**
+- **Commit:**
+- **Notes:**
+
+---
+
+## Discovered
+
+_(Empty)_
+
+---
+
+## Progress log
+
+- 2026-12-16: Phase 0 complete (branch `chore/launch-readiness` from `a39145ae`, `.env` from `.env.example`, baseline recorded). Phase 1 spec committed.
+
+---
+
+## Outcome
+
+_(To be written in Phase 4)_
