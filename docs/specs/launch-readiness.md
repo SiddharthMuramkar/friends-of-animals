@@ -560,12 +560,15 @@ First check whether such a test already exists; if so, extend it. Write these as
 
 #### C3. Originals path
 
-- **Status:** TODO
-- **Do (unverified):** A contest that needs originals for its top N: request → the sender sees the artwork ID, the address and the deadline → dispatched with tracking → received → verified → a judging round that judges originals admits only physically verified entries. Set `org.foaFacilityAddress` to a fake address inside the test.
+- **Status:** DONE
+- **Do (verified):** A contest that needs originals for its top N: request → the sender sees the artwork ID, the address and the deadline → dispatched with tracking → received → verified → a judging round that judges originals admits only physically verified entries. Set `org.foaFacilityAddress` to a fake address inside the test.
 - **Files touched:**
+  - `src/server/journeys/c3-originals-route.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/journeys/c3-originals-route.test.ts` (1 full PGlite journey test setting `org.foaFacilityAddress` & `artwork.packagingInstructions` in test, verifying `top_n` cap refusal, requesting top 3 originals, checking sender sees artwork code/address/packaging/deadline, dispatching 2 with courier+tracking, receiving 1, verifying `judgesPhysical: true` round refuses `received`/`dispatched`/`requested`, completing condition photos + `verifyArtwork`, and confirming `admitToPool` admits only physically verified entries).
+- **Commit:** `C3: add end-to-end physical originals path journey integration test`
 - **Notes:**
+  - Sets `org.foaFacilityAddress`, `artwork.packagingInstructions`, and `children.schoolConsentEnabled = true` inside test only; pins required legal/consent docs and sets `free: true` before `publishCompetition` (D23-compatible).
 
 ---
 
@@ -995,6 +998,7 @@ _(Empty)_
 - 2026-12-16: Track A end checkpoint (`pnpm check`) passed: 952/952 files, 11,560/11,560 tests, 0 typecheck/lint/format errors.
 - 2026-12-16: C1 DONE — added full in-process PGlite school-route end-to-end journey test (`src/server/journeys/c1-school-route.test.ts`).
 - 2026-12-16: C2 DONE — added full in-process PGlite solo-only contest end-to-end journey test including adult + 13–17 guardian/teen route (`src/server/journeys/c2-solo-route.test.ts`).
+- 2026-12-16: C3 DONE — added full in-process PGlite physical-originals journey test (`src/server/journeys/c3-originals-route.test.ts`). Track C complete!
 
 ---
 
