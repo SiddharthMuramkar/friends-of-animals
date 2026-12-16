@@ -535,12 +535,16 @@ First check whether such a test already exists; if so, extend it. Write these as
 
 #### C1. School route, start to finish
 
-- **Status:** TODO
-- **Do (unverified):** Staff create and publish a school contest (fee 0, originals not required) → a school signs up (call the existing flow; don't change it) → staff verify the school → the coordinator registers it for the contest and enrols 3 students (school-consent mode on, inside the test) → uploads 3 entries → school round: rank, shortlist 2, certify conduct and judging, finalise → FoA verification → a FoA judging round: assign a judge, score, lock, set outcomes → one staff member prepares the results release and a different one approves it → results published → certificates issued → the kid's dashboard results (A5) show the result → gallery curation with consent → the public gallery shows the display name only.
+- **Status:** DONE
+- **Do (verified):** Staff create and publish a school contest (fee 0, originals not required) → a school signs up (call the existing flow; don't change it) → staff verify the school → the coordinator registers it for the contest and enrols 3 students (school-consent mode on, inside the test) → uploads 3 entries → school round: rank, shortlist 2, certify conduct and judging, finalise → FoA verification → a FoA judging round: assign a judge, score, lock, set outcomes → one staff member prepares the results release and a different one approves it → results published → certificates issued → the kid's dashboard results (A5) show the result → gallery curation with consent → the public gallery shows the display name only.
 - **Files touched:**
+  - `src/server/journeys/c1-school-route.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/journeys/c1-school-route.test.ts` (1 full PGlite journey test covering school sign-up, verification, coordinator registration & enrolment of 3 students with `children.schoolConsentEnabled`, 3 uploads + mocked scan/media drain, school round ranking/shortlist/conduct/finalise, FoA verification, FoA blind judging & outcomes, two-staff results prepare/approve/publish, 7 certificates + bulk ZIP archive, `listMyResults` for linked guardian & public results/verify, consent-link `public_display` OTP grant, gallery curation & display-name-only / zero minor-PII assertions).
+- **Commit:** `C1: add end-to-end school route journey integration test`
 - **Notes:**
+  - Sets `children.schoolConsentEnabled = true` inside test only; pins required legal/consent docs and sets `free: true` before `publishCompetition` (D23-compatible).
+  - School students enrolled via `enrolStudent` hold `ownerKind: "institution"` profiles without a user login unless linked to a verified guardian; test verifies `listMyResults` for a verified guardian linked to student 1's profile (plus `[]` for an outsider), `getPublicResults`, `verifyCertificate`, and display-name-only public gallery.
 
 #### C2. Solo-only contest, start to finish
 
@@ -985,6 +989,8 @@ _(Empty)_
 - 2026-12-16: A8 DONE — removed pre-scan owner download bypass from `deliveryDecision`; all files require `status === "clean"` before signed URLs are issued.
 - 2026-12-16: A9 DONE — added fail-open per-IP `takeFormAllowance` rate limits on `/api/health` (120/min), `/api/wake` (10/min), and `/monitoring` (60/min).
 - 2026-12-16: A10 DONE — added WorkOS session refresh in `src/proxy.ts` + `src/request-proxy.ts` for `/api/files/*`, `/api/certificates/*`, and `/api/admin/*` (excluding webhooks, queues, health/wake, monitoring, and auth callbacks). Track A complete!
+- 2026-12-16: Track A end checkpoint (`pnpm check`) passed: 952/952 files, 11,560/11,560 tests, 0 typecheck/lint/format errors.
+- 2026-12-16: C1 DONE — added full in-process PGlite school-route end-to-end journey test (`src/server/journeys/c1-school-route.test.ts`).
 
 ---
 
