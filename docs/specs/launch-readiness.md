@@ -658,13 +658,17 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D4. The artwork request list skips withdrawn and unconfirmed entries
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/physical-artwork/index.ts:612-623` lists them, which makes the whole batch request fail.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/physical-artwork/index.ts:612-623` (`listArtworkCandidates`).
 - **Tests:** withdrawn and unconfirmed entries aren't listed; a batch request succeeds.
 - **Files touched:**
+  - `src/server/modules/physical-artwork/index.ts`
+  - `src/server/modules/physical-artwork/artwork.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/physical-artwork/artwork.test.ts` (`candidate list filtering`: verifies participation-withdrawn, refunded, and withdrawn registrations are omitted from `listArtworkCandidates` and a batch `requestPhysicalArtwork` succeeds).
+- **Commit:** `D4: filter withdrawn and unconfirmed entries out of artwork request candidates`
 - **Notes:**
+  - Joined `registration` in `listArtworkCandidates` and required `registration.status === "confirmed"` plus `not participationWithdrawn(...)`, matching `requestPhysicalArtwork`.
 
 #### D5. A receipt for shortlist-only uploads
 
@@ -1094,6 +1098,7 @@ _(Empty)_
 - 2026-12-16: D18 DONE — added reusable `ShareButton` and privacy-safe OpenGraph/Twitter metadata (`noindex` preserved) on results and gallery pages.
 - 2026-12-16: D1 DONE — enforced `registrationWindow(...) === "open"` on `payInstitutionFees` and `payForMyRegistration` while preserving late capture completion via `needs_review`.
 - 2026-12-16: D12 DONE — added `getMyPaymentReceipt`, `/participant/registrations/[id]/receipt`, and receipt links on participant & guardian dashboards (supporting paid online/offline and free registrations).
+- 2026-12-16: D4 DONE — filtered withdrawn, unconfirmed, and participation-withdrawn entries out of `listArtworkCandidates`.
 
 ---
 

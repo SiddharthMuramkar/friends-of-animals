@@ -1,15 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { createHarness } from "@/test/harness";
-import { auditLog, competition, entry } from "@/server/db/schema";
+import { auditLog, competition, entry, registration } from "@/server/db/schema";
 import {
   individualEntryAtFoa,
   signedInVerifier,
   schoolEntriesAtFoa,
+  submittedIndividualEntry,
   closeSubmissions,
   entryIdOf,
 } from "../verification/testing";
 import { confirmedChild, submittedImage } from "../entries/testing";
+import { withdrawJudgedEntry } from "../judging/blind-testing";
 import { signedInWith, managerOf } from "../judging/testing";
 
 describe("physical artwork", () => {
@@ -304,5 +306,74 @@ describe("family dispatch", () => {
         .inbox(child.email)
         .some((msg) => msg.subject.includes("received your artwork"))
     ).toBe(true);
+  });
+});
+
+describe("candidate list filtering", () => {
+  it("omits withdrawn and unconfirmed entries so a batch request using listed candidates succeeds", async () => {
+    const h = await createHarness();
+    const eligible = await submittedIndividualEntry(h, {
+      name: "Eligible Entrant",
+    });
+    const withdrawnConsent = await submittedIndividualEntry(h, {
+      competition: eligible.competition,
+      name: "Withdrawn Consent",
+    });
+    const refundedReg = await submittedIndividualEntry(h, {
+      competition: eligible.competition,
+      name: "Refunded Registration",
+    });
+    const withdrawnReg = await submittedIndividualEntry(h, {
+      competition: eligible.competition,
+      name: "Withdrawn Registration",
+    });
+    await closeSubmissions(h);
+
+    const competitionId = eligible.competition.id;
+    await h.db
+      .update(competition)
+      .set({ physicalArtwork: "all_shortlisted" })
+      .where(eq(competition.id, competitionId));
+
+    const verifier = await signedInVerifier(h);
+    const manager = await signedInWith(h, managerOf(competitionId));
+    for (const entrant of [
+      eligible,
+      withdrawnConsent,
+      refundedReg,
+      withdrawnReg,
+    ]) {
+      expect(
+        await h.as(verifier).verifyEntry({ entryId: entrant.entryId })
+      ).toMatchObject({ ok: true });
+    }
+
+    await withdrawJudgedEntry(h, withdrawnConsent.entryId);
+    await h.db
+      .update(registration)
+      .set({ status: "refunded" })
+      .where(eq(registration.id, refundedReg.registrationId));
+    await h.db
+      .update(registration)
+      .set({ status: "withdrawn" })
+      .where(eq(registration.id, withdrawnReg.registrationId));
+
+    const candidates = await h
+      .as(manager)
+      .listArtworkCandidates({ competitionId });
+    expect(candidates.mayRequest).toBe(true);
+    expect(candidates.entries).toEqual([
+      expect.objectContaining({ id: eligible.entryId, code: eligible.code }),
+    ]);
+
+    expect(
+      await h.as(manager).requestPhysicalArtwork({
+        competitionId,
+        entryIds: candidates.entries.map((item) => item.id),
+      })
+    ).toMatchObject({
+      ok: true,
+      artworks: [expect.objectContaining({ entryId: eligible.entryId })],
+    });
   });
 });
