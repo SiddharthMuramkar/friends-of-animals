@@ -54,6 +54,7 @@ export async function withdrawSocialExportConsent(
       .for("update", { of: socialExport });
     for (const { row, grant } of rows) {
       if (!consentEventFollows(withdrawal, grant)) continue;
+      if (isParticipation && row.createdAt > withdrawal.occurredAt) continue;
       await tx.delete(socialExport).where(eq(socialExport.id, row.id));
       await recordAudit(
         tx,

@@ -89,6 +89,12 @@ export async function withdrawGalleryConsent(
       .for("update", { of: galleryItem });
     for (const { item, grant } of items) {
       if (!consentEventFollows(withdrawal, grant)) continue;
+      if (
+        isParticipation &&
+        item.publishedAt &&
+        item.publishedAt > withdrawal.occurredAt
+      )
+        continue;
       if (payload.purpose === "public_display" || isParticipation)
         await retireGalleryItem(
           { ...deps, db: tx, actor },

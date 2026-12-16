@@ -10,8 +10,11 @@ import {
   galleryItem,
   galleryPurge,
   institutionRegistration,
+  outbox,
   registration,
 } from "@/server/db/schema";
+import { emit } from "@/server/outbox/emit";
+import { EVENT_PAYLOADS } from "@/server/outbox/events";
 import { createHarness } from "@/test/harness";
 import { SEED_GUARDIANS } from "../../seed/guardians";
 import { SEED_RESULTS } from "../../seed/results";
@@ -137,6 +140,23 @@ describe("withdrawing participation consent removes a child from public views", 
     ).toMatchObject({ ok: false, error: "gallery_unavailable" });
     expect(await visitor.getPublicGalleryItem(ref2)).not.toBeNull();
 
+    expect(await curator.pickGalleryEntry({ entryId: entryId1 })).toMatchObject(
+      { ok: false, error: "no_public_display_consent" }
+    );
+
+    // Restoring participation before its withdrawal job runs cannot revive an old publication.
+    h.clock.advance({ minutes: 1 });
+    expect(
+      await guardian1.giveChildConsent({
+        childId: family1.childId,
+        competitionId: competition.id,
+        purpose: "participation",
+        documentId: competition.guardianDocuments.participation!,
+      })
+    ).toEqual({ ok: true, changed: true });
+    expect(await visitor.getPublicGalleryItem(ref1)).toBeNull();
+    expect(await visitor.readGalleryImage(ref1)).toMatchObject({ ok: false });
+
     // Outbox drain unpublishes item 1, queues and completes CDN purge, and deletes export 1.
     await h.drain();
 
@@ -171,9 +191,43 @@ describe("withdrawing participation consent removes a child from public views", 
       { exportId: export2.exportId, status: "pending" },
     ]);
 
-    // Cannot be re-picked while participation remains withdrawn.
+    // A curator may publish a new review after consent is restored.
     expect(await curator.pickGalleryEntry({ entryId: entryId1 })).toMatchObject(
-      { ok: false, error: "no_public_display_consent" }
+      { ok: true, itemId: ref1.itemId }
+    );
+    expect(
+      await curator.editGalleryItem({
+        ...ref1,
+        title: "Meera's sparrow",
+        story: "Reviewed again after participation was restored.",
+        featured: false,
+      })
+    ).toMatchObject({ ok: true });
+    expect(await curator.publishGalleryItem(ref1)).toMatchObject({ ok: true });
+    const renewed = await curator.queueSocialExport(ref1);
+    if (!renewed.ok) throw new Error(renewed.error);
+
+    const [withdrawal] = await h.db
+      .select()
+      .from(outbox)
+      .where(eq(outbox.handler, "gallery.withdraw_consent"));
+    if (!withdrawal) throw new Error("Expected a participation withdrawal");
+    await h.db.transaction((tx) =>
+      emit(tx, h.clock, {
+        type: "consent.withdrawn",
+        aggregate: { type: "consent_event", id: withdrawal.aggregateId },
+        payload: EVENT_PAYLOADS["consent.withdrawn"].parse(withdrawal.payload),
+      })
+    );
+    await h.drain();
+    expect(await visitor.getPublicGalleryItem(ref1)).not.toBeNull();
+    expect(await curator.listSocialExports()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          exportId: renewed.exportId,
+          status: "pending",
+        }),
+      ])
     );
 
     // Existing public_display withdrawal for child 2 still works.

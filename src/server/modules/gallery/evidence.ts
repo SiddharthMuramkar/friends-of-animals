@@ -167,6 +167,11 @@ export async function eligibleEntry(
     eligible: true,
     facts,
     consentEventId: grant.id,
+    participationWithdrawalAt:
+      latest.find(
+        (event) =>
+          event.purpose === "participation" && event.action === "withdrawn"
+      )?.occurredAt ?? null,
     fileId,
     credit,
     image,
@@ -180,8 +185,14 @@ export async function eligibleEntry(
 export async function liveGallerySource(ctx: Context, item: GalleryItemRow) {
   if (item.status !== "published" || !item.reviewed) return null;
   const source = await eligibleEntry(ctx, item.entryId);
-  return source.eligible &&
-    source.consentEventId === item.consentEventId &&
+  if (!source.eligible) return null;
+  // Restoring participation does not republish artwork before the worker retires it.
+  if (
+    source.participationWithdrawalAt &&
+    (!item.publishedAt || item.publishedAt <= source.participationWithdrawalAt)
+  )
+    return null;
+  return source.consentEventId === item.consentEventId &&
     source.fileId === item.fileId &&
     source.image &&
     source.thumbnail
