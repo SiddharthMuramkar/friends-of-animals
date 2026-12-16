@@ -106,7 +106,7 @@ async function Composer({ params }: { params: Params }) {
       <AnnouncementForm
         competitionId={result.competition.id}
         announcementId={null}
-        initial={announcementFormView(null)}
+        initial={announcementFormView(result.competition.prefill)}
         labels={labels}
         labelledBy="new-announcement-title"
       />

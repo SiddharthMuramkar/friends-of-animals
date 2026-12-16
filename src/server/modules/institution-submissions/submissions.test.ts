@@ -1,14 +1,26 @@
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
+import { createApp } from "@/server/app";
 import {
   competition,
   competitionKeyDate,
+  fileAsset,
   registration,
 } from "@/server/db/schema";
-import { submittedImage } from "@/server/modules/entries/testing";
+import {
+  ESSAY_PDF_UPLOAD,
+  submittedImage,
+  typedEssay,
+  VIDEO_UPLOAD,
+} from "@/server/modules/entries/testing";
 import { signInMember } from "@/server/modules/participants/testing";
-import { signInStaff } from "@/server/modules/payments/testing";
+import {
+  enrol,
+  setInstitutionFee,
+  signInStaff,
+} from "@/server/modules/payments/testing";
+import { registeredSchool } from "@/server/modules/registration/testing";
 import { createHarness, type Harness } from "@/test/harness";
 import { EICAR_TEST_BYTES } from "@/test/eicar";
 
@@ -241,6 +253,226 @@ describe("getStudentSubmission", () => {
         registrationNumber: theirs,
       })
     ).toEqual({ ok: false, error: "not_found" });
+  });
+
+  it("offers videography when enabled and keeps it off in production", async () => {
+    const h = await createHarness();
+    const school = await registeredSchool(h, {
+      competition: {
+        code: "MEDIA27",
+        disciplines: ["drawing", "videography", "essay"],
+      },
+    });
+    await setInstitutionFee(h, school, 0n);
+    const regId = await enrol(h, school, 1);
+    const paid = await h.as(school.coordinator.actor).payInstitutionFees({
+      institutionId: school.institutionId,
+      reference: school.reference,
+    });
+    expect(paid).toMatchObject({ ok: true });
+    await h.drain();
+    const number = await registrationNumber(h, regId);
+    const query = {
+      institutionId: school.institutionId,
+      reference: school.reference,
+      registrationNumber: number,
+    };
+
+    expect(
+      await h.as(school.coordinator.actor).getStudentSubmission(query)
+    ).toMatchObject({
+      ok: true,
+      upload: {
+        mode: "submit",
+        disciplines: ["drawing", "essay", "videography"],
+      },
+    });
+
+    const prod = createApp({ ...h.deps, appEnv: "production" }).as(
+      school.coordinator.actor
+    );
+    const prodPage = await prod.getStudentSubmission(query);
+    expect(prodPage).toMatchObject({ ok: true });
+    if (prodPage.ok) {
+      expect(prodPage.upload?.disciplines ?? []).not.toContain("videography");
+    }
+  });
+
+  it("returns video derivative + poster and essay PDF preview URLs only once live, with strict access control", async () => {
+    const h = await createHarness();
+    const school = await registeredSchool(h, {
+      competition: {
+        code: "VIDPDF27",
+        disciplines: ["videography", "essay"],
+      },
+    });
+    await setInstitutionFee(h, school, 0n);
+    const videoRegId = await enrol(h, school, 1);
+    const pdfRegId = await enrol(h, school, 2);
+    const typedRegId = await enrol(h, school, 3);
+    const paid = await h.as(school.coordinator.actor).payInstitutionFees({
+      institutionId: school.institutionId,
+      reference: school.reference,
+    });
+    expect(paid).toMatchObject({ ok: true });
+    await h.drain();
+
+    const videoNumber = await registrationNumber(h, videoRegId);
+    const pdfNumber = await registrationNumber(h, pdfRegId);
+    const typedNumber = await registrationNumber(h, typedRegId);
+    const coord = h.as(school.coordinator.actor);
+
+    const videoCode = await submittedImage(
+      h,
+      { actor: school.coordinator.actor, registrationId: videoRegId },
+      VIDEO_UPLOAD
+    );
+    const pdfCode = await submittedImage(
+      h,
+      { actor: school.coordinator.actor, registrationId: pdfRegId },
+      ESSAY_PDF_UPLOAD
+    );
+    const typedCode = await typedEssay(
+      h,
+      { actor: school.coordinator.actor, registrationId: typedRegId },
+      "We fill water bowls for our street dogs."
+    );
+
+    // Before processing completes, neither video nor PDF URL is served.
+    expect(
+      await coord.getStudentSubmission({
+        institutionId: school.institutionId,
+        reference: school.reference,
+        registrationNumber: videoNumber,
+      })
+    ).toMatchObject({
+      ok: true,
+      entry: {
+        code: videoCode,
+        format: "video",
+        picture: null,
+        video: null,
+        essay: null,
+        latestUpload: "pending",
+      },
+    });
+
+    await h.drain();
+
+    const videoPage = await coord.getStudentSubmission({
+      institutionId: school.institutionId,
+      reference: school.reference,
+      registrationNumber: videoNumber,
+    });
+    expect(videoPage).toMatchObject({
+      ok: true,
+      entry: {
+        code: videoCode,
+        status: "submitted",
+        discipline: "videography",
+        format: "video",
+        picture: null,
+        essay: null,
+        video: {
+          url: expect.any(String),
+          posterUrl: expect.any(String),
+          width: 1920,
+          height: 1080,
+          durationMs: 40_000,
+        },
+        latestUpload: null,
+      },
+      upload: { mode: "replace", disciplines: ["videography"] },
+      hold: null,
+    });
+    if (!videoPage.ok || !videoPage.entry?.video) {
+      throw new Error("Expected live video preview");
+    }
+    const [videoOriginal] = await h.db
+      .select({ storageKey: fileAsset.storageKey })
+      .from(fileAsset)
+      .where(eq(fileAsset.purpose, "entry_video"));
+    expect(videoPage.entry.video.url).not.toContain(videoOriginal!.storageKey);
+    expect(await h.storage.get(videoPage.entry.video.url)).toMatchObject({
+      ok: true,
+      contentType: "video/mp4",
+    });
+    expect(await h.storage.get(videoPage.entry.video.posterUrl!)).toMatchObject(
+      {
+        ok: true,
+        contentType: "image/jpeg",
+      }
+    );
+
+    const pdfPage = await coord.getStudentSubmission({
+      institutionId: school.institutionId,
+      reference: school.reference,
+      registrationNumber: pdfNumber,
+    });
+    expect(pdfPage).toMatchObject({
+      ok: true,
+      entry: {
+        code: pdfCode,
+        status: "submitted",
+        discipline: "essay",
+        format: "essay",
+        picture: null,
+        video: null,
+        essay: { kind: "document", url: expect.any(String) },
+        latestUpload: null,
+      },
+      upload: { mode: "replace", disciplines: ["essay"] },
+      hold: null,
+    });
+    if (!pdfPage.ok || pdfPage.entry?.essay?.kind !== "document") {
+      throw new Error("Expected live essay PDF preview");
+    }
+    expect(await h.storage.get(pdfPage.entry.essay.url)).toMatchObject({
+      ok: true,
+      contentType: "application/pdf",
+    });
+
+    const typedPage = await coord.getStudentSubmission({
+      institutionId: school.institutionId,
+      reference: school.reference,
+      registrationNumber: typedNumber,
+    });
+    expect(typedPage).toMatchObject({
+      ok: true,
+      entry: {
+        code: typedCode,
+        status: "submitted",
+        discipline: "essay",
+        format: "essay",
+        picture: null,
+        video: null,
+        essay: { kind: "text", wordCount: 8 },
+      },
+    });
+
+    // Strict private access: outsiders cannot read video or PDF student pages.
+    const other = await otherSchool(h, { code: "OTHER27" });
+    const family = await h.seed.guardian({
+      children: [{ fullName: "Isha Desai", age: 9 }],
+    });
+    const outsiders = [
+      other.coordinator.actor,
+      (await signInMember(h, { name: "Ravi Kumar" })).actor,
+      await h.signIn(family.account),
+      (await signInStaff(h, "competition_manager")).actor,
+      h.visitor(),
+    ];
+    for (const actor of outsiders) {
+      for (const number of [videoNumber, pdfNumber]) {
+        await expect(
+          h.as(actor).getStudentSubmission({
+            institutionId: school.institutionId,
+            reference: school.reference,
+            registrationNumber: number,
+          })
+        ).rejects.toMatchObject({ code: "forbidden" });
+      }
+    }
   });
 });
 

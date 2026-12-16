@@ -67,6 +67,7 @@ export const FINANCE_OPERATIONS = [
   "period_lock",
   "period_unlock",
   "manual_entry",
+  "reversal",
 ] as const;
 
 export type FinanceOperation = (typeof FINANCE_OPERATIONS)[number];
@@ -91,15 +92,21 @@ export function thresholdMinor(rupees: number): bigint {
 
 /**
  * Whether the operation waits for a second approver. A lock or unlock
- * always does; a manual entry does when it moves more than the threshold.
+ * always does; a manual entry or reversal does when it moves more than
+ * the threshold.
  */
 export function needsSecondApprover(
   input:
     | { operation: "period_lock" | "period_unlock" }
-    | { operation: "manual_entry"; totalMinor: bigint; thresholdMinor: bigint }
+    | {
+        operation: "manual_entry" | "reversal";
+        totalMinor: bigint;
+        thresholdMinor: bigint;
+      }
 ): boolean {
-  if (input.operation !== "manual_entry") return true;
-  return input.totalMinor > input.thresholdMinor;
+  if (input.operation === "manual_entry" || input.operation === "reversal")
+    return input.totalMinor > input.thresholdMinor;
+  return true;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

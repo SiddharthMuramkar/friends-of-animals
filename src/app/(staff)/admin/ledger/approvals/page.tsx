@@ -61,6 +61,10 @@ export default async function Page({
         <FormAlert tone="success" label={t("approvals.pendingTitle")}>
           <p>{t("approvals.requestedEntry")}</p>
         </FormAlert>
+      ) : search.requested === "reversal" ? (
+        <FormAlert tone="success" label={t("approvals.pendingTitle")}>
+          <p>{t("approvals.requestedReversal")}</p>
+        </FormAlert>
       ) : null}
       <p className="max-w-prose">
         {t("approvals.lead", {
@@ -121,11 +125,16 @@ async function RequestDetails({ request }: { request: Request }) {
             summary.totalMinor === null ? "" : formatPaise(summary.totalMinor),
           date: entryDate(format, summary.date),
         })
-      : summary.kind === "period_lock" || summary.kind === "period_unlock"
-        ? t(`operation.${summary.kind}`, {
-            month: monthLabel(format, summary.month),
+      : summary.kind === "reversal"
+        ? t("operation.reversal", {
+            seq: summary.seq,
+            amount: formatPaise(summary.totalMinor),
           })
-        : t("operation.unknown");
+        : summary.kind === "period_lock" || summary.kind === "period_unlock"
+          ? t(`operation.${summary.kind}`, {
+              month: monthLabel(format, summary.month),
+            })
+          : t("operation.unknown");
   const requestedOn = format.dateTime(request.requestedAt, "long");
   const status = t(`status.${request.status}`);
   return (
@@ -167,7 +176,7 @@ async function RequestDetails({ request }: { request: Request }) {
           {t("rejectedBecause", { reason: request.decisionReason })}
         </p>
       ) : null}
-      {summary.kind === "manual_entry" ? (
+      {summary.kind === "manual_entry" || summary.kind === "reversal" ? (
         <p className="wrap-anywhere">{summary.description}</p>
       ) : null}
       {summary.kind === "manual_entry" && request.status === "pending" ? (

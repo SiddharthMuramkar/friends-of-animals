@@ -42,10 +42,7 @@ export class OffsiteCopyNotConfiguredError extends Error {
   readonly problems: readonly string[];
 
   constructor(problems: readonly string[]) {
-    super(
-      `The off-site copy can't run in production: ${problems.length} ` +
-        "setting(s) missing or wrong"
-    );
+    super(`The off-site copy can't run in production: ${problems.join("; ")}`);
     this.name = "OffsiteCopyNotConfiguredError";
     this.problems = problems;
   }

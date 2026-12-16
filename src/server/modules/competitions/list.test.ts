@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { createHarness } from "@/test/harness";
 
-import { completeFields, signInManager, signInWith } from "./testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+  signInManager,
+  signInWith,
+} from "./testing";
 
 describe("listCompetitionsForAdmin", () => {
   it("lists every competition for a global manager, the latest change first", async () => {
@@ -15,6 +20,7 @@ describe("listCompetitionsForAdmin", () => {
       .createCompetition({ code: "WATER27", name: "A Bowl of Water" });
     if (!first.ok || !second.ok) throw new Error("not created");
     h.clock.advance({ minutes: 5 });
+    await seedPublishableTerms(h, first.competition.id);
     await h
       .as(manager)
       .publishCompetition({ competitionId: first.competition.id });

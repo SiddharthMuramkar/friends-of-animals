@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, can } from "../../access/can";
 import { grantsOf } from "../../access/grants";
@@ -16,7 +16,10 @@ import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
-import { withdrawnEntryIds } from "../consent/participation-withdrawal";
+import {
+  participationWithdrawn,
+  withdrawnEntryIds,
+} from "../consent/participation-withdrawal";
 import { withUniqueCode } from "../codes/codes";
 import { institutionResource } from "../institutions/coordinators/policy";
 import { visibleProfiles } from "../participants/list-my-registrations";
@@ -612,11 +615,17 @@ async function listArtworkCandidates(
   const rows = await ctx.db
     .select({ id: entry.id, code: entry.code, title: entry.title })
     .from(entry)
+    .innerJoin(registration, eq(entry.registrationId, registration.id))
     .leftJoin(physicalArtwork, eq(physicalArtwork.entryId, entry.id))
     .where(
       and(
         eq(entry.competitionId, input.competitionId),
         eq(entry.status, "foa_verified"),
+        eq(registration.status, "confirmed"),
+        sql`not ${participationWithdrawn(
+          registration.participantProfileId,
+          registration.competitionId
+        )}`,
         isNull(physicalArtwork.id)
       )
     )

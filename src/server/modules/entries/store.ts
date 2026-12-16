@@ -85,7 +85,11 @@ export async function lockEntry(
 export function snapshotOf({ row, files }: LockedEntry): EntrySnapshot {
   return {
     status: row.status,
-    files: files.map((file) => ({ id: file.id, status: file.status })),
+    files: files.map((file) => ({
+      id: file.id,
+      status: file.status,
+      becameLive: file.becameLiveAt !== null,
+    })),
   };
 }
 
@@ -352,7 +356,11 @@ export async function settleEntryFile(
       row: decision.entry || publishedText ? { ...row, ...entryChanges } : row,
       files: current.files.map((file) =>
         file.id === entryFileId
-          ? { ...file, status: decision.file }
+          ? {
+              ...file,
+              status: decision.file,
+              ...(decision.file === "live" ? { becameLiveAt: now } : {}),
+            }
           : decision.supersede.includes(file.id)
             ? { ...file, status: "superseded" }
             : file

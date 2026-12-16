@@ -119,6 +119,134 @@ describe("WorkOS session refresh", () => {
       secure: true,
     });
   });
+
+  it("matches session-authenticated /api/* routes and excludes webhooks, queues, health, wake, monitoring and auth callbacks", () => {
+    for (const path of [
+      "/api/files/presign",
+      "/api/files/01938a00-0000-7000-8000-000000000001",
+      "/api/files/01938a00-0000-7000-8000-000000000001/complete",
+      "/api/certificates/01938a00-0000-7000-8000-000000000001/pdf",
+      "/api/certificates/01938a00-0000-7000-8000-000000000001/share",
+      "/api/certificates/archives/01938a00-0000-7000-8000-000000000001",
+      "/api/admin/gallery/01938a00-0000-7000-8000-000000000001/image",
+      "/api/admin/social-export/01938a00-0000-7000-8000-000000000001/image",
+    ]) {
+      expect(
+        unstable_doesMiddlewareMatch({
+          config,
+          url: `https://foa.example.test${path}`,
+        }),
+        path
+      ).toBe(true);
+    }
+
+    for (const path of [
+      "/api/webhooks/razorpay",
+      "/api/queues/outbox",
+      "/api/queues/scan",
+      "/api/queues/media",
+      "/api/queues/nightly",
+      "/api/health",
+      "/api/wake",
+      "/api/csp-report",
+      "/api/capture-mailbox",
+      "/api/local-storage/bucket/key",
+      "/api/preview/drain",
+      "/monitoring",
+      "/sign-in/google",
+      "/sign-in/google/callback",
+      "/sign-up/invitation",
+    ]) {
+      expect(
+        unstable_doesMiddlewareMatch({
+          config,
+          url: `https://foa.example.test${path}`,
+        }),
+        path
+      ).toBe(false);
+    }
+  });
+
+  it("refreshes expired sessions on /api/* without redirecting or adding HTML CSP, and preserves Origin/Content-Type", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    const refreshSignInSession = vi.fn(async () => ({
+      status: "refreshed" as const,
+      sealedSession: "refreshed-api-session",
+      expiresAt: new Date("2027-01-15T16:30:00Z"),
+    }));
+    const handler = createProxy({
+      isPublishedCompetitionSlug: async () => false,
+      isPublicPostSlug: async () => false,
+      refreshSignInSession,
+    });
+
+    const response = await handler(
+      new NextRequest("https://foa.example.test/api/files/presign", {
+        method: "POST",
+        headers: {
+          ...PRODUCTION_SESSION,
+          origin: "https://foa.example.test",
+          "content-type": "application/json",
+        },
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(getRewrittenUrl(response)).toBeNull();
+    expect(response.headers.get("content-security-policy")).toBeNull();
+    expect(
+      response.headers.get("content-security-policy-report-only")
+    ).toBeNull();
+    expect(refreshSignInSession).toHaveBeenCalledExactlyOnceWith(
+      "sealed-test-session"
+    );
+    const nextHeaders = pageHeaders(response);
+    expect(nextHeaders.get("cookie")).toContain(
+      "__Host-foa_workos_session=refreshed-api-session"
+    );
+    expect(nextHeaders.get("origin")).toBe("https://foa.example.test");
+    expect(nextHeaders.get("content-type")).toBe("application/json");
+    expect(response.cookies.get("__Host-foa_workos_session")).toMatchObject({
+      value: "refreshed-api-session",
+      secure: true,
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+    });
+  });
+
+  it("passes /api/* without a session straight through without setting cookies, and clears unrefreshable cookies without redirecting", async () => {
+    vi.stubEnv("APP_ENV", "production");
+    const refreshSignInSession = vi.fn(async () => ({
+      status: "expired" as const,
+    }));
+    const handler = createProxy({
+      isPublishedCompetitionSlug: async () => false,
+      isPublicPostSlug: async () => false,
+      refreshSignInSession,
+    });
+
+    const anon = await handler(request("/api/files/presign"));
+    expect(anon.status).toBe(200);
+    expect(anon.headers.get("location")).toBeNull();
+    expect(anon.headers.get("set-cookie")).toBeNull();
+    expect(refreshSignInSession).not.toHaveBeenCalled();
+
+    const expired = await handler(
+      request("/api/certificates/abc/pdf", PRODUCTION_SESSION)
+    );
+    expect(expired.status).toBe(200);
+    expect(expired.headers.get("location")).toBeNull();
+    expect(expired.headers.get("cache-control")).toBe("private, no-store");
+    expect(expired.cookies.get("__Host-foa_workos_session")).toMatchObject({
+      maxAge: 0,
+      secure: true,
+    });
+    expect(pageHeaders(expired).get("cookie") ?? "").not.toContain(
+      "sealed-test-session"
+    );
+  });
 });
 
 describe("proxy: the signed-in nonce policy", () => {

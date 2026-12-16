@@ -1,6 +1,7 @@
-// Retained callable Off-site copy job and historical retry metadata.
-// Production has no schedule for it; future activation must use
-// bounded on-demand execution..
+// Off-site copy scheduled job (R2 to B2), gated by OFFSITE_COPY_ENABLED
+// (default off). When enabled in production, nightly schedules
+// `nightly.offsite_copy`; missing settings fail with
+// OffsiteCopyNotConfiguredError rather than skipping silently.
 //
 // Plain Node: no "server-only", no "@/env", so the worker can import it.
 
@@ -18,22 +19,26 @@ import {
 } from "./errors";
 import { OFFSITE_COPY_JOB, runOffsiteCopy } from "./run-copy";
 
-type Connect = (settings: { r2: S3BucketConfig; b2: S3BucketConfig }) => {
+export type OffsiteBucketConnector = (settings: {
+  r2: S3BucketConfig;
+  b2: S3BucketConfig;
+}) => {
   source: CopyBucket;
   target: CopyBucket;
 };
 
 /** R2 and B2 through the S3 API. */
-const connectS3: Connect = ({ r2, b2 }) => ({
+const connectS3: OffsiteBucketConnector = ({ r2, b2 }) => ({
   source: s3CopyBucket(r2),
   target: s3CopyBucket(b2),
 });
 
 /**
- * One scheduled run: nothing outside production; in production, the copy
- * with the buckets `env` names, or a failure naming each missing setting.
- * Without `job` (pg-boss gave no attempt details) the attempt counts as
- * the final one, so a failure is reported rather than lost.
+ * One scheduled run: nothing when OFFSITE_COPY_ENABLED is off or outside
+ * production; when enabled in production, the copy with the buckets `env`
+ * names, or a failure naming each missing or wrong setting. Without `job`
+ * (the caller gave no attempt details) the attempt counts as the final one,
+ * so a failure is reported rather than lost.
  */
 export async function runScheduledOffsiteCopy(
   deps: ScheduleDeps,
@@ -41,11 +46,16 @@ export async function runScheduledOffsiteCopy(
   {
     env,
     connect = connectS3,
-  }: { env: Record<string, string | undefined>; connect?: Connect }
+  }: {
+    env: Record<string, string | undefined>;
+    connect?: OffsiteBucketConnector;
+  }
 ): Promise<void> {
   const attempt = { finalAttempt: job?.finalAttempt ?? true };
   const settings = readOffsiteSettings(env);
-  if (settings.kind === "not_production") return;
+  if (settings.kind === "disabled" || settings.kind === "not_production") {
+    return;
+  }
   if (settings.kind === "invalid") {
     const error = new OffsiteCopyNotConfiguredError(settings.problems);
     if (attempt.finalAttempt) {
@@ -87,7 +97,9 @@ export async function runScheduledOffsiteCopy(
 
 export const offsiteCopySchedule: ScheduleDefinition = {
   name: OFFSITE_COPY_JOB,
-  // Not scheduled until activation. The copy stops starting new
-  // objects after two hours (RUN_BUDGET_MS).
+  // Controlled by OFFSITE_COPY_ENABLED (default off). The copy stops
+  // starting new objects after two hours (RUN_BUDGET_MS); on Vercel's
+  // default outbox consumer (maxDuration = 180s), large runs resume
+  // idempotently on retry via the offsite_copy manifest.
   run: (deps, job) => runScheduledOffsiteCopy(deps, job, { env: process.env }),
 };

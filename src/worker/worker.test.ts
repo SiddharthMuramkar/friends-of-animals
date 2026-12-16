@@ -16,6 +16,7 @@ import {
   fileProcessing,
   guardianInvitation,
   inboxItem,
+  messageDelivery,
   messageRoute,
   messageTemplate,
   outbox,
@@ -341,7 +342,7 @@ describe("a single-database worker", () => {
     expect(record.ended).toEqual(["foa"]);
   });
 
-  it("refuses to send in production while no provider is set up", async () => {
+  it("suppresses disallowed email and delivers in-app without an email provider", async () => {
     const h = await createHarness();
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
@@ -349,15 +350,25 @@ describe("a single-database worker", () => {
 
     const worker = createWorker(singleConfig("production"), io);
     await worker.start();
-    await worker.tick();
+    try {
+      await worker.tick();
+    } finally {
+      await worker.stop();
+    }
 
     expect(await h.db.select().from(capturedMessage)).toEqual([]);
     const [delivery] = await h.db.select().from(outbox);
-    expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
-    expect(delivery?.lastError).toContain("EmailNotConfiguredError");
+    expect(delivery).toMatchObject({
+      status: "dispatched",
+      attempts: 1,
+      lastError: null,
+    });
+    expect(
+      await h.db.select().from(inboxItem).where(eq(inboxItem.userId, member.id))
+    ).toHaveLength(1);
   });
 
-  it("refuses non-donation email in production even with Resend set up", async () => {
+  it("suppresses non-donation email in production even with Resend set up and delivers in-app", async () => {
     const h = await createHarness();
     const member = await h.seed.member();
     await emitUserSignedUp(h, member.id);
@@ -376,8 +387,30 @@ describe("a single-database worker", () => {
       await worker.tick();
       expect(resend).not.toHaveBeenCalled();
       const [delivery] = await h.db.select().from(outbox);
-      expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
-      expect(delivery?.lastError).toContain("EmailNotConfiguredError");
+      expect(delivery).toMatchObject({
+        status: "dispatched",
+        attempts: 1,
+        lastError: null,
+      });
+      const deliveries = await h.db
+        .select({
+          channel: messageDelivery.channel,
+          status: messageDelivery.status,
+          reason: messageDelivery.reason,
+        })
+        .from(messageDelivery)
+        .where(eq(messageDelivery.userId, member.id))
+        .orderBy(messageDelivery.channel);
+      expect(deliveries).toEqual([
+        { channel: "email", status: "suppressed", reason: "email_disabled" },
+        { channel: "in_app", status: "sent", reason: null },
+      ]);
+      expect(
+        await h.db
+          .select()
+          .from(inboxItem)
+          .where(eq(inboxItem.userId, member.id))
+      ).toHaveLength(1);
     } finally {
       await worker.stop();
     }
@@ -403,6 +436,17 @@ describe("a single-database worker", () => {
 
   it("ignores retired SES configuration and reports exhausted mail once without secrets", async () => {
     const h = await createHarness();
+    await h.db
+      .update(messageTemplate)
+      .set({
+        subject: "Thank you, {{recipient.name}}",
+        body: "Hello {{recipient.name}}, thank you.",
+      })
+      .where(eq(messageTemplate.key, "donation.thank_you"));
+    await h.db
+      .update(messageRoute)
+      .set({ templateKey: "donation.thank_you" })
+      .where(eq(messageRoute.eventType, "identity.user_signed_up"));
     const member = await h.seed.member({
       email: "private-recipient@example.test",
     });
@@ -445,7 +489,7 @@ describe("a single-database worker", () => {
         "retired-fixture-key",
         "private-synthetic-ses-secret",
         "sender@example.test",
-        "Welcome to Friends of Animals",
+        "Thank you",
       ]) {
         expect(reported).not.toContain(value);
       }
@@ -531,12 +575,10 @@ describe("a worker's messages by SMS", () => {
           );
         }
         const [delivery] = await h.db.select().from(outbox);
-        if (appEnv === "production") {
-          expect(delivery).toMatchObject({ status: "pending", attempts: 1 });
-          expect(delivery?.lastError).toContain("EmailNotConfiguredError");
-        } else {
-          expect(delivery).toMatchObject({ status: "dispatched" });
-        }
+        expect(delivery).toMatchObject({
+          status: "dispatched",
+          lastError: null,
+        });
       } finally {
         await worker.stop();
       }

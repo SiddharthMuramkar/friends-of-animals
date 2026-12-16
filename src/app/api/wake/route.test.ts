@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { fieldCryptoFor } from "@/server/crypto/keys";
 import { createTestDb } from "@/test/db";
 
 import { wakeResponse } from "./_lib/wake-response";
@@ -48,5 +49,45 @@ describe("POST /api/wake", () => {
     expect(logged.mock.calls).toEqual([
       ["Database wake: the query failed: Error"],
     ]);
+  });
+
+  it("returns 429 after the per-IP limit without waking the database again", async () => {
+    const db = await openDatabase();
+    const execute = vi.spyOn(db, "execute");
+    const hash = fieldCryptoFor({ APP_ENV: "local" }).blindIndex;
+    const now = () => new Date("2026-12-16T10:00:00Z");
+    const postFrom = (ip: string) =>
+      new Request("https://friendsofanimals.dev/api/wake", {
+        method: "POST",
+        headers: { "x-forwarded-for": ip },
+      });
+    const rateLimit = { hash, now, max: 2, windowMs: 60_000 };
+
+    for (let i = 0; i < 2; i += 1) {
+      const ok = await wakeResponse({
+        db,
+        request: postFrom("198.51.100.5"),
+        rateLimit,
+      });
+      expect(ok.status).toBe(204);
+    }
+    expect(execute).toHaveBeenCalledTimes(2);
+
+    const blocked = await wakeResponse({
+      db,
+      request: postFrom("198.51.100.5"),
+      rateLimit,
+    });
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("cache-control")).toBe("no-store");
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(execute).toHaveBeenCalledTimes(2);
+
+    const otherIp = await wakeResponse({
+      db,
+      request: postFrom("198.51.100.6"),
+      rateLimit,
+    });
+    expect(otherIp.status).toBe(204);
   });
 });

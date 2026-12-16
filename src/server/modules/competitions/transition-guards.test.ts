@@ -13,7 +13,7 @@ import { SUBSCRIBERS } from "@/server/outbox/events";
 import { createHarness, type Harness } from "@/test/harness";
 
 import type { CompetitionFields } from ".";
-import { completeFields } from "./testing";
+import { completeFields, seedPublishableTerms } from "./testing";
 import { TRANSITION_GUARDS } from "./transition-guards";
 
 // The schedule moves a competition into school judging when submissions
@@ -69,6 +69,7 @@ async function setUp(
   );
   if (!created.ok) throw new Error(created.error);
   const competitionId = created.competition.id;
+  await seedPublishableTerms(h, competitionId);
   const published = await h
     .as(global.actor)
     .publishCompetition({ competitionId });

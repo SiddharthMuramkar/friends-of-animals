@@ -5,13 +5,26 @@
 // is the HTTP half: off without a DSN, size limit, forwarding.
 //
 // Nothing about the visitor is forwarded: no IP, no cookies, no headers.
-// There is no rate limit here; Sentry's spike protection covers it.
+// Per-IP rate limiting runs before reading the envelope body, failing open
+// if the rate-limit database is unreachable.
 
 import { parseDsn } from "@/lib/observability/config";
 import {
   DEFAULT_MAX_ENVELOPE_BYTES,
   tunnelEnvelope,
 } from "@/lib/observability/envelope";
+import type { AppDb } from "@/server/db/app-db";
+import {
+  checkEndpointIpAllowance,
+  type EndpointRateLimit,
+} from "@/server/modules/public-forms/endpoint-rate-limit";
+
+/** Per-IP limit for browser Sentry envelopes. */
+export const TUNNEL_RATE_LIMIT = {
+  form: "sentry_tunnel",
+  max: 60,
+  windowMs: 60_000,
+} as const;
 
 export type TunnelInput = {
   /** NEXT_PUBLIC_SENTRY_DSN; unset makes the route answer 404. */
@@ -22,6 +35,8 @@ export type TunnelInput = {
   fetch?: typeof fetch;
   /** Defaults to 1 MiB (DEFAULT_MAX_ENVELOPE_BYTES). */
   maxBytes?: number;
+  /** Optional per-IP limiter backed by Postgres `form_rate_limit`. */
+  rateLimit?: EndpointRateLimit & { db: AppDb };
 };
 
 /** How long Sentry gets to accept an envelope. */
@@ -78,10 +93,27 @@ export async function handleTunnelRequest(
     environment,
     fetch: send = fetch,
     maxBytes = DEFAULT_MAX_ENVELOPE_BYTES,
+    rateLimit,
   }: TunnelInput
 ): Promise<Response> {
   const ours = dsn ? parseDsn(dsn) : undefined;
   if (ours === undefined) return answer(404);
+
+  if (rateLimit) {
+    const allowance = await checkEndpointIpAllowance(request, {
+      db: rateLimit.db,
+      hash: rateLimit.hash,
+      form: TUNNEL_RATE_LIMIT.form,
+      max: rateLimit.max ?? TUNNEL_RATE_LIMIT.max,
+      windowMs: rateLimit.windowMs ?? TUNNEL_RATE_LIMIT.windowMs,
+      now: rateLimit.now,
+    });
+    if (!allowance.ok) {
+      return answer(429, {
+        "Retry-After": String(allowance.retryAfterSeconds),
+      });
+    }
+  }
 
   const body = await readBody(request, maxBytes);
   if (body === undefined) return answer(413);

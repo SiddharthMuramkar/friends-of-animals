@@ -7,7 +7,7 @@
 
 import { z } from "zod";
 
-import { parsePhoneNumber } from "../../../lib/phone";
+import { parsePhoneNumberForCountry } from "../../../lib/phone";
 import type { GuardianDetailsInput } from "../guardians/guardian-request";
 
 /** The same pattern the competition pages and the proxy accept. */
@@ -79,7 +79,7 @@ const fields = z.object({
     .pipe(z.string().min(2).max(100)),
   /** As typed; the eligibility decision reads it (`dob_invalid`). */
   dateOfBirth: text(1, 32),
-  /** Read into E.164 with Indian mobile contact rules: Indian mobiles. */
+  /** Read into E.164: Indian mobile rules for India, E.164 elsewhere. */
   phone: text(1, 32),
   /** Checked against the country below. */
   pinCode: z.string().trim(),
@@ -103,11 +103,14 @@ const registerInput = fields
   // Runs beside the field checks, so the form hears of every field at
   // fault at once.
   .superRefine((form, ctx) => {
-    if (!parsePhoneNumber(form.phone).ok) {
+    if (!parsePhoneNumberForCountry(form.phone, form.country).ok) {
       ctx.addIssue({
         code: "custom",
         path: ["phone"],
-        message: "Not an Indian mobile number",
+        message:
+          form.country === "IN"
+            ? "Not an Indian mobile number"
+            : "Not an international E.164 phone number",
       });
     }
     if (!isPinCode(form.country, form.pinCode)) {
@@ -119,7 +122,7 @@ const registerInput = fields
     }
   })
   .transform((form) => {
-    const phone = parsePhoneNumber(form.phone);
+    const phone = parsePhoneNumberForCountry(form.phone, form.country);
     return {
       ...form,
       phone: phone.ok ? phone.e164 : form.phone,

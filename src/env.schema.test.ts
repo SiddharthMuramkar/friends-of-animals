@@ -780,3 +780,30 @@ describe("envSchema storage", () => {
     }
   });
 });
+
+describe("envSchema: CSP_MODE", () => {
+  it("defaults to report-only when unset or empty", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).CSP_MODE).toBe("report-only");
+    expect(parseEnv(envSchema, { DATABASE_URL, CSP_MODE: "" }).CSP_MODE).toBe(
+      "report-only"
+    );
+  });
+
+  it("accepts report-only and enforce", () => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, CSP_MODE: "report-only" }).CSP_MODE
+    ).toBe("report-only");
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, CSP_MODE: "enforce" }).CSP_MODE
+    ).toBe("enforce");
+  });
+
+  it.each(["strict", "on", "true", "REPORT-ONLY"])(
+    "rejects invalid CSP_MODE=%s",
+    (CSP_MODE) => {
+      expect(() => parseEnv(envSchema, { DATABASE_URL, CSP_MODE })).toThrow(
+        /at CSP_MODE/
+      );
+    }
+  );
+});

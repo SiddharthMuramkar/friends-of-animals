@@ -14,7 +14,7 @@ import type { UseCaseContext } from "../../../use-cases";
 import { institutionResource } from "../../institutions/coordinators/policy";
 import { CONDUCT_STATEMENT_VERSION } from "../domain/conduct-statement";
 import { loadRegistrationScope } from "../registration-scope";
-import { registrationInput } from "./certify-conduct";
+import { canCertifyConductScope, registrationInput } from "./certify-conduct";
 
 export type ConductCertificationView = {
   ok: true;
@@ -67,8 +67,12 @@ export async function getConductCertification(
     statementVersion: CONDUCT_STATEMENT_VERSION,
     canCertify:
       !row &&
-      scope.competition.status !== "cancelled" &&
-      scope.confirmedStudents > 0,
+      canCertifyConductScope({
+        institutionStatus: scope.institutionStatus,
+        registrationStatus: scope.registrationStatus,
+        competitionStatus: scope.competition.status,
+        confirmedStudents: scope.confirmedStudents,
+      }),
     certification: row
       ? {
           certifiedAt: row.certifiedAt,

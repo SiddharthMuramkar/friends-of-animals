@@ -247,7 +247,7 @@ test("cancellation rejects malformed input and refreshes warm public pages on su
   ).toBeVisible();
   await visit(page, detail);
   await expect(
-    page.getByRole("link", { name: "Register as an individual" })
+    page.getByRole("link", { name: "Participate as an Individual" })
   ).toBeVisible();
 
   await openStaffPage(
@@ -295,7 +295,7 @@ test("cancellation rejects malformed input and refreshes warm public pages on su
     .soft(page.getByText("This competition was cancelled").first())
     .toBeVisible();
   await expect
-    .soft(page.getByRole("link", { name: "Register as an individual" }))
+    .soft(page.getByRole("link", { name: "Participate as an Individual" }))
     .toHaveCount(0);
   await visit(page, "/competitions");
   const card = page

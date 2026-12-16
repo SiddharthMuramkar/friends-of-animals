@@ -79,7 +79,7 @@ test("an adult registers for a competition on their own and sees it on their das
   await page.goto(`/competitions/${OPEN.slug}`);
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Register as an individual" })
+    .getByRole("link", { name: "Participate as an Individual" })
     .click();
 
   await expect(
@@ -103,7 +103,10 @@ test("an adult registers for a competition on their own and sees it on their das
   await fill("City", "Pune");
   await fill("State", "Maharashtra");
   for (const box of await page.getByRole("checkbox").all()) await box.check();
-  const register = page.getByRole("button", { name: "Register", exact: true });
+  const register = page.getByRole("button", {
+    name: "Participate as an Individual",
+    exact: true,
+  });
   await register.click();
 
   // Under 18 on their own: asked who their parent or guardian is.

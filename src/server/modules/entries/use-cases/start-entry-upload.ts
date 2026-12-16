@@ -146,6 +146,9 @@ export async function startEntryUpload(
       current: current?.row.discipline,
     });
     if (!chosen.ok) return chosen;
+    if (!facts.competition.disciplines.includes(chosen.discipline)) {
+      return { ok: false, error: "discipline_not_offered" };
+    }
     const rule = uploadRuleFor(chosen.discipline)!;
     const check = checkUpload(file, rule);
     if (!check.ok) return { ok: false, error: check.reason };

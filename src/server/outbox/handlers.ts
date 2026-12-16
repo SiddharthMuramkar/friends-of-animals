@@ -28,11 +28,17 @@ import {
   buildInstitutionCertificateArchive,
   expireInstitutionCertificateArchive,
 } from "../modules/certificates/archive";
-import { sendFamilyReissue } from "../modules/certificates/messages";
+import {
+  sendFamilyCertificateReady,
+  sendFamilyReissue,
+} from "../modules/certificates/messages";
 import { renderCertificate } from "../modules/certificates/render";
 import type { PdfRenderer } from "../ports/pdf";
 import { publishResultsRelease } from "../modules/results/releases";
-import { sendFamilyPrize } from "../modules/results/messages";
+import {
+  sendFamilyPrize,
+  sendFamilyResultsPublished,
+} from "../modules/results/messages";
 import {
   runOpenLot,
   runCloseLot,
@@ -46,6 +52,7 @@ import type { BlindIndex } from "../crypto/blind-index";
 import type { FieldCipher } from "../crypto/field-cipher";
 import type { AppDb } from "../db/app-db";
 import { sendJudgeInvitation } from "../modules/judging/invitation-message";
+import { sendFamilyAdvancement } from "../modules/judging/advancement-messages";
 import { sendCoordinatorInvitation } from "../modules/institutions/coordinators/invitation-message";
 import type { AppEnv } from "../../lib/site";
 import { deliverConsentLink } from "../modules/consent-links/delivery";
@@ -116,6 +123,8 @@ import {
   queueFamilyOutcomes,
   sendFamilyOutcome,
 } from "../modules/school-round/family-outcomes";
+import type { OffsiteBucketConnector } from "../modules/offsite-copy/schedule";
+import type { ClamavRefreshBuilderFactory } from "../modules/files/clamav-refresh";
 import type { Clock } from "../ports/clock";
 import type { ErrorReporter } from "../ports/errors";
 import { runNightlyStep } from "./nightly-jobs";
@@ -163,6 +172,16 @@ export type OutboxDeps = {
   pdf: PdfRenderer;
   /** Sends approved refunds and reads them back.*/
   payments: PaymentGateway;
+  /** Optional off-site backup env/bucket overrides; defaults to process.env and S3. */
+  offsiteCopy?: {
+    env?: Record<string, string | undefined>;
+    connect?: OffsiteBucketConnector;
+  };
+  /** Optional ClamAV snapshot refresh env/builder overrides; defaults to process.env and Vercel Sandbox. */
+  clamavRefresh?: {
+    env?: Record<string, string | undefined>;
+    builder?: ClamavRefreshBuilderFactory;
+  };
 } & Pick<Deps, "appEnv">;
 
 /** The event a handler listens to, from SUBSCRIBERS. */
@@ -218,6 +237,9 @@ export const HANDLERS: Handlers = {
   "nightly.recurring_expire": runNightlyStep,
   "nightly.privacy_overdue": runNightlyStep,
   "nightly.reminders_sync": runNightlyStep,
+  "nightly.solo_judging_recovery": runNightlyStep,
+  "nightly.offsite_copy": runNightlyStep,
+  "nightly.clamav_refresh": runNightlyStep,
   "community.record_results": async (deps, { payload }) => {
     await recordPublishedEngagement(
       { ...deps, actor: { kind: "system", process: "worker" } },
@@ -247,6 +269,7 @@ export const HANDLERS: Handlers = {
       delivery.payload
     ),
   "certificates.send_family_reissue": sendFamilyReissue,
+  "certificates.send_family_ready": sendFamilyCertificateReady,
   "stamping.render": (deps, { payload }) => renderStamp(deps, payload),
   "certificate.render": (deps, { payload }) =>
     renderCertificate(
@@ -260,6 +283,7 @@ export const HANDLERS: Handlers = {
     );
   },
   "results.send_family_prize": sendFamilyPrize,
+  "results.send_family_published": sendFamilyResultsPublished,
   "verification.forward_individual_entries": (deps, { payload }) =>
     forwardOnSubmissionsClosed(deps, payload),
   "verification.forward_late_entry": (deps, { payload }) =>
@@ -301,6 +325,7 @@ export const HANDLERS: Handlers = {
     runStatusJob(deps, payload),
   "judging.send_invitation": (deps, { payload }) =>
     sendJudgeInvitation(deps, payload),
+  "judging.send_family_advancement": sendFamilyAdvancement,
   "institutions.send_coordinator_invitation": (deps, { payload }) =>
     sendCoordinatorInvitation(deps, payload),
   // Emails a contact message's sender their reference.

@@ -13,6 +13,7 @@ import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import {
   APP_ROUTES,
+  INSTITUTION_CERTIFICATES,
   institutionCompetitionsPath,
   institutionRegistrationPath,
   institutionSubmissionsPath,
@@ -26,7 +27,8 @@ import { consentLinksActive } from "@/server/modules/consent-links/repository";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { DomainError, errorSummaryForLogs } from "@/server/errors";
-import { as, currentActor } from "@/server/app";
+import { as, currentActor, type UseCases } from "@/server/app";
+import type { CertificateRenderStatus } from "@/server/modules/certificates/domain/status";
 import type {
   EnrolledStudent,
   RegistrationStatus,
@@ -183,14 +185,28 @@ async function Students({
     institutionId,
     registrationId: list.registrationId,
   };
-  const [forms, declaration] = await Promise.all([
+  const [forms, declaration, studentCertificates] = await Promise.all([
     as(actor).listSignedFormsForRegistration(formScope),
     as(actor).schoolDeclaration(formScope),
+    as(actor)
+      .listInstitutionCertificates({
+        institutionId,
+        reference: list.reference,
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DomainError && error.code === "forbidden")
+          return [];
+        throw error;
+      }),
   ]);
   const formsByStudent = new Map(
     forms.ok
       ? forms.students.map((student) => [student.enrolmentId, student])
       : []
+  );
+  const certificatesByStudent = Map.groupBy(
+    studentCertificates,
+    (cert) => cert.registrationId
   );
 
   return (
@@ -286,6 +302,9 @@ async function Students({
                 <li key={student.registrationId} className={CARD}>
                   <StudentCard
                     student={student}
+                    certificates={
+                      certificatesByStudent.get(student.registrationId) ?? []
+                    }
                     withdraw={
                       open && student.status === "enrolled"
                         ? { institutionId, reference: list.reference }
@@ -367,16 +386,32 @@ async function Fees({
   );
 }
 
+type StudentCertificateRow = Awaited<
+  ReturnType<UseCases["listInstitutionCertificates"]>
+>[number];
+
+const CERTIFICATE_RENDER_TONE = {
+  rendered: "green",
+  pending: "blue",
+  failed: "neutral",
+} as const satisfies Record<
+  CertificateRenderStatus,
+  "green" | "blue" | "neutral"
+>;
+
 async function StudentCard({
   student,
+  certificates,
   withdraw,
 }: {
   student: EnrolledStudent;
+  certificates: readonly StudentCertificateRow[];
   withdraw: { institutionId: string; reference: string } | undefined;
 }) {
-  const [t, statuses] = await Promise.all([
+  const [t, statuses, certsT] = await Promise.all([
     getTranslations("institutionRegistration.students"),
     getTranslations("registration.status"),
+    getTranslations("certificates"),
   ]);
   const headingId = `student-${student.registrationId}`;
   return (
@@ -401,6 +436,42 @@ async function StudentCard({
         <p className="mt-1 font-mono text-ink">
           {t("number", { number: student.registrationNumber })}
         </p>
+      ) : null}
+      {certificates.length > 0 ? (
+        <ul className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+          {certificates.map((cert) => (
+            <li
+              key={cert.id}
+              className="flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-semibold text-ink">
+                  {certsT(`type.${cert.type}`)}
+                </span>
+                <span className="font-mono text-sm text-ink-muted">
+                  {cert.number}
+                </span>
+                <Chip tone={CERTIFICATE_RENDER_TONE[cert.renderStatus]}>
+                  {certsT(`renderStatus.${cert.renderStatus}`)}
+                </Chip>
+              </div>
+              {cert.downloadable ? (
+                <a
+                  href={`/api/certificates/${cert.id}/pdf`}
+                  className={buttonStyles({ variant: "secondary" })}
+                >
+                  <span aria-hidden="true">{certsT("download")}</span>
+                  <span className="sr-only">
+                    {certsT("institution.downloadFor", {
+                      student: student.fullName,
+                      number: cert.number,
+                    })}
+                  </span>
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
       {withdraw ? (
         <form action={withdrawStudentAction} className="mt-4">
@@ -506,7 +577,10 @@ async function CertificateArchive({
           : t("count", { ready: view.readyCount, total: view.count })}
       </p>
       {view.count > 0 && view.count !== view.readyCount && (
-        <p>{t("waiting")}</p>
+        <>
+          <p>{t("waiting")}</p>
+          {view.readyCount > 0 && <p>{t("individualHint")}</p>}
+        </>
       )}
       {view.count > 0 &&
         !view.storageAvailable &&
@@ -548,6 +622,11 @@ async function CertificateArchive({
         <a href={path} className={buttonStyles({ variant: "secondary" })}>
           {t("refresh")}
         </a>
+      )}
+      {view.count > 0 && (
+        <ButtonLink href={INSTITUTION_CERTIFICATES} variant="secondary">
+          {t("viewAll")}
+        </ButtonLink>
       )}
     </section>
   );

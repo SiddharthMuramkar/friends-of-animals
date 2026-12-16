@@ -10,8 +10,10 @@ import {
   PANEL_MAX_MEMBERS,
   startShortlistedEntryInput,
   completeShortlistedEntryInput,
+  submitShortlistedEssayTextInput,
   type StartShortlistedEntryInput,
   type CompleteShortlistedEntryInput,
+  type SubmitShortlistedEssayTextInput,
 } from "@/server/modules/school-round";
 import { forParticipant } from "@/app/(workspace)/participant/entries/_lib/upload-action";
 
@@ -156,5 +158,17 @@ export async function completeShortlistedEntryAction(
     completeShortlistedEntryInput,
     input,
     (app, data) => app.completeShortlistedEntry(data)
+  );
+}
+
+export async function submitShortlistedEssayTextAction(
+  input: SubmitShortlistedEssayTextInput
+) {
+  return forParticipant(
+    currentActor,
+    as,
+    submitShortlistedEssayTextInput,
+    input,
+    (app, data) => app.submitShortlistedEssayText(data)
   );
 }

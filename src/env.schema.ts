@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { parseBlindIndexKey } from "./server/crypto/blind-index";
 import { parseKeyRing } from "./server/crypto/field-cipher";
+import { CSP_MODES } from "./lib/csp";
 import { parseDsn } from "./lib/observability/config";
 import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
@@ -388,6 +389,32 @@ const fileProcessingVariables = {
     .pipe(z.array(fileProcessingStep)),
 };
 
+/** Leave the nightly R2-to-B2 off-site backup off until B2 credentials are configured. */
+const offsiteCopyVariables = {
+  OFFSITE_COPY_ENABLED: z
+    .enum(["true", "false"], {
+      error: 'must be "true" or "false" (or unset)',
+    })
+    .default("false")
+    .transform((value) => value === "true"),
+};
+
+/** Whether the nightly off-site copy job is switched on; default off. */
+export const offsiteCopyEnvSchema = z.object(offsiteCopyVariables);
+
+/**
+ * Whether production (and ci) enforces the Content-Security-Policy or only
+ * reports violations. Default `report-only`; set `enforce` once production
+ * `/api/csp-report` logs are clean.
+ */
+const cspVariables = {
+  CSP_MODE: z
+    .enum(CSP_MODES, {
+      error: 'must be "report-only" or "enforce" (or unset)',
+    })
+    .default("report-only"),
+};
+
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
@@ -398,6 +425,12 @@ export const sandboxMediaEnvSchema = z.object({
     .string()
     .regex(/^snap_[a-zA-Z0-9_-]+$/)
     .optional(),
+  SANDBOX_CLAMAV_AUTO_REFRESH: z
+    .enum(["true", "false"], {
+      error: 'must be "true" or "false" (or unset)',
+    })
+    .default("false")
+    .transform((value) => value === "true"),
   SANDBOX_CERTIFICATE_SNAPSHOT_ID: z
     .string()
     .regex(/^snap_[a-zA-Z0-9_-]+$/)
@@ -658,6 +691,8 @@ export const envSchema = z
     ...secretVariables,
     ...storageVariables,
     ...fileProcessingVariables,
+    ...offsiteCopyVariables,
+    ...cspVariables,
     ...razorpayVariables,
     ...resendVariables,
     ...errorTrackingVariables,

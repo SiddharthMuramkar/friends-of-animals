@@ -4,6 +4,22 @@ import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink } from "@/components/site/button-link";
 import { as, currentActor } from "@/server/app";
+import type { AwardBand } from "@/server/modules/competitions/domain/award-schemes";
+
+const AWARD_BANDS: ReadonlySet<string> = new Set<AwardBand>([
+  "first",
+  "second",
+  "third",
+  "gold",
+  "silver",
+  "bronze",
+  "grade_a",
+  "grade_b",
+]);
+
+function isAwardBand(value: string): value is AwardBand {
+  return AWARD_BANDS.has(value);
+}
 export const metadata = {
   title: "Certificate verification",
   robots: { index: false, follow: false },
@@ -31,9 +47,15 @@ async function Result({ params }: PageProps<"/verify/[number]">) {
             <dt className="font-semibold">{t("award")}</dt>
             <dd>
               {t(`type.${outcome.type}`)}
-              {outcome.awardPosition
-                ? ` · ${t("position", { position: outcome.awardPosition })}`
-                : ""}
+              {outcome.awardLabel
+                ? ` · ${
+                    isAwardBand(outcome.awardLabel)
+                      ? t(`bands.${outcome.awardLabel}`)
+                      : outcome.awardLabel.replaceAll("_", " ")
+                  }`
+                : outcome.awardPosition
+                  ? ` · ${t("position", { position: outcome.awardPosition })}`
+                  : ""}
             </dd>
           </div>
           {outcome.competition && (

@@ -63,7 +63,37 @@
       "download": "Download certificate ZIP",
       "requested": "ZIP requested.",
       "error": "The ZIP could not be requested. Refresh this page and try again.",
-      "tooLarge": "This ZIP is too large to prepare. Contact FOA for help."
+      "tooLarge": "This ZIP is too large to prepare. Contact FOA for help.",
+      "individualHint": "Ready individual student PDFs can be downloaded below without waiting for the ZIP.",
+      "viewAll": "View all student certificates"
+    },
+    "institution": {
+      "meta": {
+        "title": "Student certificates",
+        "description": "Download individual student certificate PDFs for your institution."
+      },
+      "eyebrow": "Institution",
+      "title": "Student certificates",
+      "lead": "Download individual certificate PDFs for your institution’s students as soon as each PDF is ready.",
+      "loading": "Loading student certificates…",
+      "empty": "No student certificates have been issued for your institution yet.",
+      "emptyAction": "View institution competitions",
+      "reference": "Registration reference: {reference}",
+      "readyCount": "{ready} of {total} PDFs ready",
+      "bulkZipLink": "Registration & bulk ZIP",
+      "pendingHint": "This PDF is still being generated. Check back shortly.",
+      "failedHint": "This PDF could not be generated. Contact FOA if it stays unavailable.",
+      "downloadFor": "Download PDF for {student} ({number})",
+      "noInstitution": {
+        "title": "No institution access",
+        "body": "Sign in as a coordinator or authorised person of a verified institution to view student certificates.",
+        "back": "Back to dashboard"
+      },
+      "notVerified": {
+        "title": "Institution verification required",
+        "body": "Student certificates are available once your institution has been verified by Friends of Animals.",
+        "back": "Back to my institution"
+      }
     },
     "waiting": {
       "address": "Certificate PDFs are waiting for the site's real https:// address, which the QR code on each certificate points to. The site owner sets it.",
@@ -89,6 +119,7 @@
       "finalist": "Finalist",
       "winner": "Winner",
       "runner_up": "Runner-up",
+      "special_mention": "Special mention",
       "volunteer_service": "Volunteer service"
     },
     "bands": {

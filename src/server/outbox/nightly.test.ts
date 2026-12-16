@@ -2,7 +2,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 
 import { createHarness } from "@/test/harness";
-import { reminderJob } from "@/server/db/schema";
+import { FakeCopyBucket } from "@/test/fakes/copy-bucket";
+import { outbox, reminderJob } from "@/server/db/schema";
+import { OffsiteCopyNotConfiguredError } from "@/server/modules/offsite-copy/errors";
+import { streamOf } from "@/server/ports/copy-bucket.contract";
 import {
   reminderCompetition,
   reminderRows,
@@ -36,7 +39,7 @@ const nightlyStatus = (deps: Pick<OutboxDeps, "db">, occurrence: string) =>
 const SLOT = "2027-01-14T22:00:00.000Z"; // 03:30 IST, 15 January.
 
 describe("the nightly worker", () => {
-  it("accounts for every previous schedule, leaving unactivated media and copies disabled", () => {
+  it("accounts for every previous schedule, leaving unactivated media disabled and wiring off-site copy behind a switch", () => {
     expect(Object.keys(NIGHTLY_SCHEDULE_DISPOSITION).sort()).toEqual(
       SCHEDULES.map(({ name }) => name).sort()
     );
@@ -44,7 +47,10 @@ describe("the nightly worker", () => {
       Object.entries(NIGHTLY_SCHEDULE_DISPOSITION)
         .filter(([, disposition]) => disposition === "disabled")
         .map(([name]) => name)
-    ).toEqual(["offsite_copy", "files.backfill_essay_pdfs"]);
+    ).toEqual(["files.backfill_essay_pdfs"]);
+    expect(NIGHTLY_SCHEDULE_DISPOSITION.offsite_copy).toBe(
+      "nightly.offsite_copy"
+    );
   });
 
   it("preserves the old per-job retry timings using bounded five-minute leases", () => {
@@ -86,6 +92,17 @@ describe("the nightly worker", () => {
     expect(scheduledDeliveryPolicy("nightly.reminders_sync")?.leaseMs).toBe(
       300_000
     );
+    expect(failed("nightly.offsite_copy", 1)).toMatchObject({
+      status: "pending",
+      availableAt: new Date("2027-01-14T22:15:00.000Z"),
+    });
+    expect(failed("nightly.offsite_copy", 2)).toMatchObject({
+      status: "pending",
+      availableAt: new Date("2027-01-14T22:30:00.000Z"),
+    });
+    expect(failed("nightly.offsite_copy", 3)).toMatchObject({
+      status: "failed",
+    });
   });
 
   it("leaves unanswered money alone, retries it, and continues independent pages and jobs", async () => {
@@ -306,5 +323,142 @@ describe("the nightly worker", () => {
     h.clock.set(SLOT);
     await h.drain();
     expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
+  });
+
+  const OFFSITE_PRODUCTION_ENV = {
+    APP_ENV: "production",
+    OFFSITE_COPY_ENABLED: "true",
+    OFFSITE_SOURCE_BUCKETS: "foa-files-prod",
+    R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+    OFFSITE_R2_ACCESS_KEY_ID: "r2-read-key",
+    OFFSITE_R2_SECRET_ACCESS_KEY: "r2-read-secret",
+    B2_S3_ENDPOINT: "https://s3.eu-central-003.backblazeb2.com",
+    B2_REGION: "eu-central-003",
+    B2_BUCKET: "foa-offsite",
+    B2_KEY_ID: "b2-key-id",
+    B2_APPLICATION_KEY: "b2-application-key",
+  };
+
+  it("does not schedule or run off-site copy by default when OFFSITE_COPY_ENABLED is unset or false", async () => {
+    for (const env of [
+      { APP_ENV: "production" },
+      { ...OFFSITE_PRODUCTION_ENV, OFFSITE_COPY_ENABLED: "false" },
+    ]) {
+      const h = await createHarness({ now: SLOT });
+      const connect = vi.fn(() => {
+        throw new Error("no bucket should be opened");
+      });
+      const deps: OutboxDeps = { ...h.deps, offsiteCopy: { env, connect } };
+
+      await runNightly(deps, SLOT, async () => {});
+      const rows = await h.db
+        .select({ handler: outbox.handler })
+        .from(outbox)
+        .where(eq(outbox.handler, "nightly.offsite_copy"));
+      expect(rows).toEqual([]);
+
+      await drainUntilIdle(deps, { errors: h.errors });
+      expect(connect).not.toHaveBeenCalled();
+      expect(h.errors.reported).toEqual([]);
+      expect(await nightlyStatus(h.deps, SLOT)).toBe("complete");
+    }
+  });
+
+  it("schedules and runs off-site copy when OFFSITE_COPY_ENABLED is true", async () => {
+    const h = await createHarness({ now: SLOT });
+    const r2 = new FakeCopyBucket({ clock: h.clock });
+    const b2 = new FakeCopyBucket({ clock: h.clock });
+    await r2.write({
+      bucket: "foa-files-prod",
+      key: "avatar/a",
+      body: streamOf(new Uint8Array([1, 2, 3])),
+      sizeBytes: 3,
+      contentType: "image/png",
+      contentMd5: null,
+      metadata: {},
+    });
+    const deps: OutboxDeps = {
+      ...h.deps,
+      offsiteCopy: {
+        env: OFFSITE_PRODUCTION_ENV,
+        connect: () => ({ source: r2, target: b2 }),
+      },
+    };
+
+    await runNightly(deps, SLOT, async () => {});
+    const scheduled = await h.db
+      .select({ handler: outbox.handler, status: outbox.status })
+      .from(outbox)
+      .where(eq(outbox.handler, "nightly.offsite_copy"));
+    expect(scheduled).toEqual([
+      { handler: "nightly.offsite_copy", status: "pending" },
+    ]);
+
+    const report = await drainUntilIdle(deps, { errors: h.errors });
+    expect(report.failed).toBe(0);
+    expect(
+      await b2.exists({ bucket: "foa-offsite", key: "foa-files-prod/avatar/a" })
+    ).toBe(true);
+    expect(h.errors.reported).toEqual([]);
+    const [done] = await h.db
+      .select({ status: outbox.status })
+      .from(outbox)
+      .where(eq(outbox.handler, "nightly.offsite_copy"));
+    expect(done).toEqual({ status: "dispatched" });
+  });
+
+  it("fails loudly with OffsiteCopyNotConfiguredError when switched on in production without credentials", async () => {
+    const h = await createHarness({ now: SLOT });
+    const connect = vi.fn(() => {
+      throw new Error("no bucket should be opened");
+    });
+    const deps: OutboxDeps = {
+      ...h.deps,
+      offsiteCopy: {
+        env: {
+          APP_ENV: "production",
+          OFFSITE_COPY_ENABLED: "true",
+          B2_KEY_ID: "b2-secret-key-id",
+        },
+        connect,
+      },
+    };
+
+    await runNightly(deps, SLOT, async () => {});
+    await drainUntilIdle(deps, { errors: h.errors });
+    expect(connect).not.toHaveBeenCalled();
+
+    // Retries at +15m and +30m, then reports on the final attempt.
+    h.clock.advance({ minutes: 15 });
+    await drainUntilIdle(deps, { errors: h.errors });
+    expect(h.errors.reported).toEqual([]);
+
+    h.clock.advance({ minutes: 30 });
+    const finalReport = await drainUntilIdle(deps, { errors: h.errors });
+    expect(finalReport.failed).toBe(1);
+
+    const [row] = await h.db
+      .select({ status: outbox.status, lastError: outbox.lastError })
+      .from(outbox)
+      .where(eq(outbox.handler, "nightly.offsite_copy"));
+    expect(row?.status).toBe("failed");
+    expect(row?.lastError).toContain("OffsiteCopyNotConfiguredError");
+    expect(row?.lastError).toContain("OFFSITE_SOURCE_BUCKETS is not set");
+    expect(row?.lastError).toContain("B2_APPLICATION_KEY is not set");
+    expect(row?.lastError).not.toContain("b2-secret-key-id");
+
+    expect(h.errors.reported).toContainEqual(
+      expect.objectContaining({
+        error: expect.any(OffsiteCopyNotConfiguredError),
+        tags: { job: "offsite_copy", where: "offsite_copy" },
+        extra: {
+          problems: expect.arrayContaining([
+            "OFFSITE_SOURCE_BUCKETS is not set",
+            "B2_APPLICATION_KEY is not set",
+          ]),
+        },
+      })
+    );
+    expect(JSON.stringify(h.errors.reported)).not.toContain("b2-secret-key-id");
   });
 });

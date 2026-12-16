@@ -13,6 +13,7 @@ import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import {
   INSTITUTION_ARTWORK,
+  INSTITUTION_CERTIFICATES,
   APP_ROUTES,
   institutionCompetitionsPath,
 } from "@/lib/app-routes";
@@ -97,6 +98,7 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
   }
 
   const artwork = await getTranslations("artwork");
+  const certificates = await getTranslations("certificates");
   const { institution } = mine;
   return (
     <div className="mt-8 flex flex-col gap-8">
@@ -169,6 +171,9 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
             </ButtonLink>
             <ButtonLink href={INSTITUTION_ARTWORK} variant="secondary">
               {artwork("title")}
+            </ButtonLink>
+            <ButtonLink href={INSTITUTION_CERTIFICATES} variant="secondary">
+              {certificates("title")}
             </ButtonLink>
           </div>
         ) : null}

@@ -338,6 +338,121 @@ describe("childConsents' credit preview", () => {
     expect(await credit(accepted.id)).toBeNull();
   });
 
+  it("shows an adult's school, city and country only when the adult granted display_school and display_city on the pinned version", async () => {
+    const h = await createHarness();
+    const competition = await consentCompetition(h, {
+      name: "Adult credit choices",
+    });
+    const fullName = "Meera Nair";
+    const entrant = await h.seed.member({ name: fullName });
+    const registrant = h.as(await h.signIn(entrant));
+    const displayDocId = competition.guardianDocuments.public_display!;
+    const registered = await registrant.registerAsIndividual(
+      adultForm(competition, {
+        fullName,
+        schoolName: "National Institute of Design",
+        city: "London",
+        state: "Greater London",
+        country: "GB",
+        phone: "+44 20 7946 0958",
+        pinCode: "SW1A 1AA",
+        consents: [...competition.documents.slice(0, 2), displayDocId],
+      })
+    );
+    expect(registered).toMatchObject({ ok: true });
+    const [profile] = await h.db
+      .select({ id: participantProfile.id })
+      .from(participantProfile)
+      .where(eq(participantProfile.ownerUserId, entrant.id));
+    if (!profile) throw new Error("Expected adult profile");
+    const credit = () =>
+      publicUse(h.deps, {
+        profileId: profile.id,
+        competitionId: competition.id,
+        use: "gallery",
+      });
+
+    // With public_display only: school, city and country are omitted.
+    expect(await credit()).toEqual({ name: fullName });
+
+    // Adult grants display_school: school appears, city & country still omitted.
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      id: uuidv7(h.clock.now()),
+      subjectType: "user",
+      subjectId: entrant.id,
+      giverUserId: entrant.id,
+      competitionId: competition.id,
+      purpose: "display_school",
+      documentId: displayDocId,
+      action: "given",
+      method: "web_form",
+      occurredAt: h.clock.now(),
+    });
+    expect(await credit()).toEqual({
+      name: fullName,
+      school: "National Institute of Design",
+    });
+
+    // Adult grants display_city: city and country both appear.
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      id: uuidv7(h.clock.now()),
+      subjectType: "user",
+      subjectId: entrant.id,
+      giverUserId: entrant.id,
+      competitionId: competition.id,
+      purpose: "display_city",
+      documentId: displayDocId,
+      action: "given",
+      method: "web_form",
+      occurredAt: h.clock.now(),
+    });
+    expect(await credit()).toEqual({
+      name: fullName,
+      school: "National Institute of Design",
+      city: "London",
+      country: "GB",
+    });
+
+    // Withdrawing display_city removes BOTH city and country.
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      id: uuidv7(h.clock.now()),
+      subjectType: "user",
+      subjectId: entrant.id,
+      giverUserId: entrant.id,
+      competitionId: competition.id,
+      purpose: "display_city",
+      documentId: displayDocId,
+      action: "withdrawn",
+      method: "web_form",
+      occurredAt: h.clock.now(),
+    });
+    expect(await credit()).toEqual({
+      name: fullName,
+      school: "National Institute of Design",
+    });
+
+    // Reattaching public_display to v2 invalidates stale v1 display_school.
+    const v2 = await publishNextVersion(h, "public_display");
+    await reattach(h, competition.id, "public_display", v2.id);
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      id: uuidv7(h.clock.now()),
+      subjectType: "user",
+      subjectId: entrant.id,
+      giverUserId: entrant.id,
+      competitionId: competition.id,
+      purpose: "public_display",
+      documentId: v2.id,
+      action: "given",
+      method: "web_form",
+      occurredAt: h.clock.now(),
+    });
+    expect(await credit()).toEqual({ name: fullName });
+  });
+
   it("gives publication callers only the credit allowed on the pinned version", async () => {
     const h = await createHarness();
     const competition = await consentCompetition(h);
@@ -403,8 +518,8 @@ describe("childConsents' credit preview", () => {
     await give("display_city");
     await give("auction");
     expect(await preview()).toEqual({
-      gallery: { name: "Asha K.", city: "Pune" },
-      results: { name: "Asha K.", city: "Pune" },
+      gallery: { name: "Asha K.", city: "Pune", country: "IN" },
+      results: { name: "Asha K.", city: "Pune", country: "IN" },
       social_media: null,
       auction: { name: "Asha K." },
     });

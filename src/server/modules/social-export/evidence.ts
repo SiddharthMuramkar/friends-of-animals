@@ -106,6 +106,7 @@ export async function liveSocialSource(
   if (!credit || (await latestGrant())?.id !== grant.id) return noConsent;
   if (credit.school !== source.credit.school) delete credit.school;
   if (credit.city !== source.credit.city) delete credit.city;
+  if (credit.country !== source.credit.country) delete credit.country;
   return {
     ok: true,
     fileId: source.fileId,

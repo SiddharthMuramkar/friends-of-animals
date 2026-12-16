@@ -142,7 +142,7 @@ export type DomainEvent =
         subjectType: ConsentSubjectType;
         subjectId: string;
         purpose: WithdrawablePurpose;
-        documentId: string;
+        documentId: string | null;
         /** The competition a child's consent was for; null otherwise. */
         competitionId: string | null;
       };
@@ -511,6 +511,24 @@ export type DomainEvent =
       };
     }
   | {
+      type: "results.published_participant";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        registrationId: string;
+      };
+    }
+  | {
+      type: "results.published_institution";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        institutionRegistrationId: string;
+      };
+    }
+  | {
       /** Actual public release, emitted transactionally by Results.*/
       type: "results.published";
       aggregate: { type: "competition"; id: string };
@@ -580,6 +598,24 @@ export type DomainEvent =
       };
     }
   | {
+      type: "certificates.school_ready";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        institutionRegistrationId: string;
+      };
+    }
+  | {
+      type: "certificates.family_ready";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        registrationId: string;
+      };
+    }
+  | {
       type: "auction.lot_created";
       aggregate: { type: "auction_lot"; id: string };
       payload: { lotId: string };
@@ -633,6 +669,32 @@ export type DomainEvent =
       type: "artwork.retain_unrequested";
       aggregate: { type: "competition"; id: string };
       payload: { competitionId: string };
+    }
+  | {
+      /**
+       * An entry was admitted to a later FOA judging round
+       * (`entry_source = 'round_finalists'`).
+       */
+      type: "judging.entry_advanced";
+      aggregate: { type: "entry"; id: string };
+      payload: {
+        competitionId: string;
+        roundId: string;
+        entryId: string;
+        registrationId: string;
+      };
+    }
+  | {
+      /**
+       * One or more of a school's entries advanced to a later FOA judging round.
+       */
+      type: "judging.school_entries_advanced";
+      aggregate: { type: "judging_round"; id: string };
+      payload: {
+        competitionId: string;
+        roundId: string;
+        institutionRegistrationId: string;
+      };
     }
   | {
       /**
@@ -1142,7 +1204,7 @@ export const EVENT_PAYLOADS = {
     subjectType: z.enum(CONSENT_SUBJECT_TYPES),
     subjectId: z.uuid(),
     purpose: z.enum(WITHDRAWABLE_PURPOSES),
-    documentId: z.uuid(),
+    documentId: z.uuid().nullable(),
     competitionId: z.uuid().nullable(),
   }),
   "files.processing_requested": z.object({ fileId: z.uuid() }),
@@ -1200,6 +1262,9 @@ export const EVENT_PAYLOADS = {
   "nightly.recurring_expire": nightlyPayload,
   "nightly.privacy_overdue": nightlyPayload,
   "nightly.reminders_sync": nightlyPayload,
+  "nightly.solo_judging_recovery": nightlyPayload,
+  "nightly.offsite_copy": nightlyPayload,
+  "nightly.clamav_refresh": nightlyPayload,
   "reminder.due": z.object({ reminderJobId: z.uuid() }),
   "judging.judge_invited": z.object({ invitationId: z.uuid() }),
   "institution.coordinator_invited": z.object({ invitationId: z.uuid() }),
@@ -1266,6 +1331,16 @@ export const EVENT_PAYLOADS = {
     entryId: z.uuid(),
     registrationId: z.uuid(),
   }),
+  "results.published_participant": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
+  "results.published_institution": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
   "results.published": z.object({
     competitionId: z.uuid(),
     releaseId: z.uuid(),
@@ -1292,6 +1367,16 @@ export const EVENT_PAYLOADS = {
     releaseId: z.uuid(),
     recipientUserId: z.uuid(),
   }),
+  "certificates.school_ready": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
+  "certificates.family_ready": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
   "auction.lot_created": z.object({ lotId: z.uuid() }),
   "auction.lot.open": z.object({ lotId: z.uuid() }),
   "auction.lot.close": z.object({ lotId: z.uuid() }),
@@ -1305,6 +1390,17 @@ export const EVENT_PAYLOADS = {
   "auction.sale_captured": z.object({ offerId: z.uuid() }),
   "auction.lot_cancelled": z.object({ lotId: z.uuid() }),
   "artwork.retain_unrequested": z.object({ competitionId: z.uuid() }),
+  "judging.entry_advanced": z.object({
+    competitionId: z.uuid(),
+    roundId: z.uuid(),
+    entryId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
+  "judging.school_entries_advanced": z.object({
+    competitionId: z.uuid(),
+    roundId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
   "entry.foa_verified": ENTRY_VERIFICATION_EVENT,
   "entry.sent_back": ENTRY_VERIFICATION_EVENT,
   "entry.replacement_live": z.object({
@@ -1533,6 +1629,9 @@ export const SUBSCRIBERS = {
   "nightly.recurring_expire": ["nightly.recurring_expire"],
   "nightly.privacy_overdue": ["nightly.privacy_overdue"],
   "nightly.reminders_sync": ["nightly.reminders_sync"],
+  "nightly.solo_judging_recovery": ["nightly.solo_judging_recovery"],
+  "nightly.offsite_copy": ["nightly.offsite_copy"],
+  "nightly.clamav_refresh": ["nightly.clamav_refresh"],
   "reminder.due": ["reminders.run"],
   // An invitee has no account yet, so no route row can name them: the
   // invitation goes to the invited address itself.
@@ -1576,6 +1675,11 @@ export const SUBSCRIBERS = {
     "notifications.dispatch",
     "results.send_family_prize",
   ],
+  "results.published_participant": [
+    "notifications.dispatch",
+    "results.send_family_published",
+  ],
+  "results.published_institution": ["notifications.dispatch"],
   "results.published": [
     "invitations.queue_published",
     "artwork.open_results_window",
@@ -1596,6 +1700,8 @@ export const SUBSCRIBERS = {
     "certificates.send_family_reissue",
   ],
   "certificates.ready": ["notifications.dispatch"],
+  "certificates.school_ready": ["notifications.dispatch"],
+  "certificates.family_ready": ["certificates.send_family_ready"],
   "artwork.retain_unrequested": ["artwork.retain_unrequested"],
   "auction.lot_created": ["notifications.dispatch"],
   "auction.lot.open": ["auctions.open_lot"],
@@ -1611,6 +1717,11 @@ export const SUBSCRIBERS = {
   ],
   "auction.lot_cancelled": ["notifications.dispatch"],
 
+  "judging.entry_advanced": [
+    "notifications.dispatch",
+    "judging.send_family_advancement",
+  ],
+  "judging.school_entries_advanced": ["notifications.dispatch"],
   "entry.foa_verified": ["notifications.dispatch"],
   "entry.sent_back": ["notifications.dispatch"],
   // A resubmitted file went live: the entry returns to FOA.

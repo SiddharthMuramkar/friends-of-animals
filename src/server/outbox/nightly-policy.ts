@@ -9,9 +9,20 @@ export const NIGHTLY_JOBS = [
   "nightly.recurring_expire",
   "nightly.privacy_overdue",
   "nightly.reminders_sync",
+  "nightly.solo_judging_recovery",
 ] as const;
 
-export type NightlyJob = (typeof NIGHTLY_JOBS)[number];
+export const OPTIONAL_NIGHTLY_JOBS = [
+  "nightly.offsite_copy",
+  "nightly.clamav_refresh",
+] as const;
+
+export const ALL_NIGHTLY_JOBS = [
+  ...NIGHTLY_JOBS,
+  ...OPTIONAL_NIGHTLY_JOBS,
+] as const;
+
+export type NightlyJob = (typeof ALL_NIGHTLY_JOBS)[number];
 
 // The former pg-boss defaults: 2 retries, immediate retry by default.
 // Each durable bounded page has its own lease and retry budget. An
@@ -47,6 +58,17 @@ export const SCHEDULED_DELIVERY_POLICIES = {
     ...DEFAULT_SCHEDULED,
     firstDelayMs: 5 * MINUTE,
     maxDelayMs: 5 * MINUTE,
+  },
+  "nightly.solo_judging_recovery": DEFAULT_SCHEDULED,
+  "nightly.offsite_copy": {
+    ...DEFAULT_SCHEDULED,
+    firstDelayMs: 15 * MINUTE,
+    maxDelayMs: 30 * MINUTE,
+  },
+  "nightly.clamav_refresh": {
+    ...DEFAULT_SCHEDULED,
+    firstDelayMs: 15 * MINUTE,
+    maxDelayMs: 30 * MINUTE,
   },
 } satisfies Record<NightlyJob, RetryPolicy>;
 

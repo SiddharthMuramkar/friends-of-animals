@@ -197,6 +197,55 @@ describe("detachConsentDocument", () => {
         .detachConsentDocument({ competitionId: id, purpose: "terms" })
     ).toEqual({ ok: false, error: "not_attachable" });
   });
+
+  it.each(["competition_terms", "privacy_notice", "participation"] as const)(
+    "refuses detaching %s once the competition is published, writing nothing",
+    async (purpose) => {
+      const h = await createHarness();
+      const manager = await signInManager(h);
+      const { id } = await seedCompetition(h, { status: "published" });
+      const doc = await publishDocument(h, purpose);
+      await h.as(manager).attachConsentDocument({ competitionId: id, purpose });
+      const before = await termsRowCounts(h);
+
+      expect(
+        await h
+          .as(manager)
+          .detachConsentDocument({ competitionId: id, purpose })
+      ).toEqual({ ok: false, error: "required_while_published" });
+      expect(await pins(h, id)).toEqual([{ purpose, documentId: doc.id }]);
+      expect(await termsRowCounts(h)).toEqual(before);
+    }
+  );
+
+  it("still allows detaching optional guardian documents and updating required documents after publish", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+    const { id } = await seedCompetition(h, { status: "published" });
+    await publishDocument(h, "public_display");
+    await publishDocument(h, "competition_terms", "v1");
+    await h
+      .as(manager)
+      .attachConsentDocument({ competitionId: id, purpose: "public_display" });
+    await h.as(manager).attachConsentDocument({
+      competitionId: id,
+      purpose: "competition_terms",
+    });
+
+    expect(
+      await h
+        .as(manager)
+        .detachConsentDocument({ competitionId: id, purpose: "public_display" })
+    ).toEqual({ ok: true, changed: true });
+
+    const v2 = await publishDocument(h, "competition_terms", "v2");
+    expect(
+      await h.as(manager).attachConsentDocument({
+        competitionId: id,
+        purpose: "competition_terms",
+      })
+    ).toEqual({ ok: true, changed: true, document: { id: v2.id, version: 2 } });
+  });
 });
 
 describe("the audit log for documents", () => {

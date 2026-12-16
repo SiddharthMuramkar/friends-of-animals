@@ -5,15 +5,27 @@ import { auditLog } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
 import type { CompetitionInput } from "./fields";
-import { completeFields, signInManager, signInWith } from "./testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+  signInManager,
+  signInWith,
+} from "./testing";
+import { publishDocument } from "./terms/testing";
 
 const OTHER_COMPETITION = "01938a00-0000-7000-8000-000000002001";
 
-async function setUp(input: CompetitionInput = completeFields()) {
+async function setUp(
+  input: CompetitionInput = completeFields(),
+  options: { terms?: boolean } = {}
+) {
   const h = await createHarness();
   const manager = await signInManager(h);
   const created = await h.as(manager).createCompetition(input);
   if (!created.ok) throw new Error(created.error);
+  if (options.terms !== false) {
+    await seedPublishableTerms(h, created.competition.id);
+  }
   return { h, manager, competitionId: created.competition.id };
 }
 
@@ -28,19 +40,39 @@ const DEFAULT_BANDS = [
 ];
 
 /**
- * The terms before a manager sets any: fees to come, the default
- * scheme for both rounds, no documents.
+ * The minimum terms seeded by `seedPublishableTerms` so a draft can
+ * publish: free on every offered route, default award schemes, and the
+ * three required consent documents pinned at version 1.
  */
-const NO_TERMS_YET = {
+const PUBLISHABLE_TERMS = {
   fees: [
-    { route: "individual", kind: "not_set" },
-    { route: "institution", kind: "not_set" },
+    { route: "individual", kind: "free" },
+    { route: "institution", kind: "free" },
   ],
   awards: [
     { roundKey: "school", scheme: "ranked_123", bands: DEFAULT_BANDS },
     { roundKey: "foa_final", scheme: "ranked_123", bands: DEFAULT_BANDS },
   ],
-  documents: [],
+  documents: [
+    {
+      purpose: "competition_terms",
+      title: "Draft competition_terms",
+      version: 1,
+      href: "/documents/competition-terms/1",
+    },
+    {
+      purpose: "privacy_notice",
+      title: "Draft privacy_notice",
+      version: 1,
+      href: "/documents/privacy-notice/1",
+    },
+    {
+      purpose: "participation",
+      title: "Draft participation",
+      version: 1,
+      href: "/documents/participation/1",
+    },
+  ],
 };
 
 /** What a visitor sees for the complete fields once published at `at`. */
@@ -53,6 +85,7 @@ function publicView(id: string, publishedAt: Date) {
     theme:
       "An animal that shares your street, and one kind thing you do for it.",
     welfareMessage: "Every street animal deserves water, shade and kindness.",
+    eligibility: null,
     status: "published",
     participation: "both",
     disciplines: ["drawing", "painting"],
@@ -119,11 +152,14 @@ describe("publishCompetition", () => {
   });
 
   it("refuses a draft missing what the public page needs, naming every gap", async () => {
-    const { h, manager, competitionId } = await setUp({
-      code: "PAWS27",
-      name: "Paws",
-      participation: "individuals",
-    });
+    const { h, manager, competitionId } = await setUp(
+      {
+        code: "PAWS27",
+        name: "Paws",
+        participation: "individuals",
+      },
+      { terms: false }
+    );
 
     const result = await h.as(manager).publishCompetition({ competitionId });
 
@@ -143,6 +179,10 @@ describe("publishCompetition", () => {
         { field: "keyDates", code: "required", kind: "registration_opens" },
         { field: "keyDates", code: "required", kind: "registration_closes" },
         { field: "keyDates", code: "required", kind: "submissions_close" },
+        { field: "fees", code: "required", route: "individual" },
+        { field: "documents", code: "required", purpose: "competition_terms" },
+        { field: "documents", code: "required", purpose: "privacy_notice" },
+        { field: "documents", code: "required", purpose: "participation" },
       ],
     });
   });
@@ -310,6 +350,41 @@ describe("editing a published competition", () => {
       await h.as(manager).updateCompetition({ competitionId, code: "NEIGH28" })
     ).toEqual({ ok: false, error: "code_locked" });
   });
+
+  it("refuses expanding participation to an unpriced route once registration is open and fees are locked", async () => {
+    const { h, manager, competitionId } = await setUp(
+      completeFields({
+        participation: "individuals",
+        keyDates: {
+          registration_opens: "2027-01-15T10:00",
+          registration_closes: "2027-02-15T23:59",
+          submissions_close: "2027-02-28T23:59",
+        },
+      })
+    );
+    expect(
+      await h.as(manager).publishCompetition({ competitionId })
+    ).toMatchObject({ ok: true });
+    h.clock.set(new Date("2027-01-15T04:30:00.000Z"));
+    await h.drain();
+
+    expect(
+      await h.as(manager).updateCompetition({
+        competitionId,
+        participation: "both",
+        keyDates: {
+          registration_opens: "2027-01-15T10:00",
+          registration_closes: "2027-02-15T23:59",
+          submissions_close: "2027-02-28T23:59",
+          school_round_closes: "2027-03-10T18:00",
+        },
+      })
+    ).toEqual({
+      ok: false,
+      error: "not_ready",
+      problems: [{ field: "fees", code: "required", route: "institution" }],
+    });
+  });
 });
 
 describe("the public read model", () => {
@@ -328,7 +403,8 @@ describe("the public read model", () => {
     expect(await h.as(visitor).listPublishedCompetitions()).toEqual([view]);
     expect(await h.as(visitor).getPublishedCompetition({ slug })).toEqual({
       ...view,
-      terms: NO_TERMS_YET,
+      terms: PUBLISHABLE_TERMS,
+      rubrics: [],
     });
     expect(await h.as(visitor).publishedCompetitionSlugs()).toEqual([slug]);
   });
@@ -354,6 +430,7 @@ describe("the public read model", () => {
       .createCompetition(completeFields({ code: "DRAFT27", name: "Draft" }));
     for (const created of [later, sooner]) {
       if (!created.ok) throw new Error(created.error);
+      await seedPublishableTerms(h, created.competition.id);
       await h
         .as(manager)
         .publishCompetition({ competitionId: created.competition.id });
@@ -399,7 +476,8 @@ describe("previewCompetition", () => {
       problems: [],
       competition: {
         ...publicView(competitionId, h.clock.now()),
-        terms: NO_TERMS_YET,
+        terms: PUBLISHABLE_TERMS,
+        rubrics: [],
       },
     });
   });
@@ -425,6 +503,151 @@ describe("previewCompetition", () => {
         competitionId: "01938a00-0000-7000-8000-0000000000ff",
       })
     ).toEqual({ ok: false, error: "not_found" });
+  });
+
+  describe("fees and required consent documents (D23)", () => {
+    it("refuses to publish or preview a contest missing fees and all three required documents, listing every gap", async () => {
+      const h = await createHarness();
+      const manager = await signInManager(h);
+      const created = await h.as(manager).createCompetition(completeFields());
+      if (!created.ok) throw new Error(created.error);
+      const competitionId = created.competition.id;
+
+      const expectedProblems = [
+        { field: "fees", code: "required", route: "individual" },
+        { field: "fees", code: "required", route: "institution" },
+        { field: "documents", code: "required", purpose: "competition_terms" },
+        { field: "documents", code: "required", purpose: "privacy_notice" },
+        { field: "documents", code: "required", purpose: "participation" },
+      ];
+
+      expect(await h.as(manager).publishCompetition({ competitionId })).toEqual(
+        {
+          ok: false,
+          error: "not_ready",
+          problems: expectedProblems,
+        }
+      );
+      expect(await h.as(manager).previewCompetition({ competitionId })).toEqual(
+        {
+          ok: true,
+          status: "draft",
+          problems: expectedProblems,
+          competition: null,
+        }
+      );
+    });
+
+    it("only requires the fee for routes the contest actually offers", async () => {
+      const h = await createHarness();
+      const manager = await signInManager(h);
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        await publishDocument(h, purpose);
+      }
+
+      const solo = await h.as(manager).createCompetition(
+        completeFields({
+          code: "SOLO27",
+          name: "Solo Contest",
+          participation: "individuals",
+          keyDates: {
+            registration_opens: "2027-01-15T10:00",
+            registration_closes: "2027-02-15T23:59",
+            submissions_close: "2027-02-28T23:59",
+          },
+        })
+      );
+      if (!solo.ok) throw new Error(solo.error);
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        await h.as(manager).attachConsentDocument({
+          competitionId: solo.competition.id,
+          purpose,
+        });
+      }
+      expect(
+        await h
+          .as(manager)
+          .publishCompetition({ competitionId: solo.competition.id })
+      ).toEqual({
+        ok: false,
+        error: "not_ready",
+        problems: [{ field: "fees", code: "required", route: "individual" }],
+      });
+
+      const school = await h.as(manager).createCompetition(
+        completeFields({
+          code: "SCHL27",
+          name: "School Contest",
+          participation: "institutions",
+        })
+      );
+      if (!school.ok) throw new Error(school.error);
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        await h.as(manager).attachConsentDocument({
+          competitionId: school.competition.id,
+          purpose,
+        });
+      }
+      expect(
+        await h
+          .as(manager)
+          .publishCompetition({ competitionId: school.competition.id })
+      ).toEqual({
+        ok: false,
+        error: "not_ready",
+        problems: [{ field: "fees", code: "required", route: "institution" }],
+      });
+    });
+
+    it("publishes once a free (0) fee and all three required documents are pinned, and blocks detaching them afterwards", async () => {
+      const h = await createHarness();
+      const manager = await signInManager(h);
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        await publishDocument(h, purpose);
+      }
+      const created = await h.as(manager).createCompetition(completeFields());
+      if (!created.ok) throw new Error(created.error);
+      const competitionId = created.competition.id;
+
+      await h.as(manager).setCompetitionFees({ competitionId, free: true });
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        await h.as(manager).attachConsentDocument({ competitionId, purpose });
+      }
+
+      expect(
+        await h.as(manager).publishCompetition({ competitionId })
+      ).toMatchObject({ ok: true, competition: { status: "published" } });
+
+      for (const purpose of [
+        "competition_terms",
+        "privacy_notice",
+        "participation",
+      ] as const) {
+        expect(
+          await h.as(manager).detachConsentDocument({ competitionId, purpose })
+        ).toEqual({ ok: false, error: "required_while_published" });
+      }
+    });
   });
 
   it.each([

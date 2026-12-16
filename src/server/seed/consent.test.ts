@@ -105,7 +105,7 @@ describe("the guardian consents seed", () => {
       social_media: "never",
       auction: "never",
       communications: "given",
-      credit: { name: "Isha D.", city: "Pune" },
+      credit: { name: "Isha D.", city: "Pune", country: "IN" },
     });
   });
 

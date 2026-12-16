@@ -96,6 +96,14 @@ describe("the public read model's terms", () => {
       fees: { individual: "1,500", institution: "0" },
       currency: "INR",
     });
+    for (const purpose of [
+      "competition_terms",
+      "privacy_notice",
+      "participation",
+    ] as const) {
+      await publishDocument(h, purpose);
+      await h.as(manager).attachConsentDocument({ competitionId: id, purpose });
+    }
 
     const preview = await h
       .as(manager)
@@ -126,7 +134,26 @@ describe("the public read model's terms", () => {
           ],
         },
       ],
-      documents: [],
+      documents: [
+        {
+          purpose: "competition_terms",
+          title: "Draft competition_terms",
+          version: 1,
+          href: "/documents/competition-terms/1",
+        },
+        {
+          purpose: "privacy_notice",
+          title: "Privacy policy",
+          version: 1,
+          href: "/documents/privacy-notice/1",
+        },
+        {
+          purpose: "participation",
+          title: "Draft participation",
+          version: 1,
+          href: "/documents/participation/1",
+        },
+      ],
     });
   });
 

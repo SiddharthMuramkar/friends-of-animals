@@ -32,6 +32,9 @@ import {
   type PhysicalArtwork,
 } from "./domain/vocabulary";
 
+/** An age group on the admin form, carrying its database id when editing. */
+export type AgeGroupField = AgeGroupInput & { id?: string };
+
 /** Every field of the admin form, as it submits them and shows them back. */
 export type CompetitionFields = {
   /** Trimmed and upper-cased when saved. */
@@ -40,12 +43,13 @@ export type CompetitionFields = {
   /** "" while not written yet. */
   theme: string;
   welfareMessage: string;
+  eligibility: string;
   rules: string;
   permittedMaterials: string;
   duration: string;
   participation: Participation | null;
   disciplines: Discipline[];
-  ageGroups: AgeGroupInput[];
+  ageGroups: AgeGroupField[];
   categories: CategoryInput[];
   /** YYYY-MM-DD, or "" while not set. */
   ageCutoffDate: string;
@@ -73,6 +77,7 @@ export type CompetitionValues = {
   name: string;
   theme: string | null;
   welfareMessage: string | null;
+  eligibility: string | null;
   rules: string | null;
   permittedMaterials: string | null;
   duration: string | null;
@@ -103,6 +108,7 @@ export const DEFAULT_FIELDS: Omit<
 > = {
   theme: "",
   welfareMessage: "",
+  eligibility: "",
   rules: "",
   permittedMaterials: "",
   duration: "",
@@ -138,6 +144,7 @@ const fieldsSchema = z.object({
   name: z.string().max(LIMITS.name),
   theme: z.string().max(LIMITS.theme),
   welfareMessage: z.string().max(LIMITS.longText),
+  eligibility: z.string().max(LIMITS.longText),
   rules: z.string().max(LIMITS.longText),
   permittedMaterials: z.string().max(LIMITS.longText),
   duration: z.string().max(LIMITS.shortText),
@@ -146,6 +153,7 @@ const fieldsSchema = z.object({
   ageGroups: z
     .array(
       z.object({
+        id: z.guid().optional(),
         label: z.string().max(LIMITS.label),
         minAge: age,
         maxAge: age,
@@ -201,9 +209,13 @@ const textOrNull = (text: string) => {
  * (`invalid_date`, naming `ageCutoffDate` or `keyDates.<kind>`). Anything
  * else a draft may lack is for publishing to refuse.
  */
-export function parseFields(
-  input: FieldsToSave
-): { ok: true; values: CompetitionValues } | FieldsRefusal {
+export function parseFields(input: FieldsToSave):
+  | {
+      ok: true;
+      values: CompetitionValues;
+      ageGroupIds: (string | undefined)[];
+    }
+  | FieldsRefusal {
   const parsed = fieldsSchema.safeParse(input);
   if (!parsed.success) {
     const fields = new Set(parsed.error.issues.map((i) => String(i.path[0])));
@@ -218,12 +230,17 @@ export function parseFields(
   const name = fields.name.trim();
   if (name === "") invalid.push("name");
 
-  const ageGroups = fields.ageGroups.map((group) => ({
-    ...group,
+  const ageGroupIds = fields.ageGroups.map((group) => group.id);
+  const definedIds = ageGroupIds.filter((id): id is string => id !== undefined);
+  const idsOk = new Set(definedIds).size === definedIds.length;
+  const ageGroups: AgeGroupInput[] = fields.ageGroups.map((group) => ({
     label: group.label.trim(),
+    minAge: group.minAge,
+    maxAge: group.maxAge,
   }));
   const labels = ageGroups.map((group) => labelKey(group.label));
   const groupsOk =
+    idsOk &&
     labels.every((label) => label !== "") &&
     new Set(labels).size === labels.length;
   if (!groupsOk) invalid.push("ageGroups");
@@ -267,11 +284,13 @@ export function parseFields(
 
   return {
     ok: true,
+    ageGroupIds,
     values: {
       code: code.code,
       name,
       theme: textOrNull(fields.theme),
       welfareMessage: textOrNull(fields.welfareMessage),
+      eligibility: textOrNull(fields.eligibility),
       rules: textOrNull(fields.rules),
       permittedMaterials: textOrNull(fields.permittedMaterials),
       duration: textOrNull(fields.duration),
@@ -327,7 +346,10 @@ function sortCategories(
 }
 
 /** The form's fields for stored values. */
-export function fieldsOf(values: CompetitionValues): CompetitionFields {
+export function fieldsOf(
+  values: CompetitionValues,
+  ageGroupIds?: readonly string[]
+): CompetitionFields {
   const keyDates: CompetitionFields["keyDates"] = {};
   for (const kind of KEY_DATE_KINDS) {
     const at = values.keyDates[kind];
@@ -338,12 +360,16 @@ export function fieldsOf(values: CompetitionValues): CompetitionFields {
     name: values.name,
     theme: values.theme ?? "",
     welfareMessage: values.welfareMessage ?? "",
+    eligibility: values.eligibility ?? "",
     rules: values.rules ?? "",
     permittedMaterials: values.permittedMaterials ?? "",
     duration: values.duration ?? "",
     participation: values.participation,
     disciplines: [...values.disciplines],
-    ageGroups: values.ageGroups.map((group) => ({ ...group })),
+    ageGroups: values.ageGroups.map((group, index) => {
+      const id = ageGroupIds?.[index];
+      return id !== undefined ? { id, ...group } : { ...group };
+    }),
     categories: values.categories.map((c) => ({ ...c })),
     ageCutoffDate: values.ageCutoffDate ?? "",
     digitalScope: values.digitalScope,

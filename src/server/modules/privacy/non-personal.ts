@@ -130,6 +130,16 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "expires_at",
   ],
   certificate_ready_notice: ["release_id", "created_at"],
+  certificate_ready_school_notice: [
+    "created_at",
+    "institution_registration_id",
+    "release_id",
+  ],
+  certificate_ready_family_notice: [
+    "created_at",
+    "registration_id",
+    "release_id",
+  ],
   announcement: [
     "competition_id",
     "confirmed_theme",
@@ -273,6 +283,13 @@ export const NON_PERSONAL: NonPersonalColumns = {
   breach_timeline_event: ["breach_id", "id", "kind", "occurred_at"],
   breach_unreachable: ["breach_id", "reason", "recorded_at", "subject_type"],
   captured_message: ["channel", "created_at", "id"],
+  clamav_snapshot: [
+    "region",
+    "snapshot_id",
+    "refreshed_at",
+    "expires_at",
+    "updated_at",
+  ],
   cms_document: ["created_at", "id", "key", "kind"],
   // A link to where counsel's approval is recorded, not a person.
   legal_review: [
@@ -321,6 +338,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "digital_scope",
     "disciplines",
     "duration",
+    "eligibility",
     "id",
     "name",
     "participation",

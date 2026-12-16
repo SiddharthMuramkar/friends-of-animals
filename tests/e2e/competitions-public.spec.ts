@@ -182,7 +182,7 @@ test("live registration gives real actions instead of coming-soon copy", async (
     participation.getByRole("link", { name: "Register your school" })
   ).toHaveAttribute("href", "/institutions/register");
   await expect(
-    participation.getByRole("link", { name: "Register as an individual" })
+    participation.getByRole("link", { name: "Participate as an Individual" })
   ).toHaveAttribute("href", `/participant/register/${PUBLISHED.slug}`);
   await expect(
     participation.getByText(
@@ -203,7 +203,7 @@ test("ongoing school-only competitions do not offer individual registration", as
     participation.getByRole("link", { name: "Open your dashboard" })
   ).toHaveAttribute("href", "/dashboard");
   await expect(
-    participation.getByRole("link", { name: "Register as an individual" })
+    participation.getByRole("link", { name: "Participate as an Individual" })
   ).toHaveCount(0);
   await expect(
     participation.getByRole("link", { name: "Register your school" })

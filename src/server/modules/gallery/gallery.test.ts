@@ -146,6 +146,7 @@ it("curates a verified, consented entry; a visitor cannot curate and a withdrawn
     name: "Isha D.",
     school: "Sample Learning School",
     city: "Nagpur",
+    country: "IN",
   });
   expect(
     await guardian.withdrawChildConsent({
@@ -156,6 +157,7 @@ it("curates a verified, consented entry; a visitor cannot curate and a withdrawn
   expect((await visitor.getPublicGalleryItem(ref))?.credit).toEqual({
     name: "Isha D.",
     city: "Nagpur",
+    country: "IN",
   });
   const [creditEvent] = await h.db
     .select()

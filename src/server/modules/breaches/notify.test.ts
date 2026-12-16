@@ -18,6 +18,7 @@ import {
 } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import { drainOutbox, emit } from "@/server/outbox";
+import { EmailTemplateNotAllowedError } from "@/server/ports/email";
 import { createHarness, type Harness } from "@/test/harness";
 
 import {
@@ -671,7 +672,7 @@ describe("notifyAffectedUsers", () => {
         { type: "participant_profile", id: childId },
       ],
     });
-    h.email.failNext(1);
+    h.email.failNext(1, new EmailTemplateNotAllowedError());
     await h.drain();
     expect(notices(h)).toEqual([]);
     const inbox = await inboxTitles(h, parent.account.id);

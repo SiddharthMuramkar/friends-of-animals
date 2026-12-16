@@ -73,6 +73,7 @@ export type PayInstitutionFeesResult =
       error:
         | "not_found"
         | "institution_not_verified"
+        | "registration_closed"
         | "nothing_to_pay"
         | "fee_not_set"
         | "gateway_unavailable"
@@ -208,6 +209,9 @@ async function planPayment(
     // Settle already captured money against its existing order first.
     if (askable && open.id !== checked) {
       return { kind: "check", batchId: open.id };
+    }
+    if (facts.enrolment !== "open") {
+      return done({ ok: false, error: "registration_closed" });
     }
     const free = fee.amountMinor === 0n;
     const { refusals, error: refusal } = await schoolPaymentParticipation(

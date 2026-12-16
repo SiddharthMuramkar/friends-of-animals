@@ -22,7 +22,7 @@
         "dateOfBirth": "Date of birth",
         "dateOfBirthHint": "Under 18? You'll be asked who your parent or guardian is, so they can confirm.",
         "phone": "Mobile number",
-        "phoneHint": "You need an Indian mobile number to register, so we can reach you about your entry.",
+        "phoneHint": "In India, enter a 10-digit mobile number. Outside India, include your country code, such as +44 20 7946 0958.",
         "pinCode": "PIN code",
         "city": "City",
         "state": "State",
@@ -36,14 +36,19 @@
         "social_media": "I'm 18 or older and allow FOA to share my work and full name on social media.",
         "auction": "I'm 18 or older and allow FOA to auction my artwork and credit me by my full name."
       },
-      "participationConsent": "I give permission for my child to take part (optional)",
+      "participationConsent": "I give permission for my child to take part",
+      "communicationConsent": {
+        "messages": "Email me news and updates from Friends of Animals.",
+        "communications": "Send me messages and updates about my child."
+      },
+      "optionalConsent": "(optional)",
       "consentLink": "Read the {title}",
-      "submit": "Register",
+      "submit": "Participate as an Individual",
       "problems": "Some details need another look.",
       "invalid": {
         "fullName": "Enter your full name.",
         "dateOfBirth": "Enter your date of birth.",
-        "phone": "Enter an Indian mobile number, such as 98765 43210.",
+        "phone": "Enter a 10-digit Indian mobile number, or an international number with country code (such as +44 20 7946 0958) if you live outside India.",
         "pinCode": "Enter the six-digit PIN code, or your postal code if you live outside India.",
         "city": "Enter your city.",
         "state": "Enter your state.",
@@ -129,7 +134,19 @@
       "heldForConsentStatus": "Waiting for consent",
       "unavailableStatus": "Participation unavailable",
       "giveConsent": "Manage consents for {name}",
-      "guardianPays": "Your parent or guardian pays the fee for this place."
+      "guardianPays": "Your parent or guardian pays the fee for this place.",
+      "seeCertificates": "See certificates",
+      "viewReceipt": "View receipt",
+      "childReceiptsTitle": "Payment receipts",
+      "results": {
+        "heading": "Published results",
+        "empty": "No published results yet.",
+        "participated": "Participated",
+        "publishedOn": "Published on {date}",
+        "viewPublicResults": "View public results",
+        "downloadCertificate": "Download {type} PDF",
+        "viewCertificate": "View {type}"
+      }
     },
     "payment": {
       "checkoutDescription": "Registration fee for {competition} ({participantCode})",
@@ -155,11 +172,53 @@
         "superseded": "Someone changed this payment while you were paying. Please try again.",
         "invalid_input": "Something went wrong. Please try again.",
         "awaiting_guardian": "This registration waits for a parent or guardian to confirm it. It can be paid for after that.",
-        "participation_consent_required": "This place needs a parent or guardian's consent to take part. A parent or guardian can give it on the child's consents page."
+        "participation_consent_required": "This place needs a parent or guardian's consent to take part. A parent or guardian can give it on the child's consents page.",
+        "registration_closed": "Registration for this competition has closed, so this place can no longer be paid for or confirmed."
       },
       "paying": "Opening payment…",
       "confirming": "Confirming…",
-      "guardianPays": "Your parent or guardian pays the fee for this place."
+      "guardianPays": "Your parent or guardian pays the fee for this place.",
+      "viewReceipt": "View receipt"
+    },
+    "receipt": {
+      "meta": {
+        "title": "Payment receipt",
+        "description": "Your individual competition registration payment receipt."
+      },
+      "eyebrow": "Payment receipt",
+      "title": "Registration receipt",
+      "for": "Registration for {competition}",
+      "summaryTitle": "Payment details",
+      "registrationTitle": "Registration details",
+      "statusPaid": "Paid",
+      "statusFree": "Free registration",
+      "paidOn": "Paid on {date}.",
+      "paidNoDate": "Payment received.",
+      "freeBody": "No fee was charged for this registration. This competition is free to enter.",
+      "amount": "Amount paid",
+      "freeAmount": "₹0.00 (Free — no fee)",
+      "feeStatus": "Fee",
+      "noFeeValue": "No fee (free registration)",
+      "receiptReference": "Receipt reference",
+      "gateway": "Payment service",
+      "paymentId": "Payment ID",
+      "paymentMethod": "Payment method",
+      "offlineReference": "Payment reference",
+      "offlineMethod": {
+        "cheque": "Cheque",
+        "bank_transfer": "Bank transfer",
+        "cash": "Cash"
+      },
+      "paidDate": "Paid on",
+      "confirmedDate": "Confirmed on",
+      "competition": "Competition",
+      "participant": "Participant",
+      "participantCode": "FOA Participant ID",
+      "registrationNumber": "Registration number",
+      "noNumber": "Not assigned",
+      "registrationStatus": "Registration status",
+      "print": "Print or save as PDF",
+      "back": "Back to my competitions"
     }
   }
 }

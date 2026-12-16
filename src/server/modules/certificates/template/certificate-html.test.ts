@@ -80,3 +80,23 @@ it("prints exact approved service minutes on a volunteer certificate with the sh
   expect(html).not.toContain("Friends &amp; Nature");
   expect(html).toContain("Certificate of volunteer service");
 });
+
+it("renders special_mention titles and school_merit award band labels", () => {
+  const specialHtml = certificateHtml({
+    ...document,
+    type: "special_mention",
+    awardPosition: null,
+    awardLabel: null,
+  });
+  expect(specialHtml).toContain("Special mention certificate");
+
+  const schoolMeritHtml = certificateHtml({
+    ...document,
+    type: "school_merit",
+    awardPosition: 1,
+    awardLabel: "grade_a",
+  });
+  expect(schoolMeritHtml).toContain("School merit certificate");
+  expect(schoolMeritHtml).toContain("<p>Grade A</p>");
+  expect(schoolMeritHtml).not.toContain("Position 1");
+});

@@ -21,16 +21,23 @@ import { sqlState } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
-import { disciplineOffered } from "../files/domain/capabilities";
+import {
+  disciplineOffered,
+  type FileProcessingConfig,
+} from "../files/domain/capabilities";
+import { feeEditAllowed, offeredRoutes } from "./domain/fees";
 import { orderedKeyDates } from "./domain/key-dates";
-import { publishProblems, type PublishProblem } from "./domain/publish-rules";
+import {
+  publishFieldProblems,
+  type PublishProblem,
+} from "./domain/publish-rules";
 import { competitionSlugCandidates } from "./domain/slug";
 import {
   rescheduledJobs,
   upcomingChange,
   type UpcomingChange,
 } from "./domain/status-schedule";
-import type { CompetitionStatus } from "./domain/vocabulary";
+import { schoolsTakePart, type CompetitionStatus } from "./domain/vocabulary";
 import {
   DEFAULT_FIELDS,
   fieldsOf,
@@ -43,11 +50,16 @@ import {
 } from "./fields";
 import { saveStatusJobs } from "./status-jobs";
 import {
+  applyAgeGroupReconciliation,
   columnsOf,
   loadCompetition,
+  planAgeGroupReconciliation,
   replaceAgeGroups,
   replaceKeyDates,
+  type AgeGroupReconciliationPlan,
+  type AgeGroupReconciliationRefusal,
 } from "./store";
+import { storedFees } from "./terms/repository";
 import { hasRefusedMove } from "./transition-guards";
 
 /** What the competition use cases use: the database, the clock and the actor. */
@@ -82,19 +94,44 @@ export type CreateCompetitionResult =
   | FieldsRefusal
   | { ok: false; error: "code_taken" };
 
-/** Whether `error` is a unique violation of the competition code. */
-function isCodeTaken(error: unknown): boolean {
-  if (sqlState(error) !== "23505") return false;
+/** The Postgres constraint name on a driver error, up to 3 causes deep. */
+function constraintName(error: unknown): string | undefined {
   let current = error;
   for (let depth = 0; depth < 3; depth++) {
-    if (typeof current !== "object" || current === null) return false;
+    if (typeof current !== "object" || current === null) return undefined;
     // PGlite's errors name it `constraint`, postgres-js's `constraint_name`.
     const record = current as Record<string, unknown>;
     const name = record.constraint ?? record.constraint_name;
-    if (name === "competition_code_unique") return true;
+    if (typeof name === "string") return name;
     current = record.cause;
   }
-  return false;
+  return undefined;
+}
+
+/** Whether `error` is a unique violation of the competition code. */
+function isCodeTaken(error: unknown): boolean {
+  return (
+    sqlState(error) === "23505" &&
+    constraintName(error) === "competition_code_unique"
+  );
+}
+
+/**
+ * Fallback mapping for a concurrent foreign-key violation (23503) if a
+ * registration or school-round pick was inserted after the pre-check.
+ */
+function inUseFromFkError(
+  error: unknown
+): AgeGroupReconciliationRefusal | null {
+  if (sqlState(error) !== "23503") return null;
+  const name = constraintName(error);
+  if (name === "registration_age_group_id_competition_age_group_id_fk") {
+    return { ok: false, error: "age_group_in_use", ageGroups: [] };
+  }
+  if (name === "school_round_pick_category_id_competition_category_id_fk") {
+    return { ok: false, error: "category_in_use", categories: [] };
+  }
+  return null;
 }
 
 /** Whether another competition already has this code. */
@@ -146,12 +183,24 @@ function slugCandidates(values: CompetitionValues): string[] {
   return candidates;
 }
 
+function fileProcessingConfig(
+  ctx: Pick<UseCaseContext, "appEnv" | "files">
+): FileProcessingConfig {
+  return {
+    ...ctx.files,
+    appEnv:
+      ctx.appEnv === "production" || ctx.files.appEnv === "production"
+        ? "production"
+        : ctx.files.appEnv,
+  };
+}
+
 /**
  * Saves a new draft. It needs a code and a name; everything else may wait
  * until publishing. The slug comes from the name and is kept from then on.
  */
 export async function createCompetition(
-  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv" | "files">,
   input: CompetitionInput
 ): Promise<CreateCompetitionResult> {
   const { role: actorRole } = await authorize(ctx, "competition.create");
@@ -165,7 +214,7 @@ export async function createCompetition(
   const { values } = parsed;
   if (
     values.disciplines.includes("videography") &&
-    !disciplineOffered(ctx, "videography")
+    !disciplineOffered(fileProcessingConfig(ctx), "videography")
   ) {
     return { ok: false, error: "invalid_input", fields: ["disciplines"] };
   }
@@ -270,8 +319,16 @@ export async function getCompetitionForEdit(
       slug: row.slug,
       status: row.status,
       publishedAt: row.publishedAt,
-      fields: fieldsOf(values),
-      nextChange: upcomingChange(row.status, values.keyDates, ctx.clock.now()),
+      fields: fieldsOf(
+        values,
+        stored.ageGroups.map((group) => group.id)
+      ),
+      nextChange: upcomingChange(
+        row.status,
+        values.keyDates,
+        ctx.clock.now(),
+        values.participation
+      ),
       mayCancel,
     },
   };
@@ -284,14 +341,18 @@ export type UpdateCompetitionInput = {
 export type UpdateCompetitionResult =
   | { ok: true; changed: boolean }
   | FieldsRefusal
+  | AgeGroupReconciliationRefusal
   | { ok: false; error: "code_taken" | "code_locked" | "not_found" }
   | { ok: false; error: "not_ready"; problems: PublishProblem[] };
 
 /**
  * Saves changes to a competition: the fields given, the others as they
- * were. Age groups, categories and key dates are replaced whole when
- * given. New disciplines or age groups without categories make every
- * pairing a category. Changing nothing records nothing (`changed: false`).
+ * were. Age groups and categories are reconciled in place (preserving ids
+ * of existing rows and refusing removals still referenced by
+ * registrations, entries, or school-round picks). Key dates are replaced
+ * whole when given. New disciplines or age groups without categories make
+ * every pairing a category. Changing nothing records nothing
+ * (`changed: false`).
  *
  * Once published, a competition keeps its code (registration numbers are
  * made from it: `code_locked`) and must stay publishable (`not_ready`),
@@ -301,7 +362,7 @@ export type UpdateCompetitionResult =
  * the school-judging guard checks them.
  */
 export async function updateCompetition(
-  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv" | "files">,
   input: UpdateCompetitionInput
 ): Promise<UpdateCompetitionResult> {
   const { competitionId, ...given } = input;
@@ -320,18 +381,24 @@ export async function updateCompetition(
       const stored = await loadCompetition(tx, competitionId, { lock: true });
       if (!stored) return { ok: false, error: "not_found" } as const;
       const given_ = withoutUndefined(given);
-      const merged: FieldsToSave = { ...fieldsOf(stored.values), ...given_ };
+      const merged: FieldsToSave = {
+        ...fieldsOf(
+          stored.values,
+          stored.ageGroups.map((group) => group.id)
+        ),
+        ...given_,
+      };
       const regroup =
         given_.categories === undefined &&
         (given_.disciplines !== undefined || given_.ageGroups !== undefined);
       if (regroup) delete merged.categories;
       const parsed = parseFields(merged);
       if (!parsed.ok) return parsed;
-      const { values } = parsed;
+      const { values, ageGroupIds } = parsed;
       if (
         values.disciplines.includes("videography") &&
         !stored.values.disciplines.includes("videography") &&
-        !disciplineOffered(ctx, "videography")
+        !disciplineOffered(fileProcessingConfig(ctx), "videography")
       ) {
         return { ok: false, error: "invalid_input", fields: ["disciplines"] };
       }
@@ -339,7 +406,21 @@ export async function updateCompetition(
         if (values.code !== stored.values.code) {
           return { ok: false, error: "code_locked" } as const;
         }
-        const problems = publishProblems(values);
+        const problems = publishFieldProblems(values);
+        if (
+          !feeEditAllowed(stored.row.status) &&
+          values.participation !== stored.values.participation
+        ) {
+          const fees = await storedFees(tx, competitionId);
+          const previousRoutes = new Set(
+            offeredRoutes(stored.values.participation)
+          );
+          for (const route of offeredRoutes(values.participation)) {
+            if (!previousRoutes.has(route) && fees[route] === undefined) {
+              problems.push({ field: "fees", code: "required", route });
+            }
+          }
+        }
         if (problems.length > 0) {
           return { ok: false, error: "not_ready", problems } as const;
         }
@@ -352,27 +433,54 @@ export async function updateCompetition(
       const changed = Object.keys(diff.after);
       if (changed.length === 0) return { ok: true, changed: false } as const;
 
+      // Plan and validate age-group / category reconciliation BEFORE any
+      // writes so an in-use refusal leaves the database completely unchanged.
+      let ageGroupPlan: AgeGroupReconciliationPlan | null = null;
+      if (changed.includes("ageGroups") || changed.includes("categories")) {
+        const planned = await planAgeGroupReconciliation(
+          tx,
+          competitionId,
+          stored,
+          values,
+          ageGroupIds
+        );
+        if (!planned.ok) return planned;
+        ageGroupPlan = planned.plan;
+      }
+
       await tx
         .update(competition)
         .set({ ...columnsOf(values), updatedAt: now })
         .where(eq(competition.id, competitionId));
-      // Only a change to them replaces the rows, so the categories keep
-      // their ids through other edits.
-      if (changed.includes("ageGroups") || changed.includes("categories")) {
-        await replaceAgeGroups(tx, competitionId, values, now);
+      if (ageGroupPlan !== null) {
+        await applyAgeGroupReconciliation(tx, competitionId, ageGroupPlan, now);
       }
+      const extraStatusJobs =
+        changed.includes("participation") &&
+        stored.row.status === "school_judging" &&
+        values.participation !== null &&
+        !schoolsTakePart(values.participation) &&
+        values.keyDates.submissions_close
+          ? [
+              {
+                kind: "submissions_close" as const,
+                dueAt: values.keyDates.submissions_close,
+              },
+            ]
+          : [];
       if (changed.includes("keyDates")) {
         await replaceKeyDates(tx, competitionId, values.keyDates);
-        await saveStatusJobs(
-          tx,
-          ctx.clock,
-          competitionId,
-          rescheduledJobs(
-            stored.row.status,
-            stored.values.keyDates,
-            values.keyDates
-          )
+        const jobs = rescheduledJobs(
+          stored.row.status,
+          stored.values.keyDates,
+          values.keyDates
         );
+        const toSchedule =
+          extraStatusJobs.length > 0 &&
+          !jobs.some((job) => job.kind === "submissions_close")
+            ? [...jobs, ...extraStatusJobs]
+            : jobs;
+        await saveStatusJobs(tx, ctx.clock, competitionId, toSchedule);
         // Its reminders follow the new dates; a draft has none yet.
         if (stored.row.status !== "draft") {
           await emit(tx, ctx.clock, {
@@ -381,6 +489,8 @@ export async function updateCompetition(
             payload: { competitionId },
           });
         }
+      } else if (extraStatusJobs.length > 0) {
+        await saveStatusJobs(tx, ctx.clock, competitionId, extraStatusJobs);
       }
       if (
         changed.includes("disciplines") &&
@@ -402,6 +512,8 @@ export async function updateCompetition(
     });
   } catch (error) {
     if (isCodeTaken(error)) return { ok: false, error: "code_taken" };
+    const inUse = inUseFromFkError(error);
+    if (inUse) return inUse;
     throw error;
   }
 }

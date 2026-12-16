@@ -82,6 +82,7 @@ export const competition = pgTable(
     // publishing needs every one.
     theme: text(),
     welfareMessage: text("welfare_message"),
+    eligibility: text(),
     rules: text(),
     permittedMaterials: text("permitted_materials"),
     duration: text(),

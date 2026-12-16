@@ -15,6 +15,16 @@ async function setUp(input: CompetitionInput = completeFields()) {
   return { h, manager, competitionId: created.competition.id };
 }
 
+function withAgeGroupIds(fields: ReturnType<typeof completeFields>) {
+  return {
+    ...fields,
+    ageGroups: fields.ageGroups.map((group) => ({
+      ...group,
+      id: expect.any(String),
+    })),
+  };
+}
+
 async function fieldsOf(h: Harness, competitionId: string) {
   const manager = await signInManager(h);
   const edit = await h.as(manager).getCompetitionForEdit({ competitionId });
@@ -57,7 +67,9 @@ describe("updateCompetition", () => {
       await h.as(manager).updateCompetition({ competitionId, ...changes })
     ).toEqual({ ok: true, changed: true });
 
-    expect(await fieldsOf(h, competitionId)).toEqual(completeFields(changes));
+    expect(await fieldsOf(h, competitionId)).toEqual(
+      withAgeGroupIds(completeFields(changes))
+    );
   });
 
   it("keeps the slug when the name changes, so shared links still work", async () => {
@@ -82,7 +94,7 @@ describe("updateCompetition", () => {
       .updateCompetition({ competitionId, duration: "90 minutes" });
 
     expect(await fieldsOf(h, competitionId)).toEqual(
-      completeFields({ duration: "90 minutes" })
+      withAgeGroupIds(completeFields({ duration: "90 minutes" }))
     );
   });
 
@@ -207,7 +219,9 @@ describe("updateCompetition", () => {
       expect(
         await h.as(manager).updateCompetition({ competitionId, ...changes })
       ).toEqual({ ok: false, ...refusal });
-      expect(await fieldsOf(h, competitionId)).toEqual(completeFields());
+      expect(await fieldsOf(h, competitionId)).toEqual(
+        withAgeGroupIds(completeFields())
+      );
       expect(await updateEntries(h)).toEqual([]);
     });
 
@@ -282,7 +296,9 @@ describe("updateCompetition", () => {
       await expect(
         h.as(actor).updateCompetition({ competitionId, duration: "1 hour" })
       ).rejects.toMatchObject({ code: "forbidden" });
-      expect(await fieldsOf(h, competitionId)).toEqual(completeFields());
+      expect(await fieldsOf(h, competitionId)).toEqual(
+        withAgeGroupIds(completeFields())
+      );
       const [entries] = await h.db.select({ n: count() }).from(auditLog);
       expect(entries?.n).toBe(1);
     });

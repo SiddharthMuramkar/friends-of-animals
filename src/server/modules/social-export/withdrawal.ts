@@ -18,9 +18,13 @@ export async function withdrawSocialExportConsent(
 ) {
   if (
     !payload.competitionId ||
-    !["social_media", "public_display"].includes(payload.purpose)
+    !["social_media", "public_display", "participation"].includes(
+      payload.purpose
+    )
   )
     return;
+  const isParticipation = payload.purpose === "participation";
+  if (!isParticipation && payload.documentId === null) return;
   const competitionId = payload.competitionId;
   const grantColumn =
     payload.purpose === "social_media"
@@ -38,14 +42,19 @@ export async function withdrawSocialExportConsent(
           eq(consentEvent.subjectType, payload.subjectType),
           eq(consentEvent.subjectId, payload.subjectId),
           eq(consentEvent.competitionId, competitionId),
-          eq(consentEvent.documentId, payload.documentId),
-          eq(consentEvent.purpose, payload.purpose),
+          ...(isParticipation
+            ? []
+            : [
+                eq(consentEvent.documentId, payload.documentId!),
+                eq(consentEvent.purpose, payload.purpose),
+              ]),
           eq(consentEvent.action, "given")
         )
       )
       .for("update", { of: socialExport });
     for (const { row, grant } of rows) {
       if (!consentEventFollows(withdrawal, grant)) continue;
+      if (isParticipation && row.createdAt > withdrawal.occurredAt) continue;
       await tx.delete(socialExport).where(eq(socialExport.id, row.id));
       await recordAudit(
         tx,

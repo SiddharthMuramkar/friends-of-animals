@@ -17,7 +17,12 @@ import {
   isSignedInPath,
   isUnderPrefix,
 } from "@/lib/app-routes";
-import { createNonce, publicCsp, signedInCsp } from "@/lib/csp";
+import {
+  createNonce,
+  publicCsp,
+  signedInCsp,
+  type CspContext,
+} from "@/lib/csp";
 import { cspContext } from "@/lib/csp-sources";
 import { ROUTES } from "@/lib/routes";
 import { signInNext } from "@/lib/sign-in-next";
@@ -43,6 +48,18 @@ import { errorSummaryForLogs } from "@/server/errors";
 // No route matches this path, so Next serves app/not-found.tsx with a 404.
 const MISSING = "/__not-found";
 
+/**
+ * Authenticated `/api/*` prefixes whose route handlers resolve a browser
+ * session via `currentActor()`. Webhooks, queues, health/wake, monitoring and
+ * auth callbacks are intentionally excluded so the proxy never touches
+ * sessions or sets cookies on them.
+ */
+const SESSION_API_PREFIXES = [
+  "/api/files",
+  "/api/certificates",
+  "/api/admin",
+] as const;
+
 /** The decoded path segment; a malformed escape can't be a real slug. */
 function decodedSlug(raw: string): string {
   try {
@@ -50,6 +67,10 @@ function decodedSlug(raw: string): string {
   } catch {
     return "";
   }
+}
+
+function requestCspContext(): CspContext {
+  return { ...cspContext(), cspMode: process.env.CSP_MODE };
 }
 
 /**
@@ -60,7 +81,11 @@ function decodedSlug(raw: string): string {
  */
 function withNonceCsp(request: NextRequest): NextResponse {
   const nonce = createNonce();
-  const policy = signedInCsp(cspContext(), nonce, request.nextUrl.pathname);
+  const policy = signedInCsp(
+    requestCspContext(),
+    nonce,
+    request.nextUrl.pathname
+  );
   const headers = new Headers(request.headers);
   // Next reads an enforced policy before a report-only one: drop any the
   // client sent, so only this request's nonce reaches the page.
@@ -87,7 +112,7 @@ function withNonceCsp(request: NextRequest): NextResponse {
  * stream a 200.)
  */
 function missingSignedInPage(request: NextRequest): NextResponse {
-  const policy = publicCsp(cspContext());
+  const policy = publicCsp(requestCspContext());
   const response = NextResponse.rewrite(new URL(MISSING, request.url));
   response.headers.set(policy.key, policy.value);
   return response;
@@ -260,6 +285,41 @@ export function createProxy({
       return isDonationCheckoutPage(pathname)
         ? withNonceCsp(request)
         : missingSignedInPage(request);
+    }
+    // Session-authenticated `/api/*` routes refresh an expired access token
+    // without redirecting or attaching HTML CSP headers; missing/expired
+    // sessions pass through so the route handler answers 403 itself.
+    if (isUnderPrefix(pathname, SESSION_API_PREFIXES)) {
+      const environment = appEnv();
+      const sealed = readWorkosSessionCookie(request.headers, environment);
+      if (!sealed) return NextResponse.next();
+      const refresh = await refreshSignInSession?.(sealed);
+      const name = workosSessionCookieName(environment);
+      if (refresh?.status === "expired") {
+        request.cookies.delete(name);
+        const response = NextResponse.next({
+          request: { headers: new Headers(request.headers) },
+        });
+        response.cookies.set(name, "", {
+          ...workosSessionCookieOptions(environment, new Date(0)),
+          maxAge: 0,
+        });
+        response.headers.set("Cache-Control", "private, no-store");
+        return response;
+      }
+      if (refresh?.status === "refreshed") {
+        request.cookies.set(name, refresh.sealedSession);
+        const response = NextResponse.next({
+          request: { headers: new Headers(request.headers) },
+        });
+        response.cookies.set(
+          name,
+          refresh.sealedSession,
+          workosSessionCookieOptions(environment, refresh.expiresAt)
+        );
+        return response;
+      }
+      return NextResponse.next();
     }
     // Public and bearer-link paths never refresh WorkOS sessions.
     if (isSignedInPath(pathname)) {

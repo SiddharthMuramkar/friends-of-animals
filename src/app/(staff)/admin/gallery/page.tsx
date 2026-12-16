@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { as, currentActor } from "@/server/app";
+import { formatPublicCredit } from "@/server/modules/consent/domain/public-credit";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { adminCall } from "../_lib/boundary";
 import { AdminDenied } from "../_components/admin-denied";
@@ -69,13 +70,7 @@ export default async function Page({
                 {item.credit ? (
                   <p className="mt-2">
                     {t("approvedCredit", {
-                      name: [
-                        item.credit.name,
-                        item.credit.school,
-                        item.credit.city,
-                      ]
-                        .filter(Boolean)
-                        .join(" · "),
+                      name: formatPublicCredit(item.credit),
                     })}
                   </p>
                 ) : null}

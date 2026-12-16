@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ImageProcessor } from "../ports/media";
+import type { ImageProcessor, StampProcessor } from "../ports/media";
 import type { DedicatedQueue } from "./queues";
 import { consumeOutboxWake } from "./relay";
 import { productionWakeup, queueSignal } from "./vercel-wake";
@@ -14,7 +14,8 @@ import {
 // same media worker permissions, capability gates, and drain limits.
 export function mediaQueueCallback(
   queue: DedicatedQueue,
-  imageProcessor?: () => ImageProcessor | undefined
+  imageProcessor?: () => ImageProcessor | undefined,
+  stampProcessor?: () => StampProcessor | undefined
 ) {
   return privateQueueCallback(
     "media",
@@ -23,7 +24,8 @@ export function mediaQueueCallback(
         return invalidQueueSignal("media", monitoring.errors);
       const { deps, capabilities } = productionMediaDeps(
         monitoring.errors,
-        imageProcessor?.()
+        imageProcessor?.(),
+        stampProcessor?.()
       );
       await consumeOutboxWake(deps, productionWakeup(deps.clock), {
         ...monitoring,

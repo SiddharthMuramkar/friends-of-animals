@@ -42,6 +42,7 @@ export const FAMILY_AUDIENCE = "family_contact";
 /** The variables a confirmation template may use, beyond the recipient's. */
 export const CONFIRMATION_VARIABLES = [
   "participant.name",
+  "participant.code",
   "competition.name",
   "institution.name",
   "registration.number",
@@ -55,6 +56,7 @@ export async function confirmationValues(
   const [row] = await db
     .select({
       participantName: participantProfile.fullName,
+      participantCode: participantProfile.participantCode,
       competitionName: competition.name,
       institutionName: institution.name,
       registrationNumber: registration.registrationNumber,
@@ -77,6 +79,7 @@ export async function confirmationValues(
   if (!row?.registrationNumber) return {};
   return {
     "participant.name": row.participantName,
+    "participant.code": row.participantCode ?? "",
     "competition.name": row.competitionName,
     "institution.name": row.institutionName ?? "",
     "registration.number": row.registrationNumber,

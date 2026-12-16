@@ -29,6 +29,8 @@ export const SUPPRESSION_REASONS = [
   "consent_withdrawn",
   /** The platform-wide SMS switch (`sms.enabled`) is off. */
   "sms_disabled",
+  /** This email template is not enabled in this environment. */
+  "email_disabled",
   /** The SMS template has no DLT template id, so operators would drop it. */
   "sms_unregistered",
   /** No email address, or no verified phone number. */

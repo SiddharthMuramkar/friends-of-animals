@@ -35,14 +35,14 @@ const HOURS: CacheLifeProfile = {
 /** The shortest life: how often a due move is checked for. */
 const SHORTEST_S = 60;
 
+type CachedCompetition = Pick<PublicCompetition, "status" | "keyDates"> &
+  Partial<Pick<PublicCompetition, "participation">>;
+
 /** Seconds from `now` to the next automatic move of `c`, or null. */
-function secondsToNextMove(
-  c: Pick<PublicCompetition, "status" | "keyDates">,
-  now: Date
-): number | null {
+function secondsToNextMove(c: CachedCompetition, now: Date): number | null {
   const keyDates: KeyDates = {};
   for (const d of c.keyDates) keyDates[d.kind] = d.at;
-  const change = upcomingChange(c.status, keyDates, now);
+  const change = upcomingChange(c.status, keyDates, now, c.participation);
   if (!change) return null;
   // Rounded up, so the refresh never comes before the instant.
   return Math.ceil((change.at.getTime() - now.getTime()) / 1000);
@@ -54,7 +54,7 @@ function secondsToNextMove(
  * but never under a minute.
  */
 export function publicCacheLife(
-  competitions: readonly Pick<PublicCompetition, "status" | "keyDates">[],
+  competitions: readonly CachedCompetition[],
   now: Date
 ): CacheLifeProfile {
   let revalidate = HOURS.revalidate;

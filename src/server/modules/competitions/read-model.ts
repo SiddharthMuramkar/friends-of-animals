@@ -2,11 +2,13 @@
 // pages and the proxy's slug check. Anyone may read it; a draft is never
 // in it. Loads under plain Node: relative imports only.
 
-import { and, asc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
-import { competition } from "../../db/schema";
+import type { AppDb } from "../../db/app-db";
+import { competition, rubric, rubricCriterion } from "../../db/schema";
 import { COMPETITION_SLUG_PATTERN } from "./domain/slug";
+import type { Discipline } from "./domain/vocabulary";
 import type { CompetitionsContext } from "./manage";
 import { toPublicCompetition, type PublicCompetition } from "./public-view";
 import { withValues, type StoredCompetition } from "./store";
@@ -15,10 +17,93 @@ import {
   type PublicCompetitionTerms,
 } from "./terms/read";
 
-/** One published competition with its fees, prizes and documents.*/
+/** One criterion of a published rubric, as visitors see it. */
+export type PublicRubricCriterion = {
+  label: string;
+  description: string;
+  weight: number;
+  minScore: number;
+  maxScore: number;
+};
+
+/** One discipline's published judging rubric, as visitors see it. */
+export type PublicRubric = {
+  discipline: Discipline;
+  criteria: PublicRubricCriterion[];
+};
+
+/** One published competition with its fees, prizes, documents and rubrics. */
 export type PublishedCompetition = PublicCompetition & {
   terms: PublicCompetitionTerms;
+  rubrics: PublicRubric[];
 };
+
+/**
+ * Published (including judging-locked) rubrics for a competition's offered
+ * disciplines, in discipline order, with ordered criteria and no staff fields.
+ * Draft and superseded rubrics are never returned.
+ */
+export async function publicCompetitionRubrics(
+  db: AppDb,
+  comp: { id: string; disciplines: readonly Discipline[] }
+): Promise<PublicRubric[]> {
+  if (comp.disciplines.length === 0) return [];
+  const rubrics = await db
+    .select({
+      id: rubric.id,
+      discipline: rubric.discipline,
+    })
+    .from(rubric)
+    .where(
+      and(
+        eq(rubric.competitionId, comp.id),
+        eq(rubric.status, "published"),
+        inArray(rubric.discipline, [...comp.disciplines])
+      )
+    );
+  if (rubrics.length === 0) return [];
+
+  const criteriaRows = await db
+    .select({
+      rubricId: rubricCriterion.rubricId,
+      label: rubricCriterion.label,
+      description: rubricCriterion.description,
+      weight: rubricCriterion.weight,
+      minScore: rubricCriterion.minScore,
+      maxScore: rubricCriterion.maxScore,
+    })
+    .from(rubricCriterion)
+    .where(
+      inArray(
+        rubricCriterion.rubricId,
+        rubrics.map((row) => row.id)
+      )
+    )
+    .orderBy(asc(rubricCriterion.rubricId), asc(rubricCriterion.position));
+
+  const criteriaByRubric = new Map<string, PublicRubricCriterion[]>();
+  for (const row of criteriaRows) {
+    const list = criteriaByRubric.get(row.rubricId) ?? [];
+    list.push({
+      label: row.label,
+      description: row.description,
+      weight: row.weight,
+      minScore: row.minScore,
+      maxScore: row.maxScore,
+    });
+    criteriaByRubric.set(row.rubricId, list);
+  }
+
+  const rubricIdByDiscipline = new Map(
+    rubrics.map((row) => [row.discipline, row.id])
+  );
+  return comp.disciplines.flatMap((discipline) => {
+    const rubricId = rubricIdByDiscipline.get(discipline);
+    if (!rubricId) return [];
+    const criteria = criteriaByRubric.get(rubricId) ?? [];
+    return criteria.length > 0 ? [{ discipline, criteria }] : [];
+  });
+}
 
 const isPublished = isNotNull(competition.publishedAt);
 
@@ -69,7 +154,11 @@ export async function getPublishedCompetition(
     .where(and(eq(competition.slug, input.slug), isPublished));
   const [view] = publicViews(await withValues(ctx.db, rows));
   if (!view) return null;
-  return { ...view, terms: await publicCompetitionTerms(ctx.db, view) };
+  const [terms, rubrics] = await Promise.all([
+    publicCompetitionTerms(ctx.db, view),
+    publicCompetitionRubrics(ctx.db, view),
+  ]);
+  return { ...view, terms, rubrics };
 }
 
 /** The slugs of every published competition, in order. */

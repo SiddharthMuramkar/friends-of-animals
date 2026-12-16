@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/form";
 import { Chip } from "@/components/site/chip";
 import { SiteLink } from "@/components/site/site-link";
 import { documentVersionPath } from "@/server/modules/competitions/domain/consent-attachments";
+import { isRequiredToPublishDocument } from "@/server/modules/competitions/domain/publish-rules";
 import type { DocumentForEdit } from "@/server/modules/competitions/terms";
 
 import { documentAction } from "../_lib/actions";
@@ -20,9 +21,11 @@ const LINK =
 export async function DocumentsSection({
   competitionId,
   documents,
+  published = false,
 }: {
   competitionId: string;
   documents: readonly DocumentForEdit[];
+  published?: boolean;
 }) {
   const t = await getTranslations("adminCompetitionTerms.documents");
   return (
@@ -30,6 +33,10 @@ export async function DocumentsSection({
       {documents.map((document) => {
         const { purpose, pinned, latest, state } = document;
         const name = t(`name.${purpose}`);
+        const canDetach =
+          pinned !== null &&
+          (!published || !isRequiredToPublishDocument(purpose));
+        const canAttach = latest !== null && state !== "current";
         return (
           <li
             key={purpose}
@@ -65,7 +72,7 @@ export async function DocumentsSection({
                 {t("view", { name, version: pinned.version })}
               </SiteLink>
             ) : null}
-            {latest || pinned ? (
+            {canAttach || canDetach ? (
               <form
                 action={documentAction}
                 className="mt-3 flex flex-wrap gap-3"
@@ -87,7 +94,7 @@ export async function DocumentsSection({
                       : t("move", { name, version: latest.version })}
                   </SubmitButton>
                 ) : null}
-                {pinned ? (
+                {canDetach ? (
                   <SubmitButton
                     name="intent"
                     value="detach"

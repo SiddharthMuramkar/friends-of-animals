@@ -1,12 +1,20 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { createApp } from "@/server/app";
-import { auditLog, paymentBatch, paymentBatchItem } from "@/server/db/schema";
+import {
+  auditLog,
+  competition,
+  competitionKeyDate,
+  paymentBatch,
+  paymentBatchItem,
+} from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import {
   paymentRows,
+  reviewCasesOf,
   schoolWithStudents,
+  signInStaff,
 } from "@/server/modules/payments/testing";
 import { unconfiguredPaymentGateway } from "@/server/ports/payment-gateway";
 import { createHarness, type Harness } from "@/test/harness";
@@ -350,5 +358,114 @@ describe("payForMyRegistration while a payment is in review", () => {
 
     expect(await ravi.pay()).toEqual({ ok: false, error: "nothing_to_pay" });
     expect(h.gateway.orders).toHaveLength(orders);
+  });
+});
+
+async function closeCompetitionRegistration(
+  h: Harness,
+  competitionId: string
+): Promise<void> {
+  await h.db
+    .update(competitionKeyDate)
+    .set({ at: new Date(h.clock.now().getTime() - 60_000) })
+    .where(
+      and(
+        eq(competitionKeyDate.competitionId, competitionId),
+        eq(competitionKeyDate.kind, "registration_closes")
+      )
+    );
+}
+
+describe("payForMyRegistration registration window", () => {
+  it("refuses starting a paid checkout after registration_closes", async () => {
+    const h = await createHarness();
+    const ravi = await registered(h);
+    await closeCompetitionRegistration(h, ravi.competition.id);
+
+    const result = await ravi.pay();
+
+    expect(result).toEqual({ ok: false, error: "registration_closed" });
+    expect(h.gateway.orders).toEqual([]);
+    expect(await h.db.select().from(paymentBatch)).toEqual([]);
+  });
+
+  it("refuses starting a paid checkout once competition status has left registration_open", async () => {
+    const h = await createHarness();
+    const ravi = await registered(h);
+    await h.db
+      .update(competition)
+      .set({ status: "registration_closed" })
+      .where(eq(competition.id, ravi.competition.id));
+
+    const result = await ravi.pay();
+
+    expect(result).toEqual({ ok: false, error: "registration_closed" });
+    expect(h.gateway.orders).toEqual([]);
+  });
+
+  it("refuses confirming a free individual registration after registration_closes", async () => {
+    const h = await createHarness();
+    const ravi = await registered(h, 0n);
+    await closeCompetitionRegistration(h, ravi.competition.id);
+
+    const result = await ravi.pay();
+
+    expect(result).toEqual({ ok: false, error: "registration_closed" });
+    expect(await ravi.status()).toMatchObject({
+      status: "pending_payment",
+      registrationNumber: null,
+    });
+  });
+
+  it("refuses reusing an unpaid open order after registration_closes", async () => {
+    const h = await createHarness();
+    const ravi = await registered(h);
+    const { batchId } = await openOrder(h, ravi);
+    await closeCompetitionRegistration(h, ravi.competition.id);
+
+    const result = await ravi.pay();
+
+    expect(result).toEqual({ ok: false, error: "registration_closed" });
+    expect(h.gateway.orders).toHaveLength(1);
+    const [batch] = await h.db
+      .select({ status: paymentBatch.status })
+      .from(paymentBatch)
+      .where(eq(paymentBatch.id, batchId));
+    expect(batch?.status).toBe("order_created");
+  });
+
+  it("still completes a payment started before registration_closes and captured after it via review and confirmation", async () => {
+    const h = await createHarness();
+    const ravi = await registered(h);
+    const { batchId, orderId } = await openOrder(h, ravi);
+    await closeCompetitionRegistration(h, ravi.competition.id);
+    const { paymentId, signature } = h.gateway.capture(orderId);
+
+    // Late capture via checkout return / webhook is not rejected or dropped:
+    // it lands cleanly in payment review for registration_closed.
+    const confirmed = await h.as(ravi.actor).confirmMyPayment({
+      registrationId: ravi.registrationId,
+      paymentId,
+      signature,
+    });
+    expect(confirmed).toEqual({ ok: true, outcome: "needs_review" });
+    const cases = await reviewCasesOf(h, batchId);
+    expect(cases).toMatchObject([
+      { reason: "registration_closed", gatewayPaymentId: paymentId },
+    ]);
+
+    // Finance staff confirm the captured payment cleanly.
+    const finance = await signInStaff(h, "finance");
+    const resolved = await h.as(finance.actor).resolvePaymentReviewCase({
+      caseId: cases[0]!.id,
+      outcome: "confirm",
+      reason: "Order opened before deadline and captured right after close.",
+    });
+    expect(resolved).toEqual({ ok: true, batchStatus: "captured" });
+    expect(await ravi.status()).toMatchObject({
+      status: "confirmed",
+      registrationNumber: expect.stringMatching(REGISTRATION_NUMBER),
+      amountDue: null,
+    });
   });
 });

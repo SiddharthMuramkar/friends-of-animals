@@ -160,7 +160,10 @@ async function record(
     current: current?.row.discipline,
   });
   if (!chosen.ok) return chosen;
-  if (formatOf(chosen.discipline) !== "essay") {
+  if (
+    !facts.competition.disciplines.includes(chosen.discipline) ||
+    formatOf(chosen.discipline) !== "essay"
+  ) {
     return { ok: false, error: "discipline_not_offered" };
   }
   const checked = checkEssayText(request.essay, DEFAULT_ESSAY_RULE);

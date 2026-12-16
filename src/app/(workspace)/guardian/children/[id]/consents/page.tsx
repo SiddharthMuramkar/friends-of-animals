@@ -24,6 +24,7 @@ import {
   guardianDocumentPurpose,
   PUBLIC_USES,
 } from "@/server/modules/consent/domain/guardian-purposes";
+import { formatPublicCredit } from "@/server/modules/consent/domain/public-credit";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
 
 import { PurposeCard } from "./_components/purpose-card";
@@ -134,9 +135,7 @@ async function Consents({ params, searchParams }: Props) {
                         </dt>
                         <dd className="wrap-anywhere text-ink-muted">
                           {credit
-                            ? [credit.name, credit.school, credit.city]
-                                .filter(Boolean)
-                                .join(" · ")
+                            ? formatPublicCredit(credit)
                             : t("credit.hidden")}
                         </dd>
                       </div>

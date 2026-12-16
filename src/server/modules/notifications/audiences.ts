@@ -24,21 +24,35 @@ import {
   saleValues,
 } from "../auctions/messages";
 import {
+  certificateFamilyReadyValues,
   certificateReadyRecipients,
+  certificateSchoolReadyValues,
   reissueRecipients,
   certificateReadyValues,
+  CERTIFICATE_FAMILY_READY_VARIABLES,
   CERTIFICATE_READY_VARIABLES,
+  CERTIFICATE_SCHOOL_READY_VARIABLES,
 } from "../certificates/messages";
 import {
   PRIZE_VARIABLES,
+  RESULTS_INSTITUTION_VARIABLES,
+  RESULTS_PARTICIPANT_VARIABLES,
   prizeRecipients,
   prizeValues,
+  resultsInstitutionValues,
+  resultsParticipantValues,
 } from "../results/messages";
 import {
   ARTWORK_VARIABLES,
   artworkRecipients,
   artworkValues,
 } from "../physical-artwork/messages";
+import {
+  ENTRY_ADVANCEMENT_VARIABLES,
+  SCHOOL_ADVANCEMENT_VARIABLES,
+  entryAdvancementValues,
+  schoolAdvancementValues,
+} from "../judging/advancement-messages";
 import {
   VERIFICATION_VARIABLES,
   verificationValues,
@@ -236,6 +250,9 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "nightly.recurring_expire":
     case "nightly.privacy_overdue":
     case "nightly.reminders_sync":
+    case "nightly.solo_judging_recovery":
+    case "nightly.offsite_copy":
+    case "nightly.clamav_refresh":
       // Internal job steps, never notification routes.
       return null;
     case "reminder.due":
@@ -316,6 +333,8 @@ function subjectUserOf(delivery: Delivery): string | null {
       // The fan-out job and the authority's own email; no route row
       // sends to a user for either.
       return null;
+    case "judging.entry_advanced":
+    case "judging.school_entries_advanced":
     case "entry.foa_verified":
     case "entry.sent_back":
     case "entry.submitted":
@@ -373,6 +392,8 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "artwork.returned":
     case "results.release_due":
     case "results.prize_awarded":
+    case "results.published_participant":
+    case "results.published_institution":
     case "stamping.requested":
     case "event.places_changed":
     case "event.published":
@@ -393,6 +414,8 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "certificate.reissued":
     case "certificate.render":
     case "certificates.ready":
+    case "certificates.school_ready":
+    case "certificates.family_ready":
     case "results.published":
     case "auction.lot_created":
     case "auction.lot.open":
@@ -497,6 +520,8 @@ function volunteerApplicationOf(delivery: Delivery): string | null {
 function registrationOf(delivery: Delivery): string | null {
   switch (delivery.eventType) {
     case "registration.confirmed":
+    case "judging.entry_advanced":
+    case "results.published_participant":
     case "entry.foa_verified":
     case "entry.sent_back":
     case "entry.submitted":
@@ -643,6 +668,9 @@ export const AUDIENCES = {
   institution_coordinators: async (db, delivery) =>
     (delivery.eventType === "institution_registration.competition_cancelled" ||
       delivery.eventType === "school_round.overdue" ||
+      delivery.eventType === "judging.school_entries_advanced" ||
+      delivery.eventType === "results.published_institution" ||
+      delivery.eventType === "certificates.school_ready" ||
       delivery.eventType === "entry.foa_verified" ||
       delivery.eventType === "entry.sent_back") &&
     delivery.payload.institutionRegistrationId
@@ -926,6 +954,9 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "nightly.recurring_expire": { names: [], load: async () => ({}) },
   "nightly.privacy_overdue": { names: [], load: async () => ({}) },
   "nightly.reminders_sync": { names: [], load: async () => ({}) },
+  "nightly.solo_judging_recovery": { names: [], load: async () => ({}) },
+  "nightly.offsite_copy": { names: [], load: async () => ({}) },
+  "nightly.clamav_refresh": { names: [], load: async () => ({}) },
 
   "consent.form_reviewed": { names: [], load: async () => ({}) },
   "identity.user_signed_up": { names: [], load: async () => ({}) },
@@ -1115,6 +1146,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
     names: PRIZE_VARIABLES,
     load: (db, delivery) => prizeValues(db, delivery.payload),
   },
+  "results.published_participant": {
+    names: RESULTS_PARTICIPANT_VARIABLES,
+    load: (db, delivery) => resultsParticipantValues(db, delivery.payload),
+  },
+  "results.published_institution": {
+    names: RESULTS_INSTITUTION_VARIABLES,
+    load: (db, delivery) => resultsInstitutionValues(db, delivery.payload),
+  },
   "ambassador.application_submitted": { names: [], load: async () => ({}) },
   "ambassador.application_approved": { names: [], load: async () => ({}) },
   "ambassador.application_declined": {
@@ -1134,6 +1173,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "certificates.ready": {
     names: CERTIFICATE_READY_VARIABLES,
     load: (db, delivery) => certificateReadyValues(db, delivery.payload),
+  },
+  "certificates.school_ready": {
+    names: CERTIFICATE_SCHOOL_READY_VARIABLES,
+    load: (db, delivery) => certificateSchoolReadyValues(db, delivery.payload),
+  },
+  "certificates.family_ready": {
+    names: CERTIFICATE_FAMILY_READY_VARIABLES,
+    load: (db, delivery) => certificateFamilyReadyValues(db, delivery.payload),
   },
   "auction.lot_created": { names: [], load: async () => ({}) },
   "auction.lot.open": { names: [], load: async () => ({}) },
@@ -1163,6 +1210,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   },
   "auction.lot_cancelled": { names: [], load: async () => ({}) },
   "artwork.retain_unrequested": { names: [], load: async () => ({}) },
+  "judging.entry_advanced": {
+    names: ENTRY_ADVANCEMENT_VARIABLES,
+    load: (db, { payload }) => entryAdvancementValues(db, payload),
+  },
+  "judging.school_entries_advanced": {
+    names: SCHOOL_ADVANCEMENT_VARIABLES,
+    load: (db, { payload }) => schoolAdvancementValues(db, payload),
+  },
   "entry.foa_verified": {
     names: VERIFICATION_VARIABLES,
     load: (db, { payload }) => verificationValues(db, payload.verificationId),

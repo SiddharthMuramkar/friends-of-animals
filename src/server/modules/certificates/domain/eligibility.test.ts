@@ -273,8 +273,10 @@ describe("planCertificates", () => {
       ["winner", ["r participation -", "r winner round-final"]],
       ["runner_up", ["r participation -", "r runner_up round-final"]],
       ["finalist", ["r participation -", "r finalist round-final"]],
-      // Default until FOA decides otherwise: no special-mention certificate.
-      ["special_mention", ["r participation -"]],
+      [
+        "special_mention",
+        ["r participation -", "r special_mention round-final"],
+      ],
       ["none", ["r participation -"]],
     ])("%s earns %j", (value, expected) => {
       const plan = planCertificates(
@@ -289,11 +291,25 @@ describe("planCertificates", () => {
       const plan = planCertificates(
         ALL_PARTICIPANTS,
         [registration("r")],
-        [outcome("r", "finalist"), outcome("r", "winner", 1)]
+        [
+          outcome("r", "special_mention"),
+          outcome("r", "finalist"),
+          outcome("r", "winner", 1),
+        ]
       );
       expect(lines(plan)).toEqual([
         "r participation -",
         "r winner round-final",
+      ]);
+
+      const vsSpecial = planCertificates(
+        ALL_PARTICIPANTS,
+        [registration("r")],
+        [outcome("r", "special_mention"), outcome("r", "finalist")]
+      );
+      expect(lines(vsSpecial)).toEqual([
+        "r participation -",
+        "r finalist round-final",
       ]);
     });
 

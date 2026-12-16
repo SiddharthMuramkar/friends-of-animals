@@ -4,7 +4,11 @@ import { createTestDb } from "@/test/db";
 import { FakeClock } from "@/test/fakes/clock";
 import { FakeResendApi } from "@/test/fakes/resend-api";
 
-import { EmailNotConfiguredError, EmailNotSentError } from "./email";
+import {
+  EmailNotConfiguredError,
+  EmailNotSentError,
+  EmailTemplateNotAllowedError,
+} from "./email";
 import { readCapturedEmail } from "./email-capture";
 import {
   emailSenderFor,
@@ -44,6 +48,7 @@ describe("emailSenderFor", () => {
     });
 
     expect(emailSenderReady("production")).toBe(false);
+    await expect(attempt).rejects.toBeInstanceOf(EmailTemplateNotAllowedError);
     await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
     await expect(attempt).rejects.toBeInstanceOf(EmailNotSentError);
     await expect(attempt).rejects.not.toThrow(/asha@example\.test|Private/);
@@ -102,6 +107,9 @@ describe("emailSenderFor", () => {
         api.fetch
       ).send(message, options);
 
+      await expect(attempt).rejects.toBeInstanceOf(
+        EmailTemplateNotAllowedError
+      );
       await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
       expect(api.requests).toEqual([]);
     }
@@ -114,6 +122,9 @@ describe("emailSenderFor", () => {
     });
 
     await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
+    await expect(attempt).rejects.not.toBeInstanceOf(
+      EmailTemplateNotAllowedError
+    );
   });
 
   it.each(["local", "ci"] as const)(

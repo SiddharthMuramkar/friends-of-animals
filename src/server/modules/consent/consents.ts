@@ -205,7 +205,10 @@ export async function appendConsentEvent(
     documentId: event.documentId,
     competitionId: event.competitionId ?? null,
   };
-  if (event.action === "withdrawn" && event.documentId !== null) {
+  if (
+    event.action === "withdrawn" &&
+    (event.documentId !== null || event.purpose === "participation")
+  ) {
     // Only a purpose someone gives can be withdrawn.
     const purpose = withdrawable(event.purpose);
     await emit(tx, ctx.clock, {

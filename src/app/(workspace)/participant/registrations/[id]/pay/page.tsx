@@ -10,7 +10,11 @@ import { checkoutLabels } from "@/components/payments/checkout-labels";
 import { ButtonLink } from "@/components/site/button-link";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
-import { APP_ROUTES, guardianChildConsentsPath } from "@/lib/app-routes";
+import {
+  APP_ROUTES,
+  guardianChildConsentsPath,
+  myRegistrationReceiptPath,
+} from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
@@ -112,6 +116,16 @@ async function Pay({ params, searchParams }: Props) {
             {t("confirmed", { number: mine.registrationNumber })}
           </p>
           <p className="mt-2 text-ink-muted">{t("writeNumber")}</p>
+          {mine.hasPaymentReceipt ? (
+            <div className="mt-5">
+              <ButtonLink
+                href={myRegistrationReceiptPath(mine.registrationId)}
+                variant="secondary"
+              >
+                {t("viewReceipt")}
+              </ButtonLink>
+            </div>
+          ) : null}
         </div>
       ) : mine.amountDue ? (
         <div className={CARD}>
@@ -164,14 +178,19 @@ async function Pay({ params, searchParams }: Props) {
       ) : (
         <p className={CARD}>{t("error.nothing_to_pay")}</p>
       )}
-      <div className="mt-8">
+      <div className="mt-8 flex flex-wrap gap-3">
+        {!mine.registrationNumber && mine.hasPaymentReceipt ? (
+          <ButtonLink
+            href={myRegistrationReceiptPath(mine.registrationId)}
+            variant="secondary"
+          >
+            {t("viewReceipt")}
+          </ButtonLink>
+        ) : null}
         {mine.childId &&
         (mine.heldFor === "consent" ||
           done === "participation_consent_required") ? (
-          <ButtonLink
-            href={guardianChildConsentsPath(mine.childId)}
-            className="me-3"
-          >
+          <ButtonLink href={guardianChildConsentsPath(mine.childId)}>
             {t("manageConsents")}
           </ButtonLink>
         ) : null}

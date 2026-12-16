@@ -170,12 +170,13 @@ export function stampProcessor(
         const choice = tiles
           ? { asset: ASSETS.tiles, backing: false }
           : await chooseAsset(canvas, rect);
-        const asset = await readFile(
-          join(
-            options.brandDirectory ?? join(process.cwd(), "public/brand"),
-            choice.asset
-          )
+        const assetPath = join(
+          /* turbopackIgnore: true */
+          options.brandDirectory ??
+            join(/* turbopackIgnore: true */ process.cwd(), "public/brand"),
+          choice.asset
         );
+        const asset = await readFile(/* turbopackIgnore: true */ assetPath);
         const mark = await sharp(asset)
           .resize({ width: markWidth })
           .png()

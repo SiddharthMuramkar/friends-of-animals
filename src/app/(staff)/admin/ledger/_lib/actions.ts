@@ -129,7 +129,23 @@ export async function reverseEntryAction(
     adminLedgerPostingPath(sequence.data)
   );
   if (!result.ok) return { error: "forbidden" };
-  if (!result.value.ok) return { error: result.value.error };
+  if (!result.value.ok) {
+    if (result.value.error === "request_pending") {
+      revalidatePath(ADMIN_LEDGER_APPROVALS);
+      redirect(
+        `${ADMIN_LEDGER_APPROVALS}?done=reversal_pending`,
+        RedirectType.replace
+      );
+    }
+    return { error: result.value.error };
+  }
+  if (result.value.status === "pending_approval") {
+    revalidatePath(ADMIN_LEDGER_APPROVALS);
+    redirect(
+      `${ADMIN_LEDGER_APPROVALS}?requested=reversal`,
+      RedirectType.replace
+    );
+  }
   redirect(adminLedgerPostingPath(result.value.seq), RedirectType.replace);
 }
 

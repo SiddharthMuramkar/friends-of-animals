@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
-import { and, asc, desc, eq, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, like, ne, not, or } from "drizzle-orm";
 import { z } from "zod";
 import { authorize, type PolicyContext } from "../../access/can";
 import { recordAudit } from "../../audit/record";
-import { withdrawnEntryIds } from "../consent/participation-withdrawal";
+import {
+  participationWithdrawn,
+  withdrawnEntryIds,
+} from "../consent/participation-withdrawal";
 import type { AppDb } from "../../db/app-db";
 import {
   competition,
@@ -11,6 +14,7 @@ import {
   competitionAwardScheme,
   entry,
   judgingRound,
+  participantProfile,
   registration,
   resultAward,
   resultRelease,
@@ -530,22 +534,72 @@ export async function publishResultsRelease(
     const awarded = new Set(
       lines.filter((l) => l.awardBand !== null).map((l) => l.entryId)
     );
-    await emitBatch(
-      tx,
-      ctx.clock,
-      winners
-        .filter((w) => awarded.has(w.entryId))
-        .map((w) => ({
-          type: "results.prize_awarded",
-          aggregate: { type: "competition", id: c.id },
+    const winningEntries = winners.filter((w) => awarded.has(w.entryId));
+    const awardedRegistrations = new Set(
+      winningEntries.map((w) => w.registrationId)
+    );
+    const confirmedRegistrations = await tx
+      .select({
+        id: registration.id,
+        institutionRegistrationId: registration.institutionRegistrationId,
+      })
+      .from(registration)
+      .innerJoin(
+        participantProfile,
+        eq(participantProfile.id, registration.participantProfileId)
+      )
+      .where(
+        and(
+          eq(registration.competitionId, c.id),
+          eq(registration.status, "confirmed"),
+          not(like(participantProfile.identityHash, "erased:%")),
+          not(
+            participationWithdrawn(
+              registration.participantProfileId,
+              registration.competitionId
+            )
+          )
+        )
+      );
+    const schoolRegistrationIds = [
+      ...new Set(
+        confirmedRegistrations
+          .map((r) => r.institutionRegistrationId)
+          .filter((id): id is string => id !== null)
+      ),
+    ];
+    await emitBatch(tx, ctx.clock, [
+      ...winningEntries.map((w) => ({
+        type: "results.prize_awarded" as const,
+        aggregate: { type: "competition" as const, id: c.id },
+        payload: {
+          competitionId: c.id,
+          releaseId: release.id,
+          entryId: w.entryId,
+          registrationId: w.registrationId,
+        },
+      })),
+      ...confirmedRegistrations
+        .filter((r) => !awardedRegistrations.has(r.id))
+        .map((r) => ({
+          type: "results.published_participant" as const,
+          aggregate: { type: "competition" as const, id: c.id },
           payload: {
             competitionId: c.id,
             releaseId: release.id,
-            entryId: w.entryId,
-            registrationId: w.registrationId,
+            registrationId: r.id,
           },
-        }))
-    );
+        })),
+      ...schoolRegistrationIds.map((institutionRegistrationId) => ({
+        type: "results.published_institution" as const,
+        aggregate: { type: "competition" as const, id: c.id },
+        payload: {
+          competitionId: c.id,
+          releaseId: release.id,
+          institutionRegistrationId,
+        },
+      })),
+    ]);
     return { ok: true, outcome: "published" } as const;
   });
 }

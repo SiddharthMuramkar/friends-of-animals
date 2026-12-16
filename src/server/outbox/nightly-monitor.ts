@@ -7,7 +7,11 @@ import { recordAudit } from "../audit/record";
 import type { DbWithClock } from "../db/app-db";
 import { auditLog, outbox } from "../db/schema";
 import type { OutboxRow } from "../db/schema";
-import { NIGHTLY_JOBS, scheduledDeliveryPolicy } from "./nightly-policy";
+import {
+  ALL_NIGHTLY_JOBS,
+  NIGHTLY_JOBS,
+  scheduledDeliveryPolicy,
+} from "./nightly-policy";
 
 export type NightlyCheckIn = (
   runId: string,
@@ -27,7 +31,7 @@ export async function nightlyRunStatus(
       and(
         eq(outbox.aggregateType, "nightly_run"),
         eq(outbox.aggregateId, runId),
-        inArray(outbox.handler, NIGHTLY_JOBS)
+        inArray(outbox.handler, ALL_NIGHTLY_JOBS)
       )
     )
     .groupBy(outbox.status, outbox.handler);

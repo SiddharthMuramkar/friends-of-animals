@@ -29,6 +29,22 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
     );
   expect(
     await h.db.transaction((tx) =>
+      queueStamp(
+        tx,
+        h.clock,
+        {
+          appEnv: "production",
+          processing: { storage: true, steps: ["scan", "images"] },
+        },
+        {
+          fileId,
+          variant: "gallery",
+        }
+      )
+    )
+  ).toBe("unavailable");
+  expect(
+    await h.db.transaction((tx) =>
       queueStamp(tx, h.clock, "production", {
         fileId,
         variant: "gallery",
@@ -51,12 +67,12 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
     expect(await stampedImage(h, input)).toBeNull();
     expect(
       await h.db.transaction((tx) =>
-        queueStamp(tx, h.clock, h.deps.appEnv, input)
+        queueStamp(tx, h.clock, h.deps.files, input)
       )
     ).toBe("queued");
     expect(
       await h.db.transaction((tx) =>
-        queueStamp(tx, h.clock, h.deps.appEnv, input)
+        queueStamp(tx, h.clock, h.deps.files, input)
       )
     ).toBe("queued");
   }

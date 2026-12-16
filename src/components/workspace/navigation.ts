@@ -102,6 +102,7 @@ export function memberNavigation(
                 ...item(a.institutionCompetitions, "institutionCompetitions"),
                 activePaths: ["/institution/registrations"],
               },
+              item(routes.INSTITUTION_CERTIFICATES, "institutionCertificates"),
               item(routes.INSTITUTION_ARTWORK, "institutionArtwork"),
             ]
           : []),

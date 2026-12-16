@@ -22,6 +22,7 @@ import {
   isAttachablePurpose,
   type AttachError,
 } from "../domain/consent-attachments";
+import { isRequiredToPublishDocument } from "../domain/publish-rules";
 import type { TermsContext } from "./fees";
 import { competitionResource } from "./policy";
 import { latestDocuments, lockCompetition, pinnedDocument } from "./repository";
@@ -43,7 +44,14 @@ export type AttachConsentDocumentResult =
 export type DetachConsentDocumentResult =
   | { ok: true; changed: boolean }
   | InvalidInput
-  | { ok: false; error: "not_found" | "not_attachable" | "auction_active" };
+  | {
+      ok: false;
+      error:
+        | "not_found"
+        | "not_attachable"
+        | "auction_active"
+        | "required_while_published";
+    };
 
 const changeInput = z.object({
   competitionId: z.uuid(),
@@ -149,6 +157,9 @@ export async function detachConsentDocument(
     if (!found) return { ok: false, error: "not_found" } as const;
     if (!isAttachablePurpose(purpose)) {
       return { ok: false, error: "not_attachable" } as const;
+    }
+    if (found.status !== "draft" && isRequiredToPublishDocument(purpose)) {
+      return { ok: false, error: "required_while_published" } as const;
     }
     const pinned = await pinnedDocument(tx, competitionId, purpose);
     if (!pinned) return { ok: true, changed: false } as const;

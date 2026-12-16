@@ -8,6 +8,7 @@ import type { UseCaseContext } from "../../use-cases";
 import { describeStudentImport } from "./describe-student-import";
 import { enrolStudent, type EnrolStudentInput } from "./enrol-student";
 import { importStudents, type ImportStudentsInput } from "./import-students";
+import { listDuplicateRegistrations } from "./list-duplicate-registrations";
 import { listEnrolledStudents } from "./list-enrolled-students";
 import { withdrawStudent, type WithdrawStudentInput } from "./withdraw-student";
 import { listCompetitionsForInstitution } from "./list-competitions-for-institution";
@@ -41,6 +42,11 @@ export type { ColumnNeed, StudentCsvProblem } from "./domain/student-csv";
 export type { EnrolmentState } from "./domain/enrolment-state";
 export type { RegistrationStatus } from "./domain/registration-status";
 export type {
+  DuplicateRegistrationEntry,
+  DuplicateRegistrationGroup,
+  ListDuplicateRegistrationsResult,
+} from "./list-duplicate-registrations";
+export type {
   EnrolledStudent,
   ListEnrolledStudentsResult,
 } from "./list-enrolled-students";
@@ -67,6 +73,8 @@ export const registrationUseCases = (ctx: UseCaseContext) => ({
   enrolStudent: (input: EnrolStudentInput) => enrolStudent(ctx, input),
   listEnrolledStudents: (input: { institutionId: string; reference: string }) =>
     listEnrolledStudents(ctx, input),
+  listDuplicateRegistrations: (input: { competitionId: string }) =>
+    listDuplicateRegistrations(ctx, input),
   withdrawStudent: (input: WithdrawStudentInput) => withdrawStudent(ctx, input),
   importStudents: (input: ImportStudentsInput) => importStudents(ctx, input),
   describeStudentImport: (input: {

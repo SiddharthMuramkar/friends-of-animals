@@ -21,6 +21,8 @@ import type {
   CompetitionStatus,
   DigitalScope,
 } from "../competitions/domain/vocabulary";
+import type { InstitutionStatus } from "../institutions/domain/status";
+import type { InstitutionRegistrationStatus } from "../registration/domain/institution-registration";
 import { parseInstitutionRegistrationReference } from "../registration/domain/institution-registration-reference";
 
 export type RegistrationScope = {
@@ -28,6 +30,8 @@ export type RegistrationScope = {
   reference: string;
   institutionId: string;
   institutionName: string;
+  institutionStatus: InstitutionStatus;
+  registrationStatus: InstitutionRegistrationStatus;
   competition: {
     id: string;
     code: string;
@@ -40,7 +44,8 @@ export type RegistrationScope = {
 
 /**
  * The registration `reference` names at `institutionId`, or null. With
- * `lock`, its competition is share-locked, so a cancellation waits for
+ * `lock`, the registration, its institution and its competition are
+ * share-locked, so a suspension, status change or cancellation waits for
  * this transaction or is seen by it.
  */
 export async function loadRegistrationScope(
@@ -56,6 +61,8 @@ export async function loadRegistrationScope(
       reference: institutionRegistration.reference,
       institutionId: institutionRegistration.institutionId,
       institutionName: institution.name,
+      institutionStatus: institution.status,
+      registrationStatus: institutionRegistration.status,
       competitionId: competition.id,
       code: competition.code,
       name: competition.name,
@@ -77,9 +84,7 @@ export async function loadRegistrationScope(
         eq(institutionRegistration.institutionId, input.institutionId)
       )
     );
-  const [row] = lock
-    ? await query.for("share", { of: competition })
-    : await query;
+  const [row] = lock ? await query.for("share") : await query;
   if (!row) return null;
   const [confirmed] = await db
     .select({ n: count() })
@@ -95,6 +100,8 @@ export async function loadRegistrationScope(
     reference: row.reference,
     institutionId: row.institutionId,
     institutionName: row.institutionName,
+    institutionStatus: row.institutionStatus,
+    registrationStatus: row.registrationStatus,
     competition: {
       id: row.competitionId,
       code: row.code,

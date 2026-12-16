@@ -349,7 +349,7 @@ describe("registerAsIndividual", () => {
     });
   });
 
-  it("takes a postal code from another country, with an Indian mobile", async () => {
+  it("takes a postal code from another country, with an E.164 phone number", async () => {
     const h = await createHarness();
     const competition = await openToIndividuals(h);
     const member = await signInMember(h);
@@ -357,6 +357,7 @@ describe("registerAsIndividual", () => {
     const result = await h.as(member.actor).registerAsIndividual(
       adultForm(competition, {
         country: "GB",
+        phone: "+91 90000 00777",
         pinCode: "SW1A 1AA",
         city: "London",
         state: "England",

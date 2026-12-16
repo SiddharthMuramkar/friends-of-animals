@@ -16,6 +16,7 @@ export type FieldName =
   | "name"
   | "theme"
   | "welfareMessage"
+  | "eligibility"
   | "rules"
   | "permittedMaterials"
   | "duration"
@@ -30,6 +31,8 @@ export type FieldName =
   | "physicalArtwork"
   | "publicDisplay"
   | "auctionPermitted"
+  | "fees"
+  | "documents"
   | `keyDates.${KeyDateKind}`;
 
 /**
@@ -38,7 +41,7 @@ export type FieldName =
  */
 export type Message = {
   key: string;
-  values?: Record<string, number>;
+  values?: Record<string, string | number>;
   labels?: Record<string, string>;
 };
 
@@ -148,6 +151,24 @@ export function problemMessage(problem: PublishProblem): {
         };
       }
       break;
+    case "fees":
+      return {
+        field: "fees",
+        message: {
+          key: "problems.feeRequired",
+          labels: { route: `vocabulary.feeRoute.${problem.route}` },
+        },
+      };
+    case "documents":
+      return {
+        field: "documents",
+        message: {
+          key: "problems.documentRequired",
+          labels: {
+            document: `vocabulary.documentPurpose.${problem.purpose}`,
+          },
+        },
+      };
     default:
       break;
   }
@@ -195,6 +216,31 @@ export function refusalOutcome(refusal: SaveRefusal): FormOutcome {
       for (const problem of refusal.problems) {
         const { field, message } = problemMessage(problem);
         add(errors, field, message);
+      }
+      break;
+    case "age_group_in_use":
+      if (refusal.ageGroups.length > 0) {
+        for (const label of refusal.ageGroups) {
+          add(errors, "ageGroups", {
+            key: "errors.ageGroupInUseNamed",
+            values: { label },
+          });
+        }
+      } else {
+        add(errors, "ageGroups", { key: "errors.ageGroupInUse" });
+      }
+      break;
+    case "category_in_use":
+      if (refusal.categories.length > 0) {
+        for (const { discipline, ageGroup } of refusal.categories) {
+          add(errors, "categories", {
+            key: "errors.categoryInUseNamed",
+            values: { ageGroup },
+            labels: { discipline: `vocabulary.discipline.${discipline}` },
+          });
+        }
+      } else {
+        add(errors, "categories", { key: "errors.categoryInUse" });
       }
       break;
     case "not_found":

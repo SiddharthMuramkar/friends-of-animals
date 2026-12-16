@@ -7,6 +7,7 @@ export const PAY_OUTCOMES = [
   "confirmed",
   "checkout",
   "nothing_to_pay",
+  "registration_closed",
   "unavailable",
   "awaiting_guardian",
   "participation_consent_required",

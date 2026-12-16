@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { GUARDIAN_PURPOSES, type GuardianPurpose } from "./guardian-purposes";
 import {
+  formatCountryName,
+  formatPublicCredit,
+  formatPublicCreditDetails,
   nameParts,
   resolvePublicCredit,
   type CreditPerson,
@@ -12,6 +15,7 @@ const asha: CreditPerson = {
   lastName: "Kulkarni",
   schoolName: "Green Valley School",
   city: "Pune",
+  country: "IN",
   minor: true,
 };
 
@@ -45,18 +49,47 @@ describe("resolvePublicCredit", () => {
       name: "Asha K.",
       school: "Green Valley School",
     });
-    expect(credit("display_city")).toEqual({ name: "Asha K.", city: "Pune" });
+    expect(credit("display_city")).toEqual({
+      name: "Asha K.",
+      city: "Pune",
+      country: "IN",
+    });
     expect(credit("display_school", "display_city")).toEqual({
       name: "Asha K.",
       school: "Green Valley School",
       city: "Pune",
+      country: "IN",
     });
+  });
+
+  it("includes country under the city rule even if city is absent, and omits it when blank or unconsented", () => {
+    expect(
+      resolvePublicCredit(
+        { ...asha, city: null, country: "GB" },
+        "gallery",
+        new Set(["public_display", "display_city"])
+      )
+    ).toEqual({ name: "Asha K.", country: "GB" });
+    expect(
+      resolvePublicCredit(
+        { ...asha, city: "Pune", country: "   " },
+        "gallery",
+        new Set(["public_display", "display_city"])
+      )
+    ).toEqual({ name: "Asha K.", city: "Pune" });
+    expect(
+      resolvePublicCredit(
+        { ...asha, city: null, country: "GB" },
+        "gallery",
+        new Set(["public_display", "display_school"])
+      )
+    ).toEqual({ name: "Asha K.", school: "Green Valley School" });
   });
 
   it("leaves out an opted-in field the profile has no value for", () => {
     expect(
       resolvePublicCredit(
-        { ...asha, schoolName: null, city: "   " },
+        { ...asha, schoolName: null, city: "   ", country: null },
         "gallery",
         new Set(["public_display", "display_school", "display_city"])
       )
@@ -76,14 +109,19 @@ describe("resolvePublicCredit", () => {
     });
   });
 
-  it("shows the opted-in school and city on social media too", () => {
+  it("shows the opted-in school, city and country on social media too", () => {
     expect(
       resolvePublicCredit(
         asha,
         "social_media",
         new Set(["social_media", "display_school", "display_city"])
       )
-    ).toEqual({ name: "Asha K.", school: "Green Valley School", city: "Pune" });
+    ).toEqual({
+      name: "Asha K.",
+      school: "Green Valley School",
+      city: "Pune",
+      country: "IN",
+    });
   });
 
   it("caps a minor's auction credit at first name and initial, whatever else is opted in", () => {
@@ -136,6 +174,7 @@ describe("resolvePublicCredit", () => {
       lastName: " Iyer ",
       schoolName: "City College",
       city: "Chennai",
+      country: "IN",
       minor: false,
     };
 
@@ -145,14 +184,34 @@ describe("resolvePublicCredit", () => {
       ).toEqual({ name: "Ravi Iyer" });
     });
 
-    it("keeps opted-in school and city at auction: the cap protects minors", () => {
+    it("includes school, city and country on gallery when opted in", () => {
+      expect(
+        resolvePublicCredit(
+          ravi,
+          "gallery",
+          new Set(["public_display", "display_school", "display_city"])
+        )
+      ).toEqual({
+        name: "Ravi Iyer",
+        school: "City College",
+        city: "Chennai",
+        country: "IN",
+      });
+    });
+
+    it("keeps opted-in school, city and country at auction: the cap protects minors", () => {
       expect(
         resolvePublicCredit(
           ravi,
           "auction",
           new Set(["auction", "display_school", "display_city"])
         )
-      ).toEqual({ name: "Ravi Iyer", school: "City College", city: "Chennai" });
+      ).toEqual({
+        name: "Ravi Iyer",
+        school: "City College",
+        city: "Chennai",
+        country: "IN",
+      });
     });
   });
 
@@ -195,5 +254,41 @@ describe("nameParts", () => {
         new Set(["public_display"])
       )
     ).toEqual({ name: "आशा कु." });
+  });
+});
+
+describe("credit formatting helpers", () => {
+  it("formats ISO 3166-1 alpha-2 country codes cleanly and falls back safely", () => {
+    expect(formatCountryName("IN")).toBe("India");
+    expect(formatCountryName("gb")).toBe("United Kingdom");
+    expect(formatCountryName("US")).toBe("United States");
+    expect(formatCountryName("XX")).toBe("XX");
+    expect(formatCountryName("India")).toBe("India");
+    expect(formatCountryName("  ")).toBe("");
+  });
+
+  it("formats school, city and country details and full credit lines", () => {
+    expect(formatPublicCreditDetails({})).toBe("");
+    expect(
+      formatPublicCreditDetails({
+        school: "Green Valley School",
+        city: "Pune",
+        country: "IN",
+      })
+    ).toBe("Green Valley School · Pune, India");
+    expect(formatPublicCreditDetails({ city: "London", country: "GB" })).toBe(
+      "London, United Kingdom"
+    );
+    expect(formatPublicCreditDetails({ country: "IN" })).toBe("India");
+    expect(formatPublicCreditDetails({ city: "Pune" })).toBe("Pune");
+    expect(
+      formatPublicCredit({
+        name: "Asha K.",
+        school: "Green Valley School",
+        city: "Pune",
+        country: "IN",
+      })
+    ).toBe("Asha K. · Green Valley School · Pune, India");
+    expect(formatPublicCredit({ name: "Asha K." })).toBe("Asha K.");
   });
 });

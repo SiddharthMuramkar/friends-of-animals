@@ -34,6 +34,7 @@ import {
   type SchoolRoundRow,
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
+import { essayBodyFromText, essayBodyText } from "../../../rich-text/essay";
 import type { UseCaseContext } from "../../../use-cases";
 import {
   submissionParticipationRefusal,
@@ -45,6 +46,11 @@ import {
   entryFileRefusal,
 } from "../../entries/capabilities";
 import { ENTRY_TEXT_LIMITS } from "../../entries/domain/entry-text";
+import {
+  checkEssayText,
+  countWords,
+  DEFAULT_ESSAY_RULE,
+} from "../../entries/domain/essay-text";
 import { checkUpload } from "../../entries/domain/upload-rules";
 import {
   issueEntryUploadGrant,
@@ -54,8 +60,12 @@ import {
   lockRegistrationStatus,
   submissionFacts,
 } from "../../entries/registration-facts";
-import { chooseDiscipline, uploadRuleFor } from "../../entries/rules";
-import { recordShortlistedUpload } from "../../entries/shortlisted-entry";
+import { chooseDiscipline, formatOf, uploadRuleFor } from "../../entries/rules";
+import { applySchoolRoundOutcome } from "../../entries/school-round-outcome";
+import {
+  recordShortlistedEssayText,
+  recordShortlistedUpload,
+} from "../../entries/shortlisted-entry";
 import {
   entryFileOf,
   lockEntryOfRegistration,
@@ -73,6 +83,7 @@ import { checkCategoryPicks, type PickProblem } from "../domain/picks";
 import {
   checkShortlistOnlyDeclarations,
   SHORTLIST_ONLY_DECLARATIONS_VERSION,
+  shortlistOnlyReadiness,
   type ShortlistOnlyDeclaration,
 } from "../domain/shortlist-only";
 import { isSchoolRoundFinished } from "../domain/status";
@@ -168,6 +179,41 @@ export type CompleteShortlistedEntryResult =
         | "upload_missing"
         /** Storage held something else than was declared; it was deleted. */
         | "upload_rejected";
+    };
+
+export const submitShortlistedEssayTextInput = roundInput.extend({
+  registrationId: z.uuid().transform((id) => id.toLowerCase()),
+  discipline: z.string().max(40).optional(),
+  title: words(ENTRY_TEXT_LIMITS.title),
+  description: words(ENTRY_TEXT_LIMITS.description),
+  statement: z.string().trim().max(ENTRY_TEXT_LIMITS.statement).optional(),
+  // Generous: the word and character limits are the essay rule's, and the
+  // form shows them; this only bounds what a request may carry.
+  essay: z.string().max(DEFAULT_ESSAY_RULE.maxChars * 4),
+  /** The school position, or null for none. */
+  position: z.int().min(-1000).max(1000).nullable(),
+  /** The declarations ticked: every one is required. */
+  declarations: z.array(z.string().max(60)).max(20),
+});
+
+export type SubmitShortlistedEssayTextInput = z.input<
+  typeof submitShortlistedEssayTextInput
+>;
+
+export type SubmitShortlistedEssayTextResult =
+  | {
+      ok: true;
+      entryCode: string;
+      status: "school_shortlisted" | "submitted_to_foa";
+    }
+  | InvalidInput
+  | ShortlistedEntryProblem
+  | { ok: false; error: "too_many_words" }
+  | {
+      ok: false;
+      error: "declarations_invalid";
+      missing: ShortlistOnlyDeclaration[];
+      unknown: string[];
     };
 
 type OpenStudent = {
@@ -481,11 +527,42 @@ async function record(
     userId,
     actorRole: role,
   });
+  await saveShortlistedPickAndDeclaration(tx, {
+    entryId: row.id,
+    roundId: open.round.id,
+    room,
+    declarations: declared.declarations,
+    userId,
+    now,
+  });
+  return { ok: true, entryCode: row.code, status: "school_shortlisted" };
+}
+
+async function saveShortlistedPickAndDeclaration(
+  tx: AppDb,
+  {
+    entryId,
+    roundId,
+    room,
+    declarations,
+    userId,
+    now,
+  }: {
+    entryId: string;
+    roundId: string;
+    room: { categoryId: string; position: number | null } | null;
+    declarations: ShortlistOnlyDeclaration[];
+    userId: string;
+    now: Date;
+  }
+) {
   if (room) {
-    await tx.delete(schoolRoundPick).where(eq(schoolRoundPick.entryId, row.id));
+    await tx
+      .delete(schoolRoundPick)
+      .where(eq(schoolRoundPick.entryId, entryId));
     await tx.insert(schoolRoundPick).values({
-      entryId: row.id,
-      roundId: open.round.id,
+      entryId,
+      roundId,
       categoryId: room.categoryId,
       position: room.position,
       pickedByUserId: userId,
@@ -493,14 +570,14 @@ async function record(
     });
   }
   const declaration = {
-    declarations: declared.declarations,
+    declarations,
     statementVersion: SHORTLIST_ONLY_DECLARATIONS_VERSION,
     declaredByUserId: userId,
     declaredAt: now,
   };
   await tx
     .insert(schoolRoundDeclaration)
-    .values({ entryId: row.id, roundId: open.round.id, ...declaration })
+    .values({ entryId, roundId, ...declaration })
     .onConflictDoUpdate({
       target: schoolRoundDeclaration.entryId,
       set: declaration,
@@ -508,6 +585,116 @@ async function record(
   await tx
     .update(schoolRound)
     .set({ updatedAt: now })
-    .where(eq(schoolRound.id, open.round.id));
+    .where(eq(schoolRound.id, roundId));
+}
+
+export async function submitShortlistedEssayText(
+  ctx: UseCaseContext,
+  input: SubmitShortlistedEssayTextInput
+): Promise<SubmitShortlistedEssayTextResult> {
+  const parsed = submitShortlistedEssayTextInput.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  const request = parsed.data;
+  const { role } = await authorize(
+    ctx,
+    "school_round.manage",
+    institutionResource(request.institutionId)
+  );
+  if (ctx.actor.kind !== "user") throw new Error("unreachable");
+  const userId = ctx.actor.userId;
+  return ctx.db.transaction((tx) =>
+    recordEssay(tx, ctx, request, userId, role)
+  );
+}
+
+async function recordEssay(
+  tx: AppDb,
+  ctx: UseCaseContext,
+  request: z.infer<typeof submitShortlistedEssayTextInput>,
+  userId: string,
+  role: Role | null
+): Promise<SubmitShortlistedEssayTextResult> {
+  const open = await openStudent(tx, request, request.registrationId);
+  if ("ok" in open) return open;
+  const refusal = await submissionParticipationRefusal(
+    tx,
+    ctx,
+    request.registrationId
+  );
+  if (refusal) return { ok: false, error: refusal };
+  const facts = await submissionFacts(tx, request.registrationId);
+  if (!facts) throw new Error("unreachable: locked registration is gone");
+  const chosen = chooseDiscipline({
+    offered: facts.competition.disciplines,
+    asked: request.discipline,
+    current: open.current?.row.discipline,
+  });
+  if (!chosen.ok) return chosen;
+  if (
+    !facts.competition.disciplines.includes(chosen.discipline) ||
+    formatOf(chosen.discipline) !== "essay"
+  ) {
+    return { ok: false, error: "discipline_not_offered" };
+  }
+  const checked = checkEssayText(request.essay, DEFAULT_ESSAY_RULE);
+  if (!checked.ok) return { ok: false, error: checked.reason };
+  const body = essayBodyFromText(checked.text);
+  const wordCount = countWords(essayBodyText(body));
+  if (wordCount === 0) return { ok: false, error: "empty" };
+  const declared = checkShortlistOnlyDeclarations(request.declarations);
+  if (!declared.ok) {
+    return {
+      ok: false,
+      error: "declarations_invalid",
+      missing: declared.missing,
+      unknown: declared.unknown,
+    };
+  }
+  const room = open.editable
+    ? await checkRoom(tx, open, chosen.discipline, request.position)
+    : null;
+  if (room && !room.ok) return room;
+
+  const now = ctx.clock.now();
+  const row = await recordShortlistedEssayText(tx, ctx, {
+    facts,
+    current: open.current,
+    discipline: chosen.discipline,
+    text: {
+      title: request.title,
+      description: request.description,
+      statement: request.statement || null,
+    },
+    body,
+    wordCount,
+    userId,
+    actorRole: role,
+  });
+  await saveShortlistedPickAndDeclaration(tx, {
+    entryId: row.id,
+    roundId: open.round.id,
+    room,
+    declarations: declared.declarations,
+    userId,
+    now,
+  });
+
+  // Unlike a file upload (whose worker promotes it after scanning), a typed
+  // essay is live immediately: promote it now if the round already finished.
+  const readiness = shortlistOnlyReadiness({
+    scope: open.scope.competition.digitalScope,
+    status: "school_shortlisted",
+    fileLive: true,
+    roundFinished: isSchoolRoundFinished(open.round.status),
+  });
+  if (readiness.kind === "promote") {
+    await applySchoolRoundOutcome(tx, ctx, {
+      entryId: row.id,
+      from: "school_shortlisted",
+      statuses: ["submitted_to_foa"],
+      actorRole: role,
+    });
+    return { ok: true, entryCode: row.code, status: "submitted_to_foa" };
+  }
   return { ok: true, entryCode: row.code, status: "school_shortlisted" };
 }

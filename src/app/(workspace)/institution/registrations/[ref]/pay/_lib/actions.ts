@@ -29,6 +29,7 @@ import {
 
 type ErrorKey =
   | "institution_not_verified"
+  | "registration_closed"
   | "nothing_to_pay"
   | "fee_not_set"
   | "gateway_unavailable"

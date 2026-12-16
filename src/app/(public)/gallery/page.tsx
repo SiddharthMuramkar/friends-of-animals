@@ -1,19 +1,25 @@
+import type { Metadata } from "next";
 import { SiteLink } from "@/components/site/site-link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { ShareButton } from "@/components/share-button";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { ROUTES } from "@/lib/routes";
+import { pageMetadata } from "@/lib/seo";
 import { as } from "@/server/app";
 import { PUBLIC_READER } from "../competitions/_lib/public-reader";
 import { ArtworkCards } from "./_artwork";
-export async function generateMetadata() {
-  const t = await getTranslations("gallery");
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("gallery.meta");
   return {
-    title: t("title"),
-    description: t("lead"),
+    ...pageMetadata({
+      title: t("title"),
+      description: t("description"),
+      path: ROUTES.gallery.path,
+    }),
     robots: { index: false, follow: false },
   };
 }
@@ -26,7 +32,19 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
       width="wide"
       className="min-h-svh pt-10 sm:pt-14"
     >
-      <PageHeader title={t("title")} lead={t("lead")} />
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader title={t("title")} lead={t("lead")} />
+        <ShareButton
+          title={t("meta.title")}
+          text={t("meta.description")}
+          labels={{
+            share: t("share.share"),
+            copyLink: t("share.copyLink"),
+            copied: t("share.copied"),
+            failed: t("share.failed"),
+          }}
+        />
+      </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-5 py-4">
         <p className="max-w-prose text-sm text-ink-muted">
           {t("auctionsNote")}
@@ -64,7 +82,10 @@ async function Gallery({
   const page = await api.listPublicGallery(filters);
   const choices = {
     competition: page.facets.competition.map(({ slug, name }) => [slug, name]),
-    discipline: page.facets.discipline.map((value) => [value, value]),
+    discipline: page.facets.discipline.map((value) => [
+      value,
+      t(`disciplines.${value}`),
+    ]),
     category: page.facets.category.map((value) => [value, value]),
     recognition: page.facets.recognition.map((value) => [
       value,

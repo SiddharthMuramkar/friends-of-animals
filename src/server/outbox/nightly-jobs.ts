@@ -5,10 +5,16 @@ import { createHash } from "node:crypto";
 
 import type { AppDb } from "../db/app-db";
 import { uuidv7 } from "../ids";
+import {
+  keyDateScheduled,
+  overdueSoloJudging,
+} from "../modules/competitions/status-jobs";
 import { expirePendingDonationsPage } from "../modules/donations/expire";
 import { expireAbandonedRecurringDonationsPage } from "../modules/donations/recurring/cancel";
 import { expireFinanceRequestsPage } from "../modules/ledger/approvals";
 import { backfillLedgerPage } from "../modules/ledger/backfill";
+import { runScheduledOffsiteCopy } from "../modules/offsite-copy/schedule";
+import { runScheduledClamavRefresh } from "../modules/files/clamav-refresh";
 import { flagOverduePrivacyRequests } from "../modules/privacy/requests/overdue";
 import { runWorkOSIdentityRetention } from "../modules/privacy/workos-identity-retention";
 import { runScheduledRetentionPage } from "../modules/privacy/sweep";
@@ -17,7 +23,7 @@ import { silentErrorReporter } from "../ports/errors";
 import { emitOnce } from "./emit";
 import type { Delivery, OutboxDeps } from "./handlers";
 import type { NightlyPayload } from "./nightly-payload";
-import type { NightlyJob } from "./nightly-policy";
+import { SCHEDULED_DELIVERY_POLICIES, type NightlyJob } from "./nightly-policy";
 
 const WORKER = { kind: "system", process: "worker" } as const;
 
@@ -124,6 +130,72 @@ export async function runNightlyStep(
         ctx,
         { ...page, offsetKey: payload.offsetKey },
         (cursor) => next(deps.db, cursor)
+      );
+      return;
+    }
+    case "nightly.solo_judging_recovery": {
+      await deps.db.transaction(async (tx) => {
+        const rows = await overdueSoloJudging(
+          tx,
+          new Date(payload.occurrence),
+          page
+        );
+        for (const { id, dueAt } of rows) {
+          await emitOnce(
+            tx,
+            deps.clock,
+            keyDateScheduled(id, { kind: "submissions_close", dueAt }),
+            scheduledId(payload.occurrence, payload.runId + ":solo:" + id)
+          );
+        }
+        const last = rows.at(-1);
+        if (last && rows.length === page.limit) {
+          await next(tx, { phase: 0, after: last.id });
+        }
+      });
+      return;
+    }
+    case "nightly.offsite_copy": {
+      const rawEnv = deps.offsiteCopy?.env ?? process.env;
+      const env =
+        rawEnv.APP_ENV !== undefined
+          ? rawEnv
+          : { ...rawEnv, APP_ENV: deps.appEnv };
+      await runScheduledOffsiteCopy(
+        ctx,
+        {
+          finalAttempt:
+            delivery.attempt >=
+            SCHEDULED_DELIVERY_POLICIES["nightly.offsite_copy"].maxAttempts,
+        },
+        {
+          env,
+          ...(deps.offsiteCopy?.connect
+            ? { connect: deps.offsiteCopy.connect }
+            : {}),
+        }
+      );
+      return;
+    }
+    case "nightly.clamav_refresh": {
+      const rawEnv = deps.clamavRefresh?.env ?? process.env;
+      const env =
+        rawEnv.APP_ENV !== undefined
+          ? rawEnv
+          : { ...rawEnv, APP_ENV: deps.appEnv };
+      await runScheduledClamavRefresh(
+        ctx,
+        {
+          finalAttempt:
+            delivery.attempt >=
+            SCHEDULED_DELIVERY_POLICIES["nightly.clamav_refresh"].maxAttempts,
+        },
+        {
+          env,
+          ...(deps.clamavRefresh?.builder
+            ? { builder: deps.clamavRefresh.builder }
+            : {}),
+        }
       );
       return;
     }

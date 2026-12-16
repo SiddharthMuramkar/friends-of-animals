@@ -69,6 +69,7 @@ export type {
 export { SEARCH_RESULT_LIMIT } from "./search";
 export {
   DEFAULT_RADIUS_KM,
+  QUERY_MAX_LENGTH,
   RADIUS_OPTIONS_KM,
   type RadiusKm,
   type SearchField,
@@ -120,5 +121,6 @@ export const directoryUseCases = (ctx: UseCaseContext) => ({
   reinstateListing: (input: DecideListingInput) => reinstateListing(ctx, input),
   getPublicListing: (input: { slug: string }) => getPublicListing(ctx, input),
   publicListingSlugs: () => publicListingSlugs(ctx),
-  searchListings: (input: SearchListingsInput) => searchListings(ctx, input),
+  searchListings: (input: SearchListingsInput = {}) =>
+    searchListings(ctx, input),
 });

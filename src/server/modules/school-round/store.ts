@@ -25,6 +25,7 @@ import {
 } from "../../db/schema";
 import { monotonicUuidv7 } from "../../ids";
 import type { Clock } from "../../ports/clock";
+import { sanitizeEssayBody, type EssayBody } from "../../rich-text/essay";
 import type { Discipline } from "../competitions/domain/vocabulary";
 import type { EntryFileStatus, EntryStatus } from "../entries/domain/status";
 import type { Pick } from "./domain/picks";
@@ -241,6 +242,8 @@ export type RoundStudent = {
     hasLiveFile: boolean;
     /** Its school position, if its pick has one. */
     position: number | null;
+    /** The live typed essay, if the live entry file is typed text. */
+    essay?: { body: EssayBody; wordCount: number } | null;
   } | null;
 };
 
@@ -301,7 +304,13 @@ export async function loadRoundStudents(
     entryIds.length === 0
       ? []
       : await db
-          .select({ entryId: entryFile.entryId, status: entryFile.status })
+          .select({
+            entryId: entryFile.entryId,
+            status: entryFile.status,
+            kind: entryFile.kind,
+            essayBody: entryFile.essayBody,
+            wordCount: entryFile.wordCount,
+          })
           .from(entryFile)
           .where(inArray(entryFile.entryId, entryIds))
           .orderBy(asc(entryFile.attemptNumber));
@@ -317,6 +326,7 @@ export async function loadRoundStudents(
   return students.map((row) => {
     const own = files.filter((file) => file.entryId === row.entryId);
     const latest = own.at(-1);
+    const live = own.find((file) => file.status === "live");
     return {
       registrationId: row.registrationId,
       registrationNumber: row.registrationNumber,
@@ -336,8 +346,15 @@ export async function loadRoundStudents(
               discipline: row.discipline,
               status: row.status,
               upload: latest ? UPLOAD_STATE[latest.status] : null,
-              hasLiveFile: own.some((file) => file.status === "live"),
+              hasLiveFile: live !== undefined,
               position: row.position,
+              essay:
+                live?.kind === "text" && live.essayBody && live.wordCount
+                  ? {
+                      body: sanitizeEssayBody(live.essayBody),
+                      wordCount: live.wordCount,
+                    }
+                  : null,
             }
           : null,
     };

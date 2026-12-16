@@ -23,6 +23,7 @@ import { emit } from "../../outbox/emit";
 import type { Clock } from "../../ports/clock";
 import { schoolJudgingNeedsPublishedRubrics } from "../judging/guards";
 import { foaJudgingNeedsFinishedSchoolRounds } from "../school-round/rounds-finished-guard";
+import { forwardOnSubmissionsClosed } from "../verification/forward-individual-entries";
 import type { ScheduledTransition } from "./domain/status-schedule";
 import { transitionCause } from "./domain/status-machine";
 import type {
@@ -160,6 +161,14 @@ export async function makeScheduledMoves(
     if (block) {
       await recordRefusal(tx, ctx, guarded.id, move, block);
       break;
+    }
+    if (move.to === "foa_judging" && move.keyDate === "submissions_close") {
+      // This is the solo schedule. Forward entries in the same transaction
+      // so opening the FoA stage cannot get ahead of the verification queue.
+      await forwardOnSubmissionsClosed(
+        { db: tx, clock: ctx.clock },
+        { competitionId: guarded.id }
+      );
     }
     await tx
       .update(competitionTransitionBlock)

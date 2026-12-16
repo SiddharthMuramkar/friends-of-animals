@@ -10,7 +10,8 @@
 // Each request is parsed with the module's input schemas before a use case
 // runs: a wrong shape is 400 invalid_input, whoever sends it.
 // Every refusal is JSON `{ error }` with the status below. Nothing is ever
-// cached or indexed. The presign body must be JSON: a cross-site form can't
+// cached or indexed. State-changing routes require `application/json` (and
+// `/complete` also verifies a same-origin `Origin`): a cross-site form can't
 // send that type without a CORS preflight, which this API never grants, and
 // the session cookie is SameSite=Lax besides.
 
@@ -28,11 +29,16 @@ export type JsonBody =
   | { ok: true; value: unknown }
   | { ok: false; response: FileAnswer };
 
+export type RequestCheck = { ok: true } | { ok: false; response: FileAnswer };
+
 const STATUS_FOR: Readonly<Record<string, number>> = {
   invalid_input: 400,
   empty: 400,
   purpose_unavailable: 400,
   forbidden: 403,
+  enrolment_required: 403,
+  second_factor_required: 403,
+  step_up_required: 403,
   not_found: 404,
   /** Not uploaded yet, or not scanned yet: try again later. */
   upload_missing: 409,
@@ -54,10 +60,59 @@ function refused({ error, fields }: Refusal): FileAnswer {
   };
 }
 
+function isJsonContentType(request: Request): boolean {
+  const type = request.headers.get("content-type") ?? "";
+  return type.split(";")[0]?.trim().toLowerCase() === "application/json";
+}
+
+function isAllowedOrigin(request: Request, expectedOrigin: string): boolean {
+  const expected = URL.parse(expectedOrigin);
+  if (!expected || expected.origin === "null") return false;
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const parsed = URL.parse(origin);
+  if (
+    !parsed ||
+    parsed.origin === "null" ||
+    origin !== parsed.origin ||
+    parsed.origin !== expected.origin
+  ) {
+    return false;
+  }
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite !== null && fetchSite.trim().toLowerCase() !== "same-origin") {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * Checks that a state-changing `/complete` request comes from this site's
+ * origin and carries a JSON Content-Type so cross-site forms and simple
+ * requests are refused before hitting the session or use case.
+ */
+export function checkCompleteRequest(
+  request: Request,
+  expectedOrigin: string = URL.parse(request.url)?.origin ?? ""
+): RequestCheck {
+  if (!isAllowedOrigin(request, expectedOrigin)) {
+    return {
+      ok: false,
+      response: { status: 403, body: { error: "invalid_origin" } },
+    };
+  }
+  if (!isJsonContentType(request)) {
+    return {
+      ok: false,
+      response: { status: 415, body: { error: "json_required" } },
+    };
+  }
+  return { ok: true };
+}
+
 /** Reads a JSON request body; another type or bad JSON is answered. */
 export async function readJson(request: Request): Promise<JsonBody> {
-  const type = request.headers.get("content-type") ?? "";
-  if (type.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+  if (!isJsonContentType(request)) {
     return {
       ok: false,
       response: { status: 415, body: { error: "json_required" } },
@@ -85,16 +140,16 @@ function parse<T>(
 }
 
 /**
- * Runs a use case call and answers what it throws on purpose: forbidden
- * (403) and storage that isn't configured (503). Anything else is a bug
- * and propagates.
+ * Runs a use case call and answers what it throws on purpose: authorisation
+ * or second-factor refusals (403) and storage that isn't configured (503).
+ * Anything else is a bug and propagates.
  */
 async function answering(run: () => Promise<FileAnswer>): Promise<FileAnswer> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof DomainError && error.code === "forbidden") {
-      return refused({ ok: false, error: "forbidden" });
+    if (error instanceof DomainError) {
+      return refused({ ok: false, error: error.code });
     }
     if (error instanceof StorageNotConfiguredError) {
       return refused({ ok: false, error: "storage_unavailable" });
@@ -123,8 +178,10 @@ export async function presignRequest(
 
 export async function completeRequest(
   useCases: UseCases,
-  fileId: string
+  fileId: string,
+  check: RequestCheck
 ): Promise<FileAnswer> {
+  if (!check.ok) return check.response;
   const input = parse(fileIdInput, { fileId });
   if (!input.ok) return input.response;
   return answering(async () => {

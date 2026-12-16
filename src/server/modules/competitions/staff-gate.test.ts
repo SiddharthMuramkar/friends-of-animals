@@ -10,7 +10,7 @@ import type { Actor } from "@/server/actor";
 import { auditLog, competition } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
-import { completeFields, signInManager } from "./testing";
+import { completeFields, seedPublishableTerms, signInManager } from "./testing";
 
 async function setUp() {
   const h = await createHarness();
@@ -103,6 +103,7 @@ describe("the staff second factor", () => {
 
   it("still lets a manager without it read the published competitions", async () => {
     const { h, manager, competitionId } = await setUp();
+    await seedPublishableTerms(h, competitionId);
     expect(
       await h.as(manager).publishCompetition({ competitionId })
     ).toMatchObject({ ok: true });

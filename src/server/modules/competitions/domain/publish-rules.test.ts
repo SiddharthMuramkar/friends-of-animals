@@ -30,6 +30,8 @@ const ready: PublishCandidate = {
     submissions_close: new Date("2027-02-15T18:29:00Z"),
     school_round_closes: new Date("2027-02-28T18:29:00Z"),
   },
+  fees: { individual: 0n, institution: 0n },
+  pinnedDocuments: ["competition_terms", "privacy_notice", "participation"],
 };
 
 describe("publishProblems()", () => {
@@ -148,6 +150,105 @@ describe("publishProblems()", () => {
     const { submissions_close: _, ...keyDates } = ready.keyDates;
     expect(publishProblems({ ...ready, keyDates })).toEqual([
       { field: "keyDates", code: "required", kind: "submissions_close" },
+    ]);
+  });
+
+  it("needs a fee row (0n = free) for every offered route", () => {
+    expect(publishProblems({ ...ready, fees: {} })).toEqual([
+      { field: "fees", code: "required", route: "individual" },
+      { field: "fees", code: "required", route: "institution" },
+    ]);
+
+    expect(
+      publishProblems({ ...ready, fees: { individual: 10_000n } })
+    ).toEqual([{ field: "fees", code: "required", route: "institution" }]);
+
+    // Individuals-only requires only the individual route fee.
+    const { school_round_closes: _, ...soloDates } = ready.keyDates;
+    expect(
+      publishProblems({
+        ...ready,
+        participation: "individuals",
+        keyDates: soloDates,
+        fees: { individual: 0n },
+      })
+    ).toEqual([]);
+    expect(
+      publishProblems({
+        ...ready,
+        participation: "individuals",
+        keyDates: soloDates,
+        fees: { institution: 0n },
+      })
+    ).toEqual([{ field: "fees", code: "required", route: "individual" }]);
+
+    // Institutions-only requires only the institution route fee.
+    expect(
+      publishProblems({
+        ...ready,
+        participation: "institutions",
+        fees: { institution: 0n },
+      })
+    ).toEqual([]);
+    expect(
+      publishProblems({
+        ...ready,
+        participation: "institutions",
+        fees: { individual: 0n },
+      })
+    ).toEqual([{ field: "fees", code: "required", route: "institution" }]);
+
+    // Negative fee does not satisfy the fee requirement.
+    expect(
+      publishProblems({
+        ...ready,
+        fees: { individual: -1n, institution: 0n },
+      })
+    ).toEqual([{ field: "fees", code: "required", route: "individual" }]);
+  });
+
+  it("needs competition_terms, privacy_notice and participation documents pinned", () => {
+    expect(publishProblems({ ...ready, pinnedDocuments: [] })).toEqual([
+      { field: "documents", code: "required", purpose: "competition_terms" },
+      { field: "documents", code: "required", purpose: "privacy_notice" },
+      { field: "documents", code: "required", purpose: "participation" },
+    ]);
+
+    expect(
+      publishProblems({
+        ...ready,
+        pinnedDocuments: ["public_display", "social_media", "auction"],
+      })
+    ).toEqual([
+      { field: "documents", code: "required", purpose: "competition_terms" },
+      { field: "documents", code: "required", purpose: "privacy_notice" },
+      { field: "documents", code: "required", purpose: "participation" },
+    ]);
+
+    expect(
+      publishProblems({
+        ...ready,
+        pinnedDocuments: ["competition_terms", "privacy_notice"],
+      })
+    ).toEqual([
+      { field: "documents", code: "required", purpose: "participation" },
+    ]);
+  });
+
+  it("lists missing fees and documents together with missing form fields", () => {
+    expect(
+      publishProblems({
+        ...ready,
+        rules: "",
+        fees: {},
+        pinnedDocuments: ["competition_terms"],
+      })
+    ).toEqual([
+      { field: "rules", code: "required" },
+      { field: "fees", code: "required", route: "individual" },
+      { field: "fees", code: "required", route: "institution" },
+      { field: "documents", code: "required", purpose: "privacy_notice" },
+      { field: "documents", code: "required", purpose: "participation" },
     ]);
   });
 });

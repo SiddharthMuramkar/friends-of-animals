@@ -7,18 +7,22 @@
 //   getJudgingGuide({ code })  → each discipline's published rubric
 //   listJudgingGuides()        → the competitions with a guide, for the dashboard
 //
-// Registered, until registration for a competition exists: FOA has
-// verified the institution. Then the guide narrows to the
-// competitions the institution registered for.
+// Only coordinators and admins of verified institutions that hold an
+// active registration for a competition can view its judging guide.
 
-import { and, asc, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, exists, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { authorize } from "../../access/can";
 import type { Resource } from "../../access/domain/policy";
 import type { Role } from "../../access/domain/roles";
 import { grantsOf } from "../../access/grants";
-import { competition, institution, rubric } from "../../db/schema";
+import {
+  competition,
+  institution,
+  institutionRegistration,
+  rubric,
+} from "../../db/schema";
 import {
   schoolsTakePart,
   type CompetitionStatus,
@@ -60,29 +64,33 @@ const COORDINATING: readonly Role[] = [
 ];
 
 /**
- * The scopes a guide sits in for this actor: the institutions they act
- * for that are registered (verified by FOA). None for anyone else.
+ * The verified institutions this actor coordinates or administers.
+ * Empty for anyone else (including pending, rejected or suspended schools).
  */
-async function registeredInstitutionScopes(
-  ctx: RubricContext
-): Promise<Resource> {
-  if (ctx.actor.kind !== "user") return {};
+async function verifiedInstitutionIds(ctx: RubricContext): Promise<string[]> {
+  if (ctx.actor.kind !== "user") return [];
   const ids = (await grantsOf(ctx.db, ctx.actor.userId)).flatMap(
     ({ role, scope }) =>
       COORDINATING.includes(role) && scope.type === "institution"
         ? [scope.id]
         : []
   );
-  if (ids.length === 0) return {};
+  if (ids.length === 0) return [];
   const rows = await ctx.db
     .select({ id: institution.id })
     .from(institution)
     .where(
       and(inArray(institution.id, ids), eq(institution.status, "verified"))
     );
-  return {
-    scopes: rows.map((row) => ({ type: "institution" as const, id: row.id })),
-  };
+  return rows.map((row) => row.id);
+}
+
+function institutionScopes(ids: readonly string[]): Resource {
+  return ids.length === 0
+    ? {}
+    : {
+        scopes: ids.map((id) => ({ type: "institution" as const, id })),
+      };
 }
 
 /** Published, and with a school round: the competitions with a guide. */
@@ -91,6 +99,28 @@ const hasGuide = and(
   ne(competition.participation, "individuals")
 );
 
+/**
+ * At least one of `institutionIds` holds an active registration for
+ * `competition.id`.
+ */
+function registeredForCompetition(
+  db: RubricContext["db"],
+  institutionIds: readonly string[]
+) {
+  return exists(
+    db
+      .select({ one: sql`1` })
+      .from(institutionRegistration)
+      .where(
+        and(
+          eq(institutionRegistration.competitionId, competition.id),
+          inArray(institutionRegistration.institutionId, institutionIds),
+          eq(institutionRegistration.status, "active")
+        )
+      )
+  );
+}
+
 const codeInput = z.object({ code: z.string().trim().min(1).max(32) });
 
 /** One competition's judging guide, by its code. */
@@ -98,13 +128,12 @@ export async function getJudgingGuide(
   ctx: RubricContext,
   input: { code: string }
 ): Promise<GetJudgingGuideResult> {
-  await authorize(
-    ctx,
-    "judgingGuide.read",
-    await registeredInstitutionScopes(ctx)
-  );
+  const institutionIds = await verifiedInstitutionIds(ctx);
+  await authorize(ctx, "judgingGuide.read", institutionScopes(institutionIds));
   const parsed = codeInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "not_found" };
+  if (!parsed.success || institutionIds.length === 0) {
+    return { ok: false, error: "not_found" };
+  }
   const [found] = await ctx.db
     .select({
       id: competition.id,
@@ -115,7 +144,13 @@ export async function getJudgingGuide(
       disciplines: competition.disciplines,
     })
     .from(competition)
-    .where(and(eq(competition.code, parsed.data.code), hasGuide));
+    .where(
+      and(
+        eq(competition.code, parsed.data.code),
+        hasGuide,
+        registeredForCompetition(ctx.db, institutionIds)
+      )
+    );
   if (
     !found ||
     found.participation === null ||
@@ -163,11 +198,9 @@ export async function getJudgingGuide(
 export async function listJudgingGuides(
   ctx: RubricContext
 ): Promise<GuideCompetition[]> {
-  await authorize(
-    ctx,
-    "judgingGuide.read",
-    await registeredInstitutionScopes(ctx)
-  );
+  const institutionIds = await verifiedInstitutionIds(ctx);
+  await authorize(ctx, "judgingGuide.read", institutionScopes(institutionIds));
+  if (institutionIds.length === 0) return [];
   return ctx.db
     .select({
       code: competition.code,
@@ -175,6 +208,6 @@ export async function listJudgingGuides(
       status: competition.status,
     })
     .from(competition)
-    .where(hasGuide)
+    .where(and(hasGuide, registeredForCompetition(ctx.db, institutionIds)))
     .orderBy(asc(competition.name), asc(competition.code));
 }

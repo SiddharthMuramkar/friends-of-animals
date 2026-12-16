@@ -5,8 +5,11 @@
 // registration, recorded with who and when, and audit-logged
 // (`conduct.certified`, with the request's IP and user agent). A second
 // certification, even at the same moment, answers already_certified and
-// records nothing. It needs at least one confirmed student, and a
-// competition that wasn't cancelled.
+// records nothing. Inside the transaction (with share locks on the
+// registration, institution and competition), it re-checks that the
+// institution is verified, the registration is active, the competition is
+// in a certifiable stage (registration_open, registration_closed, or
+// school_judging), and at least one student is confirmed.
 //
 // Loads under plain Node: relative imports only, no "server-only".
 
@@ -15,12 +18,44 @@ import { z } from "zod";
 import { authorize } from "../../../access/can";
 import { recordAudit } from "../../../audit/record";
 import { conductCertification } from "../../../db/schema";
+import { DomainError } from "../../../errors";
 import { uuidv7 } from "../../../ids";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import type { CompetitionStatus } from "../../competitions/domain/vocabulary";
 import { institutionResource } from "../../institutions/coordinators/policy";
 import { CONDUCT_STATEMENT_VERSION } from "../domain/conduct-statement";
 import { loadRegistrationScope } from "../registration-scope";
+
+/**
+ * Competition stages during which a verified school with an active
+ * registration may certify conduct. Overdue school rounds hold the
+ * competition in `school_judging` until every round finishes.
+ */
+const CERTIFIABLE_COMPETITION_STAGES: ReadonlySet<CompetitionStatus> = new Set([
+  "registration_open",
+  "registration_closed",
+  "school_judging",
+]);
+
+export function canCertifyConductAtStage(status: CompetitionStatus): boolean {
+  return CERTIFIABLE_COMPETITION_STAGES.has(status);
+}
+
+/** Whether a loaded registration scope can certify conduct right now. */
+export function canCertifyConductScope(scope: {
+  institutionStatus: string;
+  registrationStatus: string;
+  competitionStatus: CompetitionStatus;
+  confirmedStudents: number;
+}): boolean {
+  return (
+    scope.institutionStatus === "verified" &&
+    scope.registrationStatus === "active" &&
+    canCertifyConductAtStage(scope.competitionStatus) &&
+    scope.confirmedStudents > 0
+  );
+}
 
 export type CertifyConductResult =
   | { ok: true; certifiedAt: Date }
@@ -56,8 +91,17 @@ export async function certifyConduct(
   return ctx.db.transaction(async (tx): Promise<CertifyConductResult> => {
     const scope = await loadRegistrationScope(tx, parsed.data, { lock: true });
     if (!scope) return { ok: false, error: "not_found" };
+    if (scope.institutionStatus !== "verified") {
+      throw new DomainError("forbidden", "Institution is not verified");
+    }
+    if (scope.registrationStatus !== "active") {
+      return { ok: false, error: "not_found" };
+    }
     if (scope.competition.status === "cancelled") {
       return { ok: false, error: "competition_cancelled" };
+    }
+    if (!canCertifyConductAtStage(scope.competition.status)) {
+      return { ok: false, error: "not_found" };
     }
     if (scope.confirmedStudents === 0) {
       return { ok: false, error: "no_confirmed_students" };

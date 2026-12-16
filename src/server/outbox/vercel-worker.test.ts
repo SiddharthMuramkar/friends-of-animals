@@ -1,8 +1,20 @@
+import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 
+import { outbox } from "@/server/db/schema";
+import type { StampProcessor } from "@/server/ports/media";
+import { SEED_ACCOUNTS } from "@/server/seed/accounts";
+import { seedCertificates } from "@/server/seed/certificates";
+import { createHarness } from "@/test/harness";
+import { seedAuctionResults } from "@/test/seed-auction-results";
+
+import { runnableHandlers } from "./queues";
+import { consumeOutboxWake } from "./relay";
+import type { WakeQueue } from "./wake";
 import {
   freshWorkerDb,
   mediaCapabilities,
+  mediaProcessorFor,
   privateQueueCallback,
   validateWorkerDatabaseUrl,
 } from "./vercel-worker";
@@ -144,4 +156,132 @@ it("keeps certificates behind their independent media storage and snapshot gate"
   expect([
     ...mediaCapabilities({ r2: undefined, sandboxCertificates }),
   ]).toEqual([]);
+});
+
+it("gates stamping behind media storage, a StampProcessor and the stamping capability (off in production)", () => {
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const images = { processImage: vi.fn() };
+  const stamping: StampProcessor = { stampImage: vi.fn() };
+  const fileProcessing = ["scan", "images"] as const;
+
+  // Production defaults keep stamping off even with storage and a StampProcessor.
+  expect([
+    ...mediaCapabilities({ r2, fileProcessing }, images, stamping),
+  ]).toEqual(["storage"]);
+  expect(
+    runnableHandlers(
+      "media",
+      mediaCapabilities({ r2, fileProcessing }, images, stamping)
+    )
+  ).not.toContain("stamping.render");
+
+  // With the stamping capability enabled, both R2 and a StampProcessor are required.
+  expect([
+    ...mediaCapabilities({ appEnv: "local", r2, fileProcessing }, images),
+  ]).not.toContain("stamping");
+  expect([
+    ...mediaCapabilities(
+      { appEnv: "local", r2: undefined, fileProcessing },
+      images,
+      stamping
+    ),
+  ]).toEqual([]);
+
+  const enabled = mediaCapabilities(
+    { appEnv: "local", r2, fileProcessing },
+    images,
+    stamping
+  );
+  expect(enabled.has("stamping")).toBe(true);
+  expect(runnableHandlers("media", enabled)).toContain("stamping.render");
+});
+
+it("consumes stamping.render in the media worker when stamping is enabled and leaves it unclaimed when off", async () => {
+  const h = await createHarness();
+  await seedAuctionResults(h.deps);
+  await seedCertificates(h.deps);
+  await h.drain();
+  const adult = await h.signIn(
+    await h.seed.member({ email: SEED_ACCOUNTS.members[0]!.email })
+  );
+  const [mine] = await h.as(adult).listMyCertificates();
+  // Isolate the media queue to the stamping.render delivery we are about to queue.
+  await h.db.delete(outbox);
+  expect(
+    await h.as(adult).requestCertificateShare({ certificateId: mine!.id })
+  ).toMatchObject({ ok: true, status: "queued" });
+
+  const r2 = {
+    accountId: "0123456789abcdef0123456789abcdef",
+    accessKeyId: "media-key",
+    secretAccessKey: "media-secret",
+    bucket: "foa-files",
+  };
+  const pngBytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const stampImage = vi.fn(async () => ({
+    bytes: pngBytes,
+    contentType: "image/png" as const,
+    width: 1600,
+    height: 1200,
+  }));
+  const stamping: StampProcessor = { stampImage };
+  const wake = vi.fn(async (_at: Date, _queue?: WakeQueue) => {});
+
+  // Production default: stamping is off, so the hosted media consumer claims nothing.
+  const offCaps = mediaCapabilities(
+    { r2, fileProcessing: ["scan", "images"] },
+    undefined,
+    stamping
+  );
+  expect(offCaps.has("stamping")).toBe(false);
+  await consumeOutboxWake(
+    { ...h.deps, media: mediaProcessorFor(offCaps, { stamping }) },
+    wake,
+    { queue: "media", capabilities: offCaps }
+  );
+  expect(stampImage).not.toHaveBeenCalled();
+  expect(wake).not.toHaveBeenCalled();
+  expect(
+    await h.db
+      .select({ status: outbox.status, attempts: outbox.attempts })
+      .from(outbox)
+      .where(eq(outbox.handler, "stamping.render"))
+  ).toEqual([{ status: "pending", attempts: 0 }]);
+
+  // When stamping capability is enabled and a StampProcessor is provided, it processes the job.
+  const onCaps = mediaCapabilities(
+    { appEnv: "local", r2, fileProcessing: ["scan", "images"] },
+    undefined,
+    stamping
+  );
+  expect(onCaps.has("stamping")).toBe(true);
+  await consumeOutboxWake(
+    { ...h.deps, media: mediaProcessorFor(onCaps, { stamping }) },
+    wake,
+    { queue: "media", capabilities: onCaps }
+  );
+  expect(stampImage).toHaveBeenCalledOnce();
+  expect(stampImage).toHaveBeenCalledWith({
+    bytes: expect.any(Uint8Array),
+    variant: "certificate_share",
+  });
+  expect(
+    await h.db
+      .select({ status: outbox.status })
+      .from(outbox)
+      .where(eq(outbox.handler, "stamping.render"))
+  ).toEqual([{ status: "dispatched" }]);
+  const share = await h
+    .as(adult)
+    .getCertificateShareUrl({ certificateId: mine!.id });
+  if (!share.ok) throw new Error(share.error);
+  expect(await h.storage.get(share.url)).toMatchObject({
+    ok: true,
+    contentType: "image/png",
+  });
 });

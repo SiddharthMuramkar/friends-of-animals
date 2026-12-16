@@ -79,6 +79,8 @@
         "retry": "Upload another picture"
       },
       "replaceHint": "The current picture stays submitted until the new one passes its checks.",
+      "replaceHintVideo": "The current video stays submitted until the new one passes its checks.",
+      "replaceHintEssay": "The current essay stays submitted until the new one is saved or passes its checks.",
       "hold": {
         "registration_not_confirmed": "Work can be uploaded once this student’s registration is confirmed.",
         "shortlist_only": "This competition takes digital work only for entries on your school’s shortlist.",

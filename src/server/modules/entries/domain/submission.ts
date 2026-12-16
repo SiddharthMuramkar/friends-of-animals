@@ -34,7 +34,12 @@ export function windowState(
 /** What the rules need to know about an entry and its files. */
 export type EntrySnapshot = {
   status: EntryStatus;
-  files: ReadonlyArray<{ id: string; status: EntryFileStatus }>;
+  files: ReadonlyArray<{
+    id: string;
+    status: EntryFileStatus;
+    /** Whether this file has ever gone live (so `entry.submitted` already fired). */
+    becameLive?: boolean;
+  }>;
 };
 
 export type UploadDecision =
@@ -193,6 +198,24 @@ export function decideFileOutcome(
       entry: rule.first.entry,
       supersede,
       event: rule.first.event,
+    };
+  }
+  // Under shortlist-only scope the entry starts `school_shortlisted` with no
+  // live file: its first file going live leaves the entry's status alone (the
+  // school round promotes it) but still emits `entry.submitted` once so the
+  // student's family receives their submission receipt.
+  if (
+    outcome === "processed" &&
+    entry.status === "school_shortlisted" &&
+    supersede.length === 0 &&
+    !entry.files.some((file) => file.becameLive)
+  ) {
+    return {
+      applies: true,
+      file: rule.file,
+      entry: null,
+      supersede,
+      event: "entry.submitted",
     };
   }
   return {

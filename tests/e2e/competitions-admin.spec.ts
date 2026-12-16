@@ -183,6 +183,37 @@ test("a competition manager sees what a draft needs, then creates, edits, previe
     "2027-04-01T09:00"
   );
 
+  // Preview refuses until a fee is set and the three required documents are pinned.
+  await page.getByRole("link", { name: "Preview this competition" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+  await expect(
+    page.getByRole("heading", { name: "Before you can publish" })
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish" })).toHaveCount(0);
+
+  // Set a free fee and attach competition terms, privacy policy and participation consent.
+  await page.getByRole("link", { name: "Fees, prizes and terms" }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+  await page.getByRole("radio", { name: "Free for everyone" }).check();
+  await page.getByRole("button", { name: "Save fees" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  for (const label of [
+    "competition terms",
+    "privacy policy",
+    "consent to take part",
+  ]) {
+    await page
+      .getByRole("button", {
+        name: new RegExp(`Attach the ${label}, version \\d+`),
+      })
+      .click();
+    await expect(
+      page.getByRole("button", { name: `Detach the ${label}` })
+    ).toBeVisible();
+  }
+  await page.getByRole("link", { name: "Back to the competition" }).click();
+  await expect(page).toHaveURL(/\/edit$/);
+
   // The preview, then publishing.
   await page.getByRole("link", { name: "Preview this competition" }).click();
   await expect(page).toHaveURL(/\/preview$/);

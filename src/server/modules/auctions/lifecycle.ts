@@ -315,7 +315,12 @@ export async function withdrawAuctionConsent(
   deps: OutboxDeps,
   payload: EventOf<"consent.withdrawn">["payload"]
 ) {
-  if (payload.purpose !== "auction" || payload.competitionId === null) return;
+  if (
+    payload.purpose !== "auction" ||
+    payload.competitionId === null ||
+    payload.documentId === null
+  )
+    return;
   const ctx = worker(deps);
   const withdrawal = await resolveWithdrawalEvent(deps.db, payload);
   if (!withdrawal) return;

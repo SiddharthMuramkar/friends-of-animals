@@ -205,6 +205,7 @@ async function CompetitionTermsPage({ params, searchParams }: Props) {
           <DocumentsSection
             competitionId={competition.id}
             documents={documents}
+            published={competition.status !== "draft"}
           />
         </Part>
       </div>

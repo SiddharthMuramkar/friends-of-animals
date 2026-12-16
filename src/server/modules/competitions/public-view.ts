@@ -22,6 +22,7 @@ export type PublicCompetition = {
   name: string;
   theme: string;
   welfareMessage: string;
+  eligibility: string | null;
   /** Any status after draft; adds the ones that follow publishing.*/
   status: Exclude<CompetitionStatus, "draft">;
   participation: Participation;
@@ -87,6 +88,7 @@ export function toPublicCompetition(
     name: values.name,
     theme,
     welfareMessage,
+    eligibility: values.eligibility,
     status: identity.status,
     participation,
     disciplines: [...values.disciplines],

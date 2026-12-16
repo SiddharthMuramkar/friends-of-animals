@@ -1,12 +1,22 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/server/actor";
-import { auditLog } from "@/server/db/schema";
+import { auditLog, competition, competitionKeyDate } from "@/server/db/schema";
+import {
+  statusOf,
+  submittedIndividualEntry,
+} from "@/server/modules/verification/testing";
+import { runNightly } from "@/server/outbox/nightly";
 import { createHarness, type Harness } from "@/test/harness";
 
 import type { CompetitionFields, UpdateCompetitionInput } from ".";
-import { completeFields, signInManager, signInWith } from "./testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+  signInManager,
+  signInWith,
+} from "./testing";
 
 // The schedule moves a published competition's status at its key dates
 // publishing saves one status job per key date, and draining at or
@@ -32,6 +42,7 @@ async function publishedCompetition(h: Harness) {
     .createCompetition(completeFields({ keyDates: KEY_DATES }));
   if (!created.ok) throw new Error(created.error);
   const { id, slug } = created.competition;
+  await seedPublishableTerms(h, id);
   const published = await h
     .as(manager)
     .publishCompetition({ competitionId: id });
@@ -140,6 +151,7 @@ describe("the status schedule", () => {
     const { id, slug } = created.competition;
     const late = new Date(CLOSES.getTime() + 60 * 60 * 1000);
     h.clock.set(late);
+    await seedPublishableTerms(h, id);
     await h.as(manager).publishCompetition({ competitionId: id });
 
     await h.drain();
@@ -448,5 +460,174 @@ describe("editing a key date", () => {
       keyDate: "registration_closes",
       at: "2027-02-09T12:30:00.000Z",
     });
+  });
+});
+
+describe("individuals-only, school-only and mixed contest schedules", () => {
+  const SUBMISSIONS_CLOSE = new Date("2027-02-28T18:29:00.000Z");
+  const SCHOOL_ROUND_CLOSES = new Date("2027-03-10T12:30:00.000Z");
+
+  async function publishRubrics(
+    h: Harness,
+    manager: Actor,
+    competitionId: string,
+    disciplines: CompetitionFields["disciplines"] = ["drawing", "painting"]
+  ) {
+    for (const discipline of disciplines) {
+      const draft = await h
+        .as(manager)
+        .createRubricDraft({ competitionId, discipline });
+      if (!draft.ok) throw new Error(draft.error);
+      const published = await h
+        .as(manager)
+        .publishRubric({ rubricId: draft.rubric.id });
+      if (!published.ok) throw new Error(published.error);
+    }
+  }
+
+  it("forwards a submitted solo entry before moving the contest into FoA judging", async () => {
+    const h = await createHarness();
+    const submitted = await submittedIndividualEntry(h, {
+      participation: "individuals",
+      disciplines: ["photography"],
+    });
+    const competitionId = submitted.competition.id;
+    const manager = await signInManager(h);
+    await publishRubrics(h, manager, competitionId, ["photography"]);
+    const [deadline] = await h.db
+      .select({ at: competitionKeyDate.at })
+      .from(competitionKeyDate)
+      .where(
+        and(
+          eq(competitionKeyDate.competitionId, competitionId),
+          eq(competitionKeyDate.kind, "submissions_close")
+        )
+      );
+    expect(deadline).toBeDefined();
+    h.clock.set(deadline!.at);
+    expect(await statusOf(h, submitted.entryId)).toBe("submitted");
+    expect(
+      await h.as(WORKER).advanceCompetitionStatus({
+        competitionId,
+        kind: "submissions_close",
+        dueAt: deadline!.at.toISOString(),
+      })
+    ).toEqual({ ok: true, outcome: "advanced", status: "foa_judging" });
+    expect(await statusOf(h, submitted.entryId)).toBe("submitted_to_foa");
+  });
+
+  it("moves an individuals-only contest to foa_judging at submissions_close and allows opening a FoA judging round", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+    const created = await h.as(manager).createCompetition(
+      completeFields({
+        participation: "individuals",
+        keyDates: {
+          registration_opens: KEY_DATES.registration_opens,
+          registration_closes: KEY_DATES.registration_closes,
+          submissions_close: KEY_DATES.submissions_close,
+        },
+      })
+    );
+    if (!created.ok) throw new Error(created.error);
+    const { id: competitionId, slug } = created.competition;
+    await seedPublishableTerms(h, competitionId);
+    const published = await h.as(manager).publishCompetition({ competitionId });
+    if (!published.ok) throw new Error(published.error);
+    await publishRubrics(h, manager, competitionId);
+
+    h.clock.set(SUBMISSIONS_CLOSE);
+    await h.drain();
+
+    expect(await publicStatus(h, slug)).toBe("foa_judging");
+
+    const round = await h.as(manager).createJudgingRound({
+      competitionId,
+      name: "National Final",
+      level: "national",
+      judgesPhysical: false,
+      entrySource: "verified_entries",
+    });
+    expect(round.ok).toBe(true);
+    if (!round.ok) return;
+    expect(
+      await h.as(manager).openJudgingRound({ roundId: round.roundId })
+    ).toEqual({ ok: true });
+  });
+
+  it("keeps school-only and mixed contests in school_judging until school_round_closes", async () => {
+    for (const participation of ["institutions", "both"] as const) {
+      const h = await createHarness();
+      const manager = await signInManager(h);
+      const created = await h
+        .as(manager)
+        .createCompetition(
+          completeFields({ participation, keyDates: KEY_DATES })
+        );
+      if (!created.ok) throw new Error(created.error);
+      const { id: competitionId, slug } = created.competition;
+      await seedPublishableTerms(h, competitionId);
+      const published = await h
+        .as(manager)
+        .publishCompetition({ competitionId });
+      if (!published.ok) throw new Error(published.error);
+      await publishRubrics(h, manager, competitionId);
+
+      h.clock.set(SUBMISSIONS_CLOSE);
+      await h.drain();
+      expect(await publicStatus(h, slug)).toBe("school_judging");
+
+      h.clock.set("2027-02-28T22:00:00.000Z");
+      await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+      await h.drain();
+      expect(await publicStatus(h, slug)).toBe("school_judging");
+
+      h.clock.set(SCHOOL_ROUND_CLOSES);
+      await h.drain();
+      expect(await publicStatus(h, slug)).toBe("foa_judging");
+    }
+  });
+
+  it("moves an individuals-only contest already stuck in school_judging to foa_judging on the next schedule run", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+    const created = await h.as(manager).createCompetition(
+      completeFields({
+        participation: "individuals",
+        keyDates: {
+          registration_opens: KEY_DATES.registration_opens,
+          registration_closes: KEY_DATES.registration_closes,
+          submissions_close: KEY_DATES.submissions_close,
+        },
+      })
+    );
+    if (!created.ok) throw new Error(created.error);
+    const { id: competitionId, slug } = created.competition;
+    await seedPublishableTerms(h, competitionId);
+    const published = await h.as(manager).publishCompetition({ competitionId });
+    if (!published.ok) throw new Error(published.error);
+    await publishRubrics(h, manager, competitionId);
+
+    h.clock.set(SUBMISSIONS_CLOSE);
+    await h.drain();
+    // Recreate the historical state after the last key-date job has run.
+    await h.db
+      .update(competition)
+      .set({ status: "school_judging" })
+      .where(eq(competition.id, competitionId));
+    h.clock.set("2027-02-28T22:00:00.000Z");
+    await h.drain();
+    expect(await publicStatus(h, slug)).toBe("school_judging");
+    const moveCount = (await statusChanges(h)).length;
+
+    await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+    await h.drain();
+    expect(await publicStatus(h, slug)).toBe("foa_judging");
+    expect(await statusChanges(h)).toHaveLength(moveCount + 1);
+
+    h.clock.advance({ days: 1 });
+    await runNightly(h.deps, h.clock.now().toISOString(), async () => {});
+    await h.drain();
+    expect(await statusChanges(h)).toHaveLength(moveCount + 1);
   });
 });

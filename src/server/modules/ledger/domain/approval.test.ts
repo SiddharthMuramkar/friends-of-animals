@@ -71,11 +71,12 @@ describe("finance approval status transitions", () => {
 });
 
 describe("the operations covered by the two-approver rule", () => {
-  it("are period lock, period unlock and large manual entries", () => {
+  it("are period lock, period unlock, large manual entries and large reversals", () => {
     expect(FINANCE_OPERATIONS).toEqual([
       "period_lock",
       "period_unlock",
       "manual_entry",
+      "reversal",
     ]);
   });
 
@@ -84,30 +85,33 @@ describe("the operations covered by the two-approver rule", () => {
     expect(needsSecondApprover({ operation: "period_unlock" })).toBe(true);
   });
 
-  it("need one for a manual entry only above the threshold", () => {
-    const threshold = 5_000_000n; // Rs 50,000
-    expect(
-      needsSecondApprover({
-        operation: "manual_entry",
-        totalMinor: 5_000_001n,
-        thresholdMinor: threshold,
-      })
-    ).toBe(true);
-    expect(
-      needsSecondApprover({
-        operation: "manual_entry",
-        totalMinor: 5_000_000n,
-        thresholdMinor: threshold,
-      })
-    ).toBe(false);
-    expect(
-      needsSecondApprover({
-        operation: "manual_entry",
-        totalMinor: 100n,
-        thresholdMinor: threshold,
-      })
-    ).toBe(false);
-  });
+  it.each(["manual_entry", "reversal"] as const)(
+    "need one for a %s only above the threshold",
+    (operation) => {
+      const threshold = 5_000_000n; // Rs 50,000
+      expect(
+        needsSecondApprover({
+          operation,
+          totalMinor: 5_000_001n,
+          thresholdMinor: threshold,
+        })
+      ).toBe(true);
+      expect(
+        needsSecondApprover({
+          operation,
+          totalMinor: 5_000_000n,
+          thresholdMinor: threshold,
+        })
+      ).toBe(false);
+      expect(
+        needsSecondApprover({
+          operation,
+          totalMinor: 100n,
+          thresholdMinor: threshold,
+        })
+      ).toBe(false);
+    }
+  );
 
   it("defaults to Rs 50,000 and 7 days", () => {
     expect(DEFAULT_MANUAL_ENTRY_APPROVAL_THRESHOLD_RUPEES).toBe(50_000);

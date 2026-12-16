@@ -54,7 +54,11 @@ async function confirmChild(
   if (!paid.ok || paid.kind !== "confirmed_free") {
     throw new Error(JSON.stringify(paid));
   }
-  return { parent, registrationId: registered.registrationId };
+  return {
+    parent,
+    registrationId: registered.registrationId,
+    participantCode: registered.participantCode,
+  };
 }
 
 describe("messages about a minor", () => {
@@ -69,7 +73,7 @@ describe("messages about a minor", () => {
       email: "kavita@example.test",
       children: [{ fullName: "Rohan Desai", age: 15, loginUserId: teen.id }],
     });
-    const { parent } = await confirmChild(h, family);
+    const { parent, participantCode } = await confirmChild(h, family);
 
     await h.drain();
 
@@ -79,15 +83,18 @@ describe("messages about a minor", () => {
     );
     expect(email?.text).toContain("Hello Kavita Desai");
     expect(email?.text).toMatch(/registration number is [A-Z]{3,6}\d{2}-R-/);
+    expect(email?.text).toContain(participantCode);
     expect(messages(h).map((m) => m.to)).toEqual(["kavita@example.test"]);
     expect(await h.as(parent).listInbox()).toEqual([
       expect.objectContaining({
         title: "Rohan Desai is registered for A Bowl of Water",
+        body: expect.stringContaining(participantCode),
       }),
     ]);
     expect(await h.as(await h.signIn(teen)).listInbox()).toEqual([
       expect.objectContaining({
         title: "Rohan Desai is registered for A Bowl of Water",
+        body: expect.stringContaining(participantCode),
       }),
     ]);
   });

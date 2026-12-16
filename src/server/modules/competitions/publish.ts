@@ -24,10 +24,14 @@ import {
   type CompetitionsContext,
 } from "./manage";
 import { toPublicCompetition } from "./public-view";
-import type { PublishedCompetition } from "./read-model";
+import {
+  publicCompetitionRubrics,
+  type PublishedCompetition,
+} from "./read-model";
 import { saveStatusJobs } from "./status-jobs";
 import { loadCompetition } from "./store";
 import { publicCompetitionTerms } from "./terms/read";
+import { pinnedDocuments, storedFees } from "./terms/repository";
 
 export type PreviewCompetitionResult =
   | {
@@ -59,7 +63,15 @@ export async function previewCompetition(
   const stored = await loadCompetition(ctx.db, input.competitionId);
   if (!stored) return { ok: false, error: "not_found" };
   const { row, values } = stored;
-  const problems = publishProblems(values);
+  const [fees, pinned] = await Promise.all([
+    storedFees(ctx.db, input.competitionId),
+    pinnedDocuments(ctx.db, input.competitionId),
+  ]);
+  const problems = publishProblems({
+    ...values,
+    fees,
+    pinnedDocuments: pinned.map((document) => document.purpose),
+  });
   if (problems.length > 0) {
     return { ok: true, status: row.status, problems, competition: null };
   }
@@ -72,13 +84,26 @@ export async function previewCompetition(
     },
     values
   );
+  if (!view) {
+    return {
+      ok: true,
+      status: row.status,
+      problems,
+      competition: null,
+    };
+  }
+  const [terms, rubrics] = await Promise.all([
+    publicCompetitionTerms(ctx.db, view),
+    publicCompetitionRubrics(ctx.db, view),
+  ]);
   return {
     ok: true,
     status: row.status,
     problems,
-    competition: view && {
+    competition: {
       ...view,
-      terms: await publicCompetitionTerms(ctx.db, view),
+      terms,
+      rubrics,
     },
   };
 }
@@ -123,7 +148,13 @@ export async function publishCompetition(
     const { row, values } = stored;
     if (row.status !== "draft")
       return { ok: false, error: "not_draft" } as const;
-    const problems = publishProblems(values);
+    const fees = await storedFees(tx, competitionId);
+    const pinned = await pinnedDocuments(tx, competitionId);
+    const problems = publishProblems({
+      ...values,
+      fees,
+      pinnedDocuments: pinned.map((document) => document.purpose),
+    });
     if (problems.length > 0) {
       return { ok: false, error: "not_ready", problems } as const;
     }

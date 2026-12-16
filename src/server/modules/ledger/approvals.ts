@@ -38,6 +38,7 @@ import {
   payloadLines,
 } from "./manual-entry";
 import { executePeriodLock, executePeriodUnlock } from "./periods";
+import { executeReversal, reversalPayload } from "./reverse";
 
 type Executor = { actor: Actor; clock: Clock; actorRole: Role | null };
 type Executed =
@@ -71,6 +72,11 @@ const OPERATIONS: { [K in FinanceOperation]: Operation<never> } = {
     payload: manualEntryPayload,
     execute: (tx, ctx, payload, request) =>
       executeManualEntry(tx, ctx, payload, request),
+  }),
+  reversal: operation({
+    payload: reversalPayload,
+    execute: (tx, ctx, payload, request) =>
+      executeReversal(tx, ctx, payload, request),
   }),
 };
 
@@ -310,6 +316,16 @@ function summary(request: FinanceApprovalRow) {
       description: parsed.data.description,
       lines,
       totalMinor: checked.ok ? checked.totalMinor : null,
+    } as const;
+  }
+  if (request.operation === "reversal") {
+    const parsed = reversalPayload.safeParse(request.payload);
+    if (!parsed.success) return { kind: "unknown" } as const;
+    return {
+      kind: "reversal",
+      seq: parsed.data.seq,
+      description: parsed.data.description,
+      totalMinor: BigInt(parsed.data.totalMinor),
     } as const;
   }
   if (

@@ -103,5 +103,8 @@ export const config = {
     "/organisation/:path*",
     "/consent/:path*",
     "/donate/checkout/:path*",
+    "/api/files/:path*",
+    "/api/certificates/:path*",
+    "/api/admin/:path*",
   ],
 };

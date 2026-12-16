@@ -16,6 +16,7 @@ describe("fieldsFromForm", () => {
         ["name", "Paws"],
         ["theme", "Kindness"],
         ["welfareMessage", "Water and shade"],
+        ["eligibility", "Open to students in India"],
         ["rules", "One entry each"],
         ["permittedMaterials", "Crayons"],
         ["duration", "2 hours"],
@@ -47,6 +48,7 @@ describe("fieldsFromForm", () => {
       name: "Paws",
       theme: "Kindness",
       welfareMessage: "Water and shade",
+      eligibility: "Open to students in India",
       rules: "One entry each",
       permittedMaterials: "Crayons",
       duration: "2 hours",
@@ -95,6 +97,27 @@ describe("fieldsFromForm", () => {
       shortlistPerCategory: Number.NaN,
       physicalArtwork: { kind: "some" },
     });
+  });
+
+  it("preserves age group ids submitted in hidden inputs and omits blank ones for newly added rows", () => {
+    const id = "01938a00-0000-7000-8000-0000000000aa";
+    const fields = fieldsFromForm(
+      form([
+        ["ageGroup.id", id],
+        ["ageGroup.label", "Juniors"],
+        ["ageGroup.minAge", "5"],
+        ["ageGroup.maxAge", "8"],
+        ["ageGroup.id", ""],
+        ["ageGroup.label", "Seniors"],
+        ["ageGroup.minAge", "9"],
+        ["ageGroup.maxAge", "12"],
+      ])
+    );
+
+    expect(fields.ageGroups).toEqual([
+      { id, label: "Juniors", minAge: 5, maxAge: 8 },
+      { label: "Seniors", minAge: 9, maxAge: 12 },
+    ]);
   });
 
   it("reads no participation, no discipline and no category as none", () => {

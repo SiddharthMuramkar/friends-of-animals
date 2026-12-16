@@ -20,7 +20,7 @@ import { type Sticker, StickerScatter } from "@/components/art/sticker-scatter";
 import { BadgeConstellation } from "@/components/showcase/badge-constellation";
 import { CertificatePreview } from "@/components/showcase/certificate-preview";
 import { cachedNow } from "@/components/showcase/clock";
-import { fromSample } from "@/components/competitions/model";
+import type { CompetitionView } from "@/components/competitions/model";
 import { CompetitionCard } from "@/components/showcase/competition-card";
 import { ArtworkCards } from "./gallery/_artwork";
 import { as } from "@/server/app";
@@ -36,11 +36,8 @@ import { ButtonLink } from "@/components/site/button-link";
 import { Eyebrow, SectionHeading } from "@/components/site/heading";
 import { ExplainState } from "@/components/site/explain-state";
 import { Photo } from "@/components/site/photo";
-import { SampleTag } from "@/components/site/sample-tag";
 import { Section } from "@/components/site/section";
 import { type TileHue, TileMarker } from "@/components/site/tile";
-import { getSampleCompetitions } from "@/content/sample";
-import { homeCompetitions } from "@/content/sample/selectors";
 import type { SiteImageId } from "@/lib/images";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
@@ -56,12 +53,17 @@ import {
 } from "@/server/modules/cms/site-pages";
 import { loadLatestPublishedPosts } from "@/server/modules/cms/posts/loaders";
 import {
+  liveHomeCompetitions,
+  publishedHomeCompetitions,
+} from "./competitions/_lib/public-reads";
+import {
   liveHomeEvents,
   publishedHomeEvents,
 } from "./events/_lib/public-reads";
 
 import {
   activeAnnouncement,
+  homeCompetitions,
   type HomeLayout,
   type HomeSectionKey,
   openAnnouncement,
@@ -93,12 +95,14 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-async function Announcement() {
+async function Announcement({
+  competitions,
+}: {
+  competitions: readonly CompetitionView[];
+}) {
   const t = await getTranslations("home.announcement");
-  const a = activeAnnouncement(
-    openAnnouncement(getSampleCompetitions()),
-    await cachedNow()
-  );
+  const now = await cachedNow();
+  const a = activeAnnouncement(openAnnouncement(competitions, now), now);
   if (!a) return null;
   return (
     <aside
@@ -106,7 +110,6 @@ async function Announcement() {
       className="bg-yellow-100 text-neutral-900 dark:bg-yellow-950 dark:text-yellow-50"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm sm:px-6 sm:text-base">
-        <SampleTag />
         <p className="flex items-start gap-2 font-semibold sm:items-center">
           <Megaphone
             aria-hidden="true"
@@ -115,7 +118,7 @@ async function Announcement() {
           {t("text", { name: a.name, closes: new Date(a.expiresAt) })}
         </p>
         <SiteLink
-          href={`/competitions/${a.slug}`}
+          href={slugHref("competition", a.slug)}
           className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4"
         >
           {t("link")}
@@ -130,6 +133,7 @@ async function Announcement() {
 // content so there are never two competing radio groups during streaming.
 type BlockProps = HomePage & {
   events: readonly PublicEvent[];
+  competitions: readonly CompetitionView[];
   streamingFallback?: true;
 };
 
@@ -317,9 +321,9 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
   );
 }
 
-async function Competitions() {
+async function Competitions({ competitions }: BlockProps) {
   const t = await getTranslations("home.competitions");
-  const list = homeCompetitions(getSampleCompetitions());
+  const list = homeCompetitions(competitions);
   return (
     <Section labelledBy="home-comps" width="wide" hue="pink">
       <SectionHeading
@@ -335,7 +339,7 @@ async function Competitions() {
             {list.map((c) => (
               <li key={c.slug} className="flex">
                 <CompetitionCard
-                  competition={fromSample(c)}
+                  competition={c}
                   headingLevel={3}
                   className="w-full"
                 />
@@ -706,6 +710,7 @@ const SECTIONS: Record<
 function HomeContent(page: BlockProps) {
   return (
     <>
+      <Announcement competitions={page.competitions} />
       {page.preview ? (
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <CmsDraftPreview {...page.preview} />
@@ -722,17 +727,22 @@ function HomeContent(page: BlockProps) {
 }
 
 async function loadLiveHome(): Promise<BlockProps> {
-  const [page, events] = await Promise.all([loadHomePage(), liveHomeEvents()]);
-  return { ...page, events };
+  const [page, events, competitions] = await Promise.all([
+    loadHomePage(),
+    liveHomeEvents(),
+    liveHomeCompetitions(),
+  ]);
+  return { ...page, events, competitions };
 }
 
 async function loadPublishedHome(): Promise<BlockProps | null> {
-  const [page, events] = await Promise.all([
+  const [page, events, competitions] = await Promise.all([
     loadPublishedHomePage(),
     publishedHomeEvents(),
+    publishedHomeCompetitions(),
   ]);
-  if (!page || events === null) return null;
-  return { ...page, events };
+  if (!page || events === null || competitions === null) return null;
+  return { ...page, events, competitions };
 }
 
 // The hero and sections come from the published home document. The static
@@ -742,15 +752,17 @@ async function loadPublishedHome(): Promise<BlockProps | null> {
 // the document streams in at request time (see Live).
 export default function Page() {
   return (
-    <>
-      <Announcement />
-      <Live<BlockProps>
-        fallback={{ ...seedHomePage(), events: [], streamingFallback: true }}
-        load={loadLiveHome}
-        published={loadPublishedHome}
-      >
-        {(page) => <HomeContent {...page} />}
-      </Live>
-    </>
+    <Live<BlockProps>
+      fallback={{
+        ...seedHomePage(),
+        events: [],
+        competitions: [],
+        streamingFallback: true,
+      }}
+      load={loadLiveHome}
+      published={loadPublishedHome}
+    >
+      {(page) => <HomeContent {...page} />}
+    </Live>
   );
 }

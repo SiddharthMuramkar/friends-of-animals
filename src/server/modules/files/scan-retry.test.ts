@@ -121,8 +121,9 @@ describe("a scanner outage", () => {
       ok: false,
       error: "file_not_ready",
     });
-    expect(await h.as(owner).getFileDownloadUrl({ fileId })).toMatchObject({
-      ok: true,
+    expect(await h.as(owner).getFileDownloadUrl({ fileId })).toEqual({
+      ok: false,
+      error: "file_not_ready",
     });
 
     h.clock.advance({ seconds: 30 });

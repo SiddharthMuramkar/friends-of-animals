@@ -51,6 +51,7 @@ describe("certificate types", () => {
       "finalist",
       "winner",
       "runner_up",
+      "special_mention",
       "volunteer_service",
     ]);
   });

@@ -25,8 +25,14 @@ import type {
   Participation,
   PhysicalArtwork,
   PublicCompetition,
+  PublicRubric,
 } from "@/server/modules/competitions";
 import type { PublicCompetitionTerms } from "@/server/modules/competitions/terms";
+import {
+  DEFAULT_DOCUMENT_RULE,
+  DEFAULT_IMAGE_RULE,
+  DEFAULT_VIDEO_RULE,
+} from "@/server/modules/entries/domain/upload-rules";
 
 export type { CompetitionStatus, Discipline, KeyDateKind, ParticipationRoute };
 export { DISCIPLINES } from "@/content/sample/model";
@@ -183,15 +189,53 @@ export type FileRule = {
   maxWords?: number;
 };
 
+const BYTES_PER_MB = 1024 * 1024;
+const maxMbOf = (rule: { maxBytes: number }) => rule.maxBytes / BYTES_PER_MB;
+
 /** Default file rules for each discipline. */
 const FILE_RULES: Record<Discipline, Omit<FileRule, "discipline">> = {
-  DRAWING: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  PAINTING: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  ART: { types: "image", files: "art", maxMb: 20, minPx: 1200 },
-  CRAFT: { types: "image", files: "craft", maxMb: 20, minPx: 1200 },
-  PHOTOGRAPHY: { types: "image", files: "one", maxMb: 20, minPx: 2000 },
-  ESSAY: { types: "essay", files: "one", maxMb: 10, maxWords: 1000 },
-  VIDEOGRAPHY: { types: "video", files: "one", maxMb: 500, minPx: 720 },
+  DRAWING: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  PAINTING: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  ART: {
+    types: "image",
+    files: "art",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  CRAFT: {
+    types: "image",
+    files: "craft",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 1200,
+  },
+  PHOTOGRAPHY: {
+    types: "image",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_IMAGE_RULE),
+    minPx: 2000,
+  },
+  ESSAY: {
+    types: "essay",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_DOCUMENT_RULE),
+    maxWords: 1000,
+  },
+  VIDEOGRAPHY: {
+    types: "video",
+    files: "one",
+    maxMb: maxMbOf(DEFAULT_VIDEO_RULE),
+    minPx: 720,
+  },
 };
 
 export function fileRules(disciplines: readonly Discipline[]): FileRule[] {
@@ -226,9 +270,25 @@ function termsView(terms: PublicCompetitionTerms): CompetitionTermsView {
   };
 }
 
+/** One criterion of a competition's published judging rubric. */
+export type CompetitionRubricCriterionView = {
+  label: string;
+  description: string;
+  weight: number;
+  minScore: number;
+  maxScore: number;
+};
+
+/** One discipline's published judging rubric, as its page shows it. */
+export type CompetitionRubricView = {
+  discipline: Discipline;
+  criteria: readonly CompetitionRubricCriterionView[];
+};
+
 /** What a competition's page shows: the card, and the rest of its rules. */
 export type CompetitionView = CompetitionCardModel & {
   welfareMessage: string;
+  eligibility: string | null;
   categories: readonly { discipline: Discipline; ageGroup: string }[];
   /** YYYY-MM-DD: ages count on this day. */
   ageCutoffDate: string;
@@ -243,6 +303,8 @@ export type CompetitionView = CompetitionCardModel & {
   auctionPermitted: boolean;
   /** Null when the read carries none. */
   terms: CompetitionTermsView | null;
+  /** Published judging rubrics in discipline order; empty when none are published. */
+  rubrics: readonly CompetitionRubricView[];
 };
 
 const KEY_DATE_KIND: Record<StoredKeyDateKind, KeyDateKind> = {
@@ -283,7 +345,10 @@ const ROUTES: Record<Participation, CompetitionCardModel["routes"]> = {
  * read has them.
  */
 export function fromPublic(
-  c: PublicCompetition & { terms?: PublicCompetitionTerms }
+  c: PublicCompetition & {
+    terms?: PublicCompetitionTerms;
+    rubrics?: readonly PublicRubric[];
+  }
 ): CompetitionView {
   const disciplines = c.disciplines.map(toDiscipline);
   return {
@@ -305,6 +370,7 @@ export function fromPublic(
       at: d.at.toISOString(),
     })),
     welfareMessage: c.welfareMessage,
+    eligibility: c.eligibility,
     categories: c.categories.map((cat) => ({
       discipline: toDiscipline(cat.discipline),
       ageGroup: cat.ageGroup,
@@ -320,6 +386,11 @@ export function fromPublic(
     publicDisplay: c.publicDisplay,
     auctionPermitted: c.auctionPermitted,
     terms: c.terms ? termsView(c.terms) : null,
+    rubrics:
+      c.rubrics?.map((r) => ({
+        discipline: toDiscipline(r.discipline),
+        criteria: r.criteria.map((criterion) => ({ ...criterion })),
+      })) ?? [],
   };
 }
 

@@ -145,14 +145,32 @@ describe("sendToContact in production", () => {
     expect(resend.accepted).toHaveLength(1);
   });
 
-  it("refuses any other template without calling Resend", async () => {
+  it("suppresses any other template without calling Resend or retrying", async () => {
     const { h, deps, resend } = await productionEmail();
     const sent = await message(h, { phone: null });
+
+    expect(await sendToContact(deps, sent, false)).toBeNull();
+    expect(resend.requests).toEqual([]);
+    expect(await rows(h)).toContainEqual(
+      expect.objectContaining({
+        channel: "email",
+        status: "suppressed",
+        reason: "email_disabled",
+      })
+    );
+  });
+
+  it("still retries when production has no email provider configured", async () => {
+    const h = await createHarness();
+    const deps = {
+      ...h.deps,
+      email: emailSenderFor("production", h, {}),
+    };
+    const sent = await message(h, { route: donation, phone: null });
 
     expect(await sendToContact(deps, sent, false)).toBeInstanceOf(
       EmailNotConfiguredError
     );
-    expect(resend.requests).toEqual([]);
   });
 });
 

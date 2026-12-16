@@ -149,6 +149,19 @@ describe("school-route use", () => {
       changed: true,
     });
     expect(await publicUse(h.deps, { ...scope, use: "gallery" })).toBeNull();
+    h.clock.advance({ minutes: 1 });
+    await h.db.insert(consentEvent).values({
+      ...event,
+      id: uuidv7(h.clock.now()),
+      purpose: "participation",
+      documentId: null,
+      method: "staff_recorded",
+      action: "withdrawn",
+      occurredAt: h.clock.now(),
+    });
+    expect(await publicUse(h.deps, { ...scope, use: "auction" })).toEqual({
+      name: "Aanya R.",
+    });
     expect(
       await coordinator.listSignedFormsForRegistration(formScope)
     ).toMatchObject({

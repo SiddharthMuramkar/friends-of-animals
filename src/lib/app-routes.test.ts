@@ -20,6 +20,7 @@ import {
   entryDetailPath,
   guardianChildPath,
   institutionCompetitionsPath,
+  INSTITUTION_CERTIFICATES,
   institutionRegistrationPath,
   isNonProductionPath,
   newStudentPath,
@@ -349,6 +350,8 @@ describe("isSignedInPath", () => {
   it("covers the institution pages and the admin area", () => {
     expect(isSignedInPath(APP_ROUTES.institutionRegister)).toBe(true);
     expect(isSignedInPath(APP_ROUTES.myInstitution)).toBe(true);
+    expect(isSignedInPath(INSTITUTION_CERTIFICATES)).toBe(true);
+    expect(isSignedInPage(INSTITUTION_CERTIFICATES)).toBe(true);
     expect(
       isSignedInPath(
         adminInstitutionPath("01938a00-0000-7000-8000-000000001001")

@@ -7,6 +7,18 @@ import {
   missingOrgFacts,
   type OrgFacts,
 } from "@/server/modules/cms/domain/org-facts";
+import {
+  checkEndpointIpAllowance,
+  tooManyRequestsResponse,
+  type EndpointRateLimit,
+} from "@/server/modules/public-forms/endpoint-rate-limit";
+
+/** Generous per-IP limit for health checks (2 req/s average over a minute). */
+export const HEALTH_RATE_LIMIT = {
+  form: "api_health",
+  max: 120,
+  windowMs: 60_000,
+} as const;
 
 // GET /api/health checks deployment readiness and manual diagnosis.
 // The routine uptime monitor uses the DB-free /verify page.
@@ -43,10 +55,27 @@ async function factsReadiness(
 export async function healthResponse({
   db,
   orgFacts,
+  request,
+  rateLimit,
 }: {
   db: AppDb;
   orgFacts?: () => Promise<OrgFacts>;
+  request?: Request;
+  rateLimit?: EndpointRateLimit;
 }): Promise<Response> {
+  if (request && rateLimit) {
+    const allowance = await checkEndpointIpAllowance(request, {
+      db,
+      hash: rateLimit.hash,
+      form: HEALTH_RATE_LIMIT.form,
+      max: rateLimit.max ?? HEALTH_RATE_LIMIT.max,
+      windowMs: rateLimit.windowMs ?? HEALTH_RATE_LIMIT.windowMs,
+      now: rateLimit.now,
+    });
+    if (!allowance.ok) {
+      return tooManyRequestsResponse(allowance.retryAfterSeconds);
+    }
+  }
   const started = performance.now();
   try {
     await db.execute(sql`select 1`);

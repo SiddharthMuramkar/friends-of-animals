@@ -12,6 +12,7 @@ import {
   type OrgFacts,
   unconfirmedOrgFacts,
 } from "@/server/modules/cms/domain/org-facts";
+import { fieldCryptoFor } from "@/server/crypto/keys";
 import { createTestDb } from "@/test/db";
 
 import { healthResponse } from "./_lib/health-response";
@@ -170,6 +171,65 @@ describe("GET /api/health", () => {
       expect(logged.mock.calls).toEqual([
         ["Health check: the organisation facts read failed: Error"],
       ]);
+    });
+  });
+
+  describe("rate limiting", () => {
+    const hash = fieldCryptoFor({ APP_ENV: "local" }).blindIndex;
+    const now = () => new Date("2026-12-16T10:00:00Z");
+    const getFrom = (ip: string) =>
+      new Request("https://friendsofanimals.dev/api/health", {
+        headers: { "x-forwarded-for": ip },
+      });
+
+    it("returns 429 after the per-IP limit while allowing normal traffic and other IPs", async () => {
+      const db = await openDatabase();
+      const rateLimit = { hash, now, max: 3, windowMs: 60_000 };
+
+      for (let i = 0; i < 3; i += 1) {
+        const ok = await healthResponse({
+          db,
+          request: getFrom("203.0.113.10"),
+          rateLimit,
+        });
+        expect(ok.status).toBe(200);
+      }
+
+      const blocked = await healthResponse({
+        db,
+        request: getFrom("203.0.113.10"),
+        rateLimit,
+      });
+      expect(blocked.status).toBe(429);
+      expect(blocked.headers.get("cache-control")).toBe("no-store");
+      expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+
+      const otherIp = await healthResponse({
+        db,
+        request: getFrom("203.0.113.11"),
+        rateLimit,
+      });
+      expect(otherIp.status).toBe(200);
+    });
+
+    it("fails open on rate limiting and still answers 503 when the database is down", async () => {
+      const db = await createTestDb();
+      await db.$client.close();
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      const response = await healthResponse({
+        db,
+        request: getFrom("203.0.113.10"),
+        rateLimit: { hash, now, max: 3, windowMs: 60_000 },
+      });
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.json()).toEqual({
+        status: "error",
+        db: { ok: false },
+      });
+      expect(logged).toHaveBeenCalledTimes(1);
     });
   });
 });

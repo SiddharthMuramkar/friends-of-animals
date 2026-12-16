@@ -5,6 +5,7 @@ import {
   Megaphone,
   PencilLine,
   Plus,
+  UsersRound,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -21,6 +22,7 @@ import { DomainError } from "@/server/errors";
 
 import { CompetitionsDenied, StatusChip } from "./_components/admin-states";
 import { announcementsHref } from "./[id]/announcements/_lib/href";
+import { duplicatesHref } from "./[id]/duplicates/_lib/href";
 import { rubricsHref } from "./[id]/rubrics/_lib/href";
 import { competitionHref } from "./_lib/href";
 
@@ -171,6 +173,16 @@ async function CompetitionList() {
                         <span aria-hidden="true">{t("announcements")}</span>
                         <span className="sr-only">
                           {t("announcementsLabel", { name: competition.name })}
+                        </span>
+                      </ButtonLink>
+                      <ButtonLink
+                        href={duplicatesHref(competition.id)}
+                        variant="secondary"
+                      >
+                        <UsersRound aria-hidden="true" />
+                        <span aria-hidden="true">{t("duplicates")}</span>
+                        <span className="sr-only">
+                          {t("duplicatesLabel", { name: competition.name })}
                         </span>
                       </ButtonLink>
                     </>

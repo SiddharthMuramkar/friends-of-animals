@@ -1,7 +1,7 @@
 // Who may open a file, and how it is served. The policy (`can()`) says who
-// may read a file at all; this adds what the file's status allows: only the
-// uploader sees a file before its scan passes, and nobody ever gets a
-// quarantined, rejected or deleted one.
+// may read a file at all; this adds what the file's status allows: nobody
+// opens a file before its scan passes, and nobody ever gets a quarantined,
+// rejected or deleted one.
 
 import type { FileStatus } from "./file-status";
 import type { FilePurpose } from "./purposes";
@@ -21,11 +21,6 @@ const NEVER_DELIVERED: ReadonlySet<FileStatus> = new Set([
   "deleted",
 ]);
 
-const AWAITING_SCAN: ReadonlySet<FileStatus> = new Set([
-  "uploaded",
-  "scanning",
-]);
-
 /**
  * Whether a signed URL may be issued. `authorized` is the policy's answer for
  * this actor and file; it is checked first, so a caller it refuses learns
@@ -33,11 +28,9 @@ const AWAITING_SCAN: ReadonlySet<FileStatus> = new Set([
  */
 export function deliveryDecision({
   status,
-  isOwner,
   authorized,
 }: {
   status: FileStatus;
-  isOwner: boolean;
   authorized: boolean;
 }): DeliveryDecision {
   if (!authorized) return { allow: false, reason: "forbidden" };
@@ -45,7 +38,6 @@ export function deliveryDecision({
     return { allow: false, reason: "file_unavailable" };
   }
   if (status === "clean") return { allow: true };
-  if (AWAITING_SCAN.has(status) && isOwner) return { allow: true };
   return { allow: false, reason: "file_not_ready" };
 }
 

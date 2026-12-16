@@ -5,12 +5,12 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
-import { env } from "@/env";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { DEFAULT_FIELDS } from "@/server/modules/competitions/fields";
-import { isFilePurposeAvailable } from "@/server/modules/files/domain/purposes";
+import { disciplineOffered } from "@/server/modules/files/domain/capabilities";
 
 import { CompetitionsDenied } from "../_components/admin-states";
 import { CompetitionForm } from "../_components/competition-form";
@@ -73,7 +73,7 @@ async function NewCompetition() {
         }}
         labels={rawCopy(t, "form")}
         vocabulary={rawCopy(t, "vocabulary")}
-        videoEnabled={isFilePurposeAvailable("entry_video", env().APP_ENV)}
+        videoEnabled={disciplineOffered(productionDeps().files, "videography")}
         problemLabel={callout("danger")}
         submit={{ label: t("form.create"), pending: t("form.creating") }}
       />

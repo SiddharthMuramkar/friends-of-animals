@@ -35,6 +35,7 @@
 import { and, eq, isNotNull, ne } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
+import type { Role } from "../../access/domain/roles";
 import { recordAudit } from "../../audit/record";
 import type { AppDb } from "../../db/app-db";
 import {
@@ -63,6 +64,13 @@ import {
   recordChildParticipation,
   recordRegistrationConsents,
 } from "../consent";
+import { appendConsentEvent } from "../consent/consents";
+import { currentConsent } from "../consent/domain/consent-state";
+import {
+  latestDocument,
+  lockProfileSubject,
+  subjectEvents,
+} from "../consent/repository";
 import {
   formatIsoDate,
   type CalendarDate,
@@ -394,6 +402,15 @@ async function registerOnce(
             given.has(document.documentId)
           ),
         });
+        const messagesDocument = await latestDocument(tx, "messages");
+        if (messagesDocument && given.has(messagesDocument.id)) {
+          await recordRegistrationConsents(tx, ctx, {
+            userId,
+            documents: [
+              { purpose: "messages", documentId: messagesDocument.id },
+            ],
+          });
+        }
       }
       if (participationTicked && participation) {
         await recordChildParticipation(tx, ctx, {
@@ -403,6 +420,20 @@ async function registerOnce(
           documentId: participation.documentId,
           actorRole,
         });
+      }
+      if (subject.kind === "child") {
+        const communicationsDocument = await latestDocument(
+          tx,
+          "communications"
+        );
+        if (communicationsDocument && given.has(communicationsDocument.id)) {
+          await recordChildCommunications(tx, ctx, {
+            profileId: saved.id,
+            guardianUserId: userId,
+            documentId: communicationsDocument.id,
+            actorRole,
+          });
+        }
       }
       if (askGuardian) await askGuardian(saved.id);
       await recordAudit(tx, ctx, {
@@ -429,6 +460,45 @@ async function registerOnce(
       };
     }
   );
+}
+
+/**
+ * Records the optional communications consent a verified guardian ticked
+ * while registering their child, against the current published document
+ * version. Already given on that version, it records nothing again.
+ */
+async function recordChildCommunications(
+  tx: AppDb,
+  ctx: Pick<UseCaseContext, "db" | "clock" | "actor">,
+  input: {
+    profileId: string;
+    guardianUserId: string;
+    documentId: string;
+    actorRole: Role | null;
+  }
+): Promise<void> {
+  const subject = {
+    type: "participant_profile",
+    id: input.profileId,
+  } as const;
+  await lockProfileSubject(tx, input.profileId);
+  const state = currentConsent(
+    await subjectEvents(tx, subject, "communications", null),
+    "id"
+  );
+  if (state.status === "given" && state.documentId === input.documentId) {
+    return;
+  }
+  await appendConsentEvent(tx, ctx, state, {
+    subject,
+    giverUserId: input.guardianUserId,
+    purpose: "communications",
+    action: "given",
+    documentId: input.documentId,
+    method: "web_form",
+    competitionId: null,
+    actorRole: input.actorRole,
+  });
 }
 
 /** The member's own profile, created the first time, with the form's details. */

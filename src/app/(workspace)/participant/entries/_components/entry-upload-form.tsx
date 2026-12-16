@@ -10,6 +10,7 @@ import {
 } from "@/components/form";
 import { buttonStyles } from "@/components/site/button-styles";
 import { entryDetailPath } from "@/lib/app-routes";
+import { readVideoLength } from "@/lib/video-length";
 import type { Discipline } from "@/server/modules/competitions/domain/vocabulary";
 import { ENTRY_TEXT_LIMITS } from "@/server/modules/entries/domain/entry-text";
 import {
@@ -123,31 +124,65 @@ function ImagePreview({ file, alt }: { file: File; alt: string }) {
   );
 }
 
-/**
- * A video's length as this browser can read it, in milliseconds, or null
- * when it can't (Chrome and Firefox can't decode HEVC, a phone's usual
- * codec): the server and worker-media decide then.
- */
-function readVideoLength(file: File): Promise<number | null> {
-  return new Promise((resolve) => {
-    const video = document.createElement("video");
-    const objectUrl = URL.createObjectURL(file);
-    const done = (length: number | null) => {
-      video.removeAttribute("src");
-      URL.revokeObjectURL(objectUrl);
-      resolve(length);
-    };
-    video.preload = "metadata";
-    video.muted = true;
-    video.onloadedmetadata = () =>
-      done(
-        Number.isFinite(video.duration)
-          ? Math.round(video.duration * 1000)
-          : null
-      );
-    video.onerror = () => done(null);
-    video.src = objectUrl;
-  });
+export type EntrySubmitDeps = {
+  submitEssay: typeof submitEssayTextAction;
+  upload: EntryUploadSteps;
+};
+
+export type EntrySubmitOutcome =
+  | { ok: true; entryCode: string }
+  | { ok: false; error: FormError };
+
+function fieldText(data: FormData, name: keyof EntryText): string {
+  const value = data.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+/** Submits a validated entry form (typed essay or file upload), sending any optional statement. */
+export async function sendEntrySubmission(
+  input: {
+    registrationId: string;
+    discipline: Discipline;
+    typing: boolean;
+    data: FormData;
+    essayText: string;
+    file?: File;
+    rule: UploadRule;
+    durationMs: Promise<number | null> | null;
+    upload: UploadMemory;
+  },
+  deps: EntrySubmitDeps = { submitEssay: submitEssayTextAction, upload: STEPS }
+): Promise<EntrySubmitOutcome> {
+  const title = fieldText(input.data, "title");
+  const description = fieldText(input.data, "description");
+  const statement = fieldText(input.data, "statement");
+  if (input.typing) {
+    return deps
+      .submitEssay({
+        registrationId: input.registrationId,
+        discipline: input.discipline,
+        title,
+        description,
+        statement,
+        essay: input.essayText,
+      })
+      .catch(() => ({ ok: false, error: "unknown" }) as const);
+  }
+  return runEntryUpload(
+    input.upload,
+    {
+      registrationId: input.registrationId,
+      discipline: input.discipline,
+      file: input.file!,
+      ...(input.rule.kind === "video"
+        ? { durationMs: await (input.durationMs ?? null) }
+        : {}),
+      title,
+      description,
+      statement,
+    },
+    deps.upload
+  );
 }
 
 const TYPED_ERRORS: ReadonlySet<FormError> = new Set([
@@ -238,10 +273,6 @@ export function EntryUploadForm({
     if (busy || !discipline) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    const fieldText = (name: keyof EntryText) => {
-      const value = data.get(name);
-      return typeof value === "string" ? value.trim() : "";
-    };
     const focus = (name: string) => {
       const input = form.elements.namedItem(name);
       if (input instanceof HTMLElement) input.focus();
@@ -250,8 +281,8 @@ export function EntryUploadForm({
       focus("entry-file");
       return;
     }
-    const title = fieldText("title");
-    const description = fieldText("description");
+    const title = fieldText(data, "title");
+    const description = fieldText(data, "description");
     setError(undefined);
     if (!title || !description) {
       const field = !title ? "title" : "description";
@@ -271,31 +302,17 @@ export function EntryUploadForm({
     setRequiredField(undefined);
     setBusy(true);
     try {
-      const statement = format === "essay" ? "" : fieldText("statement");
-      const outcome = typing
-        ? await submitEssayTextAction({
-            registrationId,
-            discipline,
-            title,
-            description,
-            statement,
-            essay: essayText,
-          }).catch(() => ({ ok: false, error: "unknown" }) as const)
-        : await runEntryUpload(
-            upload.current,
-            {
-              registrationId,
-              discipline,
-              file: file!,
-              ...(rule.kind === "video"
-                ? { durationMs: await (measuring.current ?? null) }
-                : {}),
-              title,
-              description,
-              statement,
-            },
-            STEPS
-          );
+      const outcome = await sendEntrySubmission({
+        registrationId,
+        discipline,
+        typing,
+        data,
+        essayText,
+        file,
+        rule,
+        durationMs: measuring.current,
+        upload: upload.current,
+      });
       if (outcome.ok) {
         window.location.assign(doneHref ?? entryDetailPath(outcome.entryCode));
       } else {
@@ -407,16 +424,14 @@ export function EntryUploadForm({
             </div>
           </fieldset>
         ) : null}
-        {format !== "essay" ? (
-          <TextAreaField
-            id="entry-statement"
-            name="statement"
-            label={copy.statement}
-            defaultValue={text?.statement ?? undefined}
-            maxLength={ENTRY_TEXT_LIMITS.statement}
-            rows={4}
-          />
-        ) : null}
+        <TextAreaField
+          id="entry-statement"
+          name="statement"
+          label={copy.statement}
+          defaultValue={text?.statement ?? undefined}
+          maxLength={ENTRY_TEXT_LIMITS.statement}
+          rows={4}
+        />
         {typing ? (
           <div className="flex flex-col gap-2">
             <TextAreaField

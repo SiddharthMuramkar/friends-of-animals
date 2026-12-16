@@ -434,6 +434,7 @@ async function childFacts(
       loginUserId: participantProfile.loginUserId,
       schoolName: participantProfile.schoolName,
       city: participantProfile.city,
+      country: participantProfile.country,
     })
     .from(participantProfile)
     .where(eq(participantProfile.id, childId));
@@ -494,15 +495,15 @@ export async function publicUse(
     fullName: child.fullName,
     schoolName: child.schoolName,
     city: child.city,
+    country: child.country,
   };
   if (isAdultAt(child.dateOfBirth, registration.createdAt)) {
     const userId =
       child.ownerKind === "self" ? child.ownerUserId : child.loginUserId;
     if (userId === null) return null;
+    const offered = offeredPurposes(found.setup);
     const purpose = publicationPurposeFor(use);
-    const offer = offeredPurposes(found.setup).find(
-      (choice) => choice.purpose === purpose
-    );
+    const offer = offered.find((choice) => choice.purpose === purpose);
     if (!offer) return null;
     const state = currentConsent(
       await subjectEvents(
@@ -515,11 +516,38 @@ export async function publicUse(
     );
     if (state.status !== "given" || state.documentId !== offer.document.id)
       return null;
-    return resolvePublicCredit(
-      { ...person, minor: false },
-      use,
-      new Set([purpose])
+    const given = new Set<GuardianPurpose>([purpose]);
+    for (const extra of ["display_school", "display_city"] as const) {
+      const extraOffer = offered.find((choice) => choice.purpose === extra);
+      if (!extraOffer) continue;
+      const extraState = currentConsent(
+        await subjectEvents(
+          ctx.db,
+          { type: "user", id: userId },
+          extra,
+          competitionId,
+          userId
+        )
+      );
+      if (
+        extraState.status === "given" &&
+        extraState.documentId === extraOffer.document.id
+      ) {
+        given.add(extra);
+      }
+    }
+    return resolvePublicCredit({ ...person, minor: false }, use, given);
+  }
+
+  // Auction credit follows its own separate consent.
+  if (use !== "auction") {
+    const [latestParticipation] = await subjectEvents(
+      ctx.db,
+      { type: "participant_profile", id: profileId },
+      "participation",
+      competitionId
     );
+    if (latestParticipation?.action === "withdrawn") return null;
   }
 
   if (child.ownerKind === "institution") {
@@ -630,6 +658,7 @@ export async function childConsents(
       fullName: child.fullName,
       schoolName: child.schoolName,
       city: child.city,
+      country: child.country,
     },
     competitions,
     states: (competitionId, purpose) =>

@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import {
   Breadcrumbs,
   type BreadcrumbLink,
 } from "@/components/site/breadcrumbs";
 import { ROUTES } from "@/lib/routes";
+import { pageMetadata } from "@/lib/seo";
+import { ShareButton } from "@/components/share-button";
 import { SiteLink } from "@/components/site/site-link";
 import { Suspense } from "react";
 import { connection } from "next/server";
@@ -17,9 +20,24 @@ import { ArtworkDetails } from "../_artwork";
 export function generateStaticParams() {
   return [{ itemId: "__placeholder__" }];
 }
-export async function generateMetadata() {
-  const t = await getTranslations("gallery");
-  return { title: t("displayTitle"), robots: { index: false, follow: false } };
+export async function generateMetadata({
+  params,
+}: PageProps<"/gallery/[itemId]">): Promise<Metadata> {
+  const [{ itemId }, t] = await Promise.all([
+    params,
+    getTranslations("gallery.item.meta"),
+  ]);
+  return {
+    ...pageMetadata({
+      title: t("title"),
+      description: t("description"),
+      path: ROUTES.galleryItem.path.replace(
+        "[itemId]",
+        encodeURIComponent(itemId)
+      ),
+    }),
+    robots: { index: false, follow: false },
+  };
 }
 async function Item({ params }: PageProps<"/gallery/[itemId]">) {
   await connection();
@@ -43,13 +61,25 @@ async function Item({ params }: PageProps<"/gallery/[itemId]">) {
       <article className="mt-8 max-w-2xl rounded-3xl border-2 border-border bg-surface p-5 sm:p-6">
         <h2 className="text-h3 text-ink wrap-anywhere">{item.title}</h2>
         <ArtworkDetails item={item} priority />
-        <SiteLink
-          prefetch={false}
-          className={buttonStyles({ variant: "quiet", className: "mt-4" })}
-          href={`/gallery/${itemId}/report`}
-        >
-          {t("report")}
-        </SiteLink>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <ShareButton
+            title={t("item.meta.title")}
+            text={t("item.meta.description")}
+            labels={{
+              share: t("share.share"),
+              copyLink: t("share.copyLink"),
+              copied: t("share.copied"),
+              failed: t("share.failed"),
+            }}
+          />
+          <SiteLink
+            prefetch={false}
+            className={buttonStyles({ variant: "quiet" })}
+            href={`/gallery/${itemId}/report`}
+          >
+            {t("report")}
+          </SiteLink>
+        </div>
       </article>
     </>
   );

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_COMPETITIONS } from "@/content/sample";
 import { placeholder } from "@/lib/site";
 import type { PublicCompetition } from "@/server/modules/competitions";
+import { DEFAULT_VIDEO_RULE } from "@/server/modules/entries/domain/upload-rules";
 
 import {
   ageRange,
@@ -173,7 +174,8 @@ describe("fileRules", () => {
   it("uses the default size and resolution limits", () => {
     const [essay, video] = fileRules(["ESSAY", "VIDEOGRAPHY"]);
     expect(essay.maxMb).toBe(10);
-    expect(video.maxMb).toBe(500);
+    expect(video.maxMb).toBe(DEFAULT_VIDEO_RULE.maxBytes / (1024 * 1024));
+    expect(video.maxMb).toBe(200);
     expect(fileRules(["DRAWING"])[0].minPx).toBe(1200);
     expect(fileRules(["PHOTOGRAPHY"])[0].minPx).toBe(2000);
   });
@@ -194,6 +196,7 @@ describe("fromPublic", () => {
     name: "Neighbours on My Street",
     theme: "Show one kind thing you do for an animal on your street.",
     welfareMessage: "Watch from a distance.\n\nTell a grown-up.",
+    eligibility: null,
     status: "published",
     participation: "both",
     disciplines: ["drawing", "photography"],
@@ -247,6 +250,7 @@ describe("fromPublic", () => {
         { kind: "shortlistCloses", at: "2027-02-20T11:30:00.000Z" },
       ],
       welfareMessage: published.welfareMessage,
+      eligibility: null,
       categories: [
         { discipline: "DRAWING", ageGroup: "Group A" },
         { discipline: "DRAWING", ageGroup: "Group B" },
@@ -263,6 +267,7 @@ describe("fromPublic", () => {
       publicDisplay: true,
       auctionPermitted: false,
       terms: null,
+      rubrics: [],
     });
   });
 
@@ -321,6 +326,56 @@ describe("fromPublic", () => {
         },
       ],
     });
+    expect(JSON.parse(JSON.stringify(view))).toEqual(view);
+  });
+
+  it("maps published rubrics onto uppercase disciplines and survives JSON", () => {
+    const view = fromPublic({
+      ...published,
+      rubrics: [
+        {
+          discipline: "drawing",
+          criteria: [
+            {
+              label: "Theme",
+              description: "Kindness to street animals.",
+              weight: 60,
+              minScore: 0,
+              maxScore: 10,
+            },
+            {
+              label: "Effort",
+              description: "",
+              weight: 40,
+              minScore: 0,
+              maxScore: 10,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(view.rubrics).toEqual([
+      {
+        discipline: "DRAWING",
+        criteria: [
+          {
+            label: "Theme",
+            description: "Kindness to street animals.",
+            weight: 60,
+            minScore: 0,
+            maxScore: 10,
+          },
+          {
+            label: "Effort",
+            description: "",
+            weight: 40,
+            minScore: 0,
+            maxScore: 10,
+          },
+        ],
+      },
+    ]);
     expect(JSON.parse(JSON.stringify(view))).toEqual(view);
   });
 

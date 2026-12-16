@@ -87,10 +87,6 @@ export async function getFileDownloadUrl(
   }
   const decision = deliveryDecision({
     status: file.status,
-    isOwner:
-      !staffOnly &&
-      ctx.actor.kind === "user" &&
-      ctx.actor.userId === file.ownerUserId,
     authorized: policy.allowed,
   });
   if (!decision.allow) {

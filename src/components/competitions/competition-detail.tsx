@@ -2,6 +2,7 @@ import { Check, Mail, Minus } from "lucide-react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { RubricCriteriaTable } from "@/components/judging/rubric-criteria-table";
 import { CertificatePreview } from "@/components/showcase/certificate-preview";
 import { cachedNow } from "@/components/showcase/clock";
 import { JudgingPath } from "@/components/showcase/judging-path";
@@ -151,6 +152,26 @@ export async function CompetitionDetail({
   const isOpen = (d: Discipline, group: string) =>
     c.categories.some((x) => x.discipline === d && x.ageGroup === group);
   const artwork = c.physicalArtwork;
+  const groupRubricsByDiscipline =
+    c.rubrics.length > 1 || c.disciplines.length > 1;
+  const rubricHeadings = {
+    label: t("judgingCriteria.label"),
+    description: t("judgingCriteria.description"),
+    weight: t("judgingCriteria.weight"),
+    scores: t("judgingCriteria.scores"),
+  };
+  const rubricRows = (
+    criteria: CompetitionView["rubrics"][number]["criteria"]
+  ) =>
+    criteria.map((criterion) => ({
+      label: criterion.label,
+      description: criterion.description,
+      weight: t("judgingCriteria.weightValue", { weight: criterion.weight }),
+      scores: t("judgingCriteria.scoreRange", {
+        min: criterion.minScore,
+        max: criterion.maxScore,
+      }),
+    }));
 
   return (
     <>
@@ -333,6 +354,26 @@ export async function CompetitionDetail({
               </tbody>
             </table>
           </TableScroller>
+          {c.eligibility ? (
+            <div className="mt-8 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm">
+              <h3 id="eligibility-title" className="text-h4">
+                {t("eligibility.title")}
+              </h3>
+              <div className="mt-3 max-w-prose text-ink-muted">
+                <Paragraphs text={c.eligibility} />
+              </div>
+            </div>
+          ) : null}
+        </Section>
+      ) : c.eligibility ? (
+        <Section labelledBy="eligibility-title" hue={HUE} tone="tint">
+          <SectionHeading
+            id="eligibility-title"
+            title={t("eligibility.title")}
+          />
+          <div className="mt-4 max-w-prose text-ink-muted">
+            <Paragraphs text={c.eligibility} />
+          </div>
         </Section>
       ) : null}
 
@@ -493,6 +534,67 @@ export async function CompetitionDetail({
 
       <Section hue={HUE}>
         <JudgingPath />
+        {c.rubrics.length > 0 ? (
+          <section
+            aria-labelledby="judging-criteria-title"
+            className="mt-10 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm sm:p-8"
+          >
+            <h3
+              id="judging-criteria-title"
+              className="flex items-center gap-2.5 font-display text-h4 leading-tight"
+            >
+              <TileMarker hue="pink" />
+              {t("judgingCriteria.title")}
+            </h3>
+            <p className="mt-2 max-w-prose text-ink-muted">
+              {t("judgingCriteria.lead")}
+            </p>
+            {groupRubricsByDiscipline ? (
+              <div className="mt-6 flex flex-col gap-6">
+                {c.rubrics.map((r) => {
+                  const name = discipline(r.discipline);
+                  const headingId = `judging-criteria-${r.discipline}`;
+                  return (
+                    <article
+                      key={r.discipline}
+                      aria-labelledby={headingId}
+                      className="flex flex-col gap-3"
+                    >
+                      <h4
+                        id={headingId}
+                        className="font-display text-lead font-semibold text-ink"
+                      >
+                        {name}
+                      </h4>
+                      <RubricCriteriaTable
+                        id={`judging-criteria-table-${r.discipline}`}
+                        caption={t("judgingCriteria.caption", {
+                          discipline: name,
+                        })}
+                        headings={rubricHeadings}
+                        rows={rubricRows(r.criteria)}
+                      />
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="mt-6">
+                {c.rubrics.map((r) => (
+                  <RubricCriteriaTable
+                    key={r.discipline}
+                    id={`judging-criteria-table-${r.discipline}`}
+                    caption={t("judgingCriteria.caption", {
+                      discipline: discipline(r.discipline),
+                    })}
+                    headings={rubricHeadings}
+                    rows={rubricRows(r.criteria)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
         <QuoteFigure id="Q19" hue="green" size="md" className="mt-14" />
       </Section>
 

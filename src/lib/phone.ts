@@ -2,8 +2,10 @@
 // "+91 98765 43210", "098765 43210" and "9876543210" are one number: one
 // contact number and one blind index.
 //
-// Only Indian mobile contact numbers are accepted for now; they do not
-// identify a User at sign-in.
+// `parsePhoneNumber` accepts Indian mobile numbers only (for SMS / sign-in
+// contact rules). `parseInternationalPhoneNumber` and
+// `parsePhoneNumberForCountry` accept international E.164 contact numbers
+// outside India.
 
 /** A phone number in E.164 form, e.g. "+919876543210". */
 export type E164Phone = string & { readonly __brand: "E164Phone" };
@@ -13,6 +15,9 @@ export type PhoneParseResult =
   | { ok: false; reason: "invalid" | "unsupported_country" };
 
 const INVALID: PhoneParseResult = { ok: false, reason: "invalid" };
+
+/** E.164: leading '+', country code starting 1-9, 7 to 15 digits total. */
+const E164_DIGITS = /^\+[1-9]\d{6,14}$/;
 
 /**
  * Reads a phone number as a person types it: spaces, dashes, dots and
@@ -40,7 +45,53 @@ export function parsePhoneNumber(input: string): PhoneParseResult {
   return { ok: true, e164: `+91${national}` as E164Phone };
 }
 
-/** A number as people read it: "+91 98765 43210". */
+/**
+ * Reads an international E.164 contact number (`+<country code><number>`,
+ * 7 to 15 digits total), normalizing spaces, hyphens, dots and balanced
+ * parentheses without accepting malformed strings.
+ */
+export function parseInternationalPhoneNumber(input: string): PhoneParseResult {
+  const trimmed = input.trim();
+  if (!/^\+[1-9][\d\s\-.()]*\d$/.test(trimmed)) return INVALID;
+  let inParens = false;
+  let parenDigits = 0;
+  for (let i = 1; i < trimmed.length; i++) {
+    const ch = trimmed[i]!;
+    if (ch === "(") {
+      if (inParens) return INVALID;
+      inParens = true;
+      parenDigits = 0;
+    } else if (ch === ")") {
+      if (!inParens || parenDigits === 0) return INVALID;
+      inParens = false;
+    } else if (inParens && ch >= "0" && ch <= "9") {
+      parenDigits++;
+    }
+  }
+  if (inParens) return INVALID;
+  if (/[-.]{2,}/.test(trimmed)) return INVALID;
+  const normalized = trimmed.replace(/[\s().-]/g, "");
+  if (!E164_DIGITS.test(normalized)) return INVALID;
+  return { ok: true, e164: normalized as E164Phone };
+}
+
+/**
+ * Reads a contact phone number for `country`: strict Indian mobile rules
+ * when `country === "IN"`, and international E.164 otherwise.
+ */
+export function parsePhoneNumberForCountry(
+  input: string,
+  country: string
+): PhoneParseResult {
+  return country === "IN"
+    ? parsePhoneNumber(input)
+    : parseInternationalPhoneNumber(input);
+}
+
+/** A number as people read it: "+91 98765 43210" for India, E.164 otherwise. */
 export function formatPhoneNumber(phone: E164Phone): string {
-  return `${phone.slice(0, 3)} ${phone.slice(3, 8)} ${phone.slice(8)}`;
+  if (phone.startsWith("+91") && phone.length === 13) {
+    return `${phone.slice(0, 3)} ${phone.slice(3, 8)} ${phone.slice(8)}`;
+  }
+  return phone;
 }

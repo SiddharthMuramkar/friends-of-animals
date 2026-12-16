@@ -131,10 +131,15 @@ export async function RegistrationView({
           ? t("participationConsent")
           : isPublicationPurpose(document.purpose)
             ? t(`publicationConsent.${document.purpose}`)
-            : t("consent", { title: document.title }),
+            : document.purpose === "messages" ||
+                document.purpose === "communications"
+              ? t(`communicationConsent.${document.purpose}`)
+              : t("consent", { title: document.title }),
       link: t("consentLink", { title: document.title }),
       href: document.href,
+      required: document.required,
     })),
+    optional: t("optionalConsent"),
     countries: countryOptions(),
     countryPlaceholder: t("countryPlaceholder"),
     guardian: {

@@ -82,6 +82,62 @@ describe("parseRegisterInput", () => {
     });
   });
 
+  it("accepts international E.164 phone numbers when country is not India", () => {
+    const uk = parseRegisterInput({
+      ...form,
+      country: "GB",
+      pinCode: "SW1A 1AA",
+      phone: "+44 20 7946 0958",
+    });
+    expect(uk.ok && uk.value.phone).toBe("+442079460958");
+
+    const us = parseRegisterInput({
+      ...form,
+      country: "US",
+      pinCode: "94107",
+      phone: "+1 (202) 555-0143",
+    });
+    expect(us.ok && us.value.phone).toBe("+12025550143");
+  });
+
+  it.each([
+    [
+      "a foreign number when country is India",
+      { country: "IN", phone: "+44 20 7946 0958" },
+      ["phone"],
+    ],
+    [
+      "an invalid Indian number starting with 5 when country is India",
+      { country: "IN", phone: "5876543210" },
+      ["phone"],
+    ],
+    [
+      "a local foreign number missing country code",
+      { country: "GB", pinCode: "SW1A 1AA", phone: "020 7946 0958" },
+      ["phone"],
+    ],
+    [
+      "a bare 10-digit foreign number without plus",
+      { country: "GB", pinCode: "SW1A 1AA", phone: "7700 900123" },
+      ["phone"],
+    ],
+    [
+      "a malformed international phone with repeated hyphens",
+      { country: "US", pinCode: "94107", phone: "+1--202-555-0143" },
+      ["phone"],
+    ],
+    [
+      "a too-short international phone",
+      { country: "GB", pinCode: "SW1A 1AA", phone: "+44 123" },
+      ["phone"],
+    ],
+  ])("refuses %s", (_, change, fields) => {
+    expect(parseRegisterInput({ ...form, ...change })).toEqual({
+      ok: false,
+      fields,
+    });
+  });
+
   it.each([
     ["a blank name", { fullName: "  " }, ["fullName"]],
     ["a one-letter name", { fullName: "A" }, ["fullName"]],
