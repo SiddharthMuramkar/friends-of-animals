@@ -28,7 +28,10 @@ import {
   buildInstitutionCertificateArchive,
   expireInstitutionCertificateArchive,
 } from "../modules/certificates/archive";
-import { sendFamilyReissue } from "../modules/certificates/messages";
+import {
+  sendFamilyCertificateReady,
+  sendFamilyReissue,
+} from "../modules/certificates/messages";
 import { renderCertificate } from "../modules/certificates/render";
 import type { PdfRenderer } from "../ports/pdf";
 import { publishResultsRelease } from "../modules/results/releases";
@@ -266,6 +269,7 @@ export const HANDLERS: Handlers = {
       delivery.payload
     ),
   "certificates.send_family_reissue": sendFamilyReissue,
+  "certificates.send_family_ready": sendFamilyCertificateReady,
   "stamping.render": (deps, { payload }) => renderStamp(deps, payload),
   "certificate.render": (deps, { payload }) =>
     renderCertificate(

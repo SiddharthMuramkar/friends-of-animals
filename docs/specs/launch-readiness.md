@@ -252,6 +252,13 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/modules/notifications/audiences.ts` (D7)
 - `drizzle/meta/_journal.json` (D7)
 - `drizzle/meta/0189_snapshot.json` (D7)
+- `src/server/modules/privacy/non-personal.ts` (D8)
+- `src/server/outbox/events.ts` (D8)
+- `src/server/outbox/handlers.ts` (D8)
+- `src/server/modules/notifications/audiences.ts` (D8)
+- `drizzle/meta/_journal.json` (D8)
+- `drizzle/meta/0190_snapshot.json` (D8)
+- `drizzle/meta/0191_snapshot.json` (D8)
 
 ---
 
@@ -281,6 +288,8 @@ Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 
 - `drizzle/0187_registration_confirmed_participant_code.sql` (D9: updates `registration.confirmed_self` and `registration.confirmed_guardian` templates with `{{participant.code}}`)
 - `drizzle/0188_judging_advancement_messages.sql` (D6: seeds `judging.entry_advanced_*` and `judging.school_entries_advanced` templates and routes)
 - `drizzle/0189_results_published_messages.sql` (D7: seeds `results.published_self`, `results.published_guardian`, `results.published_family`, and `results.published_institution` templates and routes)
+- `drizzle/0190_certificate_ready_school_family.sql` (D8: adds `certificate_ready_school_notice` and `certificate_ready_family_notice` dedup tables)
+- `drizzle/0191_certificate_ready_school_family_messages.sql` (D8: seeds `certificates.school_ready` and `certificates.family_ready` templates and routes)
 
 ---
 
@@ -866,14 +875,30 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D8. Certificate-ready notice for schools and school families
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/certificates/issue.ts:70-216`. Today schools, and school families without accounts, get no notice.
+- **Status:** DONE
+- **Where (verified):** `src/server/db/schema/certificates.ts`, `src/server/modules/certificates/{messages,render}.ts`, `src/server/outbox/{events,handlers}.ts`, `src/server/modules/notifications/audiences.ts`, `src/server/modules/privacy/non-personal.ts`.
 - **Do:** notify the school's coordinators and admins. Notify school families through any verified contact the school route already stores; skip families with none.
 - **Tests:** school notified; family with a contact notified; family without one skipped, no error.
 - **Files touched:**
+  - `src/server/db/schema/certificates.ts`
+  - `src/server/modules/privacy/non-personal.ts`
+  - `src/server/modules/certificates/messages.ts`
+  - `src/server/modules/certificates/render.ts`
+  - `src/server/modules/certificates/school-family-ready.test.ts`
+  - `src/server/outbox/events.ts`
+  - `src/server/outbox/handlers.ts`
+  - `src/server/modules/notifications/audiences.ts`
+  - `drizzle/0190_certificate_ready_school_family.sql`
+  - `drizzle/0191_certificate_ready_school_family_messages.sql`
+  - `drizzle/meta/_journal.json`
+  - `drizzle/meta/0190_snapshot.json`
+  - `drizzle/meta/0191_snapshot.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/certificates/school-family-ready.test.ts` (2 tests: verifies schools receive `certificates.school_ready` email+inbox once all their students' certificates render — not prematurely — deduplicated across `institution_admin` + `institution_coordinator`; families with profile guardian email OR OTP-verified `consent_link` email receive `certificates.family_ready` once; families with no guardian contact are skipped cleanly with strict minor-email guard; linked guardian accounts do not receive duplicates; production mode suppresses blocked emails cleanly without retries while delivering school in-app notices).
+- **Commit:** `D8: notify schools and school families when certificates are ready`
 - **Notes:**
+  - Added `certificate_ready_school_notice` and `certificate_ready_family_notice` dedup tables (`0190_certificate_ready_school_family.sql`) classified in `non-personal.ts`, emitted from `renderCertificate` alongside `certificateReadyNotice` once all active certificates for a school or school student in a release reach `renderStatus = "rendered"`.
+  - `sendFamilyCertificateReady` prefers an OTP-verified `consent_link` (`status = 'used'`, `channel = 'email'`, `verifiedAt IS NOT NULL`), falls back to stored guardian contact (or adult student email), enforces the minor-email guard, skips linked account recipients already notified via `certificates.ready`, and handles `EmailTemplateNotAllowedError` cleanly.
 
 #### D9. The Participant ID in the registration confirmation
 
@@ -1518,6 +1543,7 @@ _(Empty)_
 - 2026-12-16: D9 DONE — added `"participant.code"` to `CONFIRMATION_VARIABLES` & `confirmationValues()` and updated `registration.confirmed_self` and `registration.confirmed_guardian` templates (`0187_registration_confirmed_participant_code.sql`).
 - 2026-12-16: D6 DONE — emitted `judging.entry_advanced` and deduplicated `judging.school_entries_advanced` on chained `admitToPool` admissions with `family_contact`, `registration_owner`, `guardian_of_participant`, and `institution_coordinators` templates/routes (`0188_judging_advancement_messages.sql`).
 - 2026-12-16: D7 DONE — emitted `results.published_participant` for all non-winner participants and deduplicated `results.published_institution` per school on results publication while keeping winners on `results.prize_awarded` (`0189_results_published_messages.sql`).
+- 2026-12-16: D8 DONE — emitted deduplicated `certificates.school_ready` (to coordinators & admins) and `certificates.family_ready` (preferring OTP-verified `consent_link` email or stored guardian contact, skipping families with none) once all certificates in a release render (`0190_certificate_ready_school_family.sql`, `0191_certificate_ready_school_family_messages.sql`). Track D complete!
 
 ---
 

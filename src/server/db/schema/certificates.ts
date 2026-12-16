@@ -167,6 +167,46 @@ export const certificateReadyNotice = pgTable(
   ]
 );
 
+// One certificate-ready notification per registered school per release.
+export const certificateReadySchoolNotice = pgTable(
+  "certificate_ready_school_notice",
+  {
+    releaseId: uuid("release_id")
+      .notNull()
+      .references(() => resultRelease.id),
+    institutionRegistrationId: uuid("institution_registration_id")
+      .notNull()
+      .references(() => institutionRegistration.id),
+    createdAt: at("created_at").notNull(),
+  },
+  (t) => [
+    unique("certificate_ready_school_notice_identity").on(
+      t.releaseId,
+      t.institutionRegistrationId
+    ),
+  ]
+);
+
+// One certificate-ready notification per school student registration per release.
+export const certificateReadyFamilyNotice = pgTable(
+  "certificate_ready_family_notice",
+  {
+    releaseId: uuid("release_id")
+      .notNull()
+      .references(() => resultRelease.id),
+    registrationId: uuid("registration_id")
+      .notNull()
+      .references(() => registration.id, { onDelete: "cascade" }),
+    createdAt: at("created_at").notNull(),
+  },
+  (t) => [
+    unique("certificate_ready_family_notice_identity").on(
+      t.releaseId,
+      t.registrationId
+    ),
+  ]
+);
+
 // A private, transient ZIP for one institution registration. The manifest is
 // an immutable snapshot of the certificate/profile ids, used both to detect
 // a stale archive and to purge the containing ZIP upon a subject's erasure.

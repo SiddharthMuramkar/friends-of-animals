@@ -5,7 +5,9 @@ import type { Actor } from "../../actor";
 import type { AppDb } from "../../db/app-db";
 import {
   certificate,
+  certificateReadyFamilyNotice,
   certificateReadyNotice,
+  certificateReadySchoolNotice,
   competition,
   fileAsset,
 } from "../../db/schema";
@@ -32,7 +34,11 @@ import {
   type CertificateWait,
 } from "./domain/readiness";
 import { afterRenderFailure } from "./domain/status";
-import { readyCertificateRecipients } from "./messages";
+import {
+  readyCertificateRecipients,
+  readyCertificateSchoolFamilies,
+  readyCertificateSchools,
+} from "./messages";
 
 export type RenderContext = Pick<
   OutboxDeps,
@@ -262,6 +268,54 @@ export async function renderCertificate(
               competitionId: row.competitionId,
               releaseId: row.sourceReleaseId,
               recipientUserId,
+            },
+          });
+      }
+      const schools = await readyCertificateSchools(tx, row.sourceReleaseId);
+      for (const institutionRegistrationId of schools) {
+        const inserted = await tx
+          .insert(certificateReadySchoolNotice)
+          .values({
+            releaseId: row.sourceReleaseId,
+            institutionRegistrationId,
+            createdAt: now,
+          })
+          .onConflictDoNothing()
+          .returning();
+        if (inserted.length)
+          await emit(tx, ctx.clock, {
+            type: "certificates.school_ready",
+            aggregate: { type: "competition", id: row.competitionId },
+            payload: {
+              competitionId: row.competitionId,
+              releaseId: row.sourceReleaseId,
+              institutionRegistrationId,
+            },
+          });
+      }
+      const families = await readyCertificateSchoolFamilies(
+        tx,
+        row.sourceReleaseId,
+        ctx.cipher
+      );
+      for (const registrationId of families) {
+        const inserted = await tx
+          .insert(certificateReadyFamilyNotice)
+          .values({
+            releaseId: row.sourceReleaseId,
+            registrationId,
+            createdAt: now,
+          })
+          .onConflictDoNothing()
+          .returning();
+        if (inserted.length)
+          await emit(tx, ctx.clock, {
+            type: "certificates.family_ready",
+            aggregate: { type: "competition", id: row.competitionId },
+            payload: {
+              competitionId: row.competitionId,
+              releaseId: row.sourceReleaseId,
+              registrationId,
             },
           });
       }

@@ -598,6 +598,24 @@ export type DomainEvent =
       };
     }
   | {
+      type: "certificates.school_ready";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        institutionRegistrationId: string;
+      };
+    }
+  | {
+      type: "certificates.family_ready";
+      aggregate: { type: "competition"; id: string };
+      payload: {
+        competitionId: string;
+        releaseId: string;
+        registrationId: string;
+      };
+    }
+  | {
       type: "auction.lot_created";
       aggregate: { type: "auction_lot"; id: string };
       payload: { lotId: string };
@@ -1349,6 +1367,16 @@ export const EVENT_PAYLOADS = {
     releaseId: z.uuid(),
     recipientUserId: z.uuid(),
   }),
+  "certificates.school_ready": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    institutionRegistrationId: z.uuid(),
+  }),
+  "certificates.family_ready": z.object({
+    competitionId: z.uuid(),
+    releaseId: z.uuid(),
+    registrationId: z.uuid(),
+  }),
   "auction.lot_created": z.object({ lotId: z.uuid() }),
   "auction.lot.open": z.object({ lotId: z.uuid() }),
   "auction.lot.close": z.object({ lotId: z.uuid() }),
@@ -1672,6 +1700,8 @@ export const SUBSCRIBERS = {
     "certificates.send_family_reissue",
   ],
   "certificates.ready": ["notifications.dispatch"],
+  "certificates.school_ready": ["notifications.dispatch"],
+  "certificates.family_ready": ["certificates.send_family_ready"],
   "artwork.retain_unrequested": ["artwork.retain_unrequested"],
   "auction.lot_created": ["notifications.dispatch"],
   "auction.lot.open": ["auctions.open_lot"],

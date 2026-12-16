@@ -130,6 +130,16 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "expires_at",
   ],
   certificate_ready_notice: ["release_id", "created_at"],
+  certificate_ready_school_notice: [
+    "created_at",
+    "institution_registration_id",
+    "release_id",
+  ],
+  certificate_ready_family_notice: [
+    "created_at",
+    "registration_id",
+    "release_id",
+  ],
   announcement: [
     "competition_id",
     "confirmed_theme",

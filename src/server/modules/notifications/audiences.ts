@@ -24,10 +24,14 @@ import {
   saleValues,
 } from "../auctions/messages";
 import {
+  certificateFamilyReadyValues,
   certificateReadyRecipients,
+  certificateSchoolReadyValues,
   reissueRecipients,
   certificateReadyValues,
+  CERTIFICATE_FAMILY_READY_VARIABLES,
   CERTIFICATE_READY_VARIABLES,
+  CERTIFICATE_SCHOOL_READY_VARIABLES,
 } from "../certificates/messages";
 import {
   PRIZE_VARIABLES,
@@ -410,6 +414,8 @@ function subjectUserOf(delivery: Delivery): string | null {
     case "certificate.reissued":
     case "certificate.render":
     case "certificates.ready":
+    case "certificates.school_ready":
+    case "certificates.family_ready":
     case "results.published":
     case "auction.lot_created":
     case "auction.lot.open":
@@ -664,6 +670,7 @@ export const AUDIENCES = {
       delivery.eventType === "school_round.overdue" ||
       delivery.eventType === "judging.school_entries_advanced" ||
       delivery.eventType === "results.published_institution" ||
+      delivery.eventType === "certificates.school_ready" ||
       delivery.eventType === "entry.foa_verified" ||
       delivery.eventType === "entry.sent_back") &&
     delivery.payload.institutionRegistrationId
@@ -1166,6 +1173,14 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "certificates.ready": {
     names: CERTIFICATE_READY_VARIABLES,
     load: (db, delivery) => certificateReadyValues(db, delivery.payload),
+  },
+  "certificates.school_ready": {
+    names: CERTIFICATE_SCHOOL_READY_VARIABLES,
+    load: (db, delivery) => certificateSchoolReadyValues(db, delivery.payload),
+  },
+  "certificates.family_ready": {
+    names: CERTIFICATE_FAMILY_READY_VARIABLES,
+    load: (db, delivery) => certificateFamilyReadyValues(db, delivery.payload),
   },
   "auction.lot_created": { names: [], load: async () => ({}) },
   "auction.lot.open": { names: [], load: async () => ({}) },
