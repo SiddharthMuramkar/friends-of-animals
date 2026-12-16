@@ -2,13 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   DEFAULT_RADIUS_KM,
+  QUERY_MAX_LENGTH,
   RADIUS_OPTIONS_KM,
   parseDirectorySearch,
 } from "./search-input";
 
 const SERVICES = ["rescue", "shelter", "veterinary_care"] as const;
+const TYPES = ["ngo", "shelter", "independent_rescuer"] as const;
 
-const parse = (raw: unknown) => parseDirectorySearch(raw, SERVICES);
+const parse = (raw: unknown) => parseDirectorySearch(raw, SERVICES, TYPES);
 
 describe("parseDirectorySearch: where from", () => {
   it("searches from a pin code", () => {
@@ -16,6 +18,8 @@ describe("parseDirectorySearch: where from", () => {
       ok: true,
       value: {
         origin: { kind: "pin", pinCode: "411001" },
+        query: null,
+        type: null,
         service: null,
         radiusKm: DEFAULT_RADIUS_KM,
       },
@@ -41,6 +45,8 @@ describe("parseDirectorySearch: where from", () => {
       ok: true,
       value: {
         origin: { kind: "point", point: { latitude: 18.52, longitude: 73.86 } },
+        query: null,
+        type: null,
         service: null,
         radiusKm: DEFAULT_RADIUS_KM,
       },
@@ -78,9 +84,80 @@ describe("parseDirectorySearch: where from", () => {
   );
 
   it.each([[{}], [{ pin: "", lat: "", lng: "" }], [null], ["411001"]])(
-    "asks for a pin code when given neither: %j",
+    "browses all listings when neither pin code nor location is given: %j",
     (raw) => {
-      expect(parse(raw)).toEqual({ ok: false, errors: { pin: "required" } });
+      expect(parse(raw)).toEqual({
+        ok: true,
+        value: {
+          origin: null,
+          query: null,
+          type: null,
+          service: null,
+          radiusKm: DEFAULT_RADIUS_KM,
+        },
+      });
+    }
+  );
+});
+
+describe("parseDirectorySearch: query", () => {
+  it("trims a text search and accepts up to the maximum length", () => {
+    expect(parse({ q: "  Pune Paws  " })).toMatchObject({
+      ok: true,
+      value: { origin: null, query: "Pune Paws" },
+    });
+    const atLimit = "a".repeat(QUERY_MAX_LENGTH);
+    expect(parse({ q: `  ${atLimit}  ` })).toMatchObject({
+      ok: true,
+      value: { query: atLimit },
+    });
+  });
+
+  it("treats an empty or blank query as null", () => {
+    expect(parse({ q: "" })).toMatchObject({
+      ok: true,
+      value: { query: null },
+    });
+    expect(parse({ q: "   " })).toMatchObject({
+      ok: true,
+      value: { query: null },
+    });
+  });
+
+  it.each([["a".repeat(QUERY_MAX_LENGTH + 1)], [["pune", "mumbai"]], [123]])(
+    "refuses the query %j",
+    (q) => {
+      expect(parse({ q })).toEqual({ ok: false, errors: { q: "invalid" } });
+    }
+  );
+});
+
+describe("parseDirectorySearch: type", () => {
+  it("narrows to one listing type", () => {
+    expect(parse({ type: "shelter" })).toMatchObject({
+      ok: true,
+      value: { origin: null, type: "shelter" },
+    });
+  });
+
+  it("treats an empty type as any", () => {
+    expect(parse({ type: "" })).toMatchObject({
+      ok: true,
+      value: { type: null },
+    });
+    expect(parse({ type: "   " })).toMatchObject({
+      ok: true,
+      value: { type: null },
+    });
+  });
+
+  it.each([["vet_clinic"], ["NGO"], [["ngo", "shelter"]], [42]])(
+    "refuses the type %j",
+    (type) => {
+      expect(parse({ type })).toEqual({
+        ok: false,
+        errors: { type: "invalid" },
+      });
     }
   );
 });
@@ -143,8 +220,22 @@ describe("parseDirectorySearch: radius", () => {
 });
 
 it("reports every bad field at once", () => {
-  expect(parse({ pin: "12", service: "zoo", radius: "7" })).toEqual({
+  expect(
+    parse({
+      q: "a".repeat(QUERY_MAX_LENGTH + 1),
+      type: "clinic",
+      pin: "12",
+      service: "zoo",
+      radius: "7",
+    })
+  ).toEqual({
     ok: false,
-    errors: { pin: "invalid", service: "invalid", radius: "invalid" },
+    errors: {
+      q: "invalid",
+      type: "invalid",
+      pin: "invalid",
+      service: "invalid",
+      radius: "invalid",
+    },
   });
 });

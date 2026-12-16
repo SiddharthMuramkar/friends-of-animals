@@ -9,11 +9,12 @@ import type {
 
 /**
  * The directory search's read, as the public: per request, never
- * cached, because the query string is the visitor's own (a pin code or a
- * rough location).
+ * cached, because the query string is the visitor's own (text, filters,
+ * a pin code or a rough location) and listings change on verification or
+ * erasure.
  */
 export function searchDirectory(
-  input: SearchListingsInput
+  input: SearchListingsInput = {}
 ): Promise<SearchListingsResult> {
   return as(PUBLIC_READER).searchListings(input);
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createHarness, type Harness } from "@/test/harness";
 
-import { signedInStaff } from "./testing";
+import { signedInStaff, verifiedListing } from "./testing";
 
 // Pin-code centres around central Pune. The distances from 411001 were
 // worked out by hand with the haversine formula on earthdistance's sphere
@@ -76,6 +76,8 @@ describe("searchListings", () => {
     expect(result).toMatchObject({
       ok: true,
       origin: { kind: "pin", pinCode: "411001", district: "Pune" },
+      query: null,
+      type: null,
       radiusKm: 50,
       service: null,
       truncated: false,
@@ -298,11 +300,16 @@ describe("searchListings", () => {
       fields: ["location"],
       problems: { location: "outside_india" },
     });
-    expect(await h.as(h.visitor()).searchListings({})).toEqual({
+    expect(
+      await h.as(h.visitor()).searchListings({
+        q: "a".repeat(101),
+        type: "clinic",
+      })
+    ).toEqual({
       ok: false,
       error: "invalid_input",
-      fields: ["pin"],
-      problems: { pin: "required" },
+      fields: ["q", "type"],
+      problems: { q: "invalid", type: "invalid" },
     });
   });
 
@@ -325,6 +332,232 @@ describe("searchListings", () => {
     const result = await h.as(h.visitor()).searchListings({ pin: "411001" });
 
     expect(result).toMatchObject({ ok: true, truncated: true });
+    expect(result.ok && result.results).toHaveLength(50);
+  });
+
+  it("browses all verified listings alphabetically without a pin code, including unknown pin codes", async () => {
+    const h = await createHarness();
+    // No pincode_location rows seeded at all: 411002 and 560001 are absent.
+    const zebra = await h.seed.directoryListing({
+      name: "Zebra Shelter",
+      pinCode: "411002",
+      city: "Pune",
+    });
+    const alpha = await h.seed.directoryListing({
+      name: "Alpha Rescues",
+      pinCode: "560001",
+      city: "Bengaluru",
+      type: "independent_rescuer",
+    });
+
+    const result = await h.as(h.visitor()).searchListings({});
+
+    expect(result).toMatchObject({
+      ok: true,
+      origin: null,
+      query: null,
+      type: null,
+      service: null,
+      truncated: false,
+    });
+    if (!result.ok) return;
+    expect(result.results.map((r) => r.listing.slug)).toEqual([
+      alpha.slug,
+      zebra.slug,
+    ]);
+    expect(result.results.map((r) => r.distanceMetres)).toEqual([null, null]);
+    expect(result.results.map((r) => r.distance)).toEqual([null, null]);
+  });
+
+  it("searches by name, city or state case-insensitively, including listings with unknown pin codes", async () => {
+    const h = await createHarness();
+    const bengaluru = await verifiedListing(h, {
+      name: "Karuna Street Care",
+      city: "Bengaluru",
+      state: "Karnataka",
+      pinCode: "560001",
+      type: "ngo",
+    });
+    const kochi = await verifiedListing(h, {
+      name: "Malabar Paws",
+      city: "Kochi",
+      state: "Kerala",
+      pinCode: "682001",
+      type: "shelter",
+    });
+
+    const byName = await h.as(h.visitor()).searchListings({ q: "karuna" });
+    expect(byName).toMatchObject({ ok: true, origin: null, query: "karuna" });
+    expect(byName.ok && byName.results.map((r) => r.listing.slug)).toEqual([
+      bengaluru.slug,
+    ]);
+
+    const byCity = await h.as(h.visitor()).searchListings({ q: "KOCHI" });
+    expect(byCity.ok && byCity.results.map((r) => r.listing.slug)).toEqual([
+      kochi.slug,
+    ]);
+
+    const byState = await h.as(h.visitor()).searchListings({ q: "kArnAtAka" });
+    expect(byState.ok && byState.results.map((r) => r.listing.slug)).toEqual([
+      bengaluru.slug,
+    ]);
+  });
+
+  it("treats LIKE wildcards and escape characters in q literally", async () => {
+    const h = await createHarness();
+    const percent = await h.seed.directoryListing({
+      name: "100% Street Dogs",
+      pinCode: "411002",
+    });
+    const underscore = await h.seed.directoryListing({
+      name: "Care_Team Rescues",
+      pinCode: "411003",
+    });
+    const backslash = await h.seed.directoryListing({
+      name: "North\\South Shelter",
+      pinCode: "411005",
+    });
+    await h.seed.directoryListing({
+      name: "Ordinary Paws",
+      pinCode: "411006",
+    });
+
+    const withPercent = await h.as(h.visitor()).searchListings({ q: "%" });
+    expect(
+      withPercent.ok && withPercent.results.map((r) => r.listing.slug)
+    ).toEqual([percent.slug]);
+
+    const withUnderscore = await h.as(h.visitor()).searchListings({ q: "_" });
+    expect(
+      withUnderscore.ok && withUnderscore.results.map((r) => r.listing.slug)
+    ).toEqual([underscore.slug]);
+
+    const withBackslash = await h.as(h.visitor()).searchListings({ q: "\\" });
+    expect(
+      withBackslash.ok && withBackslash.results.map((r) => r.listing.slug)
+    ).toEqual([backslash.slug]);
+  });
+
+  it("filters by listing type alone and combined with q, service and pin code", async () => {
+    const h = await createHarness();
+    await h.seed.pincodeCentres([
+      {
+        pinCode: "411001",
+        latitude: 18.52,
+        longitude: 73.86,
+        district: "Pune",
+        state: "Maharashtra",
+        postOffices: 1,
+      },
+    ]);
+    const ngo = await h.seed.directoryListing({
+      name: "Pune Paws NGO",
+      type: "ngo",
+      services: ["rescue", "adoption"],
+      city: "Pune",
+      pinCode: "411001",
+    });
+    const shelter = await h.seed.directoryListing({
+      name: "Pune Safe Shelter",
+      type: "shelter",
+      services: ["shelter", "adoption"],
+      city: "Pune",
+      pinCode: "411001",
+    });
+    const unknownPinShelter = await h.seed.directoryListing({
+      name: "Satara Safe Shelter",
+      type: "shelter",
+      services: ["shelter"],
+      city: "Satara",
+      pinCode: "415099",
+    });
+
+    const sheltersOnly = await h
+      .as(h.visitor())
+      .searchListings({ type: "shelter" });
+    expect(sheltersOnly).toMatchObject({
+      ok: true,
+      origin: null,
+      type: "shelter",
+    });
+    expect(
+      sheltersOnly.ok && sheltersOnly.results.map((r) => r.listing.slug)
+    ).toEqual([shelter.slug, unknownPinShelter.slug]);
+
+    const sheltersInPune = await h
+      .as(h.visitor())
+      .searchListings({ type: "shelter", q: "Pune" });
+    expect(
+      sheltersInPune.ok && sheltersInPune.results.map((r) => r.listing.slug)
+    ).toEqual([shelter.slug]);
+
+    const sheltersWithAdoption = await h
+      .as(h.visitor())
+      .searchListings({ type: "shelter", service: "adoption" });
+    expect(
+      sheltersWithAdoption.ok &&
+        sheltersWithAdoption.results.map((r) => r.listing.slug)
+    ).toEqual([shelter.slug]);
+
+    const ngosNearPin = await h
+      .as(h.visitor())
+      .searchListings({ pin: "411001", type: "ngo", q: "paws" });
+    expect(ngosNearPin).toMatchObject({
+      ok: true,
+      origin: { kind: "pin", pinCode: "411001" },
+      type: "ngo",
+      query: "paws",
+    });
+    expect(
+      ngosNearPin.ok && ngosNearPin.results.map((r) => r.listing.slug)
+    ).toEqual([ngo.slug]);
+  });
+
+  it("never shows unverified listings or private details when browsing without a pin code", async () => {
+    const h = await createHarness();
+    const verified = await h.seed.directoryListing({
+      name: "Visible Paws",
+      pinCode: "411099",
+    });
+    for (const status of [
+      "pending_verification",
+      "rejected",
+      "suspended",
+      "withdrawn",
+    ] as const) {
+      await h.seed.directoryListing({
+        name: `${status} Paws`,
+        status,
+        pinCode: "411099",
+      });
+    }
+    const member = await h.signIn(await h.seed.member());
+    const staff = await signedInStaff(h);
+
+    for (const who of [h.visitor(), member, staff]) {
+      const result = await h.as(who).searchListings({ q: "Paws" });
+      expect(result.ok && result.results.map((r) => r.listing.slug)).toEqual([
+        verified.slug,
+      ]);
+      const shown = JSON.stringify(result);
+      expect(shown).not.toContain("Seed Lane");
+      expect(shown).not.toContain(verified.owner.id);
+      expect(shown).not.toContain(verified.listingId);
+    }
+  });
+
+  it("truncates browse-all results at the limit", async () => {
+    const h = await createHarness();
+    for (let n = 0; n < 51; n += 1) {
+      await h.seed.directoryListing({
+        name: `Browse Paws ${String(n).padStart(2, "0")}`,
+        pinCode: "411099",
+      });
+    }
+
+    const result = await h.as(h.visitor()).searchListings({});
+
+    expect(result).toMatchObject({ ok: true, origin: null, truncated: true });
     expect(result.ok && result.results).toHaveLength(50);
   });
 });

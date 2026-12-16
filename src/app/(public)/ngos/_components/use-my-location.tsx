@@ -32,6 +32,43 @@ const BUTTON =
 const rounded = (degrees: number) => degrees.toFixed(LOCATION_DECIMALS);
 
 /**
+ * Tidies a directory search form submission: a typed pin code supersedes any
+ * active location, and blank optional text/type fields are omitted so URLs
+ * stay clean.
+ */
+export function tidySearchFormData(formData: FormData): void {
+  const pin = formData.get("pin");
+  if (typeof pin === "string" && pin.trim()) {
+    formData.delete("lat");
+    formData.delete("lng");
+  }
+  for (const name of ["q", "type"]) {
+    const value = formData.get(name);
+    if (typeof value === "string" && value.trim() === "") {
+      formData.delete(name);
+    }
+  }
+}
+
+/** Query string for a coarsened location search carrying active form filters. */
+export function locationSearchParams(
+  coords: { latitude: number; longitude: number },
+  fields: FormData
+): URLSearchParams {
+  const query = new URLSearchParams({
+    lat: rounded(coords.latitude),
+    lng: rounded(coords.longitude),
+  });
+  for (const name of ["q", "type", "service", "radius"]) {
+    const value = fields.get(name);
+    if (typeof value === "string" && value.trim() !== "") {
+      query.set(name, value.trim());
+    }
+  }
+  return query;
+}
+
+/**
  * "Use my location" on the directory search: asks the browser for
  * the visitor's position, rounds it to about a kilometre, and searches from
  * it with the form's service and distance. Hidden where the browser has no
@@ -68,21 +105,16 @@ export function UseMyLocation({
         cancel();
       }
     };
-    // If a pin was entered, do not send the previous location alongside it.
-    const preferPin = (event: FormDataEvent) => {
-      const pin = event.formData.get("pin");
-      if (typeof pin === "string" && pin.trim()) {
-        event.formData.delete("lat");
-        event.formData.delete("lng");
-      }
+    const tidyFormData = (event: FormDataEvent) => {
+      tidySearchFormData(event.formData);
     };
-    form?.addEventListener("formdata", preferPin);
+    form?.addEventListener("formdata", tidyFormData);
     form?.addEventListener("submit", cancel);
     form?.addEventListener("input", pinEdited);
     form?.addEventListener("change", pinEdited);
     window.addEventListener("pagehide", cancel);
     return () => {
-      form?.removeEventListener("formdata", preferPin);
+      form?.removeEventListener("formdata", tidyFormData);
       form?.removeEventListener("submit", cancel);
       form?.removeEventListener("input", pinEdited);
       form?.removeEventListener("change", pinEdited);
@@ -106,16 +138,7 @@ export function UseMyLocation({
         // Service and distance can change while the permission prompt is
         // open. Use the form's latest values, not the ones at the tap.
         const fields = form ? new FormData(form) : new FormData();
-        const query = new URLSearchParams({
-          lat: rounded(coords.latitude),
-          lng: rounded(coords.longitude),
-        });
-        for (const name of ["service", "radius"]) {
-          const value = fields.get(name);
-          if (typeof value === "string" && value !== "") {
-            query.set(name, value);
-          }
-        }
+        const query = locationSearchParams(coords, fields);
         setStatus("idle");
         router.push(`${path}?${query.toString()}`);
       },

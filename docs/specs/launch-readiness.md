@@ -262,6 +262,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/modules/registration/index.ts` (E2)
 - `messages/en-IN/adminCompetitions.json` (E2)
 - `messages/en-IN/artwork.json` (E3)
+- `src/server/modules/directory/index.ts` (E1)
+- `messages/en-IN/directory.json` (E1)
 
 ---
 
@@ -1403,13 +1405,28 @@ Only if every task in Tracks A–D has a final status and the full check is gree
 
 #### E1. Directory search
 
-- **Status:** IN-PROGRESS
+- **Status:** DONE
 - **Where (verified):** `src/server/modules/directory/domain/search-input.ts`, `src/server/modules/directory/search.ts`, `src/server/modules/directory/index.ts`, `src/app/(public)/ngos/page.tsx`, `messages/en-IN/directory.json`.
 - **Do:** filter by listing type; search by name, city and state; browse all; listings with unknown PINs still appear in browse and name search. Don't download any PIN dataset.
 - **Files touched:**
+  - `src/server/modules/directory/domain/search-input.ts`
+  - `src/server/modules/directory/domain/search-input.test.ts`
+  - `src/server/modules/directory/search.ts`
+  - `src/server/modules/directory/search.test.ts`
+  - `src/server/modules/directory/index.ts`
+  - `src/app/(public)/ngos/page.tsx`
+  - `src/app/(public)/ngos/_lib/search.ts`
+  - `src/app/(public)/ngos/_components/search-view.tsx`
+  - `src/app/(public)/ngos/_components/search-view.test.tsx`
+  - `src/app/(public)/ngos/_components/use-my-location.tsx`
+  - `messages/en-IN/directory.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/directory/domain/search-input.test.ts`: +11 tests for browse-all (`origin: null`), `q`, `type`, and combined validation errors (updated 1 old assertion expecting `pin: "required"`).
+  - `src/server/modules/directory/search.test.ts`: +6 PGlite tests covering browse-all with unknown PINs, case-insensitive `name`/`city`/`state` search with `%`/`_`/`\` escaping, `type` filtering alone & combined, unverified/PII exclusion, and browse truncation (updated 1 old empty-input assertion).
+  - `src/app/(public)/ngos/_components/search-view.test.tsx`: 11 SSR & helper tests for `/ngos` browse/filter/PIN/point views and location-search filter preservation.
+- **Commit:** `E1: support browse-all, listing type, and name/city/state search on /ngos`
 - **Notes:**
+  - Non-distance branch queries `directoryListing` directly (verified only, alphabetical) without joining `pincodeLocation`, so listings with unknown PINs still appear in browse and name/city/state/type searches. Preserved existing E2E GET URL shapes when `q`/`type` are blank. No PIN dataset downloaded.
 
 #### E2. Possible duplicate registrations (staff report)
 
@@ -1569,6 +1586,7 @@ _(Empty)_
 - 2026-12-16: Track D end checkpoint (`pnpm check`) passed: 988/988 test files, 11,838/11,838 tests, 0 typecheck/lint/format errors. Track E unlocked!
 - 2026-12-16: E2 DONE — added staff-only `listDuplicateRegistrations` use case (grouping active registrations by existing `identity_hash` blind index without blocking or exposing DOB/hash) and `/admin/competitions/[id]/duplicates` report page.
 - 2026-12-16: E3 DONE — added batch artwork dispatch form (`dispatchArtworks`) grouped per sender on `/institution/artwork` and `/dashboard/artwork`, keeping single-item cards for 1-item groups.
+- 2026-12-16: E1 DONE — added browse-all, `type` filter, and escaped `ILIKE` name/city/state search on `/ngos` without requiring `pincode_location` rows for non-distance queries. Track E complete!
 
 ---
 
