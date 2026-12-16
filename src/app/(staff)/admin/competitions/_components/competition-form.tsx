@@ -639,6 +639,10 @@ export function CompetitionForm({
       {view.alert ? (
         <FormAlert tone="danger" label={problemLabel}>
           <p>{view.alert}</p>
+          {view.errors.fees ? <p className="mt-2">{view.errors.fees}</p> : null}
+          {view.errors.documents ? (
+            <p className="mt-2">{view.errors.documents}</p>
+          ) : null}
         </FormAlert>
       ) : null}
       {/* A new key on every refused save re-reads the answers it returns. */}

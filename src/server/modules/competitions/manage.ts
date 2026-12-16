@@ -25,8 +25,12 @@ import {
   disciplineOffered,
   type FileProcessingConfig,
 } from "../files/domain/capabilities";
+import { feeEditAllowed, offeredRoutes } from "./domain/fees";
 import { orderedKeyDates } from "./domain/key-dates";
-import { publishProblems, type PublishProblem } from "./domain/publish-rules";
+import {
+  publishFieldProblems,
+  type PublishProblem,
+} from "./domain/publish-rules";
 import { competitionSlugCandidates } from "./domain/slug";
 import {
   rescheduledJobs,
@@ -55,6 +59,7 @@ import {
   type AgeGroupReconciliationPlan,
   type AgeGroupReconciliationRefusal,
 } from "./store";
+import { storedFees } from "./terms/repository";
 import { hasRefusedMove } from "./transition-guards";
 
 /** What the competition use cases use: the database, the clock and the actor. */
@@ -401,7 +406,21 @@ export async function updateCompetition(
         if (values.code !== stored.values.code) {
           return { ok: false, error: "code_locked" } as const;
         }
-        const problems = publishProblems(values);
+        const problems = publishFieldProblems(values);
+        if (
+          !feeEditAllowed(stored.row.status) &&
+          values.participation !== stored.values.participation
+        ) {
+          const fees = await storedFees(tx, competitionId);
+          const previousRoutes = new Set(
+            offeredRoutes(stored.values.participation)
+          );
+          for (const route of offeredRoutes(values.participation)) {
+            if (!previousRoutes.has(route) && fees[route] === undefined) {
+              problems.push({ field: "fees", code: "required", route });
+            }
+          }
+        }
         if (problems.length > 0) {
           return { ok: false, error: "not_ready", problems } as const;
         }

@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import type { Actor } from "@/server/actor";
 import { auditLog } from "@/server/db/schema";
 import type { CompetitionFields } from "@/server/modules/competitions";
-import { completeFields } from "@/server/modules/competitions/testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+} from "@/server/modules/competitions/testing";
 import type { Discipline } from "@/server/modules/competitions/domain/vocabulary";
 import { createHarness, type Harness } from "@/test/harness";
 
@@ -43,6 +46,7 @@ async function setUp(
   );
   if (!created.ok) throw new Error(created.error);
   const competitionId = created.competition.id;
+  await seedPublishableTerms(h, competitionId);
   const published = await h.as(manager).publishCompetition({ competitionId });
   if (!published.ok) throw new Error(published.error);
   return { h, manager, competitionId };

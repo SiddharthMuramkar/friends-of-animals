@@ -7,6 +7,7 @@ import {
   competitionCategory,
   competitionKeyDate,
 } from "@/server/db/schema";
+import { seedPublishableTerms } from "@/server/modules/competitions/testing";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { SEED_COMPETITION_MANAGERS } from "./competitions";
@@ -358,10 +359,11 @@ describe("the competitions seed", () => {
 });
 
 describe("h.seed.competition", () => {
-  it("makes a complete draft that a manager could publish as it is", async () => {
+  it("makes a complete draft that a manager can publish once fees and required documents are attached", async () => {
     const h = await createHarness();
     const made = await h.seed.competition();
     await h.seed.preview();
+    await seedPublishableTerms(h, made.id);
     const manager = await h.signIn(SEED_COMPETITION_MANAGER);
 
     expect(made).toMatchObject({ status: "draft" });

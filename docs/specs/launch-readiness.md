@@ -1152,14 +1152,17 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D23. Don't publish a contest nobody can register for
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/competitions/domain/publish-rules.ts:112-171` doesn't check that the terms, privacy notice and participation consent documents are pinned, or that a fee row exists (0 means free).
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/competitions/domain/publish-rules.ts`, `src/server/modules/competitions/publish.ts`, `src/server/modules/competitions/manage.ts`, `src/server/modules/competitions/terms/documents.ts`, `src/app/(staff)/admin/competitions/_lib/form-view.ts`, `src/app/(staff)/admin/competitions/[id]/preview/page.tsx`, `src/app/(staff)/admin/competitions/[id]/terms/page.tsx`, `src/app/(staff)/admin/competitions/[id]/terms/_components/documents-section.tsx`.
 - **Do:** refuse to publish and list what's missing. If this forces fixture changes in more than about 10 existing test files, show it as a warning checklist on the admin publish screen instead of blocking, and note why.
 - **Tests:** missing items listed; a complete contest publishes.
-- **Files touched:**
-- **Tests added:**
-- **Commit:**
+- **Files touched:** `src/server/modules/competitions/domain/publish-rules.ts`, `src/server/modules/competitions/publish.ts`, `src/server/modules/competitions/manage.ts`, `src/server/modules/competitions/terms/documents.ts`, `src/server/modules/competitions/testing.ts`, `src/app/(staff)/admin/competitions/_lib/form-view.ts`, `src/app/(staff)/admin/competitions/_components/competition-form.tsx`, `src/app/(staff)/admin/competitions/[id]/preview/page.tsx`, `src/app/(staff)/admin/competitions/[id]/terms/page.tsx`, `src/app/(staff)/admin/competitions/[id]/terms/_components/documents-section.tsx`, `messages/en-IN/adminCompetitions.json` (shared, additive-only), plus test/fixture updates across 17 test files.
+- **Tests added:** `publish-rules.test.ts` (+3), `publish.test.ts` (+4), `terms/documents.test.ts` (+4), `form-view.test.ts` (+6), and updated `tests/e2e/competitions-admin.spec.ts`.
+- **Commit:** pending
 - **Notes:**
+  - Enforced hard blocking in `publishProblems` / `previewCompetition` / `publishCompetition` for pinned `competition_terms`, `privacy_notice`, and `participation` documents plus a fee row (`amount >= 0n`, `0n` = free) for every offered route.
+  - Prevented detaching required documents after publish (`required_while_published`) and hid their Detach button in `/terms`.
+  - Updated existing assertions that assumed drafts published without terms (`publish.test.ts`, `terms/read.test.ts`, `seed/competitions.test.ts`) and added `seedPublishableTerms` helper in `src/server/modules/competitions/testing.ts`.
 
 #### D24. Pre-fill the announcement composer
 
@@ -1366,6 +1369,7 @@ _(Empty)_
 - 2026-12-16: Mid-run checkpoint (`pnpm check`) passed: 977/977 test files, 11,755/11,755 tests, 0 typecheck/lint/format errors (after fixing 3 minor typecheck errors in `approval.ts`, `judging-guide/page.test.tsx`, and `shortlisted-entry-form.test.tsx`).
 - 2026-12-16: D19 DONE — exposed published/locked judging rubric criteria and weights on the public competition detail page and preview, with cache-tag invalidation on rubric publish.
 - 2026-12-16: D21 DONE — enforced Origin/Content-Type on `/api/files/[id]/complete`, `Referrer-Policy: no-referrer` on certificate/archive/social-export redirects, `Cache-Control: private, no-store` on survey CSV 403/404, active registration checks on judging guides, and verified-school + stage checks on conduct certification & school-round locks.
+- 2026-12-16: D23 DONE — required pinned `competition_terms`, `privacy_notice`, and `participation` consent documents plus a fee row per offered route before publishing, and blocked post-publish detachment of required documents.
 
 ---
 

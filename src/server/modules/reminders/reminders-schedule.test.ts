@@ -4,6 +4,7 @@ import { DomainError } from "@/server/errors";
 import { signedInWith } from "@/server/modules/announcements/testing";
 import {
   completeFields,
+  seedPublishableTerms,
   signInManager,
 } from "@/server/modules/competitions/testing";
 import { createHarness } from "@/test/harness";
@@ -33,6 +34,7 @@ describe("scheduling a competition's reminders", () => {
     const created = await h.as(manager).createCompetition(completeFields());
     if (!created.ok) throw new Error(created.error);
     const competitionId = created.competition.id;
+    await seedPublishableTerms(h, competitionId);
 
     const published = await h.as(manager).publishCompetition({ competitionId });
     await h.drain();

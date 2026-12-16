@@ -12,6 +12,7 @@ import { PUBLIC_READER } from "@/app/(public)/competitions/_lib/public-reader";
 import { fromPublic } from "@/components/competitions/model";
 import {
   completeFields,
+  seedPublishableTerms,
   signInManager,
 } from "@/server/modules/competitions/testing";
 import { createHarness } from "@/test/harness";
@@ -70,6 +71,7 @@ describe("home page competitions in production mode", () => {
       })
     );
     if (!upcoming.ok) throw new Error(upcoming.error);
+    await seedPublishableTerms(h, upcoming.competition.id);
     expect(
       (
         await staff.publishCompetition({
@@ -92,6 +94,7 @@ describe("home page competitions in production mode", () => {
       })
     );
     if (!openLater.ok) throw new Error(openLater.error);
+    await seedPublishableTerms(h, openLater.competition.id);
     expect(
       (
         await staff.publishCompetition({
@@ -114,6 +117,7 @@ describe("home page competitions in production mode", () => {
       })
     );
     if (!openSoon.ok) throw new Error(openSoon.error);
+    await seedPublishableTerms(h, openSoon.competition.id);
     expect(
       (
         await staff.publishCompetition({
@@ -136,6 +140,7 @@ describe("home page competitions in production mode", () => {
       })
     );
     if (!fourth.ok) throw new Error(fourth.error);
+    await seedPublishableTerms(h, fourth.competition.id);
     expect(
       (await staff.publishCompetition({ competitionId: fourth.competition.id }))
         .ok

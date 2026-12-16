@@ -5,7 +5,7 @@ import { competition } from "@/server/db/schema";
 import type { RubricCriterion } from "@/server/modules/judging";
 import { createHarness } from "@/test/harness";
 
-import { completeFields, signInManager } from "./testing";
+import { completeFields, seedPublishableTerms, signInManager } from "./testing";
 
 const DRAWING_V1: RubricCriterion[] = [
   {
@@ -72,6 +72,7 @@ async function setUpCompetition(overrides = {}) {
     .as(manager)
     .createCompetition(completeFields(overrides));
   if (!created.ok) throw new Error(created.error);
+  await seedPublishableTerms(h, created.competition.id);
   return {
     h,
     manager,

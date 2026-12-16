@@ -158,6 +158,13 @@ describe("video and essay-PDF end-to-end flows behind capabilities", () => {
       });
       documents.push(documentId);
     }
+    const participationDocId = await publishedDocument(h, "participation");
+    await h.db.insert(competitionConsentDocument).values({
+      competitionId,
+      purpose: "participation",
+      consentDocumentId: participationDocId,
+      attachedAt: h.clock.now(),
+    });
 
     const published = await h.as(manager).publishCompetition({ competitionId });
     expect(published).toMatchObject({ ok: true });

@@ -30,6 +30,8 @@ export type FieldName =
   | "physicalArtwork"
   | "publicDisplay"
   | "auctionPermitted"
+  | "fees"
+  | "documents"
   | `keyDates.${KeyDateKind}`;
 
 /**
@@ -148,6 +150,24 @@ export function problemMessage(problem: PublishProblem): {
         };
       }
       break;
+    case "fees":
+      return {
+        field: "fees",
+        message: {
+          key: "problems.feeRequired",
+          labels: { route: `vocabulary.feeRoute.${problem.route}` },
+        },
+      };
+    case "documents":
+      return {
+        field: "documents",
+        message: {
+          key: "problems.documentRequired",
+          labels: {
+            document: `vocabulary.documentPurpose.${problem.purpose}`,
+          },
+        },
+      };
     default:
       break;
   }

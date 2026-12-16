@@ -3,6 +3,8 @@
 // shows each problem against its field.
 
 import { ageGroupProblems, type AgeGroupInput } from "./age-groups";
+import type { AttachablePurpose } from "./consent-attachments";
+import { offeredRoutes, type Fees, type ParticipationRoute } from "./fees";
 import { keyDateProblems, type KeyDateKind, type KeyDates } from "./key-dates";
 import {
   schoolsTakePart,
@@ -14,7 +16,25 @@ import {
 /** A category is one discipline for one age group, named by its label. */
 export type CategoryInput = { discipline: Discipline; ageGroup: string };
 
-export type PublishCandidate = {
+/** Consent documents every competition must pin before publishing. */
+export const REQUIRED_DOCUMENT_PURPOSES = [
+  "competition_terms",
+  "privacy_notice",
+  "participation",
+] as const satisfies readonly AttachablePurpose[];
+
+export type RequiredDocumentPurpose =
+  (typeof REQUIRED_DOCUMENT_PURPOSES)[number];
+
+/** Whether `purpose` must stay pinned on a published competition. */
+export function isRequiredToPublishDocument(
+  purpose: AttachablePurpose
+): purpose is RequiredDocumentPurpose {
+  return (REQUIRED_DOCUMENT_PURPOSES as readonly string[]).includes(purpose);
+}
+
+/** The competition's own form fields, before fees and pinned documents. */
+export type PublishFieldCandidate = {
   name: string | null;
   theme: string | null;
   welfareMessage: string | null;
@@ -31,6 +51,13 @@ export type PublishCandidate = {
   schoolPositions: number;
   physicalArtwork: PhysicalArtwork;
   keyDates: KeyDates;
+};
+
+export type PublishCandidate = PublishFieldCandidate & {
+  /** Stored fee per route in paise (0n means free). */
+  fees: Fees;
+  /** Consent document purposes currently pinned to the competition. */
+  pinnedDocuments: readonly AttachablePurpose[];
 };
 
 const REQUIRED_TEXT = [
@@ -89,6 +116,16 @@ export type PublishProblem =
       code: "must_follow";
       kind: KeyDateKind;
       other: KeyDateKind;
+    }
+  | {
+      field: "fees";
+      code: "required";
+      route: ParticipationRoute;
+    }
+  | {
+      field: "documents";
+      code: "required";
+      purpose: RequiredDocumentPurpose;
     };
 
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -108,8 +145,10 @@ export function isCalendarDate(value: string): boolean {
 
 const isBlank = (text: string | null) => text === null || text.trim() === "";
 
-/** Every reason `candidate` can't be published yet; empty when it can. */
-export function publishProblems(candidate: PublishCandidate): PublishProblem[] {
+/** Every form-field gap that stops `candidate` being publishable. */
+export function publishFieldProblems(
+  candidate: PublishFieldCandidate
+): PublishProblem[] {
   const problems: PublishProblem[] = [];
 
   for (const field of REQUIRED_TEXT)
@@ -166,6 +205,29 @@ export function publishProblems(candidate: PublishCandidate): PublishProblem[] {
       participation
     ))
       problems.push({ field: "keyDates", kind, ...problem });
+
+  return problems;
+}
+
+/** Every reason `candidate` can't be published yet; empty when it can. */
+export function publishProblems(candidate: PublishCandidate): PublishProblem[] {
+  const problems = publishFieldProblems(candidate);
+
+  if (candidate.participation !== null) {
+    for (const route of offeredRoutes(candidate.participation)) {
+      const amount = candidate.fees[route];
+      if (amount === undefined || amount < 0n) {
+        problems.push({ field: "fees", code: "required", route });
+      }
+    }
+  }
+
+  const pinned = new Set(candidate.pinnedDocuments);
+  for (const purpose of REQUIRED_DOCUMENT_PURPOSES) {
+    if (!pinned.has(purpose)) {
+      problems.push({ field: "documents", code: "required", purpose });
+    }
+  }
 
   return problems;
 }

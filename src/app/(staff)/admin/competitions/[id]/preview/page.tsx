@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, PencilLine } from "lucide-react";
+import { ArrowLeft, ExternalLink, IndianRupee, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -25,6 +25,7 @@ import { publishCompetitionAction } from "../../_lib/actions";
 import { problemMessage } from "../../_lib/form-view";
 import { competitionHref } from "../../_lib/href";
 import { translate } from "../../_lib/translate";
+import { competitionTermsPath } from "../terms/_lib/paths";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("adminCompetitions.preview.meta");
@@ -104,6 +105,9 @@ async function PreviewCompetition({ params, searchParams }: Props) {
   const name = edit.competition.fields.name;
   const refusal = REFUSALS.find((each) => each === refused);
   const draft = result.status === "draft";
+  const hasTermsProblems = result.problems.some(
+    (problem) => problem.field === "fees" || problem.field === "documents"
+  );
 
   return (
     <>
@@ -120,6 +124,10 @@ async function PreviewCompetition({ params, searchParams }: Props) {
           <ButtonLink href={competitionHref(id, "edit")} variant="secondary">
             <PencilLine aria-hidden="true" />
             {t("preview.edit")}
+          </ButtonLink>
+          <ButtonLink href={competitionTermsPath(id)} variant="secondary">
+            <IndianRupee aria-hidden="true" />
+            {t("preview.terms")}
           </ButtonLink>
           {!draft && result.competition ? (
             <ButtonLink
@@ -151,7 +159,11 @@ async function PreviewCompetition({ params, searchParams }: Props) {
               id="preview-problems"
               title={t("preview.problemsTitle")}
             />
-            <p className="mt-3 text-ink-muted">{t("preview.problemsLead")}</p>
+            <p className="mt-3 text-ink-muted">
+              {hasTermsProblems
+                ? t("preview.problemsLeadWithTerms")
+                : t("preview.problemsLead")}
+            </p>
             <ul className="mt-4 list-disc pl-6 text-ink">
               {result.problems.map((problem, index) => (
                 <li key={index}>

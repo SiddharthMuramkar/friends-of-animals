@@ -71,7 +71,9 @@
       "publish": "Publish",
       "publishing": "Publishing…",
       "publicPage": "Open the public page",
-      "back": "Back to the competition list"
+      "back": "Back to the competition list",
+      "terms": "Fees, prizes and terms",
+      "problemsLeadWithTerms": "Fix these on the edit page or the fees, prizes and terms page, then come back to publish."
     },
     "done": {
       "created": "Draft saved. Keep filling it in, or preview it.",
@@ -107,6 +109,15 @@
         "registration_closes": "Registration closes",
         "submissions_close": "Submissions close",
         "school_round_closes": "School round closes"
+      },
+      "feeRoute": {
+        "individual": "Individual entry fee",
+        "institution": "School and institution entry fee"
+      },
+      "documentPurpose": {
+        "competition_terms": "Competition terms",
+        "privacy_notice": "Privacy policy",
+        "participation": "Consent to take part (guardians)"
       }
     },
     "form": {
@@ -207,7 +218,9 @@
       "keyDateRequired": "{kind}: set this date.",
       "keyDateNotApplicable": "{kind}: only for competitions schools take part in. Clear it.",
       "keyDateMustFollow": "{kind}: must come after {other}.",
-      "keyDateNotBefore": "{kind}: can't come before {other}."
+      "keyDateNotBefore": "{kind}: can't come before {other}.",
+      "feeRequired": "{route}: set a fee (enter 0 for free) under Fees, prizes and terms.",
+      "documentRequired": "{document}: attach a published version under Fees, prizes and terms."
     }
   }
 }

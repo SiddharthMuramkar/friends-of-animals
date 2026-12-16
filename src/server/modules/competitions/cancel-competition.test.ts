@@ -56,7 +56,7 @@ import { fakeRazorpayApi } from "@/server/ports/razorpay/testing";
 import { createHarness, type Harness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 
-import { completeFields, signInManager } from "./testing";
+import { completeFields, seedPublishableTerms, signInManager } from "./testing";
 
 //  (80b): a super admin cancels a competition behind a fresh second
 // factor. In one transaction it is cancelled, requests waiting for finance
@@ -1854,6 +1854,7 @@ describe("cancelCompetition", () => {
     });
     if (!created.ok) throw new Error(created.error);
     const competitionId = created.competition.id;
+    await seedPublishableTerms(h, competitionId);
     expect(await manager.publishCompetition({ competitionId })).toMatchObject({
       ok: true,
       competition: { status: "published" },

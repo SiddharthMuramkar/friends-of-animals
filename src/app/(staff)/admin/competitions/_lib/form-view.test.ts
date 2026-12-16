@@ -259,7 +259,104 @@ describe("problemMessage", () => {
         },
       },
     ],
+    [
+      { field: "fees", code: "required", route: "individual" },
+      "fees",
+      {
+        key: "problems.feeRequired",
+        labels: { route: "vocabulary.feeRoute.individual" },
+      },
+    ],
+    [
+      { field: "fees", code: "required", route: "institution" },
+      "fees",
+      {
+        key: "problems.feeRequired",
+        labels: { route: "vocabulary.feeRoute.institution" },
+      },
+    ],
+    [
+      { field: "documents", code: "required", purpose: "competition_terms" },
+      "documents",
+      {
+        key: "problems.documentRequired",
+        labels: { document: "vocabulary.documentPurpose.competition_terms" },
+      },
+    ],
+    [
+      { field: "documents", code: "required", purpose: "privacy_notice" },
+      "documents",
+      {
+        key: "problems.documentRequired",
+        labels: { document: "vocabulary.documentPurpose.privacy_notice" },
+      },
+    ],
+    [
+      { field: "documents", code: "required", purpose: "participation" },
+      "documents",
+      {
+        key: "problems.documentRequired",
+        labels: { document: "vocabulary.documentPurpose.participation" },
+      },
+    ],
   ] as const)("words %j against its field", (problem, field, message) => {
     expect(problemMessage(problem)).toEqual({ field, message });
+  });
+
+  it("translates fee and required-document publish problems with real messages", () => {
+    const t = createTranslator({
+      locale: "en-IN",
+      namespace: "adminCompetitions",
+      messages: adminCompetitionsMessages,
+    });
+    const say = t as unknown as (
+      key: string,
+      values?: Record<string, string | number>
+    ) => string;
+    const render = (problem: Parameters<typeof problemMessage>[0]) => {
+      const { message } = problemMessage(problem);
+      const labels = Object.fromEntries(
+        Object.entries(message.labels ?? {}).map(([k, v]) => [k, say(v)])
+      );
+      return say(message.key, { ...message.values, ...labels });
+    };
+
+    expect(
+      render({ field: "fees", code: "required", route: "individual" })
+    ).toBe(
+      "Individual entry fee: set a fee (enter 0 for free) under Fees, prizes and terms."
+    );
+    expect(
+      render({ field: "fees", code: "required", route: "institution" })
+    ).toBe(
+      "School and institution entry fee: set a fee (enter 0 for free) under Fees, prizes and terms."
+    );
+    expect(
+      render({
+        field: "documents",
+        code: "required",
+        purpose: "competition_terms",
+      })
+    ).toBe(
+      "Competition terms: attach a published version under Fees, prizes and terms."
+    );
+    expect(
+      render({
+        field: "documents",
+        code: "required",
+        purpose: "privacy_notice",
+      })
+    ).toBe(
+      "Privacy policy: attach a published version under Fees, prizes and terms."
+    );
+    expect(
+      render({
+        field: "documents",
+        code: "required",
+        purpose: "participation",
+      })
+    ).toBe(
+      "Consent to take part (guardians): attach a published version under Fees, prizes and terms."
+    );
   });
 });

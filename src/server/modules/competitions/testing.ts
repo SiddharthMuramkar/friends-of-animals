@@ -2,10 +2,23 @@
 // competition roles, and a competition manager's complete form. Test code
 // only; nothing in the app imports it.
 
+import { desc, eq } from "drizzle-orm";
+
+import { COMPETITION_TERMS_DRAFT } from "@/content/legal/competition-terms-draft";
 import type { Scope } from "@/server/access";
 import type { Actor } from "@/server/actor";
+import {
+  competition,
+  competitionConsentDocument,
+  competitionFee,
+  consentDocument,
+} from "@/server/db/schema";
+import { parseConsentDocumentBody } from "@/server/modules/consent/domain/document-body";
+import { insertConsentDocumentVersion } from "@/server/modules/consent/insert-version";
 import type { Harness } from "@/test/harness";
 
+import { offeredRoutes } from "./domain/fees";
+import { REQUIRED_DOCUMENT_PURPOSES } from "./domain/publish-rules";
 import type { CompetitionFields } from "./fields";
 
 /** A signed-in competition manager, global unless `scope` says otherwise. */
@@ -72,4 +85,75 @@ export function completeFields(
     },
     ...overrides,
   };
+}
+
+/**
+ * Seeds free fees (0n) for every route offered by `competitionId` and pins
+ * published versions of the required consent documents (`competition_terms`,
+ * `privacy_notice`, `participation`) so a draft can be published in tests
+ * without recording extra audit entries.
+ */
+export async function seedPublishableTerms(
+  h: Harness,
+  competitionId: string
+): Promise<void> {
+  const [row] = await h.db
+    .select({ participation: competition.participation })
+    .from(competition)
+    .where(eq(competition.id, competitionId));
+  if (!row) throw new Error(`Competition ${competitionId} not found`);
+
+  const now = h.clock.now();
+  const routes = offeredRoutes(row.participation);
+  if (routes.length > 0) {
+    await h.db
+      .insert(competitionFee)
+      .values(
+        routes.map((route) => ({
+          competitionId,
+          route,
+          amountMinor: 0n,
+          updatedAt: now,
+        }))
+      )
+      .onConflictDoNothing();
+  }
+
+  const { title: _title, ...body } = COMPETITION_TERMS_DRAFT;
+  const parsed = parseConsentDocumentBody(body);
+  if (!parsed.ok) throw new Error(parsed.issues.join("; "));
+
+  for (const purpose of REQUIRED_DOCUMENT_PURPOSES) {
+    const [existing] = await h.db
+      .select({ id: consentDocument.id })
+      .from(consentDocument)
+      .where(eq(consentDocument.purpose, purpose))
+      .orderBy(desc(consentDocument.version))
+      .limit(1);
+    const documentId =
+      existing?.id ??
+      (
+        await h.db.transaction((tx) =>
+          insertConsentDocumentVersion(
+            tx,
+            { now, publishedByUserId: null },
+            {
+              purpose,
+              title: `Draft ${purpose}`,
+              body: parsed.body,
+              legalRevisionId: null,
+            }
+          )
+        )
+      ).id;
+    await h.db
+      .insert(competitionConsentDocument)
+      .values({
+        competitionId,
+        purpose,
+        consentDocumentId: documentId,
+        attachedAt: now,
+      })
+      .onConflictDoNothing();
+  }
 }

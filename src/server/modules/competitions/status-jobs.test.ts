@@ -11,7 +11,12 @@ import { runNightly } from "@/server/outbox/nightly";
 import { createHarness, type Harness } from "@/test/harness";
 
 import type { CompetitionFields, UpdateCompetitionInput } from ".";
-import { completeFields, signInManager, signInWith } from "./testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+  signInManager,
+  signInWith,
+} from "./testing";
 
 // The schedule moves a published competition's status at its key dates
 // publishing saves one status job per key date, and draining at or
@@ -37,6 +42,7 @@ async function publishedCompetition(h: Harness) {
     .createCompetition(completeFields({ keyDates: KEY_DATES }));
   if (!created.ok) throw new Error(created.error);
   const { id, slug } = created.competition;
+  await seedPublishableTerms(h, id);
   const published = await h
     .as(manager)
     .publishCompetition({ competitionId: id });
@@ -145,6 +151,7 @@ describe("the status schedule", () => {
     const { id, slug } = created.competition;
     const late = new Date(CLOSES.getTime() + 60 * 60 * 1000);
     h.clock.set(late);
+    await seedPublishableTerms(h, id);
     await h.as(manager).publishCompetition({ competitionId: id });
 
     await h.drain();
@@ -524,6 +531,7 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
     );
     if (!created.ok) throw new Error(created.error);
     const { id: competitionId, slug } = created.competition;
+    await seedPublishableTerms(h, competitionId);
     const published = await h.as(manager).publishCompetition({ competitionId });
     if (!published.ok) throw new Error(published.error);
     await publishRubrics(h, manager, competitionId);
@@ -558,6 +566,7 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
         );
       if (!created.ok) throw new Error(created.error);
       const { id: competitionId, slug } = created.competition;
+      await seedPublishableTerms(h, competitionId);
       const published = await h
         .as(manager)
         .publishCompetition({ competitionId });
@@ -594,6 +603,7 @@ describe("individuals-only, school-only and mixed contest schedules", () => {
     );
     if (!created.ok) throw new Error(created.error);
     const { id: competitionId, slug } = created.competition;
+    await seedPublishableTerms(h, competitionId);
     const published = await h.as(manager).publishCompetition({ competitionId });
     if (!published.ok) throw new Error(published.error);
     await publishRubrics(h, manager, competitionId);
