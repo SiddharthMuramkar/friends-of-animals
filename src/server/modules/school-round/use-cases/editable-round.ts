@@ -11,6 +11,7 @@ import type { Action } from "../../../access/policies";
 import type { Role } from "../../../access/domain/roles";
 import type { AppDb } from "../../../db/app-db";
 import type { SchoolRoundRow } from "../../../db/schema";
+import { DomainError } from "../../../errors";
 import type { UseCaseContext } from "../../../use-cases";
 import {
   loadRegistrationScope,
@@ -53,6 +54,12 @@ export async function withLockedRound<R>(
   return ctx.db.transaction(async (tx): Promise<R | RoundRefusal> => {
     const scope = await loadRegistrationScope(tx, ref, { lock: true });
     if (!scope) return { ok: false, error: "not_found" };
+    if (scope.institutionStatus !== "verified") {
+      throw new DomainError("forbidden", "Institution is not verified");
+    }
+    if (scope.registrationStatus !== "active") {
+      return { ok: false, error: "not_found" };
+    }
     const round = await loadRound(tx, scope.id, { lock: true });
     if (!round) return { ok: false, error: "not_open" };
     if (!roundEditable(round.status, scope.competition.status)) {

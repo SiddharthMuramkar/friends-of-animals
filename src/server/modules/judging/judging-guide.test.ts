@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/server/actor";
@@ -10,11 +11,10 @@ import { createHarness, type Harness } from "@/test/harness";
 
 import { globalManager, seedCompetition, signedInWith } from "./testing";
 
-// Coordinators of registered institutions read FOA's judging guide for a
-// competition before their school round opens: the published rubric of
-// each discipline it runs. Drafts and replaced versions are never
-// shown. Until registration for a competition exists, "registered"
-// means FOA has verified the institution.
+// Coordinators of verified institutions that hold an active registration
+// for a competition read FOA's judging guide for it before their school
+// round opens: the published rubric of each discipline it runs. Drafts
+// and replaced versions are never shown.
 
 const RUBRIC = [
   {
@@ -126,10 +126,14 @@ async function competitionWithRubrics(h: Harness) {
 }
 
 describe("getJudgingGuide", () => {
-  it("shows a coordinator the published rubric of each discipline, never a draft or an old version", async () => {
+  it("shows a coordinator of a registered school the published rubric of each discipline, never a draft or an old version", async () => {
     const h = await createHarness();
     const { competition } = await competitionWithRubrics(h);
-    const { coordinator } = await coordinatorOf(h);
+    const { institutionId, coordinator } = await coordinatorOf(h);
+    await h.seed.institutionRegistration({
+      institutionId,
+      competitionId: competition.id,
+    });
 
     const guide = await h
       .as(coordinator)
@@ -156,22 +160,118 @@ describe("getJudgingGuide", () => {
     });
   });
 
-  it("shows the institution's admin the same guide", async () => {
+  it("shows the registered institution's admin the same guide", async () => {
     const h = await createHarness();
     const { competition } = await competitionWithRubrics(h);
-    const { admin } = await coordinatorOf(h);
+    const { institutionId, admin } = await coordinatorOf(h);
+    await h.seed.institutionRegistration({
+      institutionId,
+      competitionId: competition.id,
+    });
 
     const guide = await h.as(admin).getJudgingGuide({ code: competition.code });
 
     expect(guide).toMatchObject({ ok: true });
   });
 
+  it("refuses a verified school that is not registered for the competition", async () => {
+    const h = await createHarness();
+    const { competition } = await competitionWithRubrics(h);
+    const registered = await coordinatorOf(h);
+    await h.seed.institutionRegistration({
+      institutionId: registered.institutionId,
+      competitionId: competition.id,
+    });
+    const unregistered = await coordinatorOf(h);
+
+    expect(
+      await h
+        .as(unregistered.coordinator)
+        .getJudgingGuide({ code: competition.code })
+    ).toEqual({ ok: false, error: "not_found" });
+    expect(
+      await h.as(unregistered.admin).getJudgingGuide({ code: competition.code })
+    ).toEqual({ ok: false, error: "not_found" });
+    expect(await h.as(unregistered.coordinator).listJudgingGuides()).toEqual(
+      []
+    );
+  });
+
+  it("refuses when the school's registration for the competition is cancelled", async () => {
+    const h = await createHarness();
+    const { competition } = await competitionWithRubrics(h);
+    const { institutionId, coordinator } = await coordinatorOf(h);
+    const reg = await h.seed.institutionRegistration({
+      institutionId,
+      competitionId: competition.id,
+    });
+    await h.db.execute(
+      sql`ALTER TYPE institution_registration_status ADD VALUE 'cancelled'`
+    );
+    await h.db.execute(
+      sql`UPDATE institution_registration SET status = 'cancelled'::institution_registration_status WHERE id = ${reg.id}`
+    );
+
+    expect(
+      await h.as(coordinator).getJudgingGuide({ code: competition.code })
+    ).toEqual({ ok: false, error: "not_found" });
+    expect(await h.as(coordinator).listJudgingGuides()).toEqual([]);
+  });
+
+  it("refuses a registered school once FOA suspends it, even if the actor also coordinates another verified school", async () => {
+    const h = await createHarness();
+    const { competition } = await competitionWithRubrics(h);
+    const suspendedSchool = await coordinatorOf(h);
+    await h.seed.institutionRegistration({
+      institutionId: suspendedSchool.institutionId,
+      competitionId: competition.id,
+    });
+    const otherSchool = await coordinatorOf(h);
+    const dualMember = await h.seed.member({
+      email: "dual-coordinator@school.example.test",
+    });
+    await h.seed.grant(dualMember, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: suspendedSchool.institutionId },
+    });
+    await h.seed.grant(dualMember, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: otherSchool.institutionId },
+    });
+    const dualCoordinator = await h.signIn(dualMember);
+
+    const staff = await signedInStaff(h);
+    await h.as(staff).decideInstitution({
+      institutionId: suspendedSchool.institutionId,
+      decision: "suspend",
+      reason: "Under review",
+    });
+
+    await expect(
+      h
+        .as(suspendedSchool.coordinator)
+        .getJudgingGuide({ code: competition.code })
+    ).rejects.toMatchObject({ code: "forbidden" });
+    expect(
+      await h.as(dualCoordinator).getJudgingGuide({ code: competition.code })
+    ).toEqual({ ok: false, error: "not_found" });
+    expect(await h.as(dualCoordinator).listJudgingGuides()).toEqual([]);
+  });
+
   it("knows no draft competition, no individuals-only one and no unknown code", async () => {
     const h = await createHarness();
-    const { coordinator } = await coordinatorOf(h);
+    const { institutionId, coordinator } = await coordinatorOf(h);
     const draft = await seedCompetition(h, { status: "draft" });
     const individuals = await seedCompetition(h, {
       participation: "individuals",
+    });
+    await h.seed.institutionRegistration({
+      institutionId,
+      competitionId: draft.id,
+    });
+    await h.seed.institutionRegistration({
+      institutionId,
+      competitionId: individuals.id,
     });
 
     for (const code of [draft.code, individuals.code, "NOPE99"]) {
@@ -211,16 +311,28 @@ describe("getJudgingGuide", () => {
 });
 
 describe("listJudgingGuides", () => {
-  it("lists the published competitions schools take part in, for the dashboard", async () => {
+  it("lists only published school competitions the coordinator's verified school is actively registered for", async () => {
     const h = await createHarness();
     const { competition } = await competitionWithRubrics(h);
     const schoolsOnly = await seedCompetition(h, {
       participation: "institutions",
       name: "Water for Every Bird",
     });
-    await seedCompetition(h, { status: "draft" });
-    await seedCompetition(h, { participation: "individuals" });
-    const { coordinator } = await coordinatorOf(h);
+    await seedCompetition(h, {
+      participation: "institutions",
+      name: "Unregistered Contest",
+    });
+    const draft = await seedCompetition(h, { status: "draft" });
+    const individuals = await seedCompetition(h, {
+      participation: "individuals",
+    });
+    const { institutionId, coordinator } = await coordinatorOf(h);
+    for (const comp of [competition, schoolsOnly, draft, individuals]) {
+      await h.seed.institutionRegistration({
+        institutionId,
+        competitionId: comp.id,
+      });
+    }
 
     expect(await h.as(coordinator).listJudgingGuides()).toEqual([
       {
@@ -231,6 +343,41 @@ describe("listJudgingGuides", () => {
       {
         code: schoolsOnly.code,
         name: "Water for Every Bird",
+        status: "published",
+      },
+    ]);
+  });
+
+  it("lists each competition once even if the actor coordinates two verified schools registered for it", async () => {
+    const h = await createHarness();
+    const { competition } = await competitionWithRubrics(h);
+    const first = await coordinatorOf(h);
+    const second = await coordinatorOf(h);
+    await h.seed.institutionRegistration({
+      institutionId: first.institutionId,
+      competitionId: competition.id,
+    });
+    await h.seed.institutionRegistration({
+      institutionId: second.institutionId,
+      competitionId: competition.id,
+    });
+    const dualMember = await h.seed.member({
+      email: "two-schools@school.example.test",
+    });
+    await h.seed.grant(dualMember, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: first.institutionId },
+    });
+    await h.seed.grant(dualMember, {
+      role: "institution_coordinator",
+      scope: { type: "institution", id: second.institutionId },
+    });
+    const dualCoordinator = await h.signIn(dualMember);
+
+    expect(await h.as(dualCoordinator).listJudgingGuides()).toEqual([
+      {
+        code: competition.code,
+        name: "Neighbours on My Street",
         status: "published",
       },
     ]);

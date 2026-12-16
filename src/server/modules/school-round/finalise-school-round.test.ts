@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -10,6 +10,7 @@ import {
   schoolRoundTransition,
 } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { signedInStaff } from "@/server/modules/institutions/testing";
 import { globalManager, signedInWith } from "@/server/modules/judging/testing";
 import { createHarness, type Harness } from "@/test/harness";
 
@@ -250,5 +251,53 @@ describe("finaliseSchoolRound", () => {
     }
     const [round] = await h.db.select().from(schoolRound);
     expect(round?.status).toBe("open");
+  });
+
+  it("refuses to finalise or edit a school round after FOA suspends the institution", async () => {
+    const h = await createHarness();
+    const school = await schoolInJudging(h);
+    const categoryId = await readyRound(h, school);
+    const staff = await signedInStaff(h);
+    await h.as(staff).decideInstitution({
+      institutionId: school.institutionId,
+      decision: "suspend",
+      reason: "Safeguarding review",
+    });
+    const coordinator = h.as(school.coordinator.actor);
+
+    await expect(
+      coordinator.finaliseSchoolRound({ ...school.ref, judgingAttested: true })
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      coordinator.recordPanel({ ...school.ref, members: PANEL })
+    ).rejects.toMatchObject({ code: "forbidden" });
+    await expect(
+      coordinator.saveShortlist({ ...school.ref, categoryId, picks: [] })
+    ).rejects.toMatchObject({ code: "forbidden" });
+
+    const [round] = await h.db.select().from(schoolRound);
+    expect(round?.status).toBe("open");
+    expect(await finalisedDeliveries(h)).toEqual([]);
+  });
+
+  it("refuses to finalise when the institution registration is no longer active", async () => {
+    const h = await createHarness();
+    const school = await schoolInJudging(h);
+    await readyRound(h, school);
+    await h.db.execute(
+      sql`ALTER TYPE institution_registration_status ADD VALUE 'cancelled'`
+    );
+    await h.db.execute(
+      sql`UPDATE institution_registration SET status = 'cancelled'::institution_registration_status WHERE id = ${school.registrationId}`
+    );
+
+    expect(
+      await h
+        .as(school.coordinator.actor)
+        .finaliseSchoolRound({ ...school.ref, judgingAttested: true })
+    ).toEqual({ ok: false, error: "not_found" });
+    const [round] = await h.db.select().from(schoolRound);
+    expect(round?.status).toBe("open");
+    expect(await finalisedDeliveries(h)).toEqual([]);
   });
 });

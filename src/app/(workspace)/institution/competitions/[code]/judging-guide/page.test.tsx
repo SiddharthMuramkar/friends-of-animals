@@ -38,6 +38,10 @@ async function realGuideResult(): Promise<GetJudgingGuideResult> {
     name: "Paws for Kindness",
     disciplines: ["drawing", "painting"],
   });
+  await h.seed.institutionRegistration({
+    institutionId,
+    competitionId: competition.id,
+  });
   const manager = await signedInWith(h, globalManager);
   const draft = await h.as(manager).createRubricDraft({
     competitionId: competition.id,
