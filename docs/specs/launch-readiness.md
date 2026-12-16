@@ -249,6 +249,7 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 - **Commit:** `A1: advance individuals-only contests to foa_judging at submissions_close`
 - **Notes:**
   - `ruleFor(from, participation)` keeps the `registration_closed -> school_judging` step so the published-rubrics guard still runs for individuals-only contests, then chains `school_judging -> foa_judging` on `submissions_close` when `!schoolsTakePart(participation)` (while treating `null`/`undefined` participation as `"both"`).
+  - The paginated nightly job recovers overdue solo contests with no pending submissions-close job. The existing worker forwards eligible solo entries in the same transaction before advancing to FoA judging. See `6d2badc2` for worker registration and recovery tests.
   - Updated existing test assertion in `src/server/modules/judging/school-judging-rerun.test.ts` (line 276) from `"school_judging"` to `"foa_judging"` because it previously asserted the old buggy stopping point for an individuals-only competition after its rubric block cleared (allowed under Never 8).
 
 #### A2. The home page shows no contests in production
@@ -295,11 +296,12 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
   - `src/server/modules/gallery/participation-withdrawal.test.ts`
 - **Tests added:**
   - `src/server/modules/gallery/participation-withdrawal.test.ts`: individual-route participation withdrawal unpublishes gallery item, runs durable purge, deletes social export, leaves other kids unaffected, and keeps `public_display` withdrawal working; school-route staff-recorded participation withdrawal (`declarationId: null`) unpublishes and purges; public results and certificate verify hide minor credit after participation withdrawal.
-  - `src/server/modules/consent/domain/child-consents.test.ts`: verifies `childConsentsView` withholds every public credit preview when `participation` consent is withdrawn.
+  - `src/server/modules/consent/domain/child-consents.test.ts` and `src/server/modules/consent/school-route-use.test.ts` cover withdrawal of public-display credit and preservation of independent auction credit.
 - **Commit:** `A3: unpublish gallery and public uses when participation consent is withdrawn`
 - **Notes:**
   - Allowed `consent.withdrawn` `documentId: string | null` so school-route staff-recorded participation withdrawals (which have no pinned consent document ID) still emit `consent.withdrawn` and trigger `gallery.withdraw_consent` and `social_export.withdraw_consent`.
   - Updated `publicUse()` in `src/server/modules/consent/child-consent.ts` to withhold credit for minors whose latest `participation` event is `"withdrawn"` (blocking public results, certificate verify, gallery, and social export reads without requiring `"given"` for existing tests that omit participation).
+  - Re-giving participation keeps previously withdrawn artwork hidden until a new curation decision. The worker uses curation, publication and export evidence so a delayed withdrawal leaves new material in place. See `db70082c`, `abb38104` and `26ee04b1`.
   - Updated existing assertion in `src/server/modules/consent-forms/staff-guardian-withdrawal.test.ts:215` (previously expected 1 `consent.withdrawn` outbox row; now expects all 3 handlers: `gallery.withdraw_consent`, `notifications.dispatch`, `social_export.withdraw_consent`) per Never 8.
 
 #### A4. Single-person schools get no announcements or reminders
@@ -343,6 +345,7 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 - **Commit:** `A5: show published results and certificates on participant dashboard`
 - **Notes:**
   - `listMyResults` uses `visibleProfiles()` (same scope as `listMyEntries`, covering own profiles, linked teens, and verified guardian children across both solo and school entries) and requires both `competition.status === "results_published"` and `resultRelease.status === "published"`.
+  - The participation fallback requires a confirmed registration with no current participation withdrawal. Frozen awards remain visible to their owners. Issued certificates must match the result's registration, profile, and competition. See `757a3205`.
   - Kept existing `participant.dashboard.comingSoon` key intact in `messages/en-IN/participant.json` (additive-only shared-file rule) and added `seeCertificates` and `results.*` keys.
 
 #### A6. In-app notifications fail in production because email is blocked
@@ -374,6 +377,7 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
   - Added `EmailTemplateNotAllowedError extends EmailNotConfiguredError` so `emailSenderFor("production", ..., resend)` distinguishes permanent allowlist refusal from missing provider (`unconfiguredEmailSender`) or transient errors, without modifying `PRODUCTION_EMAIL_TEMPLATES`.
   - Added `"email_disabled"` to `SUPPRESSION_REASONS` (`message_suppression_reason` enum via `drizzle/0183_email_disabled_suppression.sql`) to satisfy `message_delivery_reason_iff_suppressed` in parallel with `"sms_disabled"`.
   - `deliverToAccount` and `sendToContact` record `EmailTemplateNotAllowedError` as `status: "suppressed", reason: "email_disabled"` and return no failure; `deliverBreachChannel` keeps waiting when email is refused so legally required breach notices are never falsely marked `sentAt`.
+  - The production allowlist is evaluated even without Resend configuration. Disallowed ordinary email is suppressed, permitted missing-provider sends fail for retry, and statutory breach email retains its pending status until handoff. See `882ed02e`.
   - Updated two existing tests that asserted the old buggy behavior (per Never 8): `src/worker/worker.test.ts` ("refuses non-donation email in production even with Resend set up") and `src/server/modules/notifications/contact-delivery.test.ts` ("refuses any other template without calling Resend") to assert `status: "suppressed", reason: "email_disabled"` and zero retries with Resend never called.
 
 #### A7. A file download returns 500 instead of 403 for staff without 2FA
@@ -943,3 +947,5 @@ _(Empty)_
 ## Outcome
 
 _(To be written in Phase 4)_
+
+- 2026-12-16: Checkpoint review integrated A1 nightly recovery, A3 credit and replay fixes, A5 result ownership checks, and A6 suppression without Resend.
