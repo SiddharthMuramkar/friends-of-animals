@@ -145,7 +145,7 @@ describe("resolveAllSettings", () => {
       ["auth.staffSessionHours", 12, "default"],
       ["auth.emailSignIn", true, "default"],
       ["auth.signupMode", "listed", "default"],
-      ["auth.googleSignIn", false, "default"],
+      ["auth.googleSignIn", true, "default"],
       ["children.individualEnabled", false, "default"],
       ["children.schoolConsentEnabled", false, "default"],
       ["sms.enabled", false, "default"],

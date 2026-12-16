@@ -115,7 +115,7 @@
         },
         "googleSignIn": {
           "label": "Sign-in with Google",
-          "description": "Lets people with an existing FOA account sign in using Google. Enable after Google is configured in WorkOS and the sign-in policy update is approved."
+          "description": "Lets people sign in with Google, and create an FOA account with Google while account sign-ups are open. The live site needs WorkOS Google OAuth configured."
         }
       },
       "children": {

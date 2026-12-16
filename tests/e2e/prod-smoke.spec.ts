@@ -45,7 +45,16 @@ test("the sign-in page matches the expected Google rollout state", async ({
     await expect(google).toHaveCount(0);
   }
   await page.goto(ROUTES.signUp.path);
-  await expect(google).toHaveCount(0);
+  const signUpClosed = page.getByText("Account creation is currently closed.");
+  if (process.env.SMOKE_GOOGLE === "on" && (await signUpClosed.count()) === 0) {
+    await expect(google).toBeVisible();
+    await expect(google).toHaveAttribute(
+      "href",
+      "/sign-in/google?intent=sign-up"
+    );
+  } else {
+    await expect(google).toHaveCount(0);
+  }
 });
 
 test("the donation page matches the expected checkout state", async ({

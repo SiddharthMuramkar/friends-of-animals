@@ -4,6 +4,7 @@ export type IdentitySession = {
   providerSessionId: string;
   email: string;
   externalId: string | null;
+  displayName?: string | null;
   sealedSession: string;
 };
 
@@ -78,6 +79,7 @@ export interface IdentityProvider extends IdentityMaintenance {
   }): Promise<IdentityResult<string>>;
   authenticateOAuthCode(input: {
     code: string;
+    invitationToken?: string | undefined;
   }): Promise<IdentityResult<IdentitySession>>;
   readSession(sealedSession: string): Promise<IdentitySession | null>;
   refreshSession(sealedSession: string): Promise<IdentitySession | null>;

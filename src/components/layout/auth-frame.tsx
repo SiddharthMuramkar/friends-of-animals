@@ -43,7 +43,10 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
           />
         </div>
       </header>
-      <PageMain id="auth-main" className="flex flex-col bg-surface-muted">
+      <PageMain
+        id="auth-main"
+        className="relative isolate flex flex-col bg-surface-muted bg-[radial-gradient(48rem_30rem_at_50%_38%,color-mix(in_oklch,var(--color-yellow-100)_65%,transparent),transparent_72%)] dark:bg-[radial-gradient(48rem_30rem_at_50%_38%,color-mix(in_oklch,var(--color-yellow-950)_42%,transparent),transparent_72%)]"
+      >
         {children}
       </PageMain>
       <footer className="border-t border-border bg-surface-muted">
@@ -88,36 +91,48 @@ export function AuthCard({
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[27rem] px-4 py-6 sm:my-auto sm:py-10",
+        "mx-auto w-full max-w-[28rem] px-4 py-6 sm:my-auto sm:py-10",
         companion && "pt-14 sm:pt-16"
       )}
     >
-      <div className="relative rounded-3xl border border-border bg-surface p-5 shadow-warm sm:p-8">
+      <div className="relative">
         {companion ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-6 bottom-full w-14 translate-y-[6px] select-none sm:w-16"
+            className="pointer-events-none absolute right-6 bottom-full z-10 w-16 translate-y-[6px] select-none sm:w-[4.5rem]"
           >
             {companion}
           </div>
         ) : null}
-        <header className="mb-6 text-center">
-          {showLogo ? (
-            <div className="mb-5 flex justify-center">
-              <Logo className="h-12 w-auto max-w-full sm:h-14" />
-            </div>
-          ) : null}
-          {eyebrow ? (
-            <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink-faint uppercase">
-              {eyebrow}
-            </p>
-          ) : null}
-          <h1 className="text-h3 leading-tight font-extrabold text-ink">
-            {title}
-          </h1>
-          <p className="mt-2 text-sm text-ink-muted">{lead}</p>
-        </header>
-        {children}
+        <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-warm">
+          <div
+            aria-hidden="true"
+            className="grid h-[3px] grid-cols-3 opacity-90 dark:opacity-80"
+          >
+            <span className="bg-red-600" />
+            <span className="bg-green-500" />
+            <span className="bg-blue-700" />
+          </div>
+          <div className="p-6 sm:p-8">
+            <header className="mb-6 text-center">
+              {showLogo ? (
+                <div className="mb-5 flex justify-center">
+                  <Logo className="h-12 w-auto max-w-full sm:h-14" />
+                </div>
+              ) : null}
+              {eyebrow ? (
+                <p className="mb-1.5 text-xs font-semibold tracking-wide text-ink-faint uppercase">
+                  {eyebrow}
+                </p>
+              ) : null}
+              <h1 className="text-h3 leading-tight font-extrabold text-ink">
+                {title}
+              </h1>
+              <p className="mt-2 text-sm text-ink-muted">{lead}</p>
+            </header>
+            {children}
+          </div>
+        </div>
       </div>
     </div>
   );

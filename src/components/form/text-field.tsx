@@ -21,6 +21,8 @@ type TextFieldProps = Omit<
   hint?: ReactNode;
   /** Shown above the input and read out with it; marks the input invalid. */
   error?: ReactNode;
+  /** Extra classes merged onto the underlying input element. */
+  inputClassName?: string;
   /** More ids to read out with the input, before the hint and error. */
   "aria-describedby"?: string;
 };
@@ -36,6 +38,7 @@ export function TextField({
   hint,
   error,
   className,
+  inputClassName,
   "aria-describedby": callerDescribedBy,
   ...input
 }: TextFieldProps) {
@@ -69,7 +72,7 @@ export function TextField({
         id={id}
         aria-describedby={describedBy || undefined}
         aria-invalid={error ? true : undefined}
-        className={inputStyles}
+        className={clsx(inputStyles, inputClassName)}
       />
     </div>
   );

@@ -19,7 +19,7 @@ on:
         description: Expected Google sign-in state
         type: choice
         options: ["off", "on"]
-        default: "off"
+        default: "on"
       donations:
         description: Expected online donation state
         type: choice

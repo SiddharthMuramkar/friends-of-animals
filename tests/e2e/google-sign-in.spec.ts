@@ -14,8 +14,13 @@ async function setGoogle(card: Locator, value: "On" | "Off") {
   await expect(current).toHaveText(value);
 }
 
-async function pendingCallback(page: Page) {
-  const response = await page.request.get("/sign-in/google", {
+async function pendingCallback(
+  page: Page,
+  intent: "sign-in" | "sign-up" = "sign-in"
+) {
+  const path =
+    intent === "sign-up" ? "/sign-in/google?intent=sign-up" : "/sign-in/google";
+  const response = await page.request.get(path, {
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);
@@ -82,8 +87,21 @@ test("an existing member can sign in through the Google fake", async ({
       await expect(
         page.getByRole("button", { name: "Email me a code" })
       ).toBeVisible();
-      await expect(googleLink).toHaveCount(0);
-      await expectAccessible(page, "/sign-up");
+      await expect(googleLink).toBeVisible();
+      await expect(googleLink).toHaveAttribute(
+        "href",
+        "/sign-in/google?intent=sign-up"
+      );
+      await expectAccessible(page, "/sign-up with Google");
+      await expectAccessibleInDark(page, "/sign-up with Google");
+
+      const signUpCancel = await pendingCallback(page, "sign-up");
+      signUpCancel.searchParams.delete("code");
+      signUpCancel.searchParams.set("error", "access_denied");
+      await page.goto(signUpCancel.href);
+      await expect(page).toHaveURL(/\/sign-up\?googleError=cancelled$/);
+      await expect(signInError).toContainText("Google sign-in was cancelled.");
+      await expectAccessible(page, "/sign-up with a Google error");
 
       await page.goto("/sign-in/google/callback?code=unused");
       await expect(page).toHaveURL(/\/sign-in\?googleError=invalid_state$/);

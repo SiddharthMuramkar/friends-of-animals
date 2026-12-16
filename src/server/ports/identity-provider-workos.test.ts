@@ -50,12 +50,14 @@ function setup({
   alwaysRespond,
   rehearsalRecipients,
   oauthMethod = "GoogleOAuth",
+  userFields,
 }: {
   claims?: Record<string, unknown>;
   isVerified?: boolean;
   alwaysRespond?: () => Response;
   rehearsalRecipients?: ReadonlySet<string>;
   oauthMethod?: string | null;
+  userFields?: Record<string, unknown>;
 } = {}) {
   const invitations: string[] = [];
   const used = new Set<string>();
@@ -108,6 +110,7 @@ function setup({
           external_id: refresh ? "foa-linked" : null,
           created_at: stamp,
           updated_at: stamp,
+          ...userFields,
         },
         access_token: accessToken(claims),
         refresh_token: "test-refresh",
@@ -187,6 +190,34 @@ describe("WorkOS server boundary", () => {
           client_id: config.clientId,
           client_secret: config.apiKey,
           grant_type: "authorization_code",
+        },
+      },
+    ]);
+  });
+
+  it("forwards an OAuth invitation token and extracts the WorkOS display name", async () => {
+    const { identity, requests } = setup({
+      userFields: { first_name: "Asha", last_name: "Rao" },
+    });
+    await expect(
+      identity.authenticateOAuthCode({
+        code: oauthCode,
+        invitationToken: "test-invite",
+      })
+    ).resolves.toMatchObject({
+      ok: true,
+      value: { email: GOOGLE_SIGNER, displayName: "Asha Rao" },
+    });
+    expect(requests).toEqual([
+      {
+        method: "POST",
+        path: "/user_management/authenticate",
+        body: {
+          code: oauthCode,
+          client_id: config.clientId,
+          client_secret: config.apiKey,
+          grant_type: "authorization_code",
+          invitation_token: "test-invite",
         },
       },
     ]);

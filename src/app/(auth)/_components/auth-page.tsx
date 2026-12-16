@@ -32,6 +32,76 @@ function firstParam(value: string | string[] | undefined): string | null {
   return trimmed ? trimmed : null;
 }
 
+function AuthMethodFallback({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-5" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <div
+        aria-hidden="true"
+        className="h-[3.375rem] rounded-2xl border border-border bg-surface-muted"
+      />
+      <div
+        aria-hidden="true"
+        className="h-12 rounded-xl border border-border bg-surface-muted/70"
+      />
+      <div
+        aria-hidden="true"
+        className="h-12 rounded-xl border border-border bg-surface-muted/70"
+      />
+    </div>
+  );
+}
+
+function AuthModeSwitch({
+  intent,
+  next,
+  label,
+  signInLabel,
+  signUpLabel,
+}: {
+  intent: Intent;
+  next: string | null;
+  label: string;
+  signInLabel: string;
+  signUpLabel: string;
+}) {
+  const activeClass =
+    "inline-flex min-h-11 items-center justify-center rounded-xl bg-surface px-2 py-2 text-center text-[13px] leading-tight font-bold text-ink shadow-[0_1px_2px_oklch(25.4%_0.009_75.2/8%)] sm:px-3 sm:text-sm dark:bg-surface-raised dark:shadow-none dark:ring-1 dark:ring-border";
+  const inactiveClass =
+    "inline-flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center text-[13px] leading-tight font-semibold text-ink-muted transition-colors hover:text-ink sm:px-3 sm:text-sm";
+  return (
+    <nav
+      aria-label={label}
+      className="grid grid-cols-2 gap-1 rounded-2xl border border-border bg-surface-muted p-1"
+    >
+      {intent === "sign-in" ? (
+        <span aria-current="page" className={activeClass}>
+          {signInLabel}
+        </span>
+      ) : (
+        <SiteLink
+          href={authIntentPath("sign-in", next)}
+          className={inactiveClass}
+        >
+          {signInLabel}
+        </SiteLink>
+      )}
+      {intent === "sign-up" ? (
+        <span aria-current="page" className={activeClass}>
+          {signUpLabel}
+        </span>
+      ) : (
+        <SiteLink
+          href={authIntentPath("sign-up", next)}
+          className={inactiveClass}
+        >
+          {signUpLabel}
+        </SiteLink>
+      )}
+    </nav>
+  );
+}
+
 /** The shared passwordless auth page. */
 export async function AuthPage({
   intent,
@@ -52,12 +122,14 @@ export async function AuthPage({
       title={page("title")}
       lead={page("lead")}
       companion={
-        intent === "sign-in" ? (
-          <Illustration id="sticker-puppy" sizes="64px" decorative />
-        ) : undefined
+        <Illustration
+          id={intent === "sign-in" ? "sticker-puppy" : "crow-envelope"}
+          sizes="72px"
+          decorative
+        />
       }
     >
-      <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
+      <Suspense fallback={<AuthMethodFallback label={t("loading")} />}>
         <AuthMethod
           intent={intent}
           consentField={consentField}
@@ -88,23 +160,25 @@ async function AuthMethod({
   const expired = firstParam(params?.expired) === "1";
   const authError =
     firstParam(params?.googleError) ?? firstParam(params?.error);
+  const notice =
+    (intent === "sign-in" && expired) || authError ? (
+      <div className="flex flex-col gap-3">
+        {intent === "sign-in" && expired && (
+          <Callout tone="info">
+            <p>{t("sessionExpired")}</p>
+          </Callout>
+        )}
+        {authError && <GoogleSignInError error={authError} next={next} />}
+      </div>
+    ) : null;
   return (
-    <>
-      {intent === "sign-in" && expired && (
-        <Callout tone="info" className="mb-5">
-          <p>{t("sessionExpired")}</p>
-        </Callout>
-      )}
-      {intent === "sign-in" && authError && (
-        <GoogleSignInError error={authError} next={next} />
-      )}
-      <AuthMethodView
-        intent={intent}
-        {...options}
-        next={next}
-        consentField={consentField}
-      />
-    </>
+    <AuthMethodView
+      intent={intent}
+      {...options}
+      next={next}
+      consentField={consentField}
+      notice={notice}
+    />
   );
 }
 
@@ -122,6 +196,8 @@ export async function GoogleSignInError({
     case "invalid_state":
     case "provider_error":
     case "rate_limited":
+    case "signup_closed":
+    case "signup_not_allowed":
       message = t(`google.errors.${error}`);
       break;
     case "no_account":
@@ -138,7 +214,7 @@ export async function GoogleSignInError({
   }
   const callout = await getTranslations("common.callout");
   return (
-    <FormAlert tone="danger" label={callout("danger")} className="mb-5">
+    <FormAlert tone="danger" label={callout("danger")}>
       <p>{message}</p>
       {error === "no_account" ? (
         <p className="mt-2">
@@ -160,44 +236,66 @@ export async function AuthMethodView({
   signupMode,
   next: rawNext,
   consentField,
+  notice,
 }: {
   intent: Intent;
   methods: SignInMethods;
   signupMode?: SignupMode | null;
   next?: string | null;
   consentField?: ReactNode;
+  notice?: ReactNode;
 }) {
-  const google = intent === "sign-in" && methods.google;
   const next = signInNext(rawNext);
-  if (intent === "sign-up" && signupMode === "closed") {
-    const t = await getTranslations("auth.signUp");
-    return (
-      <div className="flex flex-col gap-3 text-ink-muted">
-        <p>{t("closed")}</p>
-        <p>
-          {t("other")}{" "}
-          <SiteLink
-            href={authIntentPath("sign-in", next)}
-            className={inlineLink}
-          >
-            {t("otherLink")}
-          </SiteLink>
-        </p>
-      </div>
-    );
-  }
-  if (!methods.email && !google) return <EmailOffCallout intent={intent} />;
-  const [t, tf, tc, page] = await Promise.all([
+  const [t, tf, tc] = await Promise.all([
     getTranslations("auth"),
     getTranslations("auth.form"),
     getTranslations("common.callout"),
-    getTranslations(intent === "sign-up" ? "auth.signUp" : "auth.signIn"),
   ]);
-  const otherIntent = intent === "sign-up" ? "sign-in" : "sign-up";
+  const modeSwitch = (
+    <AuthModeSwitch
+      intent={intent}
+      next={next}
+      label={t("switchMode")}
+      signInLabel={t("signUp.otherLink")}
+      signUpLabel={t("signIn.otherLink")}
+    />
+  );
+
+  if (intent === "sign-up" && signupMode === "closed") {
+    return (
+      <div className="flex flex-col gap-5">
+        {modeSwitch}
+        {notice}
+        <Callout tone="info">
+          <p>{t("signUp.closed")}</p>
+        </Callout>
+      </div>
+    );
+  }
+
+  const google = methods.google;
+  if (!methods.email && !google) {
+    return (
+      <div className="flex flex-col gap-5">
+        {modeSwitch}
+        {notice}
+        <EmailOffCallout intent={intent} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
+      {modeSwitch}
+      {notice}
+      {intent === "sign-up" && signupMode === "listed" && (
+        <Callout tone="info">
+          <p>{t("signUp.listed")}</p>
+        </Callout>
+      )}
       {google && (
         <GoogleSignInButton
+          intent={intent}
           label={t("google.continue")}
           pendingLabel={t("google.connecting")}
           next={next}
@@ -211,53 +309,39 @@ export async function AuthMethodView({
         </div>
       )}
       {methods.email && (
-        <>
-          {intent === "sign-up" && signupMode === "listed" && (
-            <p className="text-ink-muted">{t("signUp.listed")}</p>
-          )}
-          <CodeForm
-            key={intent}
-            action={emailCodeAction}
-            intent={intent}
-            signUpPath={authIntentPath("sign-up", next)}
-            next={next ?? undefined}
-            consentField={consentField}
-            submitVariant={google ? "secondary" : "primary"}
-            showFirstStepProgress={!google}
-            labels={{
-              name: { label: tf("name.label"), hint: tf("name.hint") },
-              contact: {
-                label: tf("email.label"),
-                hint: tf(
-                  intent === "sign-up" ? "email.signUpHint" : "email.hint"
-                ),
-              },
-              code: { label: tf("code.label") },
-              sendCode: tf("sendCode"),
-              sending: tf("sending"),
-              verify: intent === "sign-up" ? tf("signUp") : tf("signIn"),
-              checking: tf("checking"),
-              resend: tf("resend"),
-              changeContact: tf("changeEmail"),
-              signUpInstead: tf("signUpInstead"),
-              problem: tc("danger"),
-              done: intent === "sign-up" ? tf("signUpStatus") : tc("success"),
-              progress: {
-                contact: t("progress.contact"),
-                code: t("progress.code"),
-              },
-            }}
-          />
-          <p className="border-t border-border pt-5 text-center text-sm text-ink-muted">
-            {page("other")}{" "}
-            <SiteLink
-              href={authIntentPath(otherIntent, next)}
-              className={inlineLink}
-            >
-              {page("otherLink")}
-            </SiteLink>
-          </p>
-        </>
+        <CodeForm
+          key={intent}
+          action={emailCodeAction}
+          intent={intent}
+          signUpPath={authIntentPath("sign-up", next)}
+          next={next ?? undefined}
+          consentField={consentField}
+          submitVariant="primary"
+          showFirstStepProgress={!google}
+          labels={{
+            name: { label: tf("name.label"), hint: tf("name.hint") },
+            contact: {
+              label: tf("email.label"),
+              hint: tf(
+                intent === "sign-up" ? "email.signUpHint" : "email.hint"
+              ),
+            },
+            code: { label: tf("code.label") },
+            sendCode: tf("sendCode"),
+            sending: tf("sending"),
+            verify: intent === "sign-up" ? tf("signUp") : tf("signIn"),
+            checking: tf("checking"),
+            resend: tf("resend"),
+            changeContact: tf("changeEmail"),
+            signUpInstead: tf("signUpInstead"),
+            problem: tc("danger"),
+            done: intent === "sign-up" ? tf("signUpStatus") : tc("success"),
+            progress: {
+              contact: t("progress.contact"),
+              code: t("progress.code"),
+            },
+          }}
+        />
       )}
     </div>
   );

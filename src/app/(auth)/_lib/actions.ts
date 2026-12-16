@@ -1,37 +1,13 @@
 "use server";
 
-import { cookies } from "next/headers";
-
-import { env } from "@/env";
 import { as } from "@/server/app";
-import { DEVELOPMENT_AUTH_SECRET } from "@/server/identity/settings";
-import {
-  readWorkosInvitation,
-  workosInvitationCookieName,
-  workosInvitationCookieOptions,
-} from "@/server/identity/workos-invitation-cookie";
 
 import { runCodeForm, type CodeFormChannel } from "./code-form-action";
 import type { CodeFormView } from "./code-form-state";
-
-async function invitationFromRequest() {
-  const config = env();
-  const cookie = await cookies();
-  return readWorkosInvitation(
-    cookie.get(workosInvitationCookieName(config.APP_ENV))?.value,
-    new Date(),
-    config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET
-  );
-}
-
-async function clearInvitation() {
-  const config = env();
-  const cookie = await cookies();
-  cookie.set(workosInvitationCookieName(config.APP_ENV), "", {
-    ...workosInvitationCookieOptions(config.APP_ENV),
-    maxAge: 0,
-  });
-}
+import {
+  clearRequestInvitation,
+  readRequestInvitation,
+} from "./invitation-cookie";
 
 const EMAIL: CodeFormChannel = {
   channel: "email",
@@ -40,7 +16,7 @@ const EMAIL: CodeFormChannel = {
   request: async (actor, { intent, contact: email, name }) => {
     const scope = as(actor);
     if (intent === "sign-in") return scope.requestEmailCode({ intent, email });
-    const invitationToken = await invitationFromRequest();
+    const invitationToken = await readRequestInvitation();
     return scope.requestEmailCode({
       intent,
       email,
@@ -57,7 +33,7 @@ const EMAIL: CodeFormChannel = {
     const scope = as(actor);
     if (intent === "sign-in")
       return scope.verifyEmailCode({ intent, email, code });
-    const invitationToken = await invitationFromRequest();
+    const invitationToken = await readRequestInvitation();
     const result = await scope.verifyEmailCode({
       intent,
       email,
@@ -66,7 +42,7 @@ const EMAIL: CodeFormChannel = {
       messagesConsent,
       invitationToken,
     });
-    if (result.ok && invitationToken) await clearInvitation();
+    if (result.ok && invitationToken) await clearRequestInvitation();
     return result;
   },
   shown: (email) => email,
