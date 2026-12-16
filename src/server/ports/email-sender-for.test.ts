@@ -4,7 +4,11 @@ import { createTestDb } from "@/test/db";
 import { FakeClock } from "@/test/fakes/clock";
 import { FakeResendApi } from "@/test/fakes/resend-api";
 
-import { EmailNotConfiguredError, EmailNotSentError } from "./email";
+import {
+  EmailNotConfiguredError,
+  EmailNotSentError,
+  EmailTemplateNotAllowedError,
+} from "./email";
 import { readCapturedEmail } from "./email-capture";
 import {
   emailSenderFor,
@@ -102,6 +106,9 @@ describe("emailSenderFor", () => {
         api.fetch
       ).send(message, options);
 
+      await expect(attempt).rejects.toBeInstanceOf(
+        EmailTemplateNotAllowedError
+      );
       await expect(attempt).rejects.toBeInstanceOf(EmailNotConfiguredError);
       expect(api.requests).toEqual([]);
     }

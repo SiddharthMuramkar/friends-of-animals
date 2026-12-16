@@ -29,7 +29,11 @@ import type { AppDb } from "../../db/app-db";
 import { messageDelivery, type MessageTemplateRow } from "../../db/schema";
 import { uuidv7 } from "../../ids";
 import type { Delivery, OutboxDeps } from "../../outbox";
-import { normaliseEmailAddress, oneLineSubject } from "../../ports/email";
+import {
+  EmailTemplateNotAllowedError,
+  normaliseEmailAddress,
+  oneLineSubject,
+} from "../../ports/email";
 import type { MessageChannel } from "./domain/channels";
 import {
   DEFAULT_PREFERENCES,
@@ -234,6 +238,7 @@ async function claim(
       .select({
         id: messageDelivery.id,
         status: messageDelivery.status,
+        reason: messageDelivery.reason,
         updatedAt: messageDelivery.updatedAt,
         contactHash: messageDelivery.contactHash,
         recipientAccountHash: messageDelivery.recipientAccountHash,
@@ -274,7 +279,11 @@ async function claim(
       for (const alias of row.recipientHashes ?? []) hashes.add(alias);
     }
 
-    const done = rows.find((row) => row.status === "sent");
+    const done = rows.find(
+      (row) =>
+        row.status === "sent" ||
+        (row.status === "suppressed" && row.reason === "email_disabled")
+    );
     const inFlight = rows.find(
       (row) => row.status === "sending" && row.updatedAt >= stale
     );
@@ -402,6 +411,17 @@ async function deliver(
       });
     }
   } catch (error) {
+    if (channel === "email" && error instanceof EmailTemplateNotAllowedError) {
+      await deps.db
+        .update(messageDelivery)
+        .set({
+          status: "suppressed",
+          reason: "email_disabled",
+          updatedAt: deps.clock.now(),
+        })
+        .where(owned);
+      return null;
+    }
     await deps.db
       .update(messageDelivery)
       .set({ status: "failed", updatedAt: deps.clock.now() })

@@ -7,7 +7,7 @@
 import type { Env } from "../../env.schema";
 import type { DbWithClock } from "../db/app-db";
 import {
-  EmailNotConfiguredError,
+  EmailTemplateNotAllowedError,
   unconfiguredEmailSender,
   type EmailSender,
 } from "./email";
@@ -69,7 +69,7 @@ export function emailSenderFor(
   return {
     send(message, options) {
       if (!PRODUCTION_EMAIL_TEMPLATES.has(options?.templateKey ?? "")) {
-        return Promise.reject(new EmailNotConfiguredError());
+        return Promise.reject(new EmailTemplateNotAllowedError());
       }
       return sender.send(message, options);
     },

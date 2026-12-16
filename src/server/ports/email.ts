@@ -91,6 +91,18 @@ export class EmailNotConfiguredError extends EmailNotSentError {
 }
 
 /**
+ * Thrown in production when Resend is configured but this message's
+ * template is not in `PRODUCTION_EMAIL_TEMPLATES` — an intentional,
+ * permanent refusal rather than a transient failure.
+ */
+export class EmailTemplateNotAllowedError extends EmailNotConfiguredError {
+  constructor() {
+    super();
+    this.name = "EmailTemplateNotAllowedError";
+  }
+}
+
+/**
  * Production's refusal for every message Resend may not send. WorkOS sends
  * auth email separately.
  */

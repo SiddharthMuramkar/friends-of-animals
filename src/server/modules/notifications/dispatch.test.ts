@@ -9,8 +9,12 @@ import {
   inboxItem,
   messageDelivery,
   messageRoute,
+  messageTemplate,
   outbox,
 } from "@/server/db/schema";
+import { drainUntilIdle } from "@/server/outbox";
+import { emailSenderFor } from "@/server/ports/email-sender-for";
+import { FakeResendApi, resendError } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 
 const ASHA = "asha@example.test";
@@ -222,5 +226,150 @@ describe("delivering each message once", () => {
         )
       );
     expect(sent).toMatchObject({ status: "sent", attempts: 2 });
+  });
+});
+
+const RESEND = {
+  apiKey: "re_synthetic_key_for_tests_0123456789",
+  replyTo: "hello@friendsofanimals.example",
+};
+
+describe("production email allowlist in notifications.dispatch", () => {
+  it("delivers in-app, suppresses disallowed email, and does not retry", async () => {
+    const h = await createHarness();
+    const userId = await signUp(h, "Asha Rao", ASHA);
+    const api = new FakeResendApi(h.clock, RESEND.apiKey);
+    const prodDeps = {
+      ...h.deps,
+      email: emailSenderFor("production", h, RESEND, api.fetch),
+    };
+
+    expect(await drainUntilIdle(prodDeps, { queue: "all" })).toMatchObject({
+      dispatched: 1,
+      retried: 0,
+      failed: 0,
+    });
+
+    expect(api.requests).toEqual([]);
+    expect(await inboxOf(h, userId)).toEqual([
+      expect.objectContaining({
+        templateKey: "identity.welcome",
+        title: "Welcome to Friends of Animals",
+      }),
+    ]);
+    const deliveries = await h.db
+      .select({
+        channel: messageDelivery.channel,
+        status: messageDelivery.status,
+        reason: messageDelivery.reason,
+      })
+      .from(messageDelivery)
+      .where(eq(messageDelivery.userId, userId))
+      .orderBy(messageDelivery.channel);
+    expect(deliveries).toEqual([
+      { channel: "email", status: "suppressed", reason: "email_disabled" },
+      { channel: "in_app", status: "sent", reason: null },
+    ]);
+  });
+
+  it("still sends an allowed production template through Resend", async () => {
+    const h = await createHarness();
+    await h.db
+      .update(messageTemplate)
+      .set({
+        subject: "Thank you, {{recipient.name}}",
+        body: "Hello {{recipient.name}}, thank you.",
+      })
+      .where(eq(messageTemplate.key, "donation.thank_you"));
+    await h.db
+      .update(messageRoute)
+      .set({ templateKey: "donation.thank_you" })
+      .where(eq(messageRoute.eventType, "identity.user_signed_up"));
+    const userId = await signUp(h, "Asha Rao", ASHA);
+    const api = new FakeResendApi(h.clock, RESEND.apiKey);
+    const prodDeps = {
+      ...h.deps,
+      email: emailSenderFor("production", h, RESEND, api.fetch),
+    };
+
+    expect(await drainUntilIdle(prodDeps, { queue: "all" })).toMatchObject({
+      dispatched: 1,
+      retried: 0,
+      failed: 0,
+    });
+
+    expect(api.accepted).toHaveLength(1);
+    expect(await inboxOf(h, userId)).toHaveLength(1);
+    const deliveries = await h.db
+      .select({
+        channel: messageDelivery.channel,
+        status: messageDelivery.status,
+        reason: messageDelivery.reason,
+      })
+      .from(messageDelivery)
+      .where(eq(messageDelivery.userId, userId))
+      .orderBy(messageDelivery.channel);
+    expect(deliveries).toEqual([
+      { channel: "email", status: "sent", reason: null },
+      { channel: "in_app", status: "sent", reason: null },
+    ]);
+  });
+
+  it("still retries a transient provider failure on an allowed production template", async () => {
+    const h = await createHarness();
+    await h.db
+      .update(messageTemplate)
+      .set({
+        subject: "Thank you, {{recipient.name}}",
+        body: "Hello {{recipient.name}}, thank you.",
+      })
+      .where(eq(messageTemplate.key, "donation.thank_you"));
+    await h.db
+      .update(messageRoute)
+      .set({ templateKey: "donation.thank_you" })
+      .where(eq(messageRoute.eventType, "identity.user_signed_up"));
+    const userId = await signUp(h, "Asha Rao", ASHA);
+    const api = new FakeResendApi(h.clock, RESEND.apiKey);
+    let failFirst = true;
+    const flakyFetch: typeof fetch = async (input, init) => {
+      if (failFirst) {
+        failFirst = false;
+        return resendError(500, "application_error", "temporary outage");
+      }
+      return api.fetch(input, init);
+    };
+    const prodDeps = {
+      ...h.deps,
+      email: emailSenderFor("production", h, RESEND, flakyFetch),
+    };
+
+    expect(await drainUntilIdle(prodDeps, { queue: "all" })).toMatchObject({
+      dispatched: 0,
+      retried: 1,
+      failed: 0,
+    });
+    expect(await inboxOf(h, userId)).toHaveLength(1);
+    const [failedEmail] = await h.db
+      .select({
+        status: messageDelivery.status,
+        attempts: messageDelivery.attempts,
+      })
+      .from(messageDelivery)
+      .where(
+        and(
+          eq(messageDelivery.userId, userId),
+          eq(messageDelivery.channel, "email")
+        )
+      );
+    expect(failedEmail).toEqual({ status: "failed", attempts: 1 });
+
+    h.clock.advance({ hours: 1 });
+    expect(await drainUntilIdle(prodDeps, { queue: "all" })).toMatchObject({
+      dispatched: 1,
+      retried: 0,
+      failed: 0,
+    });
+    expect(api.accepted).toHaveLength(1);
+    expect(await inboxOf(h, userId)).toHaveLength(1);
   });
 });

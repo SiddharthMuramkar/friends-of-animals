@@ -194,6 +194,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/outbox/events.ts` (A3)
 - `src/server/modules/results/index.ts` (A5)
 - `messages/en-IN/participant.json` (A5)
+- `drizzle/meta/_journal.json` (A6)
+- `drizzle/meta/0183_snapshot.json` (A6)
 
 ---
 
@@ -216,7 +218,7 @@ Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 
 
 ### Migrations added on this branch (for F3)
 
-_(Updated as tasks run)_
+- `drizzle/0183_email_disabled_suppression.sql` (A6: adds `'email_disabled'` to `message_suppression_reason` enum)
 
 ---
 
@@ -343,15 +345,34 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A6. In-app notifications fail in production because email is blocked
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** in production the email sender refuses every template except 4 donation ones. Notification routes with `{email, in_app}` then fail and retry, so the in-app message never arrives and the outbox keeps retrying.
-- **Where (unverified):** `src/server/ports/email-sender-for.ts:26-31,44-46,59-76`, `src/server/modules/notifications/dispatch.ts:185`.
+- **Where (verified):** `src/server/ports/email-sender-for.ts:26-31,44-46,59-76`, `src/server/modules/notifications/dispatch.ts:185`, and `src/server/modules/notifications/contact-delivery.ts:404-410`. SMS while `sms.enabled` is off was already suppressed via `planDelivery` (`reason: "sms_disabled"`) before reaching `deps.sms.send`.
 - **Do:** when the sender refuses because the template isn't allowed in this environment (a known, permanent refusal), record the email channel as skipped (use the repo's existing way of recording a deliberate non-send), don't retry it, and still deliver the other channels. Real failures (network, provider errors) keep retrying. Do the same for SMS while `sms.enabled` is off, if it has the same problem. Don't add anything to `PRODUCTION_EMAIL_TEMPLATES`.
 - **Tests:** production mode, a template that isn't allowed, route `{email, in_app}` → in-app delivered, email skipped, nothing retried; an allowed template still sends; a transient email failure still retries.
 - **Files touched:**
+  - `src/server/ports/email.ts`
+  - `src/server/ports/email-sender-for.ts`
+  - `src/server/ports/email-sender-for.test.ts`
+  - `src/server/modules/notifications/domain/delivery-plan.ts`
+  - `src/server/modules/notifications/dispatch.ts`
+  - `src/server/modules/notifications/dispatch.test.ts`
+  - `src/server/modules/notifications/contact-delivery.ts`
+  - `src/server/modules/notifications/contact-delivery.test.ts`
+  - `src/worker/worker.test.ts`
+  - `drizzle/0183_email_disabled_suppression.sql`
+  - `drizzle/meta/_journal.json`
+  - `drizzle/meta/0183_snapshot.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/notifications/dispatch.test.ts`: production mode with disallowed template `{email, in_app}` delivers inbox item, suppresses email with `reason: "email_disabled"`, and finishes without retry; allowed template (`donation.thank_you`) still sends through Resend; transient Resend 500 still marks `failed` and retries cleanly.
+  - `src/server/ports/email-sender-for.test.ts`: asserts `EmailTemplateNotAllowedError` (subclass of `EmailNotConfiguredError`) for disallowed production templates.
+  - `src/server/modules/notifications/contact-delivery.test.ts`: asserts unconfigured Resend still returns `EmailNotConfiguredError`.
+- **Commit:** `A6: suppress disallowed production email templates without retrying in-app delivery`
 - **Notes:**
+  - Added `EmailTemplateNotAllowedError extends EmailNotConfiguredError` so `emailSenderFor("production", ..., resend)` distinguishes permanent allowlist refusal from missing provider (`unconfiguredEmailSender`) or transient errors, without modifying `PRODUCTION_EMAIL_TEMPLATES`.
+  - Added `"email_disabled"` to `SUPPRESSION_REASONS` (`message_suppression_reason` enum via `drizzle/0183_email_disabled_suppression.sql`) to satisfy `message_delivery_reason_iff_suppressed` in parallel with `"sms_disabled"`.
+  - `deliverToAccount` and `sendToContact` record `EmailTemplateNotAllowedError` as `status: "suppressed", reason: "email_disabled"` and return no failure; `deliverBreachChannel` keeps waiting when email is refused so legally required breach notices are never falsely marked `sentAt`.
+  - Updated two existing tests that asserted the old buggy behavior (per Never 8): `src/worker/worker.test.ts` ("refuses non-donation email in production even with Resend set up") and `src/server/modules/notifications/contact-delivery.test.ts` ("refuses any other template without calling Resend") to assert `status: "suppressed", reason: "email_disabled"` and zero retries with Resend never called.
 
 #### A7. A file download returns 500 instead of 403 for staff without 2FA
 
@@ -912,6 +933,7 @@ _(Empty)_
 - 2026-12-16: A3 DONE — withdrawing `participation` consent unpublishes gallery items, runs durable purge, removes social exports, and withholds public credits on results/certificates for both individual and school routes.
 - 2026-12-16: A4 DONE — announcements and reminders now reach `institution_admin` and `institution_coordinator` (deduplicated per user).
 - 2026-12-16: A5 DONE — added `listMyResults` (published-only, own + guardian's children, with issued certificates) and replaced the `/participant` placeholder with the published results section.
+- 2026-12-16: A6 DONE — disallowed production email templates throw `EmailTemplateNotAllowedError`, are recorded as `suppressed` (`email_disabled`), and no longer fail/retry in-app or contact notifications (`drizzle/0183_email_disabled_suppression.sql`).
 
 ---
 

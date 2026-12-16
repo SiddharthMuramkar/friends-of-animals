@@ -55,7 +55,11 @@ import {
 import type { Ciphertext, FieldCipher } from "../../crypto/field-cipher";
 import { readStoredPhone } from "../../identity/stored-phone";
 import { uuidv7 } from "../../ids";
-import { EmailNotSentError, oneLineSubject } from "../../ports/email";
+import {
+  EmailNotSentError,
+  EmailTemplateNotAllowedError,
+  oneLineSubject,
+} from "../../ports/email";
 import type { Delivery, OutboxDeps } from "../../outbox";
 import {
   AUDIENCES,
@@ -435,7 +439,9 @@ export async function deliverToAccount(
       await deliverInApp(deps, message);
       continue;
     }
-    const failure = await deliverByPort(deps, message, channel);
+    const failure = await deliverByPort(deps, message, channel, {
+      suppressDisabledEmail: true,
+    });
     if (failure) failures.push(failure);
   }
   return failures;
@@ -585,7 +591,8 @@ async function claimDelivery(
 async function deliverByPort(
   deps: OutboxDeps,
   message: Message,
-  channel: "email" | "sms"
+  channel: "email" | "sms",
+  { suppressDisabledEmail = false } = {}
 ): Promise<{ deliveryId: string; error: unknown } | null> {
   const now = deps.clock.now();
   const deliveryId = await claimDelivery(deps.db, now, message, channel);
@@ -653,6 +660,21 @@ async function deliverByPort(
       });
     }
   } catch (error) {
+    if (
+      suppressDisabledEmail &&
+      channel === "email" &&
+      error instanceof EmailTemplateNotAllowedError
+    ) {
+      await deps.db
+        .update(messageDelivery)
+        .set({
+          status: "suppressed",
+          reason: "email_disabled",
+          updatedAt: deps.clock.now(),
+        })
+        .where(eq(messageDelivery.id, deliveryId));
+      return null;
+    }
     if (tracked && !(error instanceof EmailNotSentError)) return uncertain();
     await deps.db
       .update(messageDelivery)

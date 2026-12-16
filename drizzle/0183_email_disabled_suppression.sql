@@ -1,0 +1,1 @@
+ALTER TYPE "public"."message_suppression_reason" ADD VALUE 'email_disabled' BEFORE 'sms_unregistered';
