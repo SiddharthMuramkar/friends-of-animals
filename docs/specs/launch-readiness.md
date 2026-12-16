@@ -524,14 +524,22 @@ These stay switched off in production. The goal: when a human switches them on, 
 
 #### B4. Video and essay-PDF uploads work end to end, behind their switches
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/files/domain/capabilities.ts:54-65,111-116` switches off `video`, `essay_pdf`, `consent_uploads` and `stamping` in production. Purposes and limits: `src/server/modules/files/domain/purposes.ts:163-179`. Processing: `src/server/modules/files/scan-handler.ts:82-332`.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/files/domain/capabilities.ts:54-65,111-116`, `src/server/modules/competitions/manage.ts:154,168,334`, `src/app/(staff)/admin/competitions/new/page.tsx:76`, `src/app/(staff)/admin/competitions/[id]/edit/page.tsx:151`.
 - **Do:** don't change the production values. With the capability switched on inside tests, prove that: a video upload is scanned, gets an FFmpeg derivative and poster, and becomes an entry; an essay PDF is scanned, gets a Poppler preview, and becomes an entry; a videography contest can be created and entered. Fix the bugs you find. Run `test:media` (under the lock) if FFmpeg and Poppler are installed; if not, note it.
 - **Tests:** the flows above, with the scanner and media ports mocked the way the repo already does.
 - **Files touched:**
+  - `src/server/modules/competitions/manage.ts`
+  - `src/app/(staff)/admin/competitions/new/page.tsx`
+  - `src/app/(staff)/admin/competitions/[id]/edit/page.tsx`
+  - `src/server/modules/files/media-capabilities-e2e.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/files/media-capabilities-e2e.test.ts` (4 tests: production defaults keep `video`/`essay_pdf`/`consent_uploads`/`stamping` off; `createCompetition`/`updateCompetition` refuse videography under production `ctx.files`; videography contest create/publish + video upload/scan/FFmpeg derivative+poster → live entry when enabled and refused in production; essay PDF upload/scan/Poppler preview → live entry when enabled and refused in production while typed essays keep working).
+- **Commit:** `B4: fix videography capability checks and verify video/essay-PDF entry flows`
 - **Notes:**
+  - `fileCapabilities()` and `purposes.ts` production defaults untouched.
+  - Local `ffmpeg`/`ffprobe`/`pdftoppm` are installed; `pnpm test:media` passed at baseline (3/3 files, 17/17 tests) and will be re-run under lock in Phase 3.
+  - F1 runbook notes: `sandboxScanner` `MAX_SCAN_BYTES` is 25 MiB vs 200 MiB `entry_video` cap; hosted `vercel-worker.ts` currently lacks hosted FFmpeg (`files.process_video`) and Poppler (`files.process_pdf`) runners (local `src/worker/runtime.ts` has both).
 
 #### B5. CSP: an enforce switch and the missing directives
 
@@ -1017,6 +1025,7 @@ _(Empty)_
 - 2026-12-16: C2 DONE — added full in-process PGlite solo-only contest end-to-end journey test including adult + 13–17 guardian/teen route (`src/server/journeys/c2-solo-route.test.ts`).
 - 2026-12-16: C3 DONE — added full in-process PGlite physical-originals journey test (`src/server/journeys/c3-originals-route.test.ts`). Track C complete!
 - 2026-12-16: B1 DONE — wired hosted `stamping.render` consumer (`vercel-worker.ts`, `vercel-media-worker.ts`, `api/queues/media/route.ts`, `hosted-stamp.ts`) and hid "Prepare share image" when `stamping` capability is off.
+- 2026-12-16: B4 DONE — fixed `disciplineOffered` capability checks in `competitions/manage.ts` and admin new/edit competition pages; added end-to-end video + essay-PDF capability tests (`media-capabilities-e2e.test.ts`).
 
 ---
 

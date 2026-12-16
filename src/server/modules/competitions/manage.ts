@@ -21,7 +21,10 @@ import { sqlState } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { UseCaseContext } from "../../use-cases";
-import { disciplineOffered } from "../files/domain/capabilities";
+import {
+  disciplineOffered,
+  type FileProcessingConfig,
+} from "../files/domain/capabilities";
 import { orderedKeyDates } from "./domain/key-dates";
 import { publishProblems, type PublishProblem } from "./domain/publish-rules";
 import { competitionSlugCandidates } from "./domain/slug";
@@ -146,12 +149,24 @@ function slugCandidates(values: CompetitionValues): string[] {
   return candidates;
 }
 
+function fileProcessingConfig(
+  ctx: Pick<UseCaseContext, "appEnv" | "files">
+): FileProcessingConfig {
+  return {
+    ...ctx.files,
+    appEnv:
+      ctx.appEnv === "production" || ctx.files.appEnv === "production"
+        ? "production"
+        : ctx.files.appEnv,
+  };
+}
+
 /**
  * Saves a new draft. It needs a code and a name; everything else may wait
  * until publishing. The slug comes from the name and is kept from then on.
  */
 export async function createCompetition(
-  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv" | "files">,
   input: CompetitionInput
 ): Promise<CreateCompetitionResult> {
   const { role: actorRole } = await authorize(ctx, "competition.create");
@@ -165,7 +180,7 @@ export async function createCompetition(
   const { values } = parsed;
   if (
     values.disciplines.includes("videography") &&
-    !disciplineOffered(ctx, "videography")
+    !disciplineOffered(fileProcessingConfig(ctx), "videography")
   ) {
     return { ok: false, error: "invalid_input", fields: ["disciplines"] };
   }
@@ -306,7 +321,7 @@ export type UpdateCompetitionResult =
  * the school-judging guard checks them.
  */
 export async function updateCompetition(
-  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv">,
+  ctx: CompetitionsContext & Pick<UseCaseContext, "appEnv" | "files">,
   input: UpdateCompetitionInput
 ): Promise<UpdateCompetitionResult> {
   const { competitionId, ...given } = input;
@@ -336,7 +351,7 @@ export async function updateCompetition(
       if (
         values.disciplines.includes("videography") &&
         !stored.values.disciplines.includes("videography") &&
-        !disciplineOffered(ctx, "videography")
+        !disciplineOffered(fileProcessingConfig(ctx), "videography")
       ) {
         return { ok: false, error: "invalid_input", fields: ["disciplines"] };
       }

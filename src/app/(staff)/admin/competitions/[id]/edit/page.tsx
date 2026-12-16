@@ -16,8 +16,8 @@ import {
 } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
-import { env } from "@/env";
-import { isFilePurposeAvailable } from "@/server/modules/files/domain/purposes";
+import { productionDeps } from "@/server/deps";
+import { disciplineOffered } from "@/server/modules/files/domain/capabilities";
 import { DomainError } from "@/server/errors";
 
 import {
@@ -148,7 +148,10 @@ async function EditCompetition({ params, searchParams }: Props) {
           initial={{ attempt: 0, values: competition.fields, errors: {} }}
           labels={rawCopy(t, "form")}
           vocabulary={rawCopy(t, "vocabulary")}
-          videoEnabled={isFilePurposeAvailable("entry_video", env().APP_ENV)}
+          videoEnabled={disciplineOffered(
+            productionDeps().files,
+            "videography"
+          )}
           problemLabel={callout("danger")}
           submit={{ label: t("form.save"), pending: t("form.saving") }}
         />
