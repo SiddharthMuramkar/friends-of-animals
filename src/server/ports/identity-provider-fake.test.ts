@@ -130,4 +130,56 @@ describe("local Magic Auth behavior", () => {
       identity.readSession(refreshed.sealedSession)
     ).resolves.toBeNull();
   });
+
+  it("returns the configured Google display name and consumes OAuth invitation tokens once", async () => {
+    const tokens = new Map<string, string>();
+    const identity = fakeIdentityProvider({
+      now: () => new Date(Date.UTC(2026, 11, 1)),
+      googleEmail: GOOGLE_SIGNER,
+      googleName: "Asha Rao",
+      captureCode: async () => {},
+      captureInvitation: async (to, token) => {
+        tokens.set(to, token);
+      },
+    });
+    await identity.sendInvitation(GOOGLE_SIGNER);
+    const token = tokens.get(GOOGLE_SIGNER)!;
+
+    const first = await identity.googleAuthorizationUrl({
+      state: "s1",
+      redirectUri: "https://app.example.test/sign-in/google/callback",
+    });
+    if (!first.ok) throw Error("Expected Google authorization URL");
+    const firstCode = new URL(first.value).searchParams.get("code")!;
+
+    await expect(
+      identity.authenticateOAuthCode({
+        code: firstCode,
+        invitationToken: "wrong-token",
+      })
+    ).resolves.toEqual({ ok: false, error: "code_invalid" });
+
+    const second = await identity.googleAuthorizationUrl({
+      state: "s2",
+      redirectUri: "https://app.example.test/sign-in/google/callback",
+    });
+    if (!second.ok) throw Error("Expected Google authorization URL");
+    const secondCode = new URL(second.value).searchParams.get("code")!;
+
+    const authenticated = await identity.authenticateOAuthCode({
+      code: secondCode,
+      invitationToken: token,
+    });
+    expect(authenticated).toMatchObject({
+      ok: true,
+      value: { email: GOOGLE_SIGNER, displayName: "Asha Rao" },
+    });
+    if (!authenticated.ok) throw Error("Expected verified Google session");
+    await expect(
+      identity.readSession(authenticated.value.sealedSession)
+    ).resolves.toEqual(authenticated.value);
+    await expect(
+      identity.acceptsInvitation(GOOGLE_SIGNER, token)
+    ).resolves.toEqual({ ok: true, value: false });
+  });
 });

@@ -216,6 +216,16 @@ export function workosIdentityDirectory(
   };
 }
 
+function displayNameForUser(user: User): string | null {
+  const full = user.name?.trim();
+  if (full) return full;
+  const parts = [user.firstName, user.lastName]
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part))
+    .join(" ");
+  return parts || null;
+}
+
 export function workosIdentityProvider(
   config: WorkosWebsiteConfig,
   fetchFn?: typeof fetch
@@ -245,11 +255,13 @@ export function workosIdentityProvider(
       claims.act !== undefined
     )
       return null;
+    const displayName = displayNameForUser(user);
     return {
       providerUserId: user.id,
       providerSessionId: claims.sid,
       email: normaliseEmailAddress(user.email),
       externalId: user.externalId,
+      ...(displayName ? { displayName } : {}),
       sealedSession,
     };
   }
@@ -334,10 +346,11 @@ export function workosIdentityProvider(
         return UNAVAILABLE;
       }
     },
-    async authenticateOAuthCode({ code }) {
+    async authenticateOAuthCode({ code, invitationToken }) {
       try {
         const result = await client.authenticateWithCode({
           code,
+          ...(invitationToken ? { invitationToken } : {}),
           session: { sealSession: true, cookiePassword: config.cookiePassword },
         });
         if (

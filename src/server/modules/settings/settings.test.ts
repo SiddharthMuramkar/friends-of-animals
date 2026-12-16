@@ -79,8 +79,8 @@ describe("listSettings", () => {
       },
       {
         key: "auth.googleSignIn",
-        value: false,
-        defaultValue: false,
+        value: true,
+        defaultValue: true,
         source: "default",
         storedInvalid: false,
         input: { kind: "boolean" },
@@ -1191,7 +1191,7 @@ describe("the general SMS setting", () => {
       await h.as(admin).changeSetting({ key: "sms.enabled", value });
       expect(await h.as(visitor).signInMethods()).toEqual({
         email: true,
-        google: false,
+        google: true,
       });
       expect(await h.as(admin).smsNotificationsAvailable()).toBe(value);
     }

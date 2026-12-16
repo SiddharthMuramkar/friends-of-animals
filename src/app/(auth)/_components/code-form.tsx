@@ -93,9 +93,11 @@ export function CodeForm({
       <input type="hidden" name="from" value={view.step} />
 
       {showFirstStepProgress || view.step === "code" ? (
-        <p className="text-sm font-semibold text-ink-muted">
-          {labels.progress[view.step]}
-        </p>
+        <div>
+          <p className="inline-flex items-center rounded-full border border-border bg-surface-muted px-3 py-1 text-xs font-semibold text-ink-muted">
+            {labels.progress[view.step]}
+          </p>
+        </div>
       ) : null}
 
       {text.alert ? (
@@ -189,8 +191,9 @@ export function CodeForm({
             error={
               text.errors.code ?? (view.name ? undefined : text.errors.name)
             }
+            inputClassName="ps-[calc(0.875rem+0.3em)] text-center font-mono text-2xl font-bold tracking-[0.3em] tabular-nums"
           />
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <SubmitButton
               name="step"
               value="code"
@@ -199,7 +202,7 @@ export function CodeForm({
             >
               {labels.verify}
             </SubmitButton>
-            <div className="flex flex-wrap items-center justify-center gap-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-border pt-4">
               <SubmitButton
                 name="step"
                 value="contact"

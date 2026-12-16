@@ -9,6 +9,24 @@ import type { AppEnv } from "@/lib/site";
 const STATE_COOKIE = "foa_google_state";
 const STATE = /^[A-Za-z0-9_-]{43}$/;
 
+export type GoogleAuthIntent = "sign-in" | "sign-up";
+
+export type GoogleSignInErrorCode =
+  | "unavailable"
+  | "invalid_state"
+  | "cancelled"
+  | "provider_error"
+  | "rate_limited"
+  | "no_account"
+  | "signup_closed"
+  | "signup_not_allowed";
+
+export function parseGoogleIntent(
+  value: string | null | undefined
+): GoogleAuthIntent {
+  return value === "sign-up" ? "sign-up" : "sign-in";
+}
+
 export function isGoogleSignInHost(
   appEnv: AppEnv,
   appUrl: string,
@@ -22,6 +40,14 @@ export function isGoogleSignInHost(
 
 export function newGoogleState(): string {
   return randomBytes(32).toString("base64url");
+}
+
+export function encodeGoogleState(
+  state: string,
+  intent: GoogleAuthIntent,
+  next: string | null
+): string {
+  return `${state}:${intent}:${next ?? ""}`;
 }
 
 export function googleStateCookie(appEnv: AppEnv) {
@@ -39,8 +65,12 @@ export function googleStateCookie(appEnv: AppEnv) {
 export function matchGoogleState(
   cookie: string | undefined,
   states: string[]
-): { next: string | null } | null {
-  const [expected, next] = cookie?.split(":") ?? [];
+): { intent: GoogleAuthIntent; next: string | null } | null {
+  if (!cookie) return null;
+  const sep = cookie.indexOf(":");
+  if (sep < 0) return null;
+  const expected = cookie.slice(0, sep);
+  const rest = cookie.slice(sep + 1);
   const [received] = states;
   if (
     states.length !== 1 ||
@@ -52,7 +82,20 @@ export function matchGoogleState(
   ) {
     return null;
   }
-  return { next: signInNext(next) };
+  if (rest.startsWith("sign-in:")) {
+    return {
+      intent: "sign-in",
+      next: signInNext(rest.slice("sign-in:".length)),
+    };
+  }
+  if (rest.startsWith("sign-up:")) {
+    return {
+      intent: "sign-up",
+      next: signInNext(rest.slice("sign-up:".length)),
+    };
+  }
+  // Legacy cookie format `${state}:${next}` before sign-up intent existed.
+  return { intent: "sign-in", next: signInNext(rest) };
 }
 
 export function googleSignInRedirect(location: string): NextResponse {
@@ -67,16 +110,12 @@ export function googleSignInRedirect(location: string): NextResponse {
 }
 
 export function googleSignInFailure(
-  error:
-    | "unavailable"
-    | "invalid_state"
-    | "cancelled"
-    | "provider_error"
-    | "rate_limited"
-    | "no_account",
-  next: string | null = null
+  error: GoogleSignInErrorCode,
+  next: string | null = null,
+  intent: GoogleAuthIntent = "sign-in"
 ): NextResponse {
   const params = new URLSearchParams({ googleError: error });
   if (next) params.set("next", next);
-  return googleSignInRedirect(`${ROUTES.signIn.path}?${params}`);
+  const path = intent === "sign-up" ? ROUTES.signUp.path : ROUTES.signIn.path;
+  return googleSignInRedirect(`${path}?${params}`);
 }

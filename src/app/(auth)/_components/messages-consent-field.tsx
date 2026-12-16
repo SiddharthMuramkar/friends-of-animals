@@ -35,7 +35,7 @@ export async function MessagesConsentField() {
   const t = await getTranslations("auth.form.messagesConsent");
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-2 border-border p-[min(1rem,8%)]">
+    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface-muted/65 p-4">
       <label className="flex min-h-11 items-start gap-3 font-semibold text-ink">
         <input
           type="checkbox"

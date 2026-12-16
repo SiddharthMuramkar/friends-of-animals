@@ -181,6 +181,7 @@ export async function createHarness(
     emailReady?: boolean;
     identityReady?: boolean;
     googleEmail?: string;
+    googleName?: string;
   } = {}
 ): Promise<Harness> {
   const db = options.db ?? (await createTestDb());
@@ -201,6 +202,7 @@ export async function createHarness(
       : fakeIdentityProvider({
           now: () => clock.now(),
           ...(options.googleEmail ? { googleEmail: options.googleEmail } : {}),
+          ...(options.googleName ? { googleName: options.googleName } : {}),
           accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
           captureCode: (to, code) => email.send(codeEmail(to, code, 10)),
         });

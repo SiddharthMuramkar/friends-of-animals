@@ -15,7 +15,12 @@ const INVITE_LIFETIME = 7 * 24 * 60 * MINUTE;
 const MAX_REQUESTS = 3;
 const MAX_WRONG_CODES = 3;
 
-type User = { id: string; email: string; externalId: string | null };
+type User = {
+  id: string;
+  email: string;
+  externalId: string | null;
+  displayName?: string;
+};
 type Code = { value: string; expiresAt: number; wrong: number };
 type Session = {
   user: User;
@@ -30,6 +35,7 @@ export function fakeIdentityProvider({
   captureCode,
   captureInvitation,
   googleEmail,
+  googleName,
   newCode = () => String(randomInt(1_000_000)).padStart(6, "0"),
   accessTokenLifetimeMs = ACCESS_TOKEN_LIFETIME,
 }: {
@@ -38,6 +44,8 @@ export function fakeIdentityProvider({
   captureInvitation?: (email: string, token: string) => Promise<void>;
   /** The controlled Google account returned by the local or test fake. */
   googleEmail?: string;
+  /** Optional profile name returned for the controlled Google account. */
+  googleName?: string;
   newCode?: () => string;
   /** Local development runs without a shared provider behind its Proxy. */
   accessTokenLifetimeMs?: number;
@@ -63,11 +71,18 @@ export function fakeIdentityProvider({
     return sessionValue(session, sealedSession);
   }
 
-  function openSession(email: string, time: number) {
+  function openSession(email: string, time: number, displayName?: string) {
     let user = users.get(email);
     if (!user) {
-      user = { id: `user_${randomUUID()}`, email, externalId: null };
+      user = {
+        id: `user_${randomUUID()}`,
+        email,
+        externalId: null,
+        ...(displayName ? { displayName } : {}),
+      };
       users.set(email, user);
+    } else if (displayName && !user.displayName) {
+      user.displayName = displayName;
     }
     return seal({
       user,
@@ -158,16 +173,21 @@ export function fakeIdentityProvider({
       callback.searchParams.set("code", code);
       return { ok: true, value: callback.toString() };
     },
-    async authenticateOAuthCode({ code }) {
+    async authenticateOAuthCode({ code, invitationToken }) {
       const expiresAt = googleCodes.get(code);
       if (!googleEmail || expiresAt === undefined)
         return { ok: false, error: "code_invalid" };
       googleCodes.delete(code);
       const time = now().getTime();
       if (time >= expiresAt) return { ok: false, error: "code_expired" };
+      const email = normaliseEmailAddress(googleEmail);
+      if (invitationToken && !acceptsInvitation(email, invitationToken)) {
+        return { ok: false, error: "code_invalid" };
+      }
+      if (invitationToken) invitations.delete(invitationToken);
       return {
         ok: true,
-        value: openSession(normaliseEmailAddress(googleEmail), time),
+        value: openSession(email, time, googleName?.trim() || undefined),
       };
     },
     async readSession(sealedSession) {
@@ -240,6 +260,9 @@ function sessionValue(
     providerSessionId: session.id,
     email: session.user.email,
     externalId: session.user.externalId,
+    ...(session.user.displayName
+      ? { displayName: session.user.displayName }
+      : {}),
     sealedSession,
   };
 }

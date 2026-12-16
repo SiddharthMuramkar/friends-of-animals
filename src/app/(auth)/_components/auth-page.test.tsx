@@ -79,15 +79,26 @@ describe("passwordless authentication", () => {
     );
   });
 
-  it("keeps Google off sign-up when it is enabled for sign-in", async () => {
+  it("offers Google on sign-up when open or listed, with sign-up intent", async () => {
     const html = await renderHtml(
       <AuthMethodView
         intent="sign-up"
         methods={{ email: true, google: true }}
+        signupMode="open"
+        next="/events/compassion-workshop"
       />
     );
-    expect(visibleText(html)).toContain("Email me a code");
-    expect(visibleText(html)).not.toContain("Continue with Google");
+    const text = visibleText(html);
+    expect(text).toContain("Continue with Google");
+    expect(text).toContain("or use email");
+    expect(text).toContain("Email me a code");
+    expect(html).toContain(
+      'href="/sign-in/google?intent=sign-up&amp;next=%2Fevents%2Fcompassion-workshop"'
+    );
+    expect(html).toContain(
+      'href="/sign-in?next=%2Fevents%2Fcompassion-workshop"'
+    );
+    expect(html).toContain('aria-current="page"');
   });
 
   it("shows that signup is by invitation only and keeps the code form available", async () => {
@@ -102,7 +113,7 @@ describe("passwordless authentication", () => {
     expect(visibleText(html)).toContain("Email me a code");
   });
 
-  it("offers sign-in without a signup form when account creation is closed", async () => {
+  it("offers sign-in without a signup form or Google button when account creation is closed", async () => {
     const html = await renderHtml(
       <AuthMethodView
         intent="sign-up"
@@ -113,6 +124,7 @@ describe("passwordless authentication", () => {
     expect(visibleText(html)).toContain(
       "Account creation is currently closed."
     );
+    expect(visibleText(html)).not.toContain("Continue with Google");
     expect(html).toContain('href="/sign-in"');
     expect(html).not.toContain("<form");
   });
@@ -142,6 +154,20 @@ describe("passwordless authentication", () => {
     );
     expect(noAccount).toContain(
       'href="/sign-up?next=%2Fevents%2Fcompassion-workshop"'
+    );
+
+    const signupClosed = await renderHtml(
+      <GoogleSignInError error="signup_closed" />
+    );
+    expect(visibleText(signupClosed)).toContain(
+      "Account creation is currently closed."
+    );
+
+    const signupNotAllowed = await renderHtml(
+      <GoogleSignInError error="signup_not_allowed" />
+    );
+    expect(visibleText(signupNotAllowed)).toContain(
+      "We couldn't create an account with this Google address right now."
     );
   });
 });

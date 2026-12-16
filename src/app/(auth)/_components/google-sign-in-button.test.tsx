@@ -32,4 +32,27 @@ describe("<GoogleSignInButton>", () => {
       'href="/sign-in/google?next=%2Fevents%2Fcompassion-workshop"'
     );
   });
+
+  it("encodes sign-up intent with and without a return path", () => {
+    const plain = renderToStaticMarkup(
+      <GoogleSignInButton
+        intent="sign-up"
+        label="Continue with Google"
+        pendingLabel="Opening Google…"
+      />
+    );
+    expect(plain).toContain('href="/sign-in/google?intent=sign-up"');
+
+    const withNext = renderToStaticMarkup(
+      <GoogleSignInButton
+        intent="sign-up"
+        label="Continue with Google"
+        pendingLabel="Opening Google…"
+        next="/events/compassion-workshop"
+      />
+    );
+    expect(withNext).toContain(
+      'href="/sign-in/google?intent=sign-up&amp;next=%2Fevents%2Fcompassion-workshop"'
+    );
+  });
 });

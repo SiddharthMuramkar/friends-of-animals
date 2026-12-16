@@ -34,27 +34,35 @@ function GoogleMark() {
   );
 }
 
+function googleAuthHref(intent: "sign-in" | "sign-up", next?: string | null) {
+  const params = new URLSearchParams();
+  if (intent === "sign-up") params.set("intent", "sign-up");
+  if (next) params.set("next", next);
+  const query = params.toString();
+  return query ? `/sign-in/google?${query}` : "/sign-in/google";
+}
+
 /**
- * Primary Google sign-in action. Uses a plain anchor to `/sign-in/google` so
+ * Google sign-in / sign-up action. Uses a plain anchor to `/sign-in/google` so
  * cross-origin WorkOS redirects are not blocked by `form-action 'self'` even
  * before hydration, and shows a pending spinner on normal clicks without
  * preventing navigation.
  */
 export function GoogleSignInButton({
+  intent = "sign-in",
   label,
   pendingLabel,
   next,
   className,
 }: {
+  intent?: "sign-in" | "sign-up";
   label: string;
   pendingLabel: string;
   next?: string | null;
   className?: string;
 }) {
   const [pending, setPending] = useState(false);
-  const href = next
-    ? `/sign-in/google?next=${encodeURIComponent(next)}`
-    : "/sign-in/google";
+  const href = googleAuthHref(intent, next);
 
   // Restore the link if the visitor returns from Google via Back (bfcache).
   useEffect(() => {
@@ -91,25 +99,18 @@ export function GoogleSignInButton({
         aria-disabled={pending || undefined}
         aria-busy={pending || undefined}
         className={clsx(
-          buttonStyles({ variant: "primary" }),
-          "w-full aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          buttonStyles({ variant: "secondary" }),
+          "w-full border-border-strong bg-surface text-ink shadow-[0_1px_2px_oklch(25.4%_0.009_75.2/6%)] hover:border-ink hover:bg-surface-muted dark:bg-surface-raised dark:shadow-none dark:hover:border-ink-muted dark:hover:bg-neutral-800 aria-disabled:pointer-events-none aria-disabled:opacity-60"
         )}
       >
         <span className="inline-flex items-center justify-center gap-3">
           {pending ? (
-            <span
+            <LoaderCircle
               aria-hidden="true"
-              className="inline-flex size-7 shrink-0 items-center justify-center"
-            >
-              <LoaderCircle className="motion-safe:animate-spin" />
-            </span>
+              className="size-5 shrink-0 motion-safe:animate-spin"
+            />
           ) : (
-            <span
-              aria-hidden="true"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white"
-            >
-              <GoogleMark />
-            </span>
+            <GoogleMark />
           )}
           <span>{pending ? pendingLabel : label}</span>
         </span>

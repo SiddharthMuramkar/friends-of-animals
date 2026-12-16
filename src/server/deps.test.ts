@@ -512,16 +512,42 @@ describe("settingsFor", () => {
     expect(await switchedOff.get("auth.emailSignIn")).toBe(false);
   });
 
-  it("keeps Google off by default and honours an enabled setting when ready", async () => {
+  it("reads Google sign-in from the settings once it is ready: on by default, off when switched off", async () => {
     const byDefault = settingsFor(await storedSettings({}), {
       identityProviderReady: true,
     });
-    const switchedOn = settingsFor(
-      await storedSettings({ "auth.googleSignIn": true }),
+    const switchedOff = settingsFor(
+      await storedSettings({ "auth.googleSignIn": false }),
       { identityProviderReady: true }
     );
 
-    expect(await byDefault.get("auth.googleSignIn")).toBe(false);
-    expect(await switchedOn.get("auth.googleSignIn")).toBe(true);
+    expect(await byDefault.get("auth.googleSignIn")).toBe(true);
+    expect(await switchedOff.get("auth.googleSignIn")).toBe(false);
+  });
+
+  it("keeps Google sign-in off when the provider cannot serve Google, while leaving email on", async () => {
+    const settings = settingsFor(
+      await storedSettings({
+        "auth.emailSignIn": true,
+        "auth.googleSignIn": true,
+      }),
+      { identityProviderReady: true, googleSignInReady: false }
+    );
+
+    expect(await settings.get("auth.emailSignIn")).toBe(true);
+    expect(await settings.get("auth.googleSignIn")).toBe(false);
+  });
+
+  it("keeps both sign-in methods off when the identity provider is unready even if Google is marked ready", async () => {
+    const settings = settingsFor(
+      await storedSettings({
+        "auth.emailSignIn": true,
+        "auth.googleSignIn": true,
+      }),
+      { identityProviderReady: false, googleSignInReady: true }
+    );
+
+    expect(await settings.get("auth.emailSignIn")).toBe(false);
+    expect(await settings.get("auth.googleSignIn")).toBe(false);
   });
 });

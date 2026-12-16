@@ -14,6 +14,10 @@ import {
   isGoogleSignInHost,
   matchGoogleState,
 } from "../../../_lib/google-sign-in";
+import {
+  clearRequestInvitation,
+  readRequestInvitation,
+} from "../../../_lib/invitation-cookie";
 
 export async function GET(request: NextRequest) {
   await connection();
@@ -40,7 +44,7 @@ export async function GET(request: NextRequest) {
       (await cookies()).set({ ...cookie, value: "", maxAge: 0 });
     }
     if (!(await scope.signInMethods()).google) {
-      return googleSignInFailure("unavailable", state?.next);
+      return googleSignInFailure("unavailable", state?.next, state?.intent);
     }
     if (!state) return googleSignInFailure("invalid_state");
 
@@ -48,24 +52,37 @@ export async function GET(request: NextRequest) {
     const [code] = codes;
     const errors = params.getAll("error");
     if (errors.length === 1 && errors[0] === "access_denied" && !codes.length) {
-      return googleSignInFailure("cancelled", state.next);
+      return googleSignInFailure("cancelled", state.next, state.intent);
     }
     if (errors.length || codes.length !== 1 || !code) {
-      return googleSignInFailure("provider_error", state.next);
+      return googleSignInFailure("provider_error", state.next, state.intent);
     }
 
-    const result = await scope.completeGoogleSignIn({ code });
+    const invitationToken =
+      state.intent === "sign-up" ? await readRequestInvitation() : undefined;
+    const result = await scope.completeGoogleSignIn({
+      code,
+      intent: state.intent,
+      ...(invitationToken ? { invitationToken } : {}),
+    });
     if (!result.ok) {
       switch (result.error) {
         case "no_account":
+        case "signup_closed":
+        case "signup_not_allowed":
         case "rate_limited":
-          return googleSignInFailure(result.error, state.next);
+          return googleSignInFailure(result.error, state.next, state.intent);
         case "provider_unavailable":
-          return googleSignInFailure("unavailable", state.next);
+          return googleSignInFailure("unavailable", state.next, state.intent);
         default:
-          return googleSignInFailure("provider_error", state.next);
+          return googleSignInFailure(
+            "provider_error",
+            state.next,
+            state.intent
+          );
       }
     }
+    if (invitationToken) await clearRequestInvitation();
 
     const next = state.next ?? APP_ROUTES.dashboard;
     const access = await as({
@@ -88,6 +105,6 @@ export async function GET(request: NextRequest) {
     console.error(
       `Google sign-in callback failed: ${errorSummaryForLogs(error)}`
     );
-    return googleSignInFailure("unavailable", state?.next);
+    return googleSignInFailure("unavailable", state?.next, state?.intent);
   }
 }

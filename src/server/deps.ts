@@ -183,17 +183,28 @@ export function scannerFor(
 }
 
 /**
- * Email and Google sign-in stay off when the identity provider is unavailable.
+ * Email and Google sign-in stay off when the identity provider cannot serve them.
  */
 export function settingsFor(
   settings: Settings,
-  { identityProviderReady }: { identityProviderReady: boolean }
+  {
+    identityProviderReady,
+    googleSignInReady = identityProviderReady,
+  }: {
+    identityProviderReady: boolean;
+    googleSignInReady?: boolean;
+  }
 ): Settings {
-  if (identityProviderReady) return settings;
+  const googleReady = identityProviderReady && googleSignInReady;
+  if (identityProviderReady && googleReady) return settings;
   return {
     async get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {
-      if (key === "auth.emailSignIn" || key === "auth.googleSignIn")
+      if (key === "auth.emailSignIn" && !identityProviderReady) {
         return false as SettingValue<K>;
+      }
+      if (key === "auth.googleSignIn" && !googleReady) {
+        return false as SettingValue<K>;
+      }
       return settings.get(key);
     },
   };
@@ -300,6 +311,10 @@ export function productionDeps(): Deps {
       // Settings may turn off sign-in even when WorkOS is available.
       settings: settingsFor(databaseSettings(db), {
         identityProviderReady: identityProvider !== null,
+        googleSignInReady:
+          config.APP_ENV === "production"
+            ? identityProvider !== null
+            : useGoogleFixture,
       }),
       humanCheck: proofOfWorkHumanCheck({
         secret,
