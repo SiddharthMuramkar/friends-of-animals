@@ -25,7 +25,12 @@ import { unconfiguredScanner } from "../ports/malware-scanner";
 import { sandboxScanner } from "../ports/malware-scanner-sandbox";
 import { boundedSandboxRunner } from "../ports/sandbox-runner";
 import { vercelSandboxProvider } from "../ports/sandbox-vercel";
-import { unconfiguredMedia, type ImageProcessor } from "../ports/media";
+import {
+  unconfiguredMedia,
+  type ImageProcessor,
+  type MediaProcessor,
+  type StampProcessor,
+} from "../ports/media";
 import { sandboxCertificateRenderer } from "../ports/pdf-sandbox";
 import type { OutboxDeps } from "./handlers";
 import type { MediaCapability } from "./queues";
@@ -106,21 +111,36 @@ export function productionWorkerDeps(errors: ErrorReporter): OutboxDeps {
  */
 export function productionMediaDeps(
   errors: ErrorReporter,
-  images?: ImageProcessor
+  images?: ImageProcessor,
+  stamping?: StampProcessor
 ): {
   deps: OutboxDeps;
   capabilities: ReadonlySet<MediaCapability>;
 } {
   const config = productionWorkerConfig("media");
-  const capabilities = mediaCapabilities(config, images);
+  const capabilities = mediaCapabilities(config, images, stamping);
   return {
     deps: (deps.media ??= workerDepsFor(
       config,
       errors,
-      capabilities.has("images") ? images : undefined
+      mediaProcessorFor(capabilities, { images, stamping })
     )),
     capabilities,
   };
+}
+
+/** Combine only the processors enabled by `capabilities`; the rest stay unconfigured. */
+export function mediaProcessorFor(
+  capabilities: ReadonlySet<MediaCapability>,
+  processors: { images?: ImageProcessor; stamping?: StampProcessor }
+): MediaProcessor {
+  const images = capabilities.has("images") ? processors.images : undefined;
+  const stamping = capabilities.has("stamping")
+    ? processors.stamping
+    : undefined;
+  return images || stamping
+    ? { ...unconfiguredMedia, ...images, ...stamping }
+    : unconfiguredMedia;
 }
 
 /** What the media consumer can run with `config`. Sandboxes never get a
@@ -129,13 +149,14 @@ export function mediaCapabilities(
   config: Pick<
     WorkerConfig,
     "r2" | "fileProcessing" | "sandboxScan" | "sandboxCertificates"
-  >,
-  images?: ImageProcessor
+  > & { appEnv?: WorkerConfig["appEnv"] },
+  images?: ImageProcessor,
+  stamping?: StampProcessor
 ): ReadonlySet<MediaCapability> {
   if (!config.r2) return new Set();
   const capabilities = new Set<MediaCapability>(["storage"]);
   const processing = {
-    appEnv: "production" as const,
+    appEnv: config.appEnv ?? ("production" as const),
     processing: { storage: true, steps: config.fileProcessing ?? [] },
   };
   if (config.sandboxScan && canProcess(processing, "uploads")) {
@@ -144,13 +165,15 @@ export function mediaCapabilities(
       capabilities.add("images");
   }
   if (config.sandboxCertificates) capabilities.add("certificates");
+  if (stamping && canProcess(processing, "stamping"))
+    capabilities.add("stamping");
   return capabilities;
 }
 
 function workerDepsFor(
   config: WorkerConfig,
   errors: ErrorReporter,
-  images?: ImageProcessor
+  media: MediaProcessor = unconfiguredMedia
 ): OutboxDeps {
   if (config.appEnv !== "production")
     throw new Error("Queue worker is not configured for production");
@@ -196,7 +219,7 @@ function workerDepsFor(
       storage: workerStorage(config),
       scanner,
     },
-    images ? { ...unconfiguredMedia, ...images } : unconfiguredMedia
+    media
   );
   return certificatePdf
     ? {

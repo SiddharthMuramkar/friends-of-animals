@@ -142,10 +142,12 @@ export async function stampedImage(ctx: { db: AppDb }, input: StampInput) {
 export async function queueStamp(
   tx: AppDb,
   clock: Clock,
-  appEnv: FileProcessingConfig["appEnv"],
+  files: FileProcessingConfig | FileProcessingConfig["appEnv"],
   input: StampInput
 ): Promise<"ready" | "queued" | "unavailable"> {
-  if (!canProcess({ appEnv }, "stamping")) return "unavailable";
+  const config: FileProcessingConfig =
+    typeof files === "string" ? { appEnv: files } : files;
+  if (!canProcess(config, "stamping")) return "unavailable";
   const [file] = await tx
     .select({ id: fileAsset.id })
     .from(fileAsset)

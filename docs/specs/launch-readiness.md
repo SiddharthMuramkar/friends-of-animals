@@ -473,15 +473,32 @@ These stay switched off in production. The goal: when a human switches them on, 
 
 #### B1. Connect the certificate share-image (stamping) queue
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** nothing consumes the `stamping.render` queue, so switching stamping on would do nothing. Also, `/dashboard/certificates` offers "Prepare share image" although stamping is off in production.
-- **Where (unverified):** `src/server/outbox/vercel-worker.ts:128-148,199`, `src/server/outbox/queues.ts:95-98,112`, `src/server/ports/media-stamp.ts:23-64,151-197`. The gallery uses it through `queueGalleryStamps`.
+- **Where (verified):** `src/server/outbox/vercel-worker.ts:128-148,199`, `src/server/outbox/vercel-media-worker.ts`, `src/app/api/queues/media/route.ts`, `src/server/modules/stamping/index.ts`, `src/app/(workspace)/dashboard/certificates/page.tsx`. (`stamping.render` was already registered in `src/server/outbox/queues.ts`, `handlers.ts`, `vercel.json` `foa-media`, and `src/worker/runtime.ts`.)
 - **Do:** register the consumer exactly as the other queues are registered (worker code, `vercel.json` or queue config, and the local worker in `src/worker/` if it has a registry). Hide the button while the `stamping` capability is off. Stamping stays off in production.
 - **Tests:** the consumer processes a job with the media port mocked; the button is hidden when off and shown when on.
 - **Files touched:**
+  - `src/server/outbox/vercel-worker.ts`
+  - `src/server/outbox/vercel-worker.test.ts`
+  - `src/server/outbox/vercel-media-worker.ts`
+  - `src/app/api/queues/media/route.ts`
+  - `src/worker-media/hosted-stamp.ts`
+  - `src/worker-media/hosted-stamp.test.ts`
+  - `src/server/modules/stamping/index.ts`
+  - `src/server/modules/stamping/variants.test.ts`
+  - `src/app/(workspace)/dashboard/certificates/page.tsx`
+  - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.tsx`
+  - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.test.tsx`
 - **Tests added:**
-- **Commit:**
+  - `src/server/outbox/vercel-worker.test.ts`: stamping capability gating + `consumeOutboxWake` processing `stamping.render` with mocked `StampProcessor` when enabled and skipping when disabled.
+  - `src/worker-media/hosted-stamp.test.ts`: verifies `hostedStampProcessor()` produces a valid stamped PNG.
+  - `src/server/modules/stamping/variants.test.ts`: `queueStamp` accepts `FileProcessingConfig` (`{ appEnv, processing }`).
+  - `src/app/(workspace)/dashboard/certificates/_components/certificates-view.test.tsx`: hides "Prepare share image" button when stamping is off, shows it when on, preserves download link when ready.
+- **Commit:** `B1: wire hosted stamping.render consumer and gate certificate share button`
 - **Notes:**
+  - Stamping stays OFF in production (`fileCapabilities()` untouched).
+  - F1 runbook notes: `stampProcessor()` uses `pdftoppm` for `certificate_share` PDFs (not present on default Vercel Node functions — needs Poppler sandbox/runner), `next.config.ts` `outputFileTracingIncludes["/api/queues/media"]` needs `public/brand/*` traced before enabling hosted stamping, and `queueStamp` callers still passing string `appEnv` should switch to `ctx.files` once `FILE_PROCESSING` gates stamping.
 
 #### B2. Off-site backup: a switch instead of hard-coded off
 
@@ -999,6 +1016,7 @@ _(Empty)_
 - 2026-12-16: C1 DONE — added full in-process PGlite school-route end-to-end journey test (`src/server/journeys/c1-school-route.test.ts`).
 - 2026-12-16: C2 DONE — added full in-process PGlite solo-only contest end-to-end journey test including adult + 13–17 guardian/teen route (`src/server/journeys/c2-solo-route.test.ts`).
 - 2026-12-16: C3 DONE — added full in-process PGlite physical-originals journey test (`src/server/journeys/c3-originals-route.test.ts`). Track C complete!
+- 2026-12-16: B1 DONE — wired hosted `stamping.render` consumer (`vercel-worker.ts`, `vercel-media-worker.ts`, `api/queues/media/route.ts`, `hosted-stamp.ts`) and hid "Prepare share image" when `stamping` capability is off.
 
 ---
 
