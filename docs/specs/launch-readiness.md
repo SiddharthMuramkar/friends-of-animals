@@ -836,14 +836,23 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D9. The Participant ID in the registration confirmation
 
-- **Status:** TODO
-- **Where (unverified):** `registration.confirmed` leaves out the FoA Participant ID (`src/server/modules/participants/domain/participant-code.ts:3-4,17-28`).
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/registration/confirmation-message.ts` (`CONFIRMATION_VARIABLES`, `confirmationValues`), `drizzle/0045_78_individual_messages.sql` (`registration.confirmed_self`), `drizzle/0055_81_minor_messages.sql` (`registration.confirmed_guardian`).
 - **Do:** include it for entrants who have one. If the template lives in a do-not-touch file, mark it BLOCKED-OVERLAP.
 - **Tests:** the template data contains the ID.
 - **Files touched:**
+  - `src/server/modules/registration/confirmation-message.ts`
+  - `drizzle/0187_registration_confirmed_participant_code.sql`
+  - `drizzle/meta/_journal.json`
+  - `src/server/modules/participants/participant-messages.test.ts`
+  - `src/server/modules/guardians/minor-messages.test.ts`
 - **Tests added:**
-- **Commit:**
+  - Extended `src/server/modules/participants/participant-messages.test.ts` to assert `ravi.participantCode` appears in paid and free confirmation emails and in-app inbox messages.
+  - Extended `src/server/modules/guardians/minor-messages.test.ts` to assert `participantCode` appears in guardian confirmation email, guardian inbox, and teen inbox.
+- **Commit:** `D9: include FOA Participant ID in registration confirmation messages`
 - **Notes:**
+  - Added `"participant.code"` to `CONFIRMATION_VARIABLES` and `confirmationValues()` (populated for individual adults and guardian-registered minors, empty string when absent).
+  - Updated shipped (unedited, `updated_by_user_id IS NULL`) `registration.confirmed_self` and `registration.confirmed_guardian` email & in-app templates via custom SQL migration `0187_registration_confirmed_participant_code.sql` without changing school `registration.confirmed` (school students do not have Participant IDs).
 
 #### D10. School certificates: a top-level link and one PDF per student
 
@@ -1464,6 +1473,8 @@ _(Empty)_
 - 2026-12-16: B3 DONE — added `clamav_snapshot` DB pointer (`0184_clamav_snapshot.sql`), default-off `SANDBOX_CLAMAV_AUTO_REFRESH` nightly refresh before 48h expiry with base-image rebuild fallback, and dynamic snapshot resolution in `vercel-worker.ts`. Track B complete!
 - 2026-12-16: D27 DONE — added optional nullable `competition.eligibility` text column (`0185_competition_eligibility.sql`), admin competition form textarea, and conditional public display on `<CompetitionDetail>`.
 - 2026-12-16: D11 DONE — added `'special_mention'` certificate type (`0186_certificate_special_mention.sql`), issued `special_mention` certificates, applied school award scheme band labels to `school_merit`, and formatted band labels in PDF HTML and `/verify/[number]`.
+- 2026-12-16: 6-task checkpoint (`pnpm check`, covering D19, D21, D23, B3, D27, D11) passed: 985/985 test files, 11,831/11,831 tests, 0 typecheck/lint/format errors.
+- 2026-12-16: D9 DONE — added `"participant.code"` to `CONFIRMATION_VARIABLES` & `confirmationValues()` and updated `registration.confirmed_self` and `registration.confirmed_guardian` templates (`0187_registration_confirmed_participant_code.sql`).
 
 ---
 

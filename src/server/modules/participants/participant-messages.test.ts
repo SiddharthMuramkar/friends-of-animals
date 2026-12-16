@@ -58,6 +58,7 @@ describe("an adult's own messages", () => {
     );
     expect(confirmation?.subject).toBe("You are registered for Paws on Paper");
     expect(confirmation?.text).toContain(number);
+    expect(confirmation?.text).toContain(ravi.participantCode);
     // Nothing worded for a school's payment reaches them.
     for (const message of sent) {
       expect(message.text).not.toMatch(/student|institution|family/i);
@@ -89,5 +90,12 @@ describe("an adult's own messages", () => {
       "You are registered for A Bowl of Water",
     ]);
     expect(sent[0]?.text).toContain(confirmed.registrationNumber);
+    expect(sent[0]?.text).toContain(ravi.participantCode);
+    expect(await h.as(ravi.actor).listInbox()).toEqual([
+      expect.objectContaining({
+        title: "You are registered for A Bowl of Water",
+        body: expect.stringContaining(ravi.participantCode),
+      }),
+    ]);
   });
 });
