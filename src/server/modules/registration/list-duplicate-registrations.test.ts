@@ -14,6 +14,7 @@ import {
 import { createHarness, type Harness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 
+import type { EnrolStudentInput } from "./enrol-student";
 import {
   AANYA,
   acceptSyntheticSchoolDeclaration,
@@ -60,7 +61,7 @@ async function registerSchoolForCompetition(
 async function enrolAtSchool(
   h: Harness,
   school: Awaited<ReturnType<typeof registerSchoolForCompetition>>,
-  student: Partial<typeof AANYA>
+  student: Partial<EnrolStudentInput["student"]>
 ) {
   const result = await h.as(school.coordinator.actor).enrolStudent({
     institutionId: school.institutionId,
