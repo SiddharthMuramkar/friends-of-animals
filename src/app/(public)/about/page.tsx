@@ -160,7 +160,7 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16">
           <Photo
             id="cat-lentils-west-bengal"
-            sizes="(min-width: 1024px) 40vw, 92vw"
+            sizes="(min-width: 1280px) 560px, (min-width: 1024px) 40vw, 92vw"
             frame="green"
             frameCorner="top-left"
             className="aspect-square"

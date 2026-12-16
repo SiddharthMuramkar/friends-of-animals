@@ -196,6 +196,8 @@ function ImageViewer({
               ref={image}
               src={media.url}
               alt={copy.workAlt}
+              width={media.width ?? undefined}
+              height={media.height ?? undefined}
               draggable={false}
               onError={onError}
               className="max-h-full max-w-full object-contain"
