@@ -24,7 +24,7 @@ export function Logo({ className, wrapperClassName }: LogoProps) {
         alt=""
         width={SITE.logo.width}
         height={SITE.logo.height}
-        className={clsx("block dark:hidden print:block", className)}
+        className={clsx("block dark:not-print:hidden", className)}
       />
       {/* Lazy, so light mode never downloads it while it is hidden; React
           also skips the image preload it adds for eager images. */}
@@ -35,7 +35,7 @@ export function Logo({ className, wrapperClassName }: LogoProps) {
         width={SITE.logo.width}
         height={SITE.logo.height}
         loading="lazy"
-        className={clsx("hidden dark:block print:hidden", className)}
+        className={clsx("hidden dark:not-print:block", className)}
       />
     </span>
   );
