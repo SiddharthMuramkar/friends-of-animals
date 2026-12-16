@@ -1,0 +1,169 @@
+import { describe, expect, it, vi } from "vitest";
+
+import type { PublicCompetition } from "@/server/modules/competitions";
+import { renderHtml, visibleText } from "@/test/render";
+
+import { CompetitionDetail } from "./competition-detail";
+import { fromPublic, type CompetitionView } from "./model";
+
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+vi.mock("next/image", () => import("@/test/next-image"));
+vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
+
+const BASE_PUBLIC: PublicCompetition = {
+  id: "0190f5a2-0000-7000-8000-000000000001",
+  code: "NEIGH27",
+  slug: "neighbours-on-my-street",
+  name: "Neighbours on My Street",
+  theme: "Show one kind thing you do for an animal on your street.",
+  welfareMessage: "Watch from a distance and keep animals safe.",
+  status: "registration_open",
+  participation: "both",
+  disciplines: ["drawing", "painting"],
+  ageGroups: [
+    { label: "Group A", minAge: 5, maxAge: 8 },
+    { label: "Group B", minAge: 9, maxAge: 12 },
+  ],
+  categories: [
+    { discipline: "drawing", ageGroup: "Group A" },
+    { discipline: "painting", ageGroup: "Group B" },
+  ],
+  ageCutoffDate: "2027-01-01",
+  rules: "One entry per category.",
+  permittedMaterials: "Pencils, crayons or watercolour.",
+  duration: "Two weeks",
+  digitalScope: "all_participants",
+  shortlistPerCategory: 5,
+  schoolPositions: 3,
+  physicalArtwork: { kind: "not_required" },
+  publicDisplay: true,
+  auctionPermitted: false,
+  keyDates: [
+    { kind: "registration_opens", at: new Date("2026-12-01T03:30:00Z") },
+    { kind: "registration_closes", at: new Date("2027-01-15T18:29:00Z") },
+    { kind: "submissions_close", at: new Date("2027-02-05T11:30:00Z") },
+  ],
+  publishedAt: new Date("2026-11-21T04:30:00Z"),
+};
+
+function competitionView(
+  overrides: Partial<CompetitionView> = {}
+): CompetitionView {
+  return {
+    ...fromPublic(BASE_PUBLIC),
+    ...overrides,
+  };
+}
+
+describe("<CompetitionDetail> judging criteria", () => {
+  it("renders published rubric criteria, descriptions, weights and score ranges grouped by discipline", async () => {
+    const view = fromPublic({
+      ...BASE_PUBLIC,
+      rubrics: [
+        {
+          discipline: "drawing",
+          criteria: [
+            {
+              label: "Kindness in action",
+              description: "Shows genuine care for a street animal.",
+              weight: 55,
+              minScore: 0,
+              maxScore: 10,
+            },
+            {
+              label: "Original idea",
+              description: "Drawn from your own observation.",
+              weight: 45,
+              minScore: 1,
+              maxScore: 5,
+            },
+          ],
+        },
+        {
+          discipline: "painting",
+          criteria: [
+            {
+              label: "Use of colour",
+              description: "Expressive brushwork and tone.",
+              weight: 100,
+              minScore: 0,
+              maxScore: 20,
+            },
+          ],
+        },
+      ],
+    });
+
+    const html = await renderHtml(<CompetitionDetail competition={view} />);
+    const text = visibleText(html);
+
+    expect(html).toContain('id="judging-criteria-title"');
+    expect(text).toContain("Judging criteria for this competition");
+    expect(text).toContain("Kindness in action");
+    expect(text).toContain("Shows genuine care for a street animal.");
+    expect(text).toContain("55%");
+    expect(text).toContain("0 to 10");
+    expect(text).toContain("Original idea");
+    expect(text).toContain("Drawn from your own observation.");
+    expect(text).toContain("45%");
+    expect(text).toContain("1 to 5");
+    expect(text).toContain("Use of colour");
+    expect(text).toContain("Expressive brushwork and tone.");
+    expect(text).toContain("100%");
+    expect(text).toContain("0 to 20");
+    // Grouped by discipline with accessible headings and table captions.
+    expect(html).toMatch(
+      /<article[^>]*aria-labelledby="judging-criteria-DRAWING"[^>]*>[\s\S]*?<h4[^>]*id="judging-criteria-DRAWING"[^>]*>Drawing<\/h4>/
+    );
+    expect(html).toMatch(
+      /<article[^>]*aria-labelledby="judging-criteria-PAINTING"[^>]*>[\s\S]*?<h4[^>]*id="judging-criteria-PAINTING"[^>]*>Painting<\/h4>/
+    );
+    expect(html).toContain("Judging criteria for Drawing");
+    expect(html).toContain("Judging criteria for Painting");
+    // Static JudgingPath stays alongside it.
+    expect(text).toContain("How judging works");
+  });
+
+  it("renders a single discipline rubric cleanly without extra grouping heading when only one discipline is offered", async () => {
+    const view = fromPublic({
+      ...BASE_PUBLIC,
+      disciplines: ["drawing"],
+      categories: [{ discipline: "drawing", ageGroup: "Group A" }],
+      rubrics: [
+        {
+          discipline: "drawing",
+          criteria: [
+            {
+              label: "Theme connection",
+              description: "Clearly illustrates kindness.",
+              weight: 100,
+              minScore: 0,
+              maxScore: 10,
+            },
+          ],
+        },
+      ],
+    });
+
+    const html = await renderHtml(<CompetitionDetail competition={view} />);
+    const text = visibleText(html);
+
+    expect(html).toContain('id="judging-criteria-title"');
+    expect(text).toContain("Theme connection");
+    expect(text).toContain("Clearly illustrates kindness.");
+    expect(text).toContain("100%");
+    expect(html).not.toContain('id="judging-criteria-DRAWING"');
+  });
+
+  it("renders no judging criteria section when rubrics are empty, keeping static JudgingPath", async () => {
+    const html = await renderHtml(
+      <CompetitionDetail competition={competitionView()} />
+    );
+    const text = visibleText(html);
+
+    expect(text).toContain("How judging works");
+    expect(text).toContain("What judges look for");
+    expect(html).not.toContain('id="judging-criteria-title"');
+    expect(text).not.toContain("Judging criteria for this competition");
+  });
+});

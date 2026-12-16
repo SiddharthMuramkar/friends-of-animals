@@ -6,12 +6,15 @@
 // editor's refusals come back as its next view, so nothing typed is lost.
 
 import { getTranslations } from "next-intl/server";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ROUTES } from "@/lib/routes";
+import type { Actor } from "@/server/actor";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
+import { COMPETITION_TAGS } from "@/server/modules/competitions/cache-tags";
 import { DISCIPLINES } from "@/server/modules/competitions/domain/vocabulary";
 import type { RubricProblem } from "@/server/modules/judging";
 
@@ -45,6 +48,12 @@ async function signedInActor() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   return actor;
+}
+
+/** Shows the published rubric on the competition's public page on the next request. */
+async function refreshPublicPage(actor: Actor, competitionId: string) {
+  const read = await as(actor).getCompetitionForEdit({ competitionId });
+  if (read.ok) updateTag(COMPETITION_TAGS.slug(read.competition.slug));
 }
 
 /** Runs a use case; a policy refusal comes back as `forbidden`. */
@@ -195,6 +204,7 @@ export async function saveRubricAction(
     }
     return keep(t(`refusals.${published.error}`));
   }
+  await refreshPublicPage(actor, published.rubric.competitionId);
   redirect(
     disciplineRubricHref(
       competitionId,

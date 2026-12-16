@@ -329,6 +329,7 @@ describe("the public read model", () => {
     expect(await h.as(visitor).getPublishedCompetition({ slug })).toEqual({
       ...view,
       terms: NO_TERMS_YET,
+      rubrics: [],
     });
     expect(await h.as(visitor).publishedCompetitionSlugs()).toEqual([slug]);
   });
@@ -400,6 +401,7 @@ describe("previewCompetition", () => {
       competition: {
         ...publicView(competitionId, h.clock.now()),
         terms: NO_TERMS_YET,
+        rubrics: [],
       },
     });
   });

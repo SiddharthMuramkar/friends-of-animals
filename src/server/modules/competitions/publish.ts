@@ -24,7 +24,10 @@ import {
   type CompetitionsContext,
 } from "./manage";
 import { toPublicCompetition } from "./public-view";
-import type { PublishedCompetition } from "./read-model";
+import {
+  publicCompetitionRubrics,
+  type PublishedCompetition,
+} from "./read-model";
 import { saveStatusJobs } from "./status-jobs";
 import { loadCompetition } from "./store";
 import { publicCompetitionTerms } from "./terms/read";
@@ -72,13 +75,26 @@ export async function previewCompetition(
     },
     values
   );
+  if (!view) {
+    return {
+      ok: true,
+      status: row.status,
+      problems,
+      competition: null,
+    };
+  }
+  const [terms, rubrics] = await Promise.all([
+    publicCompetitionTerms(ctx.db, view),
+    publicCompetitionRubrics(ctx.db, view),
+  ]);
   return {
     ok: true,
     status: row.status,
     problems,
-    competition: view && {
+    competition: {
       ...view,
-      terms: await publicCompetitionTerms(ctx.db, view),
+      terms,
+      rubrics,
     },
   };
 }

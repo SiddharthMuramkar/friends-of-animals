@@ -1021,14 +1021,31 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D19. Judging criteria on the public contest page
 
-- **Status:** TODO
-- **Where (unverified):** `src/components/competitions/competition-detail.tsx:494-497` shows a static `<JudgingPath />`; the rubric is only visible on the staff `/rubrics` screen.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/competitions/read-model.ts`, `src/server/modules/competitions/publish.ts`, `src/components/competitions/{model,competition-detail}.tsx`, `src/app/(staff)/admin/competitions/[id]/rubrics/_lib/actions.ts`, `messages/en-IN/competitions.json`.
 - **Do:** show the contest's rubric criteria and weights (read-only) once the rubric is published or locked; nothing for drafts.
 - **Tests:** a published rubric shows; a draft doesn't.
 - **Files touched:**
+  - `src/server/modules/competitions/read-model.ts`
+  - `src/server/modules/competitions/publish.ts`
+  - `src/server/modules/competitions/index.ts`
+  - `src/server/modules/competitions/read-model.test.ts`
+  - `src/server/modules/competitions/publish.test.ts`
+  - `src/components/competitions/model.ts`
+  - `src/components/competitions/model.test.ts`
+  - `src/components/competitions/competition-detail.tsx`
+  - `src/components/competitions/competition-detail.test.tsx`
+  - `src/app/(staff)/admin/competitions/[id]/rubrics/_lib/actions.ts`
+  - `messages/en-IN/competitions.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/competitions/read-model.test.ts` (5 PGlite integration tests covering published rubrics in discipline order, zero staff fields, draft/superseded exclusion, judging-locked visibility, removed-discipline exclusion, draft-competition hiding, and `previewCompetition`).
+  - `src/components/competitions/competition-detail.test.tsx` (3 component tests covering multi-discipline grouped rubrics, single-discipline rubric, and empty rubrics keeping static `<JudgingPath />`).
+  - `src/components/competitions/model.test.ts` (+1 test for `rubrics` mapping + JSON round-trip; updated existing `fromPublic` `.toEqual` assertion per Never 8).
+  - Updated 2 strict `.toEqual` assertions in `src/server/modules/competitions/publish.test.ts` (per Never 8) to include `rubrics: []`.
+- **Commit:** `D19: show published judging rubric criteria on public contest page`
 - **Notes:**
+  - `rubric.status` stays `'published'` when a competition enters `school_judging`+ (`rubricsLocked`), so filtering `status = 'published'` and `discipline IN competition.disciplines` shows published/locked rubrics while excluding drafts, superseded versions, and unoffered disciplines.
+  - Added `updateTag(COMPETITION_TAGS.slug(slug))` in `saveRubricAction` upon `publishRubric` so cached `/competitions/[slug]` updates immediately.
 
 #### D20. Solo registration form fixes
 
@@ -1317,6 +1334,7 @@ _(Empty)_
 - 2026-12-16: D20 DONE — added unticked optional communication-consent checkbox on solo/guardian registration forms, E.164 international phone validation for non-India countries, and updated button copy to `"Participate as an Individual"`.
 - 2026-12-16: D14 DONE — added server use case, server action, and coordinator UI for typed essays under `shortlist_only` school rounds (working in production with `essay_pdf` off).
 - 2026-12-16: Mid-run checkpoint (`pnpm check`) passed: 977/977 test files, 11,755/11,755 tests, 0 typecheck/lint/format errors (after fixing 3 minor typecheck errors in `approval.ts`, `judging-guide/page.test.tsx`, and `shortlisted-entry-form.test.tsx`).
+- 2026-12-16: D19 DONE — exposed published/locked judging rubric criteria and weights on the public competition detail page and preview, with cache-tag invalidation on rubric publish.
 
 ---
 

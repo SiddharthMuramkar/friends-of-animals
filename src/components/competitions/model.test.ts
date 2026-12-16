@@ -265,6 +265,7 @@ describe("fromPublic", () => {
       publicDisplay: true,
       auctionPermitted: false,
       terms: null,
+      rubrics: [],
     });
   });
 
@@ -323,6 +324,56 @@ describe("fromPublic", () => {
         },
       ],
     });
+    expect(JSON.parse(JSON.stringify(view))).toEqual(view);
+  });
+
+  it("maps published rubrics onto uppercase disciplines and survives JSON", () => {
+    const view = fromPublic({
+      ...published,
+      rubrics: [
+        {
+          discipline: "drawing",
+          criteria: [
+            {
+              label: "Theme",
+              description: "Kindness to street animals.",
+              weight: 60,
+              minScore: 0,
+              maxScore: 10,
+            },
+            {
+              label: "Effort",
+              description: "",
+              weight: 40,
+              minScore: 0,
+              maxScore: 10,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(view.rubrics).toEqual([
+      {
+        discipline: "DRAWING",
+        criteria: [
+          {
+            label: "Theme",
+            description: "Kindness to street animals.",
+            weight: 60,
+            minScore: 0,
+            maxScore: 10,
+          },
+          {
+            label: "Effort",
+            description: "",
+            weight: 40,
+            minScore: 0,
+            maxScore: 10,
+          },
+        ],
+      },
+    ]);
     expect(JSON.parse(JSON.stringify(view))).toEqual(view);
   });
 

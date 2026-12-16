@@ -25,6 +25,7 @@ import type {
   Participation,
   PhysicalArtwork,
   PublicCompetition,
+  PublicRubric,
 } from "@/server/modules/competitions";
 import type { PublicCompetitionTerms } from "@/server/modules/competitions/terms";
 import {
@@ -269,6 +270,21 @@ function termsView(terms: PublicCompetitionTerms): CompetitionTermsView {
   };
 }
 
+/** One criterion of a competition's published judging rubric. */
+export type CompetitionRubricCriterionView = {
+  label: string;
+  description: string;
+  weight: number;
+  minScore: number;
+  maxScore: number;
+};
+
+/** One discipline's published judging rubric, as its page shows it. */
+export type CompetitionRubricView = {
+  discipline: Discipline;
+  criteria: readonly CompetitionRubricCriterionView[];
+};
+
 /** What a competition's page shows: the card, and the rest of its rules. */
 export type CompetitionView = CompetitionCardModel & {
   welfareMessage: string;
@@ -286,6 +302,8 @@ export type CompetitionView = CompetitionCardModel & {
   auctionPermitted: boolean;
   /** Null when the read carries none. */
   terms: CompetitionTermsView | null;
+  /** Published judging rubrics in discipline order; empty when none are published. */
+  rubrics: readonly CompetitionRubricView[];
 };
 
 const KEY_DATE_KIND: Record<StoredKeyDateKind, KeyDateKind> = {
@@ -326,7 +344,10 @@ const ROUTES: Record<Participation, CompetitionCardModel["routes"]> = {
  * read has them.
  */
 export function fromPublic(
-  c: PublicCompetition & { terms?: PublicCompetitionTerms }
+  c: PublicCompetition & {
+    terms?: PublicCompetitionTerms;
+    rubrics?: readonly PublicRubric[];
+  }
 ): CompetitionView {
   const disciplines = c.disciplines.map(toDiscipline);
   return {
@@ -363,6 +384,11 @@ export function fromPublic(
     publicDisplay: c.publicDisplay,
     auctionPermitted: c.auctionPermitted,
     terms: c.terms ? termsView(c.terms) : null,
+    rubrics:
+      c.rubrics?.map((r) => ({
+        discipline: toDiscipline(r.discipline),
+        criteria: r.criteria.map((criterion) => ({ ...criterion })),
+      })) ?? [],
   };
 }
 
