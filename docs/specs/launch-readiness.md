@@ -201,6 +201,7 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `messages/en-IN/payments.json` (D1)
 - `src/server/modules/participants/index.ts` (D12)
 - `src/lib/app-routes.ts` (D12)
+- `messages/en-IN/adminLedgerPeriods.json` (D22)
 
 ---
 
@@ -909,13 +910,24 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D22. Ledger reversals follow the two-approver rule
 
-- **Status:** TODO
-- **Where (unverified):** `src/server/modules/ledger/reverse.ts:11-64` skips the two-approver threshold for high-value entries.
+- **Status:** DONE
+- **Where (verified):** `src/server/modules/ledger/reverse.ts`, `src/server/modules/ledger/domain/approval.ts`, `src/server/modules/ledger/approvals.ts`, `src/app/(staff)/admin/ledger/_lib/actions.ts`, `src/app/(staff)/admin/ledger/approvals/page.tsx`.
 - **Tests:** a high-value reversal needs a second approver; low-value ones are unchanged.
 - **Files touched:**
+  - `src/server/modules/ledger/domain/approval.ts`
+  - `src/server/modules/ledger/domain/approval.test.ts`
+  - `src/server/modules/ledger/reverse.ts`
+  - `src/server/modules/ledger/approvals.ts`
+  - `src/server/modules/ledger/reversal-approval.test.ts`
+  - `src/app/(staff)/admin/ledger/_lib/actions.ts`
+  - `src/app/(staff)/admin/ledger/approvals/page.tsx`
+  - `messages/en-IN/adminLedgerPeriods.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/ledger/reversal-approval.test.ts` (5 tests covering high-value two-approver queue & execution, self-approval refusal, step-up requirement, duplicate pending request refusal, low-value immediate posting, locked period refusal, and approval-time re-checks).
+  - Updated `src/server/modules/ledger/domain/approval.test.ts` (per Never 8) to include `"reversal"` in `FINANCE_OPERATIONS` and assert `needsSecondApprover` threshold behavior.
+- **Commit:** `D22: enforce two-approver threshold on high-value ledger reversals`
 - **Notes:**
+  - `needsSecondApprover` uses `totalMinor > thresholdMinor` for `"reversal"`, matching `"manual_entry"`. No schema migration needed (`finance_approval.operation` is validated `text`).
 
 #### D23. Don't publish a contest nobody can register for
 
@@ -1099,6 +1111,7 @@ _(Empty)_
 - 2026-12-16: D1 DONE — enforced `registrationWindow(...) === "open"` on `payInstitutionFees` and `payForMyRegistration` while preserving late capture completion via `needs_review`.
 - 2026-12-16: D12 DONE — added `getMyPaymentReceipt`, `/participant/registrations/[id]/receipt`, and receipt links on participant & guardian dashboards (supporting paid online/offline and free registrations).
 - 2026-12-16: D4 DONE — filtered withdrawn, unconfirmed, and participation-withdrawn entries out of `listArtworkCandidates`.
+- 2026-12-16: D22 DONE — routed high-value ledger reversals through the two-approver `finance_approval` flow while keeping below-threshold reversals immediate.
 
 ---
 

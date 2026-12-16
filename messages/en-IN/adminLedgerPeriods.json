@@ -36,6 +36,7 @@
       "title": "Approvals",
       "lead": "Locking or reopening a month, and a manual entry above ₹{threshold}, wait here until a second finance user approves. You can't approve your own request. Approving asks you to confirm it's you again.",
       "requestedEntry": "Your entry is above the approval limit, so it waits here for a second finance user. It is posted once they approve it.",
+      "requestedReversal": "Your reversal is above the approval limit, so it waits here for a second finance user. It is posted once they approve it.",
       "pendingTitle": "Waiting for approval",
       "noPending": "Nothing is waiting for approval.",
       "decidedTitle": "Decided recently",
@@ -44,6 +45,7 @@
         "period_lock": "Lock {month}",
         "period_unlock": "Reopen {month}",
         "manual_entry": "Manual entry of {amount} dated {date}",
+        "reversal": "Reverse posting #{seq} ({amount})",
         "unknown": "Request"
       },
       "requestedBy": "Asked by {name} on {date}.",
@@ -104,7 +106,10 @@
       "too_many_lines": "The entry has too many lines. Reject it and enter it again.",
       "non_positive_amount": "The entry has an amount that isn't above zero. Reject it and enter it again.",
       "missing_account": "The entry has a line without an account. Reject it and enter it again.",
-      "invalid_source_type": "The entry can't be posted. Reject it and enter it again."
+      "invalid_source_type": "The entry can't be posted. Reject it and enter it again.",
+      "already_reversed": "That posting already has a reversal.",
+      "not_reversible": "Only a manual entry can be reversed.",
+      "reversal_pending": "A reversal request for that posting is already waiting for a second finance user."
     }
   }
 }
