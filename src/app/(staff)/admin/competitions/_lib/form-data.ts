@@ -65,6 +65,7 @@ export function fieldsFromForm(form: FormData): CompetitionFields {
     name: text(form, "name"),
     theme: text(form, "theme"),
     welfareMessage: text(form, "welfareMessage"),
+    eligibility: text(form, "eligibility"),
     rules: text(form, "rules"),
     permittedMaterials: text(form, "permittedMaterials"),
     duration: text(form, "duration"),

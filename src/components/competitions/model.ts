@@ -288,6 +288,7 @@ export type CompetitionRubricView = {
 /** What a competition's page shows: the card, and the rest of its rules. */
 export type CompetitionView = CompetitionCardModel & {
   welfareMessage: string;
+  eligibility: string | null;
   categories: readonly { discipline: Discipline; ageGroup: string }[];
   /** YYYY-MM-DD: ages count on this day. */
   ageCutoffDate: string;
@@ -369,6 +370,7 @@ export function fromPublic(
       at: d.at.toISOString(),
     })),
     welfareMessage: c.welfareMessage,
+    eligibility: c.eligibility,
     categories: c.categories.map((cat) => ({
       discipline: toDiscipline(cat.discipline),
       ageGroup: cat.ageGroup,

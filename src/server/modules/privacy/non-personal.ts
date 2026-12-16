@@ -328,6 +328,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "digital_scope",
     "disciplines",
     "duration",
+    "eligibility",
     "id",
     "name",
     "participation",

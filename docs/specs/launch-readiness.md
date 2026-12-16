@@ -231,6 +231,11 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 - `src/server/outbox/handlers.ts` (B3)
 - `drizzle/meta/_journal.json` (B3)
 - `drizzle/meta/0184_snapshot.json` (B3)
+- `src/server/modules/privacy/non-personal.ts` (D27)
+- `messages/en-IN/adminCompetitions.json` (D27)
+- `messages/en-IN/competitions.json` (D27)
+- `drizzle/meta/_journal.json` (D27)
+- `drizzle/meta/0185_snapshot.json` (D27)
 
 ---
 
@@ -255,6 +260,7 @@ Run on `chore/launch-readiness` @ `a39145ae6ef36c5afe86e6704cb4cb0d715a2fe2` on 
 
 - `drizzle/0183_email_disabled_suppression.sql` (A6: adds `'email_disabled'` to `message_suppression_reason` enum)
 - `drizzle/0184_clamav_snapshot.sql` (B3: adds `clamav_snapshot` table for refreshed ClamAV sandbox snapshot pointers)
+- `drizzle/0185_competition_eligibility.sql` (D27: adds nullable `competition.eligibility` text column)
 
 ---
 
@@ -1249,14 +1255,40 @@ None of these need anything from the client. Each one stands alone: if one is bl
 
 #### D27. Contest eligibility text
 
-- **Status:** TODO
-- **Where (unverified):** contests have age groups, an age cut-off date and a participation mode, but no free-text eligibility (`src/server/db/schema/competitions.ts:80-115`, the form in `src/app/(staff)/admin/competitions/_components/competition-form.tsx`, the public page in `src/components/competitions/competition-detail.tsx`).
+- **Status:** DONE
+- **Where (verified):** `src/server/db/schema/competitions.ts:80-115`, `src/server/modules/competitions/{fields,store,public-view}.ts`, `src/app/(staff)/admin/competitions/_components/competition-form.tsx`, `src/app/(staff)/admin/competitions/_lib/{form-data,form-view}.ts`, `src/components/competitions/{model,competition-detail}.tsx`.
 - **Do:** an optional eligibility text on the contest form, shown on the public contest page. Needs a nullable column: follow Always 5.
 - **Tests:** saved and shown; empty shows nothing.
 - **Files touched:**
+  - `src/server/db/schema/competitions.ts`
+  - `src/server/modules/privacy/non-personal.ts`
+  - `drizzle/0185_competition_eligibility.sql`
+  - `drizzle/meta/_journal.json`
+  - `drizzle/meta/0185_snapshot.json`
+  - `src/server/modules/competitions/fields.ts`
+  - `src/server/modules/competitions/store.ts`
+  - `src/server/modules/competitions/public-view.ts`
+  - `src/server/modules/competitions/testing.ts`
+  - `src/server/modules/competitions/create.test.ts`
+  - `src/server/modules/competitions/publish.test.ts`
+  - `src/components/competitions/model.ts`
+  - `src/components/competitions/model.test.ts`
+  - `src/components/competitions/competition-detail.tsx`
+  - `src/components/competitions/competition-detail.test.tsx`
+  - `src/app/(staff)/admin/competitions/_lib/form-view.ts`
+  - `src/app/(staff)/admin/competitions/_lib/form-data.ts`
+  - `src/app/(staff)/admin/competitions/_lib/form-data.test.ts`
+  - `src/app/(staff)/admin/competitions/_components/competition-form.tsx`
+  - `src/app/(staff)/admin/competitions/_lib/competition-form.test.tsx`
+  - `messages/en-IN/adminCompetitions.json`
+  - `messages/en-IN/competitions.json`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/competitions/create.test.ts`: saves optional eligibility text, updates & clears it to `null`, and exposes it on `getPublishedCompetition`.
+  - `src/components/competitions/competition-detail.test.tsx`: renders `id="eligibility-title"` with multi-paragraph text when set and omits it when `null`.
+  - `src/app/(staff)/admin/competitions/_lib/form-data.test.ts` & `competition-form.test.tsx`: parses and renders the optional `eligibility` textarea.
+- **Commit:** `D27: add optional competition eligibility text field and public display`
 - **Notes:**
+  - Added nullable `competition.eligibility` text column (classified non-personal in `NON_PERSONAL.competition`), wired optional `eligibility` through admin form, edit/update/preview/public read model, and rendered it inside the "Who can enter" section on `<CompetitionDetail>` only when non-empty.
 
 ---
 
@@ -1403,6 +1435,7 @@ _(Empty)_
 - 2026-12-16: D21 DONE — enforced Origin/Content-Type on `/api/files/[id]/complete`, `Referrer-Policy: no-referrer` on certificate/archive/social-export redirects, `Cache-Control: private, no-store` on survey CSV 403/404, active registration checks on judging guides, and verified-school + stage checks on conduct certification & school-round locks.
 - 2026-12-16: D23 DONE — required pinned `competition_terms`, `privacy_notice`, and `participation` consent documents plus a fee row per offered route before publishing, and blocked post-publish detachment of required documents.
 - 2026-12-16: B3 DONE — added `clamav_snapshot` DB pointer (`0184_clamav_snapshot.sql`), default-off `SANDBOX_CLAMAV_AUTO_REFRESH` nightly refresh before 48h expiry with base-image rebuild fallback, and dynamic snapshot resolution in `vercel-worker.ts`. Track B complete!
+- 2026-12-16: D27 DONE — added optional nullable `competition.eligibility` text column (`0185_competition_eligibility.sql`), admin competition form textarea, and conditional public display on `<CompetitionDetail>`.
 
 ---
 

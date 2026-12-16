@@ -354,6 +354,26 @@ export async function CompetitionDetail({
               </tbody>
             </table>
           </TableScroller>
+          {c.eligibility ? (
+            <div className="mt-8 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm">
+              <h3 id="eligibility-title" className="text-h4">
+                {t("eligibility.title")}
+              </h3>
+              <div className="mt-3 max-w-prose text-ink-muted">
+                <Paragraphs text={c.eligibility} />
+              </div>
+            </div>
+          ) : null}
+        </Section>
+      ) : c.eligibility ? (
+        <Section labelledBy="eligibility-title" hue={HUE} tone="tint">
+          <SectionHeading
+            id="eligibility-title"
+            title={t("eligibility.title")}
+          />
+          <div className="mt-4 max-w-prose text-ink-muted">
+            <Paragraphs text={c.eligibility} />
+          </div>
         </Section>
       ) : null}
 

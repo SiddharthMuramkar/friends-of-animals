@@ -16,6 +16,7 @@ export type FieldName =
   | "name"
   | "theme"
   | "welfareMessage"
+  | "eligibility"
   | "rules"
   | "permittedMaterials"
   | "duration"

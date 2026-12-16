@@ -43,6 +43,7 @@ export type CompetitionFields = {
   /** "" while not written yet. */
   theme: string;
   welfareMessage: string;
+  eligibility: string;
   rules: string;
   permittedMaterials: string;
   duration: string;
@@ -76,6 +77,7 @@ export type CompetitionValues = {
   name: string;
   theme: string | null;
   welfareMessage: string | null;
+  eligibility: string | null;
   rules: string | null;
   permittedMaterials: string | null;
   duration: string | null;
@@ -106,6 +108,7 @@ export const DEFAULT_FIELDS: Omit<
 > = {
   theme: "",
   welfareMessage: "",
+  eligibility: "",
   rules: "",
   permittedMaterials: "",
   duration: "",
@@ -141,6 +144,7 @@ const fieldsSchema = z.object({
   name: z.string().max(LIMITS.name),
   theme: z.string().max(LIMITS.theme),
   welfareMessage: z.string().max(LIMITS.longText),
+  eligibility: z.string().max(LIMITS.longText),
   rules: z.string().max(LIMITS.longText),
   permittedMaterials: z.string().max(LIMITS.longText),
   duration: z.string().max(LIMITS.shortText),
@@ -286,6 +290,7 @@ export function parseFields(input: FieldsToSave):
       name,
       theme: textOrNull(fields.theme),
       welfareMessage: textOrNull(fields.welfareMessage),
+      eligibility: textOrNull(fields.eligibility),
       rules: textOrNull(fields.rules),
       permittedMaterials: textOrNull(fields.permittedMaterials),
       duration: textOrNull(fields.duration),
@@ -355,6 +360,7 @@ export function fieldsOf(
     name: values.name,
     theme: values.theme ?? "",
     welfareMessage: values.welfareMessage ?? "",
+    eligibility: values.eligibility ?? "",
     rules: values.rules ?? "",
     permittedMaterials: values.permittedMaterials ?? "",
     duration: values.duration ?? "",

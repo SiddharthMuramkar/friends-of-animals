@@ -17,6 +17,7 @@ const BASE_PUBLIC: PublicCompetition = {
   name: "Neighbours on My Street",
   theme: "Show one kind thing you do for an animal on your street.",
   welfareMessage: "Watch from a distance and keep animals safe.",
+  eligibility: null,
   status: "registration_open",
   participation: "both",
   disciplines: ["drawing", "painting"],
@@ -165,5 +166,34 @@ describe("<CompetitionDetail> judging criteria", () => {
     expect(text).toContain("What judges look for");
     expect(html).not.toContain('id="judging-criteria-title"');
     expect(text).not.toContain("Judging criteria for this competition");
+  });
+});
+
+describe("<CompetitionDetail> eligibility", () => {
+  it("renders the eligibility text when set and omits the block when empty", async () => {
+    const withEligibility = fromPublic({
+      ...BASE_PUBLIC,
+      eligibility:
+        "Open to students enrolled in recognised schools in India.\nResidents abroad may enter individually.",
+    });
+    const htmlWith = await renderHtml(
+      <CompetitionDetail competition={withEligibility} />
+    );
+    const textWith = visibleText(htmlWith);
+    expect(htmlWith).toContain('id="eligibility-title"');
+    expect(textWith).toContain("Eligibility");
+    expect(textWith).toContain(
+      "Open to students enrolled in recognised schools in India."
+    );
+    expect(textWith).toContain("Residents abroad may enter individually.");
+
+    const withoutEligibility = fromPublic({
+      ...BASE_PUBLIC,
+      eligibility: null,
+    });
+    const htmlWithout = await renderHtml(
+      <CompetitionDetail competition={withoutEligibility} />
+    );
+    expect(htmlWithout).not.toContain('id="eligibility-title"');
   });
 });

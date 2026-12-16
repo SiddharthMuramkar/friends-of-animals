@@ -85,6 +85,7 @@ function publicView(id: string, publishedAt: Date) {
     theme:
       "An animal that shares your street, and one kind thing you do for it.",
     welfareMessage: "Every street animal deserves water, shade and kindness.",
+    eligibility: null,
     status: "published",
     participation: "both",
     disciplines: ["drawing", "painting"],

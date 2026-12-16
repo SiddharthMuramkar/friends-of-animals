@@ -256,6 +256,9 @@
         "scores": "Score range",
         "weightValue": "{weight}%",
         "scoreRange": "{min} to {max}"
+      },
+      "eligibility": {
+        "title": "Eligibility"
       }
     },
     "results": {

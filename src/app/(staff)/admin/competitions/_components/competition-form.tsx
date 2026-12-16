@@ -416,6 +416,16 @@ function Fields({
           error={error("ageCutoffDate")}
         />
 
+        <TextArea
+          id={fieldId("eligibility")}
+          name="eligibility"
+          maxLength={10_000}
+          defaultValue={values.eligibility}
+          label={labels.eligibility}
+          hint={labels.eligibilityHint}
+          error={error("eligibility")}
+        />
+
         <ChoiceGroup
           id={fieldId("categories")}
           legend={labels.categories}

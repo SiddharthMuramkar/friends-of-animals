@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import { auditLog, competition, competitionKeyDate } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
-import { completeFields, signInManager, signInWith } from "./testing";
+import {
+  completeFields,
+  seedPublishableTerms,
+  signInManager,
+  signInWith,
+} from "./testing";
 
 async function rowCounts(h: Harness) {
   const [competitions] = await h.db.select({ n: count() }).from(competition);
@@ -76,6 +81,7 @@ describe("createCompetition", () => {
           name: "Kites and Birds",
           theme: "",
           welfareMessage: "",
+          eligibility: "",
           rules: "",
           permittedMaterials: "",
           duration: "",
@@ -439,5 +445,45 @@ describe("getCompetitionForEdit", () => {
     await expect(
       h.as(actor).getCompetitionForEdit({ competitionId })
     ).rejects.toMatchObject({ code: "forbidden" });
+  });
+
+  it("saves optional eligibility text, updates and clears it, and exposes it on the published read model", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+
+    const created = await h.as(manager).createCompetition(
+      completeFields({
+        eligibility: "  Open to all school students in India.  ",
+      })
+    );
+    if (!created.ok) throw new Error(created.error);
+    const competitionId = created.competition.id;
+
+    const edit1 = await h.as(manager).getCompetitionForEdit({ competitionId });
+    expect(edit1.ok && edit1.competition.fields.eligibility).toBe(
+      "Open to all school students in India."
+    );
+
+    await seedPublishableTerms(h, competitionId);
+    const published = await h.as(manager).publishCompetition({ competitionId });
+    expect(published.ok).toBe(true);
+
+    const pub1 = await h
+      .as(h.visitor())
+      .getPublishedCompetition({ slug: created.competition.slug });
+    expect(pub1?.eligibility).toBe("Open to all school students in India.");
+
+    const cleared = await h
+      .as(manager)
+      .updateCompetition({ competitionId, eligibility: "   " });
+    expect(cleared).toEqual({ ok: true, changed: true });
+
+    const edit2 = await h.as(manager).getCompetitionForEdit({ competitionId });
+    expect(edit2.ok && edit2.competition.fields.eligibility).toBe("");
+
+    const pub2 = await h
+      .as(h.visitor())
+      .getPublishedCompetition({ slug: created.competition.slug });
+    expect(pub2?.eligibility).toBeNull();
   });
 });

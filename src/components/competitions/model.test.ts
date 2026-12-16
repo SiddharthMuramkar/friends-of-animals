@@ -196,6 +196,7 @@ describe("fromPublic", () => {
     name: "Neighbours on My Street",
     theme: "Show one kind thing you do for an animal on your street.",
     welfareMessage: "Watch from a distance.\n\nTell a grown-up.",
+    eligibility: null,
     status: "published",
     participation: "both",
     disciplines: ["drawing", "photography"],
@@ -249,6 +250,7 @@ describe("fromPublic", () => {
         { kind: "shortlistCloses", at: "2027-02-20T11:30:00.000Z" },
       ],
       welfareMessage: published.welfareMessage,
+      eligibility: null,
       categories: [
         { discipline: "DRAWING", ageGroup: "Group A" },
         { discipline: "DRAWING", ageGroup: "Group B" },

@@ -173,7 +173,9 @@
         "all_shortlisted": "Every shortlisted entry",
         "top_n": "The top few of each category's shortlist"
       },
-      "none": "Not set"
+      "none": "Not set",
+      "eligibility": "Eligibility (optional)",
+      "eligibilityHint": "Any extra rules about who may enter, shown on the public competition page."
     },
     "alerts": {
       "invalid_input": "Some answers need fixing. Each one is marked below.",

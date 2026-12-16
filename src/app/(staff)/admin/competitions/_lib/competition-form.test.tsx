@@ -94,4 +94,32 @@ describe("<CompetitionForm>", () => {
       "Essay (Group A): already in use and can't be removed."
     );
   });
+
+  it("renders the optional eligibility textarea with its initial value", async () => {
+    const html = await renderHtml(
+      <CompetitionForm
+        action={noopAction}
+        initial={{
+          attempt: 0,
+          values: {
+            ...DEFAULT_FIELDS,
+            code: "PAWS27",
+            name: "Paws",
+            eligibility: "Open to recognised schools across India.",
+            categories: [],
+          },
+          errors: {},
+        }}
+        labels={labels}
+        vocabulary={vocabulary}
+        problemLabel="Problem"
+        submit={{ label: labels.save, pending: labels.saving }}
+        videoEnabled={false}
+      />
+    );
+
+    expect(html).toContain('name="eligibility"');
+    expect(visibleText(html)).toContain("Eligibility (optional)");
+    expect(html).toContain("Open to recognised schools across India.");
+  });
 });
