@@ -129,7 +129,17 @@
       "heldForConsentStatus": "Waiting for consent",
       "unavailableStatus": "Participation unavailable",
       "giveConsent": "Manage consents for {name}",
-      "guardianPays": "Your parent or guardian pays the fee for this place."
+      "guardianPays": "Your parent or guardian pays the fee for this place.",
+      "seeCertificates": "See certificates",
+      "results": {
+        "heading": "Published results",
+        "empty": "No published results yet.",
+        "participated": "Participated",
+        "publishedOn": "Published on {date}",
+        "viewPublicResults": "View public results",
+        "downloadCertificate": "Download {type} PDF",
+        "viewCertificate": "View {type}"
+      }
     },
     "payment": {
       "checkoutDescription": "Registration fee for {competition} ({participantCode})",

@@ -192,6 +192,8 @@ User-approved exception (PR #540 already merged in base `a39145ae`):
 
 - `src/server/outbox/emit.ts` (A3)
 - `src/server/outbox/events.ts` (A3)
+- `src/server/modules/results/index.ts` (A5)
+- `messages/en-IN/participant.json` (A5)
 
 ---
 
@@ -320,15 +322,24 @@ The evidence comes from a code audit run on 2026-12-16. Paths and line numbers m
 
 #### A5. The kid's dashboard shows no results
 
-- **Status:** TODO
+- **Status:** DONE
 - **Problem:** `/participant` shows a placeholder ("Results and certificates will show here too.") and there is no query for a kid's own results.
-- **Where (unverified):** `src/app/(workspace)/participant/page.tsx:28-29,124`, `src/server/modules/results/index.ts:12-24`. Published results are read in `src/server/modules/results/read-published.ts:13-62`.
+- **Where (verified):** `src/app/(workspace)/participant/page.tsx:28-29,124`, `src/server/modules/results/index.ts:12-24`. Published results are read in `src/server/modules/results/read-published.ts:13-62`. Guardians view their children's competitions and entries on `/participant` (linked from `/guardian/children/[id]`).
 - **Do:** add `listMyResults`: published results only, for the signed-in person's own entries (and wherever a guardian sees a child's entries, if such a page exists). Show the contest, the outcome or award, a link to the public results page, and a link to the certificate if one is issued. Replace the placeholder.
 - **Tests:** a published result shows; an unapproved or unpublished release doesn't; nobody sees someone else's result.
 - **Files touched:**
+  - `src/server/modules/results/policy.ts`
+  - `src/server/modules/results/list-my-results.ts`
+  - `src/server/modules/results/index.ts`
+  - `src/app/(workspace)/participant/page.tsx`
+  - `messages/en-IN/participant.json`
+  - `src/server/modules/results/list-my-results.test.ts`
 - **Tests added:**
-- **Commit:**
+  - `src/server/modules/results/list-my-results.test.ts`: verifies published results and issued certificates show for guardian (`whose: "child"`) and linked teen (`whose: "mine"`), non-winning published entries show with `outcome: "none"` and participation certificates, unapproved/rejected/approved-but-unpublished releases never show, unrelated users get `[]`, and visitors/system actors are rejected with `forbidden`.
+- **Commit:** `A5: show published results and certificates on participant dashboard`
 - **Notes:**
+  - `listMyResults` uses `visibleProfiles()` (same scope as `listMyEntries`, covering own profiles, linked teens, and verified guardian children across both solo and school entries) and requires both `competition.status === "results_published"` and `resultRelease.status === "published"`.
+  - Kept existing `participant.dashboard.comingSoon` key intact in `messages/en-IN/participant.json` (additive-only shared-file rule) and added `seeCertificates` and `results.*` keys.
 
 #### A6. In-app notifications fail in production because email is blocked
 
@@ -900,6 +911,7 @@ _(Empty)_
 - 2026-12-16: A2 DONE — home page and announcement banner read real published competitions via cached `listPublishedCompetitions` read model (no sample data in production).
 - 2026-12-16: A3 DONE — withdrawing `participation` consent unpublishes gallery items, runs durable purge, removes social exports, and withholds public credits on results/certificates for both individual and school routes.
 - 2026-12-16: A4 DONE — announcements and reminders now reach `institution_admin` and `institution_coordinator` (deduplicated per user).
+- 2026-12-16: A5 DONE — added `listMyResults` (published-only, own + guardian's children, with issued certificates) and replaced the `/participant` placeholder with the published results section.
 
 ---
 

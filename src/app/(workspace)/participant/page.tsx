@@ -5,12 +5,13 @@ import { Suspense } from "react";
 
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
-import { PageHeader } from "@/components/site/heading";
+import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import {
   entryDetailPath,
   guardianChildConsentsPath,
+  MY_CERTIFICATES,
   newEntryPath,
   PARTICIPANT_ENTRIES,
   payMyRegistrationPath,
@@ -20,13 +21,14 @@ import { as, currentActor } from "@/server/app";
 import type { MyRegistration } from "@/server/modules/participants";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 import type { RegistrationStatus } from "@/server/modules/registration";
+import type { MyResult } from "@/server/modules/results";
 
 // The participant dashboard: the member's own registrations
 // and, for a guardian, their children's, and where each stands: waiting
 // for a guardian to confirm, waiting for payment (with the button for
 // whoever pays), or confirmed. A confirmed registration links to its entry
-// or to the form for submitting one. Results and certificates join
-// it later.
+// or to the form for submitting one, and published results and issued
+// certificates show alongside them.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("participant.dashboard.meta");
@@ -71,13 +73,14 @@ async function Registrations() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   const app = as(actor);
-  const [mine, entries, t, te] = await Promise.all([
+  const [mine, entries, results, t, te] = await Promise.all([
     app.listMyRegistrations(),
     app.listMyEntries(),
+    app.listMyResults(),
     getTranslations("participant.dashboard"),
     getTranslations("entries"),
   ]);
-  if (mine.length === 0) {
+  if (mine.length === 0 && results.length === 0) {
     return (
       <div className={`${CARD} mt-8`}>
         <p className="text-ink">{t("empty")}</p>
@@ -95,34 +98,141 @@ async function Registrations() {
   );
   return (
     <>
-      <ButtonLink
-        href={PARTICIPANT_ENTRIES}
-        variant="secondary"
-        className="mt-6"
-      >
-        {te("seeEntries")}
-      </ButtonLink>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <ButtonLink href={PARTICIPANT_ENTRIES} variant="secondary">
+          {te("seeEntries")}
+        </ButtonLink>
+        <ButtonLink href={MY_CERTIFICATES} variant="secondary">
+          {t("seeCertificates")}
+        </ButtonLink>
+      </div>
       {own ? (
         <p className="mt-8 text-lead font-semibold text-ink">
           {t("participantId", { code: own.participantCode })}
         </p>
       ) : null}
-      <ul
-        className={
-          own ? "mt-6 flex flex-col gap-4" : "mt-8 flex flex-col gap-4"
-        }
-      >
-        {mine.map((registration) => (
-          <li key={registration.registrationId}>
-            <RegistrationCard
-              registration={registration}
-              entryCode={entriesByRegistration.get(registration.registrationId)}
-            />
-          </li>
-        ))}
-      </ul>
-      <p className="mt-6 text-ink-muted">{t("comingSoon")}</p>
+      {mine.length > 0 ? (
+        <ul
+          className={
+            own ? "mt-6 flex flex-col gap-4" : "mt-8 flex flex-col gap-4"
+          }
+        >
+          {mine.map((registration) => (
+            <li key={registration.registrationId}>
+              <RegistrationCard
+                registration={registration}
+                entryCode={entriesByRegistration.get(
+                  registration.registrationId
+                )}
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <ResultsSection results={results} />
     </>
+  );
+}
+
+async function ResultsSection({ results }: { results: MyResult[] }) {
+  const [t, tr, tc, format] = await Promise.all([
+    getTranslations("participant.dashboard"),
+    getTranslations("results"),
+    getTranslations("certificates"),
+    getFormatter(),
+  ]);
+  return (
+    <section aria-labelledby="participant-results" className="mt-10">
+      <SectionHeading id="participant-results" title={t("results.heading")} />
+      {results.length === 0 ? (
+        <p className="mt-4 text-ink-muted">{t("results.empty")}</p>
+      ) : (
+        <ul className="mt-4 flex flex-col gap-4">
+          {results.map((result) => {
+            const headingId = `result-${result.entryId}`;
+            const outcomeLabel = result.awardBand
+              ? tr(`bands.${result.awardBand}`)
+              : result.outcome !== "none"
+                ? tr(`outcomes.${result.outcome}`)
+                : t("results.participated");
+            return (
+              <li key={result.entryId}>
+                <article aria-labelledby={headingId} className={CARD}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h3 id={headingId} className="text-h4 leading-tight">
+                      <SiteLink
+                        href={slugHref("competition", result.competition.slug)}
+                        className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+                      >
+                        {result.competition.name}
+                      </SiteLink>
+                    </h3>
+                    <Chip
+                      tone={result.outcome === "none" ? "neutral" : "green"}
+                    >
+                      {outcomeLabel}
+                    </Chip>
+                  </div>
+                  {result.whose === "child" ? (
+                    <p className="mt-3 font-semibold text-ink">
+                      {t("forChild", { name: result.participantName })}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 text-ink">
+                    {result.entryTitle}{" "}
+                    <span className="text-sm font-semibold text-ink-muted">
+                      ({result.entryCode})
+                    </span>
+                  </p>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {t("results.publishedOn", {
+                      date: format.dateTime(result.publishedAt, {
+                        dateStyle: "long",
+                        timeZone: "Asia/Kolkata",
+                      }),
+                    })}
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <ButtonLink
+                      href={slugHref(
+                        "competitionResults",
+                        result.competition.slug
+                      )}
+                      variant="secondary"
+                    >
+                      {t("results.viewPublicResults")}
+                    </ButtonLink>
+                    {result.certificates.map((cert) =>
+                      cert.downloadable ? (
+                        <a
+                          key={cert.id}
+                          href={`/api/certificates/${cert.id}/pdf`}
+                          className={buttonStyles({ variant: "primary" })}
+                        >
+                          {t("results.downloadCertificate", {
+                            type: tc(`type.${cert.type}`),
+                          })}
+                        </a>
+                      ) : (
+                        <ButtonLink
+                          key={cert.id}
+                          href={MY_CERTIFICATES}
+                          variant="secondary"
+                        >
+                          {t("results.viewCertificate", {
+                            type: tc(`type.${cert.type}`),
+                          })}
+                        </ButtonLink>
+                      )
+                    )}
+                  </div>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
