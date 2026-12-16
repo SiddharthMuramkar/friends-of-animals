@@ -201,24 +201,22 @@ describe("certificate-ready notices for schools and school families (D8)", () =>
           PROFILE_PURPOSE.email,
           minorOwnEmail
         ),
-        emailHash: h.deps.blindIndex.of(PROFILE_PURPOSE.email, minorOwnEmail),
       })
       .where(eq(participantProfile.id, regs[2]!.profileId));
 
     // If a 4th confirmed student exists, link a verified guardian account to ensure no duplicate family email.
     let linkedGuardianEmail: string | null = null;
     if (regs[3]) {
-      const linkedGuardian = await h.seed.member({
+      const linkedGuardian = await h.seed.guardian({
         name: "Linked Guardian D8",
         email: "linked-guardian-d8@example.test",
       });
-      linkedGuardianEmail = linkedGuardian.email;
+      linkedGuardianEmail = linkedGuardian.account.email;
       await h.db.insert(guardianLink).values({
         id: uuidv7(linkNow),
-        guardianUserId: linkedGuardian.id,
+        guardianId: linkedGuardian.guardianId,
         participantProfileId: regs[3].profileId,
-        relationship: "Mother",
-        verifiedAt: linkNow,
+        relationship: "parent",
         createdAt: linkNow,
       });
     }
@@ -321,7 +319,7 @@ describe("certificate-ready notices for schools and school families (D8)", () =>
 
     const prodDeps = {
       ...h.deps,
-      email: emailSenderFor("production", h.email),
+      email: emailSenderFor("production", { db: h.db, clock: h.clock }),
     };
     const issuedCerts = await h.db
       .select()

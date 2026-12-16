@@ -190,7 +190,6 @@ describe("results published notices for all participants and schools (D7)", () =
   it("notifies solo adult non-winners (and skips withdrawn entrants) when results are published", async () => {
     const h = await createHarness();
     const winnerAdult = await confirmedAdult(h, {
-      fee: 0n,
       disciplines: ["photography"],
       ageGroups: [
         { label: "6–12", minAge: 6, maxAge: 12 },

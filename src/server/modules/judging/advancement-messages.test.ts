@@ -252,7 +252,6 @@ describe("FoA round advancement notices (D6)", () => {
     const h = await createHarness();
     // Create an adult solo entry in an individuals competition.
     const adult = await confirmedAdult(h, {
-      fee: 0n,
       participationMode: "individuals_only",
       disciplines: ["photography"],
       ageGroups: [
@@ -290,12 +289,8 @@ describe("FoA round advancement notices (D6)", () => {
       .payForMyRegistration({ registrationId: regTeen.registrationId });
     if (!paidTeen.ok) throw new Error(JSON.stringify(paidTeen));
     const teenCode = await submittedImage(h, {
-      ...adult,
       actor: parentActor,
       registrationId: regTeen.registrationId,
-      registrationNumber:
-        paidTeen.kind === "confirmed_free" ? paidTeen.registrationNumber : "",
-      ageGroupId: adult.ageGroupId,
     });
     await h.drain();
     const teenEntryId = await entryIdOf(h, teenCode);
