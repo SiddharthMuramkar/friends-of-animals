@@ -75,7 +75,10 @@ export function LegalEditor({
             errors.length > 0 && "cms-source-errors"
           )}
           aria-invalid={errors.length > 0 ? true : undefined}
-          className={cn(inputStyles, "font-mono text-sm leading-relaxed")}
+          className={cn(
+            inputStyles,
+            "font-mono leading-relaxed sm:pointer-fine:text-sm"
+          )}
         />
       </div>
 

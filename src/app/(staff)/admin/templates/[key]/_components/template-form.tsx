@@ -124,7 +124,10 @@ export function TemplateForm({
           defaultValue={values.body}
           aria-invalid={bodyError ? true : undefined}
           aria-describedby={bodyError ? id("body-error") : undefined}
-          className={cn(inputStyles, "font-mono text-sm leading-relaxed")}
+          className={cn(
+            inputStyles,
+            "font-mono leading-relaxed sm:pointer-fine:text-sm"
+          )}
         />
       </div>
 

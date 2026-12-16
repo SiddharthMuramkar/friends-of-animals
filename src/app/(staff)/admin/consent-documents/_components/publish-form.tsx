@@ -99,7 +99,10 @@ export function PublishForm({
             errors.length > 0 && id("source-errors")
           )}
           aria-invalid={errors.length > 0 ? true : undefined}
-          className={cn(inputStyles, "font-mono text-sm leading-relaxed")}
+          className={cn(
+            inputStyles,
+            "font-mono leading-relaxed sm:pointer-fine:text-sm"
+          )}
         />
       </div>
 

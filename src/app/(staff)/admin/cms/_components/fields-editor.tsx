@@ -325,7 +325,7 @@ function FieldView({
                 className={cn(
                   inputStyles,
                   field.input === "markup" &&
-                    "font-mono text-sm leading-relaxed"
+                    "font-mono leading-relaxed sm:pointer-fine:text-sm"
                 )}
               />
             );

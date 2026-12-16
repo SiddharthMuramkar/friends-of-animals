@@ -487,6 +487,12 @@
     color: var(--link-hover);
     text-decoration-thickness: 0.14em;
   }
+  /* Prevent iOS Safari focus-zoom on form controls below 16px. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(1rem, var(--text-sm));
+  }
 }
 
 /* Page navigation: a short cross-fade; the header stays pinned. */
