@@ -29,33 +29,41 @@ const isDarkOnServer = () => false;
 export function ThemeToggle({
   labels,
   className,
+  surface = "default",
 }: {
   labels: { toDark: string; toLight: string; dark: string; light: string };
   className?: string;
+  surface?: "default" | "glass";
 }) {
   // Once hydrated, bring every theme-color meta in line with the class: the
   // head script adds a dark one ahead of the layout's light one.
   useEffect(() => syncThemeColor(isDark()), []);
+
+  const isGlass = surface === "glass";
+  const labelClassName = isGlass ? undefined : "text-ink-muted";
 
   return (
     <button
       type="button"
       onClick={() => setTheme(!isDark())}
       className={clsx(
-        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold text-ink-muted hover:bg-surface-muted",
+        "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold",
+        isGlass
+          ? "text-ink liquid-glass-pill"
+          : "text-ink-muted hover:bg-surface-muted",
         className
       )}
     >
       <span className="inline-flex items-center gap-2 dark:hidden">
         <Moon aria-hidden="true" className="size-5" />
-        <span aria-hidden="true" className="text-ink-muted">
+        <span aria-hidden="true" className={labelClassName}>
           {labels.dark}
         </span>
         <span className="sr-only">{labels.toDark}</span>
       </span>
       <span className="hidden items-center gap-2 dark:inline-flex">
         <Sun aria-hidden="true" className="size-5" />
-        <span aria-hidden="true" className="text-ink-muted">
+        <span aria-hidden="true" className={labelClassName}>
           {labels.light}
         </span>
         <span className="sr-only">{labels.toLight}</span>
@@ -72,9 +80,11 @@ export function ThemeToggle({
 export function ThemeSwitch({
   label,
   className,
+  surface = "default",
 }: {
   label: string;
   className?: string;
+  surface?: "default" | "glass";
 }) {
   const dark = useSyncExternalStore(subscribe, isDark, isDarkOnServer);
 
@@ -85,7 +95,8 @@ export function ThemeSwitch({
       aria-checked={dark}
       onClick={() => setTheme(!dark)}
       className={clsx(
-        "flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 text-lead font-semibold hover:bg-surface-muted",
+        "flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 text-lead font-semibold",
+        surface === "glass" ? "liquid-glass-pill" : "hover:bg-surface-muted",
         className
       )}
     >

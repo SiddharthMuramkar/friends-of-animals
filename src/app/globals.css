@@ -150,6 +150,34 @@
   --section-teal-heading: oklch(41.4% 0.071 205.7); /* teal-800 #00565E */
   --section-pink: oklch(94.5% 0.035 345.1); /* pink-100 #FFE4F2 */
   --section-pink-heading: oklch(41.5% 0.177 345.1); /* pink-800 #870061 */
+  /* Liquid Glass optical tokens for the public header and mobile drawer. */
+  --glass-bg: oklch(99.2% 0.005 84.6 / 46%);
+  --glass-bg-drawer: oklch(99% 0.007 84.6 / 72%);
+  --glass-border: oklch(35% 0.015 80 / 12%);
+  --glass-button-border: oklch(35% 0.015 80 / 34%);
+  --glass-rim-top: oklch(100% 0 0 / 85%);
+  --glass-rim-bottom: oklch(100% 0 0 / 58%);
+  --glass-sheen: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 42%) 0%,
+    oklch(100% 0 0 / 10%) 24%,
+    oklch(100% 0 0 / 0%) 56%,
+    oklch(100% 0 0 / 18%) 100%
+  );
+  --glass-shadow:
+    0 1px 0 oklch(100% 0 0 / 68%) inset, 0 -1px 0 oklch(100% 0 0 / 48%) inset,
+    0 8px 28px -10px oklch(25.4% 0.014 75.2 / 14%),
+    0 1px 3px oklch(25.4% 0.01 75.2 / 6%);
+  --glass-drawer-shadow:
+    1px 0 0 oklch(100% 0 0 / 70%) inset,
+    -12px 0 36px -12px oklch(25.4% 0.014 75.2 / 22%);
+  --glass-pill-hover: oklch(100% 0 0 / 50%);
+  --glass-pill-shadow:
+    0 1px 0 oklch(100% 0 0 / 80%) inset, 0 1px 4px oklch(25.4% 0.01 75.2 / 8%);
+  --glass-button-bg: oklch(100% 0 0 / 38%);
+  --glass-button-hover: oklch(100% 0 0 / 62%);
+  --glass-filter: blur(18px) saturate(220%) brightness(1.02);
+  --glass-drawer-filter: blur(26px) saturate(195%) brightness(1.02);
 }
 .dark {
   color-scheme: dark;
@@ -207,6 +235,31 @@
   --section-teal-heading: oklch(82.4% 0.099 205.3); /* teal-300 #6FD8E4 */
   --section-pink: oklch(25.6% 0.044 344.7); /* pink-tint-dark #321A28 */
   --section-pink-heading: oklch(82.6% 0.123 345.1); /* pink-300 #FFA5D8 */
+  --glass-bg: oklch(19.5% 0.008 80 / 52%);
+  --glass-bg-drawer: oklch(19.5% 0.008 80 / 76%);
+  --glass-border: oklch(100% 0 0 / 14%);
+  --glass-button-border: oklch(100% 0 0 / 32%);
+  --glass-rim-top: oklch(100% 0 0 / 28%);
+  --glass-rim-bottom: oklch(100% 0 0 / 14%);
+  --glass-sheen: linear-gradient(
+    180deg,
+    oklch(100% 0 0 / 18%) 0%,
+    oklch(100% 0 0 / 4%) 24%,
+    oklch(100% 0 0 / 0%) 56%,
+    oklch(100% 0 0 / 8%) 100%
+  );
+  --glass-shadow:
+    0 1px 0 oklch(100% 0 0 / 22%) inset, 0 -1px 0 oklch(100% 0 0 / 10%) inset,
+    0 10px 32px -10px oklch(0% 0 0 / 50%), 0 1px 3px oklch(0% 0 0 / 30%);
+  --glass-drawer-shadow:
+    1px 0 0 oklch(100% 0 0 / 18%) inset, -12px 0 40px -10px oklch(0% 0 0 / 60%);
+  --glass-pill-hover: oklch(100% 0 0 / 10%);
+  --glass-pill-shadow:
+    0 1px 0 oklch(100% 0 0 / 22%) inset, 0 1px 4px oklch(0% 0 0 / 24%);
+  --glass-button-bg: oklch(100% 0 0 / 8%);
+  --glass-button-hover: oklch(100% 0 0 / 16%);
+  --glass-filter: blur(20px) saturate(220%) brightness(0.96);
+  --glass-drawer-filter: blur(28px) saturate(195%) brightness(0.98);
 }
 
 @theme inline {
@@ -651,6 +704,309 @@
   .section-band + .section-band {
     --band-top: var(--band-colour);
   }
+
+  /* Liquid Glass surfaces for the public header and mobile drawer. Engines
+     without backdrop-filter receive the solid baseline surface. */
+  .liquid-glass-bar {
+    background-color: var(--background);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .liquid-glass-drawer {
+    background-color: var(--background);
+    border-inline-start: 1px solid var(--border);
+  }
+
+  .liquid-glass-pill {
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease,
+      color 150ms ease;
+  }
+  .liquid-glass-pill:hover,
+  .liquid-glass-pill:active {
+    background-color: var(--surface-muted);
+  }
+
+  .liquid-glass-button {
+    background-color: var(--background);
+    border: 1px solid var(--border-strong);
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .liquid-glass-button:hover,
+  .liquid-glass-button:active {
+    background-color: var(--surface-muted);
+  }
+
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    .liquid-glass-bar {
+      background-color: var(--glass-bg);
+      border-bottom-color: var(--glass-border);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+      box-shadow: var(--glass-shadow);
+    }
+    .liquid-glass-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: var(--glass-sheen);
+      z-index: 0;
+    }
+    .liquid-glass-bar::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      bottom: 0;
+      height: 1px;
+      pointer-events: none;
+      background-image: linear-gradient(
+        90deg,
+        transparent 0%,
+        var(--glass-rim-bottom) 18%,
+        var(--glass-rim-top) 50%,
+        var(--glass-rim-bottom) 82%,
+        transparent 100%
+      );
+      z-index: 0;
+    }
+    .liquid-glass-drawer {
+      background-color: var(--glass-bg-drawer);
+      background-image: var(--glass-sheen);
+      border-inline-start-color: var(--glass-border);
+      -webkit-backdrop-filter: var(--glass-drawer-filter);
+      backdrop-filter: var(--glass-drawer-filter);
+      box-shadow: var(--glass-drawer-shadow);
+    }
+    .liquid-glass-pill:hover,
+    .liquid-glass-pill:active {
+      background-color: var(--glass-pill-hover);
+      box-shadow: var(--glass-pill-shadow);
+    }
+    .liquid-glass-button {
+      background-color: var(--glass-button-bg);
+      border-color: var(--glass-button-border);
+      box-shadow:
+        0 1px 0 var(--glass-rim-top) inset,
+        0 1px 3px oklch(25.4% 0.01 75.2 / 8%);
+    }
+    .liquid-glass-button:hover,
+    .liquid-glass-button:active {
+      background-color: var(--glass-button-hover);
+      box-shadow: var(--glass-pill-shadow);
+    }
+  }
+
+  /* Layout-neutral y = 0 top-band upward bleed on public routes so each
+     route's opening band illuminates the translucent header without shifting
+     vertical layout. No z-index is set so stacking contexts stay clean. */
+  [data-public-shell]
+    main
+    > section.section-band:first-of-type:not(aside ~ section):not(
+      article ~ section
+    ):not(div ~ section),
+  [data-public-shell]
+    main
+    > article:first-of-type:not(section ~ article):not(aside ~ article):not(
+      div:not([aria-hidden="true"]) ~ article
+    )
+    > section.section-band:first-of-type,
+  [data-public-shell]
+    main
+    > aside:first-of-type:not(section ~ aside):not(article ~ aside):not(
+      div ~ aside
+    ) {
+    position: relative;
+  }
+
+  [data-public-shell]
+    main
+    > section.section-band:first-of-type:not(aside ~ section):not(
+      article ~ section
+    ):not(div ~ section)::before,
+  [data-public-shell]
+    main
+    > article:first-of-type:not(section ~ article):not(aside ~ article):not(
+      div:not([aria-hidden="true"]) ~ article
+    )
+    > section.section-band:first-of-type::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--header-height);
+    background-color: var(--band-colour);
+    pointer-events: none;
+  }
+
+  [data-public-shell]
+    main
+    > aside:first-of-type:not(section ~ aside):not(article ~ aside):not(
+      div ~ aside
+    )::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--header-height);
+    background-color: inherit;
+    pointer-events: none;
+  }
+}
+
+/* Liquid Glass accessibility and print fallbacks. Unlayered so they cleanly
+   override both the @supports glass rules and dialog ::backdrop utilities. */
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --glass-border: var(--border);
+    --glass-button-border: var(--border-strong);
+    --glass-pill-hover: var(--surface-muted);
+    --glass-button-bg: var(--background);
+    --glass-button-hover: var(--surface-muted);
+  }
+  .liquid-glass-bar,
+  .liquid-glass-drawer {
+    background-color: var(--background);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--border);
+    box-shadow: none;
+  }
+  .liquid-glass-bar::before,
+  .liquid-glass-bar::after {
+    display: none;
+  }
+  .liquid-glass-drawer::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(23 21 17 / 0.55);
+  }
+  .liquid-glass-pill:hover,
+  .liquid-glass-pill:active {
+    background-color: var(--surface-muted);
+    box-shadow: none;
+  }
+  .liquid-glass-button {
+    background-color: var(--background);
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .liquid-glass-button:hover,
+  .liquid-glass-button:active {
+    background-color: var(--surface-muted);
+    box-shadow: none;
+  }
+  [data-public-shell] main > :is(section.section-band, aside)::before,
+  [data-public-shell] main > article > section.section-band::before {
+    display: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  .dark {
+    --glass-border: var(--border-strong);
+    --glass-button-border: var(--border-strong);
+    --glass-pill-hover: var(--surface-muted);
+    --glass-button-bg: var(--background);
+    --glass-button-hover: var(--surface-muted);
+  }
+  .liquid-glass-bar,
+  .liquid-glass-drawer {
+    background-color: var(--background);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .liquid-glass-bar::before,
+  .liquid-glass-bar::after {
+    display: none;
+  }
+  .liquid-glass-drawer::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgb(23 21 17 / 0.55);
+  }
+  .liquid-glass-pill:hover,
+  .liquid-glass-pill:active {
+    background-color: var(--surface-muted);
+    box-shadow: none;
+  }
+  .liquid-glass-button {
+    background-color: var(--background);
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .liquid-glass-button:hover,
+  .liquid-glass-button:active {
+    background-color: var(--surface-muted);
+    box-shadow: none;
+  }
+  [data-public-shell] main > :is(section.section-band, aside)::before,
+  [data-public-shell] main > article > section.section-band::before {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .liquid-glass-bar,
+  .liquid-glass-drawer {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-image: none;
+    box-shadow: none;
+  }
+  .liquid-glass-bar::before,
+  .liquid-glass-bar::after {
+    display: none;
+  }
+  .liquid-glass-drawer::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-public-shell] main > :is(section.section-band, aside)::before,
+  [data-public-shell] main > article > section.section-band::before {
+    display: none;
+  }
+}
+
+@media print {
+  .liquid-glass-bar,
+  .liquid-glass-drawer {
+    background-color: var(--background);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: var(--border);
+    box-shadow: none;
+  }
+  .liquid-glass-bar::before,
+  .liquid-glass-bar::after {
+    display: none;
+  }
+  .liquid-glass-drawer::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass-button {
+    background-color: var(--background);
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  [data-public-shell] main > :is(section.section-band, aside)::before,
+  [data-public-shell] main > article > section.section-band::before {
+    display: none;
+  }
 }
 
 /*
@@ -675,4 +1031,34 @@ html[data-quick-exit="shown"] [data-footer-cat] {
 }
 html:not([data-quick-exit]):has([data-quick-exit-bar]) [data-footer-cat] {
   display: none;
+}
+
+/* /safeguarding: disable the upward bleed so QuickExitBar stays flush under
+   the header. Unlayered so it beats @layer components regardless of
+   specificity; @supports selector(:has(*)) stops LightningCSS from merging
+   the :has() rule with Rule 1 (which Firefox 111-120 would drop). */
+html[data-quick-exit="shown"]
+  [data-public-shell]
+  main
+  > :is(section.section-band, aside)::before,
+html[data-quick-exit="shown"]
+  [data-public-shell]
+  main
+  > article
+  > section.section-band::before {
+  display: none;
+}
+
+@supports selector(:has(*)) {
+  html:not([data-quick-exit]):has([data-quick-exit-bar])
+    [data-public-shell]
+    main
+    > :is(section.section-band, aside)::before,
+  html:not([data-quick-exit]):has([data-quick-exit-bar])
+    [data-public-shell]
+    main
+    > article
+    > section.section-band::before {
+    display: none;
+  }
 }

@@ -93,4 +93,17 @@ describe("flat header navigation", () => {
     }
     expect(shell).not.toContain("<button");
   });
+
+  it("applies liquid-glass-pill to desktop nav links while keeping flat anchors", () => {
+    const desktopHtml = desktop(null);
+    const anchors = desktopHtml.match(/<a\b[^>]*>/g) ?? [];
+    expect(anchors).toHaveLength(items.length);
+    for (const anchor of anchors) {
+      expect(anchor).toMatch(/class="[^"]*\bliquid-glass-pill\b[^"]*"/);
+    }
+    expect(desktopHtml).not.toContain("<button");
+    expect(desktopHtml).not.toContain("aria-expanded");
+    expect(desktopHtml).not.toContain("aria-controls");
+    expect(desktopHtml).not.toContain("aria-haspopup");
+  });
 });
