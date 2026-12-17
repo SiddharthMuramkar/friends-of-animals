@@ -238,7 +238,28 @@ Everything above this line is the owner's prompt, kept as given. Everything belo
 
 ## Tasks
 
-P1 to P12 and B1 to B6: all TODO, none reproduced yet. Findings from phase 2 are added here with their own IDs.
+| ID  | Status | Reproduced on the baseline?                                                                                           |
+| --- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| P1  | TODO   | Yes. At 320 to 430px, "Weight" and "Score range" are off-screen in every rubric table                                 |
+| P2  | TODO   | Yes. At 320px, two of five age columns are off-screen and a third is cut                                              |
+| P3  | TODO   | Yes. The only open competition is 10th of 13                                                                          |
+| P4  | TODO   | Yes, for the five public pages: 24.8, 20.7, 20.8, 16.1 and 15.8 screens. Admin pages not measured yet                 |
+| P5  | TODO   | Not yet                                                                                                               |
+| P6  | TODO   | Not yet                                                                                                               |
+| P7  | TODO   | Yes, for the four public pages. `/competitions/*/results` breaks too, and the signed-out header grows to 333 of 740px |
+| P8  | TODO   | Yes. Footer links are 36px high, 25 per page. Other links not checked yet                                             |
+| P9  | TODO   | Yes. 73 of 390px                                                                                                      |
+| P10 | TODO   | Yes. Only the media viewer uses safe areas, and no page sets `viewport-fit`                                           |
+| P11 | TODO   | Nothing to reproduce                                                                                                  |
+| P12 | TODO   | Yes, for callouts. The other two not checked yet                                                                      |
+| B1  | TODO   | Yes. Kinder Skies shows 30/25/25/20 above a drawing rubric of 40/25/20/15                                             |
+| B2  | TODO   | Yes. Every card says "To be confirmed"                                                                                |
+| B3  | TODO   | Yes, both lines                                                                                                       |
+| B4  | TODO   | Yes. Wings at Dusk says "Registration closed 26 January 2027"                                                         |
+| B5  | TODO   | Yes, for a full event whose registration is still open                                                                |
+| B6  | TODO   | Yes                                                                                                                   |
+
+Findings from phase 2 are added here with their own IDs.
 
 ## Decisions
 
@@ -248,8 +269,10 @@ P1 to P12 and B1 to B6: all TODO, none reproduced yet. Findings from phase 2 are
 - **D4. Fixers test against full builds.** Section 4's formula allows no `next dev` server at this size.
 - **D5. Isolated copies of the app.** Auditors share one copy. Each journey tester and each E2E run gets its own, with its own database and files, started from the same data. A local sign-in only works on the copy that made it, so each copy signs in its own accounts.
 - **D6. Run files stay outside the repo.** Sign-in files, captures, findings and private notes live in a private folder that is never committed.
+- **D7. Viewers start on the Chromium pictures.** The iPhone (WebKit) pictures get their own pass once they exist, aimed at pages that WebKit lays out differently.
 
 ## Progress log
 
 - 17 December 2026: created `feat/phones-and-bugs` from `main` at `87310c8f`, saved this spec, checked the machine, and stopped because Docker, Postgres 18 and memory were missing.
 - 17 December 2026: the owner chose this machine. Set it up, built the baseline, signed in all 46 seeded accounts, and started the bug hunt. Nothing has been pushed.
+- 17 December 2026: the lead session reproduced B1 to B6 and most phone leads. New lead: public pages with an id in their address shift while loading (0.2 to 0.6), because a short placeholder is swapped for the full page. The audit's "zero" came from seven pages.
