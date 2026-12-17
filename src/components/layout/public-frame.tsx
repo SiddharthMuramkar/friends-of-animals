@@ -18,7 +18,7 @@ export function PublicFrame({
   return (
     <>
       <SiteHeader anonymous={anonymous} />
-      <div className="order-2 flex min-w-0 flex-1 flex-col">
+      <div data-public-shell className="order-2 flex min-w-0 flex-1 flex-col">
         <PageMain>{children}</PageMain>
         <SiteFooter />
       </div>

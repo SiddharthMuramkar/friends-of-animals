@@ -27,7 +27,7 @@ function AccountLink({
   return (
     <SiteLink
       href={signedIn ? APP_ROUTES.dashboard : ROUTES.signIn.path}
-      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink hover:bg-surface-muted sm:min-w-34 sm:px-3"
+      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill sm:min-w-34 sm:px-3"
     >
       <UserRound aria-hidden="true" className="size-5 shrink-0" />
       <span className="wrap-anywhere text-sm sm:text-base">{label}</span>
@@ -69,12 +69,12 @@ export async function SiteHeader({
     <header
       data-site-header
       style={{ viewTransitionName: "site-header" }}
-      className="sticky top-0 z-40 border-b border-border bg-background"
+      className="sticky top-0 z-40 liquid-glass-bar"
     >
       {/* Keep skip link in the banner after the safeguarding quick exit. */}
       <SkipLink>{tc("skipLink")}</SkipLink>
       <HeaderHeightSync />
-      <div className="mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6">
+      <div className="relative z-1 mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6">
         <SiteLink
           href="/"
           aria-label={t("homeLink")}
@@ -91,11 +91,15 @@ export async function SiteHeader({
               <AccountAction labels={account} />
             </Suspense>
           )}
-          <ButtonLink href={ROUTES.donate.path} className="max-sm:hidden">
+          <ButtonLink
+            href={ROUTES.donate.path}
+            className="max-sm:hidden shadow-[inset_0_1px_0_oklch(100%_0_0/32%),0_4px_14px_-4px_oklch(49.5%_0.257_268/35%)] dark:shadow-[inset_0_1px_0_oklch(100%_0_0/28%),0_4px_16px_-4px_oklch(64.5%_0.189_268/38%)]"
+          >
             {t("donate")}
           </ButtonLink>
           <ThemeToggle
             className="max-sm:hidden"
+            surface="glass"
             labels={{
               toDark: tc("theme.toDark"),
               toLight: tc("theme.toLight"),

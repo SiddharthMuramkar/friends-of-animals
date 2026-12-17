@@ -33,9 +33,9 @@ export function currentDestination(
 }
 
 const DESKTOP_LINK =
-  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink-muted hover:bg-surface-muted hover:text-ink aria-[current=page]:text-link aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
+  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink liquid-glass-pill aria-[current=page]:text-link-hover aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
 const MENU_LINK =
-  "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere hover:bg-surface-muted aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
+  "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere liquid-glass-pill aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
 
 /** Flat desktop navigation: ordinary links, zero dropdowns or hover menus. */
 export function DesktopNavView({
@@ -232,7 +232,7 @@ export function MobileMenu({
         aria-controls={MENU_ID}
         {...({ command: "show-modal", commandfor: MENU_ID } as object)}
         onClick={() => dialog.current?.showModal()}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong px-3 font-semibold text-ink hover:bg-surface-muted lg:hidden"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink liquid-glass-button lg:hidden"
       >
         <Menu aria-hidden="true" className="size-5" />
         <span className="max-[20rem]:sr-only">{labels.menu}</span>
@@ -242,49 +242,57 @@ export function MobileMenu({
         id={MENU_ID}
         aria-label={labels.menu}
         closedby="any"
-        className={clsx(
-          styles.dialog,
-          "m-0 ms-auto h-dvh max-h-dvh w-[min(24rem,100%)] max-w-none overflow-y-auto overscroll-contain border-s border-border bg-background p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[rgb(23_21_17/0.5)] open:flex open:flex-col"
-        )}
+        className="liquid-glass-drawer m-0 ms-auto h-dvh max-h-dvh w-[min(24rem,100%)] max-w-none overflow-hidden overscroll-contain p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-[rgb(23_21_17/0.38)] open:flex open:flex-col"
       >
-        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-3 sm:px-5">
-          <SiteLink
-            href="/"
-            aria-label={labels.home}
-            onClick={close}
-            className="min-w-0 rounded-xl"
+        <div
+          className={clsx(
+            styles.dialog,
+            "flex h-full w-full flex-col overflow-y-auto overscroll-contain"
+          )}
+        >
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-(--glass-border) px-3 py-3 sm:px-5">
+            <SiteLink
+              href="/"
+              aria-label={labels.home}
+              onClick={close}
+              className="min-w-0 rounded-xl"
+            >
+              <Logo className="h-9 w-auto max-w-full object-contain object-left" />
+            </SiteLink>
+            <button
+              type="button"
+              {...({ command: "close", commandfor: MENU_ID } as object)}
+              onClick={close}
+              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-start font-semibold liquid-glass-pill sm:px-4"
+            >
+              <X aria-hidden="true" className="size-5 shrink-0" />
+              <span className="min-w-0 wrap-anywhere">{labels.close}</span>
+            </button>
+          </div>
+          <nav
+            aria-label={labels.nav}
+            className={clsx(styles.nav, "px-3 py-3")}
           >
-            <Logo className="h-9 w-auto max-w-full object-contain object-left" />
-          </SiteLink>
-          <button
-            type="button"
-            {...({ command: "close", commandfor: MENU_ID } as object)}
-            onClick={close}
-            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-start font-semibold hover:bg-surface-muted sm:px-4"
-          >
-            <X aria-hidden="true" className="size-5 shrink-0" />
-            <span className="min-w-0 wrap-anywhere">{labels.close}</span>
-          </button>
-        </div>
-        <nav aria-label={labels.nav} className={clsx(styles.nav, "px-3 py-3")}>
-          <Suspense fallback={<MenuLinksView {...links} pathname={null} />}>
-            <MenuLinks {...links} />
-          </Suspense>
-        </nav>
-        <div className="shrink-0 border-t border-border p-3 sm:p-5">
-          <ThemeSwitch
-            label={labels.theme}
-            className="mb-3 max-[22rem]:gap-2 max-[22rem]:px-2 max-[22rem]:[&_svg]:hidden sm:hidden"
-          />
-          <Suspense
-            fallback={
-              <DonateLinkView {...links} pathname={null}>
-                {labels.donate}
-              </DonateLinkView>
-            }
-          >
-            <DonateLink {...links}>{labels.donate}</DonateLink>
-          </Suspense>
+            <Suspense fallback={<MenuLinksView {...links} pathname={null} />}>
+              <MenuLinks {...links} />
+            </Suspense>
+          </nav>
+          <div className="shrink-0 border-t border-(--glass-border) p-3 sm:p-5">
+            <ThemeSwitch
+              label={labels.theme}
+              surface="glass"
+              className="mb-3 max-[22rem]:gap-2 max-[22rem]:px-2 max-[22rem]:[&_svg]:hidden sm:hidden"
+            />
+            <Suspense
+              fallback={
+                <DonateLinkView {...links} pathname={null}>
+                  {labels.donate}
+                </DonateLinkView>
+              }
+            >
+              <DonateLink {...links}>{labels.donate}</DonateLink>
+            </Suspense>
+          </div>
         </div>
       </dialog>
     </>
