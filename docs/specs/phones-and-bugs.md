@@ -211,38 +211,45 @@ Under 200 words: the PR link, what got better, what's blocked and why, and what 
 
 Everything above this line is the owner's prompt, kept as given. Everything below is kept current by the lead session.
 
-**Next step:** Phase 0 is waiting on the owner for the two items under "Missing". After that, run section 5 from the top.
+**Next step:** finish the Phase 0 checks (unit tests, E2E, `test:pg`), and run Phase 1: the bug hunt is under way, then the capture, the viewers, the specialists and the journeys.
 
 ## Phases
 
-| Phase                        | Status                                                                             |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| 0. Baseline                  | BLOCKED: branch, worktree and spec are done; setup needs the items under "Missing" |
-| 1. Look at everything        | TODO                                                                               |
-| 2. Try to kill every finding | TODO                                                                               |
-| 3. Plan                      | TODO                                                                               |
-| 4. Fix                       | TODO                                                                               |
-| 5. Stop it coming back       | TODO                                                                               |
-| 6. Final check               | TODO                                                                               |
+| Phase                        | Status                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| 0. Baseline                  | IN PROGRESS: setup, build and static checks pass; tests still to finish |
+| 1. Look at everything        | IN PROGRESS: 57 bug hunters started                                     |
+| 2. Try to kill every finding | TODO                                                                    |
+| 3. Plan                      | TODO                                                                    |
+| 4. Fix                       | TODO                                                                    |
+| 5. Stop it coming back       | TODO                                                                    |
+| 6. Final check               | TODO                                                                    |
+
+## Baseline on `main` at `87310c8f`
+
+| Check                               | Result                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------- |
+| CI on `main`                        | Green, including all 10 E2E jobs                                                      |
+| `pnpm build`                        | Passes: 5 min, peak 7.5 GB of memory and 2.1 GB of swap                               |
+| `pnpm check:build`                  | Passes. Largest pages: `/awareness` 169.1 kB, `/donate` 168.3 kB, `/sign-up` 167.2 kB |
+| `format:check`, `lint`, `typecheck` | Pass                                                                                  |
+| `pnpm test`                         | Running                                                                               |
+| `pnpm test:e2e`, `pnpm test:pg`     | To do                                                                                 |
 
 ## Tasks
 
 P1 to P12 and B1 to B6: all TODO, none reproduced yet. Findings from phase 2 are added here with their own IDs.
 
-## Missing
-
-Checked on 17 December 2026 on the machine this run started on (Ubuntu 24.04, 2 cores, 7.9 GB, no swap).
-
-1. Docker and Postgres 18. Neither is installed, and Ubuntu 24.04's own package is Postgres 16.
-2. Memory. 6.1 GB was available, so (free GB − 6) ÷ 4 allows no `next dev` server, and section 4 says `next build` ran out of memory at this size.
-
-Ready: Node 26.15.0, pnpm 12.21.0, `gh` with admin on the repo, the `full-ci` label, ports 3000 and 5432, 84 GB of disk. `main` is still `87310c8f` and its CI is green. Playwright's browsers here belong to 1.64.1, so section 5's install step is still needed for 1.65.1.
-
 ## Decisions
 
 - **D1. Exploitable bugs stay out of public files.** The repo is public, so this file and the PR are too. If an off-limits bug (section 3) could be used against someone, this file gets one neutral line, and the reproduction and patch go in a local file outside the repo for the owner. Other off-limits bugs are written up here as asked.
 - **D2. The primary checkout stays on `main`, untouched.** The lead session was started in the `phone` worktree, so it runs worktree commands with `git -C <primary checkout>` and works in `.claude/worktrees/feat-phones-and-bugs`.
+- **D3. Run it on this machine.** Docker, Postgres 18 and memory were missing at first, so the run stopped and asked. The owner said to go ahead here. Added: Docker, Postgres 18.7 in a container on 127.0.0.1 only, and an 8 GB swap file.
+- **D4. Fixers test against full builds.** Section 4's formula allows no `next dev` server at this size.
+- **D5. Isolated copies of the app.** Auditors share one copy. Each journey tester and each E2E run gets its own, with its own database and files, started from the same data. A local sign-in only works on the copy that made it, so each copy signs in its own accounts.
+- **D6. Run files stay outside the repo.** Sign-in files, captures, findings and private notes live in a private folder that is never committed.
 
 ## Progress log
 
-- 17 December 2026: created `feat/phones-and-bugs` from `main` at `87310c8f`, saved this spec, checked the machine, and stopped for the items under "Missing". Nothing has been pushed.
+- 17 December 2026: created `feat/phones-and-bugs` from `main` at `87310c8f`, saved this spec, checked the machine, and stopped because Docker, Postgres 18 and memory were missing.
+- 17 December 2026: the owner chose this machine. Set it up, built the baseline, signed in all 46 seeded accounts, and started the bug hunt. Nothing has been pushed.
