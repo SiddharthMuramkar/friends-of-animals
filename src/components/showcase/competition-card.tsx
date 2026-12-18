@@ -44,6 +44,18 @@ export async function CompetitionCard({
   const now = new Date(await cachedNow());
   const next = nextKeyDate(c.keyDates, now);
   const ages = ageRange(c.ageGroups);
+  const isCancelled = c.status === "CANCELLED";
+  const isFinished =
+    c.status === "RESULTS_PUBLISHED" || c.status === "ARCHIVED";
+  const footerText = isCancelled
+    ? t("keyDate.cancelled")
+    : isFinished
+      ? t("keyDate.resultsPublished")
+      : next
+        ? t(`keyDate.${next.kind}`, {
+            date: format.dateTime(new Date(next.at), "long"),
+          })
+        : t("keyDate.none");
   const resolvedFees = c.routes.map((r) => {
     if (r.feeLine) {
       return {
@@ -152,15 +164,16 @@ export async function CompetitionCard({
             )}
           </dd>
         </dl>
-        <p className="mt-auto flex items-center gap-2 rounded-2xl bg-section-pink px-4 py-3 font-semibold text-section-pink-heading">
+        <p
+          className={cn(
+            "mt-auto flex items-center gap-2 rounded-2xl px-4 py-3 font-semibold",
+            isCancelled || isFinished
+              ? "bg-surface-muted text-ink"
+              : "bg-section-pink text-section-pink-heading"
+          )}
+        >
           <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
-          <span className="min-w-0">
-            {next
-              ? t(`keyDate.${next.kind}`, {
-                  date: format.dateTime(new Date(next.at), "long"),
-                })
-              : t("keyDate.none")}
-          </span>
+          <span className="min-w-0">{footerText}</span>
         </p>
       </div>
     </article>

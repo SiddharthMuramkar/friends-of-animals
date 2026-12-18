@@ -127,7 +127,8 @@ export async function CompetitionDetail({
   const discipline = (d: Discipline) => ts(`discipline.${d}`);
 
   const ages = c.ageGroups.length > 0 ? ageRange(c.ageGroups) : null;
-  const next = nextKeyDate(c.keyDates, now);
+  const isCancelled = c.status === "CANCELLED";
+  const next = isCancelled ? null : nextKeyDate(c.keyDates, now);
   const steps = timeline(c.keyDates, now);
   const action = primaryAction(c.status);
   const registration = liveRegistrationMode(c);
@@ -237,12 +238,16 @@ export async function CompetitionDetail({
                   </dd>
                 </>
               ) : null}
-              <dt className="font-semibold text-ink">{t("nextDate")}</dt>
-              <dd className="text-ink-muted">
-                {next
-                  ? `${t(`timeline.steps.${next.kind}`)}: ${date(next.at)}`
-                  : t("noNextDate")}
-              </dd>
+              {!isCancelled ? (
+                <>
+                  <dt className="font-semibold text-ink">{t("nextDate")}</dt>
+                  <dd className="text-ink-muted">
+                    {next
+                      ? `${t(`timeline.steps.${next.kind}`)}: ${date(next.at)}`
+                      : t("noNextDate")}
+                  </dd>
+                </>
+              ) : null}
             </dl>
           </div>
           <Photo
@@ -385,43 +390,46 @@ export async function CompetitionDetail({
             lead={t("timeline.lead")}
           />
           <ol className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {steps.map((s, i) => (
-              <li
-                key={s.kind}
-                className={cn(
-                  "flex gap-4 rounded-3xl border-2 p-5",
-                  s.past
-                    ? "border-border bg-surface-muted"
-                    : "border-border-strong bg-surface shadow-warm"
-                )}
-              >
-                <span
-                  aria-hidden="true"
+            {steps.map((s, i) => {
+              const muted = isCancelled || s.past;
+              return (
+                <li
+                  key={s.kind}
                   className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-[22%] font-display text-lead font-bold",
-                    s.past
-                      ? "bg-surface text-ink-muted"
-                      : "bg-pink-700 text-white dark:bg-pink-300 dark:text-neutral-950"
+                    "flex gap-4 rounded-3xl border-2 p-5",
+                    muted
+                      ? "border-border bg-surface-muted"
+                      : "border-border-strong bg-surface shadow-warm"
                   )}
                 >
-                  {i + 1}
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">
-                    {t(`timeline.steps.${s.kind}`)}
-                  </p>
-                  <p className="mt-1 font-display text-lead text-ink">
-                    <time dateTime={s.at}>{dateTime(s.at)}</time>
-                  </p>
-                  {s.past ? (
-                    <p className="mt-1 flex items-center gap-1 text-sm text-ink-muted">
-                      <Check aria-hidden="true" className="size-4" />
-                      {t("timeline.done")}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "grid size-10 shrink-0 place-items-center rounded-[22%] font-display text-lead font-bold",
+                      muted
+                        ? "bg-surface text-ink-muted"
+                        : "bg-pink-700 text-white dark:bg-pink-300 dark:text-neutral-950"
+                    )}
+                  >
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">
+                      {t(`timeline.steps.${s.kind}`)}
                     </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                    <p className="mt-1 font-display text-lead text-ink">
+                      <time dateTime={s.at}>{dateTime(s.at)}</time>
+                    </p>
+                    {s.past && !isCancelled ? (
+                      <p className="mt-1 flex items-center gap-1 text-sm text-ink-muted">
+                        <Check aria-hidden="true" className="size-4" />
+                        {t("timeline.done")}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         </Section>
       ) : null}

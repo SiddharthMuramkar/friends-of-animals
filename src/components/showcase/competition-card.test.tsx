@@ -103,3 +103,58 @@ describe("<CompetitionCard> fees", () => {
     expect(html).not.toMatch(/<dd\b[^>]*>\s*<\/dd>/);
   });
 });
+
+describe("<CompetitionCard> footer status", () => {
+  it("shows cancelled status instead of upcoming dates or judging for cancelled competitions", async () => {
+    const card = fromPublic({
+      ...BASE_PUBLIC,
+      status: "cancelled",
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2028-01-01T03:30:00Z") },
+        { kind: "registration_closes", at: new Date("2028-02-01T18:29:00Z") },
+      ],
+    });
+    const html = await renderHtml(<CompetitionCard competition={card} />);
+    const text = visibleText(html);
+    expect(text).toContain("This competition was cancelled");
+    expect(text).not.toContain("Registration opens");
+    expect(text).not.toContain("Judging is under way");
+    expect(html).not.toContain("bg-section-pink");
+  });
+
+  it("shows Results published for finished competitions instead of Judging is under way", async () => {
+    const pastDates = [
+      {
+        kind: "registration_opens" as const,
+        at: new Date("2025-01-01T00:00:00Z"),
+      },
+      {
+        kind: "registration_closes" as const,
+        at: new Date("2025-02-01T00:00:00Z"),
+      },
+    ];
+    for (const status of ["RESULTS_PUBLISHED", "ARCHIVED"] as const) {
+      const card = {
+        ...fromPublic({ ...BASE_PUBLIC, keyDates: pastDates }),
+        status,
+      };
+      const html = await renderHtml(<CompetitionCard competition={card} />);
+      const text = visibleText(html);
+      expect(text).toContain("Results published");
+      expect(text).not.toContain("Judging is under way");
+    }
+  });
+
+  it("keeps Judging is under way for active judging competitions whose dates passed", async () => {
+    const card = fromPublic({
+      ...BASE_PUBLIC,
+      status: "foa_judging",
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2025-01-01T00:00:00Z") },
+        { kind: "registration_closes", at: new Date("2025-02-01T00:00:00Z") },
+      ],
+    });
+    const html = await renderHtml(<CompetitionCard competition={card} />);
+    expect(visibleText(html)).toContain("Judging is under way");
+  });
+});

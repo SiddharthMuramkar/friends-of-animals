@@ -142,7 +142,9 @@
         "registrationCloses": "Registration closes {date}",
         "entriesClose": "Entries close {date}",
         "shortlistCloses": "School shortlists due {date}",
-        "none": "Judging is under way"
+        "none": "Judging is under way",
+        "cancelled": "This competition was cancelled",
+        "resultsPublished": "Results published"
       }
     }
   }

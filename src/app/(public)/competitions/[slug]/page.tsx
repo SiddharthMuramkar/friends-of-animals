@@ -65,7 +65,10 @@ async function StructuredData({ c }: { c: CompetitionView }) {
           description: c.theme,
           startDate: at("registrationOpens"),
           endDate: at("entriesClose"),
-          eventStatus: "https://schema.org/EventScheduled",
+          eventStatus:
+            c.status === "CANCELLED"
+              ? "https://schema.org/EventCancelled"
+              : "https://schema.org/EventScheduled",
           // Entries are uploaded: online only, until a real Place is listed.
           eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
           location: {

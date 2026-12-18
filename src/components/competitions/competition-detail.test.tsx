@@ -206,3 +206,22 @@ describe("<CompetitionDetail> eligibility", () => {
     expect(htmlWithout).not.toContain('id="eligibility-title"');
   });
 });
+
+describe("<CompetitionDetail> cancelled state", () => {
+  it("omits Next date and mutes future timeline steps on cancelled competitions", async () => {
+    const cancelled = fromPublic({
+      ...BASE_PUBLIC,
+      status: "cancelled",
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2028-01-01T03:30:00Z") },
+        { kind: "registration_closes", at: new Date("2028-02-01T18:29:00Z") },
+      ],
+    });
+    const html = await renderHtml(
+      <CompetitionDetail competition={cancelled} />
+    );
+    const text = visibleText(html);
+    expect(text).not.toContain("Next date");
+    expect(html).not.toContain("bg-pink-700");
+  });
+});
