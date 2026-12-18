@@ -109,8 +109,10 @@ test("a super admin reads the privacy inventory and places and releases a legal 
   try {
     await saveDays(newDays);
     await page.goto(PRIVACY);
+    await expect(
+      page.getByRole("heading", { name: "Retention policies" })
+    ).toBeVisible();
     const policies = page.getByRole("region", { name: "Retention policies" });
-    await expect(policies).toBeVisible();
     const policiesToggle = policies.locator("button[aria-expanded]");
     if (
       (await policiesToggle.isVisible()) &&
