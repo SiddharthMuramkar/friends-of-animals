@@ -41,7 +41,7 @@ export const seedCertificates: Seeder = async (deps) => {
           actor,
           appEnv: "local",
           auth: { baseUrl: process.env.APP_URL },
-          files: seedFilesLocation(),
+          files: { appEnv: "local", ...seedFilesLocation() },
           storage: deps.storage,
           pdf: gotenbergPdfRenderer({ baseUrl }),
         },

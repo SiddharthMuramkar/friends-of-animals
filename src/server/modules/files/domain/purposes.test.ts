@@ -61,10 +61,36 @@ describe("checkUploadRequest", () => {
     ).toEqual({ ok: true });
   });
 
-  it("keeps test uploads out of production", () => {
+  it("keeps test, video, and essay PDF uploads out of production while letting consent_form gate on capabilities", () => {
     expect(checkUploadRequest({ ...png, sizeBytes: 10 }, "production")).toEqual(
       { ok: false, refusal: "purpose_unavailable" }
     );
+    expect(
+      checkUploadRequest(
+        { purpose: "entry_video", contentType: "video/mp4", sizeBytes: 10 },
+        "production"
+      )
+    ).toEqual({ ok: false, refusal: "purpose_unavailable" });
+    expect(
+      checkUploadRequest(
+        {
+          purpose: "entry_document",
+          contentType: "application/pdf",
+          sizeBytes: 10,
+        },
+        "production"
+      )
+    ).toEqual({ ok: false, refusal: "purpose_unavailable" });
+    expect(
+      checkUploadRequest(
+        {
+          purpose: "consent_form",
+          contentType: "application/pdf",
+          sizeBytes: 10,
+        },
+        "production"
+      )
+    ).toEqual({ ok: true });
     for (const appEnv of ["local", "ci"] as const) {
       expect(checkUploadRequest({ ...png, sizeBytes: 10 }, appEnv).ok).toBe(
         true

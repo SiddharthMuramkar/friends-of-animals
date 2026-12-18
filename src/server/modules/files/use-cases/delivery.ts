@@ -30,11 +30,8 @@ import {
   downloadFilenameFor,
   type DeliveryRefusal,
 } from "../domain/delivery";
-import {
-  isFilePurposeAvailable,
-  STORABLE_CONTENT_TYPES,
-  type FilePurpose,
-} from "../domain/purposes";
+import { canUpload } from "../domain/capabilities";
+import { STORABLE_CONTENT_TYPES, type FilePurpose } from "../domain/purposes";
 import { hasCleanScan } from "./clean-scan";
 import { findReadableFile } from "./readable-file";
 import type { FilesContext } from "./upload";
@@ -82,7 +79,7 @@ export async function getFileDownloadUrl(
   const policy = staffOnly
     ? { allowed: true as const, ...(await authorize(ctx, staffAction)) }
     : await can(ctx, "file.read", { ownerId: file.ownerUserId ?? undefined });
-  if (staffOnly && !isFilePurposeAvailable(file.purpose, ctx.files.appEnv)) {
+  if (staffOnly && !canUpload(ctx.files, file.purpose)) {
     return { ok: false, error: "file_unavailable" };
   }
   const decision = deliveryDecision({

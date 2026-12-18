@@ -106,7 +106,7 @@ type Common = {
   sentryDsn: string | undefined;
   /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
-  /** Managed scan and image steps approved for this deployment. */
+  /** Managed file processing steps approved for this deployment (scan, images, stamping, consent_uploads). */
   fileProcessing?: readonly FileProcessingStep[];
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;

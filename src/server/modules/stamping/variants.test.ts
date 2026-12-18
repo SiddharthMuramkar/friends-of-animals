@@ -45,10 +45,31 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   ).toBe("unavailable");
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, "production", {
-        fileId,
-        variant: "gallery",
-      })
+      queueStamp(
+        tx,
+        h.clock,
+        { appEnv: "production" },
+        {
+          fileId,
+          variant: "gallery",
+        }
+      )
+    )
+  ).toBe("unavailable");
+  expect(
+    await h.db.transaction((tx) =>
+      queueStamp(
+        tx,
+        h.clock,
+        {
+          appEnv: "production",
+          processing: { storage: true, steps: ["scan", "stamping"] },
+        },
+        {
+          fileId,
+          variant: "gallery",
+        }
+      )
     )
   ).toBe("unavailable");
   expect(
@@ -98,18 +119,50 @@ it("creates distinct idempotent gallery and social derivatives from the safe dis
   );
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, h.deps.appEnv, { fileId, variant: "gallery" })
+      queueStamp(tx, h.clock, h.deps.files, { fileId, variant: "gallery" })
     )
   ).toBe("ready");
+  expect(
+    await h.db.transaction((tx) =>
+      queueStamp(
+        tx,
+        h.clock,
+        {
+          appEnv: "production",
+          processing: {
+            storage: true,
+            steps: ["scan", "images", "stamping"],
+          },
+        },
+        { fileId, variant: "gallery" }
+      )
+    )
+  ).toBe("ready");
+  expect(
+    await h.db.transaction((tx) =>
+      queueStamp(
+        tx,
+        h.clock,
+        {
+          appEnv: "production",
+          processing: {
+            storage: true,
+            steps: ["scan", "images", "stamping"],
+          },
+        },
+        { fileId, variant: "gallery_thumb" }
+      )
+    )
+  ).toBe("queued");
   await h.drain();
-  expect(h.media.stamps).toHaveLength(2);
+  expect(h.media.stamps).toHaveLength(3);
   expect(await readAll(await h.storage.read(originalRef))).toEqual(
     originalBytes
   );
   expect(await readAll(await h.storage.read(displayRef))).toEqual(displayBytes);
   expect(
     await h.db.transaction((tx) =>
-      queueStamp(tx, h.clock, h.deps.appEnv, {
+      queueStamp(tx, h.clock, h.deps.files, {
         fileId,
         variant: "certificate_share",
       })

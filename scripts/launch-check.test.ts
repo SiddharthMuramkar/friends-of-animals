@@ -273,6 +273,14 @@ describe("runLaunchCheck", () => {
     expect(report.switches["RESEND_EMAIL_SCOPE"]).toBe("donations");
     expect(report.switches["RESEND_FROM"]).toBe("default");
     expect(report.switches["emailSenderReady"]).toBe(false);
+    expect(report.switches["FILE_PROCESSING"]).toBe("off");
+    expect(report.switches["PUBLIC_ASSET_BASE_URL"]).toBe("unset");
+    expect(report.switches["fileCapabilities.uploads"]).toBe(false);
+    expect(report.switches["fileCapabilities.pictures"]).toBe(false);
+    expect(report.switches["fileCapabilities.stamping"]).toBe(false);
+    expect(report.switches["fileCapabilities.consent_uploads"]).toBe(false);
+    expect(report.switches["fileCapabilities.video"]).toBe(false);
+    expect(report.switches["fileCapabilities.essay_pdf"]).toBe(false);
     const text = formatLaunchCheckReport(report);
     expect(text).toContain("No launch blockers found");
     expect(text).toContain("RESEND_API_KEY: set");
@@ -280,6 +288,84 @@ describe("runLaunchCheck", () => {
     expect(text).toContain("RESEND_EMAIL_SCOPE: donations (default)");
     expect(text).toContain("SANDBOX_CERTIFICATE_SNAPSHOT_ID: set");
     expect(text).toContain("SANDBOX_CLAMAV_SNAPSHOT_ID: set");
+  });
+
+  it("validates FILE_PROCESSING steps, dependency invariants, and PUBLIC_ASSET_BASE_URL without echoing invalid values", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const active = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+        R2_BUCKET: "foa-files-prod",
+        R2_WEB_ACCESS_KEY_ID: "web_key_never_print",
+        R2_WEB_SECRET_ACCESS_KEY: "web_secret_never_print",
+        FILE_PROCESSING: "scan,images,stamping,consent_uploads",
+        PUBLIC_ASSET_BASE_URL: "https://assets.friendsofanimals.example/",
+      },
+      now: h.clock.now(),
+    });
+    expect(active.ok).toBe(true);
+    expect(active.switches["FILE_PROCESSING"]).toBe(
+      "scan,images,stamping,consent_uploads"
+    );
+    expect(active.switches["PUBLIC_ASSET_BASE_URL"]).toBe("set");
+    expect(active.switches["fileCapabilities.uploads"]).toBe(true);
+    expect(active.switches["fileCapabilities.pictures"]).toBe(true);
+    expect(active.switches["fileCapabilities.stamping"]).toBe(true);
+    expect(active.switches["fileCapabilities.consent_uploads"]).toBe(true);
+    expect(active.switches["fileCapabilities.video"]).toBe(false);
+    expect(active.switches["fileCapabilities.essay_pdf"]).toBe(false);
+
+    const badStep = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        FILE_PROCESSING: "scan,secret_bad_step_token",
+        PUBLIC_ASSET_BASE_URL: "http://secret-invalid-asset-host.example/path",
+      },
+      now: h.clock.now(),
+    });
+    expect(badStep.ok).toBe(false);
+    const badCheck = badStep.checks.find((c) => c.id === "file_processing");
+    expect(badCheck?.ok).toBe(false);
+    expect(badCheck?.detail).toContain("unknown step");
+    expect(badCheck?.detail).toContain("PUBLIC_ASSET_BASE_URL");
+    expect(badStep.switches["FILE_PROCESSING"]).toBe("invalid");
+    expect(badStep.switches["PUBLIC_ASSET_BASE_URL"]).toBe("invalid");
+    const badText = formatLaunchCheckReport(badStep);
+    expect(badText).not.toContain("secret_bad_step_token");
+    expect(badText).not.toContain("secret-invalid-asset-host.example");
+
+    const badDeps = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        FILE_PROCESSING: "scan,stamping",
+      },
+      now: h.clock.now(),
+    });
+    expect(badDeps.ok).toBe(false);
+    expect(
+      badDeps.checks.find((c) => c.id === "file_processing")?.detail
+    ).toContain("stamping requires scan and images");
+    expect(badDeps.switches["fileCapabilities.stamping"]).toBe(false);
+
+    const paddedUrl = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        PUBLIC_ASSET_BASE_URL: "   ",
+      },
+      now: h.clock.now(),
+    });
+    expect(paddedUrl.ok).toBe(false);
+    expect(paddedUrl.switches["PUBLIC_ASSET_BASE_URL"]).toBe("invalid");
+    expect(
+      paddedUrl.checks.find((c) => c.id === "file_processing")?.detail
+    ).toContain("PUBLIC_ASSET_BASE_URL must be an https:// URL");
   });
 
   it("reports RESEND_EMAIL_SCOPE and RESEND_FROM readiness and blocks invalid values without echoing them", async () => {

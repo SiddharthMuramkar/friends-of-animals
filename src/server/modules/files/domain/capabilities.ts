@@ -7,9 +7,9 @@
 //   production  only what is set up and switched on (FILE_PROCESSING,
 //               after its staging check): uploads need the website's own
 //               storage key and scanning; pictures need image processing
-//               too. Videos, essay PDFs, paper consent uploads and every
-//               stamped, shared or gallery image stay off in the pilot
-// an essay is typed.
+//               too; stamping needs scan + images; paper consent uploads
+//               need scan + consent_uploads. Videos and essay PDFs stay
+//               off in Vercel production (an essay can always be typed).
 //
 // Pure: no I/O, no "server-only", so forms can import it.
 
@@ -59,7 +59,15 @@ export function fileCapabilities(
   const capabilities = new Set<FileCapability>();
   if (storage && steps.includes("scan")) {
     capabilities.add("uploads");
-    if (steps.includes("images")) capabilities.add("pictures");
+    if (steps.includes("consent_uploads")) {
+      capabilities.add("consent_uploads");
+    }
+    if (steps.includes("images")) {
+      capabilities.add("pictures");
+      if (steps.includes("stamping")) {
+        capabilities.add("stamping");
+      }
+    }
   }
   return capabilities;
 }

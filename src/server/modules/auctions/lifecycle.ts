@@ -20,6 +20,7 @@ import {
   resolveWithdrawalEvent,
 } from "../consent/withdrawal-event";
 import { auctionConsentCredit } from "../consent/auction-credit";
+import type { FileProcessingConfig } from "../files/domain/capabilities";
 import { liveEntryStampSource, queueStamp } from "../stamping";
 import {
   artworkAuctionFacts,
@@ -37,8 +38,8 @@ import type { Role } from "../../access/domain/roles";
 
 export type LotContext = Pick<
   UseCaseContext,
-  "db" | "clock" | "actor" | "settings" | "cipher" | "appEnv"
->;
+  "db" | "clock" | "actor" | "settings" | "cipher"
+> & { files: FileProcessingConfig };
 const lotInput = z.object({ lotId: z.uuid() });
 const cancelInput = lotInput.extend({
   reason: z.string().trim().min(1).max(500),
@@ -159,7 +160,7 @@ async function move(
       if (command === "schedule" || command === "open") {
         const fileId = await liveEntryStampSource(tx, consent.entryId);
         if (fileId)
-          await queueStamp(tx, ctx.clock, ctx.appEnv, {
+          await queueStamp(tx, ctx.clock, ctx.files, {
             fileId,
             variant: "gallery",
           });
@@ -188,7 +189,7 @@ async function move(
 
 export async function applyMove(
   tx: AppDb,
-  ctx: Omit<LotContext, "appEnv">,
+  ctx: Omit<LotContext, "files">,
   lot: AuctionLotRow,
   command: LotCommand,
   role: Role | null,

@@ -30,15 +30,36 @@ describe("workerConfig", () => {
     });
   });
 
-  it("parses only known managed file steps", () => {
+  it("parses only known managed file steps and enforces prerequisite invariants", () => {
     const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
     expect(
       workerConfig({ ...base, FILE_PROCESSING: " scan,images,scan" })
         .fileProcessing
     ).toEqual(["scan", "images"]);
-    expect(() => workerConfig({ ...base, FILE_PROCESSING: "stamp" })).toThrow(
-      /FILE_PROCESSING/
-    );
+    expect(
+      workerConfig({
+        ...base,
+        FILE_PROCESSING: "scan, images, stamping, consent_uploads",
+      }).fileProcessing
+    ).toEqual(["scan", "images", "stamping", "consent_uploads"]);
+    expect(
+      workerConfig({ ...base, FILE_PROCESSING: "scan,consent_uploads" })
+        .fileProcessing
+    ).toEqual(["scan", "consent_uploads"]);
+    for (const bad of [
+      "stamp",
+      "video",
+      "essay_pdf",
+      "images",
+      "consent_uploads",
+      "stamping",
+      "scan,stamping",
+      "images,stamping",
+    ]) {
+      expect(() => workerConfig({ ...base, FILE_PROCESSING: bad })).toThrow(
+        /FILE_PROCESSING/
+      );
+    }
   });
 
   it("leaves Sandbox Scan disabled without an approved snapshot and isolates it to media", () => {

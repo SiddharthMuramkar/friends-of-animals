@@ -403,8 +403,38 @@ const scannerVariables = {
     .default(3310),
 };
 
-const fileProcessingStep = z.enum(["scan", "images"]);
+export const FILE_PROCESSING_STEPS = [
+  "scan",
+  "images",
+  "stamping",
+  "consent_uploads",
+] as const;
+
+const fileProcessingStep = z.enum(FILE_PROCESSING_STEPS);
 export type FileProcessingStep = z.infer<typeof fileProcessingStep>;
+
+/**
+ * Dependency invariants for FILE_PROCESSING steps:
+ * - `images` requires `scan`
+ * - `consent_uploads` requires `scan`
+ * - `stamping` requires `scan` and `images`
+ */
+export function fileProcessingDependencyErrors(
+  steps: readonly FileProcessingStep[]
+): string[] {
+  const set = new Set(steps);
+  const errors: string[] = [];
+  if (set.has("images") && !set.has("scan")) {
+    errors.push("images requires scan");
+  }
+  if (set.has("consent_uploads") && !set.has("scan")) {
+    errors.push("consent_uploads requires scan");
+  }
+  if (set.has("stamping") && (!set.has("scan") || !set.has("images"))) {
+    errors.push("stamping requires scan and images");
+  }
+  return errors;
+}
 
 /** Leave managed upload processing off until each isolated rehearsal passes. */
 const fileProcessingVariables = {
@@ -416,7 +446,13 @@ const fileProcessingVariables = {
         ? []
         : [...new Set(value.split(",").map((step) => step.trim()))]
     )
-    .pipe(z.array(fileProcessingStep)),
+    .pipe(
+      z.array(fileProcessingStep).superRefine((steps, ctx) => {
+        for (const message of fileProcessingDependencyErrors(steps)) {
+          ctx.addIssue({ code: "custom", message });
+        }
+      })
+    ),
 };
 
 /** Leave the nightly R2-to-B2 off-site backup off until B2 credentials are configured. */
