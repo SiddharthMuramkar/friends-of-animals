@@ -344,7 +344,7 @@ export async function CompetitionDetail({
               <caption id="categories-caption" className="sr-only">
                 {t("categories.caption")}
               </caption>
-              <thead className="bg-surface-muted text-sm">
+              <thead className="bg-surface-muted text-sm max-sm:sr-only">
                 <tr>
                   <th
                     scope="col"
@@ -369,19 +369,34 @@ export async function CompetitionDetail({
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:block">
                 {c.disciplines.map((d) => (
-                  <tr key={d} className="border-t border-border">
+                  <tr
+                    key={d}
+                    className="border-t border-border max-sm:block max-sm:p-4 max-sm:first:border-t-0"
+                  >
                     <th
                       scope="row"
-                      className="sticky start-0 bg-surface px-5 py-3 font-semibold"
+                      className="sticky start-0 bg-surface px-5 py-3 font-semibold max-sm:static max-sm:block max-sm:p-0 max-sm:pb-2 max-sm:text-base"
                     >
                       {discipline(d)}
                     </th>
                     {c.ageGroups.map((g) => (
-                      <td key={g.label} className="px-5 py-3">
+                      <td
+                        key={g.label}
+                        className="px-5 py-3 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:border-t max-sm:border-border/60 max-sm:px-0 max-sm:py-2 max-sm:last:pb-0"
+                      >
+                        <span className="min-w-0 text-sm text-ink sm:hidden">
+                          {t("categories.groupLabel", {
+                            label: g.label,
+                            ages: t("categories.groupAges", {
+                              min: g.minAge,
+                              max: g.maxAge,
+                            }),
+                          })}
+                        </span>{" "}
                         {isOpen(d, g.label) ? (
-                          <span className="inline-flex items-center gap-1.5">
+                          <span className="inline-flex shrink-0 items-center gap-1.5">
                             <Check
                               aria-hidden="true"
                               className="size-5 shrink-0 text-green-700 dark:text-green-300"
@@ -389,7 +404,7 @@ export async function CompetitionDetail({
                             {t("categories.open")}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 text-ink-muted">
                             <Minus
                               aria-hidden="true"
                               className="size-5 shrink-0"

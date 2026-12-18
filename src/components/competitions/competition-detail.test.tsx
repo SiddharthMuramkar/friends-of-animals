@@ -251,6 +251,57 @@ describe("<CompetitionDetail> judging criteria", () => {
   });
 });
 
+describe("<CompetitionDetail> categories table", () => {
+  it("renders a single semantic table with every age group labelled inline for narrow screens", async () => {
+    const view = fromPublic({
+      ...BASE_PUBLIC,
+      ageGroups: [
+        { label: "Group A", minAge: 5, maxAge: 8 },
+        { label: "Group B", minAge: 9, maxAge: 12 },
+        { label: "Group C", minAge: 13, maxAge: 17 },
+        { label: "Group D", minAge: 18, maxAge: 99 },
+      ],
+      categories: [
+        { discipline: "drawing", ageGroup: "Group A" },
+        { discipline: "drawing", ageGroup: "Group C" },
+        { discipline: "painting", ageGroup: "Group B" },
+        { discipline: "painting", ageGroup: "Group D" },
+      ],
+    });
+
+    const html = await renderHtml(<CompetitionDetail competition={view} />);
+    const start = html.indexOf('aria-labelledby="categories-caption"');
+    const end = html.indexOf("</section>", start) + "</section>".length;
+    const tableBlock = html.slice(start, end);
+
+    expect(tableBlock.match(/<table\b/g)).toHaveLength(1);
+    expect(tableBlock).toContain("Categories by discipline and age group");
+    expect(tableBlock).toMatch(/<thead[^>]*class="[^"]*max-sm:sr-only[^"]*"/);
+    expect(tableBlock).toMatch(/<tbody[^>]*class="[^"]*max-sm:block[^"]*"/);
+    expect(tableBlock).toMatch(
+      /<th[^>]*scope="row"[^>]*class="[^"]*max-sm:static[^"]*max-sm:block[^"]*"/
+    );
+    expect(tableBlock).toMatch(
+      /<td[^>]*class="[^"]*max-sm:flex[^"]*max-sm:justify-between[^"]*"/
+    );
+    // Every age group appears inline in each discipline row (2 disciplines = 2 occurrences each).
+    for (const label of [
+      "Group A (5 to 8)",
+      "Group B (9 to 12)",
+      "Group C (13 to 17)",
+      "Group D (18 to 99)",
+    ]) {
+      const matches = tableBlock.match(
+        new RegExp(
+          `<span[^>]*class="[^"]*sm:hidden[^"]*"[^>]*>${label.replace(/[()]/g, "\\$&")}</span>`,
+          "g"
+        )
+      );
+      expect(matches, label).toHaveLength(2);
+    }
+  });
+});
+
 describe("<CompetitionDetail> eligibility", () => {
   it("renders the eligibility text when set and omits the block when empty", async () => {
     const withEligibility = fromPublic({

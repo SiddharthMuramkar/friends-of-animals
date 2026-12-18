@@ -131,6 +131,7 @@
         "group": "Age group",
         "ages": "Ages",
         "groupAges": "{min} to {max}",
+        "groupLabel": "{label} ({ages})",
         "open": "Open",
         "closed": "Not open"
       },
