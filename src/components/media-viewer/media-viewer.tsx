@@ -166,7 +166,7 @@ function ImageViewer({
         }}
         className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-surface text-ink open:flex open:flex-col [&:modal]:overscroll-contain [&::backdrop]:bg-black/80 [&::backdrop]:overflow-hidden [&::backdrop]:overscroll-contain"
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3 pt-[max(.75rem,env(safe-area-inset-top))]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3">
           <div className="min-w-0 flex-1">
             <h1 id={title} className="text-xl font-bold">
               {copy.viewTitle}
@@ -207,7 +207,7 @@ function ImageViewer({
             />
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border bg-surface p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border bg-surface p-3">
           <button
             type="button"
             className={secondary}

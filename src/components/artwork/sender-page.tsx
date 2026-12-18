@@ -102,7 +102,7 @@ export async function SenderArtworksView({
                         <label
                           key={w.artworkId}
                           htmlFor={`batch-artwork-${w.artworkId}`}
-                          className="flex min-h-11 items-center gap-3 text-ink"
+                          className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg text-ink select-none transition-colors duration-150 active:bg-surface-muted dark:active:bg-surface-raised"
                         >
                           <input
                             id={`batch-artwork-${w.artworkId}`}

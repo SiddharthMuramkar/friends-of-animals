@@ -117,7 +117,7 @@ export function QuickExit({
         e.preventDefault();
         leave();
       }}
-      className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-red-800 bg-red-700 px-5 font-semibold text-white shadow-warm hover:bg-red-800 focus-visible:outline-offset-4 [&_svg]:size-5"
+      className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-red-800 bg-red-700 px-5 font-semibold text-white shadow-warm hover:bg-red-800 active:border-red-950 active:bg-red-900 motion-safe:active:scale-[0.98] focus-visible:outline-offset-4 [&_svg]:size-5"
     >
       <LogOut aria-hidden="true" />
       {label}

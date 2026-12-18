@@ -189,3 +189,37 @@ describe("<SelectField>", () => {
     );
   });
 });
+
+describe("form field overflow containment", () => {
+  it("adds min-w-0 on wrappers and min-w-0 max-w-full on native controls", () => {
+    const textHtml = renderToStaticMarkup(
+      <TextField id="email" name="email" label="Email" />
+    );
+    const selectHtml = renderToStaticMarkup(
+      <SelectField
+        id="severity"
+        name="severity"
+        label="Severity"
+        placeholder="Choose one"
+        options={[{ value: "high", label: "High" }]}
+      />
+    );
+    const areaHtml = renderToStaticMarkup(
+      <TextAreaField id="note" name="note" label="Note" />
+    );
+
+    expect(textHtml).toMatch(/<div class="[^"]*\bmin-w-0\b[^"]*">/);
+    expect(textHtml).toMatch(
+      /<input[^>]*class="[^"]*\bmin-w-0\b[^"]*\bmax-w-full\b[^"]*"/
+    );
+    expect(selectHtml).toMatch(/<div class="[^"]*\bmin-w-0\b[^"]*">/);
+    expect(selectHtml).toMatch(/<div class="relative min-w-0">/);
+    expect(selectHtml).toMatch(
+      /<select[^>]*class="[^"]*\bmin-w-0\b[^"]*\bmax-w-full\b[^"]*"/
+    );
+    expect(areaHtml).toMatch(/<div class="[^"]*\bmin-w-0\b[^"]*">/);
+    expect(areaHtml).toMatch(
+      /<textarea[^>]*class="[^"]*\bmin-w-0\b[^"]*\bmax-w-full\b[^"]*"/
+    );
+  });
+});

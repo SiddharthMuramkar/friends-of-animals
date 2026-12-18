@@ -41,7 +41,19 @@ export default async function Page() {
         lead={t("lead")}
       />
       <Suspense
-        fallback={<p className="mt-8 text-ink-muted">{t("loading")}</p>}
+        fallback={
+          <output className="mt-8 block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span aria-hidden="true" className="flex flex-col gap-6">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="block h-44 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+                />
+              ))}
+            </span>
+          </output>
+        }
       >
         <Stories />
       </Suspense>

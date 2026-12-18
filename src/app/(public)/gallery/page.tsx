@@ -55,8 +55,25 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
       </div>
       <Suspense
         fallback={
-          <output className="mt-8 block min-h-120 text-ink-muted">
-            {t("loading")}
+          <output className="mt-8 block min-h-120">
+            <span className="sr-only">{t("loading")}</span>
+            <span aria-hidden="true" className="block">
+              <span className="block h-8 w-52 max-w-full rounded-xl bg-surface-muted" />
+              <span className="mt-4 block h-18 rounded-2xl border border-border bg-surface p-4" />
+              <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+                  >
+                    <span className="block h-7 w-2/3 rounded-xl bg-surface-muted" />
+                    <span className="mt-3 block h-5 w-1/2 rounded-lg bg-surface-muted" />
+                    <span className="mt-5 block aspect-4/3 w-full rounded-2xl bg-surface-muted" />
+                    <span className="mt-5 block h-11 w-32 rounded-full bg-surface-muted" />
+                  </span>
+                ))}
+              </span>
+            </span>
           </output>
         }
       >
@@ -106,7 +123,7 @@ async function Gallery({
       >
         <summary
           id="gallery-filter-label"
-          className="font-semibold cursor-pointer min-h-11 flex items-center"
+          className="flex min-h-11 cursor-pointer items-center rounded-lg font-semibold active:bg-surface-muted active:opacity-80"
         >
           {t("filter")}
         </summary>

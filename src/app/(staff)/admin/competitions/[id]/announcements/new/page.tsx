@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import messages from "@/../messages/en-IN/adminAnnouncements.json";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -63,9 +64,6 @@ async function load(
   }
 }
 
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
-
 async function Composer({ params }: { params: Params }) {
   const { id } = await params;
   const [result, t, labels] = await Promise.all([
@@ -112,7 +110,7 @@ async function Composer({ params }: { params: Params }) {
       />
       <SiteLink
         href={announcementsHref(result.competition.id)}
-        className={LINK}
+        className={inlineLink}
       >
         {t("detail.back")}
       </SiteLink>

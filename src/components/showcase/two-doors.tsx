@@ -30,8 +30,8 @@ const DOOR_CARD: Record<Door, string> = {
 };
 const PATH: Record<Door, string> = {
   school:
-    "group-has-[.door-school:checked]/doors:border-solid group-has-[.door-school:checked]/doors:border-green-700 group-has-[.door-school:checked]/doors:bg-section-green dark:group-has-[.door-school:checked]/doors:border-green-400",
-  self: "group-has-[.door-self:checked]/doors:border-solid group-has-[.door-self:checked]/doors:border-blue-700 group-has-[.door-self:checked]/doors:bg-section-blue dark:group-has-[.door-self:checked]/doors:border-blue-400",
+    "group-has-[.door-school:checked]/doors:border-solid group-has-[.door-school:checked]/doors:border-green-700 group-has-[.door-school:checked]/doors:bg-section-green dark:group-has-[.door-school:checked]/doors:border-green-400 max-sm:group-has-[.door-self:checked]/doors:hidden",
+  self: "group-has-[.door-self:checked]/doors:border-solid group-has-[.door-self:checked]/doors:border-blue-700 group-has-[.door-self:checked]/doors:bg-section-blue dark:group-has-[.door-self:checked]/doors:border-blue-400 max-sm:group-has-[.door-school:checked]/doors:hidden",
 };
 const NUMBER: Record<Door, string> = {
   school:
@@ -60,9 +60,11 @@ export async function TwoDoors({
       <H level={headingLevel} className="text-(--section-heading,var(--ink))">
         {t("title")}
       </H>
-      <p className="mt-4 max-w-prose text-lead text-ink-muted">{t("lead")}</p>
+      <p className="mt-2.5 max-w-prose text-base text-ink-muted sm:mt-4 sm:text-lead">
+        {t("lead")}
+      </p>
 
-      <fieldset className="mt-8 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+      <fieldset className="mt-5 grid min-w-0 grid-cols-1 gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-4">
         <legend className="sr-only">{t("legend")}</legend>
         {DOORS.map((door) => (
           // A size container: its door picture sits beside the words on a
@@ -70,7 +72,7 @@ export async function TwoDoors({
           <div
             key={door}
             className={cn(
-              "group/door @container relative flex gap-4 rounded-3xl border-2 border-border bg-surface p-5 transition-[border-color,background-color,translate,box-shadow] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 has-[:checked]:shadow-warm sm:p-6",
+              "group/door @container relative flex gap-3 rounded-3xl border-2 border-border bg-surface p-3.5 transition-[border-color,background-color,translate,scale,box-shadow] duration-200 ease-out hover:border-border-strong active:border-border-strong motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99] has-[:checked]:shadow-warm sm:gap-4 sm:p-6",
               DOOR_CARD[door]
             )}
           >
@@ -83,7 +85,7 @@ export async function TwoDoors({
               aria-describedby={`${id}-${door}-line ${id}-${door}-note`}
               className={cn(
                 `door-${door}`,
-                "relative z-10 mt-1.5 size-6 shrink-0 cursor-pointer accent-blue-700 dark:accent-blue-400"
+                "relative z-10 mt-1 size-6 shrink-0 cursor-pointer accent-blue-700 dark:accent-blue-400 sm:mt-1.5"
               )}
             />
             <div className="min-w-0 flex-1">
@@ -91,7 +93,7 @@ export async function TwoDoors({
                 {/* The label's ::after stretches over the card: click anywhere. */}
                 <label
                   htmlFor={`${id}-${door}`}
-                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink after:absolute after:inset-0 after:rounded-3xl after:content-['']"
+                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink select-none after:absolute after:inset-0 after:rounded-3xl after:transition-colors after:duration-150 after:content-[''] active:after:bg-black/8 dark:active:after:bg-white/8"
                 >
                   {t(`doors.${door}.title`)}
                 </label>
@@ -99,12 +101,15 @@ export async function TwoDoors({
                   <Chip tone="green">{t("recommended")}</Chip>
                 ) : null}
               </div>
-              <p id={`${id}-${door}-line`} className="mt-2 text-ink">
+              <p
+                id={`${id}-${door}-line`}
+                className="mt-1.5 text-sm text-ink sm:mt-2 sm:text-body"
+              >
                 {t(`doors.${door}.line`)}
               </p>
               <p
                 id={`${id}-${door}-note`}
-                className="mt-2 text-sm text-ink-muted"
+                className="mt-1 text-xs text-ink-muted sm:mt-2 sm:text-sm"
               >
                 {t(`doors.${door}.note`)}
               </p>
@@ -123,31 +128,31 @@ export async function TwoDoors({
         ))}
       </fieldset>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 sm:grid-cols-2">
         {DOORS.map((door) => (
           <div
             key={door}
             className={cn(
-              "rounded-3xl border-2 border-dashed border-border-strong p-5 transition-[border-color,background-color] duration-300 ease-out sm:p-6",
+              "rounded-3xl border-2 border-dashed border-border-strong p-4 transition-[border-color,background-color] duration-300 ease-out sm:p-6",
               PATH[door]
             )}
           >
             <ol
               aria-label={t("pathLabel", { door: t(`doors.${door}.title`) })}
-              className="space-y-4"
+              className="space-y-2.5 sm:space-y-4"
             >
               {STEPS[door].map((step: "1" | "2" | "3" | "4") => (
-                <li key={step} className="flex gap-3">
+                <li key={step} className="flex gap-2.5 sm:gap-3">
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "grid size-8 shrink-0 place-items-center rounded-[22%] bg-surface-muted font-display font-bold text-ink transition-colors duration-300",
+                      "grid size-7 shrink-0 place-items-center rounded-[22%] bg-surface-muted font-display text-sm font-bold text-ink transition-colors duration-300 sm:size-8 sm:text-body",
                       NUMBER[door]
                     )}
                   >
                     {step}
                   </span>
-                  <span className="min-w-0 pt-1 text-ink">
+                  <span className="min-w-0 pt-0.5 text-sm text-ink sm:pt-1 sm:text-body">
                     {door === "school"
                       ? t(`steps.school.${step}`)
                       : t(`steps.self.${step as "1" | "2" | "3"}`)}
@@ -166,20 +171,22 @@ export async function TwoDoors({
       />
       <div
         aria-hidden="true"
-        className="mx-auto h-8 w-0.5 bg-border-strong sm:h-6"
+        className="mx-auto h-5 w-0.5 bg-border-strong sm:h-6"
       />
 
-      <div className="mx-auto max-w-2xl rounded-3xl border-2 border-ink bg-surface p-5 shadow-warm sm:p-6">
+      <div className="mx-auto max-w-2xl rounded-3xl border-2 border-ink bg-surface p-4 shadow-warm sm:p-6">
         <p className="text-center font-hand text-lead text-ink">{t("merge")}</p>
-        <ul className="mt-3 space-y-3">
+        <ul className="mt-2 space-y-2 sm:mt-3 sm:space-y-3">
           {(["1", "2"] as const).map((step, i) => (
-            <li key={step} className="flex gap-3">
+            <li key={step} className="flex gap-2.5 sm:gap-3">
               <TileMarker
                 hue={i === 0 ? "red" : "blue"}
                 size="lg"
                 className="mt-0.5"
               />
-              <span className="min-w-0 text-ink">{t(`together.${step}`)}</span>
+              <span className="min-w-0 text-sm text-ink sm:text-body">
+                {t(`together.${step}`)}
+              </span>
             </li>
           ))}
         </ul>

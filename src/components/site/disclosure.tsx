@@ -24,11 +24,11 @@ export function Disclosure({
     <details
       open={open}
       className={cn(
-        "rounded-3xl border-2 border-border bg-surface open:border-border-strong",
+        "rounded-3xl border-2 border-border bg-surface transition-colors duration-150 open:border-border-strong has-[>summary:active]:border-border-strong",
         className
       )}
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-[min(1.25rem,8%)] py-3 font-semibold text-ink hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-[min(1.25rem,8%)] py-3 font-semibold text-ink select-none transition-[background-color,scale] duration-150 hover:bg-surface-muted active:bg-surface-muted dark:active:bg-surface-raised motion-safe:active:scale-[0.99] [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">{summary}</span>
         {/* Its own <details> only: group-open would match an open parent. */}
         <ChevronDown

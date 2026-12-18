@@ -33,7 +33,7 @@ import {
 
 const SCHOOL = SEED_SCOPES.institution.id;
 const COORDINATOR = `Institution coordinator for institution ${SCHOOL}`;
-const DENIED = "This page is for staff who manage access";
+const DENIED = "You don't have access to this page";
 async function verifyStaffCode(page: Page, secret: Uint8Array, stepsAhead = 0) {
   const at = new Date(Date.now() + stepsAhead * TOTP.periodSeconds * 1000);
   await page

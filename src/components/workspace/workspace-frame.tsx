@@ -41,6 +41,7 @@ export async function WorkspaceFrame({
       className="order-2 flex min-w-0 flex-1 flex-col bg-background text-ink"
     >
       <header
+        data-workspace-header
         className="sticky top-0 z-40 border-b border-border bg-surface"
         style={{ viewTransitionName: "site-header" }}
       >
@@ -60,7 +61,7 @@ export async function WorkspaceFrame({
           <SiteLink
             href={authenticated ? APP_ROUTES.dashboard : "/"}
             aria-label={authenticated ? t("links.dashboard") : t("homeLink")}
-            className="shrink-0 rounded-md"
+            className="shrink-0 rounded-md transition-[opacity,scale] duration-150 active:opacity-80 motion-safe:active:scale-[0.98]"
             prefetch={false}
           >
             <Logo className="h-10 w-auto object-contain" />
@@ -104,25 +105,25 @@ export async function WorkspaceFrame({
             >
               <SiteLink
                 href="/"
-                className="inline-flex min-h-11 items-center font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                className="inline-flex min-h-11 items-center font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
               >
                 {t("website")}
               </SiteLink>
               <SiteLink
                 href={ROUTES.contact.path}
-                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
               >
                 {t("help")}
               </SiteLink>
               <SiteLink
                 href={ROUTES.privacy.path}
-                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
               >
                 {t("privacy")}
               </SiteLink>
               <SiteLink
                 href={ROUTES.safeguarding.path}
-                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
               >
                 {t("safeguarding")}
               </SiteLink>

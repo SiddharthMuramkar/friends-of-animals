@@ -87,6 +87,29 @@ export async function storedFees(
   return Object.fromEntries(rows.map((row) => [row.route, row.amount]));
 }
 
+/** Stored fees per competition, in paise, keyed by competition ID. */
+export async function storedFeesByCompetitionIds(
+  db: AppDb,
+  competitionIds: readonly string[]
+): Promise<Map<string, Fees>> {
+  const byCompetition = new Map<string, Fees>();
+  if (competitionIds.length === 0) return byCompetition;
+  const rows = await db
+    .select({
+      competitionId: competitionFee.competitionId,
+      route: competitionFee.route,
+      amount: competitionFee.amountMinor,
+    })
+    .from(competitionFee)
+    .where(inArray(competitionFee.competitionId, [...competitionIds]));
+  for (const row of rows) {
+    const fees = byCompetition.get(row.competitionId) ?? {};
+    fees[row.route] = row.amount;
+    byCompetition.set(row.competitionId, fees);
+  }
+  return byCompetition;
+}
+
 /** The rounds whose scheme or prizes were set. */
 export async function storedAwards(
   db: AppDb,

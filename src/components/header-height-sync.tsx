@@ -20,18 +20,29 @@ export function HeaderHeightSync() {
       if (height <= 0 || header.getClientRects().length === 0) return;
       measuredHeader = header;
       root.style.setProperty("--header-height", `${height}px`);
+      const unpinned =
+        window.innerHeight > 0 && height > window.innerHeight * 0.25;
+      if (unpinned) {
+        root.setAttribute("data-header-unpinned", "");
+      } else {
+        root.removeAttribute("data-header-unpinned");
+      }
     };
-    measure(header.getBoundingClientRect().height);
+    const update = () => measure(header.getBoundingClientRect().height);
+    update();
     const observer = new ResizeObserver(([entry]) => {
       const height = entry?.borderBoxSize[0]?.blockSize ?? header.offsetHeight;
       measure(height);
     });
     observer.observe(header);
+    window.addEventListener("resize", update);
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", update);
       if (measuredHeader === header) {
         measuredHeader = null;
         root.style.removeProperty("--header-height");
+        root.removeAttribute("data-header-unpinned");
       }
     };
   }, []);

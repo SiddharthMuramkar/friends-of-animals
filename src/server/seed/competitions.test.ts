@@ -44,15 +44,52 @@ describe("the competitions seed", () => {
       }))
     ).toEqual([
       {
-        code: "KIND27",
-        slug: "kindness-in-action",
+        code: "NEIGH27",
+        slug: "neighbours-on-my-street",
         participation: "both",
-        status: "results_published",
+        status: "registration_open",
       },
       {
-        code: "ORIG27",
-        slug: "originals-for-animals",
-        participation: "both",
+        code: "WATER27",
+        slug: "a-bowl-of-water",
+        participation: "individuals",
+        status: "published",
+      },
+      {
+        code: "BIRDS27",
+        slug: "birds-in-our-gardens",
+        participation: "individuals",
+        status: "registration_closed",
+      },
+      {
+        code: "ROOF27",
+        slug: "life-on-the-rooftops",
+        participation: "individuals",
+        status: "registration_closed",
+      },
+      // The school-route submissions seed's.
+      {
+        code: "TREES27",
+        slug: "trees-for-birds",
+        participation: "institutions",
+        status: "registration_closed",
+      },
+      {
+        code: "SKIES26",
+        slug: "kinder-skies",
+        participation: "institutions",
+        status: "school_judging",
+      },
+      {
+        code: "CHECK27",
+        slug: "stories-for-animals",
+        participation: "individuals",
+        status: "foa_judging",
+      },
+      {
+        code: "RSLT27",
+        slug: "kindness-in-words",
+        participation: "individuals",
         status: "foa_judging",
       },
       {
@@ -62,35 +99,10 @@ describe("the competitions seed", () => {
         status: "foa_judging",
       },
       {
-        code: "AUCT27",
-        slug: "art-for-kindness",
+        code: "ORIG27",
+        slug: "originals-for-animals",
         participation: "both",
-        status: "results_published",
-      },
-      {
-        code: "RSLT27",
-        slug: "kindness-in-words",
-        participation: "individuals",
         status: "foa_judging",
-      },
-      {
-        code: "CHECK27",
-        slug: "stories-for-animals",
-        participation: "individuals",
-        status: "foa_judging",
-      },
-      {
-        code: "SKIES26",
-        slug: "kinder-skies",
-        participation: "institutions",
-        status: "school_judging",
-      },
-      // The school-route submissions seed's.
-      {
-        code: "TREES27",
-        slug: "trees-for-birds",
-        participation: "institutions",
-        status: "registration_closed",
       },
       // Cancelled after it was published: still listed, as cancelled.
       {
@@ -100,28 +112,16 @@ describe("the competitions seed", () => {
         status: "cancelled",
       },
       {
-        code: "NEIGH27",
-        slug: "neighbours-on-my-street",
+        code: "AUCT27",
+        slug: "art-for-kindness",
         participation: "both",
-        status: "registration_open",
+        status: "results_published",
       },
       {
-        code: "ROOF27",
-        slug: "life-on-the-rooftops",
-        participation: "individuals",
-        status: "registration_closed",
-      },
-      {
-        code: "BIRDS27",
-        slug: "birds-in-our-gardens",
-        participation: "individuals",
-        status: "registration_closed",
-      },
-      {
-        code: "WATER27",
-        slug: "a-bowl-of-water",
-        participation: "individuals",
-        status: "published",
+        code: "KIND27",
+        slug: "kindness-in-action",
+        participation: "both",
+        status: "results_published",
       },
     ]);
   });
@@ -193,46 +193,28 @@ describe("the competitions seed", () => {
         }))
       ).toEqual([
         {
-          status: "results_published",
+          status: "registration_open",
           openingPassed: true,
-          closingPassed: true,
-          submissionsClosed: true,
+          closingPassed: false,
+          submissionsClosed: false,
         },
         {
-          status: "foa_judging",
-          openingPassed: true,
-          closingPassed: true,
-          submissionsClosed: true,
+          status: "published",
+          openingPassed: false,
+          closingPassed: false,
+          submissionsClosed: false,
         },
         {
-          status: "foa_judging",
+          status: "registration_closed",
           openingPassed: true,
           closingPassed: true,
-          submissionsClosed: true,
+          submissionsClosed: false,
         },
         {
-          status: "results_published",
+          status: "registration_closed",
           openingPassed: true,
           closingPassed: true,
-          submissionsClosed: true,
-        },
-        {
-          status: "foa_judging",
-          openingPassed: true,
-          closingPassed: true,
-          submissionsClosed: true,
-        },
-        {
-          status: "foa_judging",
-          openingPassed: true,
-          closingPassed: true,
-          submissionsClosed: true,
-        },
-        {
-          status: "school_judging",
-          openingPassed: true,
-          closingPassed: true,
-          submissionsClosed: true,
+          submissionsClosed: false,
         },
         // Open for the school's submissions.
         {
@@ -240,6 +222,36 @@ describe("the competitions seed", () => {
           openingPassed: true,
           closingPassed: true,
           submissionsClosed: false,
+        },
+        {
+          status: "school_judging",
+          openingPassed: true,
+          closingPassed: true,
+          submissionsClosed: true,
+        },
+        {
+          status: "foa_judging",
+          openingPassed: true,
+          closingPassed: true,
+          submissionsClosed: true,
+        },
+        {
+          status: "foa_judging",
+          openingPassed: true,
+          closingPassed: true,
+          submissionsClosed: true,
+        },
+        {
+          status: "foa_judging",
+          openingPassed: true,
+          closingPassed: true,
+          submissionsClosed: true,
+        },
+        {
+          status: "foa_judging",
+          openingPassed: true,
+          closingPassed: true,
+          submissionsClosed: true,
         },
         // Cancelled while registration was open: its dates stay as
         // they were, and nothing moves it.
@@ -250,28 +262,16 @@ describe("the competitions seed", () => {
           submissionsClosed: false,
         },
         {
-          status: "registration_open",
-          openingPassed: true,
-          closingPassed: false,
-          submissionsClosed: false,
-        },
-        {
-          status: "registration_closed",
+          status: "results_published",
           openingPassed: true,
           closingPassed: true,
-          submissionsClosed: false,
+          submissionsClosed: true,
         },
         {
-          status: "registration_closed",
+          status: "results_published",
           openingPassed: true,
           closingPassed: true,
-          submissionsClosed: false,
-        },
-        {
-          status: "published",
-          openingPassed: false,
-          closingPassed: false,
-          submissionsClosed: false,
+          submissionsClosed: true,
         },
       ]);
 

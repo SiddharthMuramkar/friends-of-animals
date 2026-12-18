@@ -18,23 +18,394 @@
     "notSent": "No event sends it yet.",
     "eventsJoin": "{first} or {second}",
     "events": {
-      "identity": { "user_signed_up": "someone creates an account" },
-      "consent": { "withdrawn": "someone withdraws their consent to messages" },
+      "adoption": {
+        "application_adopted": "an adoption is recorded as completed",
+        "application_declined": "an adoption application is declined",
+        "application_in_contact": "an adoption applicant's contact details are shared with the organisation",
+        "application_listing_closed": "an animal's adoption listing closes",
+        "application_not_matched": "an adoption application is marked as not a match",
+        "application_submitted": "someone applies to adopt an animal",
+        "application_under_review": "a coordinator starts reviewing an adoption application",
+        "application_withdrawn": "an applicant withdraws an adoption application"
+      },
+      "ambassador": {
+        "application_approved": "an FOA Ambassador application is approved",
+        "application_declined": "an FOA Ambassador application is declined",
+        "application_submitted": "someone applies to become an FOA Ambassador"
+      },
+      "artwork": {
+        "received": "original artwork arrives at FOA",
+        "requested": "FOA asks for an original artwork to be dispatched"
+      },
+      "auction": {
+        "bid_outbid": "another bid overtakes a bidder on an auction lot",
+        "offer_opened": "a winning auction bidder is invited to pay",
+        "sale_captured": "payment for a winning auction bid is captured"
+      },
+      "breach": {
+        "authority_notice": "a personal data breach report is sent to the authority",
+        "principal_notice": "affected people are notified of a personal data breach"
+      },
+      "campaign": {
+        "message_due": "a campaign message is due to go out"
+      },
+      "certificate": {
+        "reissued": "a certificate is corrected and reissued"
+      },
+      "certificates": {
+        "family_ready": "a school student's certificate is ready",
+        "ready": "a participant's certificates are ready to download",
+        "school_ready": "a school's student certificates are ready to download"
+      },
+      "club": {
+        "decision_recorded": "a decision is recorded on a club application"
+      },
+      "competition": {
+        "announcement_sent": "a competition manager sends an announcement",
+        "transition_blocked": "a scheduled competition stage change is blocked"
+      },
+      "competition_invitation": {
+        "due": "a post-competition community invitation is due"
+      },
+      "consent": {
+        "form_reviewed": "a signed consent form is reviewed",
+        "withdrawn": "someone withdraws their consent to messages"
+      },
       "contact_message": {
         "received": "someone sends a message through the contact form"
       },
+      "directory": {
+        "listing_reinstated": "a suspended directory listing is reinstated",
+        "listing_rejected": "a directory listing is rejected",
+        "listing_suspended": "a directory listing is suspended",
+        "listing_verified": "a directory listing is verified"
+      },
+      "donation": {
+        "captured": "a donation payment is captured",
+        "refunded": "a donation is refunded"
+      },
+      "entry": {
+        "file_failed": "an entry upload cannot be processed",
+        "file_rejected": "an entry upload fails the virus check",
+        "foa_verified": "FOA verifies a competition entry",
+        "not_shortlisted": "an entry is not shortlisted in a school round",
+        "school_shortlisted": "an entry is shortlisted in a school round",
+        "sent_back": "FOA sends an entry back for correction",
+        "submitted": "a competition entry is submitted"
+      },
+      "event": {
+        "cancelled": "an event is cancelled",
+        "changed": "an event's time or place changes",
+        "registration_cancelled": "someone's event registration is cancelled",
+        "registration_created": "someone registers or joins the waitlist for an event",
+        "waitlist_promoted": "a waitlisted registrant gets a confirmed event spot"
+      },
+      "gallery": {
+        "purge_failed": "a gallery image purge fails",
+        "purge_overdue": "a gallery image purge is overdue",
+        "reported": "someone reports a gallery item"
+      },
+      "identity": {
+        "user_signed_up": "someone creates an account"
+      },
+      "institution": {
+        "reinstated": "a suspended institution is reinstated",
+        "rejected": "an institution registration is rejected",
+        "suspended": "an institution is suspended",
+        "verified": "an institution is verified"
+      },
+      "institution_registration": {
+        "competition_cancelled": "a competition an institution registered for is cancelled"
+      },
+      "judging": {
+        "entry_advanced": "an entry advances to the next judging round",
+        "school_entries_advanced": "a school's entries advance to the next judging round"
+      },
+      "payment": {
+        "batch_captured": "a registration payment is captured"
+      },
+      "privacy_request": {
+        "completed": "a privacy request is completed",
+        "overdue_digest": "the daily digest of overdue privacy requests runs",
+        "rejected": "a privacy request is declined",
+        "submitted": "someone submits a privacy request"
+      },
+      "receipt": {
+        "link_requested": "a donor asks for a new receipt link"
+      },
+      "recurring_donation": {
+        "activated": "a monthly donation is activated",
+        "cancelled": "a monthly donation is cancelled",
+        "charge_failed": "a monthly donation charge fails",
+        "refunded": "a recurring payment is returned"
+      },
+      "refund": {
+        "dashboard_processed": "finance records a gateway dashboard refund",
+        "failed": "a gateway refund fails",
+        "processed": "a competition refund is processed"
+      },
+      "registration": {
+        "competition_cancelled": "a participant's competition is cancelled",
+        "confirmed": "a competition registration is confirmed",
+        "not_shortlisted": "a student without an entry is not shortlisted in a school round"
+      },
+      "reminder": {
+        "due": "a scheduled reminder is due"
+      },
+      "results": {
+        "prize_awarded": "a competition prize or recognition is published",
+        "published_institution": "competition results are published for a school",
+        "published_participant": "competition results are published for a participant"
+      },
       "safeguarding": {
         "report_submitted": "someone reports a safeguarding concern"
+      },
+      "school_round": {
+        "overdue": "a school round passes its shortlist deadline"
+      },
+      "survey": {
+        "invitation_due": "a feedback survey invitation is due"
+      },
+      "volunteer": {
+        "application_approved": "a volunteer application is approved",
+        "application_declined": "a volunteer application is declined",
+        "application_submitted": "someone applies to volunteer",
+        "guardian_approval_requested": "a youth volunteer needs guardian approval",
+        "hours_approved": "volunteer hours are approved",
+        "hours_rejected": "volunteer hours are declined",
+        "task_assigned": "a task is assigned to a volunteer"
       }
     },
     "keys": {
-      "identity": { "welcome": "Welcome" },
-      "consent": { "withdrawal_receipt": "Receipt for withdrawn consent" },
+      "adoption": {
+        "application_adopted": {
+          "_self": "Adoption confirmed (applicant)",
+          "organisation": "Adoption confirmed (organisation)"
+        },
+        "application_declined": {
+          "_self": "Adoption application declined (applicant)",
+          "organisation": "Adoption application declined (organisation)"
+        },
+        "application_in_contact": {
+          "_self": "Adoption contact details shared (applicant)",
+          "organisation": "Adoption contact details shared (organisation)"
+        },
+        "application_listing_closed": "Adoption listing closed (applicant)",
+        "application_new": {
+          "organisation": "New adoption application (organisation)"
+        },
+        "application_not_matched": {
+          "_self": "Adoption application not matched (applicant)",
+          "organisation": "Adoption application not matched (organisation)"
+        },
+        "application_received": "Adoption application received (applicant)",
+        "application_to_review": "Adoption application ready to review",
+        "application_under_review": {
+          "_self": "Adoption application under review (applicant)",
+          "organisation": "Adoption application under review (organisation)"
+        },
+        "application_withdrawn": {
+          "_self": "Adoption application withdrawn (applicant)",
+          "coordinators": "Adoption application withdrawn (coordinators)",
+          "organisation": "Adoption application withdrawn (organisation)"
+        }
+      },
+      "ambassador": {
+        "application_approved": "Ambassador application approved",
+        "application_declined": "Ambassador application declined",
+        "application_received": "Ambassador application received",
+        "application_to_review": "Ambassador application ready to review"
+      },
+      "announcements": {
+        "announcement": "Competition announcement"
+      },
+      "artwork": {
+        "received": "Original artwork received",
+        "requested": "Original artwork dispatch request"
+      },
+      "auction": {
+        "bid_outbid": "Outbid on auction lot",
+        "offer_opened": "Winning auction bid payment link",
+        "thank_creator": "Auction sale thank-you (artist)",
+        "thank_school": "Auction sale thank-you (school)"
+      },
+      "breach": {
+        "authority_notice": "Personal data breach report to authority",
+        "principal_notice": "Personal data breach notice to affected person"
+      },
+      "campaigns": {
+        "message": "Campaign message"
+      },
+      "certificate": {
+        "reissued": "Certificate reissued"
+      },
+      "certificates": {
+        "family_ready": "Student certificate ready (family)",
+        "ready": "Certificates ready",
+        "school_ready": "Student certificates ready (school)"
+      },
+      "club": {
+        "decision_recorded": "Club application decision"
+      },
+      "competition": {
+        "transition_blocked": "Competition stage change blocked"
+      },
+      "competition_invitations": {
+        "invitation": "Stay involved after a competition"
+      },
+      "consent": {
+        "withdrawal_receipt": "Receipt for withdrawn consent"
+      },
+      "consent_form_reviewed": "Signed consent form reviewed",
       "contact": {
         "acknowledgement": "Contact form acknowledgement",
         "new_message": "New contact message"
       },
-      "safeguarding": { "report_alert": "Safeguarding report alert" }
+      "directory": {
+        "listing_reinstated": "Directory listing reinstated",
+        "listing_rejected": "Directory listing rejected",
+        "listing_suspended": "Directory listing suspended",
+        "listing_verified": "Directory listing verified"
+      },
+      "donation": {
+        "foreign_refunded": "Foreign donation returned",
+        "receipt_link": "Donation receipt link",
+        "refunded": "Donation refunded",
+        "thank_you": "Donation thank-you and receipt"
+      },
+      "entry": {
+        "file_rejected": {
+          "_self": "Entry file failed virus check",
+          "guardian": "Entry file failed virus check (guardian)"
+        },
+        "foa_verified": "Entry verified by FOA",
+        "not_shortlisted": {
+          "family": "Entry not shortlisted at school (family)"
+        },
+        "processing_failed": {
+          "_self": "Entry file could not be opened",
+          "guardian": "Entry file could not be opened (guardian)"
+        },
+        "received": {
+          "_self": "Entry received",
+          "family": "Entry received (school family)",
+          "guardian": "Entry received (guardian)"
+        },
+        "school_shortlisted": {
+          "family": "Entry shortlisted at school (family)"
+        },
+        "sent_back": "Entry sent back for correction"
+      },
+      "event": {
+        "cancelled": "Event cancelled",
+        "changed": "Event time or place changed",
+        "registration_cancelled": "Event registration cancelled",
+        "registration_created": "Event registration confirmation",
+        "waitlist_promoted": "Event waitlist spot confirmed"
+      },
+      "gallery": {
+        "purge_failed": "Gallery purge failed alert",
+        "purge_overdue": "Gallery purge overdue alert",
+        "report_alert": "New gallery report alert"
+      },
+      "guardian_consent_link": "Guardian consent link",
+      "identity": {
+        "welcome": "Welcome"
+      },
+      "institution": {
+        "reinstated": "Institution reinstated",
+        "rejected": "Institution registration rejected",
+        "suspended": "Institution suspended",
+        "verified": "Institution verified"
+      },
+      "institution_registration": {
+        "competition_cancelled": "Competition cancelled (school)"
+      },
+      "judging": {
+        "entry_advanced_family": "Entry advanced to next round (family)",
+        "entry_advanced_guardian": "Entry advanced to next round (guardian)",
+        "entry_advanced_self": "Entry advanced to next round",
+        "school_entries_advanced": "School entries advanced to next round"
+      },
+      "payment": {
+        "receipt": "School payment receipt",
+        "receipt_individual": "Individual payment receipt"
+      },
+      "privacy_request": {
+        "completed": "Privacy request completed",
+        "erased": "Account and data erased",
+        "new": "New privacy request (grievance team)",
+        "overdue_digest": "Overdue privacy requests digest",
+        "received": "Privacy request received",
+        "rejected": "Privacy request declined"
+      },
+      "recurring_donation": {
+        "activated": "Monthly donation activated",
+        "cancelled": "Monthly donation cancelled",
+        "charge_failed": "Monthly donation charge failed",
+        "refunded": "Recurring payment returned"
+      },
+      "refund": {
+        "failed": "Refund failed alert (finance)",
+        "processed": "Competition refund processed"
+      },
+      "registration": {
+        "competition_cancelled": "Competition cancelled (family or guardian)",
+        "competition_cancelled_self": "Competition cancelled (participant)",
+        "confirmed": "Registration confirmed (school family)",
+        "confirmed_guardian": "Registration confirmed (guardian)",
+        "confirmed_self": "Registration confirmed (participant)",
+        "not_shortlisted": {
+          "family": "Student not shortlisted at school (family)"
+        }
+      },
+      "reminders": {
+        "artwork_dispatch_due": "Artwork dispatch deadline reminder",
+        "entry_submission_due": "Entry submission deadline reminder",
+        "event_starts": "Upcoming event reminder",
+        "school_round_shortlist_due": "School shortlist deadline reminder"
+      },
+      "results": {
+        "prize": "Competition prize and recognition",
+        "published_family": "Competition results published (family)",
+        "published_guardian": "Competition results published (guardian)",
+        "published_institution": "Competition results published (school)",
+        "published_self": "Competition results published (participant)"
+      },
+      "safeguarding": {
+        "report_alert": "Safeguarding report alert"
+      },
+      "school_round": {
+        "overdue": "School round overdue"
+      },
+      "surveys": {
+        "invitation": "Competition feedback survey invitation"
+      },
+      "volunteer": {
+        "application_approved": {
+          "_self": "Volunteer application approved",
+          "guardian": "Volunteer application approved (guardian)"
+        },
+        "application_declined": {
+          "_self": "Volunteer application declined",
+          "guardian": "Volunteer application declined (guardian)"
+        },
+        "application_received": "Volunteer application received",
+        "application_to_review": "Volunteer application ready to review",
+        "guardian_approval_request": "Guardian approval request for youth volunteer",
+        "hours_approved": {
+          "_self": "Volunteer hours approved",
+          "guardian": "Volunteer hours approved (guardian)"
+        },
+        "hours_rejected": {
+          "_self": "Volunteer hours declined",
+          "guardian": "Volunteer hours declined (guardian)"
+        },
+        "task_assigned": {
+          "_self": "Volunteer task assigned",
+          "guardian": "Volunteer task assigned (guardian)"
+        }
+      }
     },
     "channels": { "email": "Email", "sms": "SMS", "in_app": "Inbox" },
     "version": "Version {version}",
@@ -42,6 +413,54 @@
     "unregistered": "Not DLT registered, so not sent",
     "edit": "Edit",
     "editLabel": "Edit {name}",
+    "filter": {
+      "landmark": "Filter message templates",
+      "label": "Search templates",
+      "placeholder": "Name, key or event",
+      "submit": "Filter",
+      "clear": "Clear"
+    },
+    "list": {
+      "summary": "{count, plural, one {# template} other {# templates}} in {groups, plural, one {# group} other {# groups}}",
+      "filteredSummary": "{count, plural, one {# matching template} other {# matching templates}} for “{query}”",
+      "groupCount": "{count, plural, one {# template} other {# templates}}",
+      "empty": "No templates match “{query}”.",
+      "groups": {
+        "adoption": "Adoptions",
+        "ambassador": "Ambassadors",
+        "announcements": "Announcements",
+        "artwork": "Artwork",
+        "auction": "Auctions",
+        "breach": "Data breaches",
+        "campaigns": "Campaigns",
+        "certificates": "Certificates",
+        "club": "Clubs",
+        "competition": "Competitions",
+        "competition_invitations": "Competition invitations",
+        "consent": "Consent",
+        "contact": "Contact form",
+        "directory": "Directory",
+        "donation": "Donations",
+        "entry": "Entries",
+        "event": "Events",
+        "gallery": "Gallery",
+        "identity": "Accounts",
+        "institution": "Institutions",
+        "institution_registration": "Institution registrations",
+        "judging": "Judging",
+        "payment": "Payments",
+        "privacy_request": "Privacy requests",
+        "recurring_donation": "Recurring donations",
+        "refund": "Refunds",
+        "registration": "Registrations",
+        "reminders": "Reminders",
+        "results": "Results",
+        "safeguarding": "Safeguarding",
+        "school_round": "School rounds",
+        "surveys": "Surveys",
+        "volunteer": "Volunteers"
+      }
+    },
     "editor": {
       "meta": {
         "title": "Edit a message template",

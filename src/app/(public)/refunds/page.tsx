@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 
 import { LegalReviewLine } from "@/components/legal/review-line";
@@ -69,10 +70,7 @@ export default async function Page() {
           </section>
         </div>
         <p className="mt-10">
-          <SiteLink
-            href={ROUTES.pricing.path}
-            className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
-          >
+          <SiteLink href={ROUTES.pricing.path} className={inlineLink}>
             {t("pricingLink")}
           </SiteLink>
         </p>

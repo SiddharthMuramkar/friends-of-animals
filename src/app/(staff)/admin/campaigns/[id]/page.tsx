@@ -7,6 +7,7 @@ import messages from "@/../messages/en-IN/campaigns.json";
 import { FormAlert } from "@/components/form";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { ADMIN_CAMPAIGNS } from "@/lib/app-routes";
@@ -53,8 +54,7 @@ export default async function Page({ params, searchParams }: Props) {
   );
 }
 
-const LINK =
-  "inline-flex min-h-11 self-start items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} self-start`;
 
 const PANEL = "space-y-3 rounded-3xl border-2 border-border bg-surface p-5";
 

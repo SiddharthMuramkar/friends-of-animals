@@ -27,7 +27,7 @@ function AccountLink({
   return (
     <SiteLink
       href={signedIn ? APP_ROUTES.dashboard : ROUTES.signIn.path}
-      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill sm:min-w-34 sm:px-3"
+      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] sm:min-w-34 sm:px-3"
     >
       <UserRound aria-hidden="true" className="size-5 shrink-0" />
       <span className="wrap-anywhere text-sm sm:text-base">{label}</span>
@@ -78,7 +78,7 @@ export async function SiteHeader({
         <SiteLink
           href="/"
           aria-label={t("homeLink")}
-          className="mr-auto min-w-0 rounded-xl lg:mr-2"
+          className="mr-auto min-w-0 rounded-xl transition-[opacity,scale] duration-150 active:opacity-80 motion-safe:active:scale-[0.98] lg:mr-2"
         >
           <Logo className="h-10 w-auto max-w-full object-contain object-left sm:h-12" />
         </SiteLink>

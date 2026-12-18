@@ -132,12 +132,19 @@
       "ways": "Ways in",
       "fee": "Fee",
       "free": "Free",
+      "feeByRoute": "{route}: {fee}",
+      "routeShort": {
+        "INSTITUTION": "School",
+        "INDIVIDUAL": "On your own"
+      },
       "keyDate": {
         "registrationOpens": "Registration opens {date}",
         "registrationCloses": "Registration closes {date}",
         "entriesClose": "Entries close {date}",
         "shortlistCloses": "School shortlists due {date}",
-        "none": "Judging is under way"
+        "none": "Judging is under way",
+        "cancelled": "This competition was cancelled",
+        "resultsPublished": "Results published"
       }
     }
   }

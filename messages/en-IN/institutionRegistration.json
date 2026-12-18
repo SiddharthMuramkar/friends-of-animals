@@ -36,11 +36,13 @@
       "window": {
         "open": "Registration open",
         "not_open_yet": "Not open yet",
-        "closed": "Registration closed"
+        "closed": "Registration closed",
+        "cancelled": "Cancelled"
       },
       "opens": "Registration opens {date}.",
       "closes": "Registration closes {date}.",
       "closedOn": "Registration closed {date}.",
+      "cancelled": "This competition was cancelled.",
       "registered": "Your institution is registered.",
       "reference": "Registration reference",
       "referenceHint": "Quote it when you contact FOA about this competition.",

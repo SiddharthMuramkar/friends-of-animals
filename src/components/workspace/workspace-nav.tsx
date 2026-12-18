@@ -46,7 +46,7 @@ export function WorkspaceNavView({
                   prefetch={false}
                   onNavigate={close}
                   className={cn(
-                    "relative flex min-h-11 w-full justify-between rounded-lg border-s-3 border-transparent px-3 py-2 text-sm leading-snug font-semibold text-ink-muted wrap-anywhere hover:bg-surface-muted hover:text-ink",
+                    "relative flex min-h-11 w-full justify-between rounded-lg border-s-3 border-transparent px-3 py-2 text-sm leading-snug font-semibold text-ink-muted wrap-anywhere select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.99]",
                     "aria-[current=page]:border-primary aria-[current=page]:bg-section-blue aria-[current=page]:text-ink"
                   )}
                 >
@@ -99,7 +99,7 @@ export function DesktopWorkspaceNav({
   return (
     <aside
       data-workspace-sidebar
-      className="sticky top-(--header-height) hidden max-h-[calc(100dvh-var(--header-height))] w-60 shrink-0 self-start overflow-y-auto overscroll-contain border-e border-border bg-surface px-3 py-5 lg:block"
+      className="sticky top-(--header-sticky-height) hidden max-h-[calc(100dvh-var(--header-sticky-height))] w-60 shrink-0 self-start overflow-y-auto overscroll-contain border-e border-border bg-surface px-3 py-5 lg:block"
     >
       <Suspense
         fallback={
@@ -171,7 +171,7 @@ export function MobileWorkspaceNav({
         aria-haspopup="dialog"
         {...({ command: "show-modal", commandfor: menuId } as object)}
         onClick={() => dialog.current?.showModal()}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 font-semibold text-ink hover:bg-surface-muted lg:hidden"
+        className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 font-semibold text-ink select-none transition-[background-color,border-color,scale] duration-150 hover:bg-surface-muted active:border-ink active:bg-surface-muted dark:active:bg-surface-raised motion-safe:active:scale-[0.97] lg:hidden"
       >
         <Menu aria-hidden="true" className="size-5 shrink-0" />
         <span className="max-sm:sr-only">{menu}</span>
@@ -191,7 +191,7 @@ export function MobileWorkspaceNav({
             aria-label={closeMenu}
             onClick={close}
             {...({ command: "close", commandfor: menuId } as object)}
-            className="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-surface-muted"
+            className="grid size-11 shrink-0 place-items-center rounded-lg select-none transition-[background-color,scale] duration-150 hover:bg-surface-muted active:bg-surface-muted dark:active:bg-surface-raised motion-safe:active:scale-[0.95]"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

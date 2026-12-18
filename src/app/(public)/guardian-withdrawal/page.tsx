@@ -42,7 +42,18 @@ export default async function Page({ searchParams }: Props) {
       <Suspense
         fallback={
           emailSenderReady(buildEnv().APP_ENV) ? (
-            <p className="mt-8 text-ink-muted">{t("online.loading")}</p>
+            <output className="mt-8 block min-h-svh">
+              <span className="sr-only">{t("online.loading")}</span>
+              <span aria-hidden="true" className="grid gap-6">
+                <span className="block h-12 rounded-xl bg-surface-muted" />
+                <span className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6">
+                  <span className="block h-6 w-2/3 rounded-lg bg-surface-muted" />
+                  <span className="mt-4 block h-12 rounded-2xl bg-surface-muted" />
+                  <span className="mt-4 block h-11 w-40 max-w-full rounded-full bg-surface-muted" />
+                </span>
+                <span className="block h-36 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
+              </span>
+            </output>
           ) : (
             <OfflineWithdrawal />
           )

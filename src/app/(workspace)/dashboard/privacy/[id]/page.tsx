@@ -7,6 +7,7 @@ import { Suspense, type ReactNode } from "react";
 import { FormAlert, SubmitButton } from "@/components/form";
 import { ExplainState } from "@/components/site/explain-state";
 import { SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { MY_PRIVACY_REQUESTS } from "@/lib/app-routes";
@@ -35,8 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
-const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} gap-2`;
 
 /**
  * One of a user's privacy requests: where it stands, what was

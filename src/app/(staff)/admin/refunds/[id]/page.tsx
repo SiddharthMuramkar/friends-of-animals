@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -47,9 +48,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const ROW = "grid gap-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4";
 
@@ -235,7 +233,7 @@ async function Details({ refund }: { refund: RefundView }) {
           refund.reviewCaseId ? (
             <SiteLink
               href={adminPaymentReviewCasePath(refund.reviewCaseId)}
-              className={LINK}
+              className={inlineLink}
             >
               {t("detail.details.auctionReviewLink")}
             </SiteLink>
@@ -243,7 +241,7 @@ async function Details({ refund }: { refund: RefundView }) {
         ) : (
           <SiteLink
             href={adminPaymentBatchPath(refund.batchId)}
-            className={LINK}
+            className={inlineLink}
           >
             {t("detail.details.batchLink")}
           </SiteLink>

@@ -40,7 +40,10 @@ async function Content({ searchParams }: PageProps<"/dashboard/surveys">) {
     const form = await api.getSurveyAnswerForm({ competitionId: id });
     return (
       <div className="mt-6">
-        <SiteLink href={DASHBOARD_SURVEYS} className="underline">
+        <SiteLink
+          href={DASHBOARD_SURVEYS}
+          className="underline active:opacity-80"
+        >
           {t("back")}
         </SiteLink>
         <SurveyFeedback result={query.result} />
@@ -64,7 +67,7 @@ async function Content({ searchParams }: PageProps<"/dashboard/surveys">) {
             <li key={r.competitionId}>
               <SiteLink
                 href={surveyAnswerPath(r.competitionId)}
-                className="block rounded-xl border border-border bg-surface p-4 underline"
+                className="block rounded-xl border border-border bg-surface p-4 underline active:border-border-strong active:bg-surface-muted dark:active:bg-surface-raised"
               >
                 {t("answer", { title: r.title })}
               </SiteLink>

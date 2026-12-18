@@ -29,7 +29,7 @@ import { searchDirectory } from "./_lib/search";
 
 const PATH = ROUTES.ngos.path;
 const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover wrap-anywhere";
+  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 wrap-anywhere";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("directory.search.meta");
@@ -50,7 +50,24 @@ export default async function Page({ searchParams }: PageProps<"/ngos">) {
         title={t("title")}
         lead={t("lead")}
       />
-      <Suspense fallback={<SearchForm />}>
+      <Suspense
+        fallback={
+          <>
+            <SearchForm />
+            <output className="mt-10 block min-h-svh">
+              <span className="sr-only">{t("loading")}</span>
+              <span aria-hidden="true" className="block">
+                <span className="block h-9 w-40 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-3 block h-6 w-72 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+                  <span className="block h-80 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
+                  <span className="block h-80 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
+                </span>
+              </span>
+            </output>
+          </>
+        }
+      >
         <Search searchParams={searchParams} />
       </Suspense>
       <aside className="mt-10 max-w-3xl rounded-3xl border-2 border-dashed border-border-strong bg-surface p-5 text-ink sm:p-6">

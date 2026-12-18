@@ -8,6 +8,7 @@ import messages from "@/../messages/en-IN/campaigns.json";
 import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { ADMIN_NEW_CAMPAIGN, adminCampaignPath } from "@/lib/app-routes";
@@ -56,8 +57,7 @@ async function load(): Promise<CampaignSummary[] | undefined> {
   }
 }
 
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold wrap-anywhere text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} wrap-anywhere`;
 
 const CARD =
   "flex flex-col gap-3 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";

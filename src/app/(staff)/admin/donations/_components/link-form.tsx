@@ -43,7 +43,10 @@ export function LinkForm({
         <FormAlert tone="success" label={labels.done}>
           <p>{state.link.validUntil}</p>
           <p className="mt-2 font-mono text-sm wrap-anywhere">
-            <a href={url} className="text-link underline">
+            <a
+              href={url}
+              className="text-link underline active:text-link-hover active:opacity-80"
+            >
               {url}
             </a>
           </p>

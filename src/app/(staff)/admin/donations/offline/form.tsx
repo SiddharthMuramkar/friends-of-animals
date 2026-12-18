@@ -114,7 +114,7 @@ export function OfflineDonationForm({
     }
   }
   const choice =
-    "flex min-h-12 items-center gap-3 rounded-2xl border-2 border-border-strong p-3 has-checked:border-link";
+    "flex min-h-12 items-center gap-3 rounded-2xl border-2 border-border-strong p-3 active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link";
   return (
     <form
       onSubmit={submit}

@@ -66,6 +66,11 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     {
+      name: "iphone",
+      testMatch: /(^|[\\/])phone-[^\\/]*\.spec\.ts$/,
+      use: { ...devices["iPhone 14"] },
+    },
+    {
       name: "transparency-desktop",
       testMatch: TRANSPARENCY,
       use: { ...devices["Desktop Chrome"] },

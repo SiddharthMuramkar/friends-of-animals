@@ -26,7 +26,28 @@ export default async function Page({ searchParams }: PageProps<"/auctions">) {
     <Section hue="yellow" tone="tint" className="pt-10 sm:pt-14">
       <PageHeader title={t("title")} lead={t("lead")} />
       <Suspense
-        fallback={<p className="mt-8 text-ink-muted">{t("loading")}</p>}
+        fallback={
+          <output className="mt-8 block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span aria-hidden="true" className="block">
+              <span className="block h-8 w-48 max-w-full rounded-xl bg-surface-muted" />
+              <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2">
+                {[0, 1].map((i) => (
+                  <span
+                    key={i}
+                    className="block min-h-116 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+                  >
+                    <span className="block h-7 w-40 max-w-full rounded-xl bg-surface-muted" />
+                    <span className="mt-3 block h-5 w-28 rounded-lg bg-surface-muted" />
+                    <span className="mt-4 block h-20 rounded-xl bg-surface-muted" />
+                    <span className="mt-5 block aspect-4/3 w-full rounded-xl bg-surface-muted" />
+                    <span className="mt-5 block h-11 w-36 max-w-full rounded-full bg-surface-muted" />
+                  </span>
+                ))}
+              </span>
+            </span>
+          </output>
+        }
       >
         <Lots searchParams={searchParams} />
       </Suspense>

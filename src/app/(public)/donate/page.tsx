@@ -179,14 +179,16 @@ export default async function Page() {
             <h2 className="text-(--section-heading,var(--ink))">
               {t("cant.title")}
             </h2>
-            <ul className="mt-6 grid gap-4">
+            <ul className="mt-6 grid grid-cols-1 gap-4">
               {CANT.map((k) => (
                 <li key={k} className="flex items-start gap-3">
                   <Ban
                     aria-hidden="true"
                     className="mt-0.5 size-5 shrink-0 text-red-700 dark:text-red-300"
                   />
-                  <span>{t(`cant.items.${k}`)}</span>
+                  <span className="min-w-0 wrap-anywhere">
+                    {t(`cant.items.${k}`)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -212,8 +214,10 @@ export default async function Page() {
                   <dl className="mt-6 grid grid-cols-1 items-center gap-x-5 gap-y-1 rounded-3xl sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3 border-2 border-border bg-surface p-5 sm:p-6">
                     {legit.map(([label, fact]) => (
                       <Fragment key={label}>
-                        <dt className="font-semibold">{t(`legit.${label}`)}</dt>
-                        <dd className="mb-2 sm:mb-0">
+                        <dt className="min-w-0 font-semibold wrap-anywhere">
+                          {t(`legit.${label}`)}
+                        </dt>
+                        <dd className="mb-2 min-w-0 wrap-anywhere sm:mb-0">
                           <Placeholder fact={fact} />
                         </dd>
                       </Fragment>
@@ -234,7 +238,7 @@ export default async function Page() {
           <p className="text-ink-muted">{t("legit.publish")}</p>
           <SiteLink
             href={TRANSPARENCY_PATH}
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
           >
             {t("legit.transparencyLink")}
           </SiteLink>

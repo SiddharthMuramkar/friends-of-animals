@@ -23,7 +23,27 @@ export default async function Page() {
     <Section hue="green" tone="tint" className="min-h-svh pt-10 sm:pt-14">
       <PageHeader title={t("title")} lead={t("lead")} />
       <Suspense
-        fallback={<p className="mt-8 text-ink-muted">{t("loading")}</p>}
+        fallback={
+          <output className="mt-8 block">
+            <span className="sr-only">{t("loading")}</span>
+            <span
+              aria-hidden="true"
+              className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2"
+            >
+              {[0, 1].map((i) => (
+                <span
+                  key={i}
+                  className="block h-72 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+                >
+                  <span className="block h-8 w-2/3 rounded-xl bg-surface-muted" />
+                  <span className="mt-3 block h-5 w-1/2 rounded-lg bg-surface-muted" />
+                  <span className="mt-4 block h-16 rounded-xl bg-surface-muted" />
+                  <span className="mt-5 block h-11 w-36 max-w-full rounded-full bg-surface-muted" />
+                </span>
+              ))}
+            </span>
+          </output>
+        }
       >
         <Events />
       </Suspense>

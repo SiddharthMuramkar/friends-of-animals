@@ -38,7 +38,10 @@ export default async function Page({
           <h2 id="log-heading" className="text-h2">
             {t("log")}
           </h2>
-          <label className="grid gap-2 font-semibold" htmlFor="taskId">
+          <label
+            className="grid min-w-0 grid-cols-1 gap-2 font-semibold"
+            htmlFor="taskId"
+          >
             {t("taskRequired")}
             <select required id="taskId" name="taskId" className={inputStyles}>
               {tasks.map((task) => (
@@ -48,7 +51,10 @@ export default async function Page({
               ))}
             </select>
           </label>
-          <label className="grid gap-2 font-semibold" htmlFor="workedOn">
+          <label
+            className="grid min-w-0 grid-cols-1 gap-2 font-semibold"
+            htmlFor="workedOn"
+          >
             {t("workedOn")}
             <input
               required
@@ -58,7 +64,10 @@ export default async function Page({
               className={inputStyles}
             />
           </label>
-          <label className="grid gap-2 font-semibold" htmlFor="minutes">
+          <label
+            className="grid min-w-0 grid-cols-1 gap-2 font-semibold"
+            htmlFor="minutes"
+          >
             {t("minutes")}
             <input
               required
@@ -71,7 +80,10 @@ export default async function Page({
               className={inputStyles}
             />
           </label>
-          <label htmlFor="note" className="grid gap-2 font-semibold">
+          <label
+            htmlFor="note"
+            className="grid min-w-0 grid-cols-1 gap-2 font-semibold"
+          >
             {t("note")}
             <textarea
               id="note"

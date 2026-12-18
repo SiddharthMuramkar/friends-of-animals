@@ -74,7 +74,7 @@ export function FlipCard({
         aria-pressed={flipped}
         aria-label={label}
         onClick={() => setFlipped((f) => !f)}
-        className="group mt-3 inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-full border-2 border-border-strong bg-surface px-5 font-semibold text-ink transition-[background-color,border-color] duration-200 hover:border-ink aria-pressed:border-teal-700 aria-pressed:bg-section-teal"
+        className="group mt-3 inline-flex min-h-11 max-w-full items-center justify-center gap-2 self-start rounded-full border-2 border-border-strong bg-surface px-5 font-semibold text-ink transition-[background-color,border-color] duration-200 hover:border-ink active:border-ink active:bg-surface-muted active:brightness-95 dark:active:brightness-110 motion-safe:active:scale-[0.98] aria-pressed:border-teal-700 aria-pressed:bg-section-teal"
       >
         <RotateCw
           aria-hidden="true"

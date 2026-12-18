@@ -36,7 +36,20 @@ export default async function Page(props: Props) {
     <Section hue="teal" tone="tint" width="prose" className="pt-10 sm:pt-14">
       <PageHeader tile="teal" title={t("title")} />
       <Suspense
-        fallback={<p className="mt-6 text-ink-muted">{t("loading")}</p>}
+        fallback={
+          <output className="mt-8 block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span
+              aria-hidden="true"
+              className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+            >
+              <span className="block h-7 w-3/4 rounded-xl bg-surface-muted" />
+              <span className="mt-4 block h-5 w-full rounded-lg bg-surface-muted" />
+              <span className="mt-2 block h-5 w-5/6 rounded-lg bg-surface-muted" />
+              <span className="mt-6 block h-11 w-40 max-w-full rounded-full bg-surface-muted" />
+            </span>
+          </output>
+        }
       >
         <ConsentLink {...props} />
       </Suspense>
@@ -44,7 +57,7 @@ export default async function Page(props: Props) {
         <SiteLink
           href={ROUTES.guardianWithdrawal.path}
           prefetch={false}
-          className="text-link underline underline-offset-4"
+          className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
         >
           {t("withdrawal.title")}
         </SiteLink>

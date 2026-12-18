@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { FormAlert, SubmitButton } from "@/components/form";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { adminDonationPath, adminPaymentBatchPath } from "@/lib/app-routes";
 import type { PaymentReviewCaseView } from "@/server/modules/payments";
@@ -32,9 +33,6 @@ type RecordError =
 
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 export async function ReviewCaseView({
   reviewCase,
@@ -165,7 +163,7 @@ async function Details({
         {reviewCase.donationId ? (
           <SiteLink
             href={adminDonationPath(reviewCase.donationId)}
-            className={LINK}
+            className={inlineLink}
           >
             {t("case.details.donationLink")}
           </SiteLink>
@@ -174,7 +172,7 @@ async function Details({
         ) : (
           <SiteLink
             href={adminPaymentBatchPath(reviewCase.batchId)}
-            className={LINK}
+            className={inlineLink}
           >
             {t("case.details.batchLink")}
           </SiteLink>

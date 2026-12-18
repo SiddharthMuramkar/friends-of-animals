@@ -95,6 +95,23 @@ export async function StreetScene({ className }: { className?: string }) {
           ))}
         </ul>
       </div>
+      <ul
+        // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops the list role once list-style is none (WebKit bug 170179)
+        role="list"
+        aria-label={t("chipsLabel")}
+        className="mt-3 hidden flex-wrap gap-2 max-md:flex pointer-coarse:flex"
+      >
+        {NEIGHBOURS.map((neighbour) => (
+          <li key={neighbour.id} className="max-w-full">
+            <DismissibleLink
+              href={`#neighbour-${neighbour.id}`}
+              className="inline-flex min-h-11 min-w-11 max-w-full items-center justify-center rounded-full border border-border bg-surface px-3.5 py-1.5 text-center text-sm font-medium text-ink transition-colors hover:border-ink active:border-ink active:bg-surface-muted"
+            >
+              {neighbour.name}
+            </DismissibleLink>
+          </li>
+        ))}
+      </ul>
       <figcaption className="px-2 pt-3 pb-1 text-ink-muted">
         {t("caption")}
       </figcaption>

@@ -97,13 +97,18 @@ describe("the page size", () => {
     );
   });
 
-  it("goes to the search as a number", () => {
-    expect(searchInput({ action: "role.granted", limit: "20" })).toEqual({
-      action: "role.granted",
-      limit: 20,
-    });
+  it("leaves an omitted limit unset and passes any explicit limit as a number", () => {
     expect(searchInput({ action: "role.granted" })).toEqual({
       action: "role.granted",
+    });
+    expect(searchInput({ action: "role.granted" }).limit).toBeUndefined();
+    expect(searchInput({ action: "role.granted", limit: "50" })).toEqual({
+      action: "role.granted",
+      limit: 50,
+    });
+    expect(searchInput({ action: "role.granted", limit: "1" })).toEqual({
+      action: "role.granted",
+      limit: 1,
     });
   });
 

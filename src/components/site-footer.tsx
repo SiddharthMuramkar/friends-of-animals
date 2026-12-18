@@ -22,7 +22,7 @@ async function currentYear() {
 }
 
 const LINK =
-  "inline-flex min-h-9 max-w-full items-center py-1.5 text-sm wrap-anywhere text-ink-muted underline-offset-4 hover:text-ink hover:underline";
+  "inline-flex min-h-9 max-w-full items-center py-1.5 text-sm wrap-anywhere text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline pointer-coarse:min-h-11";
 
 export async function SiteFooter() {
   const t = await getTranslations("footer");
@@ -48,7 +48,7 @@ export async function SiteFooter() {
             <SiteLink
               href="/"
               aria-label={tn("homeLink")}
-              className="inline-block rounded-xl"
+              className="inline-block rounded-xl active:opacity-80"
             >
               <Logo className="h-14 w-auto" />
             </SiteLink>

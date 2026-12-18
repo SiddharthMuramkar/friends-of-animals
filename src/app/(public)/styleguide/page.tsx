@@ -267,7 +267,7 @@ export default async function Page() {
               <li key={id}>
                 <InPageLink
                   href={`#${id}`}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-surface px-4 font-semibold text-ink transition-[border-color,translate] hover:border-ink motion-safe:hover:-translate-y-0.5"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border bg-surface px-4 font-semibold text-ink transition-[border-color,translate,scale,background-color] hover:border-ink active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]"
                 >
                   <TileMarker hue={hue} size="sm" />
                   {t(`sections.${id}`)}

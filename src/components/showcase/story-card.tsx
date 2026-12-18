@@ -54,7 +54,7 @@ export async function StoryCard({
           <SiteLink
             href={slugHref("story", story.slug)}
             prefetch={true}
-            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-ink/8"
+            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-black/8 dark:active:after:bg-white/8"
           >
             {story.title}
             <PendingDot className="ms-2 inline-block align-middle" />

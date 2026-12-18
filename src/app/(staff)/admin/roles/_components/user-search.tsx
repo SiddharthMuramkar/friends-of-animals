@@ -85,7 +85,7 @@ export function UserSearch({
                     <SiteLink
                       href={rolesHref({ user: user.id })}
                       aria-current={chosen ? "true" : undefined}
-                      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border-2 border-border bg-surface px-4 py-2 hover:border-border-strong aria-[current=true]:border-ink"
+                      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border-2 border-border bg-surface px-4 py-2 hover:border-border-strong active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] aria-[current=true]:border-ink"
                     >
                       <span className="font-semibold text-link underline decoration-2 underline-offset-4">
                         {user.name}

@@ -56,10 +56,24 @@ async function Header() {
 async function Loading() {
   const t = await getTranslations("coordinators.invitation");
   return (
-    <>
-      <PageHeader tile="teal" title={t("meta.title")} />
-      <p className="mt-6 text-ink-muted">{t("loading")}</p>
-    </>
+    <div className="min-h-svh">
+      <PageHeader eyebrow={t("eyebrow")} tile="teal" title={t("meta.title")} />
+      <output className="mt-8 block">
+        <span className="sr-only">{t("loading")}</span>
+        <span
+          aria-hidden="true"
+          className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+        >
+          <span className="block h-7 w-3/4 rounded-xl bg-surface-muted" />
+          <span className="mt-3 block h-5 w-full rounded-lg bg-surface-muted" />
+          <span className="mt-2 block h-5 w-2/3 rounded-lg bg-surface-muted" />
+          <span className="mt-5 flex flex-wrap gap-3">
+            <span className="block h-11 w-32 rounded-full bg-surface-muted" />
+            <span className="block h-11 w-32 rounded-full bg-surface-muted" />
+          </span>
+        </span>
+      </output>
+    </div>
   );
 }
 

@@ -41,14 +41,31 @@ export default async function Page({
   return (
     <Suspense
       fallback={
-        <Section hue="neutral" tone="tint" className="pt-10 pb-12 sm:pt-14">
-          <PageHeader
-            eyebrow={t("eyebrow")}
-            tile="blue"
-            title={t("meta.title")}
-            lead={t("loading")}
-          />
-        </Section>
+        <>
+          <Section hue="neutral" tone="tint" className="pt-10 pb-12 sm:pt-14">
+            <PageHeader
+              eyebrow={t("eyebrow")}
+              tile="blue"
+              title={t("meta.title")}
+              lead={t("loading")}
+            />
+            <span
+              aria-hidden="true"
+              className="mt-5 block h-5 w-48 max-w-full rounded-lg bg-surface-muted"
+            />
+          </Section>
+          <Section hue="neutral" className="min-h-svh pt-10 sm:pt-12">
+            <output className="block max-w-3xl">
+              <span className="sr-only">{t("loading")}</span>
+              <span aria-hidden="true" className="grid gap-6">
+                <span className="block h-44 rounded-3xl border-2 border-border bg-surface p-6 sm:p-8" />
+                <span className="block h-8 w-56 max-w-full rounded-xl bg-surface-muted" />
+                <span className="block h-28 rounded-2xl bg-surface-muted" />
+                <span className="block h-28 rounded-2xl bg-surface-muted" />
+              </span>
+            </output>
+          </Section>
+        </>
       }
     >
       {params.then(({ purpose, version }) => (

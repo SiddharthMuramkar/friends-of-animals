@@ -42,7 +42,7 @@ export default function GlobalError({
           <a
             href="/"
             aria-label={SITE.name}
-            className="mb-6 inline-block rounded-lg"
+            className="mb-6 inline-block rounded-lg active:opacity-80"
           >
             {/* oxlint-disable-next-line nextjs/no-img-element -- SVG master, nothing to optimise */}
             <img
@@ -59,7 +59,7 @@ export default function GlobalError({
             <button
               type="button"
               onClick={() => retry()}
-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover"
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 font-semibold text-primary-fg hover:bg-primary-hover active:bg-primary-hover active:brightness-95 dark:active:brightness-110 motion-safe:active:scale-[0.98]"
             >
               {m.retry}
             </button>
@@ -67,7 +67,7 @@ export default function GlobalError({
             {/* oxlint-disable-next-line nextjs/no-html-link-for-pages */}
             <a
               href="/"
-              className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border-strong px-5 font-semibold hover:border-ink"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border-strong px-5 font-semibold hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98]"
             >
               {m.home}
             </a>

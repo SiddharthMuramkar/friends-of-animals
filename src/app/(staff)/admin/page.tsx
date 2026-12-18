@@ -34,7 +34,7 @@ export default async function Page() {
               <SiteLink
                 href={queue.href}
                 prefetch={false}
-                className="flex h-full flex-col gap-3 rounded-3xl border-2 border-border bg-surface p-5 hover:border-ink"
+                className="flex h-full flex-col gap-3 rounded-3xl border-2 border-border bg-surface p-5 hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98]"
               >
                 <h2 className="text-lead font-bold text-link">
                   {t(`queue.${queue.key}`)}

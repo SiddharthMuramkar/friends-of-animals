@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink } from "@/components/site/button-link";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import {
   ADMIN_OBJECTIVES,
@@ -49,8 +50,13 @@ export default async function Page({
       ) : (
         <>
           <div className="mt-4 flex flex-wrap gap-4">
-            <SiteLink href={ADMIN_REPORTS}>{t("back")}</SiteLink>
-            <SiteLink href={periodUrl(ADMIN_SOCIAL_METRICS, period)}>
+            <SiteLink href={ADMIN_REPORTS} className={inlineLink}>
+              {t("back")}
+            </SiteLink>
+            <SiteLink
+              href={periodUrl(ADMIN_SOCIAL_METRICS, period)}
+              className={inlineLink}
+            >
               {t("openSocial")}
             </SiteLink>
           </div>

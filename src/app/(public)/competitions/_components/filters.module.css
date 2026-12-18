@@ -144,3 +144,32 @@
   .card:not([data-categories~="VIDEOGRAPHY-a18"]) {
   display: none;
 }
+
+.resultsHint {
+  display: none;
+}
+
+/*
+ * Hide the past/cancelled disclosure when filtering for active-only statuses,
+ * hide a cancelled-only disclosure when filtering for Results, and hide the
+ * empty active list when Results cards exist inside the past disclosure.
+ */
+.root:has(input[name="status"][value="open"]:checked) .past,
+.root:has(input[name="status"][value="upcoming"]:checked) .past,
+.root:has(input[name="status"][value="inProgress"]:checked) .past,
+.root:has(input[name="status"][value="results"]:checked) .pastNoResults,
+.root:has(input[name="status"][value="results"]:checked):has(.pastHasResults)
+  .active {
+  display: none;
+}
+
+.root:has(input[name="status"][value="results"]:checked)
+  .pastHasResults:not([open]) {
+  border-color: var(--border-strong);
+}
+
+.root:has(input[name="status"][value="results"]:checked)
+  .pastHasResults:not([open])
+  .resultsHint {
+  display: inline;
+}

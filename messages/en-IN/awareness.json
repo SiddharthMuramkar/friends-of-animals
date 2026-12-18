@@ -37,6 +37,7 @@
       "bondNote": "On house sparrows",
       "street": {
         "listLabel": "Neighbours in the picture",
+        "chipsLabel": "Jump to a neighbour",
         "caption": "Ten neighbours share this street. Tap or click a ring to meet one."
       }
     },

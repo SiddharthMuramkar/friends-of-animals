@@ -66,6 +66,7 @@ export type {
 } from "./publish";
 export type { PublicCompetition } from "./public-view";
 export type {
+  ListedCompetition,
   PublishedCompetition,
   PublicRubric,
   PublicRubricCriterion,

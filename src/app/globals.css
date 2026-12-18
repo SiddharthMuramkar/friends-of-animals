@@ -346,6 +346,7 @@
     0 1px 2px oklch(25.4% 0.009 75.2 / 5%),
     0 8px 24px -12px oklch(25.4% 0.009 75.2 / 16%);
   --header-height: 4.5rem;
+  --header-sticky-height: var(--header-height);
 }
 .dark {
   --shadow-warm:
@@ -409,13 +410,17 @@
     sans-serif;
   --font-hand: var(--font-kalam), var(--font-baloo), cursive;
 
-  --text-display: clamp(2.75rem, 2rem + 3.5vw, 4.75rem);
+  --text-display: clamp(
+    min(2.75rem, 11.5vw),
+    min(2rem + 3.5vw, 13.5vw),
+    4.75rem
+  );
   --text-display--line-height: 1.08;
   --text-display--letter-spacing: -0.01em;
-  --text-h1: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+  --text-h1: clamp(min(2.25rem, 11vw), min(1.8rem + 2vw, 12.5vw), 3.5rem);
   --text-h1--line-height: 1.12;
   --text-h1--letter-spacing: -0.01em;
-  --text-h2: clamp(1.875rem, 1.5rem + 1.5vw, 2.75rem);
+  --text-h2: clamp(min(1.875rem, 10vw), min(1.5rem + 1.5vw, 11.5vw), 2.75rem);
   --text-h2--line-height: 1.16;
   --text-h3: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
   --text-h3--line-height: 1.18;
@@ -443,7 +448,7 @@
     /* The sticky header (and Quick exit bar) must not cover a focused
        element or an anchor. */
     scroll-padding-top: calc(
-      var(--header-height) + var(--quick-exit-offset, 0px) + 1rem
+      var(--header-sticky-height) + var(--quick-exit-offset, 0px) + 1rem
     );
     -webkit-text-size-adjust: 100%;
   }
@@ -497,7 +502,7 @@
     text-wrap: pretty;
   }
   [data-workspace-frame] h1 {
-    font-size: clamp(1.875rem, 1.5rem + 1.3vw, 2.75rem);
+    font-size: clamp(min(1.875rem, 10vw), min(1.5rem + 1.3vw, 11.5vw), 2.75rem);
     line-height: 1.2;
     font-weight: 750;
   }
@@ -536,7 +541,8 @@
     text-decoration-thickness: 0.08em;
     text-underline-offset: 0.2em;
   }
-  :where(p, li, dd, td, figcaption, blockquote) a:where(:not([class])):hover {
+  :where(p, li, dd, td, figcaption, blockquote) a:where(:not([class])):hover,
+  :where(p, li, dd, td, figcaption, blockquote) a:where(:not([class])):active {
     color: var(--link-hover);
     text-decoration-thickness: 0.14em;
   }
@@ -650,9 +656,38 @@
     text-decoration-thickness: 0.08em;
     text-underline-offset: 0.2em;
   }
-  .prose-foa :where(a):hover {
+  .prose-foa :where(a):hover,
+  .prose-foa :where(a):active {
     color: var(--link-hover);
     text-decoration-thickness: 0.14em;
+  }
+
+  /* Pure-CSS horizontal scroll shadow cue on overflowing TableScroller regions. */
+  .table-scroller-cue {
+    background-image:
+      linear-gradient(to right, var(--surface) 35%, transparent),
+      linear-gradient(to left, var(--surface) 35%, transparent),
+      linear-gradient(to right, oklch(25.4% 0.009 75.2 / 14%), transparent),
+      linear-gradient(to left, oklch(25.4% 0.009 75.2 / 14%), transparent);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size:
+      2.25rem 100%,
+      2.25rem 100%,
+      0.875rem 100%,
+      0.875rem 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+  .dark .table-scroller-cue {
+    background-image:
+      linear-gradient(to right, var(--surface) 35%, transparent),
+      linear-gradient(to left, var(--surface) 35%, transparent),
+      linear-gradient(to right, oklch(0% 0 0 / 45%), transparent),
+      linear-gradient(to left, oklch(0% 0 0 / 45%), transparent);
   }
 
   /* Full-bleed tinted section bands fade softly to transparent at their top
@@ -1061,4 +1096,27 @@ html[data-quick-exit="shown"]
     > section.section-band::before {
     display: none;
   }
+}
+
+/* Unstick headers on short landscape viewports and when enlarged text makes
+   the header take more than a quarter of the viewport height. Keep
+   --header-height intact for top-band bleed and hydration checks; sticky
+   offsets read --header-sticky-height instead. */
+@media (max-height: 480px) {
+  :root,
+  .dark {
+    --header-sticky-height: 0px;
+  }
+  [data-site-header],
+  [data-workspace-header] {
+    position: relative;
+  }
+}
+
+html[data-header-unpinned] {
+  --header-sticky-height: 0px;
+}
+html[data-header-unpinned] [data-site-header],
+html[data-header-unpinned] [data-workspace-header] {
+  position: relative;
 }

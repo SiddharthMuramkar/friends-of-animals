@@ -45,8 +45,10 @@
       "deletedAccount": "A deleted account",
       "system": "The platform: {process, select, seed {seed data} worker {background work} cli {the command line} other {a process}}",
       "visitor": "Someone not signed in",
-      "personLink": "Entries for this person"
+      "personLink": "Entries for this person",
+      "details": "Entry details"
     },
+    "moreEntries": "Show {count, plural, one {# more entry} other {# more entries}}",
     "pages": "More entries",
     "older": "Older entries",
     "newest": "Newest entries"

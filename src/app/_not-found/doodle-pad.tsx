@@ -380,16 +380,16 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
   }
 
   const chip =
-    "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+    "inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink wrap-anywhere hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-ink has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-x-8 gap-y-4">
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="text-sm font-semibold text-ink-muted">
             {labels.tool}
           </legend>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {(["draw", "stamp"] as const).map((id) => (
               <label key={id} className={chip}>
                 <input
@@ -404,7 +404,7 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
             ))}
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="text-sm font-semibold text-ink-muted">
             {labels.colour}
           </legend>
@@ -420,7 +420,7 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
                 />
                 <span
                   aria-hidden="true"
-                  className="size-4 rounded-[22%] ring-2 ring-surface"
+                  className="size-4 shrink-0 rounded-[22%] ring-2 ring-surface"
                   style={{ backgroundColor: value }}
                 />
                 {labels.colours[id]}
@@ -428,11 +428,11 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
             ))}
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="text-sm font-semibold text-ink-muted">
             {labels.stampKind}
           </legend>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             {STAMPS.map((id) => (
               <label key={id} className={chip}>
                 <input
@@ -451,7 +451,7 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
 
       {/* At most as tall as the screen below the sticky header, so the
           whole pad fits on a landscape phone. */}
-      <div className="relative mx-auto w-[min(100%,calc((100dvh-var(--header-height)-2rem)*4/3))]">
+      <div className="relative mx-auto w-[min(100%,calc((100dvh-var(--header-sticky-height)-2rem)*4/3))]">
         <canvas
           ref={canvasRef}
           aria-hidden="true"

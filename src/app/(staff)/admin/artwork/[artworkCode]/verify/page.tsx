@@ -192,7 +192,7 @@ export default async function Page({
                   </label>
                   {photo.link?.ok ? (
                     <a
-                      className="text-link underline"
+                      className="text-link underline active:text-link-hover active:opacity-80"
                       href={photo.link.url}
                       target="_blank"
                       rel="noreferrer"

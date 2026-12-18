@@ -80,16 +80,23 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
+// Tighter vertical rhythm on phones; sm+ stays identical to Section's default.
+const HOME_SECTION = "py-7 sm:py-14";
+
+// Horizontal snap-scroll strip with next-card peek below sm; sm+ uses the grid.
+const MOBILE_SNAP_STRIP =
+  "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-2 max-sm:pb-3 max-sm:[&>*]:w-[84%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:only-child]:w-full";
+
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <SiteLink
       href={href}
-      className="group mt-8 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+      className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 sm:mt-8"
     >
       {children}
       <ArrowRight
         aria-hidden="true"
-        className="size-5 transition-transform motion-safe:group-hover:translate-x-1"
+        className="size-5 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
       />
     </SiteLink>
   );
@@ -119,7 +126,7 @@ async function Announcement({
         </p>
         <SiteLink
           href={slugHref("competition", a.slug)}
-          className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4"
+          className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 active:opacity-80"
         >
           {t("link")}
         </SiteLink>
@@ -182,7 +189,7 @@ function Hero({ home }: { home: HomeLayout }) {
       </div>
       <div
         className={cn(
-          "relative grid grid-cols-[minmax(0,1fr)] items-center gap-7 py-5 sm:gap-12 sm:py-16 lg:py-16",
+          "relative grid grid-cols-[minmax(0,1fr)] items-center gap-5 py-4 sm:gap-12 sm:py-16 lg:py-16",
           HERO_COLUMNS
         )}
       >
@@ -225,7 +232,7 @@ function Hero({ home }: { home: HomeLayout }) {
             frame="red"
             frameCorner="top-right"
             caption={hero.caption || undefined}
-            className="aspect-4/3 shadow-warm ring-8 ring-surface"
+            className="aspect-16/10 shadow-warm ring-6 ring-surface sm:aspect-4/3 sm:ring-8"
             figureClassName="lg:rotate-1"
           />
           {hero.note ? (
@@ -280,7 +287,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
     ? QUICK_LINKS
     : QUICK_LINKS.filter(({ key }) => key !== "events");
   return (
-    <Section labelledBy="home-next" width="wide">
+    <Section labelledBy="home-next" width="wide" className={HOME_SECTION}>
       <SectionHeading
         id="home-next"
         eyebrow={t("eyebrow")}
@@ -288,30 +295,32 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
         title={t("title")}
         lead={t("lead")}
       />
-      <ul className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+      <ul className="mt-5 grid grid-cols-1 gap-2.5 min-[22rem]:grid-cols-2 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
         {links.map(({ route, icon: Icon, key, hue }) => (
           <li key={key} className="flex min-w-0">
             <SiteLink
               href={route.path}
-              className="group flex w-full min-w-0 items-start gap-3 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 sm:gap-4 sm:p-6"
+              className="group flex w-full min-w-0 flex-col items-start gap-2 rounded-2xl border-2 border-border bg-surface p-3.5 shadow-warm transition-[translate,scale,border-color,background-color] duration-200 ease-out hover:border-border-strong active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] sm:flex-row sm:gap-4 sm:rounded-3xl sm:p-6"
             >
               <span
                 className={cn(
-                  "hidden size-10 shrink-0 items-center justify-center rounded-[22%] min-[22rem]:flex sm:size-12",
+                  "hidden size-9 shrink-0 items-center justify-center rounded-[22%] min-[22rem]:flex sm:size-12",
                   QUICK_LINK_ICON[hue]
                 )}
               >
-                <Icon aria-hidden="true" className="size-5 sm:size-6" />
+                <Icon aria-hidden="true" className="size-4 sm:size-6" />
               </span>
               <span className="min-w-0 flex-1 wrap-anywhere">
-                <span className="block font-display text-h4 leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline">
+                <span className="block font-display text-base leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline group-active:underline sm:text-h4">
                   {tn(key)}
                 </span>
-                <span className="mt-1.5 block text-ink-muted">{t(key)}</span>
+                <span className="mt-1 block text-xs max-sm:leading-snug text-ink-muted sm:mt-1.5 sm:text-body">
+                  {t(key)}
+                </span>
               </span>
               <ArrowRight
                 aria-hidden="true"
-                className="mt-1 hidden size-5 shrink-0 text-link transition-transform motion-safe:group-hover:translate-x-1 sm:block"
+                className="mt-1 hidden size-5 shrink-0 text-link transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1 sm:block"
               />
             </SiteLink>
           </li>
@@ -325,7 +334,12 @@ async function Competitions({ competitions }: BlockProps) {
   const t = await getTranslations("home.competitions");
   const list = homeCompetitions(competitions);
   return (
-    <Section labelledBy="home-comps" width="wide" hue="pink">
+    <Section
+      labelledBy="home-comps"
+      width="wide"
+      hue="pink"
+      className={HOME_SECTION}
+    >
       <SectionHeading
         id="home-comps"
         eyebrow={t("eyebrow")}
@@ -335,9 +349,14 @@ async function Competitions({ competitions }: BlockProps) {
       />
       {list.length > 0 ? (
         <>
-          <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul
+            className={cn(
+              "mt-5 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
+              MOBILE_SNAP_STRIP
+            )}
+          >
             {list.map((c) => (
-              <li key={c.slug} className="flex">
+              <li key={c.slug} className="flex min-w-0">
                 <CompetitionCard
                   competition={c}
                   headingLevel={3}
@@ -346,10 +365,10 @@ async function Competitions({ competitions }: BlockProps) {
               </li>
             ))}
             {list.length < 3 ? (
-              <li className="flex">
+              <li className="flex min-w-0">
                 <SiteLink
                   href={ROUTES.competitions.path}
-                  className="group flex w-full flex-col items-start justify-end gap-4 rounded-3xl border-2 border-dashed border-border-strong bg-section-pink p-6 transition-[border-color,translate] hover:border-ink motion-safe:hover:-translate-y-0.5"
+                  className="group flex w-full flex-col items-start justify-end gap-4 rounded-3xl border-2 border-dashed border-border-strong bg-section-pink p-6 transition-[border-color,translate,scale] hover:border-ink active:border-ink active:brightness-95 dark:active:brightness-110 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]"
                 >
                   <span aria-hidden="true" className="flex gap-1.5">
                     <TileMarker hue="pink" size="lg" />
@@ -358,11 +377,11 @@ async function Competitions({ competitions }: BlockProps) {
                   <span className="max-w-full font-display text-h4 leading-tight font-bold text-ink">
                     {t("moreTitle")}
                   </span>
-                  <span className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4">
+                  <span className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 group-active:text-link-hover">
                     <span className="min-w-0">{t("all")}</span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="size-5 shrink-0 transition-transform motion-safe:group-hover:translate-x-1"
+                      className="size-5 shrink-0 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
                     />
                   </span>
                 </SiteLink>
@@ -379,7 +398,7 @@ async function Competitions({ competitions }: BlockProps) {
           headingLevel="h3"
           back={{ href: ROUTES.schools.path, label: t("emptyBack") }}
           art="wait-horizon-myna"
-          className="mt-10 max-w-3xl"
+          className="mt-6 max-w-3xl sm:mt-10"
         >
           <p>{t("emptyBody")}</p>
         </ExplainState>
@@ -391,7 +410,13 @@ async function Competitions({ competitions }: BlockProps) {
 async function HowItWorks() {
   const t = await getTranslations("home.how");
   return (
-    <Section labelledBy="home-how" width="wide" tone="tint" hue="green">
+    <Section
+      labelledBy="home-how"
+      width="wide"
+      tone="tint"
+      hue="green"
+      className={HOME_SECTION}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <SectionHeading
           id="home-how"
@@ -408,8 +433,8 @@ async function HowItWorks() {
           className="pointer-events-none ms-auto w-[64px] max-w-full shrink-0 sm:w-[96px]"
         />
       </div>
-      <TwoDoors id="home-doors" headingLevel={3} className="mt-10" />
-      <JudgingPath compact headingLevel={3} className="mt-12" />
+      <TwoDoors id="home-doors" headingLevel={3} className="mt-6 sm:mt-10" />
+      <JudgingPath compact headingLevel={3} className="mt-8 sm:mt-12" />
     </Section>
   );
 }
@@ -417,8 +442,13 @@ async function HowItWorks() {
 async function WhyChildren() {
   const t = await getTranslations("home.why");
   return (
-    <Section labelledBy="home-why" width="wide" hue="red">
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-16">
+    <Section
+      labelledBy="home-why"
+      width="wide"
+      hue="red"
+      className={HOME_SECTION}
+    >
+      <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-16">
         <div>
           <SectionHeading
             id="home-why"
@@ -426,7 +456,7 @@ async function WhyChildren() {
             tile="red"
             title={t("title")}
           />
-          <p className="mt-5 max-w-prose text-lead text-ink-muted">
+          <p className="mt-3 max-w-prose text-base text-ink-muted sm:mt-5 sm:text-lead">
             {t("body")}
           </p>
         </div>
@@ -439,7 +469,13 @@ async function WhyChildren() {
 async function Gallery() {
   const t = await getTranslations("home.gallery");
   return (
-    <Section labelledBy="home-gallery" width="wide" tone="tint" hue="pink">
+    <Section
+      labelledBy="home-gallery"
+      width="wide"
+      tone="tint"
+      hue="pink"
+      className={HOME_SECTION}
+    >
       <SectionHeading
         id="home-gallery"
         eyebrow={t("eyebrow")}
@@ -448,12 +484,14 @@ async function Gallery() {
         lead={t("lead")}
       />
       <Live fallback={[]} load={() => as(PUBLIC_READER).featuredGalleryItems()}>
-        {(items) => <ArtworkCards items={items} priority={false} />}
+        {(items) => (
+          <ArtworkCards items={items} priority={false} railOnMobile />
+        )}
       </Live>
-      <ButtonLink className="mt-6" href="/gallery" prefetch={false}>
+      <ButtonLink className="mt-4 sm:mt-6" href="/gallery" prefetch={false}>
         {(await getTranslations("gallery"))("viewAll")}
       </ButtonLink>
-      <CertificatePreview headingLevel={3} className="mt-16 sm:mt-20" />
+      <CertificatePreview headingLevel={3} className="mt-8 sm:mt-20" />
     </Section>
   );
 }
@@ -469,7 +507,12 @@ async function Impact({ home, impact }: BlockProps) {
       }
     : null;
   return (
-    <Section labelledBy="home-impact" width="wide" hue="teal">
+    <Section
+      labelledBy="home-impact"
+      width="wide"
+      hue="teal"
+      className={HOME_SECTION}
+    >
       <SectionHeading
         id="home-impact"
         eyebrow={t("eyebrow")}
@@ -482,10 +525,12 @@ async function Impact({ home, impact }: BlockProps) {
           impact={counters}
           sample={isSampleContentEnabled()}
           headingLevel={3}
-          className="mt-10"
+          className="mt-5 sm:mt-10"
         />
       ) : (
-        <p className="mt-6 max-w-prose text-body text-ink">{t("emptyBody")}</p>
+        <p className="mt-4 max-w-prose text-body text-ink sm:mt-6">
+          {t("emptyBody")}
+        </p>
       )}
       <MoreLink href={ROUTES.impact.path}>{t("how")}</MoreLink>
     </Section>
@@ -499,7 +544,7 @@ const STORY_STICKERS = [
   {
     id: "sticker-puppy",
     className:
-      "-top-10 right-1 w-10 sm:-top-14 sm:w-12 lg:top-1 lg:right-6 lg:w-16",
+      "-top-7 right-1 w-9 sm:-top-14 sm:w-12 lg:top-1 lg:right-6 lg:w-16",
     tilt: -8,
   },
   {
@@ -520,7 +565,13 @@ async function Stories() {
     loadLatestPublishedPosts(3),
   ]);
   return (
-    <Section labelledBy="home-stories" width="wide" tone="tint" hue="yellow">
+    <Section
+      labelledBy="home-stories"
+      width="wide"
+      tone="tint"
+      hue="yellow"
+      className={HOME_SECTION}
+    >
       <div className="relative">
         <StickerScatter stickers={STORY_STICKERS} />
         <SectionHeading
@@ -531,9 +582,14 @@ async function Stories() {
           lead={t("lead")}
         />
       </div>
-      <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul
+        className={cn(
+          "mt-5 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
+          MOBILE_SNAP_STRIP
+        )}
+      >
         {posts.map((story) => (
-          <li key={story.slug} className="flex">
+          <li key={story.slug} className="flex min-w-0">
             <StoryCard story={story} headingLevel={3} className="w-full" />
           </li>
         ))}
@@ -546,7 +602,7 @@ async function Stories() {
 async function Seasonal({ streamingFallback }: BlockProps) {
   const t = await getTranslations("home.seasonal");
   return (
-    <Section width="wide" hue="teal" className="py-10 sm:py-14">
+    <Section width="wide" hue="teal" className={HOME_SECTION}>
       <SeasonalCard
         id={streamingFallback ? "home-seasonal-fallback" : "home-seasonal"}
         headingLevel={2}
@@ -560,8 +616,14 @@ async function Seasonal({ streamingFallback }: BlockProps) {
 async function Badges() {
   const t = await getTranslations("home.badges");
   return (
-    <Section labelledBy="home-badges" width="wide" tone="tint" hue="blue">
-      <Eyebrow tile="blue" className="mb-3">
+    <Section
+      labelledBy="home-badges"
+      width="wide"
+      tone="tint"
+      hue="blue"
+      className={HOME_SECTION}
+    >
+      <Eyebrow tile="blue" className="mb-2 sm:mb-3">
         {t("eyebrow")}
       </Eyebrow>
       <BadgeConstellation id="home-badges" headingLevel={2} />
@@ -573,12 +635,17 @@ async function Badges() {
 async function Donate() {
   const t = await getTranslations("home.donate");
   return (
-    <Section labelledBy="home-donate" width="wide" hue="red">
-      <div className="relative rounded-3xl bg-section-red p-6 sm:p-10 lg:p-14">
+    <Section
+      labelledBy="home-donate"
+      width="wide"
+      hue="red"
+      className={HOME_SECTION}
+    >
+      <div className="relative rounded-3xl bg-section-red p-5 sm:p-10 lg:p-14">
         {/* In flow on phones, so the tiles can't cover the eyebrow. */}
         <div
           aria-hidden="true"
-          className="flex justify-end gap-1.5 max-sm:mb-3 sm:absolute sm:top-6 sm:right-6"
+          className="flex justify-end gap-1.5 max-sm:mb-2 sm:absolute sm:top-6 sm:right-6"
         >
           <TileMarker hue="red" size="lg" />
           <TileMarker hue="green" size="lg" />
@@ -591,7 +658,11 @@ async function Donate() {
           title={t("title")}
           lead={t("body")}
         />
-        <ButtonLink href={ROUTES.donate.path} size="lg" className="mt-8">
+        <ButtonLink
+          href={ROUTES.donate.path}
+          size="lg"
+          className="mt-5 sm:mt-8"
+        >
           {t("cta")}
         </ButtonLink>
       </div>
@@ -615,7 +686,7 @@ const JOY_PHOTOS = [
 const JOY_STICKERS = [
   {
     id: "sticker-diya",
-    className: "-top-9 right-2 w-12 sm:-top-13 sm:w-14",
+    className: "-top-7 right-2 w-10 sm:-top-13 sm:w-14",
     tilt: 12,
   },
   {
@@ -633,7 +704,13 @@ const JOY_STICKERS = [
 async function Joy() {
   const t = await getTranslations("home.joy");
   return (
-    <Section labelledBy="home-joy" width="wide" tone="tint" hue="yellow">
+    <Section
+      labelledBy="home-joy"
+      width="wide"
+      tone="tint"
+      hue="yellow"
+      className={HOME_SECTION}
+    >
       <HappyMosaic
         layout="around"
         tiles={JOY_PHOTOS.map(([id, key]) => ({
@@ -650,7 +727,7 @@ async function Joy() {
             title={t("title")}
           />
         </div>
-        <QuoteFigure id="Q36" hue="yellow" size="md" className="mt-8" />
+        <QuoteFigure id="Q36" hue="yellow" size="md" className="mt-4 sm:mt-8" />
       </HappyMosaic>
     </Section>
   );
@@ -663,7 +740,12 @@ async function Events({ events }: BlockProps) {
     getTranslations("events"),
   ]);
   return (
-    <Section labelledBy="home-events" width="wide" hue="green">
+    <Section
+      labelledBy="home-events"
+      width="wide"
+      hue="green"
+      className={HOME_SECTION}
+    >
       <SectionHeading
         id="home-events"
         eyebrow={t("eyebrow")}
@@ -671,15 +753,23 @@ async function Events({ events }: BlockProps) {
         title={t("title")}
         lead={t("lead")}
       />
-      <ul className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2">
+      <ul
+        className={cn(
+          "mt-5 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-6",
+          MOBILE_SNAP_STRIP
+        )}
+      >
         {events.map((event) => (
           <li
             key={event.id}
-            className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6"
+            className="min-w-0 rounded-3xl border-2 border-border bg-surface p-4 shadow-warm max-sm:flex max-sm:flex-col sm:p-6"
           >
             <h3 className="text-h4 text-ink wrap-anywhere">{event.title}</h3>
             <EventInfo event={event} />
-            <ButtonLink className="mt-5" href={slugHref("event", event.slug)}>
+            <ButtonLink
+              className="mt-4 self-start sm:mt-5"
+              href={slugHref("event", event.slug)}
+            >
               {te("view", { title: event.title })}
             </ButtonLink>
           </li>

@@ -26,7 +26,7 @@ export async function AnswerForm({
             {q.choices.map((choice, j) => (
               <div
                 key={j}
-                className="flex min-h-12 items-center gap-3 rounded-lg border border-border p-3"
+                className="flex min-h-12 items-center gap-3 rounded-lg border border-border p-3 select-none transition-[background-color,border-color,scale] duration-150 active:border-border-strong active:bg-surface-muted dark:active:bg-surface-raised motion-safe:active:scale-[0.99]"
               >
                 <input
                   type="radio"

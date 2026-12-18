@@ -17,7 +17,7 @@ export async function QuickExitBar() {
     <aside
       aria-label={t("quickExit")}
       data-quick-exit-bar
-      className="sticky top-(--header-height) z-30 order-1 border-b-2 border-border bg-surface"
+      className="sticky top-(--header-sticky-height) z-30 order-1 border-b-2 border-border bg-surface"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-end gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
         <p

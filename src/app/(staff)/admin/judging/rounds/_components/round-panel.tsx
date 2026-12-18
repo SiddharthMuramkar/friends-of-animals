@@ -130,7 +130,7 @@ async function renderPanel(
               <SiteLink
                 href={item === "settings" ? base : `${base}/${item}`}
                 aria-current={tab === item ? "page" : undefined}
-                className={`inline-flex min-h-12 items-center rounded-xl border-2 border-border px-3 font-semibold ${tab === item ? "bg-surface" : "text-link"}`}
+                className={`inline-flex min-h-12 items-center rounded-xl border-2 border-border px-3 font-semibold active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] ${tab === item ? "bg-surface" : "text-link active:text-link-hover"}`}
               >
                 {t(item)}
               </SiteLink>

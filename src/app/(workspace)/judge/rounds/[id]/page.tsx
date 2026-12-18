@@ -2,6 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
+import { SiteLink } from "@/components/site/site-link";
+import { cn } from "@/lib/utils";
 import { JudgeSection, CARD } from "../../_components/common";
 import {
   JUDGE_DASHBOARD,
@@ -54,19 +57,19 @@ async function Assignments({ params, searchParams }: Props) {
         tile="teal"
         lead={t("blindLead")}
       />
-      <ButtonLink variant="quiet" href={JUDGE_DASHBOARD}>
+      <ButtonLink variant="quiet" href={JUDGE_DASHBOARD} className="self-start">
         {t("judgeDashboard")}
       </ButtonLink>
       {round.status === "locked" ? (
         <p className="font-semibold">{t("readOnly")}</p>
       ) : null}
-      <search className={CARD}>
+      <search className={`${CARD} min-w-0`}>
         <form
           action={judgeRoundPath(id)}
           method="get"
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="category-filter" className="font-semibold">
               {t("category")}
             </label>
@@ -74,7 +77,7 @@ async function Assignments({ params, searchParams }: Props) {
               id="category-filter"
               name="category"
               defaultValue={selectedCategory}
-              className="min-h-12 rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
+              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
             >
               <option value="">{t("allCategories")}</option>
               {categories.map((category) => (
@@ -84,7 +87,7 @@ async function Assignments({ params, searchParams }: Props) {
               ))}
             </select>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="progress-filter" className="font-semibold">
               {t("progress")}
             </label>
@@ -92,7 +95,7 @@ async function Assignments({ params, searchParams }: Props) {
               id="progress-filter"
               name="progress"
               defaultValue={selectedStatus}
-              className="min-h-12 rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
+              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
             >
               <option value="">{t("allStatuses")}</option>
               {statuses.map((status) => (
@@ -119,7 +122,7 @@ async function Assignments({ params, searchParams }: Props) {
         })}
       </p>
       {filtered.length ? (
-        <ul className="list-disc space-y-4 ps-5">
+        <ul className="flex flex-col gap-4">
           {filtered.map((entry) => (
             <li key={entry.entryCode} className={CARD}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -136,15 +139,15 @@ async function Assignments({ params, searchParams }: Props) {
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xl font-bold">
-                    <ButtonLink
-                      variant="quiet"
+                    <SiteLink
                       href={judgeEntryPath(id, entry.entryCode)}
                       prefetch={false}
+                      className={cn(inlineLink, "text-xl font-bold")}
                     >
                       {entry.entryCode}
-                    </ButtonLink>
+                    </SiteLink>
                   </h2>
-                  <p>{entry.categoryLabel}</p>
+                  <p className="wrap-anywhere">{entry.categoryLabel}</p>
                   <p className="font-semibold">
                     {t(`status.${entry.progress}`)}
                   </p>

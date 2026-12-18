@@ -27,7 +27,7 @@ import { linkRel } from "@/server/rich-text/href";
 // goes through shownLegalDoc first.
 
 const LINK =
-  "text-link wrap-anywhere underline decoration-1 underline-offset-2 hover:text-link-hover";
+  "text-link wrap-anywhere underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
 
 /**
  * A repo policy as this deployment shows it: in production, clauses about

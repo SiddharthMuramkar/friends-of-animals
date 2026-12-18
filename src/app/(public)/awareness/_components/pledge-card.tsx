@@ -294,13 +294,13 @@ export function PledgeCard({
   }
 
   const chip =
-    "inline-flex min-h-11 cursor-pointer items-center border-2 border-border-strong bg-surface px-4 font-semibold text-ink transition-colors hover:border-ink has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+    "inline-flex min-h-11 cursor-pointer items-center border-2 border-border-strong bg-surface px-3 font-semibold text-ink transition-[color,background-color,border-color,filter,scale] hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-checked:active:brightness-95 dark:has-checked:active:brightness-110 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus max-sm:text-sm sm:px-4";
 
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
+    <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
       {/* These fields are local-only, not a form that could send the name
           to the server when Enter is pressed before hydration. */}
-      <div ref={fieldsRef} className="space-y-8">
+      <div ref={fieldsRef} className="space-y-5 sm:space-y-8">
         <div>
           <label
             htmlFor={`${uid}-name`}
@@ -326,7 +326,7 @@ export function PledgeCard({
 
         <fieldset className="min-w-0">
           <legend className="font-semibold text-ink">{labels.animal}</legend>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-1.5 sm:mt-3 sm:gap-2">
             {animals.map((a) => (
               <label key={a.id} className={clsx(chip, "rounded-full")}>
                 <input
@@ -343,13 +343,16 @@ export function PledgeCard({
           </div>
         </fieldset>
 
-        <fieldset className="min-w-0">
+        <fieldset className="@container/pledge min-w-0">
           <legend className="font-semibold text-ink">{labels.promise}</legend>
-          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="mt-2 grid grid-cols-1 gap-2 max-sm:@min-[20rem]/pledge:grid-cols-2 sm:mt-3 sm:grid-cols-2">
             {promises.map((p) => (
               <label
                 key={p.id}
-                className={clsx(chip, "rounded-2xl py-2 leading-snug")}
+                className={clsx(
+                  chip,
+                  "min-w-0 rounded-2xl py-2 leading-snug wrap-anywhere"
+                )}
               >
                 <input
                   type="radio"
@@ -373,12 +376,12 @@ export function PledgeCard({
           width={W}
           height={H}
           aria-hidden="true"
-          className="mt-3 block aspect-4/5 h-auto w-full rounded-3xl bg-[#FEFAF2] shadow-warm"
+          className="mt-3 block aspect-4/5 h-auto w-full rounded-3xl bg-[#FEFAF2] shadow-warm max-sm:mx-auto max-sm:max-w-60"
         />
         <p className="sr-only" aria-live="polite">
           {summary}
         </p>
-        <div className="mt-5 flex flex-wrap gap-3">
+        <div className="mt-3.5 flex flex-wrap gap-3 sm:mt-5">
           <button
             type="button"
             aria-disabled={!file}

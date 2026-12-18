@@ -28,7 +28,11 @@
       "title": "Open and coming up",
       "lead": "Choose what you like to make and your age to see the competitions that fit.",
       "sampleNote": "These are sample competitions, shown on test sites only.",
-      "loading": "Finding the competitions"
+      "loading": "Finding the competitions",
+      "pastBoth": "Finished and cancelled competitions ({count})",
+      "pastFinished": "{count, plural, one {Finished competition (1)} other {Finished competitions (#)}}",
+      "pastCancelled": "{count, plural, one {Cancelled competition (1)} other {Cancelled competitions (#)}}",
+      "openResultsHint": "Open to see results"
     },
     "filters": {
       "label": "Filter the competitions",
@@ -127,6 +131,7 @@
         "group": "Age group",
         "ages": "Ages",
         "groupAges": "{min} to {max}",
+        "groupLabel": "{label} ({ages})",
         "open": "Open",
         "closed": "Not open"
       },
@@ -249,6 +254,7 @@
       "judgingCriteria": {
         "title": "Judging criteria for this competition",
         "lead": "Judges score each entry against the criteria and weights below.",
+        "sharedHeading": "Same criteria for {disciplines}",
         "caption": "Judging criteria for {discipline}",
         "label": "Criterion",
         "description": "What judges look for",

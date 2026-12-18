@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/site/button-link";
 import { Callout } from "@/components/site/callout";
 import { Chip } from "@/components/site/chip";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -114,7 +115,7 @@ async function Animals({ params }: ParamsOnly) {
                   <th scope="row" className={CELL}>
                     <SiteLink
                       href={adoptionPath(directory.id, listing.id)}
-                      className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover wrap-anywhere"
+                      className={`${inlineLink} wrap-anywhere`}
                     >
                       {listing.name}
                     </SiteLink>

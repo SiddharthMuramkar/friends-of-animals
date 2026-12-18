@@ -15,6 +15,7 @@ import {
   competitionParams,
   filterTokens,
   isListedCompetitionSlug,
+  partitionCompetitions,
 } from "./view";
 
 const openCard = fromSample(
@@ -164,5 +165,38 @@ describe("isListedCompetitionSlug", () => {
       expect(await isListedCompetitionSlug(raw, lookup), raw).toBe(false);
     }
     expect(asked).toEqual([]);
+  });
+});
+
+describe("partitionCompetitions", () => {
+  it("separates active competitions from finished and cancelled ones while preserving order", () => {
+    const items = [
+      { slug: "open", status: "REGISTRATION_OPEN" },
+      { slug: "upcoming", status: "PUBLISHED" },
+      { slug: "closed", status: "REGISTRATION_CLOSED" },
+      { slug: "school", status: "SCHOOL_JUDGING" },
+      { slug: "foa", status: "FOA_JUDGING" },
+      { slug: "results", status: "RESULTS_PUBLISHED" },
+      { slug: "cancelled", status: "CANCELLED" },
+      { slug: "archived", status: "ARCHIVED" },
+    ] as const satisfies readonly {
+      slug: string;
+      status: CompetitionView["status"];
+    }[];
+
+    const { active, past } = partitionCompetitions(items);
+
+    expect(active.map((c) => c.slug)).toEqual([
+      "open",
+      "upcoming",
+      "closed",
+      "school",
+      "foa",
+    ]);
+    expect(past.map((c) => c.slug)).toEqual([
+      "results",
+      "cancelled",
+      "archived",
+    ]);
   });
 });

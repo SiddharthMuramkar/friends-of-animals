@@ -60,7 +60,7 @@ function readableText(rootId: string): string {
 }
 
 const BUTTON =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 font-semibold transition-colors duration-150 [&_svg]:size-4";
+  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 font-semibold transition-colors duration-150 motion-safe:active:scale-[0.98] [&_svg]:size-4";
 
 /**
  * "Read to me": the browser's own speech, on the device, nothing sent by us.
@@ -166,8 +166,8 @@ export function ReadAloud({
         }}
         className={
           status === "speaking"
-            ? `${BUTTON} border-border-strong bg-surface text-ink hover:bg-surface-muted`
-            : `${BUTTON} border-primary bg-primary text-primary-fg hover:bg-primary-hover`
+            ? `${BUTTON} border-border-strong bg-surface text-ink hover:bg-surface-muted active:border-ink active:bg-surface-muted`
+            : `${BUTTON} border-primary bg-primary text-primary-fg hover:bg-primary-hover active:border-primary-hover active:bg-primary-hover active:brightness-95 dark:active:brightness-110`
         }
       >
         {status === "speaking" ? (
@@ -190,7 +190,7 @@ export function ReadAloud({
             halt("idle");
             playRef.current?.focus();
           }}
-          className={`${BUTTON} border-border-strong bg-surface text-ink hover:bg-surface-muted`}
+          className={`${BUTTON} border-border-strong bg-surface text-ink hover:bg-surface-muted active:border-ink active:bg-surface-muted`}
         >
           <Square aria-hidden="true" />
           {labels.stop}

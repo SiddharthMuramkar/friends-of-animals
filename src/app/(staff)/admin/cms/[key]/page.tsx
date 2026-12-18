@@ -78,7 +78,7 @@ const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-8";
 
 const LINK =
-  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover";
+  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
 
 type EditorData = {
   revisions: CmsRevisionSummary[];

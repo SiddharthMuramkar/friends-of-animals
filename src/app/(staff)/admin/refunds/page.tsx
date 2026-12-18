@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { Chip } from "@/components/site/chip";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -30,9 +31,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
   };
 }
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const viewHref = (view: RefundListState) =>
   view === "waiting" ? ADMIN_REFUNDS : `${ADMIN_REFUNDS}?view=${view}`;
@@ -95,7 +93,7 @@ async function Refunds({
               <SiteLink
                 href={viewHref(option)}
                 aria-current={option === view ? "page" : undefined}
-                className="inline-flex min-h-11 items-center rounded-full border-2 border-border-strong bg-surface px-4 py-1.5 font-semibold text-ink hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
+                className="inline-flex min-h-11 items-center rounded-full border-2 border-border-strong bg-surface px-4 py-1.5 font-semibold text-ink hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-surface"
               >
                 {t(`views.${option}`)}
               </SiteLink>
@@ -162,7 +160,7 @@ async function RefundTable({
                 <th scope="row" className={cell}>
                   <SiteLink
                     href={adminRefundPath(each.id)}
-                    className={LINK}
+                    className={inlineLink}
                     aria-label={t("list.table.open", { amount, payer })}
                   >
                     {amount}

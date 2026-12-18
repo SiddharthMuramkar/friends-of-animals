@@ -49,7 +49,7 @@ export default async function Page({
 }
 
 const CARD =
-  "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
+  "min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 async function Editor({ params }: { params: Params }) {
   const actor = await currentActor();
@@ -101,13 +101,14 @@ async function Editor({ params }: { params: Params }) {
         tile="teal"
         title={nameOr(messages.adminTemplates.keys, template.key)}
         lead={t("editor.lead")}
+        className="wrap-anywhere"
       />
       <div className="mt-6">
         <ButtonLink href={back.href} variant="secondary">
           {back.label}
         </ButtonLink>
       </div>
-      <div className="mt-10 flex flex-col gap-10">
+      <div className="mt-10 flex min-w-0 flex-col gap-10">
         {template.channels.map((channel) => {
           const preview = renderTemplateWith(channel, samples);
           const headingId = `channel-${channel.channel}`;
@@ -134,11 +135,11 @@ async function Editor({ params }: { params: Params }) {
                 {t("editor.variables")}
               </h3>
               {channel.variables.length > 0 ? (
-                <ul className="mt-1 flex flex-wrap gap-2">
+                <ul className="mt-1 flex min-w-0 flex-wrap gap-2">
                   {channel.variables.map((name) => (
                     <li
                       key={name}
-                      className="rounded-full border border-border-strong px-3 py-1 font-mono text-sm text-ink"
+                      className="max-w-full rounded-full border border-border-strong px-3 py-1 font-mono text-sm text-ink wrap-anywhere"
                     >
                       {placeholderFor(name)}
                     </li>
@@ -147,7 +148,7 @@ async function Editor({ params }: { params: Params }) {
               ) : (
                 <p className="mt-1 text-ink-muted">{t("editor.noVariables")}</p>
               )}
-              <div className="mt-6">
+              <div className="mt-6 min-w-0">
                 <TemplateForm
                   templateKey={template.key}
                   channel={channel.channel}
@@ -184,7 +185,7 @@ async function Editor({ params }: { params: Params }) {
               <p className="text-sm text-ink-muted">
                 {t("editor.previewHint")}
               </p>
-              <div className="mt-3 rounded-2xl border-2 border-dashed border-border-strong bg-surface-muted p-4">
+              <div className="mt-3 min-w-0 rounded-2xl border-2 border-dashed border-border-strong bg-surface-muted p-4">
                 {preview.subject ? (
                   <p className="font-semibold text-ink wrap-anywhere">
                     {preview.subject}

@@ -34,7 +34,10 @@ async function Content() {
     <ul className="space-y-4">
       {loaded.value.clubs.map((c) => (
         <li key={c.id} className={card}>
-          <SiteLink href={adminClubPath(c.id)} className="font-bold text-lead">
+          <SiteLink
+            href={adminClubPath(c.id)}
+            className="font-bold text-lead active:opacity-80"
+          >
             {c.name}
           </SiteLink>
           <p>

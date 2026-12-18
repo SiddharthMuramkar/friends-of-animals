@@ -12,7 +12,7 @@ import { DomainError } from "@/server/errors";
 import { TAX_FACT_KEYS } from "@/server/modules/cms/domain/org-facts";
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover";
+  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
 
 function isTaxFact(key: PlaceholderKey): boolean {
   return TAX_FACT_KEYS.includes(key);
@@ -56,7 +56,7 @@ export async function FactsReadiness() {
         className="flex flex-wrap items-start gap-x-5 rounded-xl border border-warning-border bg-warning-bg px-4 py-2 text-ink"
       >
         <details className="group min-w-0 flex-1 basis-72">
-          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg font-semibold wrap-anywhere [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-2 rounded-lg font-semibold wrap-anywhere active:bg-black/8 dark:active:bg-white/8 active:opacity-80 [&::-webkit-details-marker]:hidden">
             <TriangleAlert
               aria-hidden="true"
               className="size-5 shrink-0 text-warning"

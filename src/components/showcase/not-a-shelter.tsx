@@ -63,7 +63,7 @@ export async function NotAShelter({
 }) {
   const t = await getTranslations("about.shelter");
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("@container/shelter relative", className)}>
       <div className="relative">
         <svg
           aria-hidden="true"
@@ -86,8 +86,8 @@ export async function NotAShelter({
             />
           ))}
         </svg>
-        <div className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:grid-rows-3 md:gap-x-16 md:gap-y-10">
-          <div className="rounded-3xl border-2 border-ink bg-surface p-5 text-center shadow-warm md:col-start-2 md:row-start-2 md:self-center">
+        <div className="relative grid grid-cols-1 gap-4 max-md:gap-3 max-md:@xs/shelter:grid-cols-2 md:grid-cols-3 md:grid-rows-3 md:gap-x-16 md:gap-y-10">
+          <div className="rounded-3xl border-2 border-ink bg-surface p-5 text-center shadow-warm max-md:p-4 max-md:@xs/shelter:col-span-2 md:col-start-2 md:row-start-2 md:self-center">
             <div aria-hidden="true" className="flex justify-center gap-1.5">
               <span className="size-4 rounded-[22%] bg-red-600" />
               <span className="size-4 rounded-[22%] bg-green-500" />
@@ -95,7 +95,7 @@ export async function NotAShelter({
             </div>
             <H
               level={headingLevel}
-              className="mt-3 font-display text-h4 text-ink"
+              className="mt-3 font-display text-h4 text-ink max-md:mt-2"
             >
               {t("centre")}
             </H>
@@ -106,19 +106,25 @@ export async function NotAShelter({
               <li
                 key={key}
                 className={cn(
-                  "flex items-start gap-3 rounded-3xl border-2 border-dashed border-border-strong bg-surface p-4",
+                  "flex items-start gap-3 rounded-3xl border-2 border-dashed border-border-strong bg-surface p-4 max-md:gap-2 max-md:rounded-2xl max-md:p-3",
                   cell
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className={cn("mt-1 size-5 shrink-0 rounded-[22%]", tile)}
+                  className={cn(
+                    "mt-1 size-5 shrink-0 rounded-[22%] max-md:mt-0.5 max-md:size-4",
+                    tile
+                  )}
                 />
-                <span className="flex min-w-0 flex-col items-start gap-1.5">
-                  <span className="max-w-full font-semibold text-ink">
+                <span className="flex min-w-0 flex-col items-start gap-1.5 max-md:gap-1">
+                  <span className="max-w-full font-semibold text-ink max-md:text-sm max-md:leading-snug">
                     {t(`nodes.${key}`)}
                   </span>
-                  <Chip tone="neutral">
+                  <Chip
+                    tone="neutral"
+                    className="max-md:min-h-6 max-md:px-2 max-md:py-0.5 max-md:text-xs"
+                  >
                     {t(
                       key === "adopters"
                         ? "adoption"
@@ -133,7 +139,7 @@ export async function NotAShelter({
           </ul>
         </div>
       </div>
-      <div className="relative mt-8 flex flex-wrap justify-center gap-3">
+      <div className="relative mt-8 flex flex-wrap justify-center gap-3 max-sm:mt-5 max-sm:gap-2">
         <ButtonLink href={ROUTES.ngos.path} variant="secondary">
           {t("directoryLink")}
         </ButtonLink>

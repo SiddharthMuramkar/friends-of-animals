@@ -8,6 +8,7 @@ import { FormAlert } from "@/components/form";
 import { Chip } from "@/components/site/chip";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -98,10 +99,7 @@ async function Detail({
   const count = recipientCount ?? 0;
   return (
     <div className="mt-8 flex flex-col gap-8">
-      <SiteLink
-        href={list}
-        className="inline-flex min-h-11 self-start items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
-      >
+      <SiteLink href={list} className={`${inlineLink} self-start`}>
         {t("detail.back")}
       </SiteLink>
       <div>

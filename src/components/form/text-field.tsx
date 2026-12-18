@@ -5,7 +5,7 @@ import { clsx } from "clsx";
 
 /** Inputs share a visible border, 16px+ text and a 48px minimum height. */
 export const inputBaseStyles =
-  "block min-h-12 w-full rounded-xl border border-border-strong bg-surface ps-3.5 py-2 text-body text-ink placeholder:text-ink-faint aria-invalid:border-danger";
+  "block min-h-12 w-full min-w-0 max-w-full rounded-xl border border-border-strong bg-surface ps-3.5 py-2 text-body text-ink placeholder:text-ink-faint aria-invalid:border-danger";
 export const inputStyles = `${inputBaseStyles} pe-3.5`;
 
 /** The error prop, not aria-invalid, marks the input invalid. */
@@ -48,22 +48,22 @@ export function TextField({
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={clsx("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="font-semibold text-ink">
+    <div className={clsx("flex min-w-0 flex-col gap-2", className)}>
+      <label htmlFor={id} className="font-semibold text-ink wrap-anywhere">
         {label}
       </label>
       {hint ? (
-        <p id={hintId} className="text-sm text-ink-muted">
+        <p id={hintId} className="text-sm text-ink-muted wrap-anywhere">
           {hint}
         </p>
       ) : null}
       {error ? (
         <p
           id={errorId}
-          className="flex items-start gap-2 font-semibold text-danger"
+          className="flex min-w-0 items-start gap-2 font-semibold text-danger"
         >
           <OctagonAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-          <span>{error}</span>
+          <span className="min-w-0 wrap-anywhere">{error}</span>
         </p>
       ) : null}
       {/* The rest first, so nothing a caller passes can undo the wiring. */}

@@ -33,7 +33,7 @@ const QR_DOTS = [
 
 function QrTile() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 10 10" className="size-20 sm:size-24">
+    <svg aria-hidden="true" viewBox="0 0 10 10" className="size-14 sm:size-24">
       <rect x="0" y="0" width="3" height="3" rx="0.66" fill="#C92827" />
       <rect x="7" y="0" width="3" height="3" rx="0.66" fill="#07AC06" />
       <rect x="0" y="7" width="3" height="3" rx="0.66" fill="#2B41F0" />
@@ -52,7 +52,7 @@ function QrTile() {
   );
 }
 
-const CORNER_TILE = "absolute size-5 rounded-[22%] sm:size-7";
+const CORNER_TILE = "absolute size-3.5 rounded-[22%] sm:size-7";
 
 /**
  * "A certificate for everyone": a full-size sample participation
@@ -86,26 +86,35 @@ export async function CertificatePreview({
           >
             {t("title")}
           </H>
-          <p className="mt-4 max-w-prose text-lead text-ink-muted">
+          <p className="mt-2.5 max-w-prose text-base text-ink-muted sm:mt-4 sm:text-lead">
             {t("lead")}
           </p>
         </>
       ) : null}
 
-      <figure className={cn("mx-auto max-w-3xl", intro && "mt-8")}>
-        <div className="relative isolate overflow-hidden rounded-3xl bg-[#FFFDF8] p-3 text-[#25221E] shadow-warm ring-1 ring-black/10 sm:p-4">
-          <div className="relative flex flex-col rounded-2xl border-2 border-[#E3DCCF] px-5 py-8 text-center sm:aspect-[1.414/1] sm:px-12 sm:py-10">
+      <figure className={cn("mx-auto max-w-3xl", intro && "mt-5 sm:mt-8")}>
+        <div className="relative isolate overflow-hidden rounded-3xl bg-[#FFFDF8] p-2.5 text-[#25221E] shadow-warm ring-1 ring-black/10 sm:p-4">
+          <div className="relative flex flex-col rounded-2xl border-2 border-[#E3DCCF] px-4 py-4 text-center sm:aspect-[1.414/1] sm:px-12 sm:py-10">
             <span
               aria-hidden="true"
-              className={cn(CORNER_TILE, "top-3 left-3 bg-[#C92827]")}
+              className={cn(
+                CORNER_TILE,
+                "top-2 left-2 bg-[#C92827] sm:top-3 sm:left-3"
+              )}
             />
             <span
               aria-hidden="true"
-              className={cn(CORNER_TILE, "top-3 right-3 bg-[#07AC06]")}
+              className={cn(
+                CORNER_TILE,
+                "top-2 right-2 bg-[#07AC06] sm:top-3 sm:right-3"
+              )}
             />
             <span
               aria-hidden="true"
-              className={cn(CORNER_TILE, "bottom-3 left-3 bg-[#2B41F0]")}
+              className={cn(
+                CORNER_TILE,
+                "bottom-2 left-2 bg-[#2B41F0] sm:bottom-3 sm:left-3"
+              )}
             />
 
             {/* oxlint-disable-next-line nextjs/no-img-element -- registered SVG logo, used as-is */}
@@ -114,20 +123,22 @@ export async function CertificatePreview({
               alt={SITE.name}
               width={SITE.logo.width}
               height={SITE.logo.height}
-              className="mx-auto h-12 w-auto sm:h-16"
+              className="mx-auto h-9 w-auto sm:h-16"
             />
-            <p className="mt-4 font-display text-h3 leading-tight font-bold">
+            <p className="mt-2 font-display text-h4 leading-tight font-bold sm:mt-4 sm:text-h3">
               {t("heading")}
             </p>
-            <p className="mt-3 text-sm sm:text-body">{t("certify")}</p>
-            <p className="mt-1 font-hand text-h2 leading-tight text-[#2134B9]">
+            <p className="mt-1.5 text-xs sm:mt-3 sm:text-body">
+              {t("certify")}
+            </p>
+            <p className="mt-0.5 font-hand text-h3 leading-tight text-[#2134B9] sm:mt-1 sm:text-h2">
               {c ? ts("certificate.name") : t("placeholder.name")}
             </p>
-            <p className="text-sm sm:text-body">{t("tookPart")}</p>
-            <p className="mt-1 font-display text-h4 leading-tight font-bold">
+            <p className="text-xs sm:text-body">{t("tookPart")}</p>
+            <p className="mt-0.5 font-display text-base leading-tight font-bold sm:mt-1 sm:text-h4">
               {c ? c.competition.name : t("placeholder.competition")}
             </p>
-            <p className="mt-1 text-sm">
+            <p className="mt-0.5 text-xs sm:mt-1 sm:text-sm">
               {c
                 ? t("category", {
                     discipline: ts(`discipline.${c.discipline}`),
@@ -138,8 +149,8 @@ export async function CertificatePreview({
                 : t("placeholder.category")}
             </p>
 
-            <div className="mt-6 flex flex-col items-center gap-4 text-left sm:mt-auto sm:flex-row sm:items-end sm:justify-between sm:pt-6">
-              <div className="text-sm">
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-3 text-left sm:mt-auto sm:flex-nowrap sm:gap-4 sm:pt-6">
+              <div className="min-w-0 text-xs sm:text-sm">
                 <p>
                   {c
                     ? t("issued", {
@@ -150,14 +161,14 @@ export async function CertificatePreview({
                       })
                     : t("placeholder.issued")}
                 </p>
-                <p className="mt-2 text-xs font-semibold tracking-wide uppercase">
+                <p className="mt-1 text-xs font-semibold tracking-wide uppercase sm:mt-2">
                   {t("number")}
                 </p>
-                <p className="font-mono text-sm font-semibold sm:text-base">
+                <p className="font-mono text-xs font-semibold wrap-anywhere sm:text-base">
                   {c ? c.number : t("placeholder.number")}
                 </p>
               </div>
-              <div className="flex flex-col items-center gap-1">
+              <div className="flex shrink-0 flex-col items-center gap-0.5 sm:gap-1">
                 <QrTile />
                 <span className="text-xs">{t("qr")}</span>
               </div>
@@ -200,11 +211,13 @@ export async function CertificatePreview({
             </span>
           </div>
         </div>
-        <figcaption className="mt-4 flex flex-col gap-1 text-sm text-ink-muted sm:flex-row sm:justify-between sm:gap-6">
+        <figcaption className="mt-3 flex flex-col gap-0.5 text-xs text-ink-muted sm:mt-4 sm:flex-row sm:justify-between sm:gap-6 sm:text-sm">
           <span className="font-semibold text-ink">{t("figureLabel")}</span>
           <span>{t("verify")}</span>
         </figcaption>
-        <p className="mt-2 text-sm text-ink-muted">{t("nameNote")}</p>
+        <p className="mt-1.5 text-xs text-ink-muted sm:mt-2 sm:text-sm">
+          {t("nameNote")}
+        </p>
       </figure>
     </div>
   );

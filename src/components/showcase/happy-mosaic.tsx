@@ -34,78 +34,81 @@ type Layout = {
 // Container maths (Section, max-w-7xl): 1232 px of content at 1280, 16 px
 // gutters on phones, 24 px from sm.
 const SIDE = "(min-width: 1280px) 346px, (min-width: 1024px) 27vw, 46vw";
-const SIDE_WIDE = "(min-width: 1280px) 346px, (min-width: 1024px) 27vw, 82vw";
+const SIDE_WIDE =
+  "(min-width: 1280px) 346px, (min-width: 1024px) 27vw, (min-width: 640px) 82vw, 46vw";
 const CENTRE = "(min-width: 1280px) 218px, (min-width: 1024px) 17vw, 46vw";
-const QUARTER = "(min-width: 1280px) 284px, (min-width: 1024px) 22vw, 46vw";
+const QUARTER =
+  "(min-width: 1280px) 284px, (min-width: 1024px) 22vw, (min-width: 640px) 46vw, 56vw";
 
 const LAYOUTS = {
   /**
    * Six prints round a centrepiece (the home joy band): a column of two on
-   * each side, the centrepiece and a pair in the middle. Phones get the
-   * centrepiece, two pairs, then the two landscapes as wide prints.
+   * each side, the centrepiece and a pair in the middle. Tablets get two pairs
+   * then two wide landscapes; phones get a compact 2x3 grid without stagger.
    */
   around: {
     grid: "",
     slots: [
-      // Left column; on phones, the third row.
+      // Left column; on phones, row 2 left.
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "-rotate-1",
         note: "yellow",
         frame: "red",
         corner: "top-left",
         sizes: SIDE,
       },
-      // Left column; on phones, a wide print after the pairs.
+      // Left column; on tablets, a wide print after the pairs; on phones, row 2 right.
       {
         shape: "aspect-4/3",
         tilt: "rotate-1",
         note: "teal",
-        place: "order-1 max-lg:col-span-2 max-lg:w-[88%] lg:order-none",
+        place:
+          "sm:order-1 sm:col-span-2 sm:w-[88%] lg:order-none lg:col-span-1 lg:w-auto",
         sizes: SIDE_WIDE,
       },
       // Centre pair, under the centrepiece.
       {
-        shape: "aspect-square",
+        shape: "aspect-4/3 sm:aspect-square",
         tilt: "rotate-1",
         note: "pink",
         sizes: CENTRE,
       },
       {
-        shape: "aspect-square",
+        shape: "aspect-4/3 sm:aspect-square",
         tilt: "-rotate-1",
         note: "yellow",
         frame: "green",
         corner: "top-right",
-        place: "mt-10 lg:mt-8",
+        place: "sm:mt-10 lg:mt-8",
         sizes: CENTRE,
       },
-      // Right column, set lower than the left; on phones, the last print.
+      // Right column, set lower than the left; on tablets, the last print; on phones, row 3 left.
       {
         shape: "aspect-4/3",
         tilt: "rotate-[0.6deg]",
         note: "pink",
         place:
-          "order-2 max-lg:col-span-2 max-lg:w-[88%] max-lg:justify-self-end lg:order-none",
+          "sm:order-2 sm:col-span-2 sm:w-[88%] sm:justify-self-end lg:order-none lg:col-span-1 lg:w-auto lg:justify-self-auto",
         sizes: SIDE_WIDE,
       },
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "-rotate-[0.8deg]",
         note: "teal",
         frame: "blue",
         corner: "top-right",
-        place: "mt-10 lg:mt-0",
+        place: "sm:mt-10 lg:mt-0",
         sizes: SIDE,
       },
     ],
   },
-  /** Four prompts in a row, staggered; two by two on phones. */
+  /** Four prompts in a row, staggered; horizontal snap strip on phones. */
   row4: {
-    grid: "grid grid-cols-2 items-start gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8",
+    grid: "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-4 max-sm:pb-2 max-sm:[&>li]:w-[56%] max-sm:[&>li]:shrink-0 max-sm:[&>li]:snap-start sm:grid sm:grid-cols-2 sm:items-start sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4 lg:gap-x-8",
     slots: [
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "-rotate-1",
         note: "yellow",
         frame: "red",
@@ -113,14 +116,14 @@ const LAYOUTS = {
         sizes: QUARTER,
       },
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "rotate-1",
         note: "pink",
-        place: "mt-10",
+        place: "sm:mt-10",
         sizes: QUARTER,
       },
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "rotate-[0.6deg]",
         note: "teal",
         frame: "blue",
@@ -129,17 +132,17 @@ const LAYOUTS = {
         sizes: QUARTER,
       },
       {
-        shape: "aspect-4/5",
+        shape: "aspect-4/3 sm:aspect-4/5",
         tilt: "-rotate-[0.8deg]",
         note: "yellow",
-        place: "mt-10 lg:mt-12",
+        place: "sm:mt-10 lg:mt-12",
         sizes: QUARTER,
       },
     ],
   },
   /** Three prints: a wide one, then two; in one row from sm. */
   row3: {
-    grid: "grid grid-cols-2 items-start gap-x-4 gap-y-8 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)] sm:gap-x-6 lg:gap-x-8",
+    grid: "grid grid-cols-2 items-start gap-x-4 gap-y-5 sm:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,4fr)] sm:gap-x-6 sm:gap-y-8 lg:gap-x-8",
     slots: [
       {
         shape: "aspect-4/3",
@@ -163,12 +166,12 @@ const LAYOUTS = {
         note: "teal",
         frame: "blue",
         corner: "top-right",
-        place: "mt-10 sm:mt-4",
+        place: "sm:mt-4",
         sizes: "(min-width: 1280px) 358px, (min-width: 640px) 29vw, 46vw",
       },
     ],
   },
-  /** Two prints side by side, the second set lower. */
+  /** Two prints side by side, the second set lower from sm. */
   pair: {
     grid: "grid grid-cols-2 items-start gap-x-4 sm:gap-x-6",
     slots: [
@@ -186,7 +189,7 @@ const LAYOUTS = {
         note: "pink",
         frame: "blue",
         corner: "top-right",
-        place: "mt-10",
+        place: "sm:mt-10",
         sizes: "(min-width: 1280px) 232px, (min-width: 1024px) 18vw, 46vw",
       },
     ],
@@ -251,7 +254,12 @@ export function HappyMosaic({
 
   if (layout !== "around") {
     return (
-      <ul aria-label={label} className={cn(grid, className)}>
+      <ul
+        aria-label={label}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- row4 is a scrollable snap strip on phones (WCAG 2.1.1)
+        tabIndex={layout === "row4" ? 0 : undefined}
+        className={cn(grid, className)}
+      >
         {tiles.map((tile, i) => (
           <Print key={tile.id} tile={tile} slot={slots[i]!} />
         ))}
@@ -261,7 +269,7 @@ export function HappyMosaic({
 
   // Figures in three groups (not lists): the section heading names them.
   // Below lg the groups dissolve (display: contents) into one two-column
-  // grid; the two wide prints move to the end with `order`.
+  // grid; from sm to lg the two wide prints move to the end with `order`.
   const prints = tiles.map((tile, i) => (
     <Print key={tile.id} tile={tile} slot={slots[i]!} as="div" />
   ));
@@ -269,7 +277,7 @@ export function HappyMosaic({
   return (
     <div
       className={cn(
-        "grid grid-cols-2 items-start gap-x-4 gap-y-12 sm:gap-x-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] lg:gap-x-10",
+        "grid grid-cols-2 items-start gap-x-3 gap-y-5 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_minmax(0,3fr)] lg:gap-x-10",
         className
       )}
     >

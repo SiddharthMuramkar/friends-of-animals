@@ -41,18 +41,45 @@ export default async function Page({
         <p className="mt-5 max-w-prose text-ink-muted">{t("method")}</p>
       </Section>
       <Section hue="teal">
-        <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
+        <Suspense
+          fallback={
+            <output className="block min-h-svh">
+              <span className="sr-only">{t("loading")}</span>
+              <span aria-hidden="true" className="block">
+                <span className="mb-6 flex flex-wrap gap-3">
+                  <span className="block h-11 w-28 rounded-full bg-surface-muted" />
+                  <span className="block h-11 w-28 rounded-full bg-surface-muted" />
+                </span>
+                <span className="block h-10 w-64 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-3 block h-5 w-72 max-w-full rounded-lg bg-surface-muted" />
+                <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="block h-28 rounded-3xl border border-border bg-surface p-5"
+                    />
+                  ))}
+                </span>
+                <span className="mt-12 block h-8 w-48 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+                  <span className="block h-56 rounded-2xl border border-border bg-surface" />
+                  <span className="block h-56 rounded-2xl border border-border bg-surface" />
+                </span>
+              </span>
+            </output>
+          }
+        >
           <PublishedAccounts searchParams={searchParams} />
         </Suspense>
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
           <SiteLink
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
             href={ROUTES.impact.path}
           >
             {t("impactLink")}
           </SiteLink>
           <SiteLink
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
             href={ROUTES.donate.path}
           >
             {t("giveLink")}
@@ -92,7 +119,7 @@ async function PublishedAccounts({
             key={year}
             href={transparencyYearPath(year)}
             aria-current={year === view.fy ? "page" : undefined}
-            className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-semibold text-link underline aria-[current=page]:bg-surface-muted aria-[current=page]:text-ink"
+            className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-semibold text-link underline active:border-ink active:bg-surface-muted active:text-link-hover motion-safe:active:scale-[0.98] aria-[current=page]:bg-surface-muted aria-[current=page]:text-ink"
           >
             {year}
           </SiteLink>

@@ -24,7 +24,7 @@
     },
     "loading": "Loading…",
     "denied": {
-      "title": "This page is for staff who manage access",
+      "title": "You don't have access to this page",
       "body": "Your account doesn't have a role that opens it. If you need it for your work, ask a super admin.",
       "back": "Go to your dashboard"
     },

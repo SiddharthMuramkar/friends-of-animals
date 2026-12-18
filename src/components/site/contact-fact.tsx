@@ -10,7 +10,7 @@ import { Placeholder } from "./placeholder";
  * long addresses may wrap anywhere so they never overflow a phone screen.
  */
 export const CONTACT_LINK =
-  "py-1 text-link underline decoration-1 underline-offset-2 [overflow-wrap:anywhere] hover:text-link-hover";
+  "py-1 text-link underline decoration-1 underline-offset-2 [overflow-wrap:anywhere] hover:text-link-hover active:text-link-hover active:opacity-80";
 
 /**
  * An organisation email or phone number as a mailto:/tel: link once FOA has

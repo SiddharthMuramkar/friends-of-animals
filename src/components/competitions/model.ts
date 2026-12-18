@@ -55,7 +55,11 @@ export type CompetitionCardModel = {
   disciplines: readonly Discipline[];
   ageGroups: readonly AgeGroup[];
   /** The ways in, each with its fee (a placeholder until FOA sets it). */
-  routes: readonly { route: ParticipationRoute; fee: Fee }[];
+  routes: readonly {
+    route: ParticipationRoute;
+    fee: Fee;
+    feeLine?: CompetitionFeeLineView;
+  }[];
   /** In timeline order. */
   keyDates: readonly KeyDate[];
 };
@@ -247,24 +251,30 @@ export function fileRules(disciplines: readonly Discipline[]): FileRule[] {
 
 type TermsFee = PublicCompetitionTerms["fees"][number];
 
+/** One route's stored fee in JSON-safe form (paise as digits). */
+export type CompetitionFeeLineView =
+  | Exclude<TermsFee, { kind: "amount" }>
+  | { route: TermsFee["route"]; kind: "amount"; paise: string };
+
 /**
  * A competition's fees, prizes and pinned documents as its page
  * shows them. Paise are digits, not a bigint, so the view survives JSON.
  */
 export type CompetitionTermsView = {
-  fees: readonly (
-    | Exclude<TermsFee, { kind: "amount" }>
-    | { route: TermsFee["route"]; kind: "amount"; paise: string }
-  )[];
+  fees: readonly CompetitionFeeLineView[];
   awards: PublicCompetitionTerms["awards"];
   documents: PublicCompetitionTerms["documents"];
 };
 
+function serializeFeeLine(line: TermsFee): CompetitionFeeLineView {
+  return line.kind === "amount"
+    ? { ...line, paise: line.paise.toString() }
+    : line;
+}
+
 function termsView(terms: PublicCompetitionTerms): CompetitionTermsView {
   return {
-    fees: terms.fees.map((line) =>
-      line.kind === "amount" ? { ...line, paise: line.paise.toString() } : line
-    ),
+    fees: terms.fees.map(serializeFeeLine),
     awards: terms.awards,
     documents: terms.documents,
   };
@@ -339,6 +349,32 @@ const ROUTES: Record<Participation, CompetitionCardModel["routes"]> = {
   ],
 };
 
+const STORED_ROUTE: Record<ParticipationRoute, TermsFee["route"]> = {
+  INSTITUTION: "institution",
+  INDIVIDUAL: "individual",
+};
+
+function routesWithFees(
+  participation: Participation,
+  fees: readonly TermsFee[] | undefined
+): CompetitionCardModel["routes"] {
+  const base = ROUTES[participation];
+  if (!fees) return base;
+  return base.map((entry) => {
+    const line = fees.find((f) => f.route === STORED_ROUTE[entry.route]);
+    if (!line) return entry;
+    const feeLine = serializeFeeLine(line);
+    const fee =
+      line.kind === "free"
+        ? 0
+        : line.kind === "amount" &&
+            line.paise <= BigInt(Number.MAX_SAFE_INTEGER)
+          ? Number(line.paise)
+          : entry.fee;
+    return { route: entry.route, fee, feeLine };
+  });
+}
+
 /**
  * A competition from the module's public view (the read model, or a
  * draft's preview) as its page and card show it, with its terms if the
@@ -346,11 +382,13 @@ const ROUTES: Record<Participation, CompetitionCardModel["routes"]> = {
  */
 export function fromPublic(
   c: PublicCompetition & {
+    fees?: readonly TermsFee[];
     terms?: PublicCompetitionTerms;
     rubrics?: readonly PublicRubric[];
   }
 ): CompetitionView {
   const disciplines = c.disciplines.map(toDiscipline);
+  const feeLines = c.terms?.fees ?? c.fees;
   return {
     slug: c.slug,
     name: c.name,
@@ -364,7 +402,7 @@ export function fromPublic(
       minAge,
       maxAge,
     })),
-    routes: ROUTES[c.participation],
+    routes: routesWithFees(c.participation, feeLines),
     keyDates: c.keyDates.map((d) => ({
       kind: KEY_DATE_KIND[d.kind],
       at: d.at.toISOString(),

@@ -61,10 +61,10 @@ export type ConcernFormLimits = {
 };
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80";
 
 const CHOICE =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link";
+  "flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 wrap-anywhere active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link";
 
 type Proof = {
   token: string;
@@ -198,7 +198,7 @@ export function ConcernForm({
       onSubmit={onSubmit}
       noValidate
       ref={formRef}
-      className="flex flex-col gap-6"
+      className="flex min-w-0 flex-col gap-6"
     >
       {text.alert ? (
         <FormAlert tone="danger" label={labels.problem}>
@@ -209,7 +209,7 @@ export function ConcernForm({
 
       <fieldset
         aria-describedby={text.errors.category ? "category-error" : undefined}
-        className="flex flex-col gap-3"
+        className="flex min-w-0 flex-col gap-3"
       >
         <legend className="mb-2 font-semibold text-ink">
           {labels.category.legend}
@@ -217,16 +217,18 @@ export function ConcernForm({
         {text.errors.category ? (
           <p
             id="category-error"
-            className="flex items-start gap-2 font-semibold text-danger"
+            className="flex min-w-0 items-start gap-2 font-semibold text-danger"
           >
             <OctagonAlert
               aria-hidden="true"
               className="mt-0.5 size-5 shrink-0"
             />
-            <span>{text.errors.category}</span>
+            <span className="min-w-0 wrap-anywhere">
+              {text.errors.category}
+            </span>
           </p>
         ) : null}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {categories.map((option) => (
             <label key={option.value} className={CHOICE}>
               <input
@@ -237,7 +239,7 @@ export function ConcernForm({
                 defaultChecked={entered.category === option.value}
                 className="size-5 shrink-0 accent-link"
               />
-              <span>{option.label}</span>
+              <span className="min-w-0 wrap-anywhere">{option.label}</span>
             </label>
           ))}
         </div>
@@ -281,10 +283,10 @@ export function ConcernForm({
           defaultChecked={entered.reporterIsChild}
           className="size-5 shrink-0 accent-link"
         />
-        <span>{labels.reporterIsChild}</span>
+        <span className="min-w-0 wrap-anywhere">{labels.reporterIsChild}</span>
       </label>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-2">
         <label className={CHOICE}>
           <input
             type="checkbox"
@@ -294,7 +296,9 @@ export function ConcernForm({
             aria-describedby="concern-anonymous-hint"
             className="size-5 shrink-0 accent-link"
           />
-          <span>{labels.anonymous.label}</span>
+          <span className="min-w-0 wrap-anywhere">
+            {labels.anonymous.label}
+          </span>
         </label>
         <p id="concern-anonymous-hint" className="text-sm text-ink-muted">
           {labels.anonymous.hint}
@@ -302,7 +306,7 @@ export function ConcernForm({
       </div>
 
       {anonymous ? null : (
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <TextField
             id="concern-name"
             name="reporterName"

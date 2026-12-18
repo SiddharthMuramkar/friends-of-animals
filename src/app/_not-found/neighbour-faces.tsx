@@ -24,7 +24,7 @@ const FACES = [
  */
 export function NeighbourFaces({ className }: { className?: string }) {
   return (
-    <ul aria-hidden="true" className={cn("flex flex-nowrap gap-3", className)}>
+    <ul aria-hidden="true" className={cn("flex flex-wrap gap-3", className)}>
       {FACES.map((id) => (
         <li
           key={id}

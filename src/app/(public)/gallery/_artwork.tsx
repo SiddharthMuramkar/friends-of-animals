@@ -2,6 +2,7 @@ import { SiteLink } from "@/components/site/site-link";
 import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import { buttonStyles } from "@/components/site/button-link";
+import { cn } from "@/lib/utils";
 import { formatPublicCreditDetails } from "@/server/modules/consent/domain/public-credit";
 import type { PublicGalleryItem } from "@/server/modules/gallery";
 
@@ -62,18 +63,30 @@ export async function ArtworkDetails({
 export async function ArtworkCards({
   items,
   priority = true,
+  railOnMobile = false,
 }: {
   items: PublicGalleryItem[];
   priority?: boolean;
+  /** On narrow phones, turn the card grid into a horizontal snap-scroll strip. */
+  railOnMobile?: boolean;
 }) {
   const t = await getTranslations("gallery");
   if (!items.length) return <p className="mt-5 text-ink-muted">{t("empty")}</p>;
   return (
-    <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <ul
+      className={cn(
+        railOnMobile
+          ? "mt-5 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-1 max-sm:pb-3 max-sm:[&>*]:w-[84%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:only-child]:w-full sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+          : "mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 lg:grid-cols-3"
+      )}
+    >
       {items.map((item, index) => (
         <li
           key={item.itemId}
-          className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+          className={cn(
+            "min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm",
+            railOnMobile && "max-sm:flex max-sm:flex-col max-sm:p-4"
+          )}
         >
           <h3 className="text-h4 text-ink wrap-anywhere">{item.title}</h3>
           <ArtworkDetails item={item} priority={priority && index === 0} />
@@ -81,7 +94,7 @@ export async function ArtworkCards({
             prefetch={false}
             className={buttonStyles({
               variant: "secondary",
-              className: "mt-5",
+              className: railOnMobile ? "mt-4 self-start sm:mt-5" : "mt-5",
             })}
             href={`/gallery/${item.itemId}`}
           >

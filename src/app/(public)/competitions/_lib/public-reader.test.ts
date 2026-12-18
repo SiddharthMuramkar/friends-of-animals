@@ -17,21 +17,21 @@ describe("the public pages' reader", () => {
     const list = (await reader.listPublishedCompetitions()).map(fromPublic);
 
     expect(list.map((c) => [c.slug, c.status, c.sample])).toEqual([
-      ["kindness-in-action", "RESULTS_PUBLISHED", false],
-      ["originals-for-animals", "FOA_JUDGING", false],
-      ["kindness-in-art", "FOA_JUDGING", false],
-      ["art-for-kindness", "RESULTS_PUBLISHED", false],
-      ["kindness-in-words", "FOA_JUDGING", false],
-      ["stories-for-animals", "FOA_JUDGING", false],
-      ["kinder-skies", "SCHOOL_JUDGING", false],
+      ["neighbours-on-my-street", "REGISTRATION_OPEN", false],
+      ["a-bowl-of-water", "PUBLISHED", false],
+      ["birds-in-our-gardens", "REGISTRATION_CLOSED", false],
+      ["life-on-the-rooftops", "REGISTRATION_CLOSED", false],
       // Open for the school's submissions.
       ["trees-for-birds", "REGISTRATION_CLOSED", false],
+      ["kinder-skies", "SCHOOL_JUDGING", false],
+      ["stories-for-animals", "FOA_JUDGING", false],
+      ["kindness-in-words", "FOA_JUDGING", false],
+      ["kindness-in-art", "FOA_JUDGING", false],
+      ["originals-for-animals", "FOA_JUDGING", false],
       // Cancelled: still listed, labelled cancelled.
       ["wings-at-dusk", "CANCELLED", false],
-      ["neighbours-on-my-street", "REGISTRATION_OPEN", false],
-      ["life-on-the-rooftops", "REGISTRATION_CLOSED", false],
-      ["birds-in-our-gardens", "REGISTRATION_CLOSED", false],
-      ["a-bowl-of-water", "PUBLISHED", false],
+      ["art-for-kindness", "RESULTS_PUBLISHED", false],
+      ["kindness-in-action", "RESULTS_PUBLISHED", false],
     ]);
     expect(await reader.publishedCompetitionSlugs()).not.toContain(
       "seed-drawing-competition"

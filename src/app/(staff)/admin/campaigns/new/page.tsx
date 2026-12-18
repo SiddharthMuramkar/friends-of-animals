@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import messages from "@/../messages/en-IN/campaigns.json";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { ADMIN_CAMPAIGNS } from "@/lib/app-routes";
@@ -61,8 +62,7 @@ async function load(): Promise<SegmentCompetition[] | undefined> {
   }
 }
 
-const LINK =
-  "inline-flex min-h-11 self-start items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} self-start`;
 
 async function Composer() {
   const [competitions, t, labels, roles] = await Promise.all([

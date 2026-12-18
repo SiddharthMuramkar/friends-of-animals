@@ -37,10 +37,22 @@ test("crawl public gallery and result pages; only same-origin stamped gallery co
       ).toBeVisible();
     if (path.startsWith("/gallery/") && !path.includes("/report"))
       await expect(page.locator('img[src^="/media/gallery/"]')).toBeVisible();
-    if (path === "/competitions")
+    if (path === "/competitions") {
+      const pastCompetitions = page.locator("#open details").filter({
+        has: page
+          .locator("summary")
+          .getByText(
+            /^(?:Finished and cancelled competitions|Finished competitions?) \(\d+\)$/
+          ),
+      });
+      await expect(pastCompetitions).toBeVisible();
+      if ((await pastCompetitions.getAttribute("open")) === null) {
+        await pastCompetitions.locator("summary").click();
+      }
       await expect(
         page.getByRole("link", { name: /Art for kindness/ }).first()
       ).toBeVisible();
+    }
     if (path.endsWith("/results"))
       await expect(
         page.getByRole("link", { name: "About this competition" })

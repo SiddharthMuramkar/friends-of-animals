@@ -51,7 +51,7 @@ export default async function EntriesPage() {
                 <h2 className="text-h4 leading-tight wrap-anywhere">
                   <SiteLink
                     href={entryDetailPath(entry.code)}
-                    className="text-link underline underline-offset-4"
+                    className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
                   >
                     {entry.title}
                   </SiteLink>

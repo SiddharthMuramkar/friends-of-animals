@@ -77,8 +77,8 @@ export async function NotFoundContent() {
   return (
     <>
       <Section hue="yellow" tone="tint" className="pt-10 sm:pt-14">
-        <div className="grid items-center gap-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14">
-          <div>
+        <div className="grid grid-cols-1 items-center gap-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14">
+          <div className="min-w-0">
             <PageHeader
               eyebrow={t("eyebrow")}
               tile="yellow"
@@ -89,15 +89,15 @@ export async function NotFoundContent() {
               <h2 id="ways-back" className="sr-only">
                 {t("waysBack")}
               </h2>
-              <ul className="grid gap-3">
+              <ul className="grid grid-cols-1 gap-3">
                 {WAYS_BACK.map((w) => (
-                  <li key={w.key}>
+                  <li key={w.key} className="min-w-0">
                     <SiteLink
                       href={w.href}
-                      className="group flex min-h-14 items-center gap-4 rounded-3xl border-2 border-border bg-surface px-5 py-3 shadow-warm transition-[translate,border-color] duration-200 hover:border-ink motion-safe:hover:-translate-y-0.5"
+                      className="group flex min-h-14 items-center gap-4 rounded-3xl border-2 border-border bg-surface px-5 py-3 shadow-warm transition-[translate,scale,border-color,background-color] duration-200 hover:border-ink active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]"
                     >
                       <TileMarker hue={w.tile} size="lg" />
-                      <span className="flex-1">
+                      <span className="min-w-0 flex-1 wrap-anywhere">
                         <span className="block font-semibold text-ink">
                           {t(w.key)}
                         </span>
@@ -107,7 +107,7 @@ export async function NotFoundContent() {
                       </span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="size-5 text-ink-muted transition-transform duration-200 motion-safe:group-hover:translate-x-1"
+                        className="size-5 shrink-0 text-ink-muted transition-transform duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
                       />
                     </SiteLink>
                   </li>

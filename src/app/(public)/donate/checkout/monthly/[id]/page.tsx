@@ -59,7 +59,10 @@ export default async function Page({
           nonce={nonce}
         />
       </div>
-      <SiteLink className="text-link underline" href={DASHBOARD_DONATIONS}>
+      <SiteLink
+        className="text-link underline active:text-link-hover active:opacity-80"
+        href={DASHBOARD_DONATIONS}
+      >
         {t("back")}
       </SiteLink>
     </Section>

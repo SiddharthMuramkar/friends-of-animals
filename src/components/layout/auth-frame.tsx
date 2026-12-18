@@ -28,7 +28,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
           <SiteLink
             href={ROUTES.home.path}
             aria-label={tn("homeLink")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface hover:text-ink"
+            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink-muted select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface hover:text-ink active:bg-surface active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.98]"
           >
             <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
             {tc("siteName")}
@@ -58,7 +58,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
                 <li key={id}>
                   <SiteLink
                     href={ROUTES[id].path}
-                    className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+                    className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
                   >
                     {tn(`links.${id}`)}
                   </SiteLink>

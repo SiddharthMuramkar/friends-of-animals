@@ -223,7 +223,7 @@ async function Consents({ searchParams }: { searchParams: SearchParams }) {
                         "auction",
                         item.document.version
                       )}
-                      className="underline"
+                      className="underline active:opacity-80"
                     >
                       {t("auction.read", { version: item.document.version })}
                     </SiteLink>

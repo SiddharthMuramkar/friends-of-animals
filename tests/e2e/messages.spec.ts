@@ -161,6 +161,18 @@ test("a content manager opens the message templates", async ({
 
   await expectRendersAccessibly(page, "/admin/templates");
   await expectAccessibleInDark(page, "/admin/templates");
+  const templates = page.getByRole("region", { name: "Templates" });
+  await expect(templates).toBeVisible();
+  const accountsGroupButton = templates
+    .locator("button[aria-expanded]")
+    .filter({ has: page.getByText("Accounts", { exact: true }) });
+  if (
+    (await accountsGroupButton.isVisible()) &&
+    (await accountsGroupButton.getAttribute("aria-expanded")) !== "true"
+  ) {
+    await accountsGroupButton.click();
+    await expect(accountsGroupButton).toHaveAttribute("aria-expanded", "true");
+  }
   await page.getByRole("link", { name: "Edit Welcome" }).click();
   await expect(page).toHaveURL(/\/admin\/templates\/identity\.welcome$/);
 

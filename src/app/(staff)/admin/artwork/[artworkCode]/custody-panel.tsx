@@ -137,7 +137,7 @@ export async function CustodyPanel({
                   <li key={photo.id}>
                     {link ? (
                       <a
-                        className="underline text-link"
+                        className="underline text-link active:text-link-hover active:opacity-80"
                         href={link.url}
                         target="_blank"
                         rel="noreferrer"

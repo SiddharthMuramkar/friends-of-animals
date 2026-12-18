@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import {
@@ -38,10 +39,10 @@ export default async function Page() {
       <PageHeader title={t("title")} lead={t("lead")} />
       {leader ? (
         <div className="mt-6 flex flex-wrap gap-4">
-          <SiteLink href={ADMIN_OBJECTIVES}>
+          <SiteLink href={ADMIN_OBJECTIVES} className={inlineLink}>
             {objective("openObjectives")}
           </SiteLink>
-          <SiteLink href={ADMIN_SOCIAL_METRICS}>
+          <SiteLink href={ADMIN_SOCIAL_METRICS} className={inlineLink}>
             {objective("openSocial")}
           </SiteLink>
         </div>
@@ -57,7 +58,7 @@ export default async function Page() {
               <SiteLink
                 href={adminCompetitionReportPath(comp.code)}
                 prefetch={false}
-                className="flex h-full flex-col gap-2 rounded-2xl border-2 border-border bg-surface p-5 font-semibold text-link hover:border-ink"
+                className="flex h-full flex-col gap-2 rounded-2xl border-2 border-border bg-surface p-5 font-semibold text-link transition-colors hover:border-ink active:border-ink active:bg-surface-muted"
               >
                 <span className="wrap-anywhere">{comp.name}</span>
                 <span className="font-normal text-ink-muted">{comp.code}</span>

@@ -22,7 +22,7 @@ function Choice({
 }) {
   return (
     // Catalogue filter radios: no personal autocomplete token applies.
-    <label className="relative inline-flex min-h-11 max-w-full cursor-pointer items-center rounded-full border-2 border-border-strong bg-surface px-4 text-sm font-semibold wrap-anywhere text-ink transition-colors duration-150 hover:border-ink has-checked:border-pink-700 has-checked:bg-pink-700 has-checked:text-white dark:has-checked:border-pink-300 dark:has-checked:bg-pink-300 dark:has-checked:text-neutral-950">
+    <label className="relative inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center justify-center rounded-full border-2 border-border-strong bg-surface px-3 text-xs font-semibold wrap-anywhere text-ink transition-[color,background-color,border-color,scale] duration-150 select-none hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.97] has-checked:border-pink-700 has-checked:bg-pink-700 has-checked:text-white has-checked:active:border-pink-800 has-checked:active:bg-pink-800 sm:min-w-0 sm:px-4 sm:text-sm dark:has-checked:border-pink-300 dark:has-checked:bg-pink-300 dark:has-checked:text-neutral-950 dark:has-checked:active:border-pink-200 dark:has-checked:active:bg-pink-200">
       <input
         type="radio"
         name={name}
@@ -46,10 +46,10 @@ function Group({
 }) {
   return (
     <fieldset className={cn("min-w-0", className)}>
-      <legend className="mb-2 font-display text-lead font-semibold text-ink">
+      <legend className="mb-1.5 font-display text-sm font-semibold text-ink sm:mb-2 sm:text-lead">
         {legend}
       </legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <div className="flex flex-wrap gap-1.5 sm:gap-2">{children}</div>
     </fieldset>
   );
 }
@@ -73,7 +73,7 @@ export async function CompetitionFilters({
     <div className={cn(styles.root, className)}>
       <form
         aria-label={t("label")}
-        className="grid grid-cols-1 gap-6 rounded-3xl border-2 border-border bg-surface p-5 sm:p-6 lg:grid-cols-2"
+        className="grid grid-cols-1 gap-3.5 rounded-3xl border-2 border-border bg-surface p-3.5 sm:gap-6 sm:p-6 lg:grid-cols-2"
       >
         <Group legend={t("status")}>
           <Choice name="status" value="all" label={t("all")} checked />
@@ -103,7 +103,9 @@ export async function CompetitionFilters({
             />
           ))}
         </Group>
-        <p className="text-sm text-ink-muted lg:col-span-2">{t("note")}</p>
+        <p className="text-xs text-ink-muted sm:text-sm lg:col-span-2">
+          {t("note")}
+        </p>
       </form>
       {children}
     </div>
@@ -111,3 +113,8 @@ export async function CompetitionFilters({
 }
 
 export const cardClass = styles.card;
+export const activeListClass = styles.active;
+export const pastDisclosureClass = styles.past;
+export const pastHasResultsClass = styles.pastHasResults;
+export const pastNoResultsClass = styles.pastNoResults;
+export const resultsHintClass = styles.resultsHint;

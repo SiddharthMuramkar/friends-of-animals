@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { ButtonLink } from "@/components/site/button-link";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -23,9 +24,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
   };
 }
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
  * A user's privacy requests: what they asked, about whom, where each
@@ -117,7 +115,7 @@ async function RequestTable({ requests }: { requests: MyRequestItem[] }) {
               <th scope="row" className={cell}>
                 <SiteLink
                   href={myPrivacyRequestPath(request.id)}
-                  className={`${LINK} font-mono`}
+                  className={`${inlineLink} font-mono`}
                 >
                   {request.reference}
                 </SiteLink>

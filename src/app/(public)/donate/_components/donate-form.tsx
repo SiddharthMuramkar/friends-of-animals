@@ -54,16 +54,19 @@ export type DonateFormLabels = {
 };
 
 const CHOICE =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link";
+  "flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 wrap-anywhere active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link";
 
 const LINK =
-  "font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+  "font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80";
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="flex items-start gap-2 font-semibold text-danger">
+    <p
+      id={id}
+      className="flex min-w-0 items-start gap-2 font-semibold text-danger"
+    >
       <OctagonAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-      <span>{children}</span>
+      <span className="min-w-0 wrap-anywhere">{children}</span>
     </p>
   );
 }
@@ -157,7 +160,7 @@ function DonateFormRound({
       method="post"
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-8"
+      className="flex min-w-0 flex-col gap-8"
     >
       {view.alert ? (
         <FormAlert tone="danger" label={labels.problem}>
@@ -167,7 +170,7 @@ function DonateFormRound({
 
       <fieldset
         aria-describedby={describedBy(errors, "amount")}
-        className="flex flex-col gap-3"
+        className="flex min-w-0 flex-col gap-3"
       >
         <legend className="mb-2 font-semibold text-ink">
           {labels.amount.legend}
@@ -175,7 +178,7 @@ function DonateFormRound({
         {errors.amount ? (
           <FieldError id="donate-amount-error">{errors.amount}</FieldError>
         ) : null}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-3">
           {PRESET_RUPEES.map((rupees) => (
             <label key={rupees} className={CHOICE}>
               <input
@@ -186,7 +189,7 @@ function DonateFormRound({
                 onChange={() => setAmount(String(rupees))}
                 className="size-5 shrink-0 accent-link"
               />
-              <span className="font-semibold">
+              <span className="min-w-0 font-semibold wrap-anywhere">
                 {labels.amount.presets[String(rupees)]}
               </span>
             </label>
@@ -201,7 +204,7 @@ function DonateFormRound({
             onChange={() => setAmount("other")}
             className="size-5 shrink-0 accent-link"
           />
-          <span>{labels.amount.other}</span>
+          <span className="min-w-0 wrap-anywhere">{labels.amount.other}</span>
         </label>
         <div hidden={amount !== "other"} className="min-w-0">
           <TextField
@@ -218,11 +221,11 @@ function DonateFormRound({
         </div>
       </fieldset>
 
-      <fieldset className="flex flex-col gap-3">
+      <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="mb-2 font-semibold text-ink">
           {labels.donorType.legend}
         </legend>
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           {(["individual", "corporate", "csr"] as const).map((type) => (
             <label key={type} className={CHOICE}>
               <input
@@ -233,7 +236,9 @@ function DonateFormRound({
                 onChange={() => setDonorType(type)}
                 className="size-5 shrink-0 accent-link"
               />
-              <span>{labels.donorType[type]}</span>
+              <span className="min-w-0 wrap-anywhere">
+                {labels.donorType[type]}
+              </span>
             </label>
           ))}
         </div>
@@ -322,12 +327,14 @@ function DonateFormRound({
               defaultChecked={entered.disclose === choice}
               className="size-5 shrink-0 accent-link"
             />
-            <span>{labels.disclose[choice]}</span>
+            <span className="min-w-0 wrap-anywhere">
+              {labels.disclose[choice]}
+            </span>
           </label>
         ))}
       </fieldset>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         <label className={CHOICE}>
           <input
             type="checkbox"
@@ -337,7 +344,7 @@ function DonateFormRound({
             aria-describedby="donate-wall-hint"
             className="size-5 shrink-0 accent-link"
           />
-          <span>{labels.wall.label}</span>
+          <span className="min-w-0 wrap-anywhere">{labels.wall.label}</span>
         </label>
         <p id="donate-wall-hint" className="text-sm text-ink-muted">
           {labels.wall.hint}
@@ -360,7 +367,7 @@ function DonateFormRound({
 
       <fieldset
         aria-describedby={describedBy(errors, "declarations")}
-        className="flex flex-col gap-3"
+        className="flex min-w-0 flex-col gap-3"
       >
         <legend className="mb-2 font-semibold text-ink">
           {labels.declarations.legend}
@@ -378,7 +385,9 @@ function DonateFormRound({
             defaultChecked={entered.declaredAdult}
             className="size-5 shrink-0 accent-link"
           />
-          <span>{labels.declarations.adult}</span>
+          <span className="min-w-0 wrap-anywhere">
+            {labels.declarations.adult}
+          </span>
         </label>
         <label className={CHOICE}>
           <input
@@ -388,12 +397,14 @@ function DonateFormRound({
             defaultChecked={entered.declaredIndianSource}
             className="size-5 shrink-0 accent-link"
           />
-          <span>{labels.declarations.indian}</span>
+          <span className="min-w-0 wrap-anywhere">
+            {labels.declarations.indian}
+          </span>
         </label>
       </fieldset>
 
       <p className="flex flex-wrap gap-x-1 text-sm text-ink-muted">
-        <span>{labels.privacy}</span>
+        <span className="min-w-0 wrap-anywhere">{labels.privacy}</span>
         <SiteLink href={labels.privacyHref} className={LINK}>
           {labels.privacyLink}
         </SiteLink>

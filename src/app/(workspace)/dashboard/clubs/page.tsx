@@ -49,7 +49,10 @@ async function Content() {
                   key={c.id}
                   className="min-w-0 break-words border-b border-border pb-3"
                 >
-                  <SiteLink className="font-bold" href={clubPath(c.id)}>
+                  <SiteLink
+                    className="font-bold active:opacity-80"
+                    href={clubPath(c.id)}
+                  >
                     {c.name}
                   </SiteLink>
                   <p>

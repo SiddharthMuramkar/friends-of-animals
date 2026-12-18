@@ -30,7 +30,40 @@ export default async function Page({ params }: Props) {
   const t = await getTranslations("receipts");
   return (
     <Section hue={HUE} width="prose" className="pt-10 sm:pt-14 print:pt-0">
-      <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
+      <Suspense
+        fallback={
+          <output className="block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span
+              aria-hidden="true"
+              className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-8"
+            >
+              <span className="block border-b-2 border-border pb-4">
+                <span className="block h-12 w-36 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-3 block h-6 w-56 max-w-full rounded-lg bg-surface-muted" />
+                <span className="mt-2 block h-8 w-44 max-w-full rounded-xl bg-surface-muted" />
+              </span>
+              <span className="mt-4 grid gap-3">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={i}
+                    className="block h-10 rounded-xl bg-surface-muted"
+                  />
+                ))}
+              </span>
+              <span className="mt-6 block h-7 w-40 max-w-full rounded-lg bg-surface-muted" />
+              <span className="mt-3 grid gap-3">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="block h-9 rounded-xl bg-surface-muted"
+                  />
+                ))}
+              </span>
+            </span>
+          </output>
+        }
+      >
         <Receipt params={params} />
       </Suspense>
     </Section>

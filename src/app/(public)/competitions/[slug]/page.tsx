@@ -7,6 +7,7 @@ import { CompetitionDetail } from "@/components/competitions/competition-detail"
 import type { CompetitionView } from "@/components/competitions/model";
 import { JsonLd } from "@/components/site/json-ld";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import { Section } from "@/components/site/section";
 import { siteUrl } from "@/env";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
@@ -65,7 +66,10 @@ async function StructuredData({ c }: { c: CompetitionView }) {
           description: c.theme,
           startDate: at("registrationOpens"),
           endDate: at("entriesClose"),
-          eventStatus: "https://schema.org/EventScheduled",
+          eventStatus:
+            c.status === "CANCELLED"
+              ? "https://schema.org/EventCancelled"
+              : "https://schema.org/EventScheduled",
           // Entries are uploaded: online only, until a real Place is listed.
           eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
           location: {
@@ -113,21 +117,45 @@ export default function Page(props: PageProps<"/competitions/[slug]">) {
 /** The App Shell's stand-in for the page while it renders. */
 async function DetailFallback() {
   const t = await getTranslations("competitions");
+  const hue = ROUTES.competition.hue;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-      <Breadcrumbs
-        label={t("detail.breadcrumb")}
-        ancestors={[{ href: ROUTES.competitions.path, label: t("meta.title") }]}
-        className="mb-5"
-      />
-      <output className="block">
-        <span className="sr-only">{t("detail.loading")}</span>
-        <span aria-hidden="true" className="grid max-w-xl gap-4">
-          <span className="block h-8 w-32 rounded-full bg-surface-muted" />
-          <span className="block h-14 rounded-2xl bg-surface-muted" />
-          <span className="block h-24 rounded-2xl bg-surface-muted" />
+    <>
+      <Section hue={hue} tone="tint" className="max-sm:py-7 sm:pt-10">
+        <Breadcrumbs
+          label={t("detail.breadcrumb")}
+          ancestors={[
+            { href: ROUTES.competitions.path, label: t("meta.title") },
+          ]}
+        />
+        <output className="mt-4 block sm:mt-8">
+          <span className="sr-only">{t("detail.loading")}</span>
+          <span
+            aria-hidden="true"
+            className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14"
+          >
+            <span className="block">
+              <span className="block h-8 w-32 max-w-full rounded-full bg-surface-muted" />
+              <span className="mt-3 block h-14 max-w-xl rounded-2xl bg-surface-muted sm:mt-4" />
+              <span className="mt-3 block h-16 max-w-prose rounded-2xl bg-surface-muted sm:mt-5" />
+              <span className="mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+                <span className="block h-12 w-44 max-w-full rounded-full bg-surface-muted" />
+                <span className="block h-12 w-36 max-w-full rounded-full bg-surface-muted" />
+              </span>
+              <span className="mt-5 block h-36 max-w-xl rounded-3xl bg-surface shadow-warm sm:mt-8" />
+            </span>
+            <span className="mx-auto block aspect-16/10 w-full max-w-lg rounded-3xl bg-surface-muted sm:aspect-4/3" />
+          </span>
+        </output>
+      </Section>
+      <Section hue={hue} className="min-h-svh">
+        <span
+          aria-hidden="true"
+          className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2 lg:gap-14"
+        >
+          <span className="block h-56 rounded-3xl bg-surface-muted" />
+          <span className="block h-56 rounded-3xl bg-surface-muted" />
         </span>
-      </output>
-    </div>
+      </Section>
+    </>
   );
 }

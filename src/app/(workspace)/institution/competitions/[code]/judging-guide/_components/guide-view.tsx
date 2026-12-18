@@ -5,14 +5,12 @@ import { PrintButton } from "@/app/(public)/receipts/[token]/_components/print-b
 import { RubricCriteriaTable } from "@/components/judging/rubric-criteria-table";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 import type { GetJudgingGuideResult } from "@/server/modules/judging";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const CARD =
   "flex flex-col gap-3 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6 print:shadow-none";
@@ -69,7 +67,7 @@ export async function JudgingGuideView({
     <div className="mt-8 flex flex-col gap-8">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-          <SiteLink href={APP_ROUTES.dashboard} className={LINK}>
+          <SiteLink href={APP_ROUTES.dashboard} className={inlineLink}>
             {t("back")}
           </SiteLink>
           <PrintButton label={printT("print")} />
