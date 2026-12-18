@@ -206,8 +206,9 @@ export async function createHarness(
           accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
           captureCode: (to, code) => email.send(codeEmail(to, code, 10)),
         });
+  const appEnv = options.appEnv ?? "local";
   const sms = new FakeSms(clock);
-  const settings = new TestSettings({ db, clock });
+  const settings = new TestSettings({ db, clock, appEnv });
   const cookies = new FakeCookieJar(clock);
   const errors = new FakeErrorReporter();
   const storage = new FakeStorage(clock);
@@ -217,7 +218,7 @@ export async function createHarness(
   const cdn = new FakeCdnPurger();
   const gateway = new FakePaymentGateway("", clock);
   const deps: Deps = {
-    appEnv: options.appEnv ?? "local",
+    appEnv,
     db,
     clock,
     email: emailReady ? email : unconfiguredEmailSender,

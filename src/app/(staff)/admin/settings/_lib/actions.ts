@@ -8,6 +8,7 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import { tagsToRefreshForSetting } from "@/server/modules/cms/domain/org-facts";
+import { contactFormTagsForSetting } from "@/server/modules/contact/domain/form-setting";
 import { donationTagsForSetting } from "@/server/modules/donations/terms";
 import { signInMethodsTagsForSetting } from "@/server/identity/sign-in-methods-tag";
 import {
@@ -100,6 +101,9 @@ export async function changeSettingAction(
     // And the sign-in and sign-up pages' ways in.
     if (known)
       for (const tag of signInMethodsTagsForSetting(known)) updateTag(tag);
+    // And the contact page's form availability.
+    if (known)
+      for (const tag of contactFormTagsForSetting(known)) updateTag(tag);
     refresh();
   }
   return withMessage(state, kind);

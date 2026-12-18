@@ -8,6 +8,7 @@ import {
   formRateLimit,
   humanCheckRedemption,
   outbox,
+  setting,
 } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { createHarness, type Harness } from "@/test/harness";
@@ -49,9 +50,82 @@ async function counts(h: Harness) {
 const NOTHING = { messages: 0, limits: 0, redemptions: 0, events: 0 };
 
 describe("submitContactMessage", () => {
-  it("refuses a direct production submission without spending proof or storing a message", async () => {
+  it("refuses a direct production submission by default without spending proof or storing a message", async () => {
     const h = await createHarness({ appEnv: "production" });
 
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(false);
+    await expect(send(h, h.visitor())).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    await expect(
+      h.as(h.visitor()).submitContactMessage({ ...FORM, name: " " })
+    ).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await counts(h)).toEqual(NOTHING);
+  });
+
+  it("opens and closes in production when a super admin flips contact.formEnabled", async () => {
+    const h = await createHarness({ appEnv: "production" });
+    const admin = await h.signIn(await h.seed.superAdmin());
+
+    const enabled = await h
+      .as(admin)
+      .changeSetting({ key: "contact.formEnabled", value: true });
+    expect(enabled).toMatchObject({ ok: true, changed: true });
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(true);
+
+    const accepted = await send(h, h.visitor());
+    expect(accepted).toEqual({
+      ok: true,
+      reference: expect.stringMatching(CONTACT_REFERENCE_PATTERN),
+    });
+    expect(await h.db.$count(contactMessage)).toBe(1);
+    const outboxAfterAccept = await h.db.$count(outbox);
+    expect(outboxAfterAccept).toBe(2);
+
+    const disabled = await h
+      .as(admin)
+      .changeSetting({ key: "contact.formEnabled", value: false });
+    expect(disabled).toMatchObject({ ok: true, changed: true });
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(false);
+
+    await expect(send(h, h.visitor({ ip: "192.0.2.2" }))).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await h.db.$count(contactMessage)).toBe(1);
+    expect(await h.db.$count(outbox)).toBe(outboxAfterAccept);
+  });
+
+  it("closes in local when contact.formEnabled is turned off", async () => {
+    const h = await createHarness();
+    const admin = await h.signIn(await h.seed.superAdmin());
+
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(true);
+    await h
+      .as(admin)
+      .changeSetting({ key: "contact.formEnabled", value: false });
+
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(false);
+    await expect(send(h, h.visitor())).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+    expect(await counts(h)).toEqual(NOTHING);
+  });
+
+  it("fails closed when the stored contact.formEnabled value is invalid", async () => {
+    const h = await createHarness();
+    await h.db.insert(setting).values({
+      key: "contact.formEnabled",
+      value: "yes",
+      updatedAt: h.clock.now(),
+    });
+
+    await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(false);
     await expect(send(h, h.visitor())).resolves.toEqual({
       ok: false,
       error: "form_closed",
@@ -152,6 +226,9 @@ describe("submitContactMessage", () => {
     const h = await createHarness();
     const system: Actor = { kind: "system", process: "worker" };
 
+    await expect(h.as(system).isContactFormEnabled()).rejects.toThrow(
+      DomainError
+    );
     await expect(
       h.as(system).submitContactMessage({ ...FORM })
     ).rejects.toThrow(DomainError);

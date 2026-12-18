@@ -47,6 +47,7 @@ describe("the settings catalogue", () => {
       "safeguarding.reportsPerIpPerHour": 10,
       "safeguarding.reportFormApproved": false,
       "safeguarding.publicEmail": "",
+      "contact.formEnabled": false,
       "breach.authorityEmail": "",
       "ledger.manualEntryApprovalThresholdRupees": 50_000,
       "ledger.approvalExpiryDays": 7,
@@ -139,6 +140,9 @@ describe("the settings catalogue", () => {
     ).returns.resolves.toEqualTypeOf<number>();
     expectTypeOf(
       readSetting<"sms.enabled">
+    ).returns.resolves.toEqualTypeOf<boolean>();
+    expectTypeOf(
+      readSetting<"contact.formEnabled">
     ).returns.resolves.toEqualTypeOf<boolean>();
     const readUnknown = (db: AppDb) =>
       // @ts-expect-error "org.unknown" isn't in the catalogue

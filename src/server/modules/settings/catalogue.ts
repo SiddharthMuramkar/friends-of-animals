@@ -43,6 +43,7 @@ import {
   INDIVIDUAL_CHILD_ROUTE,
   SCHOOL_CHILD_ROUTE,
 } from "../consent/domain/child-route-settings";
+import { CONTACT_FORM_ENABLED_KEY } from "../contact/domain/form-setting";
 import {
   booleanSetting,
   choiceSetting,
@@ -168,6 +169,10 @@ export const SETTINGS = {
       .max(254)
       .pipe(z.union([z.literal(""), z.email()])),
   },
+  // Contact form: closed in production until staff inbox monitoring and
+  // email delivery are ready; defaults open in local and CI, and seeded on
+  // for local runs and previews.
+  [CONTACT_FORM_ENABLED_KEY]: booleanSetting({ default: false }),
   // Breaches: where a breach notice to the authority is emailed.
   // Empty until FOA's counsel names the channel; staff then file
   // the notice by hand and record the authority's reference.

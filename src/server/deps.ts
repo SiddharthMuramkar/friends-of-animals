@@ -317,7 +317,7 @@ export function productionDeps(): Deps {
       storage: storageFor(config),
       files: filesConfigFor(config),
       // Settings may turn off sign-in even when WorkOS is available.
-      settings: settingsFor(databaseSettings(db), {
+      settings: settingsFor(databaseSettings(db, config.APP_ENV), {
         identityProviderReady: identityProvider !== null,
         googleSignInReady:
           config.APP_ENV === "production"

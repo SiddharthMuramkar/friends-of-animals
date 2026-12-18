@@ -10,7 +10,11 @@ import {
   listContactInbox,
   type ListContactInboxInput,
 } from "./inbox";
-import { submitContactMessage, type SubmitContactMessageInput } from "./submit";
+import {
+  isContactFormEnabled,
+  submitContactMessage,
+  type SubmitContactMessageInput,
+} from "./submit";
 
 export type {
   AddContactNoteResult,
@@ -30,6 +34,7 @@ export type {
 } from "./submit";
 
 export const contactUseCases = (ctx: UseCaseContext) => ({
+  isContactFormEnabled: () => isContactFormEnabled(ctx),
   submitContactMessage: (input: SubmitContactMessageInput) =>
     submitContactMessage(ctx, input),
   listContactInbox: (input: ListContactInboxInput = {}) =>

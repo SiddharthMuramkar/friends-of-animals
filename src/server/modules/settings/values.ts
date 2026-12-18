@@ -13,6 +13,10 @@ import type { AppEnv } from "../../../lib/site";
 import { defaultSignupMode, SIGNUP_MODE_KEY } from "../../identity/signup-mode";
 import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 import {
+  CONTACT_FORM_ENABLED_KEY,
+  defaultContactFormEnabled,
+} from "../contact/domain/form-setting";
+import {
   SETTING_KEYS,
   SETTINGS,
   type SettingKey,
@@ -55,7 +59,9 @@ export function resolveSetting<K extends SettingKey>(
       ? definition.schema.parse(defaultSignupMode(appEnv))
       : isChildRouteSetting(key)
         ? definition.schema.parse(appEnv === "local")
-        : definition.default;
+        : key === CONTACT_FORM_ENABLED_KEY
+          ? definition.schema.parse(defaultContactFormEnabled(appEnv))
+          : definition.default;
   const fallback = {
     key,
     value: defaultValue,
@@ -71,7 +77,7 @@ export function resolveSetting<K extends SettingKey>(
       value:
         key === SIGNUP_MODE_KEY
           ? definition.schema.parse("closed")
-          : isChildRouteSetting(key)
+          : isChildRouteSetting(key) || key === CONTACT_FORM_ENABLED_KEY
             ? definition.schema.parse(false)
             : defaultValue,
       storedInvalid: true,
