@@ -55,7 +55,7 @@ export default async function Page({
 }
 
 const TAB =
-  "inline-flex min-h-11 items-center rounded-full border-2 px-4 font-semibold";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 px-4 font-semibold transition-colors";
 
 const CELL = "px-4 py-3 text-start align-top";
 
@@ -107,8 +107,8 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
                   className={cn(
                     TAB,
                     current
-                      ? "border-ink bg-ink text-background"
-                      : "border-border-strong bg-surface text-ink hover:border-ink"
+                      ? "border-ink bg-ink text-background active:opacity-90"
+                      : "border-border-strong bg-surface text-ink hover:border-ink active:border-ink active:bg-surface-muted"
                   )}
                 >
                   {statuses(each)}
@@ -155,7 +155,7 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
                   <th scope="row" className={cn(CELL, "font-semibold")}>
                     <SiteLink
                       href={adminDirectoryListingPath(listing.id)}
-                      className="inline-flex min-h-6 items-center text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover"
+                      className="inline-flex min-h-6 items-center text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     >
                       {listing.name}
                     </SiteLink>

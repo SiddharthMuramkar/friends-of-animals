@@ -4,6 +4,8 @@ import { as, currentActor } from "@/server/app";
 import { DomainError, errorSummaryForLogs } from "@/server/errors";
 import { ROUTES } from "@/lib/routes";
 import { ADMIN_CLUBS, DASHBOARD_CLUBS } from "@/lib/app-routes";
+import { cn } from "@/lib/utils";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { SectionHeading } from "@/components/site/heading";
 import { SubmitButton, inputStyles } from "@/components/form";
@@ -49,7 +51,10 @@ export async function ClubDetail({
     : null;
   return (
     <>
-      <SiteLink href={admin ? ADMIN_CLUBS : DASHBOARD_CLUBS}>
+      <SiteLink
+        href={admin ? ADMIN_CLUBS : DASHBOARD_CLUBS}
+        className={cn(inlineLink, "self-start")}
+      >
         {t("back")}
       </SiteLink>
       {notice}

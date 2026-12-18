@@ -68,7 +68,7 @@ const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 const LINK =
-  "inline-flex min-h-6 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover pointer-coarse:min-h-11";
+  "inline-flex min-h-6 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
 
 async function Privacy({
   searchParams,

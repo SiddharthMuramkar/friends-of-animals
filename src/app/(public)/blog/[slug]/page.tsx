@@ -208,7 +208,7 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
                       <li key={h.id}>
                         <InPageLink
                           href={`#${h.id}`}
-                          className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link"
+                          className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link active:bg-surface-muted active:text-ink active:underline pointer-coarse:min-h-11"
                         >
                           {h.text}
                         </InPageLink>
@@ -238,7 +238,7 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
         </ul>
         <SiteLink
           href={ROUTES.stories.path}
-          className="mt-8 inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover"
+          className="mt-8 inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-ink active:underline active:opacity-80 pointer-coarse:min-h-11"
         >
           {t("allStoriesLink")}
         </SiteLink>

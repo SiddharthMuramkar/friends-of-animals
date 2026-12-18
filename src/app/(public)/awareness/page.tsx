@@ -101,7 +101,7 @@ const STEP_TILES = [
 ];
 
 const LINK =
-  "inline-flex min-h-6 items-center text-link underline underline-offset-2 hover:text-link-hover";
+  "inline-flex min-h-6 items-center text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
 
 // Pulls a section-top kolam up into the band's padding, with as much space
 // below it as above, so the heading moves down only a little.
@@ -149,7 +149,7 @@ export default async function AwarenessPage() {
                   <li key={id}>
                     <InPageLink
                       href={`#${id}`}
-                      className="inline-flex min-h-11 items-center rounded-full border-2 border-teal-700/40 bg-surface px-3.5 font-semibold text-ink transition-colors hover:border-teal-700 max-sm:text-sm sm:px-4"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-2 border-teal-700/40 bg-surface px-3.5 font-semibold text-ink transition-colors hover:border-teal-700 active:border-teal-700 active:bg-surface-muted max-sm:text-sm sm:px-4"
                     >
                       {t(`hero.${key}`)}
                     </InPageLink>

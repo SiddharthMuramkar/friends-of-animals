@@ -15,6 +15,7 @@ import {
 } from "@/lib/images/credits";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
+import { cn } from "@/lib/utils";
 
 // next/image placeholder mode (a constant: the lint rule bars literals here).
 const BLUR = "blur";
@@ -55,7 +56,8 @@ const FONTS = [
 ] as const;
 
 const OFL = "https://openfontlicense.org/";
-const LINK = "text-link underline underline-offset-2 hover:text-link-hover";
+const LINK =
+  "text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:max-w-full pointer-coarse:items-center";
 
 async function CreditCard({ credit }: { credit: Credit }) {
   const t = await getTranslations("credits");
@@ -76,7 +78,15 @@ async function CreditCard({ credit }: { credit: Credit }) {
         </h3>
         <div className="min-w-0 @min-[18rem]/credit:col-span-2 @min-[32rem]/credit:col-span-1 @min-[32rem]/credit:col-start-2">
           <dl className="grid grid-cols-[fit-content(35%)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
-            <dt className="text-ink-muted">{t("fields.by")}</dt>
+            <dt
+              className={cn(
+                "text-ink-muted",
+                credit.authorUrl &&
+                  "pointer-coarse:flex pointer-coarse:items-center"
+              )}
+            >
+              {t("fields.by")}
+            </dt>
             <dd className="text-ink">
               {credit.authorUrl ? (
                 <a href={credit.authorUrl} className={LINK}>
@@ -88,7 +98,9 @@ async function CreditCard({ credit }: { credit: Credit }) {
             </dd>
             <dt className="text-ink-muted">{t("fields.place")}</dt>
             <dd className="text-ink">{credit.place ?? t("noPlace")}</dd>
-            <dt className="text-ink-muted">{t("fields.licence")}</dt>
+            <dt className="text-ink-muted pointer-coarse:flex pointer-coarse:items-center">
+              {t("fields.licence")}
+            </dt>
             <dd>
               <a href={credit.licenceUrl} className={LINK}>
                 {LICENCE_LABEL[credit.licence]}
@@ -101,7 +113,7 @@ async function CreditCard({ credit }: { credit: Credit }) {
           </dl>
           <a
             href={credit.sourceUrl}
-            className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-link underline underline-offset-2 hover:text-link-hover"
+            className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11"
           >
             {t("fields.source")}
             <ExternalLink aria-hidden="true" className="size-4" />

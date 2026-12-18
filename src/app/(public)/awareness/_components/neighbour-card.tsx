@@ -73,7 +73,7 @@ export async function NeighbourCard({ n }: { n: Neighbour }) {
         ))}
       </ul>
       <details className="group/d mt-3 rounded-2xl bg-surface p-3 text-sm sm:mt-4">
-        <summary className="flex min-h-6 cursor-pointer items-center font-semibold text-ink">
+        <summary className="flex min-h-6 cursor-pointer items-center font-semibold text-ink active:opacity-80 pointer-coarse:min-h-11">
           {t("grownUps")}
         </summary>
         <div className="mt-2 space-y-2 text-ink">

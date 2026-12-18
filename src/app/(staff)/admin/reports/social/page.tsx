@@ -2,11 +2,13 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { TextField } from "@/components/form/text-field";
 import { SelectField } from "@/components/form/select-field";
 import { FormAlert } from "@/components/form/form-alert";
 import { ADMIN_OBJECTIVES, ADMIN_SOCIAL_METRICS } from "@/lib/app-routes";
+import { cn } from "@/lib/utils";
 import { as, currentActor } from "@/server/app";
 import { istDateOf } from "@/server/modules/ledger/domain/period";
 import {
@@ -78,7 +80,7 @@ export default async function Page({
           {leader ? (
             <SiteLink
               href={periodUrl(ADMIN_OBJECTIVES, period)}
-              className="mt-4 inline-block"
+              className={cn(inlineLink, "mt-4")}
             >
               {t("openObjectives")}
             </SiteLink>
