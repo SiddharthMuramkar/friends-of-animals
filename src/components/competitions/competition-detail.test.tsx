@@ -165,6 +165,79 @@ describe("<CompetitionDetail> judging criteria", () => {
     );
   });
 
+  it("deduplicates identical rubrics across disciplines while keeping distinct rubrics separate", async () => {
+    const sharedCriteria = [
+      {
+        label: "Kindness in action",
+        description: "Shows genuine care for a street animal.",
+        weight: 60,
+        minScore: 0,
+        maxScore: 10,
+      },
+      {
+        label: "Original idea",
+        description: "Created from your own observation.",
+        weight: 40,
+        minScore: 0,
+        maxScore: 10,
+      },
+    ];
+    const essayCriteria = [
+      {
+        label: "Kindness in action",
+        description: "Shows genuine care for a street animal.",
+        weight: 50,
+        minScore: 0,
+        maxScore: 10,
+      },
+      {
+        label: "Clarity of writing",
+        description: "Clear, honest voice in your own words.",
+        weight: 50,
+        minScore: 0,
+        maxScore: 10,
+      },
+    ];
+    const view = fromPublic({
+      ...BASE_PUBLIC,
+      disciplines: ["drawing", "painting", "essay", "photography"],
+      categories: [
+        { discipline: "drawing", ageGroup: "Group A" },
+        { discipline: "painting", ageGroup: "Group A" },
+        { discipline: "essay", ageGroup: "Group B" },
+        { discipline: "photography", ageGroup: "Group B" },
+      ],
+      rubrics: [
+        { discipline: "drawing", criteria: sharedCriteria },
+        { discipline: "painting", criteria: sharedCriteria },
+        { discipline: "essay", criteria: essayCriteria },
+        { discipline: "photography", criteria: sharedCriteria },
+      ],
+    });
+
+    const html = await renderHtml(<CompetitionDetail competition={view} />);
+    const start = html.indexOf('aria-labelledby="judging-criteria-title"');
+    const end = html.indexOf("<figure", start);
+    const rubricBlock = html.slice(start, end);
+
+    // Three identical rubrics collapse into one table; the distinct rubric stays separate.
+    expect(rubricBlock.match(/<table\b/g)).toHaveLength(2);
+    expect(rubricBlock).toMatch(
+      /<article[^>]*aria-labelledby="judging-criteria-DRAWING-PAINTING-PHOTOGRAPHY"[^>]*>[\s\S]*?<h4[^>]*id="judging-criteria-DRAWING-PAINTING-PHOTOGRAPHY"[^>]*>Same criteria for Drawing, Painting and Photography<\/h4>/
+    );
+    expect(rubricBlock).toContain(
+      "Judging criteria for Drawing, Painting and Photography"
+    );
+    expect(rubricBlock).toMatch(
+      /<article[^>]*aria-labelledby="judging-criteria-ESSAY"[^>]*>[\s\S]*?<h4[^>]*id="judging-criteria-ESSAY"[^>]*>Essay<\/h4>/
+    );
+    expect(rubricBlock).toContain("Judging criteria for Essay");
+    // Shared group appears before the distinct Essay rubric (first-seen order).
+    expect(
+      rubricBlock.indexOf("judging-criteria-DRAWING-PAINTING-PHOTOGRAPHY")
+    ).toBeLessThan(rubricBlock.indexOf("judging-criteria-ESSAY"));
+  });
+
   it("renders no judging criteria section when rubrics are empty, keeping static JudgingPath", async () => {
     const html = await renderHtml(
       <CompetitionDetail competition={competitionView()} />

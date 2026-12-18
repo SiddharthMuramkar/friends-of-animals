@@ -96,6 +96,50 @@ function Paragraphs({ text, className }: { text: string; className?: string }) {
   ));
 }
 
+type RubricGroup = {
+  disciplines: [Discipline, ...Discipline[]];
+  criteria: CompetitionView["rubrics"][number]["criteria"];
+};
+
+function rubricFingerprint(
+  criteria: CompetitionView["rubrics"][number]["criteria"]
+): string {
+  return JSON.stringify(
+    criteria.map((c) => [
+      c.label,
+      c.description,
+      c.weight,
+      c.minScore,
+      c.maxScore,
+    ])
+  );
+}
+
+/**
+ * Collapses disciplines that share identical criteria (same labels,
+ * descriptions, weights, score ranges and order) into a single rubric group
+ * so visitors don't scroll past repeated tables.
+ */
+function groupRubrics(rubrics: CompetitionView["rubrics"]): RubricGroup[] {
+  const byKey = new Map<string, RubricGroup>();
+  const groups: RubricGroup[] = [];
+  for (const r of rubrics) {
+    const key = rubricFingerprint(r.criteria);
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.disciplines.push(r.discipline);
+    } else {
+      const group: RubricGroup = {
+        disciplines: [r.discipline],
+        criteria: r.criteria,
+      };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+  }
+  return groups;
+}
+
 /**
  * A competition's page below its breadcrumb: what it is about, who can
  * enter with what, the dates in IST, the ways in, and its rules and scope.
@@ -153,6 +197,7 @@ export async function CompetitionDetail({
   const isOpen = (d: Discipline, group: string) =>
     c.categories.some((x) => x.discipline === d && x.ageGroup === group);
   const artwork = c.physicalArtwork;
+  const rubricGroups = groupRubrics(c.rubrics);
   const groupRubricsByDiscipline =
     c.rubrics.length > 1 || c.disciplines.length > 1;
   const rubricHeadings = {
@@ -559,12 +604,22 @@ export async function CompetitionDetail({
             </p>
             {groupRubricsByDiscipline ? (
               <div className="mt-6 flex flex-col gap-6">
-                {c.rubrics.map((r) => {
-                  const name = discipline(r.discipline);
-                  const headingId = `judging-criteria-${r.discipline}`;
+                {rubricGroups.map((group) => {
+                  const groupKey = group.disciplines.join("-");
+                  const names =
+                    group.disciplines.length === 1
+                      ? discipline(group.disciplines[0])
+                      : format.list(group.disciplines.map(discipline), "and");
+                  const heading =
+                    group.disciplines.length === 1
+                      ? names
+                      : t("judgingCriteria.sharedHeading", {
+                          disciplines: names,
+                        });
+                  const headingId = `judging-criteria-${groupKey}`;
                   return (
                     <article
-                      key={r.discipline}
+                      key={groupKey}
                       aria-labelledby={headingId}
                       className="flex flex-col gap-3"
                     >
@@ -572,15 +627,15 @@ export async function CompetitionDetail({
                         id={headingId}
                         className="font-display text-lead font-semibold text-ink"
                       >
-                        {name}
+                        {heading}
                       </h4>
                       <RubricCriteriaTable
-                        id={`judging-criteria-table-${r.discipline}`}
+                        id={`judging-criteria-table-${groupKey}`}
                         caption={t("judgingCriteria.caption", {
-                          discipline: name,
+                          discipline: names,
                         })}
                         headings={rubricHeadings}
-                        rows={rubricRows(r.criteria)}
+                        rows={rubricRows(group.criteria)}
                       />
                     </article>
                   );
@@ -588,17 +643,20 @@ export async function CompetitionDetail({
               </div>
             ) : (
               <div className="mt-6">
-                {c.rubrics.map((r) => (
-                  <RubricCriteriaTable
-                    key={r.discipline}
-                    id={`judging-criteria-table-${r.discipline}`}
-                    caption={t("judgingCriteria.caption", {
-                      discipline: discipline(r.discipline),
-                    })}
-                    headings={rubricHeadings}
-                    rows={rubricRows(r.criteria)}
-                  />
-                ))}
+                {rubricGroups.map((group) => {
+                  const groupKey = group.disciplines.join("-");
+                  return (
+                    <RubricCriteriaTable
+                      key={groupKey}
+                      id={`judging-criteria-table-${groupKey}`}
+                      caption={t("judgingCriteria.caption", {
+                        discipline: discipline(group.disciplines[0]),
+                      })}
+                      headings={rubricHeadings}
+                      rows={rubricRows(group.criteria)}
+                    />
+                  );
+                })}
               </div>
             )}
           </section>

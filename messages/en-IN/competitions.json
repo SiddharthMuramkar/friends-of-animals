@@ -253,6 +253,7 @@
       "judgingCriteria": {
         "title": "Judging criteria for this competition",
         "lead": "Judges score each entry against the criteria and weights below.",
+        "sharedHeading": "Same criteria for {disciplines}",
         "caption": "Judging criteria for {discipline}",
         "label": "Criterion",
         "description": "What judges look for",
