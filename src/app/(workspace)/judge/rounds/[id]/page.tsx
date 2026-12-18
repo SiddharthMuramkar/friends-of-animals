@@ -2,6 +2,9 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
+import { SiteLink } from "@/components/site/site-link";
+import { cn } from "@/lib/utils";
 import { JudgeSection, CARD } from "../../_components/common";
 import {
   JUDGE_DASHBOARD,
@@ -54,7 +57,7 @@ async function Assignments({ params, searchParams }: Props) {
         tile="teal"
         lead={t("blindLead")}
       />
-      <ButtonLink variant="quiet" href={JUDGE_DASHBOARD}>
+      <ButtonLink variant="quiet" href={JUDGE_DASHBOARD} className="self-start">
         {t("judgeDashboard")}
       </ButtonLink>
       {round.status === "locked" ? (
@@ -119,7 +122,7 @@ async function Assignments({ params, searchParams }: Props) {
         })}
       </p>
       {filtered.length ? (
-        <ul className="list-disc space-y-4 ps-5">
+        <ul className="flex flex-col gap-4">
           {filtered.map((entry) => (
             <li key={entry.entryCode} className={CARD}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -136,13 +139,13 @@ async function Assignments({ params, searchParams }: Props) {
                 ) : null}
                 <div className="min-w-0 flex-1">
                   <h2 className="text-xl font-bold">
-                    <ButtonLink
-                      variant="quiet"
+                    <SiteLink
                       href={judgeEntryPath(id, entry.entryCode)}
                       prefetch={false}
+                      className={cn(inlineLink, "text-xl font-bold")}
                     >
                       {entry.entryCode}
-                    </ButtonLink>
+                    </SiteLink>
                   </h2>
                   <p>{entry.categoryLabel}</p>
                   <p className="font-semibold">

@@ -31,10 +31,10 @@ export async function Callout({
         )}
       >
         <Icon aria-hidden="true" className="size-5 shrink-0" />
-        <span>{t(tone)}</span>
+        <span>{title ? `${t(tone)}:` : t(tone)}</span>
         {title ? (
           <>
-            <span aria-hidden="true">·</span>
+            {" "}
             <span className="min-w-0 text-ink">{title}</span>
           </>
         ) : null}

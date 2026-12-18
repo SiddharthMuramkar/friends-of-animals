@@ -208,7 +208,11 @@ async function Settings() {
           </ul>
         )}
       </section>
-      <SectionHeading id="settings-list" title={t("listTitle")} />
+      <SectionHeading
+        id="settings-list"
+        title={t("listTitle")}
+        className="mt-10"
+      />
       <ul className="mt-5 flex flex-col gap-5">
         {settings.map((setting) => {
           // Every id in this setting's card starts with this, the
