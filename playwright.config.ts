@@ -67,7 +67,7 @@ export default defineConfig({
     },
     {
       name: "iphone",
-      testMatch: /phone-.*\.spec\.ts/,
+      testMatch: /(^|[\\/])phone-[^\\/]*\.spec\.ts$/,
       use: { ...devices["iPhone 14"] },
     },
     {
