@@ -172,15 +172,23 @@ describe("getFileDownloadUrl", () => {
     expect(await h.db.select().from(consentEvent)).toEqual([]);
   });
 
-  it("keeps clean consent-form scans unavailable in the production configuration", async () => {
+  it("keeps clean consent-form scans unavailable in production unless consent_uploads is enabled", async () => {
     const w = await formWorld();
     const { h } = w;
     const fileId = await uploadScan(w);
     await setStatus(h, fileId, "clean");
     const { actor } = await signInReviewer(h);
-    const staff = createApp({
+    const dormant = createApp({
       ...h.deps,
       files: { ...h.deps.files, appEnv: "production" },
+    }).as(actor);
+    const scanOnly = createApp({
+      ...h.deps,
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan"] },
+      },
     }).as(actor);
     const sign = vi
       .spyOn(h.storage, "presignGet")
@@ -188,12 +196,29 @@ describe("getFileDownloadUrl", () => {
         new Error("Dormant consent-form delivery reached the storage signer")
       );
 
-    expect(await staff.getFileDownloadUrl({ fileId })).toEqual({
+    expect(await dormant.getFileDownloadUrl({ fileId })).toEqual({
+      ok: false,
+      error: "file_unavailable",
+    });
+    expect(await scanOnly.getFileDownloadUrl({ fileId })).toEqual({
       ok: false,
       error: "file_unavailable",
     });
     expect(sign).not.toHaveBeenCalled();
     expect(await fileReads(h)).toEqual([]);
+
+    sign.mockRestore();
+    const enabled = createApp({
+      ...h.deps,
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "consent_uploads"] },
+      },
+    }).as(actor);
+    const delivered = await enabled.getFileDownloadUrl({ fileId });
+    expect(delivered).toMatchObject({ ok: true });
+    expect(await fileReads(h)).toHaveLength(1);
   });
 
   it("gives the owner a URL that serves the uploaded bytes", async () => {

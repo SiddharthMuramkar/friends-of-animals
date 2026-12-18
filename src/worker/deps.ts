@@ -109,6 +109,15 @@ export function workerOutboxDeps(
     auth: { baseUrl: config.siteUrl },
     storage: io.storage,
     files: {
+      appEnv: config.appEnv,
+      ...(config.appEnv === "production"
+        ? {
+            processing: {
+              storage: config.r2 !== undefined,
+              steps: config.fileProcessing ?? [],
+            },
+          }
+        : {}),
       bucket: storageBucketFor({
         APP_ENV: config.appEnv,
         R2_BUCKET: config.r2?.bucket,

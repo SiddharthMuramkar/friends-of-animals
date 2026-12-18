@@ -164,10 +164,9 @@ export function filesConfigFor(
       canProcess(processing, "uploads") ? env : { APP_ENV: env.APP_ENV }
     ),
     keyPrefix: storagePrefixFor(env),
-    publicBaseUrl:
-      env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
-        ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
-        : null,
+    publicBaseUrl: env.PUBLIC_ASSET_BASE_URL
+      ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
+      : null,
   };
 }
 

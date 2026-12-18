@@ -890,3 +890,59 @@ describe("envSchema: CSP_MODE", () => {
     }
   );
 });
+
+describe("envSchema: FILE_PROCESSING", () => {
+  it("defaults to empty when unset or blank", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).FILE_PROCESSING).toEqual([]);
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING: "" }).FILE_PROCESSING
+    ).toEqual([]);
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING: "   " })
+        .FILE_PROCESSING
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["scan", ["scan"]],
+    ["scan,images", ["scan", "images"]],
+    ["scan,consent_uploads", ["scan", "consent_uploads"]],
+    ["scan,images,stamping", ["scan", "images", "stamping"]],
+    [
+      " scan, images, stamping, consent_uploads, scan ",
+      ["scan", "images", "stamping", "consent_uploads"],
+    ],
+  ])("accepts valid FILE_PROCESSING=%s", (FILE_PROCESSING, expected) => {
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING }).FILE_PROCESSING
+    ).toEqual(expected);
+  });
+
+  it.each(["video", "essay_pdf", "stamp", "scan,video", "scan,"])(
+    "rejects unknown step in FILE_PROCESSING=%s",
+    (FILE_PROCESSING) => {
+      expect(() =>
+        parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING })
+      ).toThrow(/at FILE_PROCESSING/);
+    }
+  );
+
+  it.each([
+    ["images", /images requires scan/],
+    ["consent_uploads", /consent_uploads requires scan/],
+    ["stamping", /stamping requires scan and images/],
+    ["scan,stamping", /stamping requires scan and images/],
+    ["images,stamping", /stamping requires scan and images/],
+    ["images,consent_uploads", /consent_uploads requires scan/],
+  ])(
+    "rejects missing prerequisites in FILE_PROCESSING=%s",
+    (FILE_PROCESSING, pattern) => {
+      expect(() =>
+        parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING })
+      ).toThrow(pattern);
+      expect(() =>
+        parseEnv(envSchema, { DATABASE_URL, FILE_PROCESSING })
+      ).toThrow(/at FILE_PROCESSING/);
+    }
+  );
+});

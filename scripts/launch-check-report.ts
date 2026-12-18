@@ -10,6 +10,11 @@ import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import refundsMessages from "../messages/en-IN/refunds.json";
+import {
+  FILE_PROCESSING_STEPS,
+  fileProcessingDependencyErrors,
+  type FileProcessingStep,
+} from "../src/env.schema";
 import { CSP_MODES, cspMode, type CspMode } from "../src/lib/csp";
 import type { AppDb } from "../src/server/db/app-db";
 import {
@@ -75,6 +80,7 @@ export type LaunchCheckItem = {
     | "sms_dlt_templates"
     | "email_provider"
     | "sandbox_snapshots"
+    | "file_processing"
     | "offsite_backup"
     | "csp_mode";
   label: string;
@@ -100,8 +106,7 @@ const ACTIVE_COMPETITION_STATUSES = [
 
 const SNAPSHOT_ID_RE = /^snap_[a-zA-Z0-9_-]+$/;
 const EMAIL_SCHEMA = z.email();
-const FILE_PROCESSING_STEPS = ["scan", "images"] as const;
-type FileProcessingStep = (typeof FILE_PROCESSING_STEPS)[number];
+const HTTPS_URL_SCHEMA = z.url({ protocol: /^https$/ });
 
 const DB_LAUNCH_SWITCH_KEYS: readonly SettingKey[] = [
   "auth.signupMode",
@@ -162,24 +167,26 @@ function presence(env: Env, key: string): "set" | "missing" {
 
 function parseFileProcessingSteps(raw: string | undefined): {
   steps: FileProcessingStep[];
-  invalid: string[];
+  invalidCount: number;
+  dependencyErrors: string[];
 } {
-  if (!raw || raw.trim() === "") return { steps: [], invalid: [] };
+  if (!raw || raw.trim() === "") {
+    return { steps: [], invalidCount: 0, dependencyErrors: [] };
+  }
   const steps: FileProcessingStep[] = [];
-  const invalid: string[] = [];
-  for (const part of new Set(
-    raw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-  )) {
+  let invalidCount = 0;
+  for (const part of new Set(raw.split(",").map((s) => s.trim()))) {
     if ((FILE_PROCESSING_STEPS as readonly string[]).includes(part)) {
       steps.push(part as FileProcessingStep);
     } else {
-      invalid.push(part);
+      invalidCount += 1;
     }
   }
-  return { steps, invalid };
+  return {
+    steps,
+    invalidCount,
+    dependencyErrors: fileProcessingDependencyErrors(steps),
+  };
 }
 
 function legalRevisionRef(revision: { id: string; body: unknown }): string {
@@ -674,6 +681,96 @@ function checkOffsiteBackup(env: Env): LaunchCheckItem {
   };
 }
 
+type PublicAssetUrlStatus = "unset" | "set" | "invalid";
+
+function checkFileProcessing(env: Env): {
+  item: LaunchCheckItem;
+  stepsLabel: string;
+  caps: ReadonlySet<FileCapability>;
+  publicAssetStatus: PublicAssetUrlStatus;
+} {
+  const parsed = parseFileProcessingSteps(env.FILE_PROCESSING);
+  const rawPublicAssetUrl =
+    env.PUBLIC_ASSET_BASE_URL === "" ? undefined : env.PUBLIC_ASSET_BASE_URL;
+  const publicAssetStatus: PublicAssetUrlStatus =
+    rawPublicAssetUrl === undefined
+      ? "unset"
+      : HTTPS_URL_SCHEMA.safeParse(rawPublicAssetUrl).success
+        ? "set"
+        : "invalid";
+
+  const hasWebStorage =
+    presence(env, "R2_ACCOUNT_ID") === "set" &&
+    presence(env, "R2_BUCKET") === "set" &&
+    presence(env, "R2_WEB_ACCESS_KEY_ID") === "set" &&
+    presence(env, "R2_WEB_SECRET_ACCESS_KEY") === "set";
+  const stepsValid =
+    parsed.invalidCount === 0 && parsed.dependencyErrors.length === 0;
+  const caps = fileCapabilities({
+    appEnv: "production",
+    processing: {
+      storage: hasWebStorage,
+      steps: stepsValid ? parsed.steps : [],
+    },
+  });
+
+  const problems: string[] = [];
+  if (parsed.invalidCount > 0) {
+    problems.push(
+      `FILE_PROCESSING has ${parsed.invalidCount} unknown step(s) (allowed: ${FILE_PROCESSING_STEPS.join(", ")})`
+    );
+  }
+  for (const depError of parsed.dependencyErrors) {
+    problems.push(`FILE_PROCESSING: ${depError}`);
+  }
+  if (publicAssetStatus === "invalid") {
+    problems.push("PUBLIC_ASSET_BASE_URL must be an https:// URL");
+  }
+
+  const stepsLabel = !stepsValid
+    ? "invalid"
+    : parsed.steps.length > 0
+      ? parsed.steps.join(",")
+      : "off";
+  const fileProcessingItemStatus = !stepsValid
+    ? "invalid"
+    : parsed.steps.length > 0
+      ? parsed.steps.join(",")
+      : "off (default)";
+  const publicAssetItemStatus =
+    publicAssetStatus === "unset"
+      ? "unset (public images off)"
+      : publicAssetStatus;
+  const activeCaps = ALL_CAPABILITIES.filter((cap) => caps.has(cap));
+
+  return {
+    stepsLabel,
+    caps,
+    publicAssetStatus,
+    item: {
+      id: "file_processing",
+      label: "File processing & public asset URL",
+      ok: problems.length === 0,
+      detail:
+        problems.length > 0
+          ? problems.join("; ")
+          : `FILE_PROCESSING=${fileProcessingItemStatus}, PUBLIC_ASSET_BASE_URL=${publicAssetItemStatus}`,
+      items: [
+        { name: "FILE_PROCESSING", status: fileProcessingItemStatus },
+        { name: "PUBLIC_ASSET_BASE_URL", status: publicAssetItemStatus },
+        {
+          name: "fileCapabilities (active)",
+          status:
+            activeCaps.length > 0
+              ? activeCaps.join(", ")
+              : "none (fail-closed)",
+        },
+        { name: "video / essay_pdf", status: "disabled in production" },
+      ],
+    },
+  };
+}
+
 function checkCspMode(env: Env): { item: LaunchCheckItem; mode: CspMode } {
   const raw = trimmed(env, "CSP_MODE");
   const invalid =
@@ -702,6 +799,11 @@ function collectLaunchSwitches(
     scope: ResendEmailScope;
     hasCustomFrom: boolean;
     ready: boolean;
+  },
+  files: {
+    stepsLabel: string;
+    caps: ReadonlySet<FileCapability>;
+    publicAssetStatus: PublicAssetUrlStatus;
   }
 ): Record<string, string | boolean> {
   const switches: Record<string, string | boolean> = {};
@@ -713,27 +815,11 @@ function collectLaunchSwitches(
         : String(resolved.value);
   }
 
-  const parsedFileProcessing = parseFileProcessingSteps(env.FILE_PROCESSING);
-  switches["FILE_PROCESSING"] =
-    parsedFileProcessing.steps.length > 0
-      ? parsedFileProcessing.steps.join(",")
-      : "off";
-
-  const hasWebStorage =
-    presence(env, "R2_ACCOUNT_ID") === "set" &&
-    presence(env, "R2_BUCKET") === "set" &&
-    presence(env, "R2_WEB_ACCESS_KEY_ID") === "set" &&
-    presence(env, "R2_WEB_SECRET_ACCESS_KEY") === "set";
-  const caps = fileCapabilities({
-    appEnv: "production",
-    processing: {
-      storage: hasWebStorage,
-      steps: parsedFileProcessing.steps,
-    },
-  });
+  switches["FILE_PROCESSING"] = files.stepsLabel;
   for (const cap of ALL_CAPABILITIES) {
-    switches[`fileCapabilities.${cap}`] = caps.has(cap);
+    switches[`fileCapabilities.${cap}`] = files.caps.has(cap);
   }
+  switches["PUBLIC_ASSET_BASE_URL"] = files.publicAssetStatus;
 
   switches["RESEND_EMAIL_SCOPE"] = email.scope;
   switches["RESEND_FROM"] = email.hasCustomFrom ? "custom" : "default";
@@ -786,6 +872,7 @@ export async function runLaunchCheck({
     hasCustomFrom,
     ready: emailReady,
   } = checkEmailProvider(env);
+  const fileProcessing = checkFileProcessing(env);
   const offsiteBackup = checkOffsiteBackup(env);
   const { item: cspCheck, mode: effectiveCspMode } = checkCspMode(env);
 
@@ -797,15 +884,22 @@ export async function runLaunchCheck({
     smsDlt,
     emailProvider,
     sandboxSnapshots,
+    fileProcessing.item,
     offsiteBackup,
     cspCheck,
   ];
   const blockers = checks.filter((check) => !check.ok).length;
-  const switches = collectLaunchSwitches(settingsMap, env, effectiveCspMode, {
-    scope: emailScope,
-    hasCustomFrom,
-    ready: emailReady,
-  });
+  const switches = collectLaunchSwitches(
+    settingsMap,
+    env,
+    effectiveCspMode,
+    {
+      scope: emailScope,
+      hasCustomFrom,
+      ready: emailReady,
+    },
+    fileProcessing
+  );
 
   return {
     ok: blockers === 0,

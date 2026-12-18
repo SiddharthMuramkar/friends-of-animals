@@ -46,21 +46,28 @@ it("hides Prepare share image when stamping is off and shows it when stamping is
   expect(visibleText(whenOff)).toContain("Verify certificate");
   expect(visibleText(whenOff)).not.toContain("Prepare share image");
 
-  const localCanStamp = canProcess({ appEnv: "local" }, "stamping");
-  expect(localCanStamp).toBe(true);
+  const prodStampingEnabled = canProcess(
+    {
+      appEnv: "production",
+      processing: { storage: true, steps: ["scan", "images", "stamping"] },
+    },
+    "stamping"
+  );
+  expect(prodStampingEnabled).toBe(true);
 
   const whenOn = await renderHtml(
     <CertificatesView
       rows={target}
-      canPrepareShare={localCanStamp}
+      canPrepareShare={prodStampingEnabled}
       prepareShare={noopPrepare}
     />
   );
   expect(visibleText(whenOn)).toContain("Prepare share image");
 
   // Once a share image already exists, its download link remains available.
+  const prodApp = h.as(adult);
   expect(
-    await h.as(adult).requestCertificateShare({ certificateId: mine!.id })
+    await prodApp.requestCertificateShare({ certificateId: mine!.id })
   ).toMatchObject({ ok: true });
   await h.drain();
   const readyRow = (await h.as(adult).listMyCertificates()).find(

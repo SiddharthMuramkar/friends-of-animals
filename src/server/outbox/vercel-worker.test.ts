@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 
+import { createApp } from "@/server/app";
 import { outbox } from "@/server/db/schema";
 import type { StampProcessor } from "@/server/ports/media";
 import { SEED_ACCOUNTS } from "@/server/seed/accounts";
@@ -158,7 +159,7 @@ it("keeps certificates behind their independent media storage and snapshot gate"
   ]).toEqual([]);
 });
 
-it("gates stamping behind media storage, a StampProcessor and the stamping capability (off in production)", () => {
+it("gates stamping behind media storage, a StampProcessor and FILE_PROCESSING=scan,images,stamping in production", () => {
   const r2 = {
     accountId: "0123456789abcdef0123456789abcdef",
     accessKeyId: "media-key",
@@ -167,41 +168,56 @@ it("gates stamping behind media storage, a StampProcessor and the stamping capab
   };
   const images = { processImage: vi.fn() };
   const stamping: StampProcessor = { stampImage: vi.fn() };
-  const fileProcessing = ["scan", "images"] as const;
 
-  // Production defaults keep stamping off even with storage and a StampProcessor.
-  expect([
-    ...mediaCapabilities({ r2, fileProcessing }, images, stamping),
-  ]).toEqual(["storage"]);
-  expect(
-    runnableHandlers(
-      "media",
-      mediaCapabilities({ r2, fileProcessing }, images, stamping)
-    )
-  ).not.toContain("stamping.render");
+  // Production defaults keep stamping off unless scan, images and stamping are all set.
+  for (const steps of [
+    [],
+    ["scan"],
+    ["scan", "images"],
+    ["stamping"],
+    ["scan", "stamping"],
+    ["images", "stamping"],
+  ] as const) {
+    const caps = mediaCapabilities(
+      { r2, fileProcessing: steps },
+      images,
+      stamping
+    );
+    expect(caps.has("stamping")).toBe(false);
+    expect(runnableHandlers("media", caps)).not.toContain("stamping.render");
+  }
 
-  // With the stamping capability enabled, both R2 and a StampProcessor are required.
+  // With scan, images and stamping enabled in production, both R2 and a StampProcessor are required.
+  const fullSteps = ["scan", "images", "stamping"] as const;
   expect([
-    ...mediaCapabilities({ appEnv: "local", r2, fileProcessing }, images),
+    ...mediaCapabilities({ r2, fileProcessing: fullSteps }, images),
   ]).not.toContain("stamping");
   expect([
     ...mediaCapabilities(
-      { appEnv: "local", r2: undefined, fileProcessing },
+      { r2: undefined, fileProcessing: fullSteps },
       images,
       stamping
     ),
   ]).toEqual([]);
 
-  const enabled = mediaCapabilities(
-    { appEnv: "local", r2, fileProcessing },
+  const prodEnabled = mediaCapabilities(
+    { r2, fileProcessing: fullSteps },
     images,
     stamping
   );
-  expect(enabled.has("stamping")).toBe(true);
-  expect(runnableHandlers("media", enabled)).toContain("stamping.render");
+  expect(prodEnabled.has("stamping")).toBe(true);
+  expect(runnableHandlers("media", prodEnabled)).toContain("stamping.render");
+
+  const localEnabled = mediaCapabilities(
+    { appEnv: "local", r2, fileProcessing: [] },
+    images,
+    stamping
+  );
+  expect(localEnabled.has("stamping")).toBe(true);
+  expect(runnableHandlers("media", localEnabled)).toContain("stamping.render");
 });
 
-it("consumes stamping.render in the media worker when stamping is enabled and leaves it unclaimed when off", async () => {
+it("consumes stamping.render in the media worker when stamping is enabled in production and leaves it unclaimed when off", async () => {
   const h = await createHarness();
   await seedAuctionResults(h.deps);
   await seedCertificates(h.deps);
@@ -213,7 +229,30 @@ it("consumes stamping.render in the media worker when stamping is enabled and le
   // Isolate the media queue to the stamping.render delivery we are about to queue.
   await h.db.delete(outbox);
   expect(
-    await h.as(adult).requestCertificateShare({ certificateId: mine!.id })
+    await createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "images"] },
+      },
+    })
+      .as(adult)
+      .requestCertificateShare({ certificateId: mine!.id })
+  ).toEqual({ ok: false, error: "not_ready" });
+  expect(
+    await createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "images", "stamping"] },
+      },
+    })
+      .as(adult)
+      .requestCertificateShare({ certificateId: mine!.id })
   ).toMatchObject({ ok: true, status: "queued" });
 
   const r2 = {
@@ -253,9 +292,9 @@ it("consumes stamping.render in the media worker when stamping is enabled and le
       .where(eq(outbox.handler, "stamping.render"))
   ).toEqual([{ status: "pending", attempts: 0 }]);
 
-  // When stamping capability is enabled and a StampProcessor is provided, it processes the job.
+  // Production with FILE_PROCESSING=scan,images,stamping and a StampProcessor processes the job.
   const onCaps = mediaCapabilities(
-    { appEnv: "local", r2, fileProcessing: ["scan", "images"] },
+    { r2, fileProcessing: ["scan", "images", "stamping"] },
     undefined,
     stamping
   );
