@@ -1,4 +1,4 @@
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
@@ -7,8 +7,8 @@ import { Suspense } from "react";
 import { orSecondFactor } from "@/app/(auth)/auth/_lib/refusal";
 import { FormAlert, TextField } from "@/components/form";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
-import { Disclosure } from "@/components/site/disclosure";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { PhoneDisclosure } from "@/components/site/phone-disclosure";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -67,8 +67,14 @@ export default async function Page({
   );
 }
 
+const SEARCH_CARD =
+  "min-w-0 rounded-3xl border-2 border-border bg-surface shadow-warm lg:p-6";
+
 const ENTRY_CARD =
-  "min-w-0 rounded-2xl border-2 border-border bg-surface p-3.5 shadow-warm sm:rounded-3xl sm:p-5";
+  "min-w-0 rounded-2xl border-2 border-border bg-surface p-4 shadow-warm sm:rounded-3xl sm:p-6";
+
+/** Entries shown immediately on phones before the remaining items fold behind a toggle. */
+const INITIAL_PHONE_ENTRIES = 15;
 
 const LINK =
   "inline-flex min-h-6 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
@@ -141,11 +147,34 @@ async function Audit({ searchParams }: { searchParams: SearchParams }) {
               {t(filtered || filters.cursor ? "none" : "noneYet")}
             </p>
           ) : (
-            <ol className="mt-3 flex flex-col gap-3 sm:mt-4 sm:gap-4">
-              {result.entries.map((entry) => (
-                <Entry key={entry.id} entry={entry} />
-              ))}
-            </ol>
+            <>
+              <ol className="mt-3 flex flex-col gap-3 sm:mt-4 sm:gap-4">
+                {result.entries.slice(0, INITIAL_PHONE_ENTRIES).map((entry) => (
+                  <Entry key={entry.id} entry={entry} />
+                ))}
+              </ol>
+              {result.entries.length > INITIAL_PHONE_ENTRIES ? (
+                <PhoneDisclosure
+                  key={`${filters.cursor ?? ""}:${result.entries.length}`}
+                  className="mt-3 lg:mt-4"
+                  buttonClassName="rounded-2xl border-2 border-border bg-surface px-4 py-3 text-body shadow-warm"
+                  summary={t("moreEntries", {
+                    count: result.entries.length - INITIAL_PHONE_ENTRIES,
+                  })}
+                >
+                  <ol
+                    start={INITIAL_PHONE_ENTRIES + 1}
+                    className="mt-3 flex flex-col gap-3 lg:mt-0 lg:gap-4"
+                  >
+                    {result.entries
+                      .slice(INITIAL_PHONE_ENTRIES)
+                      .map((entry) => (
+                        <Entry key={entry.id} entry={entry} />
+                      ))}
+                  </ol>
+                </PhoneDisclosure>
+              ) : null}
+            </>
           )}
           <Pages filters={filters} nextCursor={result.nextCursor} />
         </section>
@@ -170,14 +199,12 @@ async function AuditSearch({
   return (
     // Block: before Safari 17 <search> is an unknown, inline element.
     <search aria-labelledby="audit-search" className="block min-w-0">
-      <Disclosure
-        open={open}
-        className="min-w-0 shadow-warm"
+      <PhoneDisclosure
+        key={String(open)}
+        defaultOpen={open}
+        className={SEARCH_CARD}
         summary={
-          <span
-            id="audit-search"
-            className="inline-flex items-center gap-2 text-lead font-bold text-ink"
-          >
+          <span className="inline-flex items-center gap-2 text-lead font-bold text-ink">
             <Search
               aria-hidden="true"
               className="size-4 shrink-0 text-ink-muted"
@@ -185,11 +212,17 @@ async function AuditSearch({
             <span>{t("filters.title")}</span>
           </span>
         }
+        desktopHeader={
+          <h2 id="audit-search" className="text-lead font-bold text-ink">
+            {t("filters.title")}
+          </h2>
+        }
+        panelClassName="max-lg:px-[min(1.25rem,8%)] max-lg:pt-1 max-lg:pb-5"
       >
         {/* A plain GET form: a new search starts from the newest entries. */}
         <form
           action={APP_ROUTES.adminAudit}
-          className="mt-2 flex flex-col gap-4"
+          className="mt-2 flex flex-col gap-4 lg:mt-4"
         >
           <TextField
             id="audit-person"
@@ -237,7 +270,7 @@ async function AuditSearch({
             ) : null}
           </div>
         </form>
-      </Disclosure>
+      </PhoneDisclosure>
     </search>
   );
 }
@@ -279,28 +312,28 @@ async function Entry({ entry }: { entry: AuditEntryView }) {
       <p>{t("nothing")}</p>
     ) : (
       // Wraps and scrolls on its own: a long value never widens the page.
-      <pre className="max-w-full overflow-x-auto rounded-xl bg-surface-muted p-2.5 font-mono text-xs whitespace-pre-wrap wrap-anywhere text-ink sm:p-3 sm:text-sm">
+      <pre className="max-w-full overflow-x-auto font-mono text-sm whitespace-pre-wrap wrap-anywhere text-ink max-lg:rounded-xl max-lg:bg-surface-muted max-lg:p-2.5 max-lg:text-xs">
         {text}
       </pre>
     );
 
   return (
     <li className={ENTRY_CARD}>
-      <p className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <code className="min-w-0 font-mono text-sm font-semibold text-ink wrap-anywhere sm:text-body">
+      <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1 max-lg:justify-between">
+        <code className="min-w-0 font-mono font-semibold text-ink wrap-anywhere max-lg:text-sm">
           {entry.action}
         </code>
         <time
           dateTime={entry.occurredAt.toISOString()}
-          className="text-xs text-ink-muted sm:text-sm"
+          className="text-ink-muted max-lg:text-xs"
         >
           {format.dateTime(entry.occurredAt, "longDateTime")}
         </time>
       </p>
-      <dl className="mt-2.5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm sm:mt-3 sm:gap-x-4 sm:gap-y-2 sm:text-body [&_dt]:font-semibold [&_dt]:text-ink-muted">
+      <dl className="mt-2.5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm lg:mt-4 lg:gap-x-4 lg:gap-y-3 lg:text-body [&_dt]:font-semibold [&_dt]:text-ink max-lg:[&_dt]:text-ink-muted">
         <dt>{t("who")}</dt>
         <dd className="min-w-0 text-ink wrap-anywhere">
-          <span>{who}</span>
+          <p className="inline lg:block">{who}</p>
           {actor.userId ? (
             <>
               {" "}
@@ -315,7 +348,9 @@ async function Entry({ entry }: { entry: AuditEntryView }) {
         </dd>
         <dt>{t("entity")}</dt>
         <dd className="min-w-0 text-ink wrap-anywhere">
-          <span>{t("entityValue", { type: entity.type, id: entity.id })}</span>
+          <p className="inline lg:block">
+            {t("entityValue", { type: entity.type, id: entity.id })}
+          </p>
           {entity.type === "user" && entity.id !== actor.userId ? (
             <>
               {" "}
@@ -329,16 +364,12 @@ async function Entry({ entry }: { entry: AuditEntryView }) {
           ) : null}
         </dd>
       </dl>
-      <details className="mt-2.5 min-w-0 border-t border-border pt-1 sm:mt-3">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-2 py-2 text-sm font-semibold text-link hover:bg-surface-muted hover:text-link-hover active:bg-surface-muted [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0">{t("details")}</span>
-          {/* Its own <details> only: group-open would match an open parent. */}
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 text-ink-muted transition-transform duration-200 [details[open]>summary>&]:rotate-180"
-          />
-        </summary>
-        <dl className="mt-2 grid min-w-0 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)] sm:text-body [&_dt]:font-semibold [&_dt]:text-ink">
+      <PhoneDisclosure
+        className="mt-2.5 min-w-0 max-lg:border-t max-lg:border-border max-lg:pt-1 lg:mt-3"
+        buttonClassName="rounded-xl px-2 py-2 text-sm text-link hover:text-link-hover"
+        summary={t("details")}
+      >
+        <dl className="mt-2 grid min-w-0 gap-x-4 gap-y-2.5 text-sm sm:grid-cols-[auto_minmax(0,1fr)] lg:mt-0 lg:gap-y-3 lg:text-body [&_dt]:font-semibold [&_dt]:text-ink">
           {change.kind === "grants" ? (
             <>
               {change.added.length > 0 ? (
@@ -381,7 +412,7 @@ async function Entry({ entry }: { entry: AuditEntryView }) {
             </>
           ) : null}
         </dl>
-      </details>
+      </PhoneDisclosure>
     </li>
   );
 }

@@ -7,8 +7,8 @@ import { Suspense } from "react";
 import { inputStyles } from "@/components/form";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
-import { Disclosure } from "@/components/site/disclosure";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { PhoneDisclosure } from "@/components/site/phone-disclosure";
 import { Section } from "@/components/site/section";
 import { messages } from "@/i18n/messages";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -55,7 +55,7 @@ export default async function Page({
 }
 
 const CARD =
-  "min-w-0 rounded-2xl border border-border bg-surface-muted p-4 sm:p-5";
+  "min-w-0 rounded-2xl border border-border bg-surface-muted p-4 sm:rounded-3xl sm:border-2 sm:bg-surface sm:p-5 sm:shadow-warm lg:p-6";
 
 async function Templates({ searchParams }: { searchParams: SearchParams }) {
   const actor = await currentActor();
@@ -101,7 +101,10 @@ async function Templates({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="mt-8 min-w-0">
       {/* Block: before Safari 17 <search> is an unknown, inline element. */}
-      <search aria-label={t("filter.landmark")} className="block min-w-0">
+      <search
+        aria-label={t("filter.landmark")}
+        className={cn("block min-w-0", !hasQuery && "lg:hidden")}
+      >
         <form
           method="get"
           action={APP_ROUTES.adminTemplates}
@@ -144,10 +147,13 @@ async function Templates({ searchParams }: { searchParams: SearchParams }) {
         </form>
       </search>
 
-      <section aria-labelledby="templates-list" className="mt-8 min-w-0">
+      <section
+        aria-labelledby="templates-list"
+        className={cn("mt-8 min-w-0", !hasQuery && "lg:mt-0")}
+      >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <SectionHeading id="templates-list" title={t("listTitle")} />
-          <p className="text-sm text-ink-muted">
+          <p className={cn("text-sm text-ink-muted", !hasQuery && "lg:hidden")}>
             {hasQuery
               ? t("list.filteredSummary", { count: matchedCount, query })
               : t("list.summary", {
@@ -162,12 +168,13 @@ async function Templates({ searchParams }: { searchParams: SearchParams }) {
             {t("list.empty", { query })}
           </p>
         ) : (
-          <ul className="mt-5 flex flex-col gap-3">
+          <ul className="mt-5 flex flex-col gap-3 lg:gap-8">
             {groups.map((group, index) => (
               <li key={`${group.id}-${query}`} className="min-w-0">
-                <Disclosure
-                  open={hasQuery || index === 0}
-                  className="min-w-0"
+                <PhoneDisclosure
+                  defaultOpen={hasQuery || index === 0}
+                  className="min-w-0 max-lg:rounded-3xl max-lg:border-2 max-lg:border-border max-lg:bg-surface"
+                  panelClassName="max-lg:px-[min(1.25rem,8%)] max-lg:pt-1 max-lg:pb-5"
                   summary={
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                       <span className="font-bold text-ink wrap-anywhere">
@@ -180,8 +187,20 @@ async function Templates({ searchParams }: { searchParams: SearchParams }) {
                       </span>
                     </span>
                   }
+                  desktopHeader={
+                    <p className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                      <span className="text-h4 font-bold text-ink wrap-anywhere">
+                        {group.label}
+                      </span>
+                      <span className="text-sm text-ink-muted">
+                        {t("list.groupCount", {
+                          count: group.templates.length,
+                        })}
+                      </span>
+                    </p>
+                  }
                 >
-                  <ul className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <ul className="mt-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:mt-0">
                     {group.templates.map((template) => {
                       const name = nameOr(keyNames, template.key);
                       return (
@@ -240,7 +259,7 @@ async function Templates({ searchParams }: { searchParams: SearchParams }) {
                       );
                     })}
                   </ul>
-                </Disclosure>
+                </PhoneDisclosure>
               </li>
             ))}
           </ul>

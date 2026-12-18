@@ -44,11 +44,19 @@ function valueNow(card: Locator): Locator {
 }
 
 async function openGroup(page: Page, name: string) {
-  const group = page.locator("details").filter({
-    has: page.locator("summary").getByText(name, { exact: true }),
-  });
-  if ((await group.getAttribute("open")) === null) {
-    await group.locator("summary").click();
+  await expect(
+    page.getByRole("heading", { name: "All settings" })
+  ).toBeVisible();
+  const button = page
+    .getByRole("region", { name: "All settings" })
+    .locator("button[aria-expanded]")
+    .filter({ has: page.getByText(name, { exact: true }) });
+  if (
+    (await button.isVisible()) &&
+    (await button.getAttribute("aria-expanded")) !== "true"
+  ) {
+    await button.click();
+    await expect(button).toHaveAttribute("aria-expanded", "true");
   }
 }
 

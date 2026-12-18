@@ -6,13 +6,14 @@ import { Suspense } from "react";
 
 import { TextField } from "@/components/form";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
-import { Disclosure } from "@/components/site/disclosure";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { PhoneDisclosure } from "@/components/site/phone-disclosure";
 import { Section } from "@/components/site/section";
 import { messages } from "@/i18n/messages";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { as, currentActor } from "@/server/app";
 import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
@@ -240,7 +241,10 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         className="mt-10"
       />
       {/* Block: before Safari 17 <search> is an unknown, inline element. */}
-      <search aria-label={t("search.region")} className="mt-5 block">
+      <search
+        aria-label={t("search.region")}
+        className={cn("mt-5 block", !hasQuery && "lg:hidden")}
+      >
         <form
           key={query}
           action={APP_ROUTES.adminSettings}
@@ -278,15 +282,16 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         ) : null}
       </search>
       {groups.length > 0 ? (
-        <ul className="mt-5 flex flex-col gap-3">
+        <ul className="mt-5 flex flex-col gap-3 lg:gap-5">
           {groups.map((group) => (
             <li
               key={hasQuery ? `${group.domain}:${query}` : group.domain}
               className="min-w-0"
             >
-              <Disclosure
-                open={hasQuery || undefined}
-                className="min-w-0"
+              <PhoneDisclosure
+                defaultOpen={hasQuery}
+                className="min-w-0 max-lg:rounded-3xl max-lg:border-2 max-lg:border-border max-lg:bg-surface"
+                panelClassName="max-lg:px-[min(1.25rem,8%)] max-lg:pt-1 max-lg:pb-5"
                 summary={
                   <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                     <span className="text-ink wrap-anywhere">
@@ -303,7 +308,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                   </span>
                 }
               >
-                <ul className="divide-y divide-border">
+                <ul className="max-lg:divide-y max-lg:divide-border lg:flex lg:flex-col lg:gap-5">
                   {group.items.map((setting) => {
                     // Every id in this setting's card starts with this, the
                     // heading's and the form's alike, so none can clash.
@@ -312,11 +317,11 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                     return (
                       <li
                         key={setting.key}
-                        className="min-w-0 py-5 first:pt-2 last:pb-0"
+                        className="min-w-0 max-lg:py-5 max-lg:first:pt-2 max-lg:last:pb-0"
                       >
                         <article
                           aria-labelledby={headingId}
-                          className="min-w-0"
+                          className="min-w-0 lg:rounded-3xl lg:border-2 lg:border-border lg:bg-surface lg:p-6 lg:shadow-warm"
                         >
                           <h3
                             id={headingId}
@@ -397,7 +402,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                     );
                   })}
                 </ul>
-              </Disclosure>
+              </PhoneDisclosure>
             </li>
           ))}
         </ul>

@@ -55,18 +55,24 @@ test("a staff admin reads the data inventory after signing in and passing their 
   await closeWorkspaceNavigation(page);
 
   const inventory = page.getByRole("region", { name: "Personal data fields" });
+  await expect(inventory).toBeVisible();
   const openTable = async (groupName: string, tableName: string) => {
-    const group = inventory.locator("details").filter({
-      has: page.locator("summary").getByText(groupName, { exact: true }),
-    });
-    await inventory
-      .locator("summary")
-      .filter({ has: page.getByText(groupName, { exact: true }) })
-      .press("Enter");
-    const table = group.locator("details").filter({
+    const groupButton = inventory
+      .locator("button[aria-expanded]")
+      .filter({ has: page.getByText(groupName, { exact: true }) });
+    if (
+      (await groupButton.isVisible()) &&
+      (await groupButton.getAttribute("aria-expanded")) !== "true"
+    ) {
+      await groupButton.click();
+      await expect(groupButton).toHaveAttribute("aria-expanded", "true");
+    }
+    const table = inventory.locator("details").filter({
       has: page.locator("summary").getByText(tableName, { exact: true }),
     });
-    await table.locator("summary").press("Enter");
+    if ((await table.getAttribute("open")) === null) {
+      await table.locator("summary").press("Enter");
+    }
     return table;
   };
 
@@ -110,6 +116,7 @@ test("a staff admin reads the data inventory after signing in and passing their 
   ).toBeVisible();
   await expectAccessibleInDark(page, PRIVACY);
 
+  await page.setViewportSize({ width: 390, height: 844 });
   await inventory
     .getByRole("searchbox", { name: "Filter tables or columns" })
     .fill("guardian_email_ciphertext");

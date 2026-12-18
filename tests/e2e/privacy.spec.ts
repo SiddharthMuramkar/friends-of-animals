@@ -52,29 +52,40 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     page.getByRole("link", { name: "Change the periods in the settings" })
   ).toHaveAttribute("href", SETTINGS);
   const inventory = page.getByRole("region", { name: "Personal data fields" });
-  const contactGroup = inventory.locator("details").filter({
-    has: page
-      .locator("summary")
-      .getByText("Contact and messages", { exact: true }),
-  });
-  await inventory
-    .locator("summary")
-    .filter({ has: page.getByText("Contact and messages", { exact: true }) })
-    .click();
-  const notes = contactGroup.locator("details").filter({
+  const contactGroupButton = inventory
+    .locator("button[aria-expanded]")
+    .filter({ has: page.getByText("Contact and messages", { exact: true }) });
+  if (
+    (await contactGroupButton.isVisible()) &&
+    (await contactGroupButton.getAttribute("aria-expanded")) !== "true"
+  ) {
+    await contactGroupButton.click();
+    await expect(contactGroupButton).toHaveAttribute("aria-expanded", "true");
+  }
+  const notes = inventory.locator("details").filter({
     has: page.locator("summary").getByText("contact_note", { exact: true }),
   });
-  await notes.locator("summary").click();
+  if ((await notes.getAttribute("open")) === null) {
+    await notes.locator("summary").click();
+  }
   await expect(
     notes.getByText("What staff noted while handling the message")
   ).toBeVisible();
 
   const openRetentionSettings = async () => {
-    const group = page.locator("details").filter({
-      has: page.locator("summary").getByText("Data retention", { exact: true }),
-    });
-    if ((await group.getAttribute("open")) === null) {
-      await group.locator("summary").click();
+    await expect(
+      page.getByRole("heading", { name: "All settings" })
+    ).toBeVisible();
+    const button = page
+      .getByRole("region", { name: "All settings" })
+      .locator("button[aria-expanded]")
+      .filter({ has: page.getByText("Data retention", { exact: true }) });
+    if (
+      (await button.isVisible()) &&
+      (await button.getAttribute("aria-expanded")) !== "true"
+    ) {
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
     }
   };
   await page
@@ -99,7 +110,15 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     await saveDays(newDays);
     await page.goto(PRIVACY);
     const policies = page.getByRole("region", { name: "Retention policies" });
-    await policies.locator("summary").click();
+    await expect(policies).toBeVisible();
+    const policiesToggle = policies.locator("button[aria-expanded]");
+    if (
+      (await policiesToggle.isVisible()) &&
+      (await policiesToggle.getAttribute("aria-expanded")) !== "true"
+    ) {
+      await policiesToggle.click();
+      await expect(policiesToggle).toHaveAttribute("aria-expanded", "true");
+    }
     await expect(
       policies
         .getByRole("row", { name: /Captured test messages/ })

@@ -9,6 +9,7 @@ import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Callout } from "@/components/site/callout";
 import { Disclosure } from "@/components/site/disclosure";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { PhoneDisclosure } from "@/components/site/phone-disclosure";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -179,8 +180,9 @@ async function Policies({ policies }: { policies: RetentionPolicyView[] }) {
         title={t("title")}
         lead={t("lead")}
       />
-      <Disclosure
-        className="mt-6 min-w-0"
+      <PhoneDisclosure
+        className="mt-6 min-w-0 max-lg:rounded-3xl max-lg:border-2 max-lg:border-border max-lg:bg-surface"
+        panelClassName="max-lg:px-[min(1.25rem,8%)] max-lg:pt-1 max-lg:pb-5"
         summary={
           <span className="flex flex-wrap items-baseline gap-x-3">
             <span>{t("toggle")}</span>
@@ -190,7 +192,10 @@ async function Policies({ policies }: { policies: RetentionPolicyView[] }) {
           </span>
         }
       >
-        <TableScroller captionId="privacy-policies-caption" className="mt-2">
+        <TableScroller
+          captionId="privacy-policies-caption"
+          className="mt-2 lg:mt-0"
+        >
           <table className="w-full text-left">
             <caption id="privacy-policies-caption" className="sr-only">
               {t("caption")}
@@ -231,7 +236,7 @@ async function Policies({ policies }: { policies: RetentionPolicyView[] }) {
             </tbody>
           </table>
         </TableScroller>
-      </Disclosure>
+      </PhoneDisclosure>
     </section>
   );
 }
@@ -388,7 +393,10 @@ async function Inventory({
         lead={t("lead")}
       />
       {/* Block: before Safari 17 <search> is an unknown, inline element. */}
-      <search aria-label={t("search.region")} className="mt-6 block min-w-0">
+      <search
+        aria-label={t("search.region")}
+        className={cn("mt-6 block min-w-0", !isSearching && "lg:hidden")}
+      >
         <form
           key={query}
           method="get"
@@ -443,9 +451,10 @@ async function Inventory({
         <ul key={query} className="mt-6 flex min-w-0 flex-col gap-3">
           {groups.map((group) => (
             <li key={group.key} className="min-w-0">
-              <Disclosure
-                open={isSearching}
-                className="min-w-0"
+              <PhoneDisclosure
+                defaultOpen={isSearching}
+                className="min-w-0 max-lg:rounded-3xl max-lg:border-2 max-lg:border-border max-lg:bg-surface"
+                panelClassName="max-lg:px-[min(1.25rem,8%)] max-lg:pt-1 max-lg:pb-5"
                 summary={
                   <span className="flex flex-wrap items-baseline gap-x-3">
                     <span className="wrap-anywhere">
@@ -457,11 +466,11 @@ async function Inventory({
                   </span>
                 }
               >
-                <ul className="mt-2 flex min-w-0 flex-col gap-3">
+                <ul className="mt-2 flex min-w-0 flex-col gap-3 lg:mt-0">
                   {group.tables.map(({ table, entries: tableEntries }) => (
                     <li key={table} className="min-w-0">
                       <Disclosure
-                        className="min-w-0 rounded-2xl"
+                        className="min-w-0 max-lg:rounded-2xl"
                         summary={
                           <span className="flex flex-wrap items-baseline gap-x-3">
                             <code className="font-mono text-ink wrap-anywhere">
@@ -518,7 +527,7 @@ async function Inventory({
                     </li>
                   ))}
                 </ul>
-              </Disclosure>
+              </PhoneDisclosure>
             </li>
           ))}
         </ul>

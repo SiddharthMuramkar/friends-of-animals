@@ -314,7 +314,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
                 <span className="block font-display text-base leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline group-active:underline sm:text-h4">
                   {tn(key)}
                 </span>
-                <span className="mt-1 block text-xs leading-snug text-ink-muted sm:mt-1.5 sm:text-body">
+                <span className="mt-1 block text-xs max-sm:leading-snug text-ink-muted sm:mt-1.5 sm:text-body">
                   {t(key)}
                 </span>
               </span>

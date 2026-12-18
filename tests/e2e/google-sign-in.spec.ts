@@ -55,14 +55,20 @@ test("an existing member can sign in through the Google fake", async ({
       .fill(totpCode(totpSecret, new Date()));
     await admin.getByRole("button", { name: "Continue" }).click();
     await expect(admin).toHaveURL(/\/admin\/settings$/);
+    await expect(
+      admin.getByRole("heading", { name: "All settings" })
+    ).toBeVisible();
 
-    const authGroup = admin.locator("details").filter({
-      has: admin
-        .locator("summary")
-        .getByText("Sign-in and access", { exact: true }),
-    });
-    if ((await authGroup.getAttribute("open")) === null) {
-      await authGroup.locator("summary").click();
+    const authGroupButton = admin
+      .getByRole("region", { name: "All settings" })
+      .locator("button[aria-expanded]")
+      .filter({ has: admin.getByText("Sign-in and access", { exact: true }) });
+    if (
+      (await authGroupButton.isVisible()) &&
+      (await authGroupButton.getAttribute("aria-expanded")) !== "true"
+    ) {
+      await authGroupButton.click();
+      await expect(authGroupButton).toHaveAttribute("aria-expanded", "true");
     }
     const card = admin.getByRole("article", { name: "Sign-in with Google" });
     const previous =
