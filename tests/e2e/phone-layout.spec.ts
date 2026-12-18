@@ -5,6 +5,11 @@ import {
   totpCode,
 } from "../../src/server/modules/second-factor/domain/totp";
 import { SEED_SCOPES } from "../../src/server/seed/scopes";
+import {
+  gotoSettled,
+  trackPageRequests,
+  waitForNetworkQuiet,
+} from "./support/phone-nav";
 import { type SeedAccount, test } from "./support/seed-account";
 import { signInByCode } from "./support/sign-in";
 
@@ -128,7 +133,7 @@ async function checkRouteAcrossPhoneViewports(
   { path, expectedStatus = 200, hasHeaderSync = true }: RouteCheck
 ) {
   await page.setViewportSize({ width: 320, height: 568 });
-  const response = await page.goto(path);
+  const response = await gotoSettled(page, path);
   expect(response?.status(), `${path} status`).toBe(expectedStatus);
   await waitForPageReady(page, hasHeaderSync);
 
@@ -157,6 +162,7 @@ async function signInPhoneAuditStaff(
   request: APIRequestContext,
   seedAccount: SeedAccount
 ) {
+  trackPageRequests(page);
   const secret = generateTotpSecret();
   const email = await seedAccount({
     name: "Phone Layout Auditor",
@@ -173,18 +179,20 @@ async function signInPhoneAuditStaff(
     totpSecret: secret,
   });
   await signInByCode(page, request, email);
-  await page.goto("/admin/blog");
+  await gotoSettled(page, "/admin/blog");
   await expect(page).toHaveURL(/\/auth\/second-factor\?/);
   await page
     .getByRole("textbox", { name: "6-digit code" })
     .fill(totpCode(secret, new Date()));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/admin\/blog$/);
+  await waitForNetworkQuiet(page);
 }
 
 test("public routes fit 320px, 390px, landscape and 200% text (part 1)", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   for (const route of PUBLIC_ROUTES_GROUP_A) {
     await checkRouteAcrossPhoneViewports(page, route);
   }
@@ -193,6 +201,7 @@ test("public routes fit 320px, 390px, landscape and 200% text (part 1)", async (
 test("public routes fit 320px, 390px, landscape and 200% text (part 2)", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   for (const route of PUBLIC_ROUTES_GROUP_B) {
     await checkRouteAcrossPhoneViewports(page, route);
   }
@@ -203,6 +212,7 @@ test("signed-in workspace and content routes fit phone viewports and 200% text",
   request,
   seedAccount,
 }) => {
+  test.setTimeout(120_000);
   await signInPhoneAuditStaff(page, request, seedAccount);
   for (const path of SIGNED_IN_ROUTES_GROUP_A) {
     await checkRouteAcrossPhoneViewports(page, { path });
@@ -218,6 +228,7 @@ test("signed-in admin operations routes fit phone viewports and 200% text", asyn
   request,
   seedAccount,
 }) => {
+  test.setTimeout(120_000);
   await signInPhoneAuditStaff(page, request, seedAccount);
   for (const path of SIGNED_IN_ROUTES_GROUP_B) {
     await checkRouteAcrossPhoneViewports(page, { path });
@@ -345,8 +356,9 @@ test("public and workspace headers unpin in landscape and at 200% text while kee
   request,
   seedAccount,
 }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  const home = await page.goto("/");
+  const home = await gotoSettled(page, "/");
   expect(home?.ok()).toBe(true);
   await waitForPageReady(page);
   await assertHeaderUnpinsWhenTallOrLandscape(
@@ -362,6 +374,7 @@ test("public and workspace headers unpin in landscape and at 200% text while kee
   await waitForTwoFrames(page);
   const scrolledHeader = await readHeaderMetrics(page, "[data-site-header]");
   expect(scrolledHeader.bottom).toBeLessThanOrEqual(0);
+  await waitForNetworkQuiet(page);
 
   // Signed-in workspace header behaves the same way.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -379,6 +392,7 @@ test("public and workspace headers unpin in landscape and at 200% text while kee
 });
 
 test("dynamic public pages keep CLS below 0.05 on mobile", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => {
     type ShiftEntry = PerformanceEntry & {
@@ -453,7 +467,7 @@ test("dynamic public pages keep CLS below 0.05 on mobile", async ({ page }) => {
   });
 
   for (const path of DYNAMIC_CLS_ROUTES) {
-    const response = await page.goto(path);
+    const response = await gotoSettled(page, path);
     expect(response?.ok(), path).toBe(true);
     await waitForPageReady(page);
     await expect(

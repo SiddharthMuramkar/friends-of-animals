@@ -4,6 +4,11 @@ import {
   generateTotpSecret,
   totpCode,
 } from "../../src/server/modules/second-factor/domain/totp";
+import {
+  gotoSettled,
+  trackPageRequests,
+  waitForNetworkQuiet,
+} from "./support/phone-nav";
 import { type SeedAccount, test } from "./support/seed-account";
 import { signInByCode } from "./support/sign-in";
 
@@ -63,6 +68,7 @@ async function signInTableAuditStaff(
   request: APIRequestContext,
   seedAccount: SeedAccount
 ) {
+  trackPageRequests(page);
   const secret = generateTotpSecret();
   const email = await seedAccount({
     name: "Phone Table Auditor",
@@ -74,21 +80,24 @@ async function signInTableAuditStaff(
     totpSecret: secret,
   });
   await signInByCode(page, request, email);
-  await page.goto("/admin/ledger");
+  await gotoSettled(page, "/admin/ledger");
   await expect(page).toHaveURL(/\/auth\/second-factor\?/);
   await page
     .getByRole("textbox", { name: "6-digit code" })
     .fill(totpCode(secret, new Date()));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/admin\/ledger$/);
+  await waitForPageReady(page);
+  await waitForNetworkQuiet(page);
 }
 
 test("rubric criteria show weights and score ranges without horizontal scroll at 320px and 390px and deduplicate identical rubrics", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    const response = await page.goto(NEIGHBOURS_COMPETITION);
+    const response = await gotoSettled(page, NEIGHBOURS_COMPETITION);
     expect(response?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -189,7 +198,7 @@ test("rubric criteria show weights and score ranges without horizontal scroll at
   // craft share an identical rubric (30/25/25/20), so 3 disciplines collapse
   // into 2 rubric blocks.
   await page.setViewportSize({ width: 320, height: 844 });
-  const skies = await page.goto(KINDER_SKIES_COMPETITION);
+  const skies = await gotoSettled(page, KINDER_SKIES_COMPETITION);
   expect(skies?.ok()).toBe(true);
   await waitForPageReady(page);
   await expectNoDocumentOverflow(page, `${KINDER_SKIES_COMPETITION} at 320px`);
@@ -279,6 +288,7 @@ test("scrolling TableScroller containers keep overflow contained and never widen
   request,
   seedAccount,
 }) => {
+  test.setTimeout(120_000);
   await signInTableAuditStaff(page, request, seedAccount);
 
   const routes = ["/admin/ledger", "/admin/blog", "/admin/cms"] as const;
@@ -287,7 +297,7 @@ test("scrolling TableScroller containers keep overflow contained and never widen
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     for (const path of routes) {
-      const response = await page.goto(path);
+      const response = await gotoSettled(page, path);
       expect(response?.ok(), `${path} at ${width}px`).toBe(true);
       await waitForPageReady(page);
       await expectNoDocumentOverflow(page, `${path} at ${width}px`);

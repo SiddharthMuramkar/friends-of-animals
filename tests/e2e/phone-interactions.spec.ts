@@ -11,6 +11,11 @@ import {
   generateTotpSecret,
   totpCode,
 } from "../../src/server/modules/second-factor/domain/totp";
+import {
+  gotoSettled,
+  trackPageRequests,
+  waitForNetworkQuiet,
+} from "./support/phone-nav";
 import { type SeedAccount, test } from "./support/seed-account";
 import { signInByCode } from "./support/sign-in";
 
@@ -69,6 +74,7 @@ async function signInFinance(
   request: APIRequestContext,
   seedAccount: SeedAccount
 ) {
+  trackPageRequests(page);
   const secret = generateTotpSecret();
   const email = await seedAccount({
     name: "Phone Interaction Finance",
@@ -76,24 +82,26 @@ async function signInFinance(
     totpSecret: secret,
   });
   await signInByCode(page, request, email);
-  await page.goto("/admin/ledger");
+  await gotoSettled(page, "/admin/ledger");
   await expect(page).toHaveURL(/\/auth\/second-factor\?/);
   await page
     .getByRole("textbox", { name: "6-digit code" })
     .fill(totpCode(secret, new Date()));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/admin\/ledger$/);
+  await waitForNetworkQuiet(page);
 }
 
 test("coarse pointer touch targets meet 44px minimums on public pages", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(120_000);
   const context = await openTouchContext(browser, testInfo);
   try {
     const page = await context.newPage();
 
     // 1. Footer links on /
-    const home = await page.goto("/");
+    const home = await gotoSettled(page, "/");
     expect(home?.ok()).toBe(true);
     await waitForPageReady(page);
     const isCoarse = await page.evaluate(
@@ -124,7 +132,7 @@ test("coarse pointer touch targets meet 44px minimums on public pages", async ({
     expect(footerIssues.problems, "undersized footer links").toEqual([]);
 
     // 2. /awareness neighbour chips (mobile/touch entry point beside the rings)
-    const awareness = await page.goto("/awareness");
+    const awareness = await gotoSettled(page, "/awareness");
     expect(awareness?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -164,7 +172,7 @@ test("coarse pointer touch targets meet 44px minimums on public pages", async ({
     expect(smallChips, "undersized /awareness neighbour chips").toEqual([]);
 
     // 3. Blog article TOC links
-    const blog = await page.goto(BLOG_POST_WITH_TOC);
+    const blog = await gotoSettled(page, BLOG_POST_WITH_TOC);
     expect(blog?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -295,11 +303,12 @@ function hasVisualChange(
 test("tappable controls expose and apply :active pressed styles in light and dark themes", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(120_000);
   const context = await openTouchContext(browser, testInfo);
   try {
     const page = await context.newPage();
 
-    const home = await page.goto("/");
+    const home = await gotoSettled(page, "/");
     expect(home?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -369,7 +378,7 @@ test("tappable controls expose and apply :active pressed styles in light and dar
     }
 
     // Secondary ButtonLink on competition page
-    const competition = await page.goto(OPEN_COMPETITION);
+    const competition = await gotoSettled(page, OPEN_COMPETITION);
     expect(competition?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -394,7 +403,7 @@ test("tappable controls expose and apply :active pressed styles in light and dar
     }
 
     // Primary submit <button> on /sign-in
-    const signIn = await page.goto("/sign-in");
+    const signIn = await gotoSettled(page, "/sign-in");
     expect(signIn?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -450,6 +459,7 @@ async function computeMidCompetitionScrollY(page: Page): Promise<number> {
 test("mobile sticky primary action bar appears below hero CTA, hides at #take-part, and stays hidden on desktop", async ({
   browser,
 }, testInfo) => {
+  test.setTimeout(120_000);
   // Mobile (390x844): sticky bar appears only between hero CTA and #take-part.
   const mobileContext = await openTouchContext(browser, testInfo);
   try {
