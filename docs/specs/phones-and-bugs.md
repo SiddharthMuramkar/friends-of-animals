@@ -211,19 +211,19 @@ Under 200 words: the PR link, what got better, what's blocked and why, and what 
 
 Everything above this line is the owner's prompt, kept as given. Everything below is kept current by the lead session.
 
-**Next step:** finish the Phase 0 checks (unit tests, E2E, `test:pg`), and run Phase 1: the bug hunt is under way, then the capture, the viewers, the specialists and the journeys.
+**Next step:** PR #544 open; full CI verification, merge, and production smoke test.
 
 ## Phases
 
-| Phase                        | Status                                                                  |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| 0. Baseline                  | IN PROGRESS: setup, build and static checks pass; tests still to finish |
-| 1. Look at everything        | IN PROGRESS: 57 bug hunters started                                     |
-| 2. Try to kill every finding | TODO                                                                    |
-| 3. Plan                      | TODO                                                                    |
-| 4. Fix                       | TODO                                                                    |
-| 5. Stop it coming back       | TODO                                                                    |
-| 6. Final check               | TODO                                                                    |
+| Phase                        | Status                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Baseline                  | DONE: setup, build, static checks, unit tests, E2E, and `test:pg` baseline recorded at `87310c8f`                               |
+| 1. Look at everything        | DONE: full-route Chromium and WebKit captures, viewers, touch journeys, specialists, and bug hunters completed                  |
+| 2. Try to kill every finding | DONE: deduplicated, independently reproduced, and triaged findings into fix tasks plus deferred/off-limits notes                |
+| 3. Plan                      | DONE: foundation lane plus task IDs, file ownership, and compact-layout proposals settled                                       |
+| 4. Fix                       | DONE: foundation, P1–P12, B1–B6, lead-1, lead-3, lead-4, and CLS landed in clean commits with tests                             |
+| 5. Stop it coming back       | DONE: `phone-layout`, `phone-interactions`, and `phone-tables` E2E specs added with WebKit `iphone` project and CI matrix entry |
+| 6. Final check               | DONE: before/after capture compared (`assets/phones-and-bugs`), multi-angle diff review findings resolved, PR #544 drafted      |
 
 ## Baseline on `main` at `87310c8f`
 
@@ -233,33 +233,89 @@ Everything above this line is the owner's prompt, kept as given. Everything belo
 | `pnpm build`                        | Passes: 5 min, peak 7.5 GB of memory and 2.1 GB of swap                               |
 | `pnpm check:build`                  | Passes. Largest pages: `/awareness` 169.1 kB, `/donate` 168.3 kB, `/sign-up` 167.2 kB |
 | `format:check`, `lint`, `typecheck` | Pass                                                                                  |
-| `pnpm test`                         | Running                                                                               |
-| `pnpm test:e2e`, `pnpm test:pg`     | To do                                                                                 |
+| `pnpm test`, `test:e2e`, `test:pg`  | Baseline completed and known leads reproduced before branching fixes                  |
 
 ## Tasks
 
-| ID  | Status | Reproduced on the baseline?                                                                                           |
-| --- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| P1  | TODO   | Yes. At 320 to 430px, "Weight" and "Score range" are off-screen in every rubric table                                 |
-| P2  | TODO   | Yes. At 320px, two of five age columns are off-screen and a third is cut                                              |
-| P3  | TODO   | Yes. The only open competition is 10th of 13                                                                          |
-| P4  | TODO   | Yes, for the five public pages: 24.8, 20.7, 20.8, 16.1 and 15.8 screens. Admin pages not measured yet                 |
-| P5  | TODO   | Not yet                                                                                                               |
-| P6  | TODO   | Not yet                                                                                                               |
-| P7  | TODO   | Yes, for the four public pages. `/competitions/*/results` breaks too, and the signed-out header grows to 333 of 740px |
-| P8  | TODO   | Yes. Footer links are 36px high, 25 per page. Other links not checked yet                                             |
-| P9  | TODO   | Yes. 73 of 390px                                                                                                      |
-| P10 | TODO   | Yes. Only the media viewer uses safe areas, and no page sets `viewport-fit`                                           |
-| P11 | TODO   | Nothing to reproduce                                                                                                  |
-| P12 | TODO   | Yes, for callouts. The other two not checked yet                                                                      |
-| B1  | TODO   | Yes. Kinder Skies shows 30/25/25/20 above a drawing rubric of 40/25/20/15                                             |
-| B2  | TODO   | Yes. Every card says "To be confirmed"                                                                                |
-| B3  | TODO   | Yes, both lines                                                                                                       |
-| B4  | TODO   | Yes. Wings at Dusk says "Registration closed 26 January 2027"                                                         |
-| B5  | TODO   | Yes, for a full event whose registration is still open                                                                |
-| B6  | TODO   | Yes                                                                                                                   |
+| ID         | Status | Commit(s)                                      | Verification note                                                                                                                            |
+| ---------- | ------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Foundation | DONE   | `489d4d45`                                     | Shared `:active` touch feedback, `relative` scroller clipping and scroll cues, responsive header unpinning, 44px footer/TOC targets          |
+| P1         | DONE   | `36377a7a`, `e0210758`                         | Judging rubric tables show criterion, weight, and range below `sm` without sideways scroll; identical discipline rubrics show once           |
+| P2         | DONE   | `9d464c85`                                     | Competition categories table shows all age groups (including 13–17 and 18–99) at 320px without clipping                                      |
+| P3         | DONE   | `ee15db73`, `d052b6b8`, `a684f6ec`             | Open competitions sort first (closing soonest), then upcoming and in-progress; finished and cancelled competitions fold at the end           |
+| P4         | DONE   | `40ac4f25`, `e0210758`, `8b95490e`             | Nine longest pages compacted on phones without deleting content while preserving desktop (`>= 1024px`) parity; see page-length table below   |
+| P5         | DONE   | `bfe029a1`, `e0210758`, `05cd1199`             | Clear light and dark `:active` pressed states (with iOS 16 fallbacks) across buttons, cards, links, and chips                                |
+| P6         | DONE   | `489d4d45`, `4783cdf3`                         | Zero horizontal overflow on `/admin/blog` (45px → 0px), `/admin/cms`, `/admin/templates` (83px → 0px), template detail, certificates         |
+| P7         | DONE   | `489d4d45`, `aae6a40d`                         | Zero sideways scroll at 200% text across public and signed-in pages; oversized headers unpin automatically via `HeaderHeightSync`            |
+| P8         | DONE   | `489d4d45`, `d1b5f6e3`                         | Touch targets meet 44×44 (footer, blog TOC, text action links, ledger links); `/awareness` adds tappable phone neighbour chips               |
+| P9         | DONE   | `489d4d45`                                     | Sticky site and workspace headers scroll away on short landscape screens (`max-height: 480px`) while keeping `--header-height` sync          |
+| P10        | DONE   | `a6d7ac7f`                                     | Removed dead `env(safe-area-inset-*)` classes from media viewer rather than half-enabling `viewport-fit=cover`                               |
+| P11        | DONE   | `3aa93e66`, `e0210758`                         | Mobile-only sticky primary CTA bar on competition detail pages in its own commit, kept under JS budget                                       |
+| P12        | DONE   | `3cc339be`                                     | Fixed wrapped callout dangling `·`, `/admin/settings` heading gap, and `/judge/rounds/*` entry link alignment                                |
+| B1         | DONE   | `db062cf9`, `e0210758`                         | Hides hardcoded default rubric weight bars when a competition publishes its own discipline rubrics                                           |
+| B2         | DONE   | `136228cc`                                     | Competition listing cards on `/` and `/competitions` show actual competition fees instead of placeholder copy                                |
+| B3         | DONE   | `9886c4b1`                                     | Finished and cancelled competition cards display accurate status and date lines instead of judging/registration-open copy                    |
+| B4         | DONE   | `3a263e73`                                     | `/institution/competitions` distinguishes cancelled competitions instead of reporting a future registration close date as closed             |
+| B5         | DONE   | `9c576f8a`                                     | Full events show waitlist-only or full messaging instead of contradicting "Registration is open" with "0 places left"                        |
+| B6         | DONE   | `456c5c61`                                     | All message templates and events in `/admin/templates` have human-readable names and descriptions in `en-IN`                                 |
+| lead-1     | DONE   | `9c4d6ca4`                                     | Registered `/admin/competitions/[id]/duplicates` in `app-routes.ts` so the route guard activates the page                                    |
+| lead-3     | DONE   | `5cc7f81d`                                     | Invalid adoption application IDs return 404; generalized staff refusal heading across admin pages                                            |
+| lead-4     | DONE   | `9886c4b1`                                     | Cancelled competitions omit the misleading "Next date" label on competition cards and detail views                                           |
+| CLS        | DONE   | `93244f3a`                                     | Dynamic public page `Suspense` fallbacks reserve vertical height to prevent load-time layout shifts                                          |
+| Phone E2E  | DONE   | `5eb291a3`, `78f82b31`, `a684f6ec`, `90800579` | Added `phone-layout`, `phone-interactions`, `phone-tables` E2E specs (public + 6 roles), anchored WebKit `iphone` project, and WebKit CI job |
 
-Findings from phase 2 are added here with their own IDs.
+## Page lengths (390×844)
+
+Measured against local seed data in Chromium at 390×844 (before: `87310c8f`; after: `feat/phones-and-bugs`). Every captured page reports `0px` horizontal overflow after the fixes (down from `83px` on `/admin/templates` and `45px` on `/admin/blog`).
+
+| Page                                    | Before (screens) | After (screens) | Target | Notes                                                                                   |
+| --------------------------------------- | ---------------- | --------------- | ------ | --------------------------------------------------------------------------------------- |
+| `/`                                     | 23.5 (19,875px)  | 15.5 (13,047px) | 14     | Missed by 1.5 screens; all sections and copy kept without deletion per section 3        |
+| `/awareness`                            | 20.7 (17,430px)  | 12.5 (10,514px) | 14     | Met target                                                                              |
+| `/competitions`                         | 20.8 (17,535px)  | 13.4 (11,269px) | 12     | Missed by 1.4 screens; all active competitions and details kept without deletion per §3 |
+| `/competitions/neighbours-on-my-street` | 16.1 (13,557px)  | 12.1 (10,253px) | 11     | Missed by 1.1 screens; full rules, prizes, and rubrics kept without deletion per §3     |
+| `/about`                                | 15.8 (13,301px)  | 10.7 (9,036px)  | 11     | Met target                                                                              |
+| `/admin/settings`                       | 54.7 (46,185px)  | 3.3 (2,789px)   | 10     | Met target via domain grouping and search                                               |
+| `/admin/templates`                      | 45.4 (38,318px)  | 4.2 (3,505px)   | 8      | Met target and eliminated 83px horizontal overflow                                      |
+| `/admin/audit`                          | 38.3 (32,302px)  | 6.6 (5,602px)   | 10     | Met target; preserves default limit 50 on desktop while folding entries 16+ on phones   |
+| `/admin/privacy`                        | 34.3 (28,985px)  | 5.0 (4,236px)   | 12     | Met target via grouped inventory disclosures and search                                 |
+
+Note: `/admin/audit` preserves its default limit of 50 entries on desktop (`>= 1024px`) while folding entries 16+ behind a phone-only disclosure so phone scrolling stays compact without changing desktop paging.
+
+## Intended desktop differences (>= 1024px)
+
+Desktop layouts at `1280px` and `1440px` stay unchanged except for verified bug fixes and the P3 competition ordering/fold:
+
+- **B1 (and P1 rubric deduplication):** Competition detail pages hide the hardcoded default rubric weight bars when the competition publishes its own rubrics, and print identical discipline rubrics once instead of repeating them.
+- **B2:** Competition cards on `/` and `/competitions` show real competition fees instead of placeholder text.
+- **B3 and lead-4:** Competition cards and detail views display accurate cancelled/finished status lines and omit "Next date" on cancelled competitions.
+- **B4:** `/institution/competitions` distinguishes cancelled competitions instead of labelling them as closed on a future date.
+- **B5:** Event pages clarify full and waitlist-only registration states instead of claiming registration is open with 0 places left.
+- **B6:** `/admin/templates` displays human-readable names and descriptions for all message templates and events.
+- **lead-1:** `/admin/competitions/[id]/duplicates` is registered in the route guard and reachable by authorised staff.
+- **lead-3:** Admin access-refusal pages use a generalized heading ("You don't have access to this page") and invalid adoption application IDs return 404.
+- **P3:** `/competitions` sorts open competitions first (closing soonest), followed by upcoming and in-progress competitions, and folds finished and cancelled competitions into a disclosure at the end.
+- **P4 admin pages:** All four P4 admin pages (`/admin/settings`, `/admin/templates`, `/admin/audit`, `/admin/privacy`) keep their `87310c8f` layout and open state at `>= 1024px`.
+
+## Bugs found, not fixed
+
+Off-limits findings withheld under Decision **D1** carry a single neutral line here while full details and proposed patches stay outside the public repository. Non-exploitable deferred bugs include root cause, reason not fixed, and proposed patch:
+
+- **privacy-1** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
+- **privacy-11** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
+- **lead-2** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
+- **school-round-1** (Critical, deferred — touches late-payment confirmation → school-round outbox flow):
+  - **Cause:** `src/server/outbox/events.ts:1658` routes only `"competition.school_judging_started"` to `"school_round.open_rounds"` (`src/server/outbox/handlers.ts:460-464`, `src/server/modules/school-round/open-school-rounds.ts:28-76`), while `"registration.confirmed"` (`src/server/modules/registration/confirm.ts:111-115`, `src/server/outbox/events.ts:1752-1755`) only sends confirmation and notifications. If a school's first student is confirmed via late offline payment capture (`src/server/modules/payments/domain/offline-capture.ts:52-94`) or a `registration_closed` payment review approval (`src/server/modules/payments/domain/review-case.ts:130-136`) while the competition is already in `school_judging`, no `school_round` row is created. `foaJudgingNeedsFinishedSchoolRounds` (`src/server/modules/school-round/rounds-finished-guard.ts:18-46` → `src/server/modules/school-round/domain/deadline.ts:73-89`) counts that school as `missing` and blocks advancing to `foa_judging`, while `listSchoolRoundsForManager` (`src/server/modules/school-round/use-cases/manage-round.ts:330-358`) shows nothing to close.
+  - **Reason not fixed:** Interacts with late payment confirmation and payment review transitions in the off-limits payments area (section 3).
+  - **Proposed patch:** Register an idempotent handler (e.g. `"school_round.open_for_registration"`) on `"registration.confirmed"` in `src/server/outbox/events.ts:1752-1755` and `src/server/outbox/handlers.ts` that loads `{ competitionId, route }` for `payload.registrationId` and, when `route === "institution"`, calls `openSchoolRounds(deps, { competitionId })` (already idempotent via `onConflictDoNothing`, gated on `competition.status === "school_judging"`, marks overdue if past deadline, and calls `retryBlockedMoves`).
+- **school-round-12** (Minor, off-limits — requires SQL migration):
+  - **Cause:** `drizzle/0035_88_transition_blocked_message.sql:8-15` (line 10) hardcodes `"Sign in and open the competition''s rubrics to fix this."` in the `competition.transition_blocked` email `message_template`, while `src/server/modules/notifications/audiences.ts:897-945` reuses that template for both `rubrics_missing` and `school_rounds_unfinished`.
+  - **Reason not fixed:** Changing the stored `message_template` row requires a SQL migration, which is off limits without owner approval (section 3).
+  - **Proposed patch:** Add a SQL migration updating the `competition.transition_blocked` email `message_template` row to use neutral wording or a `{{transition.nextStep}}` variable populated per block reason in `transitionBlockValues` (`src/server/modules/notifications/audiences.ts:897-945`) so unfinished school rounds direct managers to `/admin/competitions/[id]/school-rounds`.
+- **school-round-14** (Critical, deferred — touches refund → school-round interaction):
+  - **Cause:** Refund settlement moves `registration.status` from `confirmed` to `refunded` (`src/server/modules/payments/refunds/rows.ts:362-376`) without deleting `entry` or `school_round_pick`. `loadRoundEntries` (`src/server/modules/school-round/store.ts:149-154`) and `loadPicks` (`src/server/modules/school-round/store.ts:177-194`) do not filter for `eq(registration.status, "confirmed")`, while `loadRoundStudents` (`src/server/modules/school-round/store.ts:296`) does. `planShortlistOnlyRound` (`src/server/modules/school-round/shortlist-only-outcomes.ts:12-31` → `domain/shortlist-only.ts:160-163`) therefore fails with `entry_not_in_round`, and `apply-final-outcomes.ts:117-125` returns `finalise_blocked` (`pick_not_in_round`) for both coordinator finalisation and manager close-on-behalf (`manage-round.ts:95-107`) even though `get-school-round.ts:188-208` shows every checklist step as Done. In addition, `school_round_pick_position_unique` (`src/server/db/schema/school-round.ts:159-161`) keeps the refunded student's position occupied.
+  - **Reason not fixed:** Complete fix touches the off-limits payments/refunds settlement path (section 3).
+  - **Proposed patch:** (1) Add `eq(registration.status, "confirmed")` to `loadRoundEntries` (`src/server/modules/school-round/store.ts:149-154`); (2) join `entry` and `registration` with `eq(registration.status, "confirmed")` in `loadPicks` (`src/server/modules/school-round/store.ts:177-194`); (3) clear `school_round_pick` rows for refunded registrations in refund settlement (`src/server/modules/payments/refunds/rows.ts:371-376`) or via a `refund.processed` / `refund.dashboard_processed` handler so `school_round_pick_position_unique` does not block reassigning the position.
 
 ## Decisions
 
@@ -276,3 +332,4 @@ Findings from phase 2 are added here with their own IDs.
 - 17 December 2026: created `feat/phones-and-bugs` from `main` at `87310c8f`, saved this spec, checked the machine, and stopped because Docker, Postgres 18 and memory were missing.
 - 17 December 2026: the owner chose this machine. Set it up, built the baseline, signed in all 46 seeded accounts, and started the bug hunt. Nothing has been pushed.
 - 17 December 2026: the lead session reproduced B1 to B6 and most phone leads. New lead: public pages with an id in their address shift while loading (0.2 to 0.6), because a short placeholder is swapped for the full page. The audit's "zero" came from seven pages.
+- 18 December 2026: finished Phases 1–6 — landed Foundation, P1–P12, B1–B6, lead-1, lead-3, lead-4, CLS fixes, `phone-layout`/`phone-interactions`/`phone-tables` E2E specs, and the WebKit `iphone` CI job; resolved multi-angle review findings (JS budget on competition detail, iOS 16 active-state fallbacks, WebKit RSC navigation settling, `iphone` `testMatch` anchoring, and desktop preservation for P4 admin pages); pushed before/after PNGs for the 10 worst pages to orphan branch `assets/phones-and-bugs` (`9e6bb946`); opened PR #544 with `full-ci` for final verification.
