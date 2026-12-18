@@ -68,7 +68,7 @@ function AuthModeSwitch({
   const activeClass =
     "inline-flex min-h-11 items-center justify-center rounded-xl bg-surface px-2 py-2 text-center text-[13px] leading-tight font-bold text-ink shadow-[0_1px_2px_oklch(25.4%_0.009_75.2/8%)] sm:px-3 sm:text-sm dark:bg-surface-raised dark:shadow-none dark:ring-1 dark:ring-border";
   const inactiveClass =
-    "inline-flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center text-[13px] leading-tight font-semibold text-ink-muted transition-colors hover:text-ink active:bg-ink/8 active:text-ink motion-safe:active:scale-[0.98] sm:px-3 sm:text-sm";
+    "inline-flex min-h-11 items-center justify-center rounded-xl px-2 py-2 text-center text-[13px] leading-tight font-semibold text-ink-muted transition-colors hover:text-ink active:bg-black/8 dark:active:bg-white/8 active:text-ink motion-safe:active:scale-[0.98] sm:px-3 sm:text-sm";
   return (
     <nav
       aria-label={label}

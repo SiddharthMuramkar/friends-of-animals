@@ -60,7 +60,9 @@ export async function JudgingPath({
 
       <ol
         aria-label={t("pathLabel")}
-        className="relative mt-5 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-2.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-1 max-sm:pb-2 sm:mt-8 sm:grid sm:grid-cols-5 sm:gap-3"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable snap strip on phones (WCAG 2.1.1)
+        tabIndex={0}
+        className="relative mt-5 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-2.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-2 max-sm:pb-2 sm:mt-8 sm:grid sm:grid-cols-5 sm:gap-3"
       >
         {/* The road: horizontal from sm; below sm the steps form a snap rail. */}
         <span

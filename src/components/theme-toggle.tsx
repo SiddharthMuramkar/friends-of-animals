@@ -49,8 +49,8 @@ export function ThemeToggle({
       className={clsx(
         "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-3 font-semibold select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:opacity-85 motion-safe:active:scale-[0.97]",
         isGlass
-          ? "text-ink liquid-glass-pill active:bg-ink/10"
-          : "text-ink-muted hover:bg-surface-muted active:bg-ink/10 active:text-ink",
+          ? "text-ink liquid-glass-pill active:bg-black/10 dark:active:bg-white/10"
+          : "text-ink-muted hover:bg-surface-muted active:bg-black/10 dark:active:bg-white/10 active:text-ink",
         className
       )}
     >
@@ -97,8 +97,8 @@ export function ThemeSwitch({
       className={clsx(
         "flex min-h-12 w-full items-center justify-between gap-4 rounded-2xl px-4 text-lead font-semibold select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:opacity-85 motion-safe:active:scale-[0.98]",
         surface === "glass"
-          ? "liquid-glass-pill active:bg-ink/10"
-          : "hover:bg-surface-muted active:bg-ink/10",
+          ? "liquid-glass-pill active:bg-black/10 dark:active:bg-white/10"
+          : "hover:bg-surface-muted active:bg-black/10 dark:active:bg-white/10",
         className
       )}
     >

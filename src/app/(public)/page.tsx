@@ -85,7 +85,7 @@ const HOME_SECTION = "py-7 sm:py-14";
 
 // Horizontal snap-scroll strip with next-card peek below sm; sm+ uses the grid.
 const MOBILE_SNAP_STRIP =
-  "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-1 max-sm:pb-3 max-sm:[&>*]:w-[84%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:only-child]:w-full";
+  "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-2 max-sm:pb-3 max-sm:[&>*]:w-[84%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start max-sm:[&>*:only-child]:w-full";
 
 function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (

@@ -80,7 +80,8 @@ describe("shared component light- and dark-safe :active feedback", () => {
 
   it("adds pressed states and dark-safe teal rings across showcase components", async () => {
     const doorsHtml = await renderHtml(<TwoDoors id="active-doors" />);
-    expect(doorsHtml).toContain("active:after:bg-ink/8");
+    expect(doorsHtml).toContain("active:after:bg-black/8");
+    expect(doorsHtml).toContain("dark:active:after:bg-white/8");
     expect(doorsHtml).toContain("active:border-border-strong");
     expect(doorsHtml).toContain("motion-safe:active:scale-[0.99]");
 
@@ -132,12 +133,14 @@ describe("shared component light- and dark-safe :active feedback", () => {
       defaultSwitch,
       glassSwitch,
     ]) {
-      expect(html).toContain("active:bg-ink/10");
+      expect(html).toContain("active:bg-black/10");
+      expect(html).toContain("dark:active:bg-white/10");
       expect(html).toContain("active:opacity-85");
     }
 
     const headerHtml = await renderHtml(<SiteHeader anonymous />);
-    expect(headerHtml).toContain("active:bg-ink/10");
+    expect(headerHtml).toContain("active:bg-black/10");
+    expect(headerHtml).toContain("dark:active:bg-white/10");
     expect(headerHtml).toContain("active:opacity-80");
 
     const desktopHtml = renderToStaticMarkup(
@@ -165,8 +168,10 @@ describe("shared component light- and dark-safe :active feedback", () => {
         }}
       />
     );
-    expect(desktopHtml).toContain("active:bg-ink/10");
-    expect(menuHtml).toContain("active:bg-ink/10");
+    expect(desktopHtml).toContain("active:bg-black/10");
+    expect(desktopHtml).toContain("dark:active:bg-white/10");
+    expect(menuHtml).toContain("active:bg-black/10");
+    expect(menuHtml).toContain("dark:active:bg-white/10");
     expect(mobileMenuHtml).toContain("motion-safe:active:scale-[0.97]");
     expect(mobileMenuHtml).toContain("active:opacity-80");
   });
@@ -249,7 +254,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
       status: "published",
       title: "Online talk",
       summary: "Join from home.",
-      description: null,
+      description: "",
       startsAt: new Date("2026-06-15T04:30:00Z"),
       endsAt: new Date("2026-06-15T06:30:00Z"),
       venueName: null,

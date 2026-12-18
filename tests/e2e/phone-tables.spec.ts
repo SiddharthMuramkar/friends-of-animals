@@ -251,7 +251,7 @@ test("categories table displays every age group at 320px without overflowing the
 
   for (const group of NEIGHBOURS_AGE_GROUPS) {
     for (const token of [group.label, group.range]) {
-      const cell = table.locator("th, td").filter({ hasText: token }).first();
+      const cell = table.locator("tbody td").filter({ hasText: token }).first();
       await expect(cell, `${token} visible at 320px`).toBeVisible();
       const box = await cell.boundingBox();
       expect(box, `${token} bounding box at 320px`).not.toBeNull();

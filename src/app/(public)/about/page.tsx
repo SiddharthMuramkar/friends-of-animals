@@ -284,7 +284,12 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
           title={about.how.title}
         />
         <KindnessChain className="mt-10 max-sm:mt-5" />
-        <ol className="mt-10 grid grid-cols-1 gap-6 max-sm:-mx-4 max-sm:mt-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 max-sm:[&>*]:w-[82%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start md:grid-cols-3">
+        <ol
+          aria-labelledby="about-how"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable snap strip on phones (WCAG 2.1.1)
+          tabIndex={0}
+          className="mt-10 grid grid-cols-1 gap-6 max-sm:-mx-4 max-sm:mt-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-2 max-sm:pb-2 max-sm:[&>*]:w-[82%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start md:grid-cols-3"
+        >
           {HOW.map(({ key, Icon, tile }, i) => (
             <li
               key={key}
@@ -375,7 +380,7 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
         <BadgeConstellation
           id="about-badges"
           headingLevel={2}
-          className="max-sm:[&>div>p]:mt-2.5 max-sm:[&>p]:mt-5 max-sm:[&>p]:p-3 max-sm:[&>p]:text-sm max-sm:[&>ul]:-mx-4 max-sm:[&>ul]:mt-5 max-sm:[&>ul]:flex max-sm:[&>ul]:snap-x max-sm:[&>ul]:scroll-px-4 max-sm:[&>ul]:items-start max-sm:[&>ul]:gap-3 max-sm:[&>ul]:overflow-x-auto max-sm:[&>ul]:px-4 max-sm:[&>ul]:pt-1 max-sm:[&>ul]:pb-3 max-sm:[&>ul>li]:w-[62%] max-sm:[&>ul>li]:shrink-0 max-sm:[&>ul>li]:snap-start"
+          className="max-sm:[&>div>p]:mt-2.5 max-sm:[&>p]:mt-5 max-sm:[&>p]:p-3 max-sm:[&>p]:text-sm max-sm:[&>ul]:-mx-4 max-sm:[&>ul]:mt-5 max-sm:[&>ul]:flex max-sm:[&>ul]:snap-x max-sm:[&>ul]:scroll-px-4 max-sm:[&>ul]:items-start max-sm:[&>ul]:gap-3 max-sm:[&>ul]:overflow-x-auto max-sm:[&>ul]:px-4 max-sm:[&>ul]:pt-2 max-sm:[&>ul]:pb-3 max-sm:[&>ul>li]:w-[62%] max-sm:[&>ul>li]:shrink-0 max-sm:[&>ul>li]:snap-start"
         />
       </Section>
 
@@ -393,7 +398,12 @@ async function AboutContent({ about, facts, preview }: AboutPage) {
           tile="green"
           title={about.objectives.title}
         />
-        <ol className="mt-10 grid grid-cols-1 gap-4 max-sm:-mx-4 max-sm:mt-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 max-sm:[&>*]:w-[78%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start sm:grid-cols-2 lg:grid-cols-4">
+        <ol
+          aria-labelledby="about-objectives"
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable snap strip on phones (WCAG 2.1.1)
+          tabIndex={0}
+          className="mt-10 grid grid-cols-1 gap-4 max-sm:-mx-4 max-sm:mt-5 max-sm:flex max-sm:snap-x max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-2 max-sm:pb-2 max-sm:[&>*]:w-[78%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start sm:grid-cols-2 lg:grid-cols-4"
+        >
           {about.objectives.items.map((o, i) => (
             <li
               key={o.title}

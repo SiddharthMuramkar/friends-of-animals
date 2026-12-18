@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { messages } from "@/i18n/messages";
-import {
-  SETTING_KEYS,
-  SETTINGS,
-  type SettingKey,
-} from "@/server/modules/settings";
+import { SETTING_KEYS, SETTINGS } from "@/server/modules/settings";
 
 import { groupSettings, settingDomain } from "./groups";
 
@@ -117,7 +113,7 @@ describe("groupSettings", () => {
     }));
     const groups = groupSettings(all, {
       query: "",
-      labelOf: (key: SettingKey) => key,
+      labelOf: (key) => key,
       descriptionOf: () => "",
       domainLabelOf: (domain) =>
         (messages.adminSettings.groups as Record<string, string>)[domain] ??

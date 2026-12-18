@@ -22,7 +22,7 @@ function Choice({
 }) {
   return (
     // Catalogue filter radios: no personal autocomplete token applies.
-    <label className="relative inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center justify-center rounded-full border-2 border-border-strong bg-surface px-3 text-xs font-semibold wrap-anywhere text-ink transition-[color,background-color,border-color,transform] duration-150 select-none hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.97] has-checked:border-pink-700 has-checked:bg-pink-700 has-checked:text-white has-checked:active:border-pink-800 has-checked:active:bg-pink-800 sm:min-w-0 sm:px-4 sm:text-sm dark:has-checked:border-pink-300 dark:has-checked:bg-pink-300 dark:has-checked:text-neutral-950 dark:has-checked:active:border-pink-200 dark:has-checked:active:bg-pink-200">
+    <label className="relative inline-flex min-h-11 min-w-11 max-w-full cursor-pointer items-center justify-center rounded-full border-2 border-border-strong bg-surface px-3 text-xs font-semibold wrap-anywhere text-ink transition-[color,background-color,border-color,scale] duration-150 select-none hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.97] has-checked:border-pink-700 has-checked:bg-pink-700 has-checked:text-white has-checked:active:border-pink-800 has-checked:active:bg-pink-800 sm:min-w-0 sm:px-4 sm:text-sm dark:has-checked:border-pink-300 dark:has-checked:bg-pink-300 dark:has-checked:text-neutral-950 dark:has-checked:active:border-pink-200 dark:has-checked:active:bg-pink-200">
       <input
         type="radio"
         name={name}

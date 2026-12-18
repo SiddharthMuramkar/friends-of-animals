@@ -36,7 +36,7 @@ export async function AnimalCard({ animal }: { animal: AdoptableAnimalCard }) {
         <h3 className="text-h4 leading-tight text-ink wrap-anywhere">
           <SiteLink
             href={adoptableAnimalPath(animal.slug)}
-            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline active:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-ink/8"
+            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline active:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-black/8 dark:active:after:bg-white/8"
           >
             {animal.name}
           </SiteLink>

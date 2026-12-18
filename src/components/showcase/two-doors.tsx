@@ -93,7 +93,7 @@ export async function TwoDoors({
                 {/* The label's ::after stretches over the card: click anywhere. */}
                 <label
                   htmlFor={`${id}-${door}`}
-                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink select-none after:absolute after:inset-0 after:rounded-3xl after:transition-colors after:duration-150 after:content-[''] active:after:bg-ink/8"
+                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink select-none after:absolute after:inset-0 after:rounded-3xl after:transition-colors after:duration-150 after:content-[''] active:after:bg-black/8 dark:active:after:bg-white/8"
                 >
                   {t(`doors.${door}.title`)}
                 </label>

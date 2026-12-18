@@ -34,7 +34,11 @@ export function RubricCriteriaTable({
   const captionId = `${id}-caption`;
   return (
     <TableScroller captionId={captionId}>
-      <table className="w-full border-collapse text-left sm:min-w-xl">
+      <table
+        // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- preserve table role in WebKit when rows stack on phones
+        role="table"
+        className="w-full border-collapse text-left sm:min-w-xl"
+      >
         <caption id={captionId} className="sr-only">
           {caption}
         </caption>

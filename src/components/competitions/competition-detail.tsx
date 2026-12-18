@@ -361,7 +361,11 @@ export async function CompetitionDetail({
             captionId="categories-caption"
             className="mt-5 sm:mt-8"
           >
-            <table className="w-full text-left">
+            <table
+              // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- preserve table role in WebKit when cells stack on phones
+              role="table"
+              className="w-full text-left"
+            >
               <caption id="categories-caption" className="sr-only">
                 {t("categories.caption")}
               </caption>
@@ -757,6 +761,9 @@ export async function CompetitionDetail({
         <Section labelledBy="files-title" hue={HUE} className="max-sm:py-7">
           <SectionHeading id="files-title" title={t("files.title")} />
           <ul
+            aria-labelledby="files-title"
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable snap strip on phones (WCAG 2.1.1)
+            tabIndex={0}
             className={cn(
               "mt-5 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3",
               MOBILE_SNAP_STRIP

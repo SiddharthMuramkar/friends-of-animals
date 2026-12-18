@@ -27,7 +27,7 @@ function AccountLink({
   return (
     <SiteLink
       href={signedIn ? APP_ROUTES.dashboard : ROUTES.signIn.path}
-      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-ink/10 active:opacity-85 motion-safe:active:scale-[0.98] sm:min-w-34 sm:px-3"
+      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] sm:min-w-34 sm:px-3"
     >
       <UserRound aria-hidden="true" className="size-5 shrink-0" />
       <span className="wrap-anywhere text-sm sm:text-base">{label}</span>

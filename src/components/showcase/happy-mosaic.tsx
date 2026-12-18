@@ -254,7 +254,12 @@ export function HappyMosaic({
 
   if (layout !== "around") {
     return (
-      <ul aria-label={label} className={cn(grid, className)}>
+      <ul
+        aria-label={label}
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- row4 is a scrollable snap strip on phones (WCAG 2.1.1)
+        tabIndex={layout === "row4" ? 0 : undefined}
+        className={cn(grid, className)}
+      >
         {tiles.map((tile, i) => (
           <Print key={tile.id} tile={tile} slot={slots[i]!} />
         ))}

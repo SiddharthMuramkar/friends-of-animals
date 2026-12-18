@@ -294,7 +294,7 @@ export function PledgeCard({
   }
 
   const chip =
-    "inline-flex min-h-11 cursor-pointer items-center border-2 border-border-strong bg-surface px-3 font-semibold text-ink transition-colors hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus max-sm:text-sm sm:px-4";
+    "inline-flex min-h-11 cursor-pointer items-center border-2 border-border-strong bg-surface px-3 font-semibold text-ink transition-[color,background-color,border-color,filter,scale] hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-teal-700 has-checked:bg-teal-700 has-checked:text-white has-checked:active:brightness-95 dark:has-checked:active:brightness-110 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus max-sm:text-sm sm:px-4";
 
   return (
     <div className="grid grid-cols-1 gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
