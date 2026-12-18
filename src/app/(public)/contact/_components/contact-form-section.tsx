@@ -87,16 +87,6 @@ function ContactFormSectionView({
   );
 }
 
-/** Renders the open form or the closed notice for a resolved `contact.formEnabled` value. */
-export async function ContactFormSection({ open }: { open: boolean }) {
-  const [t, tf, tc] = await Promise.all([
-    getTranslations("contact"),
-    getTranslations("contactForm"),
-    getTranslations("common.callout"),
-  ]);
-  return <ContactFormSectionView open={open} t={t} tf={tf} tc={tc} />;
-}
-
 /**
  * The contact form section, driven by the runtime setting `contact.formEnabled`.
  * Keeps the static shell fail-closed in production (open in local/CI builds)

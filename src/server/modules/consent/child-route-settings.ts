@@ -4,6 +4,7 @@ import type { AppEnv } from "../../../lib/site";
 import type { AppDb } from "../../db/app-db";
 import { setting } from "../../db/schema";
 import {
+  defaultChildRouteEnabled,
   INDIVIDUAL_CHILD_ROUTE,
   type ChildRouteSetting,
 } from "./domain/child-route-settings";
@@ -37,7 +38,7 @@ export async function childRouteActive(
     .from(setting)
     .where(eq(setting.key, key));
   const [configured] = await (lock ? query.for(lock) : query);
-  if (!configured) return appEnv === "local";
+  if (!configured) return defaultChildRouteEnabled(appEnv);
   if (configured.value !== true) return false;
   if (appEnv !== "production") return true;
   return (

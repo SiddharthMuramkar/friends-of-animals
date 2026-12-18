@@ -4,7 +4,8 @@
 // shell when the server regenerates the page after the build, so opening the
 // page doesn't flash the closed notice or wait for a sleeping database. Until
 // then, or when that read fails, the page reads loadContactFormEnabled at
-// request time inside <Live>; a failed read fails closed (false).
+// request time inside <Live>; a failed read fails closed (false), and is
+// retried in 15 seconds.
 
 import "server-only";
 
@@ -22,13 +23,18 @@ import {
 import { CONTACT_FORM_TAG } from "@/server/modules/contact/domain/form-setting";
 
 export async function loadContactFormEnabled(): Promise<boolean> {
+  "use cache";
+  cacheTag(CONTACT_FORM_TAG);
   try {
-    return await as(PUBLIC_READER).isContactFormEnabled();
+    const enabled = await as(PUBLIC_READER).isContactFormEnabled();
+    cacheLife("hours");
+    return enabled;
   } catch (error) {
     unstable_rethrow(error);
     console.error(
       `Contact page: could not read contact.formEnabled: ${errorSummaryForLogs(error)}`
     );
+    cacheLife(FAILED_READ_SHELL_LIFE);
     return false;
   }
 }
