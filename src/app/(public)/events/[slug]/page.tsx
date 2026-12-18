@@ -10,7 +10,11 @@ import { SiteLink } from "@/components/site/site-link";
 import { Section } from "@/components/site/section";
 import { PageHeader } from "@/components/site/heading";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
-import { EventInfo, type PublicEvent } from "@/components/events/event-info";
+import {
+  EventInfo,
+  isEventFull,
+  type PublicEvent,
+} from "@/components/events/event-info";
 import { Feedback } from "@/components/events/feedback";
 import { publicEvent, PLACEHOLDER_EVENT_SLUG } from "../_lib/public-reads";
 import { as, currentActor } from "@/server/app";
@@ -111,8 +115,13 @@ async function RegistrationPanel({ event }: { event: PublicEvent }) {
     getTranslations("events"),
   ]);
   if (event.status !== "published") return null;
+  const fullNoWaitlist = isEventFull(event) && !event.waitlistEnabled;
   const path = slugHref("event", event.slug);
-  if (actor.kind !== "user")
+  if (actor.kind !== "user") {
+    if (fullNoWaitlist)
+      return (
+        <p className="mt-5 font-semibold text-ink">{t("fullNoWaitlist")}</p>
+      );
     return event.registrationWindow.state === "open" ? (
       <ButtonLink
         className="mt-5"
@@ -121,6 +130,7 @@ async function RegistrationPanel({ event }: { event: PublicEvent }) {
         {t("signIn")}
       </ButtonLink>
     ) : null;
+  }
   const mine = (await as(actor).listMyEventRegistrations()).find(
     (row) => row.event.id === event.id && row.status !== "cancelled"
   );
@@ -154,6 +164,8 @@ async function RegistrationPanel({ event }: { event: PublicEvent }) {
             </form>
           ) : null}
         </>
+      ) : fullNoWaitlist ? (
+        <p className="font-semibold text-ink">{t("fullNoWaitlist")}</p>
       ) : event.registrationWindow.state === "open" ? (
         <form action={register.bind(null, event.id, event.slug, undefined)}>
           <button type="submit" className={buttonStyles()}>

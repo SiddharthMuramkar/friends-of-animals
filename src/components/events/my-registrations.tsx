@@ -4,8 +4,7 @@ import { SectionHeading } from "@/components/site/heading";
 import { slugHref } from "@/lib/routes";
 import { cancel, register } from "@/app/(workspace)/dashboard/events/actions";
 import type { listMyEventRegistrations } from "@/server/modules/events/registrations";
-import type { PublicEvent } from "./event-info";
-import { EventInfo } from "./event-info";
+import { EventInfo, isEventFull, type PublicEvent } from "./event-info";
 
 type Bookings = Awaited<ReturnType<typeof listMyEventRegistrations>>;
 export async function MyRegistrations({
@@ -95,26 +94,36 @@ export async function ChildBrowse({
       <p className="mt-4 text-ink-muted">{t("safeguarding")}</p>
       {events.length ? (
         <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-          {events.map((event) => (
-            <li
-              key={event.id}
-              className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5"
-            >
-              <h3 className="text-h4 text-ink wrap-anywhere">{event.title}</h3>
-              <EventInfo event={event} />
-              {!booked.has(event.id) &&
-              event.registrationWindow.state === "open" ? (
-                <form
-                  className="mt-4"
-                  action={register.bind(null, event.id, null, childId)}
-                >
-                  <button type="submit" className={buttonStyles()}>
-                    {t("register")}
-                  </button>
-                </form>
-              ) : null}
-            </li>
-          ))}
+          {events.map((event) => {
+            const fullNoWaitlist = isEventFull(event) && !event.waitlistEnabled;
+            return (
+              <li
+                key={event.id}
+                className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5"
+              >
+                <h3 className="text-h4 text-ink wrap-anywhere">
+                  {event.title}
+                </h3>
+                <EventInfo event={event} />
+                {!booked.has(event.id) ? (
+                  fullNoWaitlist ? (
+                    <p className="mt-4 font-semibold text-ink">
+                      {t("fullNoWaitlist")}
+                    </p>
+                  ) : event.registrationWindow.state === "open" ? (
+                    <form
+                      className="mt-4"
+                      action={register.bind(null, event.id, null, childId)}
+                    >
+                      <button type="submit" className={buttonStyles()}>
+                        {t("register")}
+                      </button>
+                    </form>
+                  ) : null
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="mt-4 text-ink-muted">{t("empty")}</p>

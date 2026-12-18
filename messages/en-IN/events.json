@@ -23,6 +23,8 @@
     },
     "window": {
       "open": "Registration is open",
+      "waitlist": "Waitlist open",
+      "full": "Full",
       "closed": "Registration has closed",
       "not_open_yet": "Registration has not opened yet",
       "unavailable": "Registration is unavailable"
@@ -35,6 +37,9 @@
     "onlineLink": "Visit online event",
     "places": "{count, plural, one {# place left} other {# places left}}",
     "unlimited": "No capacity limit",
+    "allPlacesTaken": "All places are taken.",
+    "fullWaitlist": "All places are taken. New registrations join the waitlist.",
+    "fullNoWaitlist": "This event is full and has no waitlist.",
     "waitlistOpen": "If places fill, new registrations join the waitlist.",
     "waitlistPosition": "Waitlist position: {position}",
     "membersOnly": "For active FOA community members.",
