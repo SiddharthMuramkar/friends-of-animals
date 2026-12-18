@@ -60,7 +60,7 @@ export default async function Page() {
 
 const CARD = "min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6";
 const LINK =
-  "flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 font-semibold text-ink hover:bg-surface-muted hover:text-link active:bg-surface-muted active:text-link-hover active:opacity-80 wrap-anywhere";
+  "flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 font-semibold text-ink hover:bg-surface-muted hover:text-link active:bg-surface-muted active:text-link-hover wrap-anywhere";
 const GROUP_ICONS = {
   activity: CalendarDays,
   community: UsersRound,

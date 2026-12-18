@@ -258,7 +258,7 @@ export default async function Page() {
         <p className="mt-5">
           <SiteLink
             href={ROUTES.guardianWithdrawal.path}
-            className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
+            className="text-link underline underline-offset-4 active:text-link-hover active:decoration-3"
           >
             {t("contact.withdrawal")}
           </SiteLink>

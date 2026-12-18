@@ -155,7 +155,7 @@ async function Queue({ searchParams }: { searchParams: SearchParams }) {
                   <th scope="row" className={cn(CELL, "font-semibold")}>
                     <SiteLink
                       href={adminDirectoryListingPath(listing.id)}
-                      className="inline-flex min-h-6 items-center text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                      className="inline-flex min-h-6 items-center text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
                     >
                       {listing.name}
                     </SiteLink>

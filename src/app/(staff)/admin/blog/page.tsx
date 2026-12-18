@@ -50,7 +50,7 @@ export default async function Page() {
 }
 
 const LINK =
-  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 async function Posts() {
   const actor = await currentActor();

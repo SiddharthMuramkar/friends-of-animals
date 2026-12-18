@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: PageProps<"/admin/cms">) {
 }
 
 const LINK =
-  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 /** Every document's state; null if the actor may not edit the site. */
 async function documentsFor(

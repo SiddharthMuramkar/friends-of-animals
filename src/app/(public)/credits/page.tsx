@@ -57,7 +57,7 @@ const FONTS = [
 
 const OFL = "https://openfontlicense.org/";
 const LINK =
-  "text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:max-w-full pointer-coarse:items-center";
+  "text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:max-w-full pointer-coarse:items-center";
 
 async function CreditCard({ credit }: { credit: Credit }) {
   const t = await getTranslations("credits");
@@ -113,7 +113,7 @@ async function CreditCard({ credit }: { credit: Credit }) {
           </dl>
           <a
             href={credit.sourceUrl}
-            className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11"
+            className="mt-2 inline-flex min-h-6 items-center gap-1.5 text-sm font-semibold text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:min-h-11"
           >
             {t("fields.source")}
             <ExternalLink aria-hidden="true" className="size-4" />

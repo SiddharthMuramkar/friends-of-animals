@@ -45,7 +45,7 @@ import {
 
 const HUE = ROUTES.competition.hue;
 const LINK =
-  "font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 // Mobile-only tightening for /competitions/[slug]: keeps sm+ untouched.
 const COMPACT_QUOTE_MD =

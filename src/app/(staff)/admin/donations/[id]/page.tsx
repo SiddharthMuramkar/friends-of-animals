@@ -262,7 +262,7 @@ async function Details({ donation }: { donation: DonationView }) {
                 >
                   <SiteLink
                     href={adminPaymentReviewCasePath(each.id)}
-                    className="inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80"
+                    className="inline-flex min-h-11 items-center text-link underline active:text-link-hover active:decoration-3"
                   >
                     {t("detail.reviewOpen")}
                   </SiteLink>

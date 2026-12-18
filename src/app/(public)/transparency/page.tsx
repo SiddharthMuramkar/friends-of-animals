@@ -73,13 +73,13 @@ export default async function Page({
         </Suspense>
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
           <SiteLink
-            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
+            className="font-semibold text-link underline active:text-link-hover active:decoration-3"
             href={ROUTES.impact.path}
           >
             {t("impactLink")}
           </SiteLink>
           <SiteLink
-            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
+            className="font-semibold text-link underline active:text-link-hover active:decoration-3"
             href={ROUTES.donate.path}
           >
             {t("giveLink")}

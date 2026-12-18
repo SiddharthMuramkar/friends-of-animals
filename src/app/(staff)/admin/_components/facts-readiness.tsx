@@ -12,7 +12,7 @@ import { DomainError } from "@/server/errors";
 import { TAX_FACT_KEYS } from "@/server/modules/cms/domain/org-facts";
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 function isTaxFact(key: PlaceholderKey): boolean {
   return TAX_FACT_KEYS.includes(key);

@@ -9,7 +9,7 @@ import type { ConsentDocumentBody } from "@/server/modules/consent";
 // "to be confirmed" words come from the server.
 
 const LINK =
-  "text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 function Inlines({
   text,

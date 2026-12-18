@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const link =
-  "inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80";
+  "inline-flex min-h-11 items-center text-link underline active:text-link-hover active:decoration-3";
 
 export default async function Page({
   searchParams,

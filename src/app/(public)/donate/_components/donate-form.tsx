@@ -57,7 +57,7 @@ const CHOICE =
   "flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 wrap-anywhere active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link";
 
 const LINK =
-  "font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80";
+  "font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:decoration-3";
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (

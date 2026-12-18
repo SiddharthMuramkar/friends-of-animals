@@ -257,7 +257,7 @@ async function StudentView({
                   <a
                     href={entry.essay.url}
                     rel="noreferrer"
-                    className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
+                    className="text-link underline underline-offset-4 active:text-link-hover active:decoration-3"
                   >
                     {entries("detail.openDocument")}
                   </a>

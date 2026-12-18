@@ -10,7 +10,7 @@ import {
 import { cmsPublicPath } from "@/server/modules/cms/domain/public-paths";
 
 const LINK =
-  "text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 /**
  * The policy page a consent document rests on, linked, with
