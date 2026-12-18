@@ -52,19 +52,19 @@ export async function CertificatesView({
           ([profileId, certs]) => (
             <section
               key={profileId ?? "self-volunteer"}
-              className="mt-8 grid gap-4"
+              className="mt-8 grid min-w-0 grid-cols-1 gap-4"
             >
-              <h2 className="text-h2">
+              <h2 className="text-h2 wrap-anywhere">
                 {
                   (certs.find((c) => c.status === "issued") ?? certs[0]!)
                     .recipientName
                 }
               </h2>
-              <ul className="grid gap-4 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {certs.map((c) => (
                   <li
                     key={c.id}
-                    className="grid gap-3 rounded-3xl border-2 border-border bg-surface p-5"
+                    className="grid min-w-0 grid-cols-1 gap-3 rounded-3xl border-2 border-border bg-surface p-5 wrap-anywhere"
                   >
                     <h3 className="text-h3">{t(`type.${c.type}`)}</h3>
                     {c.competitionName && <p>{c.competitionName}</p>}
@@ -79,7 +79,7 @@ export async function CertificatesView({
                     <p>
                       {t("recipient")}: {c.recipientName}
                     </p>
-                    <p className="break-words font-semibold">{c.number}</p>
+                    <p className="font-semibold wrap-anywhere">{c.number}</p>
                     <p>{format.dateTime(c.issuedAt, "longDateTime")}</p>
                     <p>
                       {t(`status.${c.status}`)} ·{" "}
@@ -88,7 +88,7 @@ export async function CertificatesView({
                     {c.downloadable && (
                       <a
                         href={`/api/certificates/${c.id}/pdf`}
-                        className="inline-flex min-h-12 items-center font-semibold text-link underline"
+                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere"
                       >
                         {t("download")}
                         <span className="sr-only"> {c.number}</span>
@@ -97,13 +97,16 @@ export async function CertificatesView({
                     {c.shareReady ? (
                       <a
                         href={`/api/certificates/${c.id}/share`}
-                        className="inline-flex min-h-12 items-center font-semibold text-link underline"
+                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere"
                       >
                         {t("downloadShare")}
                         <span className="sr-only"> {c.number}</span>
                       </a>
                     ) : c.downloadable && canPrepareShare ? (
-                      <form action={prepareShare.bind(null, c.id)}>
+                      <form
+                        action={prepareShare.bind(null, c.id)}
+                        className="min-w-0"
+                      >
                         <button
                           type="submit"
                           className={buttonStyles({ variant: "secondary" })}

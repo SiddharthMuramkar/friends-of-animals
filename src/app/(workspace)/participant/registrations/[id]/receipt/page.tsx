@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 const HUE = "green";
 
 const CARD =
-  "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
+  "min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 const STATUS_TONE = {
   enrolled: "green",
@@ -91,7 +91,7 @@ async function Receipt({ params }: Props) {
             {t("for", { competition: receipt.competition.name })}
           </p>
           {receipt.registrationNumber ? (
-            <p className="mt-1 font-mono text-sm text-ink-muted">
+            <p className="mt-1 font-mono text-sm text-ink-muted wrap-anywhere">
               {receipt.registrationNumber}
             </p>
           ) : null}
@@ -114,30 +114,30 @@ async function Receipt({ params }: Props) {
                 : t("paidNoDate")
               : t("freeBody")}
           </p>
-          <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 text-ink">
-            <dt>{t("amount")}</dt>
-            <dd className="text-end font-display font-semibold">
+          <dl className="mt-4 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 text-ink wrap-anywhere sm:grid-cols-[minmax(0,1fr)_auto]">
+            <dt className="min-w-0">{t("amount")}</dt>
+            <dd className="min-w-0 font-display font-semibold sm:text-end">
               {receipt.kind === "paid"
                 ? formatPaise(receipt.amount.amountMinor)
                 : t("freeAmount")}
             </dd>
             {receipt.kind === "paid" ? (
               <>
-                <dt>{t("receiptReference")}</dt>
-                <dd className="text-end font-mono text-sm wrap-anywhere">
+                <dt className="min-w-0">{t("receiptReference")}</dt>
+                <dd className="min-w-0 font-mono text-sm wrap-anywhere sm:text-end">
                   {receipt.batchId}
                 </dd>
                 {receipt.captureMethod === "offline" &&
                 receipt.offlineMethod ? (
                   <>
-                    <dt>{t("paymentMethod")}</dt>
-                    <dd className="text-end">
+                    <dt className="min-w-0">{t("paymentMethod")}</dt>
+                    <dd className="min-w-0 sm:text-end">
                       {t(`offlineMethod.${receipt.offlineMethod}`)}
                     </dd>
                     {receipt.offlineReference ? (
                       <>
-                        <dt>{t("offlineReference")}</dt>
-                        <dd className="text-end font-mono text-sm wrap-anywhere">
+                        <dt className="min-w-0">{t("offlineReference")}</dt>
+                        <dd className="min-w-0 font-mono text-sm wrap-anywhere sm:text-end">
                           {receipt.offlineReference}
                         </dd>
                       </>
@@ -145,14 +145,17 @@ async function Receipt({ params }: Props) {
                   </>
                 ) : (
                   <>
-                    <dt>{t("gateway")}</dt>
-                    <dd className="text-end" data-gateway={receipt.gateway}>
+                    <dt className="min-w-0">{t("gateway")}</dt>
+                    <dd
+                      className="min-w-0 sm:text-end"
+                      data-gateway={receipt.gateway}
+                    >
                       {batchT(`gatewayName.${receipt.gateway}`)}
                     </dd>
                     {receipt.gatewayPaymentId ? (
                       <>
-                        <dt>{t("paymentId")}</dt>
-                        <dd className="text-end font-mono text-sm wrap-anywhere">
+                        <dt className="min-w-0">{t("paymentId")}</dt>
+                        <dd className="min-w-0 font-mono text-sm wrap-anywhere sm:text-end">
                           {receipt.gatewayPaymentId}
                         </dd>
                       </>
@@ -161,8 +164,8 @@ async function Receipt({ params }: Props) {
                 )}
                 {receipt.capturedAt ? (
                   <>
-                    <dt>{t("paidDate")}</dt>
-                    <dd className="text-end">
+                    <dt className="min-w-0">{t("paidDate")}</dt>
+                    <dd className="min-w-0 sm:text-end">
                       {formatDate(receipt.capturedAt)}
                     </dd>
                   </>
@@ -170,10 +173,12 @@ async function Receipt({ params }: Props) {
               </>
             ) : (
               <>
-                <dt>{t("feeStatus")}</dt>
-                <dd className="text-end">{t("noFeeValue")}</dd>
-                <dt>{t("confirmedDate")}</dt>
-                <dd className="text-end">{formatDate(receipt.confirmedAt)}</dd>
+                <dt className="min-w-0">{t("feeStatus")}</dt>
+                <dd className="min-w-0 sm:text-end">{t("noFeeValue")}</dd>
+                <dt className="min-w-0">{t("confirmedDate")}</dt>
+                <dd className="min-w-0 sm:text-end">
+                  {formatDate(receipt.confirmedAt)}
+                </dd>
               </>
             )}
           </dl>
@@ -184,29 +189,29 @@ async function Receipt({ params }: Props) {
             id="receipt-registration"
             title={t("registrationTitle")}
           />
-          <dl className="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 text-ink">
-            <dt>{t("competition")}</dt>
-            <dd className="text-end font-semibold wrap-anywhere">
+          <dl className="mt-4 grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 text-ink wrap-anywhere sm:grid-cols-[minmax(0,1fr)_auto]">
+            <dt className="min-w-0">{t("competition")}</dt>
+            <dd className="min-w-0 font-semibold wrap-anywhere sm:text-end">
               {receipt.competition.name}
             </dd>
-            <dt>{t("participant")}</dt>
-            <dd className="text-end font-semibold wrap-anywhere">
+            <dt className="min-w-0">{t("participant")}</dt>
+            <dd className="min-w-0 font-semibold wrap-anywhere sm:text-end">
               {receipt.participantName}
             </dd>
             {receipt.participantCode ? (
               <>
-                <dt>{t("participantCode")}</dt>
-                <dd className="text-end font-mono text-sm">
+                <dt className="min-w-0">{t("participantCode")}</dt>
+                <dd className="min-w-0 font-mono text-sm wrap-anywhere sm:text-end">
                   {receipt.participantCode}
                 </dd>
               </>
             ) : null}
-            <dt>{t("registrationNumber")}</dt>
-            <dd className="text-end font-mono text-sm">
+            <dt className="min-w-0">{t("registrationNumber")}</dt>
+            <dd className="min-w-0 font-mono text-sm wrap-anywhere sm:text-end">
               {receipt.registrationNumber ?? t("noNumber")}
             </dd>
-            <dt>{t("registrationStatus")}</dt>
-            <dd className="text-end">
+            <dt className="min-w-0">{t("registrationStatus")}</dt>
+            <dd className="min-w-0 sm:text-end">
               <Chip tone={STATUS_TONE[receipt.status]}>
                 {statuses(receipt.status)}
               </Chip>

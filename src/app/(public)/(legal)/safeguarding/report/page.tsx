@@ -85,7 +85,7 @@ export default async function Page() {
           className="flex items-center gap-2 font-sans text-lead font-bold text-danger"
         >
           <ShieldAlert aria-hidden="true" className="size-6 shrink-0" />
-          {t("danger.title")}
+          <span className="min-w-0 wrap-anywhere">{t("danger.title")}</span>
         </h2>
         <p className="mt-2 text-ink">
           {t.rich("danger.body", {
@@ -103,7 +103,7 @@ export default async function Page() {
           className="flex items-center gap-2 font-sans text-lead font-bold text-ink"
         >
           <ImageOff aria-hidden="true" className="size-6 shrink-0" />
-          {t("images.title")}
+          <span className="min-w-0 wrap-anywhere">{t("images.title")}</span>
         </h2>
         <p className="mt-2 text-ink">
           {t.rich("images.body", {

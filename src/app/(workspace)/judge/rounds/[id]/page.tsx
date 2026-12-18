@@ -63,13 +63,13 @@ async function Assignments({ params, searchParams }: Props) {
       {round.status === "locked" ? (
         <p className="font-semibold">{t("readOnly")}</p>
       ) : null}
-      <search className={CARD}>
+      <search className={`${CARD} min-w-0`}>
         <form
           action={judgeRoundPath(id)}
           method="get"
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
         >
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="category-filter" className="font-semibold">
               {t("category")}
             </label>
@@ -77,7 +77,7 @@ async function Assignments({ params, searchParams }: Props) {
               id="category-filter"
               name="category"
               defaultValue={selectedCategory}
-              className="min-h-12 rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
+              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
             >
               <option value="">{t("allCategories")}</option>
               {categories.map((category) => (
@@ -87,7 +87,7 @@ async function Assignments({ params, searchParams }: Props) {
               ))}
             </select>
           </div>
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col gap-1">
             <label htmlFor="progress-filter" className="font-semibold">
               {t("progress")}
             </label>
@@ -95,7 +95,7 @@ async function Assignments({ params, searchParams }: Props) {
               id="progress-filter"
               name="progress"
               defaultValue={selectedStatus}
-              className="min-h-12 rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
+              className="min-h-12 w-full min-w-0 max-w-full rounded-xl border-2 border-border-strong bg-surface px-3 text-body"
             >
               <option value="">{t("allStatuses")}</option>
               {statuses.map((status) => (
@@ -147,7 +147,7 @@ async function Assignments({ params, searchParams }: Props) {
                       {entry.entryCode}
                     </SiteLink>
                   </h2>
-                  <p>{entry.categoryLabel}</p>
+                  <p className="wrap-anywhere">{entry.categoryLabel}</p>
                   <p className="font-semibold">
                     {t(`status.${entry.progress}`)}
                   </p>

@@ -47,7 +47,7 @@ const TOPIC_LINKS = {
 } as const;
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover";
 
 /** The safety box's helplines: tel: links, as in the footer. */
 const SAFETY_LINE = `${CONTACT_LINK} font-semibold`;
@@ -85,9 +85,9 @@ export default async function Page() {
           )}
         >
           {details.length > 0 ? (
-            <div>
+            <div className="min-w-0">
               <SectionHeading id="details-title" title={t("details.title")} />
-              <dl className="mt-8 grid gap-4">
+              <dl className="mt-8 grid grid-cols-1 gap-4">
                 {details.map(({ key, icon: Icon, fact }) => (
                   <div
                     key={key}
@@ -100,11 +100,11 @@ export default async function Page() {
                       >
                         <Icon className="size-5" />
                       </span>
-                      <span className="text-sm font-semibold text-ink-muted">
+                      <span className="min-w-0 text-sm font-semibold text-ink-muted wrap-anywhere">
                         {t(`details.${key}`)}
                       </span>
                     </dt>
-                    <dd className="col-start-2 mt-0.5">
+                    <dd className="col-start-2 mt-0.5 min-w-0 wrap-anywhere">
                       {key === "address" ? (
                         <Placeholder fact={fact} />
                       ) : (
@@ -124,7 +124,7 @@ export default async function Page() {
             </div>
           ) : null}
 
-          <div>
+          <div className="min-w-0">
             {/* The crow who carries your message, in the heading row's free
                 end. Here, not by the details: production can leave those out. */}
             <div className="relative">
@@ -153,7 +153,7 @@ export default async function Page() {
                 >
                   <h3 className="flex items-center gap-2 font-sans text-body font-bold">
                     <TileMarker hue="blue" size="sm" />
-                    <span className="min-w-0">
+                    <span className="min-w-0 wrap-anywhere">
                       {t(`topics.items.${k}.title`)}
                     </span>
                   </h3>
@@ -173,7 +173,7 @@ export default async function Page() {
                     aria-hidden="true"
                     className="size-4 shrink-0 text-danger"
                   />
-                  <span className="min-w-0">
+                  <span className="min-w-0 wrap-anywhere">
                     {t("topics.safeguarding.title")}
                   </span>
                 </h3>
@@ -215,7 +215,9 @@ export default async function Page() {
                 className="flex items-center gap-2 font-sans text-lead font-bold text-danger"
               >
                 <ShieldAlert aria-hidden="true" className="size-6 shrink-0" />
-                {t("safety.title")}
+                <span className="min-w-0 wrap-anywhere">
+                  {t("safety.title")}
+                </span>
               </h2>
               <p className="mt-2 text-ink">
                 {t.rich("safety.body", {

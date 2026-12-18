@@ -58,9 +58,9 @@ export default async function Page() {
   );
 }
 
-const CARD = "rounded-2xl border border-border bg-surface p-5 sm:p-6";
+const CARD = "min-w-0 rounded-2xl border border-border bg-surface p-5 sm:p-6";
 const LINK =
-  "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 font-semibold text-ink hover:bg-surface-muted hover:text-link wrap-anywhere";
+  "flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-lg px-3 py-2 font-semibold text-ink hover:bg-surface-muted hover:text-link wrap-anywhere";
 const GROUP_ICONS = {
   activity: CalendarDays,
   community: UsersRound,
@@ -85,7 +85,7 @@ async function Areas() {
     "institutionRegistration.competitions"
   );
   return (
-    <div className="mt-8 flex flex-col gap-8">
+    <div className="mt-8 flex min-w-0 flex-col gap-8">
       {areas.length > 1 ? (
         <nav aria-label={t("switcher")} className="flex flex-wrap gap-2">
           {areas.map((area) => (
@@ -100,12 +100,16 @@ async function Areas() {
           ))}
         </nav>
       ) : null}
-      <section id="member" aria-labelledby="member-title" className="space-y-5">
+      <section
+        id="member"
+        aria-labelledby="member-title"
+        className="min-w-0 space-y-5"
+      >
         <div>
           <SectionHeading id="member-title" title={t("areas.member")} />
           <p className="mt-2 text-ink-muted">{t("member.body")}</p>
         </div>
-        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
           {groups.flatMap((group) => {
             const title = group.title;
             if (
@@ -128,7 +132,7 @@ async function Areas() {
                   </span>
                   <h3
                     id={`dashboard-${title}`}
-                    className="text-h5 font-bold wrap-anywhere"
+                    className="min-w-0 text-h5 font-bold wrap-anywhere"
                   >
                     {tw(`groups.${title}`)}
                   </h3>
@@ -137,7 +141,9 @@ async function Areas() {
                   {group.items.map(({ href, label }) => (
                     <li key={href} className="min-w-0">
                       <SiteLink href={href} prefetch={false} className={LINK}>
-                        {tw(`links.${label}`)}
+                        <span className="min-w-0 wrap-anywhere">
+                          {tw(`links.${label}`)}
+                        </span>
                         <ArrowUpRight
                           aria-hidden="true"
                           className="size-4 shrink-0 text-ink-muted"
@@ -151,11 +157,13 @@ async function Areas() {
           })}
         </div>
       </section>
-      <section aria-labelledby="workspace-title" className="space-y-4">
+      <section aria-labelledby="workspace-title" className="min-w-0 space-y-4">
         <SectionHeading id="workspace-title" title={tw("groups.workspaces")} />
-        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
           <section className={CARD}>
-            <h3 className="text-h5 font-bold">{tw("links.organisation")}</h3>
+            <h3 className="text-h5 font-bold wrap-anywhere">
+              {tw("links.organisation")}
+            </h3>
             <p className="mt-2 text-ink-muted">{t("organisation.body")}</p>
             <ButtonLink
               className="mt-4"
@@ -242,7 +250,7 @@ async function JudgingGuides() {
   }
   return (
     <section className={CARD} aria-labelledby="judging-guides">
-      <h3 id="judging-guides" className="text-h5 font-bold">
+      <h3 id="judging-guides" className="text-h5 font-bold wrap-anywhere">
         {t("title")}
       </h3>
       {guides.length === 0 ? (
@@ -250,7 +258,7 @@ async function JudgingGuides() {
       ) : (
         <ul className="mt-2 divide-y divide-border">
           {guides.map((guide) => (
-            <li key={guide.code}>
+            <li key={guide.code} className="min-w-0">
               <SiteLink href={judgingGuidePath(guide.code)} className={LINK}>
                 {t("item", { name: guide.name, code: guide.code })}
               </SiteLink>

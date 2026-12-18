@@ -48,11 +48,11 @@ async function Results({ params }: PageProps<"/competitions/[slug]/results">) {
     const comp = await as(PUBLIC_READER).getPublishedCompetition({ slug });
     if (!comp) notFound();
     return (
-      <div className="grid gap-6">
+      <div className="grid min-w-0 grid-cols-1 gap-6">
         <ButtonLink variant="quiet" href={slugHref("competition", slug)}>
           {t("backCompetition")}
         </ButtonLink>
-        <section className="rounded-3xl border-2 border-border bg-surface p-5">
+        <section className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 wrap-anywhere">
           <h2 className="text-h2 text-ink">
             {t("publicTitle", { competition: comp.name })}
           </h2>
@@ -71,11 +71,11 @@ async function Results({ params }: PageProps<"/competitions/[slug]/results">) {
     (a) => `${a.discipline}/${a.category}`
   );
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 grid-cols-1 gap-8">
       <ButtonLink variant="quiet" href={slugHref("competition", slug)}>
         {t("backCompetition")}
       </ButtonLink>
-      <header>
+      <header className="min-w-0 wrap-anywhere">
         <h2 className="text-h2 text-ink">
           {t("publicTitle", { competition: results.competitionName })}
         </h2>
@@ -86,25 +86,25 @@ async function Results({ params }: PageProps<"/competitions/[slug]/results">) {
         </p>
       </header>
       {groups.size === 0 ? (
-        <p className="rounded-3xl border-2 border-border bg-surface p-5">
+        <p className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 wrap-anywhere">
           {t("noPublicAwards")}
         </p>
       ) : (
         Array.from(groups, ([key, awards]) => (
-          <section key={key} className="grid gap-4">
-            <h3 className="text-h3 text-ink">
+          <section key={key} className="grid min-w-0 grid-cols-1 gap-4">
+            <h3 className="text-h3 text-ink wrap-anywhere">
               {t("categoryHeading", {
                 discipline: t(`disciplines.${awards[0]!.discipline}`),
                 category: awards[0]!.category,
               })}
             </h3>
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {awards.map((award, index) => {
                 const creditDetails = formatPublicCreditDetails(award.credit);
                 return (
                   <li
                     key={index}
-                    className="rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+                    className="min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm wrap-anywhere"
                   >
                     <p className="font-semibold text-ink-muted">
                       {award.awardBand
@@ -139,6 +139,7 @@ export default async function Page(
           title={t("publicPageTitle")}
           lead={t("consentNote")}
           tile="pink"
+          className="min-w-0 wrap-anywhere"
         />
         <ShareButton
           title={tShare("meta.title")}

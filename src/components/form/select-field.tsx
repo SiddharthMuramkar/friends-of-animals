@@ -36,20 +36,20 @@ export function SelectField({
 }: SelectFieldProps) {
   const errorId = error ? `${id}-error` : undefined;
   return (
-    <div className={clsx("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="font-semibold text-ink">
+    <div className={clsx("flex min-w-0 flex-col gap-2", className)}>
+      <label htmlFor={id} className="font-semibold text-ink wrap-anywhere">
         {label}
       </label>
       {error ? (
         <p
           id={errorId}
-          className="flex items-start gap-2 font-semibold text-danger"
+          className="flex min-w-0 items-start gap-2 font-semibold text-danger"
         >
           <OctagonAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-          <span>{error}</span>
+          <span className="min-w-0 wrap-anywhere">{error}</span>
         </p>
       ) : null}
-      <div className="relative">
+      <div className="relative min-w-0">
         <select
           {...select}
           id={id}

@@ -22,13 +22,13 @@ export default async function NotFound() {
     <>
       <header className="border-b border-border bg-background">
         <SkipLink targetId="not-found-main">{tc("skipLink")}</SkipLink>
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <SiteLink href="/" aria-label={t("homeLink")} className="rounded-lg">
             <Logo className="h-11 w-auto" />
           </SiteLink>
           <SiteLink
             href={ROUTES.signIn.path}
-            className="rounded-lg px-3 py-2 font-semibold text-link"
+            className="rounded-lg px-3 py-2 font-semibold text-link wrap-anywhere"
           >
             {t("links.signIn")}
           </SiteLink>

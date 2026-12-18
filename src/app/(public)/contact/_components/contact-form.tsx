@@ -55,7 +55,7 @@ export type ContactFormLabels = {
 };
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover";
 
 /**
  * The contact form island on the prerendered /contact page. When the form
@@ -168,7 +168,7 @@ function ContactFormRound({
       onSubmit={onSubmit}
       noValidate
       ref={formRef}
-      className="flex flex-col gap-6"
+      className="flex min-w-0 flex-col gap-6"
     >
       {text.alert ? (
         <FormAlert tone="danger" label={labels.problem}>
@@ -178,7 +178,7 @@ function ContactFormRound({
 
       <fieldset
         aria-describedby={text.errors.topic ? "topic-error" : undefined}
-        className="flex flex-col gap-3"
+        className="flex min-w-0 flex-col gap-3"
       >
         <legend className="mb-2 font-semibold text-ink">
           {labels.topic.legend}
@@ -186,23 +186,23 @@ function ContactFormRound({
         {text.errors.topic ? (
           <p
             id="topic-error"
-            className="flex items-start gap-2 font-semibold text-danger"
+            className="flex min-w-0 items-start gap-2 font-semibold text-danger"
           >
             <OctagonAlert
               aria-hidden="true"
               className="mt-0.5 size-5 shrink-0"
             />
-            <span>{text.errors.topic}</span>
+            <span className="min-w-0 wrap-anywhere">{text.errors.topic}</span>
           </p>
         ) : null}
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {[
             ...topics,
             { value: SAFEGUARDING, label: labels.safeguarding.label },
           ].map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
+              className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
             >
               <input
                 type="radio"
@@ -212,7 +212,7 @@ function ContactFormRound({
                 onChange={() => setTopic(option.value)}
                 className="size-5 shrink-0 accent-link"
               />
-              <span>{option.label}</span>
+              <span className="min-w-0 wrap-anywhere">{option.label}</span>
             </label>
           ))}
         </div>
@@ -221,8 +221,13 @@ function ContactFormRound({
       {safeguarding ? (
         <output className="block rounded-3xl border-2 border-danger-border bg-danger-bg p-5">
           <p className="flex items-center gap-2 font-bold">
-            <ShieldAlert aria-hidden="true" className="size-5 text-danger" />
-            {labels.safeguarding.label}
+            <ShieldAlert
+              aria-hidden="true"
+              className="size-5 shrink-0 text-danger"
+            />
+            <span className="min-w-0 wrap-anywhere">
+              {labels.safeguarding.label}
+            </span>
           </p>
           <p className="mt-1.5 text-ink">{labels.safeguarding.body}</p>
           <SiteLink href={ROUTES.safeguarding.path} className={LINK}>
@@ -239,7 +244,7 @@ function ContactFormRound({
         className={safeguarding ? "hidden" : "flex min-w-0 flex-col gap-6"}
       >
         <legend className="sr-only">{labels.detailsLegend}</legend>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <TextField
             id="contact-name"
             name="name"

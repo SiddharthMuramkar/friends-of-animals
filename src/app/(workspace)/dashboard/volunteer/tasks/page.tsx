@@ -28,10 +28,10 @@ export default async function Page({
       {record.tasks.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {record.tasks.map((task) => (
             <li key={task.id} className={workCard}>
-              <h2 className="text-h2">{task.title}</h2>
+              <h2 className="text-h2 wrap-anywhere">{task.title}</h2>
               <p>
                 {t(`states.${task.status}`)}
                 {task.unassignedAt ? ` · ${t("unassigned")}` : ""}

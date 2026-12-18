@@ -16,7 +16,7 @@ import type { UseCases } from "@/server/app";
 import { splitMinutes } from "@/server/modules/volunteers/domain/hours";
 
 export const workCard =
-  "min-w-0 break-words rounded-3xl border-2 border-border bg-surface p-5 sm:p-6 grid gap-4";
+  "grid min-w-0 grid-cols-1 gap-4 rounded-3xl border-2 border-border bg-surface p-5 wrap-anywhere sm:p-6";
 export async function WorkFrame({
   title,
   lead,
@@ -34,7 +34,7 @@ export async function WorkFrame({
       <div className="mt-6">
         <WorkLinks staff={staff} />
       </div>
-      <div className="mt-8 grid gap-6">{children}</div>
+      <div className="mt-8 grid min-w-0 grid-cols-1 gap-6">{children}</div>
     </Section>
   );
 }
@@ -95,11 +95,11 @@ export async function HoursHistory({ record }: { record: RecordView }) {
       {record.entries.length === 0 ? (
         <p>{t("none")}</p>
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {record.entries.map((entry) => (
             <li
               key={entry.id}
-              className="border-t border-border pt-3 grid gap-1"
+              className="grid min-w-0 grid-cols-1 gap-1 border-t border-border pt-3 wrap-anywhere"
             >
               <h3 className="font-semibold">{entry.taskTitle}</h3>
               <p>
