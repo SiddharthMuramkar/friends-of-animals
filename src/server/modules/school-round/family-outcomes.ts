@@ -265,7 +265,7 @@ export async function sendFamilyOutcome(
       .from(schoolRoundFamilyNotice)
       .where(eq(schoolRoundFamilyNotice.registrationId, registrationId));
     if (previous?.outcome === outcome && previous.position === position) return;
-    const message = await familyContactEmail(
+    const rendered = await familyContactEmail(
       { ...deps, db: tx },
       {
         eventType: delivery.eventType,
@@ -277,8 +277,11 @@ export async function sendFamilyOutcome(
             : confirmationValues(tx, registrationId),
       }
     );
-    if (!message) return;
-    await deps.email.send(message, { deliveryId: delivery.id });
+    if (!rendered) return;
+    await deps.email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
     const toldAt = deps.clock.now();
     await tx
       .insert(schoolRoundFamilyNotice)

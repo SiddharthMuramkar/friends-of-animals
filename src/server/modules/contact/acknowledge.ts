@@ -80,12 +80,15 @@ export async function sendContactAcknowledgement(
   if (!values) return;
 
   const text = renderTemplate(template.body, values);
-  await deps.email.send({
-    to: message.email,
-    subject: renderTemplate(template.subject ?? "", values),
-    text,
-    html: renderEmailHtml(text),
-  });
+  await deps.email.send(
+    {
+      to: message.email,
+      subject: renderTemplate(template.subject ?? "", values),
+      text,
+      html: renderEmailHtml(text),
+    },
+    { deliveryId: delivery.id, templateKey: route.templateKey }
+  );
   await deps.db
     .update(contactMessage)
     .set({ acknowledgedAt: deps.clock.now() })

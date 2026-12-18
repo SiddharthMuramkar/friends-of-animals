@@ -32,12 +32,17 @@ export async function sendEntryReceiptToFamily(
     .from(registration)
     .where(eq(registration.id, registrationId));
   if (row?.route !== "institution") return;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId,
     // A refund or a cancellation since: nothing to send.
     sendWhile: (status) => status === "confirmed",
     values: () => entryValues(deps.db, delivery.payload, true),
   });
-  if (message) await deps.email.send(message, { deliveryId: delivery.id });
+  if (rendered) {
+    await deps.email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
+  }
 }

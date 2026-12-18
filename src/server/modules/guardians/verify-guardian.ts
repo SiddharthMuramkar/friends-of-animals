@@ -108,7 +108,9 @@ export async function startGuardianVerification(
   const { code, expiresAt } = await issueGuardianCode(ctx, record.id);
   // A failed send rejects, so the guardian is told; the stored code was
   // never seen, and expires.
-  await ctx.email.send(codeEmail(email, code));
+  await ctx.email.send(codeEmail(email, code), {
+    templateKey: "guardian.verification_code",
+  });
   return { ok: true, sentTo: maskIdentifier("email", email), expiresAt };
 }
 

@@ -11,6 +11,11 @@ import { CSP_MODES } from "./lib/csp";
 import { parseDsn } from "./lib/observability/config";
 import { R2_JURISDICTIONS } from "./lib/r2-origin";
 import { isNeonPooledHost } from "./server/db/database-url";
+import {
+  DEFAULT_RESEND_EMAIL_SCOPE,
+  isValidResendFrom,
+  RESEND_EMAIL_SCOPES,
+} from "./server/ports/email-sender-for";
 import { isPreviewRehearsal } from "./server/ports/preview-rehearsal";
 
 /** A postgres:// URL; `whenUnset` is the error shown when it is missing. */
@@ -58,6 +63,17 @@ const buildVariables = {
    */
   APP_URL: z
     .url({ protocol: /^https?$/, error: "must be an http(s) URL" })
+    .optional(),
+  /**
+   * Non-secret email rollout scope, also read at build time so prerendered
+   * static shells (such as `/guardian-withdrawal`) match production's active
+   * email scope. Left optional without a default here so empty buildEnv stays
+   * unchanged; runtime defaults to `"donations"`.
+   */
+  RESEND_EMAIL_SCOPE: z
+    .enum(RESEND_EMAIL_SCOPES, {
+      error: 'must be "donations", "contests" or "all" (or unset)',
+    })
     .optional(),
 };
 
@@ -299,16 +315,30 @@ function requireWholeRazorpayConfig(
 /**
  * Resend: production's email provider, installed through the
  * Vercel Marketplace, which provisions RESEND_API_KEY. RESEND_REPLY_TO is
- * FOA's contact address, where a reply to a donation email goes. Both or
- * neither. Without them production refuses every email; with them it
- * sends only the donation messages (src/server/ports/email-sender-for.ts).
- * Other environments never call Resend. Messages never repeat the key.
+ * FOA's contact address, where replies go. Both or neither. Without them
+ * production refuses every email; with them it sends only the templates
+ * permitted by RESEND_EMAIL_SCOPE (default `"donations"`, see
+ * src/server/ports/email-sender-for.ts), using RESEND_FROM or
+ * PRODUCTION_EMAIL_FROM as the sender. Other environments never call Resend.
+ * Messages never repeat the key or addresses.
  */
 const resendVariables = {
   RESEND_API_KEY: z.string().optional(),
   RESEND_REPLY_TO: z
     .email({ error: "must be a plain email address, e.g. hello@example.org" })
     .optional(),
+  RESEND_FROM: z
+    .string()
+    .refine(isValidResendFrom, {
+      error:
+        'must be an email address or "Display Name <email@domain>" with no control characters',
+    })
+    .optional(),
+  RESEND_EMAIL_SCOPE: z
+    .enum(RESEND_EMAIL_SCOPES, {
+      error: 'must be "donations", "contests" or "all" (or unset)',
+    })
+    .default(DEFAULT_RESEND_EMAIL_SCOPE),
 };
 
 export const RESEND_VARIABLES = ["RESEND_API_KEY", "RESEND_REPLY_TO"] as const;

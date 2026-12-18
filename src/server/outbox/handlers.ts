@@ -148,6 +148,8 @@ export type OutboxDeps = {
   deleteWorkOSIdentity?: IdentityErasure["deleteIdentity"];
   workosIdentityDirectory?: WorkOSIdentityDirectory;
   email: EmailSender;
+  /** Whether the active environment and RESEND_EMAIL_SCOPE can deliver general application email. */
+  emailReady?: boolean | undefined;
   sms: SmsSender;
   /** Runtime settings, such as whether messages may go by SMS. */
   settings: Settings;

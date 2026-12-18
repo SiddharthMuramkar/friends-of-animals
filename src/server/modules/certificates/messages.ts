@@ -200,13 +200,18 @@ export async function sendFamilyReissue(
       (!row.guardianName || !row.guardianEmail))
   )
     return;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId: row.registrationId,
     sendWhile: (status) => status === "confirmed",
     values: async () => ({}),
   });
-  if (message) await deps.email.send(message, { deliveryId: delivery.id });
+  if (rendered) {
+    await deps.email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
+  }
 }
 
 export async function certificateSchoolReadyValues(

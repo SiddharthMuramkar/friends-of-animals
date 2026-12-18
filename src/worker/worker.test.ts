@@ -25,6 +25,7 @@ import {
 import { storedPhone } from "@/server/identity/stored-phone";
 import { uuidv7 } from "@/server/ids";
 import { PREVIEW_REHEARSAL_ENV } from "@/server/modules/donations/testing";
+import { publishNextVersion } from "@/server/modules/consent/testing";
 import { confirmedAdult, PHOTO } from "@/server/modules/entries/testing";
 import {
   adultForm,
@@ -45,6 +46,7 @@ import { FakeClock } from "@/test/fakes/clock";
 import { FakeErrorReporter } from "@/test/fakes/errors";
 import { FakeMalwareScanner } from "@/test/fakes/malware-scanner";
 import { FakeMediaProcessor } from "@/test/fakes/media";
+import { FakeResendApi } from "@/test/fakes/resend-api";
 import { FakeStorage } from "@/test/fakes/storage";
 import { createHarness, type Harness } from "@/test/harness";
 import { readMediaFixture } from "@/test/media-fixtures";
@@ -411,6 +413,147 @@ describe("a single-database worker", () => {
           .from(inboxItem)
           .where(eq(inboxItem.userId, member.id))
       ).toHaveLength(1);
+    } finally {
+      await worker.stop();
+    }
+  });
+
+  it("delivers contest email in production through Resend with RESEND_FROM when RESEND_EMAIL_SCOPE=contests", async () => {
+    const h = await createHarness();
+    const member = await h.seed.member();
+    await emitUserSignedUp(h, member.id);
+    const { io } = fakeIo({ foa: h.db }, { clock: h.clock });
+    const apiKey = "re_synthetic_resend_key_for_tests";
+    const replyTo = "hello@friendsofanimals.example";
+    const customFrom = "Friends of Animals <contests@friendsofanimals.tech>";
+    const api = new FakeResendApi(h.clock, apiKey);
+    const config = workerConfig({
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: DB_URL,
+      RESEND_API_KEY: apiKey,
+      RESEND_REPLY_TO: replyTo,
+      RESEND_FROM: customFrom,
+      RESEND_EMAIL_SCOPE: "contests",
+    });
+
+    const worker = createWorker(config, { ...io, resendFetch: api.fetch });
+    await worker.start();
+    try {
+      await worker.tick();
+      expect(api.accepted).toHaveLength(1);
+      expect(api.accepted[0]?.body).toMatchObject({
+        from: customFrom,
+        reply_to: [replyTo],
+        to: [member.email],
+      });
+      const deliveries = await h.db
+        .select({
+          channel: messageDelivery.channel,
+          status: messageDelivery.status,
+          reason: messageDelivery.reason,
+        })
+        .from(messageDelivery)
+        .where(eq(messageDelivery.userId, member.id))
+        .orderBy(messageDelivery.channel);
+      expect(deliveries).toEqual([
+        { channel: "email", status: "sent", reason: null },
+        { channel: "in_app", status: "sent", reason: null },
+      ]);
+    } finally {
+      await worker.stop();
+    }
+  });
+
+  it("delivers queued guardian setup emails in production when RESEND_EMAIL_SCOPE=contests and children.individualEnabled is on", async () => {
+    const h = await createHarness();
+    await publishNextVersion(h, "participation");
+    await publishNextVersion(h, "public_display");
+    const admin = await h.signIn(await h.seed.superAdmin());
+    expect(
+      await h.as(admin).changeSetting({
+        key: "children.individualEnabled",
+        value: true,
+        signOffIssue: 545,
+      })
+    ).toEqual({ ok: true, changed: true });
+    const deps = {
+      ...h.deps,
+      ...fieldCryptoFor({ APP_ENV: "local", ...DEVELOPMENT_FIELD_KEYS }),
+    };
+    const app = createApp(deps);
+    const teenEmail = "invited-teen@example.test";
+    const guardianEmail = "named-guardian@example.test";
+    const { account, childIds } = await guardianBuilder(deps)({
+      children: [{ fullName: "Invited Teen", age: 15 }],
+    });
+    const parent = await h.signIn(account);
+    expect(
+      await app
+        .as(parent)
+        .inviteTeenLogin({ childId: childIds[0]!, email: teenEmail })
+    ).toMatchObject({ ok: true });
+
+    const teen = await h.signIn(await h.seed.member());
+    const competition = await openToIndividuals(h);
+    expect(
+      await app.as(teen).registerAsIndividual({
+        ...adultForm(competition, {
+          fullName: "Independent Teen",
+          dateOfBirth: formatIsoDate(bornYearsAgo(h.clock.now(), 15, 30)),
+        }),
+        guardian: {
+          fullName: "Named Guardian",
+          relationship: "parent",
+          email: guardianEmail,
+        },
+      })
+    ).toMatchObject({ ok: true, status: "pending_guardian" });
+
+    const apiKey = "re_synthetic_resend_key_for_tests";
+    const customFrom = "Friends of Animals <contests@friendsofanimals.tech>";
+    const api = new FakeResendApi(h.clock, apiKey);
+    const { io } = fakeIo({ foa: h.db }, { clock: h.clock });
+    const config = workerConfig({
+      APP_ENV: "production",
+      WORKER_DATABASE_URL: DB_URL,
+      APP_URL: deps.auth.baseUrl,
+      ...DEVELOPMENT_FIELD_KEYS,
+      RESEND_API_KEY: apiKey,
+      RESEND_REPLY_TO: "hello@friendsofanimals.example",
+      RESEND_FROM: customFrom,
+      RESEND_EMAIL_SCOPE: "contests",
+    });
+
+    const worker = createWorker(config, { ...io, resendFetch: api.fetch });
+    await worker.start();
+    try {
+      await worker.tick();
+      const events = ["guardian.guardian_requested", "guardian.teen_invited"];
+      expect(
+        await h.db
+          .select({
+            eventType: outbox.eventType,
+            status: outbox.status,
+            lastError: outbox.lastError,
+          })
+          .from(outbox)
+          .where(inArray(outbox.eventType, events))
+          .orderBy(outbox.eventType)
+      ).toEqual(
+        events.map((eventType) => ({
+          eventType,
+          status: "dispatched",
+          lastError: null,
+        }))
+      );
+      const sentTo = api.accepted
+        .flatMap((entry) => entry.body.to ?? [])
+        .filter((to) => to === teenEmail || to === guardianEmail)
+        .sort();
+      expect(sentTo).toEqual([teenEmail, guardianEmail].sort());
+      for (const entry of api.accepted) {
+        expect(entry.body.from).toBe(customFrom);
+      }
     } finally {
       await worker.stop();
     }

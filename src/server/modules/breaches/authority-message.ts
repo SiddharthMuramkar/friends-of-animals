@@ -76,7 +76,7 @@ export async function sendAuthorityNotice(
       html: renderEmailHtml(text),
     };
     try {
-      await deps.email.send(message);
+      await deps.email.send(message, { templateKey: route.templateKey });
     } catch {
       // A provider error may repeat confidential content from the email.
       throw new Error("authority_email_handoff_failed");

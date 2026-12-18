@@ -245,6 +245,9 @@ describe("runLaunchCheck", () => {
     expect(report.switches["OFFSITE_COPY_ENABLED"]).toBe(false);
     expect(report.switches["SANDBOX_CLAMAV_AUTO_REFRESH"]).toBe(false);
     expect(report.switches["CSP_MODE"]).toBe("report-only");
+    expect(report.switches["RESEND_EMAIL_SCOPE"]).toBe("donations");
+    expect(report.switches["RESEND_FROM"]).toBe("default");
+    expect(report.switches["emailSenderReady"]).toBe(false);
 
     const text = formatLaunchCheckReport(report);
     expect(text).toContain("Launch blockers remain");
@@ -267,11 +270,60 @@ describe("runLaunchCheck", () => {
 
     expect(report.checks.filter((c) => !c.ok)).toEqual([]);
     expect(report.ok).toBe(true);
+    expect(report.switches["RESEND_EMAIL_SCOPE"]).toBe("donations");
+    expect(report.switches["RESEND_FROM"]).toBe("default");
+    expect(report.switches["emailSenderReady"]).toBe(false);
     const text = formatLaunchCheckReport(report);
     expect(text).toContain("No launch blockers found");
     expect(text).toContain("RESEND_API_KEY: set");
+    expect(text).toContain("RESEND_FROM: default");
+    expect(text).toContain("RESEND_EMAIL_SCOPE: donations (default)");
     expect(text).toContain("SANDBOX_CERTIFICATE_SNAPSHOT_ID: set");
     expect(text).toContain("SANDBOX_CLAMAV_SNAPSHOT_ID: set");
+  });
+
+  it("reports RESEND_EMAIL_SCOPE and RESEND_FROM readiness and blocks invalid values without echoing them", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const active = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        RESEND_FROM: "Friends of Animals <contests-custom@example.com>",
+        RESEND_EMAIL_SCOPE: "contests",
+      },
+      now: h.clock.now(),
+    });
+    expect(active.ok).toBe(true);
+    expect(active.switches["RESEND_EMAIL_SCOPE"]).toBe("contests");
+    expect(active.switches["RESEND_FROM"]).toBe("custom");
+    expect(active.switches["emailSenderReady"]).toBe(true);
+    const activeEmail = active.checks.find((c) => c.id === "email_provider");
+    expect(activeEmail?.detail).toContain("scope=contests");
+    expect(activeEmail?.detail).toContain("from=custom");
+    expect(formatLaunchCheckReport(active)).not.toContain(
+      "contests-custom@example.com"
+    );
+
+    const bad = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        RESEND_FROM: "Bad\r\nHeader <leaked-from@example.com>",
+        RESEND_EMAIL_SCOPE: "secret_bad_scope_value",
+      },
+      now: h.clock.now(),
+    });
+    expect(bad.ok).toBe(false);
+    const badEmail = bad.checks.find((c) => c.id === "email_provider");
+    expect(badEmail?.ok).toBe(false);
+    expect(badEmail?.detail).toContain("RESEND_FROM: invalid");
+    expect(badEmail?.detail).toContain("RESEND_EMAIL_SCOPE: invalid");
+    expect(bad.switches["emailSenderReady"]).toBe(false);
+    const badText = formatLaunchCheckReport(bad);
+    expect(badText).not.toContain("leaked-from@example.com");
+    expect(badText).not.toContain("secret_bad_scope_value");
   });
 
   it("flags published or upcoming contests missing a fee row, accepts 0 paise, and ignores drafts", async () => {
@@ -397,6 +449,8 @@ describe("runLaunchCheck", () => {
 
     const secretEnv: Record<string, string> = {
       ...FULL_OFFSITE_ENV,
+      RESEND_FROM: "Friends of Animals <secret-from-addr@example.com>",
+      RESEND_EMAIL_SCOPE: "contests",
       DATABASE_URL:
         "postgres://foa_app:super_secret_db_pw_777@127.0.0.1:5432/foa",
       DIRECT_URL:
@@ -417,6 +471,8 @@ describe("runLaunchCheck", () => {
     const forbiddenValues = [
       secretEnv.RESEND_API_KEY!,
       secretEnv.RESEND_REPLY_TO!,
+      secretEnv.RESEND_FROM!,
+      "secret-from-addr@example.com",
       secretEnv.SANDBOX_CERTIFICATE_SNAPSHOT_ID!,
       secretEnv.SANDBOX_CLAMAV_SNAPSHOT_ID!,
       secretEnv.OFFSITE_R2_ACCESS_KEY_ID!,

@@ -28,6 +28,7 @@ export async function sendToLinkContact(
   deps: ContactDelivery,
   link: Pick<ConsentLink, "channel" | "contactCiphertext">,
   message: {
+    templateKey: string;
     subject: string;
     text: string;
     vars: Record<string, string>;
@@ -37,11 +38,14 @@ export async function sendToLinkContact(
   if (link.channel !== "email") return;
   const address = deps.cipher.decrypt(LINK_CONTACT, link.contactCiphertext);
   try {
-    await deps.email.send({
-      to: address,
-      subject: oneLineSubject(message.subject),
-      text: message.text,
-    });
+    await deps.email.send(
+      {
+        to: address,
+        subject: oneLineSubject(message.subject),
+        text: message.text,
+      },
+      { templateKey: message.templateKey }
+    );
   } catch {
     // Providers can include the recipient or the message in their error.
     throw new Error("Guardian consent message could not be delivered");
@@ -83,6 +87,7 @@ export async function deliverConsentLink(
     link: new URL(consentLinkPath(token), deps.auth.baseUrl).href,
   };
   await sendToLinkContact(deps, link, {
+    templateKey: GUARDIAN_CONSENT_LINK_TEMPLATE,
     subject: renderTemplate(template.subject ?? "", vars),
     text: renderTemplate(template.body, vars),
     vars,
