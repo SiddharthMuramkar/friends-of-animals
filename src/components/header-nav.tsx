@@ -33,9 +33,9 @@ export function currentDestination(
 }
 
 const DESKTOP_LINK =
-  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink liquid-glass-pill aria-[current=page]:text-link-hover aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
+  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-ink/10 active:opacity-85 motion-safe:active:scale-[0.98] aria-[current=page]:text-link-hover aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
 const MENU_LINK =
-  "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere liquid-glass-pill aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
+  "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-ink/10 active:opacity-85 motion-safe:active:scale-[0.99] aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
 
 /** Flat desktop navigation: ordinary links, zero dropdowns or hover menus. */
 export function DesktopNavView({
@@ -232,7 +232,7 @@ export function MobileMenu({
         aria-controls={MENU_ID}
         {...({ command: "show-modal", commandfor: MENU_ID } as object)}
         onClick={() => dialog.current?.showModal()}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink liquid-glass-button lg:hidden"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 font-semibold text-ink liquid-glass-button select-none transition-[color,background-color,border-color,box-shadow,opacity,scale] duration-150 active:bg-ink/10 active:opacity-85 motion-safe:active:scale-[0.97] lg:hidden"
       >
         <Menu aria-hidden="true" className="size-5" />
         <span className="max-[20rem]:sr-only">{labels.menu}</span>
@@ -255,7 +255,7 @@ export function MobileMenu({
               href="/"
               aria-label={labels.home}
               onClick={close}
-              className="min-w-0 rounded-xl"
+              className="min-w-0 rounded-xl transition-[opacity,scale] duration-150 active:opacity-80 motion-safe:active:scale-[0.98]"
             >
               <Logo className="h-9 w-auto max-w-full object-contain object-left" />
             </SiteLink>
@@ -263,7 +263,7 @@ export function MobileMenu({
               type="button"
               {...({ command: "close", commandfor: MENU_ID } as object)}
               onClick={close}
-              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-start font-semibold liquid-glass-pill sm:px-4"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3 text-start font-semibold liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-ink/10 active:opacity-85 motion-safe:active:scale-[0.97] sm:px-4"
             >
               <X aria-hidden="true" className="size-5 shrink-0" />
               <span className="min-w-0 wrap-anywhere">{labels.close}</span>

@@ -100,7 +100,7 @@ export function GoogleSignInButton({
         aria-busy={pending || undefined}
         className={clsx(
           buttonStyles({ variant: "secondary" }),
-          "w-full border-border-strong bg-surface text-ink shadow-[0_1px_2px_oklch(25.4%_0.009_75.2/6%)] hover:border-ink hover:bg-surface-muted dark:bg-surface-raised dark:shadow-none dark:hover:border-ink-muted dark:hover:bg-neutral-800 aria-disabled:pointer-events-none aria-disabled:opacity-60"
+          "w-full border-border-strong bg-surface text-ink shadow-[0_1px_2px_oklch(25.4%_0.009_75.2/6%)] hover:border-ink hover:bg-surface-muted active:border-ink active:bg-surface-muted active:brightness-95 dark:bg-surface-raised dark:shadow-none dark:hover:border-ink-muted dark:hover:bg-neutral-800 dark:active:border-ink dark:active:bg-neutral-800 dark:active:brightness-110 aria-disabled:pointer-events-none aria-disabled:opacity-60"
         )}
       >
         <span className="inline-flex items-center justify-center gap-3">

@@ -45,7 +45,7 @@ export type OfflinePaymentFormLabels = {
 };
 
 const CHOICE =
-  "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link";
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link";
 
 const METHODS = ["cheque", "bank_transfer", "cash"] as const;
 

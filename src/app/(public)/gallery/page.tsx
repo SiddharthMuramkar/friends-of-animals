@@ -123,7 +123,7 @@ async function Gallery({
       >
         <summary
           id="gallery-filter-label"
-          className="font-semibold cursor-pointer min-h-11 flex items-center"
+          className="flex min-h-11 cursor-pointer items-center rounded-lg font-semibold active:bg-surface-muted active:opacity-80"
         >
           {t("filter")}
         </summary>

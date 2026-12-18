@@ -129,7 +129,7 @@ function Checkboxes<T extends string>({
         {options.map((option) => (
           <label
             key={option}
-            className="flex min-h-11 items-center gap-3 py-1 text-ink"
+            className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg py-1 text-ink select-none transition-colors duration-150 active:bg-surface-muted dark:active:bg-surface-raised"
           >
             <input
               type="checkbox"

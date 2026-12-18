@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const SHORT = ["free", "noPayments", "donations"] as const;
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
 
 // The pilot is free: no fees, payments or donations. When
 // fees come back, so do the fee table and payment details.

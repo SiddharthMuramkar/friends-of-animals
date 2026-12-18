@@ -380,7 +380,7 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
   }
 
   const chip =
-    "inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink wrap-anywhere hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
+    "inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink wrap-anywhere hover:border-ink active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-ink has-checked:bg-ink has-checked:text-surface has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus";
 
   return (
     <div className="space-y-4">

@@ -55,7 +55,7 @@ export type ContactFormLabels = {
 };
 
 const LINK =
-  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover";
+  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80";
 
 /**
  * The contact form island on the prerendered /contact page. When the form
@@ -202,7 +202,7 @@ function ContactFormRound({
           ].map((option) => (
             <label
               key={option.value}
-              className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
+              className="flex min-h-11 min-w-0 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link"
             >
               <input
                 type="radio"

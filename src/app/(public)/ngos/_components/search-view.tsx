@@ -29,7 +29,7 @@ const PATH = ROUTES.ngos.path;
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover wrap-anywhere";
+  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 wrap-anywhere";
 
 const FIELDS = ["q", "type", "pin", "lat", "lng", "service", "radius"] as const;
 

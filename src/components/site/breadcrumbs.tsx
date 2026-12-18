@@ -45,8 +45,8 @@ export async function Breadcrumbs({
                 className={cn(
                   "inline-flex min-h-11 min-w-0 items-center rounded-sm wrap-anywhere",
                   isCurrent
-                    ? "font-semibold text-ink hover:underline forced-colors:underline"
-                    : "font-medium text-link underline underline-offset-3 hover:text-link-hover"
+                    ? "font-semibold text-ink hover:underline active:underline active:opacity-80 forced-colors:underline"
+                    : "font-medium text-link underline underline-offset-3 hover:text-link-hover active:text-link-hover active:opacity-80"
                 )}
               >
                 {item.label}

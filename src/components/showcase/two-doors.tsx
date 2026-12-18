@@ -72,7 +72,7 @@ export async function TwoDoors({
           <div
             key={door}
             className={cn(
-              "group/door @container relative flex gap-3 rounded-3xl border-2 border-border bg-surface p-3.5 transition-[border-color,background-color,translate,box-shadow] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 has-[:checked]:shadow-warm sm:gap-4 sm:p-6",
+              "group/door @container relative flex gap-3 rounded-3xl border-2 border-border bg-surface p-3.5 transition-[border-color,background-color,translate,scale,box-shadow] duration-200 ease-out hover:border-border-strong active:border-border-strong motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99] has-[:checked]:shadow-warm sm:gap-4 sm:p-6",
               DOOR_CARD[door]
             )}
           >
@@ -93,7 +93,7 @@ export async function TwoDoors({
                 {/* The label's ::after stretches over the card: click anywhere. */}
                 <label
                   htmlFor={`${id}-${door}`}
-                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink after:absolute after:inset-0 after:rounded-3xl after:content-['']"
+                  className="min-w-0 cursor-pointer font-display text-h4 leading-tight font-bold text-ink select-none after:absolute after:inset-0 after:rounded-3xl after:transition-colors after:duration-150 after:content-[''] active:after:bg-ink/8"
                 >
                   {t(`doors.${door}.title`)}
                 </label>

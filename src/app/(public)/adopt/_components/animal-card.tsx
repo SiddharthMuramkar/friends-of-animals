@@ -17,7 +17,7 @@ export async function AnimalCard({ animal }: { animal: AdoptableAnimalCard }) {
     getTranslations("adoption.ageParts"),
   ]);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border-2 border-border bg-surface shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong has-[a:focus-visible]:border-border-strong motion-safe:hover:-translate-y-0.5">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border-2 border-border bg-surface shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong active:border-ink has-[a:focus-visible]:border-border-strong motion-safe:hover:-translate-y-0.5">
       <div className="aspect-4/3 overflow-hidden bg-surface-muted">
         {animal.cover ? (
           <AdoptionPhoto
@@ -36,7 +36,7 @@ export async function AnimalCard({ animal }: { animal: AdoptableAnimalCard }) {
         <h3 className="text-h4 leading-tight text-ink wrap-anywhere">
           <SiteLink
             href={adoptableAnimalPath(animal.slug)}
-            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl after:content-['']"
+            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline active:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-ink/8"
           >
             {animal.name}
           </SiteLink>

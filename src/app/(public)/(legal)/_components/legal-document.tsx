@@ -268,7 +268,7 @@ function LegalBody({
                 <li key={s.id}>
                   <InPageLink
                     href={`#${s.id}`}
-                    className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link pointer-coarse:min-h-11"
+                    className="flex min-h-8 items-center rounded-lg px-2 text-ink hover:bg-surface-muted hover:text-link active:bg-surface-muted active:text-link-hover active:opacity-80 pointer-coarse:min-h-11"
                   >
                     {s.title}
                   </InPageLink>

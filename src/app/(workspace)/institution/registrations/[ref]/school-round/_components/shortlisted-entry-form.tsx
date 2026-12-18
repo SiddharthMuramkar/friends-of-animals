@@ -319,7 +319,7 @@ export function ShortlistedEntryForm({
   }
   return (
     <details className="mt-4">
-      <summary className="cursor-pointer font-semibold text-ink min-h-11">
+      <summary className="min-h-11 cursor-pointer rounded-lg font-semibold text-ink active:bg-surface-muted active:opacity-80">
         {labels.heading}
       </summary>
       <form
@@ -405,7 +405,7 @@ export function ShortlistedEntryForm({
               {(["typed", "document"] as const).map((value) => (
                 <label
                   key={value}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 has-checked:border-link"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] has-checked:border-link"
                 >
                   <input
                     type="radio"

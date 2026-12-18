@@ -91,12 +91,12 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <SiteLink
       href={href}
-      className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover sm:mt-8"
+      className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 sm:mt-8"
     >
       {children}
       <ArrowRight
         aria-hidden="true"
-        className="size-5 transition-transform motion-safe:group-hover:translate-x-1"
+        className="size-5 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
       />
     </SiteLink>
   );
@@ -126,7 +126,7 @@ async function Announcement({
         </p>
         <SiteLink
           href={slugHref("competition", a.slug)}
-          className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4"
+          className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 active:opacity-80"
         >
           {t("link")}
         </SiteLink>
@@ -300,7 +300,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
           <li key={key} className="flex min-w-0">
             <SiteLink
               href={route.path}
-              className="group flex w-full min-w-0 flex-col items-start gap-2 rounded-2xl border-2 border-border bg-surface p-3.5 shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong motion-safe:hover:-translate-y-0.5 sm:flex-row sm:gap-4 sm:rounded-3xl sm:p-6"
+              className="group flex w-full min-w-0 flex-col items-start gap-2 rounded-2xl border-2 border-border bg-surface p-3.5 shadow-warm transition-[translate,scale,border-color,background-color] duration-200 ease-out hover:border-border-strong active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] sm:flex-row sm:gap-4 sm:rounded-3xl sm:p-6"
             >
               <span
                 className={cn(
@@ -311,7 +311,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
                 <Icon aria-hidden="true" className="size-4 sm:size-6" />
               </span>
               <span className="min-w-0 flex-1 wrap-anywhere">
-                <span className="block font-display text-base leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline sm:text-h4">
+                <span className="block font-display text-base leading-tight font-bold text-ink decoration-2 underline-offset-4 group-hover:underline group-active:underline sm:text-h4">
                   {tn(key)}
                 </span>
                 <span className="mt-1 block text-xs leading-snug text-ink-muted sm:mt-1.5 sm:text-body">
@@ -320,7 +320,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
               </span>
               <ArrowRight
                 aria-hidden="true"
-                className="mt-1 hidden size-5 shrink-0 text-link transition-transform motion-safe:group-hover:translate-x-1 sm:block"
+                className="mt-1 hidden size-5 shrink-0 text-link transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1 sm:block"
               />
             </SiteLink>
           </li>
@@ -368,7 +368,7 @@ async function Competitions({ competitions }: BlockProps) {
               <li className="flex min-w-0">
                 <SiteLink
                   href={ROUTES.competitions.path}
-                  className="group flex w-full flex-col items-start justify-end gap-4 rounded-3xl border-2 border-dashed border-border-strong bg-section-pink p-6 transition-[border-color,translate] hover:border-ink motion-safe:hover:-translate-y-0.5"
+                  className="group flex w-full flex-col items-start justify-end gap-4 rounded-3xl border-2 border-dashed border-border-strong bg-section-pink p-6 transition-[border-color,translate,scale] hover:border-ink active:border-ink active:brightness-95 dark:active:brightness-110 motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]"
                 >
                   <span aria-hidden="true" className="flex gap-1.5">
                     <TileMarker hue="pink" size="lg" />
@@ -377,11 +377,11 @@ async function Competitions({ competitions }: BlockProps) {
                   <span className="max-w-full font-display text-h4 leading-tight font-bold text-ink">
                     {t("moreTitle")}
                   </span>
-                  <span className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4">
+                  <span className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 group-active:text-link-hover">
                     <span className="min-w-0">{t("all")}</span>
                     <ArrowRight
                       aria-hidden="true"
-                      className="size-5 shrink-0 transition-transform motion-safe:group-hover:translate-x-1"
+                      className="size-5 shrink-0 transition-transform motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
                     />
                   </span>
                 </SiteLink>

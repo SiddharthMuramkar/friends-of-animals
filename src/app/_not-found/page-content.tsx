@@ -94,7 +94,7 @@ export async function NotFoundContent() {
                   <li key={w.key} className="min-w-0">
                     <SiteLink
                       href={w.href}
-                      className="group flex min-h-14 items-center gap-4 rounded-3xl border-2 border-border bg-surface px-5 py-3 shadow-warm transition-[translate,border-color] duration-200 hover:border-ink motion-safe:hover:-translate-y-0.5"
+                      className="group flex min-h-14 items-center gap-4 rounded-3xl border-2 border-border bg-surface px-5 py-3 shadow-warm transition-[translate,scale,border-color,background-color] duration-200 hover:border-ink active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98]"
                     >
                       <TileMarker hue={w.tile} size="lg" />
                       <span className="min-w-0 flex-1 wrap-anywhere">
@@ -107,7 +107,7 @@ export async function NotFoundContent() {
                       </span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="size-5 shrink-0 text-ink-muted transition-transform duration-200 motion-safe:group-hover:translate-x-1"
+                        className="size-5 shrink-0 text-ink-muted transition-transform duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1"
                       />
                     </SiteLink>
                   </li>

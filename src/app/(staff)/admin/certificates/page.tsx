@@ -171,7 +171,7 @@ export default async function Page({
                   )}
                   {c.correction && (
                     <details className="min-w-0 rounded-2xl border border-border p-3">
-                      <summary className="cursor-pointer font-semibold min-h-12 py-3">
+                      <summary className="min-h-12 cursor-pointer rounded-lg py-3 font-semibold active:bg-surface-muted active:opacity-80">
                         {t("correct")}
                         <span className="sr-only"> {c.number}</span>
                       </summary>

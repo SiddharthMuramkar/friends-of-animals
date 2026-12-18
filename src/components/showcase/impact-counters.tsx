@@ -86,7 +86,7 @@ export async function ImpactCounters({
         })}{" "}
         <SiteLink
           href={ROUTES.impact.path}
-          className="font-semibold text-link underline underline-offset-4 hover:text-link-hover"
+          className="font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80"
         >
           {t("howWeCount")}
         </SiteLink>

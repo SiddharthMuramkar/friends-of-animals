@@ -39,7 +39,7 @@ async function FeaturedStory({ story }: { story: PostCard }) {
     getTranslations("showcase.story"),
   ]);
   return (
-    <article className="group relative grid grid-cols-1 overflow-hidden rounded-3xl border-2 border-border bg-surface shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong has-[a:focus-visible]:border-border-strong motion-safe:hover:-translate-y-0.5 md:grid-cols-2">
+    <article className="group relative grid grid-cols-1 overflow-hidden rounded-3xl border-2 border-border bg-surface shadow-warm transition-[translate,border-color] duration-200 ease-out hover:border-border-strong active:border-ink has-[a:focus-visible]:border-border-strong motion-safe:hover:-translate-y-0.5 md:grid-cols-2">
       <PostCover
         image={story.cover}
         seed={story.slug}
@@ -61,7 +61,7 @@ async function FeaturedStory({ story }: { story: PostCard }) {
           <SiteLink
             href={slugHref("story", story.slug)}
             prefetch={true}
-            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-ink/8"
+            className="rounded-sm decoration-2 underline-offset-4 group-hover:underline active:underline after:absolute after:inset-0 after:rounded-3xl after:content-[''] active:after:bg-ink/8"
           >
             {story.title}
             <PendingDot className="ms-2 inline-block align-middle" />
@@ -73,7 +73,7 @@ async function FeaturedStory({ story }: { story: PostCard }) {
           className="mt-auto inline-flex items-center gap-2 font-semibold text-link"
         >
           {t("readStory")}
-          <ArrowRight className="size-5 transition-transform duration-200 motion-safe:group-hover:translate-x-1" />
+          <ArrowRight className="size-5 transition-transform duration-200 motion-safe:group-hover:translate-x-1 motion-safe:group-active:translate-x-1" />
         </p>
       </div>
     </article>

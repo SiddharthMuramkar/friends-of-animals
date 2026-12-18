@@ -205,7 +205,7 @@ async function AnimalView({ animal }: { animal: AdoptableAnimal }) {
         <p className="mt-3">
           <SiteLink
             href={publicListingPath(animal.organisation.slug)}
-            className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover wrap-anywhere"
+            className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 wrap-anywhere"
           >
             {t("organisationLink", { organisation: animal.organisation.name })}
           </SiteLink>

@@ -77,7 +77,7 @@ export async function EventInfo({
               <a
                 href={event.onlineUrl}
                 rel="noopener noreferrer nofollow"
-                className="text-link underline wrap-anywhere"
+                className="text-link underline wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80"
               >
                 {t("onlineLink")}
               </a>

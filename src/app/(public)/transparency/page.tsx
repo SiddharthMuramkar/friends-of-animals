@@ -73,13 +73,13 @@ export default async function Page({
         </Suspense>
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
           <SiteLink
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
             href={ROUTES.impact.path}
           >
             {t("impactLink")}
           </SiteLink>
           <SiteLink
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
             href={ROUTES.donate.path}
           >
             {t("giveLink")}
@@ -119,7 +119,7 @@ async function PublishedAccounts({
             key={year}
             href={transparencyYearPath(year)}
             aria-current={year === view.fy ? "page" : undefined}
-            className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-semibold text-link underline aria-[current=page]:bg-surface-muted aria-[current=page]:text-ink"
+            className="inline-flex min-h-11 items-center rounded-full border border-border px-4 py-2 font-semibold text-link underline active:border-ink active:bg-surface-muted active:text-link-hover motion-safe:active:scale-[0.98] aria-[current=page]:bg-surface-muted aria-[current=page]:text-ink"
           >
             {year}
           </SiteLink>

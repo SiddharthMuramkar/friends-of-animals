@@ -112,8 +112,8 @@ export async function BadgeConstellation({
               key={badge}
               className={cn("min-w-0", i % 2 === 1 && "sm:mt-10")}
             >
-              <details className="group rounded-3xl border-2 border-border bg-surface shadow-warm transition-[border-color,translate] open:border-border-strong motion-safe:hover:-translate-y-0.5">
-                <summary className="flex min-h-11 cursor-pointer list-none flex-col items-center gap-1.5 rounded-3xl p-3 text-center sm:gap-3 sm:p-5 [&::-webkit-details-marker]:hidden">
+              <details className="group rounded-3xl border-2 border-border bg-surface shadow-warm transition-[border-color,translate,scale] open:border-border-strong has-[>summary:active]:border-border-strong motion-safe:hover:-translate-y-0.5 motion-safe:has-[>summary:active]:scale-[0.98]">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-col items-center gap-1.5 rounded-3xl p-3 text-center select-none transition-colors duration-150 active:bg-surface-muted dark:active:bg-surface-raised sm:gap-3 sm:p-5 [&::-webkit-details-marker]:hidden">
                   <span
                     aria-hidden="true"
                     className={cn(

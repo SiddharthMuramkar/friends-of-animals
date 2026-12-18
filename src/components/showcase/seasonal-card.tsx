@@ -78,7 +78,7 @@ export async function SeasonalCard({
                 title={name}
                 className={cn(
                   MONTH_TILE,
-                  "cursor-pointer bg-surface text-ink-muted hover:ring-2 hover:ring-teal-700 has-checked:bg-teal-700 has-checked:text-white has-checked:shadow-warm has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                  "cursor-pointer bg-surface text-ink-muted select-none transition-[background-color,color,box-shadow,scale] duration-150 hover:ring-2 hover:ring-teal-700 dark:hover:ring-teal-300 active:bg-surface-muted active:text-ink active:ring-2 active:ring-teal-700 dark:active:bg-surface-raised dark:active:ring-teal-300 motion-safe:active:scale-[0.95] has-checked:bg-teal-700 has-checked:text-white has-checked:shadow-warm has-checked:active:bg-teal-800 has-checked:active:text-white dark:has-checked:active:bg-teal-700 dark:has-checked:active:brightness-110 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
                 )}
               >
                 <input

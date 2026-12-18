@@ -21,7 +21,7 @@ const CYBER_NUMBER = "1930";
 const CYBER_SITE = "cybercrime.gov.in";
 
 const CALL =
-  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-primary px-3 font-semibold text-primary-fg hover:bg-primary-hover sm:px-5 [&_svg]:size-5 [&_svg]:shrink-0";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full bg-primary px-3 font-semibold text-primary-fg hover:bg-primary-hover active:bg-primary-hover active:brightness-95 dark:active:brightness-110 motion-safe:active:scale-[0.98] sm:px-5 [&_svg]:size-5 [&_svg]:shrink-0";
 
 /** Helplines: 112, Childline 1098 and cybercrime.gov.in / 1930. */
 async function Helplines() {
@@ -75,7 +75,7 @@ async function Helplines() {
             <a
               href={`https://${CYBER_SITE}`}
               rel="noreferrer"
-              className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline underline-offset-2 [&_svg]:size-5 [&_svg]:shrink-0"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline underline-offset-2 active:text-link-hover active:opacity-80 [&_svg]:size-5 [&_svg]:shrink-0"
             >
               <Globe aria-hidden="true" />
               <span className="min-w-0 [overflow-wrap:anywhere]">

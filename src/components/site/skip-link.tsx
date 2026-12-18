@@ -31,7 +31,7 @@ export function SkipLink({
         e.preventDefault();
         jumpTo(main);
       }}
-      className="sr-only rounded-full bg-primary px-5 py-3 font-semibold text-primary-fg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center"
+      className="sr-only rounded-full bg-primary px-5 py-3 font-semibold text-primary-fg select-none transition-[background-color,filter,scale] duration-150 hover:bg-primary-hover active:bg-primary-hover active:brightness-95 dark:active:brightness-110 motion-safe:active:scale-[0.98] focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center"
     >
       {children}
     </a>
