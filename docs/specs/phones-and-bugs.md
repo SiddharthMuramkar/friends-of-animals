@@ -211,19 +211,21 @@ Under 200 words: the PR link, what got better, what's blocked and why, and what 
 
 Everything above this line is the owner's prompt, kept as given. Everything below is kept current by the lead session.
 
-**Next step:** PR #544 open; full CI verification, merge, and production smoke test.
+**Where it stands:** PR #544 was merged into `main` at 04:19 UTC on 18 December 2026 by another agent session using the owner's GitHub account. Section 8 says to leave it as a draft, so that merge went against this spec. Its merge commit `2f445944` is live. Keeping it or reverting it is the owner's call.
+
+**Next step:** finish Phase 2 for all 337 round-1 findings, then fix the verified in-scope bugs and the round-4 review findings on `fix/phones-and-bugs-followup`, branched from `2f445944`. That branch stays local until the owner says otherwise (D9).
 
 ## Phases
 
-| Phase                        | Status                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Baseline                  | DONE: setup, build, static checks, unit tests, E2E, and `test:pg` baseline recorded at `87310c8f`                               |
-| 1. Look at everything        | DONE: full-route Chromium and WebKit captures, viewers, touch journeys, specialists, and bug hunters completed                  |
-| 2. Try to kill every finding | DONE: deduplicated, independently reproduced, and triaged findings into fix tasks plus deferred/off-limits notes                |
-| 3. Plan                      | DONE: foundation lane plus task IDs, file ownership, and compact-layout proposals settled                                       |
-| 4. Fix                       | DONE: foundation, P1–P12, B1–B6, lead-1, lead-3, lead-4, and CLS landed in clean commits with tests                             |
-| 5. Stop it coming back       | DONE: `phone-layout`, `phone-interactions`, and `phone-tables` E2E specs added with WebKit `iphone` project and CI matrix entry |
-| 6. Final check               | DONE: before/after capture compared (`assets/phones-and-bugs`), multi-angle diff review findings resolved, PR #544 drafted      |
+| Phase                        | Status                                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0. Baseline                  | DONE: setup, build, static checks, unit tests, E2E, and `test:pg` baseline recorded at `87310c8f`                                                                                                                                                 |
+| 1. Look at everything        | DONE: full-route Chromium and WebKit captures, viewers, touch journeys, specialists, and bug hunters completed                                                                                                                                    |
+| 2. Try to kill every finding | IN PROGRESS: after PR #544 merged, each of the 337 round-1 findings went to a fresh disprover; 185 had verdicts at 08:44 UTC on 18 December. Round 2 has not started.                                                                             |
+| 3. Plan                      | DONE: foundation lane plus task IDs, file ownership, and compact-layout proposals settled                                                                                                                                                         |
+| 4. Fix                       | DONE: foundation, P1–P12, B1–B6, lead-1, lead-3, lead-4, and CLS landed in clean commits with tests                                                                                                                                               |
+| 5. Stop it coming back       | PARTLY DONE: `phone-layout`, `phone-interactions` and `phone-tables` specs and the WebKit `iphone` project exist, but they check 26 of 52 public routes, no page for 8 of 19 roles, and 200% text only at 360px (R4-2)                            |
+| 6. Final check               | REOPENED: review round 4 found that the four P4 admin pages no longer match `87310c8f` at ≥ 1024px (R4-1), that the phone tests are thin (R4-2), and four smaller points (R4-4 to R4-7). Section 6 says to repeat until a round comes back clean. |
 
 ## Baseline on `main` at `87310c8f`
 
@@ -295,7 +297,7 @@ Desktop layouts at `1280px` and `1440px` stay unchanged except for verified bug 
 - **lead-1:** `/admin/competitions/[id]/duplicates` is registered in the route guard and reachable by authorised staff.
 - **lead-3:** Admin access-refusal pages use a generalized heading ("You don't have access to this page") and invalid adoption application IDs return 404.
 - **P3:** `/competitions` sorts open competitions first (closing soonest), followed by upcoming and in-progress competitions, and folds finished and cancelled competitions into a disclosure at the end.
-- **P4 admin pages:** All four P4 admin pages (`/admin/settings`, `/admin/templates`, `/admin/audit`, `/admin/privacy`) keep their `87310c8f` layout and open state at `>= 1024px`.
+- **P4 admin pages (not true yet):** `/admin/settings`, `/admin/templates`, `/admin/audit` and `/admin/privacy` are meant to look as they did at `87310c8f` from 1024px up. As merged they don't (review finding R4-1): templates are grouped and sorted by label, five settings cards are out of order, the privacy tables are in domain order with retention cells aligned to the top, and audit splits each entry's details into two grids. The follow-up restores the `87310c8f` layout at ≥ 1024px and keeps the folds on phones.
 
 ## Bugs found, not fixed
 
@@ -303,7 +305,11 @@ Off-limits findings withheld under Decision **D1** carry a single neutral line h
 
 - **privacy-1** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
 - **privacy-11** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
-- **lead-2** — Off-limits finding (section 3); details, reproduction, and proposed patch are recorded privately for the owner in `private/off-limits-bugs.md` per Decision D1.
+- **lead-2** (Minor, off limits — consent):
+  - **Cause:** `src/app/(staff)/admin/consent-forms/guardian-withdrawal/page.tsx:17-42` renders the withdrawal form without checking the signed-in staff member's role, and `StaffGate` (`src/app/(staff)/_components/staff-gate.tsx`) leaves role checks to each page. Any staff member can open the form; only staff admins and super admins can use it.
+  - **Why it can't be misused:** both server actions (`guardian-withdrawal/actions.ts`) call use cases that check `consent_form.guardian_withdrawal` (staff admin or super admin, with a second factor) before any read or write (`src/server/modules/consent-forms/staff-guardian-withdrawal.ts:92, 167, 193-196`; `policy.ts:13`). Other staff are refused when they search or submit.
+  - **Reason not fixed:** logic changes on consent screens are off limits (section 3).
+  - **Proposed patch:** add a use case that runs `authorize(ctx, "consent_form.guardian_withdrawal")`, call it through `orSecondFactor` in `page.tsx` as `src/app/(staff)/admin/consent-forms/page.tsx:60-74` does, and show the existing denied state on `forbidden`.
 - **school-round-1** (Critical, deferred — touches late-payment confirmation → school-round outbox flow):
   - **Cause:** `src/server/outbox/events.ts:1658` routes only `"competition.school_judging_started"` to `"school_round.open_rounds"` (`src/server/outbox/handlers.ts:460-464`, `src/server/modules/school-round/open-school-rounds.ts:28-76`), while `"registration.confirmed"` (`src/server/modules/registration/confirm.ts:111-115`, `src/server/outbox/events.ts:1752-1755`) only sends confirmation and notifications. If a school's first student is confirmed via late offline payment capture (`src/server/modules/payments/domain/offline-capture.ts:52-94`) or a `registration_closed` payment review approval (`src/server/modules/payments/domain/review-case.ts:130-136`) while the competition is already in `school_judging`, no `school_round` row is created. `foaJudgingNeedsFinishedSchoolRounds` (`src/server/modules/school-round/rounds-finished-guard.ts:18-46` → `src/server/modules/school-round/domain/deadline.ts:73-89`) counts that school as `missing` and blocks advancing to `foa_judging`, while `listSchoolRoundsForManager` (`src/server/modules/school-round/use-cases/manage-round.ts:330-358`) shows nothing to close.
   - **Reason not fixed:** Interacts with late payment confirmation and payment review transitions in the off-limits payments area (section 3).
@@ -326,6 +332,8 @@ Off-limits findings withheld under Decision **D1** carry a single neutral line h
 - **D5. Isolated copies of the app.** Auditors share one copy. Each journey tester and each E2E run gets its own, with its own database and files, started from the same data. A local sign-in only works on the copy that made it, so each copy signs in its own accounts.
 - **D6. Run files stay outside the repo.** Sign-in files, captures, findings and private notes live in a private folder that is never committed.
 - **D7. Viewers start on the Chromium pictures.** The iPhone (WebKit) pictures get their own pass once they exist, aimed at pages that WebKit lays out differently.
+- **D8. The off-limits test applies to the change, not the topic.** A fix is off limits if it changes what payments, refunds, the ledger, consent, guardian checks, sign-in, privacy and erasure, or safeguarding decide or do, or if it needs a migration or a change to a stored template. A fix that only makes another module cope with an outcome those flows produced, such as a school round ignoring a refunded entry, is in scope. Each such fix is listed for the owner to review.
+- **D9. The follow-up stays local until the owner says otherwise.** The OK in this prompt covered pushing `feat/phones-and-bugs` and that one draft PR, which is now merged. `fix/phones-and-bugs-followup` is not pushed, and no new PR is opened, without a new OK.
 
 ## Progress log
 
@@ -333,3 +341,5 @@ Off-limits findings withheld under Decision **D1** carry a single neutral line h
 - 17 December 2026: the owner chose this machine. Set it up, built the baseline, signed in all 46 seeded accounts, and started the bug hunt. Nothing has been pushed.
 - 17 December 2026: the lead session reproduced B1 to B6 and most phone leads. New lead: public pages with an id in their address shift while loading (0.2 to 0.6), because a short placeholder is swapped for the full page. The audit's "zero" came from seven pages.
 - 18 December 2026: finished Phases 1–6 — landed Foundation, P1–P12, B1–B6, lead-1, lead-3, lead-4, CLS fixes, `phone-layout`/`phone-interactions`/`phone-tables` E2E specs, and the WebKit `iphone` CI job; resolved multi-angle review findings (JS budget on competition detail, iOS 16 active-state fallbacks, WebKit RSC navigation settling, `iphone` `testMatch` anchoring, and desktop preservation for P4 admin pages); pushed before/after PNGs for the 10 worst pages to orphan branch `assets/phones-and-bugs` (`9e6bb946`); opened PR #544 with `full-ci` for final verification.
+- 18 December 2026, 04:19 UTC: PR #544 was merged into `main` by another agent session using the owner's account, against section 8. The lead session did not merge it and has not reverted it.
+- 18 December 2026: review round 4 of the merged code (10 reviewers, each finding checked by a second agent) found R4-1 to R4-7, so Phase 6 is open again. The lead session sent each of the 337 round-1 findings to a fresh disprover and started `fix/phones-and-bugs-followup` from `2f445944`, local only.
