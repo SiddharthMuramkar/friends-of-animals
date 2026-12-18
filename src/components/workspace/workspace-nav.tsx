@@ -99,7 +99,7 @@ export function DesktopWorkspaceNav({
   return (
     <aside
       data-workspace-sidebar
-      className="sticky top-(--header-height) hidden max-h-[calc(100dvh-var(--header-height))] w-60 shrink-0 self-start overflow-y-auto overscroll-contain border-e border-border bg-surface px-3 py-5 lg:block"
+      className="sticky top-(--header-sticky-height) hidden max-h-[calc(100dvh-var(--header-sticky-height))] w-60 shrink-0 self-start overflow-y-auto overscroll-contain border-e border-border bg-surface px-3 py-5 lg:block"
     >
       <Suspense
         fallback={

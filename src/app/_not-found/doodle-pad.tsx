@@ -451,7 +451,7 @@ export function DoodlePad({ labels }: { labels: DoodleLabels }) {
 
       {/* At most as tall as the screen below the sticky header, so the
           whole pad fits on a landscape phone. */}
-      <div className="relative mx-auto w-[min(100%,calc((100dvh-var(--header-height)-2rem)*4/3))]">
+      <div className="relative mx-auto w-[min(100%,calc((100dvh-var(--header-sticky-height)-2rem)*4/3))]">
         <canvas
           ref={canvasRef}
           aria-hidden="true"

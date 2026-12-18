@@ -193,7 +193,7 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
             {toc.length > 0 ? (
               <nav
                 aria-labelledby="toc"
-                className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:order-2 lg:self-start"
+                className="lg:sticky lg:top-[calc(var(--header-sticky-height)+1.5rem)] lg:order-2 lg:self-start"
               >
                 <div className="rounded-3xl border-2 border-border bg-surface p-5">
                   <p
