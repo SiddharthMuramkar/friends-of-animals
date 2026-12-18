@@ -1,16 +1,12 @@
-import { type APIRequestContext, expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import {
-  generateTotpSecret,
-  totpCode,
-} from "../../src/server/modules/second-factor/domain/totp";
-import {
+  expectNoDocumentOverflow,
   gotoSettled,
-  trackPageRequests,
-  waitForNetworkQuiet,
-} from "./support/phone-nav";
-import { type SeedAccount, test } from "./support/seed-account";
-import { signInByCode } from "./support/sign-in";
+  signInStaffWithTotp,
+  waitForPageReady,
+} from "./support/phone-helpers";
+import { test } from "./support/seed-account";
 
 const NEIGHBOURS_COMPETITION = "/competitions/neighbours-on-my-street";
 const KINDER_SKIES_COMPETITION = "/competitions/kinder-skies";
@@ -28,68 +24,6 @@ const NEIGHBOURS_AGE_GROUPS = [
   { label: "Group C", range: "13 to 17" },
   { label: "Adults", range: "18 to 99" },
 ] as const;
-
-async function waitForTwoFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  );
-}
-
-async function waitForPageReady(page: Page) {
-  await expect(page.locator("html")).toHaveAttribute(
-    "style",
-    /--header-height:/
-  );
-  await expect(
-    page.locator('template[id^="B:"], div[hidden][id^="S:"]')
-  ).toHaveCount(0);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await waitForTwoFrames(page);
-}
-
-async function expectNoDocumentOverflow(page: Page, label: string) {
-  const { clientWidth, scrollWidth } = await page.evaluate(() => ({
-    clientWidth: document.documentElement.clientWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-  }));
-  expect(
-    scrollWidth,
-    `${label}: documentElement horizontal overflow`
-  ).toBeLessThanOrEqual(clientWidth);
-}
-
-async function signInTableAuditStaff(
-  page: Page,
-  request: APIRequestContext,
-  seedAccount: SeedAccount
-) {
-  trackPageRequests(page);
-  const secret = generateTotpSecret();
-  const email = await seedAccount({
-    name: "Phone Table Auditor",
-    grants: [
-      { role: "finance", scope: { type: "global" } },
-      { role: "content_manager", scope: { type: "global" } },
-      { role: "super_admin", scope: { type: "global" } },
-    ],
-    totpSecret: secret,
-  });
-  await signInByCode(page, request, email);
-  await gotoSettled(page, "/admin/ledger");
-  await expect(page).toHaveURL(/\/auth\/second-factor\?/);
-  await page
-    .getByRole("textbox", { name: "6-digit code" })
-    .fill(totpCode(secret, new Date()));
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/admin\/ledger$/);
-  await waitForPageReady(page);
-  await waitForNetworkQuiet(page);
-}
 
 test("rubric criteria show weights and score ranges without horizontal scroll at 320px and 390px and deduplicate identical rubrics", async ({
   page,
@@ -232,7 +166,7 @@ test("categories table displays every age group at 320px without overflowing the
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  const response = await page.goto(NEIGHBOURS_COMPETITION);
+  const response = await gotoSettled(page, NEIGHBOURS_COMPETITION);
   expect(response?.ok()).toBe(true);
   await waitForPageReady(page);
   await expectNoDocumentOverflow(page, `${NEIGHBOURS_COMPETITION} at 320px`);
@@ -289,7 +223,15 @@ test("scrolling TableScroller containers keep overflow contained and never widen
   seedAccount,
 }) => {
   test.setTimeout(120_000);
-  await signInTableAuditStaff(page, request, seedAccount);
+  await signInStaffWithTotp(page, request, seedAccount, {
+    name: "Phone Table Auditor",
+    grants: [
+      { role: "finance", scope: { type: "global" } },
+      { role: "content_manager", scope: { type: "global" } },
+      { role: "super_admin", scope: { type: "global" } },
+    ],
+    landingPath: "/admin/ledger",
+  });
 
   const routes = ["/admin/ledger", "/admin/blog", "/admin/cms"] as const;
   let scrollingContainerCount = 0;

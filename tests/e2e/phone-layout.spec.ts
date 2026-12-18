@@ -1,19 +1,22 @@
 import { type APIRequestContext, expect, type Page } from "@playwright/test";
 
-import {
-  generateTotpSecret,
-  totpCode,
-} from "../../src/server/modules/second-factor/domain/totp";
 import { SEED_SCOPES } from "../../src/server/seed/scopes";
 import {
+  expectNoDocumentOverflow,
   gotoSettled,
+  signInStaffWithTotp,
   trackPageRequests,
   waitForNetworkQuiet,
-} from "./support/phone-nav";
-import { type SeedAccount, test } from "./support/seed-account";
+  waitForPageReady,
+  waitForTwoFrames,
+} from "./support/phone-helpers";
+import type { SeedAccount } from "./support/seed-account";
+import { test } from "./support/seed-guardian";
 import { signInByCode } from "./support/sign-in";
 
 const SEEDED_COMPETITION_ID = "01938a00-0000-7000-8000-000000002101";
+const SEEDED_NGO_ID = "01938a00-0000-7000-8000-000000012701";
+const SEEDED_OPEN_ROUND_ID = "01938a00-0000-7000-8000-000000009502";
 
 const PHONE_VIEWPORTS = [
   { label: "320x568", width: 320, height: 568, textScale: "100%" },
@@ -26,6 +29,8 @@ type RouteCheck = {
   path: string;
   expectedStatus?: number;
   hasHeaderSync?: boolean;
+  headingText?: string;
+  bodyText?: string;
 };
 
 const PUBLIC_ROUTES_GROUP_A: readonly RouteCheck[] = [
@@ -50,6 +55,31 @@ const PUBLIC_ROUTES_GROUP_B: readonly RouteCheck[] = [
     expectedStatus: 404,
     hasHeaderSync: false,
   },
+];
+
+const PUBLIC_ROUTES_GROUP_C: readonly RouteCheck[] = [
+  { path: "/privacy" },
+  { path: "/terms" },
+  { path: "/safeguarding" },
+  { path: "/gallery" },
+  { path: "/auctions" },
+  { path: "/impact" },
+  { path: "/schools" },
+];
+
+const PUBLIC_ROUTES_GROUP_D: readonly RouteCheck[] = [
+  { path: "/sign-in" },
+  { path: "/sign-up" },
+  {
+    path: "/events/seed-water-for-animals",
+    bodyText: "Water for animals campaign",
+  },
+  {
+    path: "/blog/kinder-skies-in-kite-season",
+    headingText: "Kinder skies in kite season",
+  },
+  { path: "/ngos/seed-paws-trust", headingText: "Seed Paws Trust" },
+  { path: "/adopt/seed-bruno-dog-pune", headingText: "Seed Bruno" },
 ];
 
 const SIGNED_IN_ROUTES_GROUP_A: readonly string[] = [
@@ -77,60 +107,15 @@ const DYNAMIC_CLS_ROUTES: readonly string[] = [
   "/adopt",
 ];
 
-async function waitForTwoFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  );
-}
-
-async function waitForPageReady(page: Page, hasHeaderSync = true) {
-  if (hasHeaderSync) {
-    await expect(page.locator("html")).toHaveAttribute(
-      "style",
-      /--header-height:/
-    );
-  }
-  await expect(
-    page.locator('template[id^="B:"], div[hidden][id^="S:"]')
-  ).toHaveCount(0);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await waitForTwoFrames(page);
-}
-
-async function expectHorizontalFit(page: Page, label: string) {
-  const { clientWidth, scrollWidth, offenders } = await page.evaluate(() => {
-    const client = document.documentElement.clientWidth;
-    const scroll = document.documentElement.scrollWidth;
-    const wide: string[] = [];
-    if (scroll > client) {
-      for (const el of document.querySelectorAll("*")) {
-        const style = getComputedStyle(el);
-        if (style.display === "none" || style.visibility === "hidden") continue;
-        const rect = el.getBoundingClientRect();
-        if (rect.right > client + 1 && rect.width > 0 && rect.height > 0) {
-          wide.push(
-            `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} (right=${Math.round(rect.right)}px > ${client}px)`
-          );
-          if (wide.length >= 5) break;
-        }
-      }
-    }
-    return { clientWidth: client, scrollWidth: scroll, offenders: wide };
-  });
-  expect(
-    scrollWidth,
-    `${label}: scrollWidth (${scrollWidth}) exceeds clientWidth (${clientWidth})${offenders.length > 0 ? `; overflowing: ${offenders.join(", ")}` : ""}`
-  ).toBeLessThanOrEqual(clientWidth);
-}
-
 async function checkRouteAcrossPhoneViewports(
   page: Page,
-  { path, expectedStatus = 200, hasHeaderSync = true }: RouteCheck
+  {
+    path,
+    expectedStatus = 200,
+    hasHeaderSync = true,
+    headingText,
+    bodyText,
+  }: RouteCheck
 ) {
   await page.setViewportSize({ width: 320, height: 568 });
   const response = await gotoSettled(page, path);
@@ -150,11 +135,46 @@ async function checkRouteAcrossPhoneViewports(
       await expect(root).toHaveCSS("font-size", "32px");
     }
     await waitForTwoFrames(page);
-    await expectHorizontalFit(page, `${path} at ${viewport.label}`);
+    await expectNoDocumentOverflow(page, `${path} at ${viewport.label}`);
   }
   await root.evaluate((element) => {
     element.style.fontSize = "";
   });
+
+  if (headingText) {
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 })
+    ).toContainText(headingText);
+  }
+  if (bodyText) {
+    await expect(page.getByRole("main")).toContainText(bodyText);
+  }
+}
+
+async function checkRoutesStayOnPathWithHeading(
+  page: Page,
+  routes: readonly (string | RouteCheck)[]
+) {
+  for (const entry of routes) {
+    const check = typeof entry === "string" ? { path: entry } : entry;
+    await checkRouteAcrossPhoneViewports(page, check);
+    expect(new URL(page.url()).pathname, `${check.path} stayed on route`).toBe(
+      check.path
+    );
+    await expect(
+      page.getByRole("main").getByRole("heading", { level: 1 })
+    ).toBeVisible();
+  }
+}
+
+async function signInMemberAccount(
+  page: Page,
+  request: APIRequestContext,
+  email: string
+) {
+  trackPageRequests(page);
+  await signInByCode(page, request, email);
+  await waitForNetworkQuiet(page);
 }
 
 async function signInPhoneAuditStaff(
@@ -162,9 +182,7 @@ async function signInPhoneAuditStaff(
   request: APIRequestContext,
   seedAccount: SeedAccount
 ) {
-  trackPageRequests(page);
-  const secret = generateTotpSecret();
-  const email = await seedAccount({
+  await signInStaffWithTotp(page, request, seedAccount, {
     name: "Phone Layout Auditor",
     grants: [
       { role: "super_admin", scope: { type: "global" } },
@@ -176,17 +194,8 @@ async function signInPhoneAuditStaff(
         scope: { type: "institution", id: SEED_SCOPES.institution.id },
       },
     ],
-    totpSecret: secret,
+    landingPath: "/admin/blog",
   });
-  await signInByCode(page, request, email);
-  await gotoSettled(page, "/admin/blog");
-  await expect(page).toHaveURL(/\/auth\/second-factor\?/);
-  await page
-    .getByRole("textbox", { name: "6-digit code" })
-    .fill(totpCode(secret, new Date()));
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/admin\/blog$/);
-  await waitForNetworkQuiet(page);
 }
 
 test("public routes fit 320px, 390px, landscape and 200% text (part 1)", async ({
@@ -207,6 +216,20 @@ test("public routes fit 320px, 390px, landscape and 200% text (part 2)", async (
   }
 });
 
+test("public legal, showcase, impact and schools routes fit phone viewports and 200% text", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await checkRoutesStayOnPathWithHeading(page, PUBLIC_ROUTES_GROUP_C);
+});
+
+test("auth and seeded dynamic detail routes fit phone viewports and 200% text", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await checkRoutesStayOnPathWithHeading(page, PUBLIC_ROUTES_GROUP_D);
+});
+
 test("signed-in workspace and content routes fit phone viewports and 200% text", async ({
   page,
   request,
@@ -214,13 +237,7 @@ test("signed-in workspace and content routes fit phone viewports and 200% text",
 }) => {
   test.setTimeout(120_000);
   await signInPhoneAuditStaff(page, request, seedAccount);
-  for (const path of SIGNED_IN_ROUTES_GROUP_A) {
-    await checkRouteAcrossPhoneViewports(page, { path });
-    expect(new URL(page.url()).pathname, `${path} stayed on route`).toBe(path);
-    await expect(
-      page.getByRole("main").getByRole("heading", { level: 1 })
-    ).toBeVisible();
-  }
+  await checkRoutesStayOnPathWithHeading(page, SIGNED_IN_ROUTES_GROUP_A);
 });
 
 test("signed-in admin operations routes fit phone viewports and 200% text", async ({
@@ -230,13 +247,131 @@ test("signed-in admin operations routes fit phone viewports and 200% text", asyn
 }) => {
   test.setTimeout(120_000);
   await signInPhoneAuditStaff(page, request, seedAccount);
-  for (const path of SIGNED_IN_ROUTES_GROUP_B) {
-    await checkRouteAcrossPhoneViewports(page, { path });
-    expect(new URL(page.url()).pathname, `${path} stayed on route`).toBe(path);
-    await expect(
-      page.getByRole("main").getByRole("heading", { level: 1 })
-    ).toBeVisible();
-  }
+  await checkRoutesStayOnPathWithHeading(page, SIGNED_IN_ROUTES_GROUP_B);
+});
+
+test("signed-in regular member routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedAccount,
+}) => {
+  test.setTimeout(120_000);
+  const email = await seedAccount({
+    name: "Phone Layout Member",
+    grants: [],
+  });
+  await signInMemberAccount(page, request, email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    "/dashboard",
+    "/account/inbox",
+  ]);
+});
+
+test("signed-in volunteer routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedAccount,
+}) => {
+  test.setTimeout(120_000);
+  const email = await seedAccount({
+    name: "Phone Layout Volunteer",
+    grants: [{ role: "volunteer", scope: { type: "global" } }],
+  });
+  await signInMemberAccount(page, request, email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    "/dashboard/volunteer",
+    "/dashboard/volunteer/tasks",
+    "/dashboard/volunteer/hours",
+  ]);
+});
+
+test("signed-in directory representative routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedAccount,
+}) => {
+  test.setTimeout(120_000);
+  const email = await seedAccount({
+    name: "Phone Layout Directory Rep",
+    grants: [
+      {
+        role: "organisation_representative",
+        scope: { type: "organisation", id: SEEDED_NGO_ID },
+      },
+    ],
+  });
+  await signInMemberAccount(page, request, email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    { path: "/organisation", bodyText: "Seed Paws Trust" },
+    { path: `/organisation/${SEEDED_NGO_ID}`, headingText: "Seed Paws Trust" },
+    {
+      path: `/organisation/${SEEDED_NGO_ID}/adoptions`,
+      headingText: "Seed Paws Trust",
+    },
+  ]);
+});
+
+test("signed-in judge routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedAccount,
+}) => {
+  test.setTimeout(120_000);
+  const email = await seedAccount({
+    name: "Phone Layout Judge",
+    grants: [
+      { role: "judge", scope: { type: "round", id: SEEDED_OPEN_ROUND_ID } },
+    ],
+  });
+  await signInMemberAccount(page, request, email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    { path: "/judge", bodyText: "Sample national final" },
+    {
+      path: `/judge/rounds/${SEEDED_OPEN_ROUND_ID}/onboarding`,
+      headingText: "Sample national final",
+    },
+  ]);
+});
+
+test("signed-in guardian routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedGuardian,
+}) => {
+  test.setTimeout(120_000);
+  const family = await seedGuardian({
+    name: "Phone Layout Guardian",
+    children: [{ fullName: "Phone Layout Child", age: 10 }],
+  });
+  const [childId] = family.childIds;
+  expect(childId, "seeded child profile id").toBeDefined();
+  if (!childId) throw new Error("Expected seeded child profile id");
+  await signInMemberAccount(page, request, family.email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    { path: "/guardian", bodyText: "Phone Layout Child" },
+    {
+      path: `/guardian/children/${childId}`,
+      headingText: "Phone Layout Child",
+    },
+    "/guardian/children/new",
+  ]);
+});
+
+test("signed-in participant routes fit phone viewports and 200% text", async ({
+  page,
+  request,
+  seedAccount,
+}) => {
+  test.setTimeout(120_000);
+  const email = await seedAccount({
+    name: "Phone Layout Participant",
+    grants: [{ role: "participant", scope: { type: "global" } }],
+  });
+  await signInMemberAccount(page, request, email);
+  await checkRoutesStayOnPathWithHeading(page, [
+    "/participant",
+    "/participant/entries",
+  ]);
 });
 
 async function readHeaderMetrics(page: Page, selector: string) {
@@ -500,6 +635,6 @@ test("dynamic public pages keep CLS below 0.05 on mobile", async ({ page }) => {
       metrics.maxVisibleFooterJumpPx,
       `${path} visible footer jump during load`
     ).toBeLessThanOrEqual(metrics.viewportHeight * 0.05);
-    await expectHorizontalFit(page, `${path} at 390x844`);
+    await expectNoDocumentOverflow(page, `${path} at 390x844`);
   }
 });

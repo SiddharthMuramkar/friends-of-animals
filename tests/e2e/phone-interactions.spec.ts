@@ -1,96 +1,17 @@
-import {
-  type APIRequestContext,
-  type Browser,
-  expect,
-  type Locator,
-  type Page,
-  type TestInfo,
-} from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import {
-  generateTotpSecret,
-  totpCode,
-} from "../../src/server/modules/second-factor/domain/totp";
-import {
   gotoSettled,
-  trackPageRequests,
-  waitForNetworkQuiet,
-} from "./support/phone-nav";
-import { type SeedAccount, test } from "./support/seed-account";
-import { signInByCode } from "./support/sign-in";
+  openDesktopContext,
+  openTouchContext,
+  signInStaffWithTotp,
+  waitForPageReady,
+  waitForTwoFrames,
+} from "./support/phone-helpers";
+import { test } from "./support/seed-account";
 
 const OPEN_COMPETITION = "/competitions/neighbours-on-my-street";
 const BLOG_POST_WITH_TOC = "/blog/kinder-skies-in-kite-season";
-
-async function waitForTwoFrames(page: Page) {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
-      )
-  );
-}
-
-async function waitForPageReady(page: Page) {
-  await expect(page.locator("html")).toHaveAttribute(
-    "style",
-    /--header-height:/
-  );
-  await expect(
-    page.locator('template[id^="B:"], div[hidden][id^="S:"]')
-  ).toHaveCount(0);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await waitForTwoFrames(page);
-}
-
-async function openTouchContext(browser: Browser, testInfo: TestInfo) {
-  const { baseURL, storageState } = testInfo.project.use;
-  return browser.newContext({
-    baseURL,
-    storageState,
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-    reducedMotion: "reduce",
-  });
-}
-
-async function openDesktopContext(browser: Browser, testInfo: TestInfo) {
-  const { baseURL, storageState } = testInfo.project.use;
-  return browser.newContext({
-    baseURL,
-    storageState,
-    viewport: { width: 1280, height: 800 },
-    isMobile: false,
-    hasTouch: false,
-    reducedMotion: "reduce",
-  });
-}
-
-async function signInFinance(
-  page: Page,
-  request: APIRequestContext,
-  seedAccount: SeedAccount
-) {
-  trackPageRequests(page);
-  const secret = generateTotpSecret();
-  const email = await seedAccount({
-    name: "Phone Interaction Finance",
-    grants: [{ role: "finance", scope: { type: "global" } }],
-    totpSecret: secret,
-  });
-  await signInByCode(page, request, email);
-  await gotoSettled(page, "/admin/ledger");
-  await expect(page).toHaveURL(/\/auth\/second-factor\?/);
-  await page
-    .getByRole("textbox", { name: "6-digit code" })
-    .fill(totpCode(secret, new Date()));
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/admin\/ledger$/);
-  await waitForNetworkQuiet(page);
-}
 
 test("coarse pointer touch targets meet 44px minimums on public pages", async ({
   browser,
@@ -206,8 +127,11 @@ test("coarse pointer touch targets on /admin/ledger entry numbers meet 44x44", a
   const context = await openTouchContext(browser, testInfo);
   try {
     const page = await context.newPage();
-    await signInFinance(page, request, seedAccount);
-    await waitForPageReady(page);
+    await signInStaffWithTotp(page, request, seedAccount, {
+      name: "Phone Interaction Finance",
+      grants: [{ role: "finance", scope: { type: "global" } }],
+      landingPath: "/admin/ledger",
+    });
 
     const table = page.getByRole("table", { name: "Ledger postings" });
     await expect(table).toBeVisible();
@@ -464,7 +388,7 @@ test("mobile sticky primary action bar appears below hero CTA, hides at #take-pa
   const mobileContext = await openTouchContext(browser, testInfo);
   try {
     const page = await mobileContext.newPage();
-    const response = await page.goto(OPEN_COMPETITION);
+    const response = await gotoSettled(page, OPEN_COMPETITION);
     expect(response?.ok()).toBe(true);
     await waitForPageReady(page);
 
@@ -533,7 +457,7 @@ test("mobile sticky primary action bar appears below hero CTA, hides at #take-pa
   const desktopContext = await openDesktopContext(browser, testInfo);
   try {
     const page = await desktopContext.newPage();
-    const response = await page.goto(OPEN_COMPETITION);
+    const response = await gotoSettled(page, OPEN_COMPETITION);
     expect(response?.ok()).toBe(true);
     await waitForPageReady(page);
 

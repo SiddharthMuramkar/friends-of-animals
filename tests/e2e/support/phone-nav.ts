@@ -71,7 +71,7 @@ export async function gotoSettled(
     await waitForNetworkQuiet(page);
   }
   const response = await page.goto(url);
-  for (const req of [...tracker.inFlight]) {
+  for (const req of tracker.inFlight) {
     if (req.frame().isDetached()) tracker.inFlight.delete(req);
   }
   return response;
