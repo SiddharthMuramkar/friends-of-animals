@@ -29,7 +29,7 @@ import { searchDirectory } from "./_lib/search";
 
 const PATH = ROUTES.ngos.path;
 const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 wrap-anywhere";
+  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3 wrap-anywhere";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("directory.search.meta");

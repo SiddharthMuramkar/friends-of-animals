@@ -47,7 +47,7 @@ const TOPIC_LINKS = {
 } as const;
 
 const LINK =
-  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:opacity-80";
+  "inline-flex min-h-11 max-w-full items-center font-semibold text-link underline decoration-2 underline-offset-4 wrap-anywhere hover:text-link-hover active:text-link-hover active:decoration-3";
 
 /** The safety box's helplines: tel: links, as in the footer. */
 const SAFETY_LINE = `${CONTACT_LINK} font-semibold`;

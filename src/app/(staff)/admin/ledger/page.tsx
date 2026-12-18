@@ -216,7 +216,7 @@ async function PostingTable({
                 >
                   <SiteLink
                     href={adminLedgerPostingPath(posting.seq)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-link underline hover:text-link-hover active:bg-surface-muted active:text-link-hover active:opacity-80"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-link underline hover:text-link-hover active:bg-surface-muted active:text-link-hover active:decoration-3"
                   >
                     {posting.seq.toString()}
                   </SiteLink>

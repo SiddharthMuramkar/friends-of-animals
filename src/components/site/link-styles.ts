@@ -2,9 +2,11 @@
 // Components alike can use them.
 
 /**
- * iOS 16-safe pressed feedback for text links in light and dark themes.
+ * iOS 16-safe pressed feedback for underlined text links in light and dark
+ * themes: the link-hover colour and a 3 px underline. Don't add opacity:
+ * fading the text cancels the colour change in both themes.
  */
-export const linkPressed = "active:text-link-hover active:opacity-80";
+export const linkPressed = "active:text-link-hover active:decoration-3";
 
 /**
  * A text link on a line of its own, such as "Use your email instead":

@@ -32,7 +32,7 @@ export default async function Page() {
               >
                 <h2 className="text-lead font-bold">
                   <SiteLink
-                    className="text-link underline active:text-link-hover active:opacity-80"
+                    className="text-link underline active:text-link-hover active:decoration-3"
                     href={recurringDonationPath(row.id)}
                   >
                     {t("open", { amount: formatPaise(row.amountMinor) })}
@@ -77,7 +77,7 @@ export default async function Page() {
           <p>{t("closed")}</p>
         )}
         <SiteLink
-          className="text-link underline active:text-link-hover active:opacity-80"
+          className="text-link underline active:text-link-hover active:decoration-3"
           href={APP_ROUTES.dashboard}
         >
           {t("back")}

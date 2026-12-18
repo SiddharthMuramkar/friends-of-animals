@@ -45,7 +45,7 @@ export function LinkForm({
           <p className="mt-2 font-mono text-sm wrap-anywhere">
             <a
               href={url}
-              className="text-link underline active:text-link-hover active:opacity-80"
+              className="text-link underline active:text-link-hover active:decoration-3"
             >
               {url}
             </a>

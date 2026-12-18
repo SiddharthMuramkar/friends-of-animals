@@ -139,7 +139,7 @@ async function RegistrationPanel({ event }: { event: PublicEvent }) {
       <p className="text-ink-muted">
         {t("safeguarding")}{" "}
         <SiteLink
-          className="text-link underline active:text-link-hover active:opacity-80"
+          className="text-link underline active:text-link-hover active:decoration-3"
           href={ROUTES.safeguarding.path}
         >
           {t("safeguardingLink")}

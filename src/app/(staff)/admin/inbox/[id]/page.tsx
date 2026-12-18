@@ -45,7 +45,7 @@ export default async function Page({ params }: PageProps<"/admin/inbox/[id]">) {
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 const LINK =
-  "text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 /** A term and its value in a details list. */
 function Detail({ term, children }: { term: string; children: ReactNode }) {

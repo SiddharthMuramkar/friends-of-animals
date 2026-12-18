@@ -65,7 +65,7 @@ async function MyListings() {
               <h2 className="text-lead font-bold text-ink wrap-anywhere">
                 <SiteLink
                   href={myListingPath(listing.id)}
-                  className="inline-flex min-h-11 items-center text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80"
+                  className="inline-flex min-h-11 items-center text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3"
                 >
                   {listing.name}
                 </SiteLink>

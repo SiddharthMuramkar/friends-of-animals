@@ -77,7 +77,7 @@ const ENTRY_CARD =
 const INITIAL_PHONE_ENTRIES = 15;
 
 const LINK =
-  "inline-flex min-h-6 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
+  "inline-flex min-h-6 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:min-h-11";
 
 /** The page of entries; undefined when the policy refuses. */
 async function search(

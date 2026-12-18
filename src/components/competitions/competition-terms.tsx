@@ -8,7 +8,7 @@ import { feeText } from "./fee-text";
 import type { CompetitionTermsView } from "./model";
 
 const LINK =
-  "inline-flex min-h-6 items-center gap-2 text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
+  "inline-flex min-h-6 items-center gap-2 text-link underline decoration-1 underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:min-h-11";
 
 /**
  * A published competition's fees, prizes and the exact versions of the

@@ -25,7 +25,7 @@ export async function generateMetadata({
 }
 
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 export default async function Page({
   params,
