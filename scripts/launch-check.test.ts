@@ -324,6 +324,20 @@ describe("runLaunchCheck", () => {
     const badText = formatLaunchCheckReport(bad);
     expect(badText).not.toContain("leaked-from@example.com");
     expect(badText).not.toContain("secret_bad_scope_value");
+
+    const padded = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        RESEND_EMAIL_SCOPE: " contests ",
+      },
+      now: h.clock.now(),
+    });
+    expect(padded.ok).toBe(false);
+    expect(
+      padded.checks.find((c) => c.id === "email_provider")?.detail
+    ).toContain("RESEND_EMAIL_SCOPE: invalid");
+    expect(padded.switches["emailSenderReady"]).toBe(false);
   });
 
   it("flags published or upcoming contests missing a fee row, accepts 0 paise, and ignores drafts", async () => {

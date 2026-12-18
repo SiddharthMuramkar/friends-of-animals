@@ -456,7 +456,8 @@ function checkEmailProvider(env: Env): {
   const apiKey = trimmed(env, "RESEND_API_KEY");
   const replyTo = trimmed(env, "RESEND_REPLY_TO");
   const rawFrom = env.RESEND_FROM === "" ? undefined : env.RESEND_FROM;
-  const rawScope = trimmed(env, "RESEND_EMAIL_SCOPE");
+  const rawScope =
+    env.RESEND_EMAIL_SCOPE === "" ? undefined : env.RESEND_EMAIL_SCOPE;
 
   const apiKeyStatus: PresenceStatus = apiKey ? "set" : "missing";
   const replyToStatus: PresenceStatus = !replyTo
