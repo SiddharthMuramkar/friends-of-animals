@@ -13,18 +13,15 @@ import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
-import {
-  ADMIN_ADOPTIONS,
-  adminAdoptionApplicationPath,
-} from "@/lib/app-routes";
+import { ADMIN_ADOPTIONS } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type { CoordinatorApplicationView } from "@/server/modules/adoption/applications";
 import { OUTCOME_REASON_MAX_LENGTH } from "@/server/modules/adoption/domain/application-status";
 
 import { AdminDenied } from "../../_components/admin-denied";
-import { adminCall } from "../../_lib/boundary";
 import { moveApplicationAction, publishStoryAction } from "../_lib/actions";
+import { loadAdminAdoptionApplication } from "./_lib/load-application";
 
 // One adoption application as the coordinator handles it: the
 // applicant, their contact and answers; the moves the transition table
@@ -86,18 +83,14 @@ async function Application({ params, searchParams }: Props) {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [t, callout, facts, format, loaded] = await Promise.all([
+  const [t, callout, facts, format, application] = await Promise.all([
     getTranslations("adoptionApplications.admin.detail"),
     getTranslations("common.callout"),
     getTranslations("adoptionApplications.facts"),
     getFormatter(),
-    adminCall(
-      () => as(actor).getAdoptionApplication({ applicationId: id }),
-      adminAdoptionApplicationPath(id)
-    ),
+    loadAdminAdoptionApplication({ as }, actor, id),
   ]);
-  if (!loaded.ok || "ok" in loaded.value) return <AdminDenied />;
-  const application = loaded.value;
+  if (!application) return <AdminDenied />;
   const done = DONE.find((each) => each === query.done) ?? null;
   const refused = REFUSED.find((each) => each === query.refused) ?? null;
   const names = {

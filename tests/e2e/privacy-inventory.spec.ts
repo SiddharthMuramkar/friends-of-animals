@@ -129,7 +129,7 @@ test("a signed-in finance user sees a refusal and no inventory rows", async ({
   await expect(page).toHaveURL(PRIVACY);
   await expect(
     page.getByRole("heading", {
-      name: "This page is for staff who manage access",
+      name: "You don't have access to this page",
     })
   ).toBeVisible();
   await expect(page.locator("summary code")).toHaveCount(0);
