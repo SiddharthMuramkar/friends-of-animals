@@ -89,7 +89,15 @@ async function Details({ params, searchParams }: PageProps<"/events/[slug]">) {
         <EventInfo event={event} detail />
         <Feedback result={query.result} />
         <Suspense
-          fallback={<p className="mt-4 text-ink-muted">{t("loading")}</p>}
+          fallback={
+            <output className="mt-5 block min-h-12">
+              <span className="sr-only">{t("loading")}</span>
+              <span
+                aria-hidden="true"
+                className="block h-12 w-48 max-w-full rounded-full bg-surface-muted"
+              />
+            </output>
+          }
         >
           <RegistrationPanel event={event} />
         </Suspense>

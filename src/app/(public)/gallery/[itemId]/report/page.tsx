@@ -62,8 +62,15 @@ export default async function Page(
       <PageHeader title={t("reportTitle")} lead={t("reportLead")} />
       <Suspense
         fallback={
-          <output className="mt-5 block min-h-120 text-ink-muted">
-            {t("loading")}
+          <output className="mt-6 block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span aria-hidden="true" className="grid max-w-xl gap-4">
+              <span className="block h-8 w-56 max-w-full rounded-xl bg-surface-muted" />
+              <span className="block h-12 rounded-xl bg-surface-muted" />
+              <span className="block h-36 rounded-xl bg-surface-muted" />
+              <span className="block h-12 rounded-xl bg-surface-muted" />
+              <span className="block h-12 w-36 max-w-full rounded-full bg-surface-muted" />
+            </span>
           </output>
         }
       >

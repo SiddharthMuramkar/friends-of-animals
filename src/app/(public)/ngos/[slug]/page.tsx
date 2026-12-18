@@ -201,19 +201,26 @@ async function DetailFallback() {
     getTranslations("nav.links"),
   ]);
   return (
-    <>
+    <div className="flex min-h-svh flex-col gap-8">
       <Breadcrumbs
         ancestors={[{ href: ROUTES.ngos.path, label: nav("ngos") }]}
-        className="mb-5"
       />
       <output className="block">
         <span className="sr-only">{t("loading")}</span>
-        <span aria-hidden="true" className="grid max-w-xl gap-4">
-          <span className="block h-8 w-32 rounded-full bg-surface-muted" />
-          <span className="block h-14 rounded-2xl bg-surface-muted" />
-          <span className="block h-24 rounded-2xl bg-surface-muted" />
+        <span aria-hidden="true" className="flex flex-col gap-8">
+          <span className="grid max-w-xl gap-3">
+            <span className="block h-7 w-36 max-w-full rounded-full bg-surface-muted" />
+            <span className="block h-12 rounded-2xl bg-surface-muted" />
+          </span>
+          <span className="-mt-4 flex flex-wrap gap-2">
+            <span className="block h-8 w-24 rounded-full bg-surface-muted" />
+            <span className="block h-8 w-28 rounded-full bg-surface-muted" />
+          </span>
+          <span className="block h-64 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
+          <span className="block h-52 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
+          <span className="block h-36 rounded-3xl border-2 border-dashed border-border-strong bg-surface p-5 sm:p-6" />
         </span>
       </output>
-    </>
+    </div>
   );
 }

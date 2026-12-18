@@ -19,7 +19,29 @@ export default async function Page(props: PageProps<"/feedback/[token]">) {
   return (
     <Section hue="teal" tone="tint" width="prose" className="pt-10 sm:pt-14">
       <PageHeader title={t("answerTitle")} />
-      <Suspense fallback={<p>{t("loading")}</p>}>
+      <Suspense
+        fallback={
+          <output className="mt-6 block min-h-svh">
+            <span className="sr-only">{t("loading")}</span>
+            <span
+              aria-hidden="true"
+              className="mt-6 block rounded-2xl border border-border bg-surface p-5"
+            >
+              <span className="block h-8 w-2/3 rounded-xl bg-surface-muted" />
+              <span className="mt-3 block h-5 w-full rounded-lg bg-surface-muted" />
+              <span className="mt-6 grid gap-3">
+                {[0, 1, 2].map((i) => (
+                  <span
+                    key={i}
+                    className="block h-12 rounded-lg border border-border bg-surface-muted"
+                  />
+                ))}
+              </span>
+              <span className="mt-6 block h-11 w-32 rounded-full bg-surface-muted" />
+            </span>
+          </output>
+        }
+      >
         <Content {...props} />
       </Suspense>
     </Section>

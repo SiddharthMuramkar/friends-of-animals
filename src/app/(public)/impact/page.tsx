@@ -199,7 +199,17 @@ export default async function Page() {
           )}
         </Live>
         <Suspense
-          fallback={<p className="mt-6 text-ink-muted">{t("funds.loading")}</p>}
+          fallback={
+            <output className="mt-6 block rounded-3xl border-2 border-border bg-surface p-6 shadow-warm sm:p-8">
+              <span className="sr-only">{t("funds.loading")}</span>
+              <span aria-hidden="true" className="block">
+                <span className="block h-8 w-44 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-4 block h-12 w-56 max-w-full rounded-2xl bg-surface-muted sm:h-14" />
+                <span className="mt-3 block h-6 w-72 max-w-full rounded-lg bg-surface-muted" />
+                <span className="mt-3 block h-6 w-48 max-w-full rounded-lg bg-surface-muted" />
+              </span>
+            </output>
+          }
         >
           <FundsRaised />
         </Suspense>

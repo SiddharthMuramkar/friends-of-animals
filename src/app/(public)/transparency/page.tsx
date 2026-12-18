@@ -41,7 +41,34 @@ export default async function Page({
         <p className="mt-5 max-w-prose text-ink-muted">{t("method")}</p>
       </Section>
       <Section hue="teal">
-        <Suspense fallback={<p className="text-ink-muted">{t("loading")}</p>}>
+        <Suspense
+          fallback={
+            <output className="block min-h-svh">
+              <span className="sr-only">{t("loading")}</span>
+              <span aria-hidden="true" className="block">
+                <span className="mb-6 flex flex-wrap gap-3">
+                  <span className="block h-11 w-28 rounded-full bg-surface-muted" />
+                  <span className="block h-11 w-28 rounded-full bg-surface-muted" />
+                </span>
+                <span className="block h-10 w-64 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-3 block h-5 w-72 max-w-full rounded-lg bg-surface-muted" />
+                <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="block h-28 rounded-3xl border border-border bg-surface p-5"
+                    />
+                  ))}
+                </span>
+                <span className="mt-12 block h-8 w-48 max-w-full rounded-xl bg-surface-muted" />
+                <span className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
+                  <span className="block h-56 rounded-2xl border border-border bg-surface" />
+                  <span className="block h-56 rounded-2xl border border-border bg-surface" />
+                </span>
+              </span>
+            </output>
+          }
+        >
           <PublishedAccounts searchParams={searchParams} />
         </Suspense>
         <div className="mt-10 flex flex-wrap gap-x-6 gap-y-3">

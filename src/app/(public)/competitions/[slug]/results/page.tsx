@@ -154,12 +154,23 @@ export default async function Page(
       <div className="mt-8">
         <Suspense
           fallback={
-            <output className="block min-h-64">
+            <output className="block min-h-96">
               <span className="sr-only">{t("loading")}</span>
-              <span
-                aria-hidden="true"
-                className="block min-h-64 rounded-3xl border-2 border-border bg-surface-muted"
-              />
+              <span aria-hidden="true" className="grid gap-8">
+                <span className="block h-11 w-44 max-w-full rounded-full bg-surface-muted" />
+                <span className="grid gap-2">
+                  <span className="block h-10 w-72 max-w-full rounded-xl bg-surface-muted" />
+                  <span className="block h-5 w-56 max-w-full rounded-lg bg-surface-muted" />
+                </span>
+                <span className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+                  {[0, 1].map((i) => (
+                    <span
+                      key={i}
+                      className="block h-36 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+                    />
+                  ))}
+                </span>
+              </span>
             </output>
           }
         >
