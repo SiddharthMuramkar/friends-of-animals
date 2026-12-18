@@ -43,7 +43,7 @@ export async function ImpactCounters({
   return (
     <div
       className={cn(
-        "rounded-3xl border-2 border-border bg-surface p-6 shadow-warm sm:p-8",
+        "rounded-3xl border-2 border-border bg-surface p-4 shadow-warm sm:p-8",
         className
       )}
     >
@@ -58,24 +58,26 @@ export async function ImpactCounters({
       </div>
       <dl
         className={cn(
-          "mt-6 grid grid-cols-1 gap-6 min-[420px]:grid-cols-2",
+          "mt-4 grid grid-cols-1 gap-4 min-[22rem]:grid-cols-2 sm:mt-6 sm:gap-6",
           COLS[Math.min(shown.length, 4)]
         )}
       >
         {shown.map(({ key, display }, i) => (
           <div
             key={key}
-            className="flex flex-col-reverse justify-end gap-1 border-t-2 border-border pt-4"
+            className="flex min-w-0 flex-col-reverse justify-end gap-1 border-t-2 border-border pt-3 sm:pt-4"
           >
-            <dt className="text-ink-muted">{t(`labels.${key}`)}</dt>
-            <dd className="flex flex-wrap items-center gap-3 font-display text-h1 leading-none font-bold text-ink">
+            <dt className="text-sm text-ink-muted sm:text-body">
+              {t(`labels.${key}`)}
+            </dt>
+            <dd className="flex flex-wrap items-center gap-2 font-display text-h2 leading-none font-bold text-ink sm:gap-3 sm:text-h1">
               <TileMarker hue={HUES[i % HUES.length]} size="lg" />
               <span className="min-w-0">{display}</span>
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-6 max-w-prose text-sm text-ink-muted">
+      <p className="mt-4 max-w-prose text-sm text-ink-muted sm:mt-6">
         {t("asOf", {
           date: format.dateTime(
             new Date(`${impact.asOf}T12:00:00+05:30`),

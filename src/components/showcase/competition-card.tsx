@@ -93,8 +93,12 @@ export async function CompetitionCard({
         className
       )}
     >
-      <CardCover id={c.coverImageId} sizes={sizes} />
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+      <CardCover
+        id={c.coverImageId}
+        sizes={sizes}
+        className="aspect-16/9 sm:aspect-4/3"
+      />
+      <div className="flex flex-1 flex-col gap-2.5 p-4 sm:gap-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <StatusChip status={c.status} />
           {c.sample ? <SampleTag /> : null}
@@ -110,9 +114,11 @@ export async function CompetitionCard({
               <PendingDot className="ms-2 inline-block align-middle" />
             </SiteLink>
           </H>
-          <p className="mt-2 text-ink-muted">{c.theme}</p>
+          <p className="mt-1 text-sm text-ink-muted max-sm:leading-snug sm:mt-2 sm:text-body">
+            {c.theme}
+          </p>
         </div>
-        <dl className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm [&>dt]:wrap-anywhere">
+        <dl className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-2.5 gap-y-1 text-xs max-sm:leading-snug sm:gap-x-3 sm:gap-y-1.5 sm:text-sm [&>dt]:wrap-anywhere">
           <dt className="font-semibold text-ink">{t("disciplines")}</dt>
           <dd className="text-ink-muted">
             {format.list(
@@ -166,13 +172,16 @@ export async function CompetitionCard({
         </dl>
         <p
           className={cn(
-            "mt-auto flex items-center gap-2 rounded-2xl px-4 py-3 font-semibold",
+            "mt-auto flex items-center gap-2 rounded-2xl px-3.5 py-2 text-sm font-semibold sm:px-4 sm:py-3 sm:text-body",
             isCancelled || isFinished
               ? "bg-surface-muted text-ink"
               : "bg-section-pink text-section-pink-heading"
           )}
         >
-          <CalendarDays aria-hidden="true" className="size-5 shrink-0" />
+          <CalendarDays
+            aria-hidden="true"
+            className="size-4 shrink-0 sm:size-5"
+          />
           <span className="min-w-0">{footerText}</span>
         </p>
       </div>

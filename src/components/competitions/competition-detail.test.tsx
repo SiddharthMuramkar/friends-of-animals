@@ -387,3 +387,38 @@ describe("<CompetitionDetail> mobile sticky action bar", () => {
     expect(barHtml).toContain("See the results");
   });
 });
+
+describe("<CompetitionDetail> mobile compacting", () => {
+  it("tightens mobile spacing, hero cover, file-rules strip and consent links while preserving sm+ layout and all content", async () => {
+    const html = await renderHtml(
+      <CompetitionDetail competition={competitionView()} />
+    );
+    const text = visibleText(html);
+
+    expect(html).toContain("max-sm:py-7");
+    expect(html).toContain("aspect-16/10 sm:aspect-4/3");
+    expect(html).toContain("max-sm:overflow-x-auto");
+    expect(html).toContain("max-sm:snap-x");
+    expect(html).toContain("sm:grid-cols-2");
+    expect(html).toContain("lg:grid-cols-3");
+    expect(html).toContain(
+      "mt-2.5 flex flex-wrap gap-x-5 gap-y-0.5 sm:mt-4 sm:grid sm:gap-1"
+    );
+
+    for (const expected of [
+      BASE_PUBLIC.name,
+      BASE_PUBLIC.theme,
+      "The kindness behind it",
+      "Who can enter, and with what",
+      "Dates to remember",
+      "How to send your entry",
+      "The rules",
+      "How entries reach the judges",
+      "If we ask for your original",
+      "Showing your work",
+      "Consent and policies",
+    ]) {
+      expect(text).toContain(expected);
+    }
+  });
+});

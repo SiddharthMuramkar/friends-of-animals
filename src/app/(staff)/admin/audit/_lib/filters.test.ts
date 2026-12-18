@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   auditHref,
+  DEFAULT_AUDIT_LIMIT,
   fieldsAtFault,
   readAuditFilters,
   searchInput,
@@ -97,13 +98,19 @@ describe("the page size", () => {
     );
   });
 
-  it("goes to the search as a number", () => {
-    expect(searchInput({ action: "role.granted", limit: "20" })).toEqual({
-      action: "role.granted",
-      limit: 20,
-    });
+  it("defaults to 20 entries and passes any explicit limit as a number", () => {
     expect(searchInput({ action: "role.granted" })).toEqual({
       action: "role.granted",
+      limit: DEFAULT_AUDIT_LIMIT,
+    });
+    expect(DEFAULT_AUDIT_LIMIT).toBe(20);
+    expect(searchInput({ action: "role.granted", limit: "50" })).toEqual({
+      action: "role.granted",
+      limit: 50,
+    });
+    expect(searchInput({ action: "role.granted", limit: "1" })).toEqual({
+      action: "role.granted",
+      limit: 1,
     });
   });
 

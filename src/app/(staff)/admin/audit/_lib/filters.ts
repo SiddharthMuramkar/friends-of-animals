@@ -19,6 +19,9 @@ const PARAMS = ["person", "entityType", "action", "cursor", "limit"] as const;
 
 const FIELDS: readonly string[] = ["person", "entityType", "action"];
 
+/** Default page size on /admin/audit when no `limit` query param is given. */
+export const DEFAULT_AUDIT_LIMIT = 20;
+
 export function readAuditFilters(searchParams: SearchParams): AuditFilters {
   const filters: AuditFilters = {};
   for (const name of PARAMS) {
@@ -41,7 +44,10 @@ export function auditHref(filters: AuditFilters): string {
 /** The filters as the search takes them; it checks every value. */
 export function searchInput(filters: AuditFilters): SearchAuditLogInput {
   const { limit, ...rest } = filters;
-  return limit === undefined ? rest : { ...rest, limit: Number(limit) };
+  return {
+    ...rest,
+    limit: limit === undefined ? DEFAULT_AUDIT_LIMIT : Number(limit),
+  };
 }
 
 /**

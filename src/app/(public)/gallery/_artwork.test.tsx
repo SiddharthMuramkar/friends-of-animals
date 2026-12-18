@@ -114,6 +114,30 @@ describe("ArtworkDetails and ArtworkCards", () => {
 
     expect(text).toContain("Drawing");
     expect(text).toContain("Pune, India");
+    expect(html).not.toContain("max-sm:snap-x");
+  });
+
+  it("uses a mobile horizontal snap-scroll strip when railOnMobile is set without changing sm+ grids", async () => {
+    const html = await renderHtml(
+      <ArtworkCards
+        railOnMobile
+        items={[
+          sampleItem({ title: "A refuge for birds" }),
+          sampleItem({
+            itemId: "01938a00-0000-7000-8000-000000099002",
+            title: "A kinder street",
+          }),
+        ]}
+      />
+    );
+    const text = visibleText(html);
+
+    expect(text).toContain("A refuge for birds");
+    expect(text).toContain("A kinder street");
+    expect(html).toContain("max-sm:overflow-x-auto");
+    expect(html).toContain("max-sm:snap-x");
+    expect(html).toContain("sm:grid-cols-2");
+    expect(html).toContain("lg:grid-cols-3");
   });
 
   it("provides a gallery translation label for every competition discipline", () => {

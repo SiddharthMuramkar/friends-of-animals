@@ -54,10 +54,23 @@ test("a staff admin reads the data inventory after signing in and passing their 
   ).toHaveAttribute("aria-current", "page");
   await closeWorkspaceNavigation(page);
 
-  const notes = page.locator("details").filter({
-    has: page.locator("summary").getByText("contact_note", { exact: true }),
-  });
-  await notes.locator("summary").press("Enter");
+  const inventory = page.getByRole("region", { name: "Personal data fields" });
+  const openTable = async (groupName: string, tableName: string) => {
+    const group = inventory.locator("details").filter({
+      has: page.locator("summary").getByText(groupName, { exact: true }),
+    });
+    await inventory
+      .locator("summary")
+      .filter({ has: page.getByText(groupName, { exact: true }) })
+      .press("Enter");
+    const table = group.locator("details").filter({
+      has: page.locator("summary").getByText(tableName, { exact: true }),
+    });
+    await table.locator("summary").press("Enter");
+    return table;
+  };
+
+  const notes = await openTable("Contact and messages", "contact_note");
   await expect(
     notes.getByText("What staff noted while handling the message")
   ).toBeVisible();
@@ -68,20 +81,14 @@ test("a staff admin reads the data inventory after signing in and passing their 
     notes.getByText(/24 months after it is closed/).first()
   ).toBeVisible();
 
-  const consent = page.locator("details").filter({
-    has: page.locator("summary").getByText("consent_document", { exact: true }),
-  });
-  await consent.locator("summary").press("Enter");
+  const consent = await openTable("Consent", "consent_document");
   await expect(
     consent.getByText(
       "Kept with the published consent version, which is immutable"
     )
   ).toBeVisible();
 
-  const posts = page.locator("details").filter({
-    has: page.locator("summary").getByText("cms_post", { exact: true }),
-  });
-  await posts.locator("summary").press("Enter");
+  const posts = await openTable("Content, gallery and files", "cms_post");
   await expect(posts.getByText("easy_read", { exact: true })).toBeVisible();
   await expect(
     posts.getByText(
@@ -89,12 +96,10 @@ test("a staff admin reads the data inventory after signing in and passing their 
     )
   ).toBeVisible();
 
-  const profiles = page.locator("details").filter({
-    has: page
-      .locator("summary")
-      .getByText("participant_profile", { exact: true }),
-  });
-  await profiles.locator("summary").press("Enter");
+  const profiles = await openTable(
+    "Participants and guardians",
+    "participant_profile"
+  );
   const guardianEmail = profiles.getByRole("listitem").filter({
     has: page.getByText("guardian_email_ciphertext", { exact: true }),
   });
@@ -104,6 +109,19 @@ test("a staff admin reads the data inventory after signing in and passing their 
     )
   ).toBeVisible();
   await expectAccessibleInDark(page, PRIVACY);
+
+  await inventory
+    .getByRole("searchbox", { name: "Filter tables or columns" })
+    .fill("guardian_email_ciphertext");
+  await inventory.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/q=guardian_email_ciphertext/);
+  await expect(
+    inventory
+      .locator("summary")
+      .getByText("participant_profile", { exact: true })
+  ).toBeVisible();
+  await inventory.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/admin\/privacy(?:#privacy-inventory)?$/);
 });
 
 test("a signed-in finance user sees a refusal and no inventory rows", async ({

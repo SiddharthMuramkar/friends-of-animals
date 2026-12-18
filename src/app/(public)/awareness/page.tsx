@@ -105,7 +105,7 @@ const LINK =
 
 // Pulls a section-top kolam up into the band's padding, with as much space
 // below it as above, so the heading moves down only a little.
-const KOLAM_GAP = "-mt-6 mb-8 sm:-mt-10 sm:mb-10";
+const KOLAM_GAP = "-mt-4 mb-5 sm:-mt-10 sm:mb-10";
 
 export default async function AwarenessPage() {
   const t = await getTranslations("awareness");
@@ -134,8 +134,8 @@ export default async function AwarenessPage() {
   return (
     <>
       {/* 1. Intro: Goodall Q42 */}
-      <Section hue="teal" tone="tint" className="pt-10 sm:pt-14">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+      <Section hue="teal" tone="tint" className="max-sm:py-8 sm:pt-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-7 sm:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
           <div>
             <PageHeader
               eyebrow={t("hero.eyebrow")}
@@ -143,13 +143,13 @@ export default async function AwarenessPage() {
               title={t("hero.title")}
               lead={t("hero.lead")}
             />
-            <nav aria-label={t("hero.jump")} className="mt-8">
+            <nav aria-label={t("hero.jump")} className="mt-6 sm:mt-8">
               <ul className="flex flex-wrap gap-2">
                 {JUMPS.map(([id, key]) => (
                   <li key={id}>
                     <InPageLink
                       href={`#${id}`}
-                      className="inline-flex min-h-11 items-center rounded-full border-2 border-teal-700/40 bg-surface px-4 font-semibold text-ink transition-colors hover:border-teal-700"
+                      className="inline-flex min-h-11 items-center rounded-full border-2 border-teal-700/40 bg-surface px-3.5 font-semibold text-ink transition-colors hover:border-teal-700 max-sm:text-sm sm:px-4"
                     >
                       {t(`hero.${key}`)}
                     </InPageLink>
@@ -177,7 +177,12 @@ export default async function AwarenessPage() {
       </Section>
 
       {/* 2. Kindness calendar */}
-      <Section hue="teal" id="month" labelledBy="month-title">
+      <Section
+        hue="teal"
+        id="month"
+        labelledBy="month-title"
+        className="max-sm:py-8"
+      >
         {/* A kolam at the threshold of each plain section, drawn in the
             band's top padding. */}
         <KolamDivider className={KOLAM_GAP} />
@@ -191,7 +196,12 @@ export default async function AwarenessPage() {
           />
           <StickerScatter stickers={MONTH_STICKERS} />
         </div>
-        <SeasonalCard id="now" headingLevel={3} interactive className="mt-10" />
+        <SeasonalCard
+          id="now"
+          headingLevel={3}
+          interactive
+          className="mt-6 max-sm:gap-5 max-sm:p-4 sm:mt-10"
+        />
       </Section>
 
       {/* 3. Street neighbours */}
@@ -200,6 +210,7 @@ export default async function AwarenessPage() {
         tone="tint"
         id="neighbours"
         labelledBy="neighbours-title"
+        className="max-sm:py-8"
       >
         <SectionHeading
           id="neighbours-title"
@@ -208,18 +219,24 @@ export default async function AwarenessPage() {
           title={t("neighbours.title")}
           lead={t("neighbours.lead")}
         />
-        <p className="mt-6 inline-flex rounded-2xl bg-surface px-4 py-3 font-semibold text-ink shadow-warm">
+        <p className="mt-4 inline-flex rounded-2xl bg-surface px-4 py-2.5 font-semibold text-ink shadow-warm sm:mt-6 sm:py-3">
           {t("neighbours.rule")}
         </p>
         {/* "Spot the neighbour": each ring links to a card below. */}
-        <StreetScene className="mt-10" />
-        <ul className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+        <StreetScene className="mt-6 sm:mt-10" />
+        {/* Below sm the ten cards and closing quote form a horizontal snap
+            strip so the next card peeks in and jumps from the street scene
+            still bring the chosen card into view. */}
+        <ul className="mt-4 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-4 max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:px-4 max-sm:pt-2 max-sm:pb-4 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
           {NEIGHBOURS.map((n) => (
-            <li key={n.id}>
+            <li
+              key={n.id}
+              className="max-sm:w-[85%] max-sm:max-w-sm max-sm:shrink-0 max-sm:snap-start"
+            >
               <NeighbourCard n={n} />
             </li>
           ))}
-          <li className="flex flex-col justify-center rounded-3xl bg-surface p-6 shadow-warm sm:col-span-2 sm:p-8">
+          <li className="flex flex-col justify-center rounded-3xl bg-surface p-5 shadow-warm max-sm:w-[85%] max-sm:max-w-sm max-sm:shrink-0 max-sm:snap-start sm:col-span-2 sm:p-8">
             <p className="font-hand text-lead text-teal-800 dark:text-teal-300">
               {t("neighbours.bondNote")}
             </p>
@@ -229,7 +246,12 @@ export default async function AwarenessPage() {
       </Section>
 
       {/* 4. Kindness that helps: Tagore Q22 */}
-      <Section hue="teal" id="kindness" labelledBy="helps-title">
+      <Section
+        hue="teal"
+        id="kindness"
+        labelledBy="helps-title"
+        className="max-sm:py-8"
+      >
         <KolamDivider dots={7} className={KOLAM_GAP} />
         <SectionHeading
           id="helps-title"
@@ -243,22 +265,22 @@ export default async function AwarenessPage() {
             shallow bowl of water to bathe in. It sits beside the quote from
             lg, under it before that. No overflow clipping here: the sparrow
             plays on a view timeline. */}
-        <div className="mt-10 flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+        <div className="mt-6 flex flex-col gap-5 sm:mt-10 sm:gap-8 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
           <QuoteFigure id="Q22" size="md" hue="pink" />
           <LivingIllustration
             id="living-sparrow"
             trigger="middle"
             decorative
-            className="w-48 max-w-full shrink-0 self-center sm:w-56"
+            className="w-36 max-w-full shrink-0 self-center sm:w-56"
           />
         </div>
-        <ul className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <ul className="@container/swaps mt-6 grid grid-cols-1 gap-2.5 sm:mt-10 sm:gap-4 md:grid-cols-2">
           {SWAPS.map((key) => (
             <li
               key={key}
-              className="grid grid-cols-1 gap-3 rounded-3xl border-2 border-border bg-surface p-5 sm:grid-cols-2 sm:p-6"
+              className="grid grid-cols-1 gap-2 rounded-2xl border-2 border-border bg-surface p-3.5 max-sm:text-sm max-sm:@min-[20rem]/swaps:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-cols-2 sm:gap-3 sm:rounded-3xl sm:p-6"
             >
-              <p>
+              <p className="min-w-0">
                 <span className="block text-sm font-semibold text-red-700 dark:text-red-400">
                   {t("helps.instead")}
                 </span>
@@ -266,7 +288,7 @@ export default async function AwarenessPage() {
                   {t(`helps.pairs.${key}.instead`)}
                 </span>
               </p>
-              <p>
+              <p className="min-w-0">
                 <span className="block text-sm font-semibold text-green-700 dark:text-green-400">
                   {t("helps.try")}
                 </span>
@@ -280,7 +302,13 @@ export default async function AwarenessPage() {
       </Section>
 
       {/* 5. If you find a hurt or scared animal */}
-      <Section hue="teal" tone="tint" id="hurt" labelledBy="hurt-title">
+      <Section
+        hue="teal"
+        tone="tint"
+        id="hurt"
+        labelledBy="hurt-title"
+        className="max-sm:py-8"
+      >
         <SectionHeading
           id="hurt-title"
           eyebrow={t("hurt.eyebrow")}
@@ -288,26 +316,28 @@ export default async function AwarenessPage() {
           title={t("hurt.title")}
           lead={t("hurt.lead")}
         />
-        <ol className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {HURT_ANIMAL_KID_STEPS.map((step, i) => (
-            <li
-              key={step}
-              className="flex items-start gap-4 rounded-3xl bg-surface p-5 shadow-warm"
-            >
-              <span
-                aria-hidden="true"
-                className={`grid size-12 shrink-0 place-items-center rounded-[22%] font-display text-h4 font-bold ${STEP_TILES[i]}`}
+        <div className="@container/steps mt-6 sm:mt-10">
+          <ol className="grid grid-cols-1 gap-2.5 max-sm:@min-[20rem]/steps:grid-cols-2 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {HURT_ANIMAL_KID_STEPS.map((step, i) => (
+              <li
+                key={step}
+                className="flex items-start gap-3 rounded-2xl bg-surface p-3.5 shadow-warm max-sm:@min-[20rem]/steps:flex-col max-sm:@min-[20rem]/steps:gap-2 sm:gap-4 sm:rounded-3xl sm:p-5"
               >
-                {i + 1}
-              </span>
-              <span className="min-w-0 pt-1 font-display text-lead leading-snug font-semibold text-ink wrap-anywhere">
-                {step}
-              </span>
-            </li>
-          ))}
-        </ol>
+                <span
+                  aria-hidden="true"
+                  className={`grid size-9 shrink-0 place-items-center rounded-[22%] font-display text-lead font-bold sm:size-12 sm:text-h4 ${STEP_TILES[i]}`}
+                >
+                  {i + 1}
+                </span>
+                <span className="min-w-0 pt-0.5 font-display text-body leading-snug font-semibold text-ink wrap-anywhere max-sm:@min-[20rem]/steps:pt-0 sm:pt-1 sm:text-lead">
+                  {step}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
 
-        <div className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 items-start gap-4 sm:mt-10 sm:gap-6 lg:grid-cols-2">
           <Callout tone="info" title={t("hurt.saveTitle")}>
             <p>{t("hurt.saveBody")}</p>
             <p>{t("hurt.save1962")}</p>
@@ -326,7 +356,7 @@ export default async function AwarenessPage() {
           </Callout>
         </div>
 
-        <Disclosure summary={t("hurt.grownUps")} className="mt-6">
+        <Disclosure summary={t("hurt.grownUps")} className="mt-4 sm:mt-6">
           <ol className="list-decimal space-y-3 pl-5">
             {HURT_ANIMAL_GROWN_UP.map((s) => (
               <li key={s.title}>
@@ -344,6 +374,7 @@ export default async function AwarenessPage() {
         labelledBy="law-title"
         width="prose"
         innerClassName="relative"
+        className="max-sm:py-8"
       >
         <KolamDivider className={KOLAM_GAP} />
         {/* In the wide margins beside the prose column (xl and up). */}
@@ -355,8 +386,8 @@ export default async function AwarenessPage() {
           title={t("law.title")}
           lead={t("law.kid")}
         />
-        <QuoteFigure id="Q04" size="md" hue="blue" className="mt-10" />
-        <Disclosure summary={t("law.detailTitle")} className="mt-8">
+        <QuoteFigure id="Q04" size="md" hue="blue" className="mt-6 sm:mt-10" />
+        <Disclosure summary={t("law.detailTitle")} className="mt-5 sm:mt-8">
           <p>{t("law.detail1")}</p>
           <p>{t("law.detail2")}</p>
           <p>
@@ -368,8 +399,14 @@ export default async function AwarenessPage() {
       </Section>
 
       {/* 7. Kindness pledge card */}
-      <Section hue="teal" tone="tint" id="pledge" labelledBy="pledge-title">
-        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+      <Section
+        hue="teal"
+        tone="tint"
+        id="pledge"
+        labelledBy="pledge-title"
+        className="max-sm:py-8"
+      >
+        <div className="grid grid-cols-1 items-center gap-6 sm:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
           <SectionHeading
             id="pledge-title"
             eyebrow={t("pledge.eyebrow")}
@@ -380,14 +417,14 @@ export default async function AwarenessPage() {
           <HappyMosaic
             layout="pair"
             label={t("pledge.photosLabel")}
-            className="max-sm:px-1"
+            className="max-sm:mx-auto max-sm:max-w-[18rem] max-sm:px-1"
             tiles={PLEDGE_PHOTOS.map(([id, key]) => ({
               id,
               caption: t(`pledge.photos.${key}`),
             }))}
           />
         </div>
-        <div className="mt-10">
+        <div className="mt-6 sm:mt-10">
           <PledgeCard
             animals={NEIGHBOURS.map((n) => ({ id: n.id, label: n.name }))}
             promises={PROMISES.map((id) => ({
@@ -397,7 +434,13 @@ export default async function AwarenessPage() {
             labels={pledgeLabels}
           />
         </div>
-        <QuoteFigure id="Q15" size="md" hue="green" gloss className="mt-14" />
+        <QuoteFigure
+          id="Q15"
+          size="md"
+          hue="green"
+          gloss
+          className="mt-8 sm:mt-14"
+        />
       </Section>
     </>
   );

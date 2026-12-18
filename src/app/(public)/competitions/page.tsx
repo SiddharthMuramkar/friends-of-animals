@@ -47,6 +47,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const HUE = ROUTES.competitions.hue;
 
+// Mobile-only tightening for /competitions quotes: keeps sm+ untouched.
+const COMPACT_QUOTE_MD =
+  "max-sm:gap-x-3 max-sm:[&>span]:size-9 max-sm:[&>span]:pt-2 max-sm:[&>span]:text-4xl max-sm:[&_blockquote_p]:text-lead max-sm:[&_figcaption]:mt-1.5";
+
 // Four poses that are fun to draw: two dogs, two cats.
 const PROMPTS = [
   ["dog-bhubaneswar-belly-up", "rolling"],
@@ -105,15 +109,19 @@ async function OpenCompetitions() {
 
   const endCard = (
     <li className="flex min-w-0">
-      <div className="flex w-full flex-col justify-between gap-6 rounded-3xl border-2 border-dashed border-border-strong p-6">
+      <div className="flex w-full flex-col justify-between gap-3 rounded-3xl border-2 border-dashed border-border-strong p-4 sm:gap-6 sm:p-6">
         <div>
           <div aria-hidden="true" className="flex gap-1.5">
             <TileMarker hue="pink" />
             <TileMarker hue="yellow" />
             <TileMarker hue="teal" />
           </div>
-          <h3 className="mt-4 text-h4 leading-tight">{t("endCard.title")}</h3>
-          <p className="mt-3 text-ink-muted">{t("endCard.body")}</p>
+          <h3 className="mt-3 text-h4 leading-tight sm:mt-4">
+            {t("endCard.title")}
+          </h3>
+          <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
+            {t("endCard.body")}
+          </p>
         </div>
         <SiteLink
           href={ROUTES.contact.path}
@@ -127,15 +135,15 @@ async function OpenCompetitions() {
 
   return (
     <>
-      <p className="mt-4 max-w-prose text-lead text-ink-muted">
+      <p className="mt-2.5 max-w-prose text-body text-ink-muted sm:mt-4 sm:text-lead">
         {t("list.lead")}
       </p>
-      <CompetitionFilters className="mt-8">
+      <CompetitionFilters className="mt-5 sm:mt-8">
         {active.length > 0 ? (
           <ul
             className={cn(
               activeListClass,
-              "mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              "mt-4 grid grid-cols-1 gap-3.5 sm:mt-6 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
             )}
           >
             {active.map(renderCard)}
@@ -161,12 +169,12 @@ async function OpenCompetitions() {
               </span>
             }
             className={cn(
-              active.length > 0 ? "mt-8" : "mt-6",
+              active.length > 0 ? "mt-5 sm:mt-8" : "mt-4 sm:mt-6",
               pastDisclosureClass,
               hasFinished ? pastHasResultsClass : pastNoResultsClass
             )}
           >
-            <ul className="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-3 grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
               {past.map(renderCard)}
               {active.length === 0 ? endCard : null}
             </ul>
@@ -181,16 +189,16 @@ async function OpenCompetitions() {
 async function OpenCompetitionsFallback() {
   const t = await getTranslations("competitions.list");
   return (
-    <output className="mt-8 block">
+    <output className="mt-5 block sm:mt-8">
       <span className="sr-only">{t("loading")}</span>
       <span
         aria-hidden="true"
-        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-3.5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
       >
         {[0, 1, 2].map((i) => (
           <span
             key={i}
-            className="block h-96 rounded-3xl border-2 border-border bg-surface-muted motion-safe:animate-pulse"
+            className="block h-80 rounded-3xl border-2 border-border bg-surface-muted motion-safe:animate-pulse sm:h-96"
           />
         ))}
       </span>
@@ -206,19 +214,23 @@ export default async function Page() {
 
   return (
     <>
-      <Section hue={HUE} tone="tint" className="pt-10 sm:pt-14">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
+      <Section hue={HUE} tone="tint" className="max-sm:py-7 sm:pt-14">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-center gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14">
           <div>
             <PageHeader
               eyebrow={t("hero.eyebrow")}
               tile="pink"
               title={t("hero.title")}
               lead={t("hero.lead")}
+              className="max-sm:[&>h1+p]:mt-2.5 max-sm:[&>h1+p]:text-body"
             />
-            <EasyRead label={t("easyRead")} className="mt-8 max-w-xl">
+            <EasyRead
+              label={t("easyRead")}
+              className="mt-4 max-w-xl max-sm:p-3.5 max-sm:[&>div]:mt-1.5 max-sm:[&>div]:text-lead sm:mt-8"
+            >
               <p>{t("hero.easy")}</p>
             </EasyRead>
-            <ButtonLink href="#open" size="lg" className="mt-8">
+            <ButtonLink href="#open" size="lg" className="mt-5 sm:mt-8">
               {t("list.title")}
               <ArrowDown aria-hidden="true" />
             </ButtonLink>
@@ -230,21 +242,32 @@ export default async function Page() {
             frame="red"
             frameCorner="bottom-right"
             caption={t("hero.photoCaption")}
-            className="aspect-4/3 lg:aspect-4/5"
+            className="aspect-16/10 sm:aspect-4/3 lg:aspect-4/5"
             figureClassName="mx-auto w-full max-w-lg"
           />
         </div>
-        <QuoteFigure id="Q25" hue="pink" size="md" className="mt-14 sm:mt-20" />
+        <QuoteFigure
+          id="Q25"
+          hue="pink"
+          size="md"
+          className={cn("mt-6 sm:mt-20", COMPACT_QUOTE_MD)}
+        />
       </Section>
 
       {/* Drawing prompts: not sample content, so it shows in production. */}
-      <Section labelledBy="draw-title" hue={HUE} width="wide">
+      <Section
+        labelledBy="draw-title"
+        hue={HUE}
+        width="wide"
+        className="max-sm:py-7"
+      >
         <SectionHeading
           id="draw-title"
           eyebrow={t("draw.eyebrow")}
           tile="yellow"
           title={t("draw.title")}
           lead={t("draw.lead")}
+          className="max-sm:[&>h2+p]:mt-2.5 max-sm:[&>h2+p]:text-body"
         />
         <HappyMosaic
           layout="row4"
@@ -253,7 +276,7 @@ export default async function Page() {
             id,
             caption: t(`draw.prompts.${key}`),
           }))}
-          className="mt-12"
+          className="mt-5 sm:mt-12"
         />
       </Section>
 
@@ -261,7 +284,7 @@ export default async function Page() {
         id="open"
         labelledBy="open-title"
         hue={HUE}
-        className="scroll-mt-24"
+        className="scroll-mt-24 max-sm:py-7"
       >
         <SectionHeading id="open-title" title={t("list.title")} />
         <Suspense fallback={<OpenCompetitionsFallback />}>
@@ -269,16 +292,27 @@ export default async function Page() {
         </Suspense>
       </Section>
 
-      <Section labelledBy="own-title" hue={HUE} tone="tint">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-14">
+      <Section
+        labelledBy="own-title"
+        hue={HUE}
+        tone="tint"
+        className="max-sm:py-7"
+      >
+        <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-2 lg:gap-14">
           <div>
             <SectionHeading
               id="own-title"
               title={t("own.title")}
               lead={t("own.lead")}
+              className="max-sm:[&>h2+p]:mt-2.5 max-sm:[&>h2+p]:text-body"
             />
-            <p className="mt-4 max-w-prose text-ink">{t("own.body")}</p>
-            <Disclosure summary={t("own.adultSummary")} className="mt-6">
+            <p className="mt-2.5 max-w-prose text-sm text-ink sm:mt-4 sm:text-body">
+              {t("own.body")}
+            </p>
+            <Disclosure
+              summary={t("own.adultSummary")}
+              className="mt-4 sm:mt-6"
+            >
               <p>{t("own.adult")}</p>
             </Disclosure>
           </div>
@@ -286,15 +320,15 @@ export default async function Page() {
             id="Q39"
             hue="yellow"
             size="md"
-            className="self-center"
+            className={cn("self-center", COMPACT_QUOTE_MD)}
           />
         </div>
       </Section>
 
-      <Section hue={HUE}>
+      <Section hue={HUE} className="max-sm:py-7">
         <article
           aria-labelledby="route-school"
-          className="mb-10 flex flex-col rounded-3xl border-2 border-green-700 bg-surface p-6 shadow-warm dark:border-green-400"
+          className="mb-6 flex flex-col rounded-3xl border-2 border-green-700 bg-surface p-4 shadow-warm sm:mb-10 sm:p-6 dark:border-green-400"
         >
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="route-school" className="text-h4 leading-tight">
@@ -302,26 +336,36 @@ export default async function Page() {
             </h2>
             <Chip tone="green">{note("recommended")}</Chip>
           </div>
-          <p className="mt-3 font-semibold text-ink">{note("title")}</p>
-          <p className="mt-2 max-w-prose text-ink-muted">{note("body")}</p>
-          <p className="mt-2 max-w-prose text-ink-muted">{note("ask")}</p>
-          <div className="mt-6">
+          <p className="mt-2 font-semibold text-ink sm:mt-3">{note("title")}</p>
+          <p className="mt-1.5 max-w-prose text-sm text-ink-muted sm:mt-2 sm:text-body">
+            {note("body")}
+          </p>
+          <p className="mt-1.5 max-w-prose text-sm text-ink-muted sm:mt-2 sm:text-body">
+            {note("ask")}
+          </p>
+          <div className="mt-4 sm:mt-6">
             <ButtonLink href={ROUTES.schools.path}>{note("link")}</ButtonLink>
           </div>
         </article>
         <TwoDoors id="doors-competitions" />
       </Section>
 
-      <Section labelledBy="schools-card-title" hue="green" tone="tint">
-        <div className="rounded-3xl border-2 border-border-strong bg-surface p-6 shadow-warm sm:p-8">
+      <Section
+        labelledBy="schools-card-title"
+        hue="green"
+        tone="tint"
+        className="max-sm:py-7"
+      >
+        <div className="rounded-3xl border-2 border-border-strong bg-surface p-4 shadow-warm sm:p-8">
           <SectionHeading
             id="schools-card-title"
             eyebrow={t("schools.eyebrow")}
             tile="green"
             title={t("schools.title")}
             lead={t("schools.body")}
+            className="max-sm:[&>h2+p]:mt-2.5 max-sm:[&>h2+p]:text-body"
           />
-          <ButtonLink href={ROUTES.schools.path} className="mt-6">
+          <ButtonLink href={ROUTES.schools.path} className="mt-4 sm:mt-6">
             {t("schools.cta")}
           </ButtonLink>
         </div>

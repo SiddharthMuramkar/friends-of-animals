@@ -60,38 +60,41 @@ export async function JudgingPath({
 
       <ol
         aria-label={t("pathLabel")}
-        className="relative mt-8 grid grid-cols-1 gap-5 sm:grid-cols-5 sm:gap-3"
+        className="relative mt-5 max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-2.5 max-sm:overflow-x-auto max-sm:px-4 max-sm:pt-1 max-sm:pb-2 sm:mt-8 sm:grid sm:grid-cols-5 sm:gap-3"
       >
-        {/* The road: vertical on phones, horizontal from sm. */}
+        {/* The road: horizontal from sm; below sm the steps form a snap rail. */}
         <span
           aria-hidden="true"
-          className="absolute top-7 bottom-7 left-7 w-0.5 bg-border-strong sm:top-7 sm:right-[10%] sm:bottom-auto sm:left-[10%] sm:h-0.5 sm:w-auto"
+          className="hidden bg-border-strong sm:absolute sm:top-7 sm:right-[10%] sm:left-[10%] sm:block sm:h-0.5"
         />
         {JUDGING_LEVELS.map(({ key, active }) => {
           const Icon = ICON[key];
           return (
             <li
               key={key}
-              className="relative flex items-start gap-4 sm:flex-col sm:items-center sm:text-center"
+              className={cn(
+                "relative flex flex-col items-center text-center max-sm:shrink-0 max-sm:snap-start max-sm:gap-2 max-sm:rounded-2xl max-sm:border max-sm:border-border max-sm:bg-surface max-sm:p-3 sm:gap-4",
+                compact ? "max-sm:w-[7.75rem]" : "max-sm:w-[11rem]"
+              )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  "relative grid size-14 shrink-0 place-items-center rounded-[22%] [&_svg]:size-7",
+                  "relative grid size-11 shrink-0 place-items-center rounded-[22%] sm:size-14",
                   active
                     ? cn(ACTIVE_TILE[key], "shadow-warm")
                     : "border-2 border-dashed border-border-strong bg-background text-ink-muted"
                 )}
               >
-                <Icon />
+                <Icon className="size-5 sm:size-7" />
               </span>
-              <span className="flex min-w-0 flex-col gap-1 sm:items-center">
-                <span className="font-display text-h5 leading-tight font-bold text-ink">
+              <span className="flex min-w-0 flex-col items-center gap-1">
+                <span className="font-display text-base leading-tight font-bold text-ink sm:text-h5">
                   {t(`levels.${key}`)}
                 </span>
                 <span
                   className={cn(
-                    "w-fit max-w-full rounded-full px-2.5 py-0.5 text-sm font-semibold",
+                    "w-fit max-w-full rounded-full px-2 py-0.5 text-xs font-semibold sm:px-2.5 sm:text-sm",
                     active
                       ? "border border-success-border bg-success-bg text-ink"
                       : "border border-border-strong text-ink-muted"
@@ -100,7 +103,7 @@ export async function JudgingPath({
                   {active ? t("active") : t("later")}
                 </span>
                 {active && !compact ? (
-                  <span className="text-sm text-ink-muted">
+                  <span className="text-xs text-ink-muted sm:text-sm">
                     {t(`levelNotes.${key as "SCHOOL" | "NATIONAL"}`)}
                   </span>
                 ) : null}
@@ -111,14 +114,17 @@ export async function JudgingPath({
       </ol>
 
       {showDefaultRubric ? (
-        <div className="mt-10">
+        <div className="mt-6 sm:mt-10">
           <H
             level={sub(headingLevel)}
             className="font-sans text-h5 font-bold text-ink"
           >
             {t("rubricTitle")}
           </H>
-          <ul aria-label={t("rubricLabel")} className="mt-4 space-y-4">
+          <ul
+            aria-label={t("rubricLabel")}
+            className="mt-3 space-y-3 sm:mt-4 sm:space-y-4"
+          >
             {RUBRIC.map(({ key, weight }, i) => (
               <li key={key}>
                 <div className="flex items-baseline justify-between gap-4">
@@ -142,7 +148,7 @@ export async function JudgingPath({
         </div>
       ) : null}
 
-      <p className="mt-8 flex items-start gap-3 rounded-2xl border-2 border-border bg-surface p-4 font-semibold text-ink sm:p-5">
+      <p className="mt-5 flex items-start gap-3 rounded-2xl border-2 border-border bg-surface p-3.5 text-sm font-semibold text-ink sm:mt-8 sm:p-5 sm:text-body">
         <EyeOff aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
         {t("blind")}
       </p>

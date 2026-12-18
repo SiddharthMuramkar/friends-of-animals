@@ -69,7 +69,7 @@ export function SettingForm({
       action={formAction}
       noValidate
       aria-labelledby={`${idPrefix}-title`}
-      className="flex flex-col gap-4"
+      className="flex min-w-0 flex-col gap-4"
     >
       <input type="hidden" name="key" value={settingKey} />
 
@@ -86,7 +86,7 @@ export function SettingForm({
       {options !== null ? (
         <fieldset
           aria-describedby={invalid ? `${idPrefix}-error` : undefined}
-          className="flex flex-col gap-2"
+          className="flex min-w-0 flex-col gap-2"
         >
           <legend className="font-semibold text-ink">{labels.newValue}</legend>
           {invalid ? (
@@ -99,7 +99,7 @@ export function SettingForm({
               <label
                 key={option}
                 htmlFor={`${idPrefix}-${option}`}
-                className="inline-flex min-h-12 cursor-pointer items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 font-semibold text-ink hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+                className="inline-flex min-h-12 max-w-full cursor-pointer items-center gap-3 rounded-full border-2 border-border-strong bg-surface px-4 py-2 font-semibold text-ink wrap-anywhere hover:border-ink has-checked:border-ink has-checked:bg-surface-muted has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
               >
                 <input
                   id={`${idPrefix}-${option}`}
@@ -107,7 +107,7 @@ export function SettingForm({
                   name="value"
                   value={option}
                   defaultChecked={String(value) === option}
-                  className="size-5 accent-ink"
+                  className="size-5 shrink-0 accent-ink"
                 />
                 {label}
               </label>

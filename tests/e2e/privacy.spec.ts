@@ -52,7 +52,16 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     page.getByRole("link", { name: "Change the periods in the settings" })
   ).toHaveAttribute("href", SETTINGS);
   const inventory = page.getByRole("region", { name: "Personal data fields" });
-  const notes = inventory.locator("details").filter({
+  const contactGroup = inventory.locator("details").filter({
+    has: page
+      .locator("summary")
+      .getByText("Contact and messages", { exact: true }),
+  });
+  await inventory
+    .locator("summary")
+    .filter({ has: page.getByText("Contact and messages", { exact: true }) })
+    .click();
+  const notes = contactGroup.locator("details").filter({
     has: page.locator("summary").getByText("contact_note", { exact: true }),
   });
   await notes.locator("summary").click();
@@ -60,9 +69,19 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     notes.getByText("What staff noted while handling the message")
   ).toBeVisible();
 
+  const openRetentionSettings = async () => {
+    const group = page.locator("details").filter({
+      has: page.locator("summary").getByText("Data retention", { exact: true }),
+    });
+    if ((await group.getAttribute("open")) === null) {
+      await group.locator("summary").click();
+    }
+  };
   await page
     .getByRole("link", { name: "Change the periods in the settings" })
     .click();
+  await expect(page).toHaveURL(SETTINGS);
+  await openRetentionSettings();
   const captures = page.getByRole("article", {
     name: "Keep captured test messages",
   });
@@ -80,6 +99,7 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     await saveDays(newDays);
     await page.goto(PRIVACY);
     const policies = page.getByRole("region", { name: "Retention policies" });
+    await policies.locator("summary").click();
     await expect(
       policies
         .getByRole("row", { name: /Captured test messages/ })
@@ -89,9 +109,11 @@ test("a super admin reads the privacy inventory and places and releases a legal 
     ).toBeVisible();
   } finally {
     await page.goto(SETTINGS);
+    await openRetentionSettings();
     if ((await days.inputValue()) !== initialDays) {
       await saveDays(initialDays);
       await page.reload();
+      await openRetentionSettings();
     }
     await expect(days).toHaveValue(initialDays);
   }

@@ -94,43 +94,46 @@ export async function BadgeConstellation({
           >
             {t("title")}
           </H>
-          <p className="mt-4 max-w-prose text-lead text-ink-muted">
+          <p className="mt-2.5 max-w-prose text-base text-ink-muted sm:mt-4 sm:text-lead">
             {t("lead")}
           </p>
         </div>
       ) : null}
       <ul
         className={cn(
-          "grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 sm:gap-x-6",
-          intro && "mt-10"
+          "grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-5",
+          intro && "mt-5 sm:mt-10"
         )}
       >
         {BADGES.map((badge, i) => {
           const { tile, Icon, tilt } = LOOK[badge];
           return (
-            <li key={badge} className={cn(i % 2 === 1 && "sm:mt-10")}>
+            <li
+              key={badge}
+              className={cn("min-w-0", i % 2 === 1 && "sm:mt-10")}
+            >
               <details className="group rounded-3xl border-2 border-border bg-surface shadow-warm transition-[border-color,translate] open:border-border-strong motion-safe:hover:-translate-y-0.5">
-                <summary className="flex min-h-11 cursor-pointer list-none flex-col items-center gap-3 rounded-3xl p-4 text-center sm:p-5 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none flex-col items-center gap-1.5 rounded-3xl p-3 text-center sm:gap-3 sm:p-5 [&::-webkit-details-marker]:hidden">
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "grid size-16 place-items-center rounded-[22%] shadow-warm transition-transform sm:size-20 motion-safe:group-hover:rotate-0",
+                      "grid size-12 place-items-center rounded-[22%] shadow-warm transition-transform sm:size-20 motion-safe:group-hover:rotate-0",
                       tile,
                       tilt
                     )}
                   >
-                    <Icon className="size-8 sm:size-9" strokeWidth={2.25} />
+                    <Icon className="size-6 sm:size-9" strokeWidth={2.25} />
                   </span>
                   <H
                     level={sub(headingLevel)}
-                    className="max-w-full font-display text-h5 leading-tight font-bold text-ink"
+                    className="max-w-full font-display text-base leading-tight font-bold wrap-anywhere text-ink sm:text-h5"
                   >
                     {t(`items.${badge}.name`)}
                   </H>
                   {LATER.has(badge) ? (
                     <Chip tone="neutral">{t("later")}</Chip>
                   ) : null}
-                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-link">
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-link sm:text-sm">
                     <Plus
                       aria-hidden="true"
                       className="size-4 transition-transform group-open:rotate-45"
@@ -138,7 +141,7 @@ export async function BadgeConstellation({
                     {t("howEarned")}
                   </span>
                 </summary>
-                <p className="px-4 pb-5 text-center text-body text-ink-muted sm:px-5">
+                <p className="px-3 pb-3.5 text-center text-sm text-ink-muted sm:px-5 sm:pb-5 sm:text-body">
                   {t(`items.${badge}.earn`)}
                 </p>
               </details>
@@ -146,7 +149,7 @@ export async function BadgeConstellation({
           );
         })}
       </ul>
-      <p className="mt-10 max-w-prose rounded-2xl bg-surface p-4 text-body text-ink sm:mt-14">
+      <p className="mt-5 max-w-prose rounded-2xl bg-surface p-3.5 text-sm text-ink sm:mt-14 sm:p-4 sm:text-body">
         {t("note")}
       </p>
     </div>

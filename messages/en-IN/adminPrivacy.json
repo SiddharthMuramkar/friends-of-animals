@@ -23,7 +23,32 @@
     "inventory": {
       "title": "Personal data fields",
       "lead": "Every column of personal data, with why FOA keeps it and for how long by default.",
+      "tables": "{count, plural, one {# table} other {# tables}}",
       "columns": "{count, plural, one {# column} other {# columns}}",
+      "search": {
+        "region": "Search personal data fields",
+        "label": "Filter tables or columns",
+        "placeholder": "Table, column or purpose",
+        "submit": "Search",
+        "clear": "Clear",
+        "results": "Showing {matched, plural, one {# matching table} other {# matching tables}} out of {total} for “{query}”.",
+        "empty": "No tables match “{query}”."
+      },
+      "groups": {
+        "accounts": "Accounts and sign-in",
+        "participants": "Participants and guardians",
+        "institutions": "Institutions and school rounds",
+        "competitions": "Competitions, entries and certificates",
+        "judging": "Judging and physical artwork",
+        "consent": "Consent",
+        "payments": "Payments, donations and ledger",
+        "contact": "Contact and messages",
+        "community": "Clubs, events and volunteering",
+        "adoption": "Adoption and directory",
+        "content": "Content, gallery and files",
+        "privacy": "Privacy, breaches and safeguarding",
+        "other": "Other tables"
+      },
       "purpose": "Purpose",
       "kind": "Category",
       "subject": "Data subject",
@@ -933,6 +958,8 @@
     "policies": {
       "title": "Retention policies",
       "lead": "FOA's counsel still needs to confirm these periods.",
+      "toggle": "All retention policies",
+      "count": "{count, plural, one {# policy} other {# policies}}",
       "caption": "Retention policies, with what they keep and how long",
       "policy": "Policy",
       "rule": "How long",

@@ -56,6 +56,14 @@ test("an existing member can sign in through the Google fake", async ({
     await admin.getByRole("button", { name: "Continue" }).click();
     await expect(admin).toHaveURL(/\/admin\/settings$/);
 
+    const authGroup = admin.locator("details").filter({
+      has: admin
+        .locator("summary")
+        .getByText("Sign-in and access", { exact: true }),
+    });
+    if ((await authGroup.getAttribute("open")) === null) {
+      await authGroup.locator("summary").click();
+    }
     const card = admin.getByRole("article", { name: "Sign-in with Google" });
     const previous =
       (await card.getByRole("definition").first().textContent()) === "On"

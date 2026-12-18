@@ -22,11 +22,11 @@ import { SeasonalCalendar } from "./seasonal-calendar";
 // columns on wide cards to two on the narrowest phones. Each tile is at
 // least 48px tall and remains a useful target when text is enlarged.
 const MONTH_GRID =
-  "grid min-w-0 grid-cols-2 gap-2 @min-[10rem]/seasonal-month:grid-cols-3 @min-[13.5rem]/seasonal-month:grid-cols-4 @min-[20.5rem]/seasonal-month:grid-cols-6";
+  "grid min-w-0 grid-cols-2 gap-1.5 sm:gap-2 @min-[10rem]/seasonal-month:grid-cols-3 @min-[13.5rem]/seasonal-month:grid-cols-4 @min-[20.5rem]/seasonal-month:grid-cols-6";
 const MONTH_TILE =
-  "relative grid aspect-square min-h-12 max-h-16 min-w-0 place-items-center rounded-[22%] px-1 pt-2 pb-1 font-display text-sm leading-tight font-bold";
+  "relative grid min-h-12 max-h-16 min-w-0 place-items-center rounded-[22%] px-1 pt-2 pb-1 font-display text-sm leading-tight font-bold sm:aspect-square";
 const MONTH_PANEL =
-  "@container/seasonal-month min-w-0 rounded-3xl bg-section-teal p-[min(1.5rem,8%)] sm:p-8 lg:col-start-2 lg:row-start-1";
+  "@container/seasonal-month min-w-0 rounded-3xl bg-section-teal p-[min(1rem,6%)] sm:p-8 lg:col-start-2 lg:row-start-1";
 
 /** Shows the current month in India. Interactive instances browse the year. */
 export async function SeasonalCard({
@@ -55,7 +55,7 @@ export async function SeasonalCard({
     };
   });
   const cardClass = cn(
-    "grid min-w-0 grid-cols-1 items-start gap-8 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm [--section-heading:var(--section-teal-heading)] sm:p-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr] lg:gap-10 lg:gap-y-6",
+    "grid min-w-0 grid-cols-1 items-start gap-5 rounded-3xl border-2 border-border bg-surface p-4 shadow-warm [--section-heading:var(--section-teal-heading)] sm:gap-8 sm:p-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_1fr] lg:gap-10 lg:gap-y-6",
     className
   );
 
@@ -68,8 +68,8 @@ export async function SeasonalCard({
         className={cardClass}
         panelClassName={MONTH_PANEL}
         picker={
-          <fieldset className={cn("mt-4", MONTH_GRID)}>
-            <legend className="mb-3 text-sm font-semibold text-(--section-heading)">
+          <fieldset className={cn("mt-3 sm:mt-4", MONTH_GRID)}>
+            <legend className="mb-2 text-sm font-semibold text-(--section-heading) sm:mb-3">
               {t("monthPicker")}
             </legend>
             {months.map(({ entry, name, shortName }) => (
@@ -127,7 +127,7 @@ export async function SeasonalCard({
         <p className="font-display text-h2 leading-none font-bold wrap-anywhere text-(--section-heading)">
           {name}
         </p>
-        <p className="mt-4 mb-3 text-sm font-semibold text-(--section-heading)">
+        <p className="mt-3 mb-2 text-sm font-semibold text-(--section-heading) sm:mt-4 sm:mb-3">
           {t("calendarLabel")}
         </p>
         <ol className={MONTH_GRID}>
@@ -189,54 +189,56 @@ async function SeasonalCopy({
       <H
         level={headingLevel}
         id={titleId}
-        className="mt-3 text-h3 text-(--section-heading)"
+        className="mt-2 text-h3 text-(--section-heading) sm:mt-3"
       >
         {entry.title}
       </H>
-      <p className="mt-3 font-display text-lead leading-snug font-semibold text-ink">
+      <p className="mt-2 font-display text-base leading-snug font-semibold text-ink sm:mt-3 sm:text-lead">
         {entry.kid}
       </p>
 
       <H
         level={sub(headingLevel)}
-        className="mt-6 font-sans text-h5 font-bold text-ink"
+        className="mt-4 font-sans text-h5 font-bold text-ink sm:mt-6"
       >
         {t("tryThis")}
       </H>
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-3">
         {entry.actions.map((action, i) => (
-          <li key={i} className="flex gap-3">
+          <li key={i} className="flex gap-2.5 sm:gap-3">
             <span
               aria-hidden="true"
-              className="grid size-8 shrink-0 place-items-center rounded-[22%] bg-teal-400 font-display font-bold text-neutral-900"
+              className="grid size-7 shrink-0 place-items-center rounded-[22%] bg-teal-400 font-display text-sm font-bold text-neutral-900 sm:size-8 sm:text-body"
             >
               {i + 1}
             </span>
-            <span className="min-w-0 pt-1 wrap-anywhere">{action}</span>
+            <span className="min-w-0 pt-0.5 text-sm wrap-anywhere sm:pt-1 sm:text-body">
+              {action}
+            </span>
           </li>
         ))}
       </ol>
 
-      <Disclosure summary={t("forGrownUps")} className="mt-6">
+      <Disclosure summary={t("forGrownUps")} className="mt-4 sm:mt-6">
         <p>{entry.grownUps}</p>
         <p>
           <strong>{t("why")}:</strong> {entry.why}
         </p>
       </Disclosure>
-      <p className="mt-4 text-sm text-ink-muted">{t("safety")}</p>
+      <p className="mt-3 text-sm text-ink-muted sm:mt-4">{t("safety")}</p>
     </div>
   );
 }
 
 function SeasonalMedia({ entry }: { entry: SeasonalMonth }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-5 sm:gap-8">
       {entry.artId && (
         <Illustration
           id={entry.artId}
           sizes="(min-width: 1024px) 320px, (min-width: 532px) 448px, calc(100vw - 5.25rem)"
           pop
-          className="mx-auto w-full max-w-md lg:max-w-xs"
+          className="mx-auto w-full max-w-[14rem] sm:max-w-md lg:max-w-xs"
         />
       )}
       {entry.imageId && (
@@ -245,7 +247,7 @@ function SeasonalMedia({ entry }: { entry: SeasonalMonth }) {
           sizes="(min-width: 1024px) 420px, 92vw"
           frame="green"
           frameCorner="top-right"
-          className="aspect-4/3"
+          className="aspect-16/10 sm:aspect-4/3"
         />
       )}
       {entry.quoteId && (

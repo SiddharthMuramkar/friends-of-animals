@@ -43,6 +43,15 @@ function valueNow(card: Locator): Locator {
   return card.getByRole("definition").first();
 }
 
+async function openGroup(page: Page, name: string) {
+  const group = page.locator("details").filter({
+    has: page.locator("summary").getByText(name, { exact: true }),
+  });
+  if ((await group.getAttribute("open")) === null) {
+    await group.locator("summary").click();
+  }
+}
+
 async function expectNoHorizontalScroll(page: Page) {
   const width = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -79,10 +88,13 @@ test("a new super admin adds a second factor, then changes a setting", async ({
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(page).toHaveURL(/\/admin\/settings$/);
 
-  // Every setting, with what applies now and its default.
+  // Every setting, grouped by domain, with what applies now and its default.
   await expect(
     page.getByRole("heading", { name: "All settings" })
   ).toBeVisible();
+  for (const group of ["Sign-in and access", "SMS", "Organisation and tax"]) {
+    await openGroup(page, group);
+  }
   for (const label of [
     "Staff session length",
     "Sign-in codes by email",
@@ -114,11 +126,13 @@ test("a new super admin adds a second factor, then changes a setting", async ({
   );
   await expect(valueNow(has80G)).toHaveText(after);
   await page.reload();
+  await openGroup(page, "Organisation and tax");
   await expect(valueNow(has80G)).toHaveText(after);
   await expect(has80G.getByRole("radio", { name: after })).toBeChecked();
 
   // A value its schema refuses: the reason, in FOA's words, beside the
   // value as typed, and nothing changes.
+  await openGroup(page, "Sign-in and access");
   const hours = page.getByRole("article", { name: "Staff session length" });
   const hoursBefore = await valueNow(hours).textContent();
   const field = hours.getByRole("spinbutton", { name: "New value, in hours" });
@@ -132,12 +146,23 @@ test("a new super admin adds a second factor, then changes a setting", async ({
   await page.setViewportSize({ width: 320, height: 720 });
   await expectNoHorizontalScroll(page);
   await page.reload();
+  await openGroup(page, "Sign-in and access");
   await expect(valueNow(hours)).toHaveText(hoursBefore ?? "");
 
   // Put 80G back as it was, for whatever runs next on this database.
+  await openGroup(page, "Organisation and tax");
   await has80G.getByRole("radio", { name: before }).check();
   await has80G.getByRole("button", { name: "Save" }).click();
   await expect(valueNow(has80G)).toHaveText(before);
+
+  // Searching filters settings and opens matching groups at once.
+  await page.getByRole("searchbox", { name: "Find a setting" }).fill("80G");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/\/admin\/settings\?q=80G$/);
+  await expect(has80G).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page).toHaveURL(/\/admin\/settings$/);
   expect(violations).toEqual([]);
 });
 

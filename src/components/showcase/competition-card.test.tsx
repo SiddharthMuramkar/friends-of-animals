@@ -158,3 +158,21 @@ describe("<CompetitionCard> footer status", () => {
     expect(visibleText(html)).toContain("Judging is under way");
   });
 });
+
+describe("<CompetitionCard> mobile compacting", () => {
+  it("uses compact mobile cover aspect ratio and spacing while preserving sm+ layout", async () => {
+    const card = fromPublic(BASE_PUBLIC);
+    const html = await renderHtml(<CompetitionCard competition={card} />);
+    const text = visibleText(html);
+
+    expect(html).toContain("aspect-16/9");
+    expect(html).toContain("sm:aspect-4/3");
+    expect(html).not.toMatch(/class="[^"]*(?<!sm:)aspect-4\/3/);
+    expect(html).toContain("gap-2.5 p-4 sm:gap-4 sm:p-6");
+    expect(text).toContain(BASE_PUBLIC.name);
+    expect(text).toContain(BASE_PUBLIC.theme);
+    expect(text).toContain("Drawing and Painting");
+    expect(text).toContain("5 to 12");
+    expect(text).toContain("Registration closes 15 January 2027");
+  });
+});

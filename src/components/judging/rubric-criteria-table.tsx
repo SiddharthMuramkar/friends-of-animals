@@ -64,7 +64,7 @@ export function RubricCriteriaTable({
           {rows.map((row) => (
             <tr
               key={row.label}
-              className="border-b border-border last:border-b-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-1 max-sm:p-4 print:table-row print:p-0"
+              className="border-b border-border last:border-b-0 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-4 max-sm:gap-y-0.5 max-sm:p-3 print:table-row print:p-0"
             >
               <th
                 scope="row"
@@ -72,16 +72,16 @@ export function RubricCriteriaTable({
               >
                 {row.label}
               </th>
-              <td className="px-4 py-3 align-top text-ink-muted max-sm:col-span-2 max-sm:block max-sm:p-0 max-sm:pb-2 print:table-cell print:px-4 print:py-3">
+              <td className="px-4 py-3 align-top text-ink-muted max-sm:col-span-2 max-sm:block max-sm:p-0 max-sm:pb-1.5 max-sm:text-sm print:table-cell print:px-4 print:py-3">
                 {row.description}
               </td>
-              <td className="px-4 py-3 text-right align-top text-ink tabular-nums max-sm:block max-sm:p-0 max-sm:text-left print:table-cell print:px-4 print:py-3 print:text-right">
+              <td className="px-4 py-3 text-right align-top text-ink tabular-nums max-sm:block max-sm:p-0 max-sm:text-left max-sm:text-sm print:table-cell print:px-4 print:py-3 print:text-right">
                 <span className="block text-xs font-medium text-ink-muted sm:hidden print:hidden">
                   {headings.weight}
                 </span>{" "}
                 {row.weight}
               </td>
-              <td className="px-4 py-3 text-right align-top text-ink tabular-nums max-sm:block max-sm:p-0 max-sm:text-left sm:whitespace-nowrap print:table-cell print:px-4 print:py-3 print:text-right print:whitespace-nowrap">
+              <td className="px-4 py-3 text-right align-top text-ink tabular-nums max-sm:block max-sm:p-0 max-sm:text-left max-sm:text-sm sm:whitespace-nowrap print:table-cell print:px-4 print:py-3 print:text-right print:whitespace-nowrap">
                 <span className="block text-xs font-medium text-ink-muted sm:hidden print:hidden">
                   {headings.scores}
                 </span>{" "}

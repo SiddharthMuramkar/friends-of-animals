@@ -47,6 +47,12 @@ const HUE = ROUTES.competition.hue;
 const LINK =
   "font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
+// Mobile-only tightening for /competitions/[slug]: keeps sm+ untouched.
+const COMPACT_QUOTE_MD =
+  "max-sm:gap-x-3 max-sm:[&>span]:size-9 max-sm:[&>span]:pt-2 max-sm:[&>span]:text-4xl max-sm:[&_blockquote_p]:text-lead max-sm:[&_figcaption]:mt-1.5";
+const MOBILE_SNAP_STRIP =
+  "max-sm:-mx-4 max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-4 max-sm:gap-3 max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2 max-sm:[&>li]:w-[82%] max-sm:[&>li]:shrink-0 max-sm:[&>li]:snap-start max-sm:[&>li:only-child]:w-full";
+
 // An animal waiting for what comes next. None on a cancelled competition:
 // a cheerful drawing doesn't belong beside that news.
 const WAIT_ART: Partial<Record<PrimaryAction, SiteArtId>> = {
@@ -226,12 +232,12 @@ export async function CompetitionDetail({
 
   return (
     <>
-      <Section hue={HUE} tone="tint" className="pt-8 sm:pt-10">
+      <Section hue={HUE} tone="tint" className="max-sm:py-7 sm:pt-10">
         {breadcrumb}
         <div
           className={cn(
-            "grid grid-cols-[minmax(0,1fr)] items-start gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14",
-            breadcrumb !== undefined && "mt-8"
+            "grid grid-cols-[minmax(0,1fr)] items-start gap-6 sm:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-14",
+            breadcrumb !== undefined && "mt-4 sm:mt-8"
           )}
         >
           <div>
@@ -239,16 +245,18 @@ export async function CompetitionDetail({
               <StatusChip status={c.status} />
               {c.sample ? <SampleTag /> : null}
             </div>
-            <Title className="mt-4 text-(--section-heading,var(--ink))">
+            <Title className="mt-3 text-(--section-heading,var(--ink)) sm:mt-4">
               {c.name}
             </Title>
             {c.theme ? (
-              <p className="mt-5 max-w-prose text-lead text-ink">{c.theme}</p>
+              <p className="mt-3 max-w-prose text-body text-ink sm:mt-5 sm:text-lead">
+                {c.theme}
+              </p>
             ) : null}
 
             <div
               data-competition-hero-cta=""
-              className="mt-8 flex flex-wrap gap-3"
+              className="mt-5 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3"
             >
               <ButtonLink
                 prefetch={primaryPrefetch}
@@ -271,7 +279,7 @@ export async function CompetitionDetail({
 
             <dl
               aria-label={t("facts")}
-              className="mt-8 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1 rounded-3xl bg-surface p-5 shadow-warm sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3 sm:p-6 max-sm:[&>dt:not(:first-of-type)]:mt-3"
+              className="mt-5 grid max-w-xl grid-cols-1 gap-x-6 gap-y-0.5 rounded-3xl bg-surface p-4 text-sm shadow-warm sm:mt-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-3 sm:p-6 sm:text-body max-sm:[&>dt:not(:first-of-type)]:mt-2"
             >
               {ages ? (
                 <>
@@ -305,15 +313,15 @@ export async function CompetitionDetail({
             preload
             frame="blue"
             frameCorner="top-right"
-            className="aspect-4/3"
+            className="aspect-16/10 sm:aspect-4/3"
             figureClassName="mx-auto w-full max-w-lg"
           />
         </div>
       </Section>
 
       {c.welfareMessage ? (
-        <Section labelledBy="theme-title" hue={HUE}>
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
+        <Section labelledBy="theme-title" hue={HUE} className="max-sm:py-7">
+          <div className="grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-14">
             <div>
               <Eyebrow tile="pink">{t("theme.eyebrow")}</Eyebrow>
               <h2
@@ -323,7 +331,7 @@ export async function CompetitionDetail({
                 {t("theme.welfare")}
               </h2>
             </div>
-            <div className="max-w-prose text-lead text-ink">
+            <div className="max-w-prose text-body text-ink sm:text-lead">
               <Paragraphs text={c.welfareMessage} />
             </div>
           </div>
@@ -331,7 +339,12 @@ export async function CompetitionDetail({
       ) : null}
 
       {c.disciplines.length > 0 && c.ageGroups.length > 0 ? (
-        <Section labelledBy="categories-title" hue={HUE} tone="tint">
+        <Section
+          labelledBy="categories-title"
+          hue={HUE}
+          tone="tint"
+          className="max-sm:py-7"
+        >
           <SectionHeading
             id="categories-title"
             title={t("categories.title")}
@@ -342,8 +355,12 @@ export async function CompetitionDetail({
                   })
                 : undefined
             }
+            className="max-sm:[&>h2+p]:mt-2.5 max-sm:[&>h2+p]:text-body"
           />
-          <TableScroller captionId="categories-caption" className="mt-8">
+          <TableScroller
+            captionId="categories-caption"
+            className="mt-5 sm:mt-8"
+          >
             <table className="w-full text-left">
               <caption id="categories-caption" className="sr-only">
                 {t("categories.caption")}
@@ -377,18 +394,18 @@ export async function CompetitionDetail({
                 {c.disciplines.map((d) => (
                   <tr
                     key={d}
-                    className="border-t border-border max-sm:block max-sm:p-4 max-sm:first:border-t-0"
+                    className="border-t border-border max-sm:block max-sm:px-3.5 max-sm:py-3 max-sm:first:border-t-0"
                   >
                     <th
                       scope="row"
-                      className="sticky start-0 bg-surface px-5 py-3 font-semibold max-sm:static max-sm:block max-sm:p-0 max-sm:pb-2 max-sm:text-base"
+                      className="sticky start-0 bg-surface px-5 py-3 font-semibold max-sm:static max-sm:block max-sm:p-0 max-sm:pb-1.5 max-sm:text-base"
                     >
                       {discipline(d)}
                     </th>
                     {c.ageGroups.map((g) => (
                       <td
                         key={g.label}
-                        className="px-5 py-3 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:border-t max-sm:border-border/60 max-sm:px-0 max-sm:py-2 max-sm:last:pb-0"
+                        className="px-5 py-3 max-sm:flex max-sm:items-center max-sm:justify-between max-sm:gap-3 max-sm:border-t max-sm:border-border/60 max-sm:px-0 max-sm:py-1.5 max-sm:text-sm max-sm:last:pb-0"
                       >
                         <span className="min-w-0 text-sm text-ink sm:hidden">
                           {t("categories.groupLabel", {
@@ -424,43 +441,49 @@ export async function CompetitionDetail({
             </table>
           </TableScroller>
           {c.eligibility ? (
-            <div className="mt-8 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm">
+            <div className="mt-5 rounded-3xl border-2 border-border bg-surface p-4 shadow-warm sm:mt-8 sm:p-6">
               <h3 id="eligibility-title" className="text-h4">
                 {t("eligibility.title")}
               </h3>
-              <div className="mt-3 max-w-prose text-ink-muted">
+              <div className="mt-2 max-w-prose text-sm text-ink-muted sm:mt-3 sm:text-body">
                 <Paragraphs text={c.eligibility} />
               </div>
             </div>
           ) : null}
         </Section>
       ) : c.eligibility ? (
-        <Section labelledBy="eligibility-title" hue={HUE} tone="tint">
+        <Section
+          labelledBy="eligibility-title"
+          hue={HUE}
+          tone="tint"
+          className="max-sm:py-7"
+        >
           <SectionHeading
             id="eligibility-title"
             title={t("eligibility.title")}
           />
-          <div className="mt-4 max-w-prose text-ink-muted">
+          <div className="mt-3 max-w-prose text-sm text-ink-muted sm:mt-4 sm:text-body">
             <Paragraphs text={c.eligibility} />
           </div>
         </Section>
       ) : null}
 
       {steps.length > 0 ? (
-        <Section labelledBy="dates-title" hue={HUE}>
+        <Section labelledBy="dates-title" hue={HUE} className="max-sm:py-7">
           <SectionHeading
             id="dates-title"
             title={t("timeline.title")}
             lead={t("timeline.lead")}
+            className="max-sm:[&>h2+p]:mt-2 max-sm:[&>h2+p]:text-body"
           />
-          <ol className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="mt-5 grid grid-cols-1 gap-2.5 sm:mt-8 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {steps.map((s, i) => {
               const muted = isCancelled || s.past;
               return (
                 <li
                   key={s.kind}
                   className={cn(
-                    "flex gap-4 rounded-3xl border-2 p-5",
+                    "flex gap-3 rounded-3xl border-2 p-3.5 sm:gap-4 sm:p-5",
                     muted
                       ? "border-border bg-surface-muted"
                       : "border-border-strong bg-surface shadow-warm"
@@ -469,7 +492,7 @@ export async function CompetitionDetail({
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "grid size-10 shrink-0 place-items-center rounded-[22%] font-display text-lead font-bold",
+                      "grid size-8 shrink-0 place-items-center rounded-[22%] font-display text-body font-bold sm:size-10 sm:text-lead",
                       muted
                         ? "bg-surface text-ink-muted"
                         : "bg-pink-700 text-white dark:bg-pink-300 dark:text-neutral-950"
@@ -478,10 +501,10 @@ export async function CompetitionDetail({
                     {i + 1}
                   </span>
                   <div className="min-w-0">
-                    <p className="font-semibold text-ink">
+                    <p className="text-sm font-semibold text-ink sm:text-body">
                       {t(`timeline.steps.${s.kind}`)}
                     </p>
-                    <p className="mt-1 font-display text-lead text-ink">
+                    <p className="mt-0.5 font-display text-body text-ink sm:mt-1 sm:text-lead">
                       <time dateTime={s.at}>{dateTime(s.at)}</time>
                     </p>
                     {s.past && !isCancelled ? (
@@ -503,15 +526,15 @@ export async function CompetitionDetail({
         labelledBy="routes-title"
         hue={HUE}
         tone="tint"
-        className="scroll-mt-20"
+        className="scroll-mt-20 max-sm:py-7"
       >
         <SectionHeading
           id="routes-title"
           title={c.routes.length > 1 ? t("routes.title") : t("routes.titleOne")}
         />
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:mt-8 sm:gap-5 md:grid-cols-2">
           {school ? (
-            <article className="rounded-3xl border-2 border-green-700 bg-surface p-6 shadow-warm dark:border-green-400">
+            <article className="rounded-3xl border-2 border-green-700 bg-surface p-4 shadow-warm sm:p-6 dark:border-green-400">
               <div className="flex flex-wrap items-center gap-3">
                 <h3 className="text-h4 leading-tight">
                   {t("routes.school.title")}
@@ -520,11 +543,13 @@ export async function CompetitionDetail({
                   <Chip tone="green">{t("routes.recommended")}</Chip>
                 ) : null}
               </div>
-              <p className="mt-3 font-semibold text-ink">
+              <p className="mt-2 font-semibold text-ink sm:mt-3">
                 {t("routes.school.line")}
               </p>
-              <p className="mt-2 text-ink-muted">{t("routes.school.body")}</p>
-              <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <p className="mt-1.5 text-sm text-ink-muted sm:mt-2 sm:text-body">
+                {t("routes.school.body")}
+              </p>
+              <p className="mt-3 flex flex-wrap items-center gap-2 text-sm sm:mt-4">
                 <span className="font-semibold">{t("routes.fee")}</span>
                 <Fee fee={school.fee} line={termsFee("institution")} />
               </p>
@@ -532,7 +557,7 @@ export async function CompetitionDetail({
                 <ButtonLink
                   href={APP_ROUTES.institutionRegister}
                   variant="secondary"
-                  className="mt-5"
+                  className="mt-4 sm:mt-5"
                 >
                   {t("routes.school.register")}
                 </ButtonLink>
@@ -540,15 +565,17 @@ export async function CompetitionDetail({
             </article>
           ) : null}
           {self ? (
-            <article className="rounded-3xl border-2 border-border-strong bg-surface p-6 shadow-warm">
+            <article className="rounded-3xl border-2 border-border-strong bg-surface p-4 shadow-warm sm:p-6">
               <h3 className="text-h4 leading-tight">
                 {t("routes.self.title")}
               </h3>
-              <p className="mt-3 font-semibold text-ink">
+              <p className="mt-2 font-semibold text-ink sm:mt-3">
                 {t("routes.self.line")}
               </p>
-              <p className="mt-2 text-ink-muted">{t("routes.self.body")}</p>
-              <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <p className="mt-1.5 text-sm text-ink-muted sm:mt-2 sm:text-body">
+                {t("routes.self.body")}
+              </p>
+              <p className="mt-3 flex flex-wrap items-center gap-2 text-sm sm:mt-4">
                 <span className="font-semibold">{t("routes.fee")}</span>
                 <Fee fee={self.fee} line={termsFee("individual")} />
               </p>
@@ -556,7 +583,7 @@ export async function CompetitionDetail({
                 <ButtonLink
                   href={individualRegisterPath(c.slug)}
                   variant="secondary"
-                  className="mt-5"
+                  className="mt-4 sm:mt-5"
                 >
                   {t("routes.self.register")}
                 </ButtonLink>
@@ -585,7 +612,7 @@ export async function CompetitionDetail({
                   : t("action.contact"),
           }}
           art={WAIT_ART[action]}
-          className="mt-8"
+          className="mt-5 max-sm:p-4 sm:mt-8"
         >
           <p>
             {registration
@@ -599,17 +626,17 @@ export async function CompetitionDetail({
           <CompetitionTerms
             terms={c.terms}
             headingLevel="h3"
-            className="mt-8"
+            className="mt-5 sm:mt-8"
           />
         ) : null}
       </Section>
 
-      <Section hue={HUE}>
+      <Section hue={HUE} className="max-sm:py-7">
         <JudgingPath showDefaultRubric={c.rubrics.length === 0} />
         {c.rubrics.length > 0 ? (
           <section
             aria-labelledby="judging-criteria-title"
-            className="mt-10 rounded-3xl border-2 border-border bg-surface p-6 shadow-warm sm:p-8"
+            className="mt-6 rounded-3xl border-2 border-border bg-surface p-4 shadow-warm sm:mt-10 sm:p-8"
           >
             <h3
               id="judging-criteria-title"
@@ -618,11 +645,11 @@ export async function CompetitionDetail({
               <TileMarker hue="pink" />
               {t("judgingCriteria.title")}
             </h3>
-            <p className="mt-2 max-w-prose text-ink-muted">
+            <p className="mt-1.5 max-w-prose text-sm text-ink-muted sm:mt-2 sm:text-body">
               {t("judgingCriteria.lead")}
             </p>
             {groupRubricsByDiscipline ? (
-              <div className="mt-6 flex flex-col gap-6">
+              <div className="mt-4 flex flex-col gap-4 sm:mt-6 sm:gap-6">
                 {rubricGroups.map((group) => {
                   const groupKey = group.disciplines.join("-");
                   const names =
@@ -661,7 +688,7 @@ export async function CompetitionDetail({
                 })}
               </div>
             ) : (
-              <div className="mt-6">
+              <div className="mt-4 sm:mt-6">
                 {rubricGroups.map((group) => {
                   const groupKey = group.disciplines.join("-");
                   return (
@@ -680,17 +707,22 @@ export async function CompetitionDetail({
             )}
           </section>
         ) : null}
-        <QuoteFigure id="Q19" hue="green" size="md" className="mt-14" />
+        <QuoteFigure
+          id="Q19"
+          hue="green"
+          size="md"
+          className={cn("mt-7 sm:mt-14", COMPACT_QUOTE_MD)}
+        />
       </Section>
 
-      <Section hue={HUE} tone="tint">
+      <Section hue={HUE} tone="tint" className="max-sm:py-7">
         <CertificatePreview />
-        <div className="mx-auto mt-12 grid grid-cols-1 max-w-5xl gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="mx-auto mt-7 grid max-w-5xl grid-cols-1 gap-5 sm:mt-12 sm:gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div>
             <h3 id="recognition-title" className="text-h3">
               {t("recognition.title")}
             </h3>
-            <ul className="mt-5 grid gap-3">
+            <ul className="mt-3 grid gap-2 text-sm sm:mt-5 sm:gap-3 sm:text-body">
               {(
                 [
                   "participation",
@@ -712,9 +744,9 @@ export async function CompetitionDetail({
               ))}
             </ul>
           </div>
-          <div className="rounded-3xl border-2 border-dashed border-border-strong bg-surface p-6">
+          <div className="rounded-3xl border-2 border-dashed border-border-strong bg-surface p-4 sm:p-6">
             <h3 className="text-h4">{t("recognition.prizes")}</h3>
-            <p className="mt-3 text-ink-muted">
+            <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
               {c.terms ? tTerms("prizesAbove") : t("recognition.prizesBody")}
             </p>
           </div>
@@ -722,18 +754,23 @@ export async function CompetitionDetail({
       </Section>
 
       {c.disciplines.length > 0 ? (
-        <Section labelledBy="files-title" hue={HUE}>
+        <Section labelledBy="files-title" hue={HUE} className="max-sm:py-7">
           <SectionHeading id="files-title" title={t("files.title")} />
-          <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul
+            className={cn(
+              "mt-5 sm:mt-8 sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-3",
+              MOBILE_SNAP_STRIP
+            )}
+          >
             {fileRules(c.disciplines).map((r) => (
               <li
                 key={r.discipline}
-                className="rounded-3xl border-2 border-border bg-surface p-5"
+                className="rounded-3xl border-2 border-border bg-surface p-4 sm:p-5"
               >
                 <h3 className="font-sans text-lead font-bold">
                   {discipline(r.discipline)}
                 </h3>
-                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+                <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs sm:mt-3 sm:gap-x-4 sm:gap-y-1.5 sm:text-sm">
                   <dt className="font-semibold">{t("files.types")}</dt>
                   <dd className="text-ink-muted">
                     {t(`files.typeNames.${r.types}`)}
@@ -775,19 +812,19 @@ export async function CompetitionDetail({
         </Section>
       ) : null}
 
-      <Section labelledBy="rules-title" hue={HUE}>
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+      <Section labelledBy="rules-title" hue={HUE} className="max-sm:py-7">
+        <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-2">
           <div>
             <h2 id="rules-title" className="text-h3">
               {t("rules.title")}
             </h2>
             {c.rules ? (
-              <div className="mt-4 max-w-prose">
+              <div className="mt-2.5 max-w-prose text-sm sm:mt-4 sm:text-body">
                 <Paragraphs text={c.rules} />
               </div>
             ) : null}
             {c.permittedMaterials || c.duration ? (
-              <dl className="mt-5 grid gap-x-4 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)]">
+              <dl className="mt-3 grid gap-x-4 gap-y-1 text-sm sm:mt-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-y-1.5 sm:text-body">
                 {c.permittedMaterials ? (
                   <>
                     <dt className="font-semibold">{t("rules.materials")}</dt>
@@ -804,14 +841,14 @@ export async function CompetitionDetail({
                 ) : null}
               </dl>
             ) : null}
-            <h3 className="mt-8 text-h4">{t("rules.always")}</h3>
-            <ol className="mt-4 grid gap-3">
+            <h3 className="mt-5 text-h4 sm:mt-8">{t("rules.always")}</h3>
+            <ol className="mt-3 grid gap-2 text-sm sm:mt-4 sm:gap-3 sm:text-body">
               {(["own", "once", "animals", "consent", "theme"] as const).map(
                 (k, i) => (
                   <li key={k} className="flex items-start gap-3">
                     <span
                       aria-hidden="true"
-                      className="grid size-8 shrink-0 place-items-center rounded-[22%] bg-section-pink font-display font-bold text-section-pink-heading"
+                      className="grid size-7 shrink-0 place-items-center rounded-[22%] bg-section-pink font-display text-sm font-bold text-section-pink-heading sm:size-8 sm:text-body"
                     >
                       {i + 1}
                     </span>
@@ -821,16 +858,16 @@ export async function CompetitionDetail({
               )}
             </ol>
           </div>
-          <div className="grid content-start gap-8">
+          <div className="grid content-start gap-5 sm:gap-8">
             <div>
               <h2 className="text-h3">{t("entries.title")}</h2>
-              <p className="mt-3">
+              <p className="mt-2 text-sm sm:mt-3 sm:text-body">
                 {school && c.digitalScope === "shortlist_only"
                   ? t("entries.shortlist")
                   : t("entries.all")}
               </p>
               {school ? (
-                <p className="mt-3 text-ink-muted">
+                <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
                   {t("entries.schools", {
                     count: c.shortlistPerCategory,
                     positions: c.schoolPositions,
@@ -840,7 +877,7 @@ export async function CompetitionDetail({
             </div>
             <div>
               <h2 className="text-h3">{t("physical.title")}</h2>
-              <p className="mt-3">
+              <p className="mt-2 text-sm sm:mt-3 sm:text-body">
                 {artwork.kind === "top_n"
                   ? t("physical.topN", { count: artwork.count })
                   : artwork.kind === "all_shortlisted"
@@ -848,15 +885,17 @@ export async function CompetitionDetail({
                     : t("physical.notRequired")}
               </p>
               {artwork.kind === "not_required" ? null : (
-                <p className="mt-3 text-ink-muted">{t("physical.who")}</p>
+                <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
+                  {t("physical.who")}
+                </p>
               )}
             </div>
             <div>
               <h2 className="text-h3">{t("display.title")}</h2>
-              <p className="mt-3">
+              <p className="mt-2 text-sm sm:mt-3 sm:text-body">
                 {c.publicDisplay ? t("display.body") : t("display.notShown")}
               </p>
-              <p className="mt-3 font-semibold">
+              <p className="mt-2 text-sm font-semibold sm:mt-3 sm:text-body">
                 {c.auctionPermitted
                   ? t("display.auction")
                   : t("display.noAuction")}
@@ -866,14 +905,21 @@ export async function CompetitionDetail({
         </div>
       </Section>
 
-      <Section labelledBy="consent-title" hue={HUE} tone="tint">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
+      <Section
+        labelledBy="consent-title"
+        hue={HUE}
+        tone="tint"
+        className="max-sm:py-7"
+      >
+        <div className="grid grid-cols-1 gap-6 sm:gap-10 md:grid-cols-2">
           <div>
             <h2 id="consent-title" className="text-h3">
               {t("consent.title")}
             </h2>
-            <p className="mt-3 text-ink-muted">{t("consent.body")}</p>
-            <ul className="mt-4 grid gap-1">
+            <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
+              {t("consent.body")}
+            </p>
+            <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-0.5 sm:mt-4 sm:grid sm:gap-1">
               {(
                 [
                   ["terms", ROUTES.terms.path],
@@ -894,13 +940,15 @@ export async function CompetitionDetail({
               ))}
             </ul>
           </div>
-          <div className="self-start rounded-3xl bg-surface p-6 shadow-warm">
+          <div className="self-start rounded-3xl bg-surface p-4 shadow-warm sm:p-6">
             <h2 className="text-h3">{t("help.title")}</h2>
-            <p className="mt-3 text-ink-muted">{t("help.body")}</p>
+            <p className="mt-2 text-sm text-ink-muted sm:mt-3 sm:text-body">
+              {t("help.body")}
+            </p>
             <ButtonLink
               href={ROUTES.contact.path}
               variant="secondary"
-              className="mt-5"
+              className="mt-4 sm:mt-5"
             >
               <Mail aria-hidden="true" />
               {t("help.link")}
