@@ -298,9 +298,21 @@ test("cancellation rejects malformed input and refreshes warm public pages on su
     .soft(page.getByRole("link", { name: "Participate as an Individual" }))
     .toHaveCount(0);
   await visit(page, "/competitions");
-  const card = page
+  const pastCompetitions = page.locator("#open details").filter({
+    has: page
+      .locator("summary")
+      .getByText(
+        /^(?:Finished and cancelled competitions|Cancelled competitions?) \(\d+\)$/
+      ),
+  });
+  await expect(pastCompetitions).toBeVisible();
+  if ((await pastCompetitions.getAttribute("open")) === null) {
+    await pastCompetitions.locator("summary").click();
+  }
+  const card = pastCompetitions
     .getByRole("article")
     .filter({ has: page.getByRole("heading", { name: competition.name }) });
+  await expect(card).toBeVisible();
   await expect(card).toContainText("Cancelled");
 });
 
