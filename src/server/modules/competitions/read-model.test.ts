@@ -2,8 +2,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { competition } from "@/server/db/schema";
+import type { CompetitionStatus } from "@/server/modules/competitions/domain/vocabulary";
 import type { RubricCriterion } from "@/server/modules/judging";
-import { createHarness } from "@/test/harness";
+import { createHarness, type Harness } from "@/test/harness";
 
 import { completeFields, seedPublishableTerms, signInManager } from "./testing";
 
@@ -308,6 +309,227 @@ describe("public competition listing fees", () => {
     expect(listed[0]?.fees).toEqual([
       { route: "individual", kind: "amount", paise: 15050n },
       { route: "institution", kind: "free" },
+    ]);
+  });
+});
+
+async function publishWithStatus(
+  h: Harness,
+  manager: Awaited<ReturnType<typeof signInManager>>,
+  spec: {
+    code: string;
+    name: string;
+    status: Exclude<CompetitionStatus, "draft">;
+    opens: string;
+    closes: string;
+    submissions?: string;
+    schoolRound?: string;
+  }
+) {
+  const created = await h.as(manager).createCompetition(
+    completeFields({
+      code: spec.code,
+      name: spec.name,
+      keyDates: {
+        registration_opens: spec.opens,
+        registration_closes: spec.closes,
+        submissions_close: spec.submissions ?? "2027-08-01T23:59",
+        school_round_closes: spec.schoolRound ?? "2027-08-15T23:59",
+      },
+    })
+  );
+  if (!created.ok) throw new Error(created.error);
+  await seedPublishableTerms(h, created.competition.id);
+  const published = await h
+    .as(manager)
+    .publishCompetition({ competitionId: created.competition.id });
+  if (!published.ok) throw new Error(published.error);
+  if (spec.status !== "published") {
+    await h.db
+      .update(competition)
+      .set({
+        status: spec.status,
+        ...(spec.status === "cancelled"
+          ? {
+              cancelledAt: h.clock.now(),
+              cancelReason: "Venue unavailable for the planned dates.",
+            }
+          : {}),
+      })
+      .where(eq(competition.id, created.competition.id));
+  }
+  return created.competition.id;
+}
+
+describe("public competition listing order", () => {
+  it("orders by status priority: open, upcoming, in progress, then finished and cancelled", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+
+    // Seed older finished/cancelled/in-progress contests first so sorting by
+    // registration_opens ascending would bury the open and upcoming ones.
+    await publishWithStatus(h, manager, {
+      code: "RSLT26",
+      name: "Old Results Contest",
+      status: "results_published",
+      opens: "2026-01-10T09:00",
+      closes: "2026-02-10T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "CANC26",
+      name: "Recent Cancelled Contest",
+      status: "cancelled",
+      opens: "2026-06-10T09:00",
+      closes: "2026-07-10T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "FOAJ26",
+      name: "FOA Judging Contest",
+      status: "foa_judging",
+      opens: "2026-03-10T09:00",
+      closes: "2026-04-10T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "SCHJ26",
+      name: "School Judging Contest",
+      status: "school_judging",
+      opens: "2026-05-10T09:00",
+      closes: "2026-06-10T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "CLSD26",
+      name: "Registration Closed Contest",
+      status: "registration_closed",
+      opens: "2026-07-10T09:00",
+      closes: "2026-08-10T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "UPCM27",
+      name: "Upcoming Contest",
+      status: "published",
+      opens: "2027-02-01T09:00",
+      closes: "2027-03-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "OPEN27",
+      name: "Open Contest",
+      status: "registration_open",
+      opens: "2026-12-01T09:00",
+      closes: "2027-01-20T23:59",
+    });
+
+    const listed = await h.as(h.visitor()).listPublishedCompetitions();
+
+    expect(listed.map((c) => [c.code, c.status])).toEqual([
+      ["OPEN27", "registration_open"],
+      ["UPCM27", "published"],
+      ["CLSD26", "registration_closed"],
+      ["SCHJ26", "school_judging"],
+      ["FOAJ26", "foa_judging"],
+      ["CANC26", "cancelled"],
+      ["RSLT26", "results_published"],
+    ]);
+  });
+
+  it("orders open competitions by registration_closes ascending, then name ascending", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+
+    await publishWithStatus(h, manager, {
+      code: "OPENA27",
+      name: "Aardvark Open",
+      status: "registration_open",
+      opens: "2027-01-01T09:00",
+      closes: "2027-03-15T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "OPENZ27",
+      name: "Zebra Open",
+      status: "registration_open",
+      opens: "2027-01-10T09:00",
+      closes: "2027-02-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "OPENB27",
+      name: "Antelope Open",
+      status: "registration_open",
+      opens: "2027-01-12T09:00",
+      closes: "2027-02-01T23:59",
+    });
+
+    const listed = await h.as(h.visitor()).listPublishedCompetitions();
+
+    expect(listed.map((c) => c.code)).toEqual([
+      "OPENB27",
+      "OPENZ27",
+      "OPENA27",
+    ]);
+  });
+
+  it("breaks ties by name within upcoming, in-progress, and past groups", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+
+    await publishWithStatus(h, manager, {
+      code: "UPCZ27",
+      name: "Zebra Upcoming",
+      status: "published",
+      opens: "2027-03-01T09:00",
+      closes: "2027-04-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "UPCA27",
+      name: "Antelope Upcoming",
+      status: "published",
+      opens: "2027-03-01T09:00",
+      closes: "2027-04-15T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "UPCS27",
+      name: "Sooner Upcoming",
+      status: "published",
+      opens: "2027-02-01T09:00",
+      closes: "2027-03-15T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "PRGZ26",
+      name: "Zebra Judging",
+      status: "school_judging",
+      opens: "2026-08-01T09:00",
+      closes: "2026-09-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "PRGA26",
+      name: "Antelope Judging",
+      status: "foa_judging",
+      opens: "2026-08-01T09:00",
+      closes: "2026-09-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "PSTZ26",
+      name: "Zebra Past",
+      status: "cancelled",
+      opens: "2026-05-01T09:00",
+      closes: "2026-06-01T23:59",
+    });
+    await publishWithStatus(h, manager, {
+      code: "PSTA26",
+      name: "Antelope Past",
+      status: "results_published",
+      opens: "2026-05-01T09:00",
+      closes: "2026-06-01T23:59",
+    });
+
+    const listed = await h.as(h.visitor()).listPublishedCompetitions();
+
+    expect(listed.map((c) => c.code)).toEqual([
+      "UPCS27",
+      "UPCA27",
+      "UPCZ27",
+      "PRGA26",
+      "PRGZ26",
+      "PSTA26",
+      "PSTZ26",
     ]);
   });
 });

@@ -111,3 +111,8 @@ export async function CompetitionFilters({
 }
 
 export const cardClass = styles.card;
+export const activeListClass = styles.active;
+export const pastDisclosureClass = styles.past;
+export const pastHasResultsClass = styles.pastHasResults;
+export const pastNoResultsClass = styles.pastNoResults;
+export const resultsHintClass = styles.resultsHint;

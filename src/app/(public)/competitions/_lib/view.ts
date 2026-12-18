@@ -61,6 +61,28 @@ export function filterTokens(
   };
 }
 
+const PAST_STATUSES: ReadonlySet<CompetitionView["status"]> = new Set([
+  "RESULTS_PUBLISHED",
+  "CANCELLED",
+  "ARCHIVED",
+]);
+
+/**
+ * Splits published competitions into active (open, upcoming, in progress) and
+ * finished or cancelled, keeping each group's existing order.
+ */
+export function partitionCompetitions<
+  T extends Pick<CompetitionView, "status">,
+>(list: readonly T[]): { active: T[]; past: T[] } {
+  const active: T[] = [];
+  const past: T[] = [];
+  for (const item of list) {
+    if (PAST_STATUSES.has(item.status)) past.push(item);
+    else active.push(item);
+  }
+  return { active, past };
+}
+
 const PLACEHOLDER_SLUG = "__placeholder__";
 
 /**

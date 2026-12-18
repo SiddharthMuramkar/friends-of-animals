@@ -132,19 +132,89 @@ function publicViews(
   });
 }
 
-const opens = (view: PublicCompetition) =>
-  view.keyDates
-    .find((date) => date.kind === "registration_opens")
-    ?.at.getTime() ?? Number.POSITIVE_INFINITY;
+const STATUS_PRIORITY: Record<PublicCompetition["status"], number> = {
+  registration_open: 0,
+  published: 1,
+  registration_closed: 2,
+  school_judging: 2,
+  foa_judging: 2,
+  results_published: 3,
+  cancelled: 3,
+};
 
-/** Every published competition, the one whose registration opens first first. */
+const keyDateTime = (
+  view: PublicCompetition,
+  kind: PublicCompetition["keyDates"][number]["kind"]
+): number | null =>
+  view.keyDates.find((date) => date.kind === kind)?.at.getTime() ?? null;
+
+function compareNullableAsc(a: number | null, b: number | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return a - b;
+}
+
+function compareNullableDesc(a: number | null, b: number | null): number {
+  if (a === b) return 0;
+  if (a === null) return 1;
+  if (b === null) return -1;
+  return b - a;
+}
+
+function comparePublishedCompetitions(
+  a: PublicCompetition,
+  b: PublicCompetition
+): number {
+  const priorityDiff = STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status];
+  if (priorityDiff !== 0) return priorityDiff;
+
+  const byName = () => a.name.localeCompare(b.name, "en-IN");
+
+  switch (STATUS_PRIORITY[a.status]) {
+    case 0:
+      return (
+        compareNullableAsc(
+          keyDateTime(a, "registration_closes"),
+          keyDateTime(b, "registration_closes")
+        ) || byName()
+      );
+    case 1:
+      return (
+        compareNullableAsc(
+          keyDateTime(a, "registration_opens"),
+          keyDateTime(b, "registration_opens")
+        ) || byName()
+      );
+    case 2:
+      return (
+        compareNullableDesc(
+          keyDateTime(a, "registration_opens"),
+          keyDateTime(b, "registration_opens")
+        ) || byName()
+      );
+    default:
+      return (
+        compareNullableDesc(
+          keyDateTime(a, "registration_opens") ?? a.publishedAt.getTime(),
+          keyDateTime(b, "registration_opens") ?? b.publishedAt.getTime()
+        ) || byName()
+      );
+  }
+}
+
+/**
+ * Every published competition: open (closing soonest), upcoming (opening
+ * soonest), in progress (most recent first), then finished and cancelled
+ * (most recent first).
+ */
 export async function listPublishedCompetitions(
   ctx: CompetitionsContext
 ): Promise<ListedCompetition[]> {
   await authorize(ctx, "competition.read_published");
   const rows = await ctx.db.select().from(competition).where(isPublished);
   const views = publicViews(await withValues(ctx.db, rows)).sort(
-    (a, b) => opens(a) - opens(b) || a.name.localeCompare(b.name, "en-IN")
+    comparePublishedCompetitions
   );
   const feesById = await storedFeesByCompetitionIds(
     ctx.db,

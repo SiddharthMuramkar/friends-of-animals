@@ -23,9 +23,18 @@ import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 
 import { EasyRead } from "@/components/site/easy-read";
-import { cardClass, CompetitionFilters } from "./_components/filters";
+import { cn } from "@/lib/utils";
+import {
+  activeListClass,
+  cardClass,
+  CompetitionFilters,
+  pastDisclosureClass,
+  pastHasResultsClass,
+  pastNoResultsClass,
+  resultsHintClass,
+} from "./_components/filters";
 import { publishedCompetitions } from "./_lib/public-reads";
-import { filterTokens } from "./_lib/view";
+import { filterTokens, partitionCompetitions } from "./_lib/view";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("competitions.meta");
@@ -68,50 +77,101 @@ async function OpenCompetitions() {
       </ExplainState>
     );
 
+  const { active, past } = partitionCompetitions(list);
+  const hasFinished = past.some((c) => c.status !== "CANCELLED");
+  const hasCancelled = past.some((c) => c.status === "CANCELLED");
+  const pastSummaryLabel =
+    hasFinished && hasCancelled
+      ? t("list.pastBoth", { count: past.length })
+      : hasCancelled
+        ? t("list.pastCancelled", { count: past.length })
+        : t("list.pastFinished", { count: past.length });
+
+  const renderCard = (c: (typeof list)[number]) => {
+    const tokens = filterTokens(c);
+    return (
+      <li
+        key={c.slug}
+        className={`${cardClass} flex min-w-0`}
+        data-status={tokens.status}
+        data-disciplines={tokens.disciplines}
+        data-ages={tokens.ages}
+        data-categories={tokens.pairs}
+      >
+        <CompetitionCard competition={c} className="w-full" />
+      </li>
+    );
+  };
+
+  const endCard = (
+    <li className="flex min-w-0">
+      <div className="flex w-full flex-col justify-between gap-6 rounded-3xl border-2 border-dashed border-border-strong p-6">
+        <div>
+          <div aria-hidden="true" className="flex gap-1.5">
+            <TileMarker hue="pink" />
+            <TileMarker hue="yellow" />
+            <TileMarker hue="teal" />
+          </div>
+          <h3 className="mt-4 text-h4 leading-tight">{t("endCard.title")}</h3>
+          <p className="mt-3 text-ink-muted">{t("endCard.body")}</p>
+        </div>
+        <SiteLink
+          href={ROUTES.contact.path}
+          className="inline-flex min-h-11 items-center self-start font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+        >
+          {t("endCard.link")}
+        </SiteLink>
+      </div>
+    </li>
+  );
+
   return (
     <>
       <p className="mt-4 max-w-prose text-lead text-ink-muted">
         {t("list.lead")}
       </p>
       <CompetitionFilters className="mt-8">
-        <ul className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {list.map((c) => {
-            const tokens = filterTokens(c);
-            return (
-              <li
-                key={c.slug}
-                className={`${cardClass} flex`}
-                data-status={tokens.status}
-                data-disciplines={tokens.disciplines}
-                data-ages={tokens.ages}
-                data-categories={tokens.pairs}
-              >
-                <CompetitionCard competition={c} className="w-full" />
-              </li>
-            );
-          })}
-          <li className="flex">
-            <div className="flex w-full flex-col justify-between gap-6 rounded-3xl border-2 border-dashed border-border-strong p-6">
-              <div>
-                <div aria-hidden="true" className="flex gap-1.5">
-                  <TileMarker hue="pink" />
-                  <TileMarker hue="yellow" />
-                  <TileMarker hue="teal" />
-                </div>
-                <h3 className="mt-4 text-h4 leading-tight">
-                  {t("endCard.title")}
-                </h3>
-                <p className="mt-3 text-ink-muted">{t("endCard.body")}</p>
-              </div>
-              <SiteLink
-                href={ROUTES.contact.path}
-                className="inline-flex min-h-11 items-center self-start font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
-              >
-                {t("endCard.link")}
-              </SiteLink>
-            </div>
-          </li>
-        </ul>
+        {active.length > 0 ? (
+          <ul
+            className={cn(
+              activeListClass,
+              "mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            )}
+          >
+            {active.map(renderCard)}
+            {endCard}
+          </ul>
+        ) : null}
+        {past.length > 0 ? (
+          <Disclosure
+            open={active.length === 0 || undefined}
+            summary={
+              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span>{pastSummaryLabel}</span>
+                {hasFinished ? (
+                  <span
+                    className={cn(
+                      resultsHintClass,
+                      "text-sm font-medium text-ink-muted"
+                    )}
+                  >
+                    {t("list.openResultsHint")}
+                  </span>
+                ) : null}
+              </span>
+            }
+            className={cn(
+              active.length > 0 ? "mt-8" : "mt-6",
+              pastDisclosureClass,
+              hasFinished ? pastHasResultsClass : pastNoResultsClass
+            )}
+          >
+            <ul className="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {past.map(renderCard)}
+              {active.length === 0 ? endCard : null}
+            </ul>
+          </Disclosure>
+        ) : null}
       </CompetitionFilters>
     </>
   );
