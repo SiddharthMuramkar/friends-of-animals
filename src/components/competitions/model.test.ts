@@ -329,6 +329,30 @@ describe("fromPublic", () => {
     expect(JSON.parse(JSON.stringify(view))).toEqual(view);
   });
 
+  it("maps listed fees onto each route and survives JSON", () => {
+    const view = fromPublic({
+      ...published,
+      fees: [
+        { route: "institution", kind: "free" },
+        { route: "individual", kind: "amount", paise: 15050n },
+      ],
+    });
+
+    expect(view.routes).toEqual([
+      {
+        route: "INSTITUTION",
+        fee: 0,
+        feeLine: { route: "institution", kind: "free" },
+      },
+      {
+        route: "INDIVIDUAL",
+        fee: 15050,
+        feeLine: { route: "individual", kind: "amount", paise: "15050" },
+      },
+    ]);
+    expect(JSON.parse(JSON.stringify(view))).toEqual(view);
+  });
+
   it("maps published rubrics onto uppercase disciplines and survives JSON", () => {
     const view = fromPublic({
       ...published,

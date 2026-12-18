@@ -288,3 +288,26 @@ describe("public competition rubrics", () => {
     ]);
   });
 });
+
+describe("public competition listing fees", () => {
+  it("returns real stored fees per offered route on listPublishedCompetitions", async () => {
+    const { h, manager, competitionId } = await setUpCompetition({
+      participation: "both",
+    });
+    const setFees = await h.as(manager).setCompetitionFees({
+      competitionId,
+      fees: { institution: "0", individual: "150.50" },
+      currency: "INR",
+    });
+    expect(setFees.ok).toBe(true);
+    const published = await h.as(manager).publishCompetition({ competitionId });
+    expect(published.ok).toBe(true);
+
+    const listed = await h.as(h.visitor()).listPublishedCompetitions();
+    expect(listed).toHaveLength(1);
+    expect(listed[0]?.fees).toEqual([
+      { route: "individual", kind: "amount", paise: 15050n },
+      { route: "institution", kind: "free" },
+    ]);
+  });
+});

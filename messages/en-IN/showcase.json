@@ -132,6 +132,11 @@
       "ways": "Ways in",
       "fee": "Fee",
       "free": "Free",
+      "feeByRoute": "{route}: {fee}",
+      "routeShort": {
+        "INSTITUTION": "School",
+        "INDIVIDUAL": "On your own"
+      },
       "keyDate": {
         "registrationOpens": "Registration opens {date}",
         "registrationCloses": "Registration closes {date}",

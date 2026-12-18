@@ -5,6 +5,7 @@ import { PendingDot } from "@/components/nav-link";
 import { SiteLink } from "@/components/site/site-link";
 import { Placeholder } from "@/components/site/placeholder";
 import { SampleTag } from "@/components/site/sample-tag";
+import { feeText } from "@/components/competitions/fee-text";
 import {
   ageRange,
   type CompetitionCardModel,
@@ -12,7 +13,7 @@ import {
 } from "@/components/competitions/model";
 import { feeDisplay } from "@/content/sample/selectors";
 import { slugHref } from "@/lib/routes";
-import { placeholder } from "@/lib/site";
+import { isFactShown, placeholder } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 import { CardCover } from "./card-cover";
@@ -37,11 +38,41 @@ export async function CompetitionCard({
   className?: string;
 }) {
   const t = await getTranslations("showcase.competition");
+  const tFees = await getTranslations("competitionTerms.fees");
   const ts = await getTranslations("sample");
   const format = await getFormatter();
   const now = new Date(await cachedNow());
   const next = nextKeyDate(c.keyDates, now);
   const ages = ageRange(c.ageGroups);
+  const resolvedFees = c.routes.map((r) => {
+    if (r.feeLine) {
+      return {
+        route: r.route,
+        kind: "text" as const,
+        text: feeText(r.feeLine, { t: tFees, format }),
+      };
+    }
+    const fee = feeDisplay(r.fee);
+    if (fee.kind === "placeholder") {
+      const fact = placeholder(fee.key);
+      if (isFactShown(fact)) {
+        return { route: r.route, kind: "placeholder" as const, fact };
+      }
+      return { route: r.route, kind: "text" as const, text: tFees("notSet") };
+    }
+    return {
+      route: r.route,
+      kind: "text" as const,
+      text: fee.kind === "free" ? t("free") : fee.text,
+    };
+  });
+  const textFees = resolvedFees.every((entry) => entry.kind === "text")
+    ? resolvedFees
+    : null;
+  const singleFeeText =
+    textFees && new Set(textFees.map((entry) => entry.text)).size === 1
+      ? (textFees[0]?.text ?? null)
+      : null;
 
   return (
     <article
@@ -91,22 +122,34 @@ export async function CompetitionCard({
             )}
           </dd>
           <dt className="font-semibold text-ink">{t("fee")}</dt>
-          <dd className="flex flex-wrap gap-1.5 text-ink-muted">
-            {c.routes.map((r) => {
-              const fee = feeDisplay(r.fee);
-              if (fee.kind === "placeholder")
-                return (
-                  <Placeholder key={r.route} fact={placeholder(fee.key)} />
-                );
-              return (
-                <span
-                  key={r.route}
-                  className="font-display font-semibold text-ink"
-                >
-                  {fee.kind === "free" ? t("free") : fee.text}
+          <dd className="flex flex-wrap gap-x-3 gap-y-1 text-ink-muted">
+            {singleFeeText !== null ? (
+              <span className="font-display font-semibold text-ink">
+                {singleFeeText}
+              </span>
+            ) : textFees !== null ? (
+              textFees.map((entry) => (
+                <span key={entry.route} className="text-ink-muted">
+                  {t("feeByRoute", {
+                    route: t(`routeShort.${entry.route}`),
+                    fee: entry.text,
+                  })}
                 </span>
-              );
-            })}
+              ))
+            ) : (
+              resolvedFees.map((entry) =>
+                entry.kind === "placeholder" ? (
+                  <Placeholder key={entry.route} fact={entry.fact} />
+                ) : (
+                  <span
+                    key={entry.route}
+                    className="font-display font-semibold text-ink"
+                  >
+                    {entry.text}
+                  </span>
+                )
+              )
+            )}
           </dd>
         </dl>
         <p className="mt-auto flex items-center gap-2 rounded-2xl bg-section-pink px-4 py-3 font-semibold text-section-pink-heading">

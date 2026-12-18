@@ -400,7 +400,9 @@ describe("the public read model", () => {
     await h.as(manager).publishCompetition({ competitionId });
 
     const view = publicView(competitionId, h.clock.now());
-    expect(await h.as(visitor).listPublishedCompetitions()).toEqual([view]);
+    expect(await h.as(visitor).listPublishedCompetitions()).toEqual([
+      { ...view, fees: PUBLISHABLE_TERMS.fees },
+    ]);
     expect(await h.as(visitor).getPublishedCompetition({ slug })).toEqual({
       ...view,
       terms: PUBLISHABLE_TERMS,

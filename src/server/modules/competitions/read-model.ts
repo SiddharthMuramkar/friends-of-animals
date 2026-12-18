@@ -7,6 +7,7 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { authorize } from "../../access/can";
 import type { AppDb } from "../../db/app-db";
 import { competition, rubric, rubricCriterion } from "../../db/schema";
+import { feeView, type FeeLine } from "./domain/fees";
 import { COMPETITION_SLUG_PATTERN } from "./domain/slug";
 import type { Discipline } from "./domain/vocabulary";
 import type { CompetitionsContext } from "./manage";
@@ -16,6 +17,7 @@ import {
   publicCompetitionTerms,
   type PublicCompetitionTerms,
 } from "./terms/read";
+import { storedFeesByCompetitionIds } from "./terms/repository";
 
 /** One criterion of a published rubric, as visitors see it. */
 export type PublicRubricCriterion = {
@@ -30,6 +32,11 @@ export type PublicRubricCriterion = {
 export type PublicRubric = {
   discipline: Discipline;
   criteria: PublicRubricCriterion[];
+};
+
+/** One published competition in the public listing, with its stored fees. */
+export type ListedCompetition = PublicCompetition & {
+  fees: FeeLine[];
 };
 
 /** One published competition with its fees, prizes, documents and rubrics. */
@@ -133,12 +140,20 @@ const opens = (view: PublicCompetition) =>
 /** Every published competition, the one whose registration opens first first. */
 export async function listPublishedCompetitions(
   ctx: CompetitionsContext
-): Promise<PublicCompetition[]> {
+): Promise<ListedCompetition[]> {
   await authorize(ctx, "competition.read_published");
   const rows = await ctx.db.select().from(competition).where(isPublished);
-  return publicViews(await withValues(ctx.db, rows)).sort(
+  const views = publicViews(await withValues(ctx.db, rows)).sort(
     (a, b) => opens(a) - opens(b) || a.name.localeCompare(b.name, "en-IN")
   );
+  const feesById = await storedFeesByCompetitionIds(
+    ctx.db,
+    views.map((view) => view.id)
+  );
+  return views.map((view) => ({
+    ...view,
+    fees: feeView(view.participation, feesById.get(view.id) ?? {}),
+  }));
 }
 
 /** The published competition at /competitions/<slug>, or null. */
