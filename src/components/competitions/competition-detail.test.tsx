@@ -347,5 +347,43 @@ describe("<CompetitionDetail> cancelled state", () => {
     const text = visibleText(html);
     expect(text).not.toContain("Next date");
     expect(html).not.toContain("bg-pink-700");
+    expect(html).not.toContain("data-competition-sticky-cta");
+  });
+});
+
+describe("<CompetitionDetail> mobile sticky action bar", () => {
+  it("renders a hidden-by-default mobile-only sticky action bar on non-cancelled open competitions", async () => {
+    const html = await renderHtml(
+      <CompetitionDetail competition={competitionView()} />
+    );
+
+    expect(html).toContain("data-competition-hero-cta");
+    const barStart = html.indexOf("data-competition-sticky-cta");
+    expect(barStart).toBeGreaterThan(-1);
+    const barHtml = html.slice(barStart);
+
+    expect(barHtml).toContain('aria-hidden="true"');
+    expect(barHtml).toContain("inert");
+    expect(barHtml).toContain("sm:hidden");
+    expect(barHtml).toContain("motion-safe:transition-[translate,opacity]");
+    expect(barHtml).toMatch(
+      /<a[^>]*tabindex="-1"[^>]*href="#take-part"[^>]*>Register for this competition/
+    );
+  });
+
+  it("links the sticky action bar to the results page once results are published", async () => {
+    const view = fromPublic({
+      ...BASE_PUBLIC,
+      status: "results_published",
+    });
+    const html = await renderHtml(<CompetitionDetail competition={view} />);
+    const barStart = html.indexOf("data-competition-sticky-cta");
+    expect(barStart).toBeGreaterThan(-1);
+    const barHtml = html.slice(barStart);
+
+    expect(barHtml).toContain(
+      'href="/competitions/neighbours-on-my-street/results"'
+    );
+    expect(barHtml).toContain("See the results");
   });
 });

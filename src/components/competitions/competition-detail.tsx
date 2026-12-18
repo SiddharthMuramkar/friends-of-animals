@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 
 import { CompetitionTerms } from "./competition-terms";
 import { feeText } from "./fee-text";
+import { StickyActionBar } from "./sticky-action-bar";
 import {
   ageRange,
   type CompetitionTermsView,
@@ -188,6 +189,10 @@ export async function CompetitionDetail({
           : opens
             ? t("action.opensSoon.label", { date: date(opens.at) })
             : t("action.opensSoon.title");
+  const resultsHref = `${ROUTES.competition.path.replace("[slug]", encodeURIComponent(c.slug))}/results`;
+  const primaryHref =
+    action === "results" && !c.sample ? resultsHref : "#take-part";
+  const primaryPrefetch = action === "results" ? false : undefined;
   const route = (r: "INSTITUTION" | "INDIVIDUAL") =>
     c.routes.find((x) => x.route === r);
   const school = route("INSTITUTION");
@@ -241,14 +246,13 @@ export async function CompetitionDetail({
               <p className="mt-5 max-w-prose text-lead text-ink">{c.theme}</p>
             ) : null}
 
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div
+              data-competition-hero-cta=""
+              className="mt-8 flex flex-wrap gap-3"
+            >
               <ButtonLink
-                prefetch={action === "results" ? false : undefined}
-                href={
-                  action === "results" && !c.sample
-                    ? `${ROUTES.competition.path.replace("[slug]", encodeURIComponent(c.slug))}/results`
-                    : "#take-part"
-                }
+                prefetch={primaryPrefetch}
+                href={primaryHref}
                 size="lg"
               >
                 {actionLabel}
@@ -257,7 +261,7 @@ export async function CompetitionDetail({
                 <ButtonLink
                   variant="secondary"
                   prefetch={false}
-                  href={`${ROUTES.competition.path.replace("[slug]", encodeURIComponent(c.slug))}/results`}
+                  href={resultsHref}
                   size="lg"
                 >
                   {t("liveResultsLink")}
@@ -904,6 +908,13 @@ export async function CompetitionDetail({
           </div>
         </div>
       </Section>
+      {!isCancelled ? (
+        <StickyActionBar
+          href={primaryHref}
+          label={actionLabel}
+          prefetch={primaryPrefetch}
+        />
+      ) : null}
     </>
   );
 }
