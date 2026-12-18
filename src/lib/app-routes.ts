@@ -690,6 +690,7 @@ export const APP_ROUTE_TEMPLATES = [
   "/admin/verification/[id]",
   "/admin/consent-forms/[id]",
   ADMIN_GUARDIAN_WITHDRAWAL,
+  "/admin/competitions/[id]/duplicates",
   "/admin/competitions/[id]/edit",
   "/admin/competitions/[id]/results",
   "/admin/competitions/[id]/preview",

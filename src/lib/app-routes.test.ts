@@ -1,5 +1,8 @@
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { CMS_DOCUMENT_KEYS } from "../server/modules/cms/domain/documents";
 import {
   ADMIN_LEDGER,
   ADMIN_LEDGER_ACCOUNTS,
@@ -22,7 +25,10 @@ import {
   institutionCompetitionsPath,
   INSTITUTION_CERTIFICATES,
   institutionRegistrationPath,
+  isJudgeInvitationPage,
   isNonProductionPath,
+  isUnderPrefix,
+  JUDGE_INVITATIONS_PREFIX,
   newStudentPath,
   newEntryPath,
   NEW_PARTICIPANT_ENTRY,
@@ -31,6 +37,7 @@ import {
   individualRegisterPath,
   individualRegisterSlug,
   isSignedInPage,
+  SIGNED_IN_PREFIXES,
   studentImportFilePath,
   studentImportPath,
   isSignedInPath,
@@ -122,6 +129,16 @@ describe("isSignedInPage", () => {
       true
     );
     expect(isSignedInPage("/admin/competitions/cancel")).toBe(false);
+  });
+
+  it("knows a competition's duplicates report page, whatever its id", () => {
+    expect(
+      isSignedInPage(`/admin/competitions/${COMPETITION_ID}/duplicates`)
+    ).toBe(true);
+    expect(isSignedInPage("/admin/competitions/duplicates")).toBe(false);
+    expect(
+      isSignedInPage(`/admin/competitions/${COMPETITION_ID}/duplicates/extra`)
+    ).toBe(false);
   });
 
   it("knows a competition's edit and preview pages, whatever its id", () => {
@@ -286,6 +303,50 @@ describe("isSignedInPage", () => {
     expect(isSignedInPage("/admin/inbox/")).toBe(false);
     expect(isSignedInPage("/admin/inbox/a/b")).toBe(false);
     expect(isSignedInPage("/admin/inboxes/a")).toBe(false);
+  });
+
+  it("covers every signed-in page.tsx under src/app", () => {
+    const appDir = fileURLToPath(new URL("../app", import.meta.url));
+    const pageFiles = readdirSync(appDir, { recursive: true, encoding: "utf8" })
+      .map((file) => file.replaceAll("\\", "/"))
+      .filter(
+        (file) =>
+          (file === "page.tsx" || file.endsWith("/page.tsx")) &&
+          !/(^|\/)[@_]/.test(file)
+      );
+
+    const missing: string[] = [];
+    let checked = 0;
+
+    for (const file of pageFiles) {
+      const routeSegments = file
+        .replace(/(^|\/)page\.tsx$/, "")
+        .split("/")
+        .filter((segment) => segment !== "" && !/^\(.+\)$/.test(segment));
+      const template = `/${routeSegments.join("/")}`;
+      const samplePath =
+        template === "/admin/cms/[key]"
+          ? // CMS editors intentionally reject keys outside CMS_DOCUMENT_KEYS.
+            adminCmsDocumentPath(CMS_DOCUMENT_KEYS[0]!)
+          : template
+              .replace(/\[\[\.\.\.[^\]]+\]\]|\[\.\.\.[^\]]+\]/g, "a/b")
+              .replace(/\[([^\]]+)\]/g, "sample-$1");
+
+      if (!isUnderPrefix(samplePath, SIGNED_IN_PREFIXES)) continue;
+      checked++;
+
+      // Judge invitation pages live under /judge (a signed-in prefix) but are
+      // bearer links intercepted before isSignedInPath in src/request-proxy.ts.
+      const recognised = isUnderPrefix(samplePath, [JUDGE_INVITATIONS_PREFIX])
+        ? isJudgeInvitationPage(samplePath)
+        : isSignedInPage(samplePath);
+      if (!recognised) {
+        missing.push(`${template} (sample: ${samplePath}, file: ${file})`);
+      }
+    }
+
+    expect(checked).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
   });
 });
 
