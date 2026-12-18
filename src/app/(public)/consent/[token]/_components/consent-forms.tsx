@@ -143,7 +143,7 @@ export function AnswersForm({
             href={document.href}
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-link underline wrap-anywhere"
+            className="font-semibold text-link underline wrap-anywhere active:text-link-hover active:opacity-80"
           >
             {document.label}
           </a>

@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { SubmitButton } from "@/components/form";
 import { Chip } from "@/components/site/chip";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { documentVersionPath } from "@/server/modules/competitions/domain/consent-attachments";
 import { isRequiredToPublishDocument } from "@/server/modules/competitions/domain/publish-rules";
@@ -10,8 +11,7 @@ import type { DocumentForEdit } from "@/server/modules/competitions/terms";
 
 import { documentAction } from "../_lib/actions";
 
-const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} gap-2`;
 
 /**
  * The documents registering agrees to, one per purpose: which version the

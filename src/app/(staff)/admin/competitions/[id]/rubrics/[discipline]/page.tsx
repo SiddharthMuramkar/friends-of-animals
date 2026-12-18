@@ -10,6 +10,7 @@ import { Callout } from "@/components/site/callout";
 import { Chip } from "@/components/site/chip";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
@@ -83,9 +84,6 @@ async function load(
 
 const CARD =
   "flex flex-col gap-4 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const STATUS_CHIP = {
   draft: { tone: "marigold", Icon: PencilLine },
@@ -182,7 +180,7 @@ async function DisciplineRubric({
   return (
     <div className="mt-8 flex flex-col gap-10">
       <div className="flex flex-col gap-2">
-        <SiteLink href={rubricsHref(competition.id)} className={LINK}>
+        <SiteLink href={rubricsHref(competition.id)} className={inlineLink}>
           {t("discipline.back", { code: competition.code })}
         </SiteLink>
         <h2 className="text-h2 text-ink">

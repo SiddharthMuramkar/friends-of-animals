@@ -109,7 +109,7 @@ async function ChildCard({ child }: { child: ChildSummary }) {
         <h3 id={headingId} className="text-h4 leading-tight wrap-anywhere">
           <SiteLink
             href={guardianChildPath(child.id)}
-            className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+            className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80"
           >
             {child.fullName}
           </SiteLink>

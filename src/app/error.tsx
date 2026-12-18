@@ -43,7 +43,7 @@ export default function ErrorPage({
         <SiteLink
           href="/"
           aria-label={SITE.name}
-          className="mb-6 inline-block rounded-lg"
+          className="mb-6 inline-block rounded-lg active:opacity-80"
         >
           <Logo className="h-11 w-auto" />
         </SiteLink>

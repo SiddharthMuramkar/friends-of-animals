@@ -57,7 +57,7 @@ export default async function Page(props: Props) {
         <SiteLink
           href={ROUTES.guardianWithdrawal.path}
           prefetch={false}
-          className="text-link underline underline-offset-4"
+          className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
         >
           {t("withdrawal.title")}
         </SiteLink>

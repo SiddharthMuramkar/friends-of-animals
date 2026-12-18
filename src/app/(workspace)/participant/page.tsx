@@ -163,7 +163,7 @@ async function ResultsSection({ results }: { results: MyResult[] }) {
                     <h3 id={headingId} className="text-h4 leading-tight">
                       <SiteLink
                         href={slugHref("competition", result.competition.slug)}
-                        className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+                        className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80"
                       >
                         {result.competition.name}
                       </SiteLink>
@@ -268,7 +268,7 @@ async function RegistrationCard({
         <h2 id={headingId} className="text-h4 leading-tight">
           <SiteLink
             href={slugHref("competition", competition.slug)}
-            className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+            className="text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80"
           >
             {competition.name}
           </SiteLink>

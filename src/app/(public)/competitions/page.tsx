@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 
 import { QuoteFigure } from "@/components/showcase/quote-figure";
@@ -125,7 +126,7 @@ async function OpenCompetitions() {
         </div>
         <SiteLink
           href={ROUTES.contact.path}
-          className="inline-flex min-h-11 items-center self-start font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover"
+          className={`${inlineLink} self-start`}
         >
           {t("endCard.link")}
         </SiteLink>

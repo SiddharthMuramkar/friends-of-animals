@@ -9,6 +9,7 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/form";
+import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
 import type { InstitutionType } from "@/server/modules/institutions";
@@ -43,9 +44,6 @@ const TYPES: readonly InstitutionType[] = [
   "university",
   "other",
 ];
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const FIELDSET =
   "flex flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
@@ -141,7 +139,7 @@ export function RegistrationForm({
           <p>{labels.alerts[state.alert]}</p>
           {state.alert === "already_registered" ? (
             <p>
-              <SiteLink href={APP_ROUTES.myInstitution} className={LINK}>
+              <SiteLink href={APP_ROUTES.myInstitution} className={inlineLink}>
                 {labels.myInstitution}
               </SiteLink>
             </p>

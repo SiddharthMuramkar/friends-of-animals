@@ -63,7 +63,7 @@ async function BreachLog({
       <PageHeader title={t("title")} />
       <InPageLink
         href="#record-breach"
-        className="w-fit font-semibold text-link underline underline-offset-4"
+        className="w-fit font-semibold text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
       >
         {t("forms.record")}
       </InPageLink>
@@ -139,7 +139,7 @@ async function BreachTable({ breaches }: { breaches: BreachListItem[] }) {
                 <SiteLink
                   href={adminBreachPath(breach.id)}
                   prefetch={false}
-                  className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
                 >
                   {breach.title}
                 </SiteLink>

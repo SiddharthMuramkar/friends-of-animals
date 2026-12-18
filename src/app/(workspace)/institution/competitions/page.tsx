@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES, institutionRegistrationPath } from "@/lib/app-routes";
@@ -76,9 +77,6 @@ async function Loading() {
 
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const WINDOW_TONE = {
   open: "green",
@@ -269,7 +267,7 @@ async function CompetitionCard({
       <p className="mt-4">
         <SiteLink
           href={slugHref("competition", competition.slug)}
-          className={LINK}
+          className={inlineLink}
         >
           <span aria-hidden="true">{t("about")}</span>
           <span className="sr-only">

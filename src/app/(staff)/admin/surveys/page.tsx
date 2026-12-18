@@ -59,7 +59,7 @@ async function Content({ searchParams }: PageProps<"/admin/surveys">) {
         {competitions.map((c) => (
           <li key={c.id}>
             <SiteLink
-              className="block rounded-lg border border-border bg-surface p-3"
+              className="block rounded-lg border border-border bg-surface p-3 active:border-border-strong active:bg-surface-muted dark:active:bg-surface-raised"
               href={adminSurveyPath(c.id)}
             >
               {c.code} — {c.name}
@@ -188,7 +188,7 @@ async function Content({ searchParams }: PageProps<"/admin/surveys">) {
                     </div>
                   ))}
                   <a
-                    className="underline underline-offset-4"
+                    className="underline underline-offset-4 active:opacity-80"
                     href={`${ADMIN_SURVEYS}/export.csv?competitionId=${selected.id}`}
                   >
                     {t("export")}

@@ -47,7 +47,7 @@ export default async function Page() {
               >
                 <h2 className="text-h4">
                   <a
-                    className="underline text-link"
+                    className="underline text-link active:text-link-hover active:opacity-80"
                     href={adminArtworkPath(row.artworkCode)}
                   >
                     {row.artworkCode}

@@ -42,7 +42,7 @@ export default function GlobalError({
           <a
             href="/"
             aria-label={SITE.name}
-            className="mb-6 inline-block rounded-lg"
+            className="mb-6 inline-block rounded-lg active:opacity-80"
           >
             {/* oxlint-disable-next-line nextjs/no-img-element -- SVG master, nothing to optimise */}
             <img

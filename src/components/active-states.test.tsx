@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -17,6 +20,7 @@ import { SiteHeader } from "./site-header";
 import { Breadcrumbs } from "./site/breadcrumbs";
 import { ContactFact } from "./site/contact-fact";
 import { Disclosure } from "./site/disclosure";
+import { inlineLink, linkPressed } from "./site/link-styles";
 import { SkipLink } from "./site/skip-link";
 import { AnswerForm } from "./surveys/answer-form";
 import { ThemeSwitch, ThemeToggle } from "./theme-toggle";
@@ -288,5 +292,92 @@ describe("shared component light- and dark-safe :active feedback", () => {
     expect(surveyHtml).toContain("active:border-border-strong");
     expect(surveyHtml).toContain("active:bg-surface-muted");
     expect(surveyHtml).toContain("dark:active:bg-surface-raised");
+  });
+
+  it("exports shared linkPressed and enforces active-state invariants across src/", () => {
+    expect(linkPressed).toBe("active:text-link-hover active:opacity-80");
+    expect(inlineLink).toContain(linkPressed);
+
+    const srcDir = path.join(import.meta.dirname, "..");
+    const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .map((f) => f.split(path.sep).join("/"))
+      .sort();
+
+    const missingConstActive: string[] = [];
+    const missingLinkTagActive: string[] = [];
+    const iosUnsafeBgInk: string[] = [];
+    const duplicateInlineLink: string[] = [];
+    const redundantUtilities: string[] = [];
+
+    const constLinkRe =
+      /(?:export\s+)?const\s+\w*link\w*\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/gi;
+    const linkTagClassRe =
+      /<(?:SiteLink|InPageLink|Link|a)\b[^>]*\bclassName="([^"]*)"/g;
+    const iosUnsafeRe = /active:(?:after:)?bg-ink\/[^\s"'`]+/g;
+    const quotedClassRe = /"([^"\n]+)"/g;
+
+    for (const rel of files) {
+      const content = readFileSync(path.join(srcDir, rel), "utf8");
+
+      for (const match of content.matchAll(iosUnsafeRe)) {
+        iosUnsafeBgInk.push(`${rel}: ${match[0]}`);
+      }
+
+      if (rel !== "components/site/link-styles.ts") {
+        if (content.includes(inlineLink)) {
+          duplicateInlineLink.push(rel);
+        }
+      }
+
+      if (!rel.endsWith(".tsx")) continue;
+
+      for (const match of content.matchAll(constLinkRe)) {
+        const value = match[1] ?? match[2] ?? match[3] ?? "";
+        if (
+          (value.includes("text-link") ||
+            value.includes("hover:text-link-hover")) &&
+          !value.includes("active:") &&
+          !value.includes("inlineLink") &&
+          !value.includes("linkPressed")
+        ) {
+          missingConstActive.push(`${rel}: ${value}`);
+        }
+      }
+
+      for (const match of content.matchAll(linkTagClassRe)) {
+        const value = match[1] ?? "";
+        if (
+          (value.includes("text-link") ||
+            value.includes("hover:text-link-hover")) &&
+          !value.includes("active:") &&
+          !value.includes("group-active:")
+        ) {
+          missingLinkTagActive.push(`${rel}: ${value}`);
+        }
+      }
+
+      for (const match of content.matchAll(quotedClassRe)) {
+        const tokens = (match[1] ?? "").split(/\s+/);
+        if (
+          tokens.includes("min-h-11") &&
+          tokens.includes("pointer-coarse:min-h-11")
+        ) {
+          redundantUtilities.push(`${rel}: redundant pointer-coarse:min-h-11`);
+        }
+        if (
+          tokens.includes("underline") &&
+          tokens.includes("active:underline")
+        ) {
+          redundantUtilities.push(`${rel}: redundant active:underline`);
+        }
+      }
+    }
+
+    expect(missingConstActive).toEqual([]);
+    expect(missingLinkTagActive).toEqual([]);
+    expect(iosUnsafeBgInk).toEqual([]);
+    expect(duplicateInlineLink).toEqual([]);
+    expect(redundantUtilities).toEqual([]);
   });
 });

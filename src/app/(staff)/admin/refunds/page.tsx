@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { Chip } from "@/components/site/chip";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TableScroller } from "@/components/site/table-scroller";
@@ -30,9 +31,6 @@ export async function generateMetadata(): Promise<Metadata> {
     robots: { index: false, follow: false },
   };
 }
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
 
 const viewHref = (view: RefundListState) =>
   view === "waiting" ? ADMIN_REFUNDS : `${ADMIN_REFUNDS}?view=${view}`;
@@ -162,7 +160,7 @@ async function RefundTable({
                 <th scope="row" className={cell}>
                   <SiteLink
                     href={adminRefundPath(each.id)}
-                    className={LINK}
+                    className={inlineLink}
                     aria-label={t("list.table.open", { amount, payer })}
                   >
                     {amount}

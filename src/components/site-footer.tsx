@@ -48,7 +48,7 @@ export async function SiteFooter() {
             <SiteLink
               href="/"
               aria-label={tn("homeLink")}
-              className="inline-block rounded-xl"
+              className="inline-block rounded-xl active:opacity-80"
             >
               <Logo className="h-14 w-auto" />
             </SiteLink>

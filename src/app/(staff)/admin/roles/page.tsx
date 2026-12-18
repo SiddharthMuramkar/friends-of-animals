@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { ROUTES } from "@/lib/routes";
@@ -65,9 +66,6 @@ export default async function Page({
 
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 /**
  * Runs the page's use cases; undefined when the policy refuses. The search
@@ -178,7 +176,10 @@ async function Chosen({
         />
         <p className="mt-2 text-ink-muted wrap-anywhere">{user.email}</p>
         <p className="mt-2">
-          <SiteLink href={auditHref({ person: user.id })} className={LINK}>
+          <SiteLink
+            href={auditHref({ person: user.id })}
+            className={inlineLink}
+          >
             {t("user.audit", { name: user.name })}
           </SiteLink>
         </p>

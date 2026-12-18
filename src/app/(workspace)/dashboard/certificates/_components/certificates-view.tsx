@@ -32,7 +32,7 @@ export async function CertificatesView({
         <output className="mt-4 block">
           {t("shareQueued")}{" "}
           <a
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
             href={MY_CERTIFICATES}
           >
             {t("refresh")}
@@ -88,7 +88,7 @@ export async function CertificatesView({
                     {c.downloadable && (
                       <a
                         href={`/api/certificates/${c.id}/pdf`}
-                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere"
+                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere active:text-link-hover active:opacity-80"
                       >
                         {t("download")}
                         <span className="sr-only"> {c.number}</span>
@@ -97,7 +97,7 @@ export async function CertificatesView({
                     {c.shareReady ? (
                       <a
                         href={`/api/certificates/${c.id}/share`}
-                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere"
+                        className="inline-flex min-h-12 max-w-full items-center font-semibold text-link underline wrap-anywhere active:text-link-hover active:opacity-80"
                       >
                         {t("downloadShare")}
                         <span className="sr-only"> {c.number}</span>

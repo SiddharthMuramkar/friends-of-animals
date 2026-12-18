@@ -238,7 +238,7 @@ export default async function Page() {
           <p className="text-ink-muted">{t("legit.publish")}</p>
           <SiteLink
             href={TRANSPARENCY_PATH}
-            className="font-semibold text-link underline"
+            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
           >
             {t("legit.transparencyLink")}
           </SiteLink>

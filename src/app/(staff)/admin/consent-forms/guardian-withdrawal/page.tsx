@@ -27,7 +27,7 @@ export default async function Page() {
     <Section hue="neutral" tone="tint" width="prose" className="pt-10 sm:pt-14">
       <SiteLink
         href={APP_ROUTES.adminConsentForms}
-        className="mb-4 inline-flex min-h-11 items-center text-link underline underline-offset-4"
+        className="mb-4 inline-flex min-h-11 items-center text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
       >
         {t("back")}
       </SiteLink>

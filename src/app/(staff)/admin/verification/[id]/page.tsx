@@ -82,7 +82,7 @@ export default async function Page({
               <EssayText body={result.value.entry.essay} className="mt-4" />
             ) : result.value.entry.document || result.value.entry.video ? (
               <a
-                className="mt-4 block text-link underline"
+                className="mt-4 block text-link underline active:text-link-hover active:opacity-80"
                 href={
                   result.value.entry.document?.url ??
                   result.value.entry.video?.url

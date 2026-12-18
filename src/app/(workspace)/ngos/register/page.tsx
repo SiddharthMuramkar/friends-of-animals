@@ -11,6 +11,7 @@ import {
   startWith,
 } from "@/components/directory/listing-form-state";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { MY_LISTINGS } from "@/lib/app-routes";
@@ -52,9 +53,6 @@ export default async function Page() {
   );
 }
 
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
-
 async function Register() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
@@ -73,7 +71,7 @@ async function Register() {
         alertExtra={{
           already_registered: (
             <p>
-              <SiteLink href={MY_LISTINGS} className={LINK}>
+              <SiteLink href={MY_LISTINGS} className={inlineLink}>
                 {t("myListings")}
               </SiteLink>
             </p>

@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/form";
 import { ButtonLink } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import {
@@ -40,9 +41,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
-
-const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
 
 const ROW = "grid gap-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:gap-4";
 
@@ -178,7 +176,7 @@ async function Ask({ batch }: { batch: RefundableBatch }) {
         {reviewCaseId && (
           <SiteLink
             href={adminPaymentReviewCasePath(reviewCaseId)}
-            className={LINK}
+            className={inlineLink}
           >
             {t("request.dashboard.openReview")}
           </SiteLink>
@@ -273,7 +271,7 @@ async function Refunds({ batch }: { batch: RefundableBatch }) {
         <ul className="mt-3 flex flex-col">
           {batch.refunds.map((each) => (
             <li key={each.id}>
-              <SiteLink href={adminRefundPath(each.id)} className={LINK}>
+              <SiteLink href={adminRefundPath(each.id)} className={inlineLink}>
                 {t("request.refundItem", {
                   amount: formatPaise(each.amountMinor),
                   status: t(`statuses.${each.status}`),

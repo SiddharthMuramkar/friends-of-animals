@@ -23,7 +23,11 @@ export default async function NotFound() {
       <header className="border-b border-border bg-background">
         <SkipLink targetId="not-found-main">{tc("skipLink")}</SkipLink>
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <SiteLink href="/" aria-label={t("homeLink")} className="rounded-lg">
+          <SiteLink
+            href="/"
+            aria-label={t("homeLink")}
+            className="rounded-lg active:opacity-80"
+          >
             <Logo className="h-11 w-auto" />
           </SiteLink>
           <SiteLink

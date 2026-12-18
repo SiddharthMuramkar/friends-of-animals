@@ -11,6 +11,7 @@ import {
   TextAreaField,
 } from "@/components/form";
 import { PageHeader } from "@/components/site/heading";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { MY_PRIVACY_REQUESTS } from "@/lib/app-routes";
@@ -33,8 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const LINK =
-  "inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover";
+const LINK = `${inlineLink} gap-2`;
 
 /**
  * Making a privacy request: what the person wants, and whose data

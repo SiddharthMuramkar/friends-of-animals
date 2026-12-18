@@ -21,7 +21,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-const link = "inline-flex min-h-11 items-center text-link underline";
+const link =
+  "inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80";
 
 export default async function Page({
   searchParams,

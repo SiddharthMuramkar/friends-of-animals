@@ -26,7 +26,8 @@ export function generateMetadata() {
 }
 const cell = "px-4 py-3 align-top";
 const number = cn(cell, "text-right whitespace-nowrap tabular-nums");
-const link = "inline-flex min-h-11 items-center text-link underline";
+const link =
+  "inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80";
 
 export default async function Page({
   params,
