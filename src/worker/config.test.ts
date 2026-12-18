@@ -100,9 +100,51 @@ describe("workerConfig", () => {
       replyTo: resend.RESEND_REPLY_TO,
     });
     expect(workerConfig(base).resend).toBeUndefined();
+    expect(
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "donations" }).resend
+    ).toBeUndefined();
+    expect(
+      workerConfig({
+        ...base,
+        ...resend,
+        RESEND_FROM: "Friends of Animals <contests@friendsofanimals.tech>",
+        RESEND_EMAIL_SCOPE: "contests",
+      }).resend
+    ).toEqual({
+      apiKey: resend.RESEND_API_KEY,
+      replyTo: resend.RESEND_REPLY_TO,
+      from: "Friends of Animals <contests@friendsofanimals.tech>",
+      scope: "contests",
+    });
+    expect(
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "contests" }).resend
+    ).toEqual({ scope: "contests" });
     expect(() =>
       workerConfig({ ...base, RESEND_API_KEY: resend.RESEND_API_KEY })
     ).toThrow(/RESEND_REPLY_TO is not set/);
+    expect(() =>
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "unknown" })
+    ).toThrow(/RESEND_EMAIL_SCOPE/);
+    expect(() =>
+      workerConfig({
+        ...base,
+        RESEND_FROM: "Bad\r\nHeader <leaked@example.org>",
+      })
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.stringMatching(/RESEND_FROM/),
+      })
+    );
+    expect(() =>
+      workerConfig({
+        ...base,
+        RESEND_FROM: "Bad\r\nHeader <leaked@example.org>",
+      })
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining("leaked@example.org"),
+      })
+    );
   });
 
   it("reads Razorpay's keys for refunds, all three or none", () => {

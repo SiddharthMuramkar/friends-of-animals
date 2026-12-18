@@ -11,7 +11,7 @@
 //
 // Loads under plain Node (the worker): relative imports only.
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../db/app-db";
 import {
@@ -20,7 +20,6 @@ import {
   institution,
   institutionRegistration,
   judgingRound,
-  messageRoute,
   participantProfile,
   registration,
   roundEntry,
@@ -29,10 +28,7 @@ import type { Delivery, OutboxDeps } from "../../outbox/handlers";
 import { EmailTemplateNotAllowedError } from "../../ports/email";
 import { withdrawnEntryIds } from "../consent/participation-withdrawal";
 import { isAdultAt } from "../participants/domain/age";
-import {
-  FAMILY_AUDIENCE,
-  familyContactEmail,
-} from "../registration/confirmation-message";
+import { familyContactEmail } from "../registration/confirmation-message";
 import { parseIsoDate } from "../registration/domain/calendar-date";
 import { PROFILE_PURPOSE } from "../registration/student-profile";
 
@@ -180,30 +176,17 @@ export async function sendFamilyAdvancement(
   ) {
     return;
   }
-  const [route] = await deps.db
-    .select({ templateKey: messageRoute.templateKey })
-    .from(messageRoute)
-    .where(
-      and(
-        eq(messageRoute.eventType, delivery.eventType),
-        eq(messageRoute.audience, FAMILY_AUDIENCE),
-        eq(messageRoute.enabled, true)
-      )
-    )
-    .orderBy(asc(messageRoute.createdAt))
-    .limit(1);
-  if (!route) return;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId: delivery.payload.registrationId,
     sendWhile: (s) => s === "confirmed",
     values: () => entryAdvancementValues(deps.db, delivery.payload),
   });
-  if (!message) return;
+  if (!rendered) return;
   try {
-    await deps.email.send(message, {
+    await deps.email.send(rendered.message, {
       deliveryId: delivery.id,
-      templateKey: route.templateKey,
+      templateKey: rendered.templateKey,
     });
   } catch (error) {
     if (error instanceof EmailTemplateNotAllowedError) return;

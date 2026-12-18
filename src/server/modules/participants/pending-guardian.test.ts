@@ -14,12 +14,18 @@ import {
 import { DomainError } from "@/server/errors";
 import { teenContactHash } from "@/server/modules/guardians/teen-contact";
 import { drainUntilIdle } from "@/server/outbox";
+import { publishNextVersion } from "@/server/modules/consent/testing";
+import {
+  emailSenderFor,
+  emailSenderReady,
+} from "@/server/ports/email-sender-for";
 import { addGuardianFamily } from "@/server/seed/guardians";
 import { paymentRows } from "@/server/modules/payments/testing";
 import {
   bornYearsAgo,
   verifiedGuardian,
 } from "@/server/modules/guardians/testing";
+import { FakeResendApi } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { adultForm, openToIndividuals, participantRows } from "./testing";
@@ -153,7 +159,11 @@ describe("a registration held for a guardian", () => {
     const mine = production.as(held.actor);
     const input = { registrationId: held.registrationId };
 
-    await drainUntilIdle({ ...h.deps, appEnv: "production" });
+    await drainUntilIdle({
+      ...h.deps,
+      appEnv: "production",
+      emailReady: emailSenderReady("production"),
+    });
 
     expect(h.email.sent.some((message) => message.to === MOTHER_EMAIL)).toBe(
       false
@@ -205,6 +215,52 @@ describe("a registration held for a guardian", () => {
     expect(await h.db.select().from(guardianInvitation)).toMatchObject([
       { status: "revoked", revokedAt: h.clock.now() },
     ]);
+  });
+
+  it("delivers the guardian request in production when Resend contest scope and children.individualEnabled are active", async () => {
+    const h = await createHarness();
+    await publishNextVersion(h, "participation");
+    await publishNextVersion(h, "public_display");
+    const admin = await h.signIn(await h.seed.superAdmin());
+    expect(
+      await h.as(admin).changeSetting({
+        key: "children.individualEnabled",
+        value: true,
+        signOffIssue: 545,
+      })
+    ).toEqual({ ok: true, changed: true });
+    await startHeldTeen(h);
+
+    const resend = {
+      apiKey: "re_synthetic_key_for_tests_0123456789",
+      replyTo: "hello@friendsofanimals.example",
+      from: "Friends of Animals <contests@friendsofanimals.tech>",
+      scope: "contests" as const,
+    };
+    const api = new FakeResendApi(h.clock, resend.apiKey);
+
+    await drainUntilIdle({
+      ...h.deps,
+      appEnv: "production",
+      email: emailSenderFor("production", h.deps, resend, api.fetch),
+      emailReady: emailSenderReady("production", resend),
+    });
+
+    const guardianMails = api.accepted.filter((entry) =>
+      (entry.body.to ?? []).includes(MOTHER_EMAIL)
+    );
+    expect(guardianMails).toHaveLength(1);
+    expect(guardianMails[0]?.body).toMatchObject({
+      from: resend.from,
+      reply_to: [resend.replyTo],
+      to: [MOTHER_EMAIL],
+    });
+    expect(
+      await h.db
+        .select({ status: outbox.status, lastError: outbox.lastError })
+        .from(outbox)
+        .where(eq(outbox.handler, "guardians.send_guardian_request"))
+    ).toEqual([{ status: "dispatched", lastError: null }]);
   });
 
   it("refuses a verified named guardian accepting an existing request in production", async () => {

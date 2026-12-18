@@ -34,8 +34,9 @@ export type EmailSendOptions = {
    */
   deliveryId?: string | undefined;
   /**
-   * The message template it renders. Production delivers only the
-   * templates email-sender-for.ts allows; a send without one is refused.
+   * The message template it renders. Production enforces the active
+   * `RESEND_EMAIL_SCOPE` policy in `email-sender-for.ts`; a send without a
+   * non-empty `templateKey` is always refused.
    */
   templateKey?: string | undefined;
 };
@@ -91,8 +92,8 @@ export class EmailNotConfiguredError extends EmailNotSentError {
 }
 
 /**
- * Thrown when production policy permanently refuses a template outside
- * `PRODUCTION_EMAIL_TEMPLATES`.
+ * Thrown when production policy permanently refuses a send whose `templateKey`
+ * is missing or outside the active `RESEND_EMAIL_SCOPE` in `email-sender-for.ts`.
  */
 export class EmailTemplateNotAllowedError extends EmailNotConfiguredError {
   constructor() {

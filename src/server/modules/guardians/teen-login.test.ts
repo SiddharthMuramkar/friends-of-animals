@@ -12,10 +12,16 @@ import {
 } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { drainUntilIdle } from "@/server/outbox";
+import { publishNextVersion } from "@/server/modules/consent/testing";
+import {
+  emailSenderFor,
+  emailSenderReady,
+} from "@/server/ports/email-sender-for";
 import {
   adultForm,
   openToIndividuals,
 } from "@/server/modules/participants/testing";
+import { FakeResendApi } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
 
@@ -125,7 +131,11 @@ describe("inviteTeenLogin", () => {
       await h.as(actor).inviteTeenLogin({ childId: teenId, email: ARJUN.email })
     ).toMatchObject({ ok: true });
 
-    await drainUntilIdle({ ...h.deps, appEnv: "production" });
+    await drainUntilIdle({
+      ...h.deps,
+      appEnv: "production",
+      emailReady: emailSenderReady("production"),
+    });
 
     expect(h.email.lastTo(ARJUN.email)).toBeUndefined();
     expect(
@@ -187,7 +197,11 @@ describe("inviteTeenLogin", () => {
       .inviteTeenLogin({ childId: teenId, email: ARJUN.email });
     if (!invite.ok) throw new Error("Teen invite fixture failed");
 
-    await drainUntilIdle({ ...h.deps, appEnv: "production" });
+    await drainUntilIdle({
+      ...h.deps,
+      appEnv: "production",
+      emailReady: emailSenderReady("production"),
+    });
 
     expect(h.email.sent.some((message) => message.to === ARJUN.email)).toBe(
       false
@@ -195,6 +209,54 @@ describe("inviteTeenLogin", () => {
     expect(await invitationRow(h, invite.invitationId)).toMatchObject({
       status: "pending",
     });
+  });
+
+  it("delivers a pending teen invitation in production when Resend contest scope and children.individualEnabled are active", async () => {
+    const h = await createHarness();
+    await publishNextVersion(h, "participation");
+    await publishNextVersion(h, "public_display");
+    const admin = await h.signIn(await h.seed.superAdmin());
+    expect(
+      await h.as(admin).changeSetting({
+        key: "children.individualEnabled",
+        value: true,
+        signOffIssue: 545,
+      })
+    ).toEqual({ ok: true, changed: true });
+    const { actor, teenId } = await family(h);
+    const invite = await h
+      .as(actor)
+      .inviteTeenLogin({ childId: teenId, email: ARJUN.email });
+    if (!invite.ok) throw new Error("Teen invite fixture failed");
+
+    const resend = {
+      apiKey: "re_synthetic_key_for_tests_0123456789",
+      replyTo: "hello@friendsofanimals.example",
+      from: "Friends of Animals <contests@friendsofanimals.tech>",
+      scope: "contests" as const,
+    };
+    const api = new FakeResendApi(h.clock, resend.apiKey);
+
+    await drainUntilIdle({
+      ...h.deps,
+      appEnv: "production",
+      email: emailSenderFor("production", h.deps, resend, api.fetch),
+      emailReady: emailSenderReady("production", resend),
+    });
+
+    expect(api.accepted).toHaveLength(1);
+    expect(api.accepted[0]?.body).toMatchObject({
+      from: resend.from,
+      reply_to: [resend.replyTo],
+      to: [ARJUN.email],
+      subject: SUBJECT,
+    });
+    expect(
+      await h.db
+        .select({ status: outbox.status, lastError: outbox.lastError })
+        .from(outbox)
+        .where(eq(outbox.handler, "guardians.send_teen_invitation"))
+    ).toEqual([{ status: "dispatched", lastError: null }]);
   });
 
   it("invites a 13- to 17-year-old by email, for 7 days, with one message after the drain", async () => {

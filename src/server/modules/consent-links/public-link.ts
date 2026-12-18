@@ -218,6 +218,7 @@ export async function sendConsentLinkCode(
     // The reserved code remains subject to its limit and cooldown even if
     // the provider times out after accepting the message.
     await sendToLinkContact(ctx, link, {
+      templateKey: "consent_link.verification_code",
       subject: codeWords("subject"),
       text: codeWords("text", {
         code,

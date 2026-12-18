@@ -49,7 +49,14 @@ import {
 } from "../src/server/modules/offsite-copy/config";
 import type { SettingKey } from "../src/server/modules/settings/catalogue";
 import { resolveSetting } from "../src/server/modules/settings/values";
-import { PRODUCTION_EMAIL_TEMPLATES } from "../src/server/ports/email-sender-for";
+import {
+  DEFAULT_RESEND_EMAIL_SCOPE,
+  PRODUCTION_EMAIL_TEMPLATES,
+  RESEND_EMAIL_SCOPES,
+  emailSenderReady,
+  isValidResendFrom,
+  type ResendEmailScope,
+} from "../src/server/ports/email-sender-for";
 import {
   SANDBOX_REGIONS,
   type SandboxRegion,
@@ -440,32 +447,92 @@ async function checkSmsDltTemplates(
   };
 }
 
-function checkEmailProvider(env: Env): LaunchCheckItem {
+function checkEmailProvider(env: Env): {
+  item: LaunchCheckItem;
+  scope: ResendEmailScope;
+  hasCustomFrom: boolean;
+  ready: boolean;
+} {
   const apiKey = trimmed(env, "RESEND_API_KEY");
   const replyTo = trimmed(env, "RESEND_REPLY_TO");
+  const rawFrom = env.RESEND_FROM === "" ? undefined : env.RESEND_FROM;
+  const rawScope =
+    env.RESEND_EMAIL_SCOPE === "" ? undefined : env.RESEND_EMAIL_SCOPE;
+
   const apiKeyStatus: PresenceStatus = apiKey ? "set" : "missing";
   const replyToStatus: PresenceStatus = !replyTo
     ? "missing"
     : EMAIL_SCHEMA.safeParse(replyTo).success
       ? "set"
       : "invalid";
+  const fromStatus: "default" | "set" | "invalid" =
+    rawFrom === undefined
+      ? "default"
+      : isValidResendFrom(rawFrom)
+        ? "set"
+        : "invalid";
 
-  const ok = apiKeyStatus === "set" && replyToStatus === "set";
+  const scopeValid =
+    rawScope === undefined ||
+    (RESEND_EMAIL_SCOPES as readonly string[]).includes(rawScope);
+  const effectiveScope: ResendEmailScope =
+    rawScope !== undefined &&
+    (RESEND_EMAIL_SCOPES as readonly string[]).includes(rawScope)
+      ? (rawScope as ResendEmailScope)
+      : DEFAULT_RESEND_EMAIL_SCOPE;
+  const scopeStatus =
+    rawScope === undefined
+      ? `${DEFAULT_RESEND_EMAIL_SCOPE} (default)`
+      : scopeValid
+        ? effectiveScope
+        : "invalid";
+
+  const ok =
+    apiKeyStatus === "set" &&
+    replyToStatus === "set" &&
+    fromStatus !== "invalid" &&
+    scopeValid;
   const problems: string[] = [];
   if (apiKeyStatus !== "set") problems.push(`RESEND_API_KEY: ${apiKeyStatus}`);
   if (replyToStatus !== "set") {
     problems.push(`RESEND_REPLY_TO: ${replyToStatus}`);
   }
+  if (fromStatus === "invalid") {
+    problems.push("RESEND_FROM: invalid");
+  }
+  if (!scopeValid) {
+    problems.push(
+      'RESEND_EMAIL_SCOPE: invalid (must be "donations", "contests", or "all")'
+    );
+  }
+
+  const ready =
+    ok &&
+    emailSenderReady("production", {
+      apiKey,
+      replyTo,
+      from: fromStatus === "set" ? rawFrom : undefined,
+      scope: effectiveScope,
+    });
 
   return {
-    id: "email_provider",
-    label: "Email provider environment (Resend)",
-    ok,
-    detail: ok ? "set" : problems.join(", "),
-    items: [
-      { name: "RESEND_API_KEY", status: apiKeyStatus },
-      { name: "RESEND_REPLY_TO", status: replyToStatus },
-    ],
+    scope: effectiveScope,
+    hasCustomFrom: fromStatus === "set",
+    ready,
+    item: {
+      id: "email_provider",
+      label: "Email provider environment (Resend)",
+      ok,
+      detail: ok
+        ? `set (scope=${effectiveScope}, from=${fromStatus === "set" ? "custom" : "default"})`
+        : problems.join(", "),
+      items: [
+        { name: "RESEND_API_KEY", status: apiKeyStatus },
+        { name: "RESEND_REPLY_TO", status: replyToStatus },
+        { name: "RESEND_FROM", status: fromStatus },
+        { name: "RESEND_EMAIL_SCOPE", status: scopeStatus },
+      ],
+    },
   };
 }
 
@@ -630,7 +697,12 @@ function checkCspMode(env: Env): { item: LaunchCheckItem; mode: CspMode } {
 function collectLaunchSwitches(
   settingsMap: ReadonlyMap<string, { value: unknown }>,
   env: Env,
-  effectiveCspMode: CspMode
+  effectiveCspMode: CspMode,
+  email: {
+    scope: ResendEmailScope;
+    hasCustomFrom: boolean;
+    ready: boolean;
+  }
 ): Record<string, string | boolean> {
   const switches: Record<string, string | boolean> = {};
   for (const key of DB_LAUNCH_SWITCH_KEYS) {
@@ -663,6 +735,9 @@ function collectLaunchSwitches(
     switches[`fileCapabilities.${cap}`] = caps.has(cap);
   }
 
+  switches["RESEND_EMAIL_SCOPE"] = email.scope;
+  switches["RESEND_FROM"] = email.hasCustomFrom ? "custom" : "default";
+  switches["emailSenderReady"] = email.ready;
   switches["PRODUCTION_EMAIL_TEMPLATES"] =
     `${PRODUCTION_EMAIL_TEMPLATES.size} templates (${[...PRODUCTION_EMAIL_TEMPLATES].join(", ")})`;
   switches["OFFSITE_COPY_ENABLED"] = isOffsiteCopyEnabled(env);
@@ -705,7 +780,12 @@ export async function runLaunchCheck({
     ]);
 
   const facilityAddress = checkFacilityAddress(settingsMap);
-  const emailProvider = checkEmailProvider(env);
+  const {
+    item: emailProvider,
+    scope: emailScope,
+    hasCustomFrom,
+    ready: emailReady,
+  } = checkEmailProvider(env);
   const offsiteBackup = checkOffsiteBackup(env);
   const { item: cspCheck, mode: effectiveCspMode } = checkCspMode(env);
 
@@ -721,7 +801,11 @@ export async function runLaunchCheck({
     cspCheck,
   ];
   const blockers = checks.filter((check) => !check.ok).length;
-  const switches = collectLaunchSwitches(settingsMap, env, effectiveCspMode);
+  const switches = collectLaunchSwitches(settingsMap, env, effectiveCspMode, {
+    scope: emailScope,
+    hasCustomFrom,
+    ready: emailReady,
+  });
 
   return {
     ok: blockers === 0,

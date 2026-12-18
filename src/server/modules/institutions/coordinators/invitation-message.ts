@@ -95,9 +95,12 @@ export async function sendCoordinatorInvitation(
   };
   const invitee = readInvitee(deps, row);
   if (invitee.channel !== "email") return;
-  await deps.email.send({
-    to: invitee.address,
-    subject: t("subject", values),
-    text: t("email", values),
-  });
+  await deps.email.send(
+    {
+      to: invitee.address,
+      subject: t("subject", values),
+      text: t("email", values),
+    },
+    { templateKey: "institution.coordinator_invitation" }
+  );
 }

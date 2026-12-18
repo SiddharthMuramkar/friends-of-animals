@@ -7,6 +7,7 @@ import {
   buildEnvSchema,
   envSchema,
   migrationEnvSchema,
+  notificationJobEnvSchema,
   parseEnv,
   readFoaAuthSecret,
 } from "./env.schema";
@@ -58,6 +59,23 @@ describe("buildEnvSchema", () => {
       expect(() => parseEnv(buildEnvSchema, { APP_ENV: retired })).toThrow(
         /APP_ENV/
       );
+    }
+  });
+
+  it("accepts optional RESEND_EMAIL_SCOPE and rejects invalid scopes", () => {
+    expect(
+      parseEnv(buildEnvSchema, { RESEND_EMAIL_SCOPE: "" })
+    ).not.toHaveProperty("RESEND_EMAIL_SCOPE");
+    for (const scope of ["donations", "contests", "all"]) {
+      expect(
+        parseEnv(buildEnvSchema, { RESEND_EMAIL_SCOPE: scope })
+          .RESEND_EMAIL_SCOPE
+      ).toBe(scope);
+    }
+    for (const bad of ["CONTESTS", "yes", "everything"]) {
+      expect(() =>
+        parseEnv(buildEnvSchema, { RESEND_EMAIL_SCOPE: bad })
+      ).toThrow(/at RESEND_EMAIL_SCOPE/);
     }
   });
 
@@ -582,6 +600,71 @@ describe("envSchema: Resend", () => {
         RESEND_REPLY_TO: "FOA <hello@friendsofanimals.example>",
       })
     ).toThrow(/at RESEND_REPLY_TO/);
+  });
+
+  it("defaults RESEND_EMAIL_SCOPE to donations and accepts donations, contests, or all", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).RESEND_EMAIL_SCOPE).toBe(
+      "donations"
+    );
+    expect(
+      parseEnv(envSchema, { DATABASE_URL, RESEND_EMAIL_SCOPE: "" })
+        .RESEND_EMAIL_SCOPE
+    ).toBe("donations");
+    expect(parseEnv(notificationJobEnvSchema, {}).RESEND_EMAIL_SCOPE).toBe(
+      "donations"
+    );
+    for (const scope of ["donations", "contests", "all"] as const) {
+      expect(
+        parseEnv(envSchema, { DATABASE_URL, RESEND_EMAIL_SCOPE: scope })
+          .RESEND_EMAIL_SCOPE
+      ).toBe(scope);
+      expect(
+        parseEnv(notificationJobEnvSchema, { RESEND_EMAIL_SCOPE: scope })
+          .RESEND_EMAIL_SCOPE
+      ).toBe(scope);
+    }
+    for (const bad of ["CONTESTS", "true", "general"]) {
+      expect(() =>
+        parseEnv(envSchema, { DATABASE_URL, RESEND_EMAIL_SCOPE: bad })
+      ).toThrow(/at RESEND_EMAIL_SCOPE/);
+    }
+  });
+
+  it("reads optional RESEND_FROM and rejects malformed or injected values without echoing them", () => {
+    expect(parseEnv(envSchema, { DATABASE_URL }).RESEND_FROM).toBeUndefined();
+    for (const from of [
+      "receipts@friendsofanimals.tech",
+      "Friends of Animals <contests@friendsofanimals.tech>",
+      '"Friends, Animals" <hello@friendsofanimals.tech>',
+    ]) {
+      expect(
+        parseEnv(envSchema, { DATABASE_URL, RESEND_FROM: from }).RESEND_FROM
+      ).toBe(from);
+      expect(
+        parseEnv(notificationJobEnvSchema, { RESEND_FROM: from }).RESEND_FROM
+      ).toBe(from);
+    }
+    const injected =
+      "Secret Sender\r\nBcc: spy@example.com <secret-from@example.org>";
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, RESEND_FROM: injected })
+    ).toThrow(/at RESEND_FROM/);
+    expect(() =>
+      parseEnv(envSchema, { DATABASE_URL, RESEND_FROM: injected })
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringMatching(/secret-from|Secret Sender/),
+      })
+    );
+    for (const bad of [
+      "not-an-email",
+      " padded@example.org",
+      "Name, Bad <hello@example.org>",
+    ]) {
+      expect(() =>
+        parseEnv(envSchema, { DATABASE_URL, RESEND_FROM: bad })
+      ).toThrow(/at RESEND_FROM/);
+    }
   });
 });
 
