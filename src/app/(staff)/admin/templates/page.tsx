@@ -47,7 +47,7 @@ export default async function Page() {
 }
 
 const CARD =
-  "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
+  "min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 
 async function Templates() {
   const actor = await currentActor();
@@ -76,23 +76,27 @@ async function Templates() {
   };
 
   return (
-    <section aria-labelledby="templates-list" className="mt-8">
+    <section aria-labelledby="templates-list" className="mt-8 min-w-0">
       <SectionHeading id="templates-list" title={t("listTitle")} />
-      <ul className="mt-5 grid gap-4 md:grid-cols-2">
+      <ul className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
         {templates.map((template) => {
           const name = nameOr(keyNames, template.key);
           return (
             <li key={template.key} className={CARD}>
-              <h3 className="text-lead font-bold text-ink">{name}</h3>
+              <h3 className="text-lead font-bold text-ink wrap-anywhere">
+                {name}
+              </h3>
               <p className="mt-1 font-mono text-sm text-ink-muted wrap-anywhere">
                 {template.key}
               </p>
-              <p className="mt-3 text-ink">{sentWhen(template.events)}</p>
+              <p className="mt-3 text-ink wrap-anywhere">
+                {sentWhen(template.events)}
+              </p>
               <ul className="mt-4 flex flex-col gap-2">
                 {template.channels.map((channel) => (
                   <li
                     key={channel.channel}
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex min-w-0 flex-wrap items-center gap-2"
                   >
                     <span className="font-semibold text-ink">
                       {t(`channels.${channel.channel}`)}

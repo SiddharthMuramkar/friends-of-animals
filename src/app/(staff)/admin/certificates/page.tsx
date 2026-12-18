@@ -88,9 +88,9 @@ export default async function Page({
       {!comps.ok || rows?.ok === false ? (
         <AdminDenied />
       ) : (
-        <div className="mt-8 grid gap-6">
+        <div className="mt-8 grid grid-cols-1 gap-6">
           {query.result && (
-            <output>
+            <output className="min-w-0">
               {t(
                 query.result === "ok"
                   ? "success"
@@ -105,11 +105,11 @@ export default async function Page({
             </output>
           )}
           {comps.value.length > 0 && (
-            <search>
+            <search className="block min-w-0">
               <form
                 method="get"
                 action={ADMIN_CERTIFICATES}
-                className="grid gap-3 max-w-xl"
+                className="grid max-w-xl grid-cols-1 gap-3"
               >
                 <label
                   htmlFor="certificate-competition"
@@ -121,7 +121,7 @@ export default async function Page({
                   id="certificate-competition"
                   name="competition"
                   defaultValue={selected?.id}
-                  className="min-h-12 rounded-xl border-2 border-border-strong bg-surface p-2"
+                  className="min-h-12 w-full max-w-full min-w-0 rounded-xl border-2 border-border-strong bg-surface p-2"
                 >
                   {comps.value.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -139,7 +139,7 @@ export default async function Page({
             </search>
           )}
           {waiting.length > 0 && (
-            <output className="grid gap-2 rounded-2xl border-2 border-border-strong p-4">
+            <output className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border-2 border-border-strong p-4">
               {waiting.map((key) => (
                 <span key={key} className="block">
                   {t(`waiting.${key}`)}
@@ -148,13 +148,13 @@ export default async function Page({
             </output>
           )}
           {rows?.ok && rows.value.length > 0 ? (
-            <ul className="grid gap-4 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {rows.value.map((c) => (
                 <li
                   key={c.id}
-                  className="grid gap-3 rounded-3xl border-2 border-border bg-surface p-5"
+                  className="grid min-w-0 grid-cols-1 gap-3 rounded-3xl border-2 border-border bg-surface p-5"
                 >
-                  <h2 className="text-h3 break-words">{c.number}</h2>
+                  <h2 className="text-h3 wrap-anywhere">{c.number}</h2>
                   <p>
                     {t(`type.${c.type}`)} · {t(`status.${c.status}`)} ·{" "}
                     {t(`renderStatus.${c.renderStatus}`)}
@@ -170,12 +170,12 @@ export default async function Page({
                     </p>
                   )}
                   {c.correction && (
-                    <details className="rounded-2xl border border-border p-3">
+                    <details className="min-w-0 rounded-2xl border border-border p-3">
                       <summary className="cursor-pointer font-semibold min-h-12 py-3">
                         {t("correct")}
                         <span className="sr-only"> {c.number}</span>
                       </summary>
-                      <div className="grid gap-6">
+                      <div className="grid min-w-0 grid-cols-1 gap-6">
                         <p>{t("correctionHelp")}</p>
                         <form
                           action={correct.bind(
@@ -185,7 +185,7 @@ export default async function Page({
                             "revoke"
                           )}
                           aria-labelledby={`revoke-${c.id}`}
-                          className="grid gap-2"
+                          className="grid min-w-0 grid-cols-1 gap-2"
                         >
                           <h3 id={`revoke-${c.id}`} className="font-semibold">
                             {t("revoke")}
@@ -198,7 +198,7 @@ export default async function Page({
                             name="reason"
                             required
                             maxLength={1000}
-                            className="min-h-24 rounded-xl border-2 border-border-strong bg-surface p-3"
+                            className="min-h-24 w-full max-w-full min-w-0 rounded-xl border-2 border-border-strong bg-surface p-3"
                           />
                           <SubmitButton
                             variant="secondary"
@@ -215,7 +215,7 @@ export default async function Page({
                             "reissue"
                           )}
                           aria-labelledby={`reissue-${c.id}`}
-                          className="grid gap-2"
+                          className="grid min-w-0 grid-cols-1 gap-2"
                         >
                           <h3 id={`reissue-${c.id}`} className="font-semibold">
                             {t("reissue")}
@@ -230,7 +230,7 @@ export default async function Page({
                             maxLength={150}
                             defaultValue={c.correction.recipientName}
                             autoComplete="off"
-                            className="min-h-12 rounded-xl border-2 border-border-strong bg-surface p-3"
+                            className="min-h-12 w-full max-w-full min-w-0 rounded-xl border-2 border-border-strong bg-surface p-3"
                           />
                           <label htmlFor={`reissueReason-${c.id}`}>
                             {t("reason")}
@@ -240,7 +240,7 @@ export default async function Page({
                             name="reason"
                             required
                             maxLength={1000}
-                            className="min-h-24 rounded-xl border-2 border-border-strong bg-surface p-3"
+                            className="min-h-24 w-full max-w-full min-w-0 rounded-xl border-2 border-border-strong bg-surface p-3"
                           />
                           <SubmitButton pendingLabel={t("saving")}>
                             {t("reissue")}
