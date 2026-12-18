@@ -42,9 +42,11 @@
 //   MSG91_*                          legacy SMS configuration.
 //   RESEND_API_KEY, RESEND_REPLY_TO  the app's Resend key and FOA's reply-to
 //                                    address, both or neither.
-//                                    Production sends only the donation
-//                                    messages through Resend and refuses
-//                                    every other email, as the app does
+//   RESEND_FROM                      optional verified sender override
+//                                    (defaults to PRODUCTION_EMAIL_FROM)
+//   RESEND_EMAIL_SCOPE               donations (default) | contests | all;
+//                                    production defaults to donations only,
+//                                    as the app does
 //   WORKOS_API_KEY                   identity maintenance and session revocation;
 //                                    no browser credentials on the Worker.
 //   WORKOS_CLIENT_ID,                verify opaque WorkOS Production keys.
@@ -74,7 +76,10 @@ import {
 } from "../env.schema";
 import { parseDsn } from "../lib/observability/config";
 import { notLocal } from "../server/seed/target";
-import type { ResendSettings } from "../server/ports/email-sender-for";
+import {
+  DEFAULT_RESEND_EMAIL_SCOPE,
+  type ResendSettings,
+} from "../server/ports/email-sender-for";
 import type { RehearsalEnv } from "../server/ports/preview-rehearsal";
 import type { Msg91Settings } from "../server/ports/sms-sender-for";
 import type { R2Config } from "../server/ports/storage-r2";
@@ -101,7 +106,7 @@ type Common = {
   sentryDsn: string | undefined;
   /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
-  /** Managed scan and image steps approved for this deployment. */
+  /** Managed file processing steps approved for this deployment (scan, images, stamping, consent_uploads). */
   fileProcessing?: readonly FileProcessingStep[];
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
@@ -126,8 +131,8 @@ type Common = {
   razorpay?: { keyId: string; keySecret: string; webhookSecret: string };
   /** Legacy SMS is configured for production only after owner approval. */
   msg91?: Msg91Settings;
-  /** Resend's key and FOA's reply-to address; absent, neither.*/
-  resend?: Required<ResendSettings>;
+  /** Resend credentials, optional sender override, and production scope. */
+  resend?: ResendSettings;
 };
 
 /**
@@ -249,6 +254,19 @@ export function workerConfig(
       ? parseEnv(sandboxMediaEnvSchema, source)
       : undefined;
   const workosApiKey = workosApiKeyFor(env);
+  const resend: ResendSettings = {
+    // The schema takes both Resend credential variables or neither.
+    ...(env.RESEND_API_KEY && env.RESEND_REPLY_TO
+      ? {
+          apiKey: env.RESEND_API_KEY,
+          replyTo: env.RESEND_REPLY_TO,
+        }
+      : {}),
+    ...(env.RESEND_FROM ? { from: env.RESEND_FROM } : {}),
+    ...(env.RESEND_EMAIL_SCOPE !== DEFAULT_RESEND_EMAIL_SCOPE
+      ? { scope: env.RESEND_EMAIL_SCOPE }
+      : {}),
+  };
   const common: Common = {
     appEnv: env.APP_ENV,
     identity: {
@@ -313,15 +331,7 @@ export function workerConfig(
           },
         }
       : {}),
-    // The schema takes both Resend variables or neither.
-    ...(env.RESEND_API_KEY && env.RESEND_REPLY_TO
-      ? {
-          resend: {
-            apiKey: env.RESEND_API_KEY,
-            replyTo: env.RESEND_REPLY_TO,
-          },
-        }
-      : {}),
+    ...(Object.keys(resend).length > 0 ? { resend } : {}),
     ...(env.VERCEL === "1"
       ? { vercel: { VERCEL: env.VERCEL, VERCEL_ENV: env.VERCEL_ENV } }
       : {}),

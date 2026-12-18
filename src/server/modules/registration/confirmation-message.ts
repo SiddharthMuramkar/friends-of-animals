@@ -91,14 +91,19 @@ export async function sendRegistrationConfirmation(
   delivery: Delivery<"registration.confirmed">
 ): Promise<void> {
   const { registrationId } = delivery.payload;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId,
     // Gone, or no longer confirmed (a refund): nothing to send.
     sendWhile: (status) => status === "confirmed",
     values: () => confirmationValues(deps.db, registrationId),
   });
-  if (message) await deps.email.send(message);
+  if (rendered) {
+    await deps.email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
+  }
 }
 
 /**
@@ -121,7 +126,7 @@ export async function familyContactEmail(
     sendWhile: (status: RegistrationStatus) => boolean;
     values: () => Promise<Record<string, string>>;
   }
-): Promise<EmailMessage | null> {
+): Promise<{ message: EmailMessage; templateKey: string } | null> {
   const [contact] = await deps.db
     .select({
       status: registration.status,
@@ -192,9 +197,12 @@ export async function familyContactEmail(
   };
   const text = renderTemplate(template.body, rendered);
   return {
-    to,
-    subject: oneLineSubject(renderTemplate(template.subject ?? "", rendered)),
-    text,
-    html: renderEmailHtml(text),
+    message: {
+      to,
+      subject: oneLineSubject(renderTemplate(template.subject ?? "", rendered)),
+      text,
+      html: renderEmailHtml(text),
+    },
+    templateKey: route.templateKey,
   };
 }

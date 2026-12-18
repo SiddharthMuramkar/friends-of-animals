@@ -1,4 +1,4 @@
-import { and, asc, eq, not } from "drizzle-orm";
+import { and, eq, not } from "drizzle-orm";
 import type { FieldCipher } from "../../crypto/field-cipher";
 import type { AppDb } from "../../db/app-db";
 import {
@@ -6,7 +6,6 @@ import {
   entry,
   institution,
   institutionRegistration,
-  messageRoute,
   participantProfile,
   registration,
   resultAward,
@@ -18,10 +17,7 @@ import { participationWithdrawn } from "../consent/participation-withdrawal";
 import { guardianLinksByProfile } from "../guardians/participant-audience";
 import { isAdultAt } from "../participants/domain/age";
 import { parseIsoDate } from "../registration/domain/calendar-date";
-import {
-  FAMILY_AUDIENCE,
-  familyContactEmail,
-} from "../registration/confirmation-message";
+import { familyContactEmail } from "../registration/confirmation-message";
 import { PROFILE_PURPOSE } from "../registration/student-profile";
 import type { AwardBand } from "../competitions/domain/award-schemes";
 
@@ -147,13 +143,18 @@ export async function sendFamilyPrize(
     (!row.guardianName || !row.guardianEmail)
   )
     return;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId: delivery.payload.registrationId,
     sendWhile: (s) => s === "confirmed",
     values: () => prizeValues(deps.db, delivery.payload),
   });
-  if (message) await deps.email.send(message, { deliveryId: delivery.id });
+  if (rendered) {
+    await deps.email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
+  }
 }
 
 type ResultsParticipantPayload =
@@ -274,30 +275,17 @@ export async function sendFamilyResultsPublished(
   ) {
     return;
   }
-  const [route] = await deps.db
-    .select({ templateKey: messageRoute.templateKey })
-    .from(messageRoute)
-    .where(
-      and(
-        eq(messageRoute.eventType, delivery.eventType),
-        eq(messageRoute.audience, FAMILY_AUDIENCE),
-        eq(messageRoute.enabled, true)
-      )
-    )
-    .orderBy(asc(messageRoute.createdAt))
-    .limit(1);
-  if (!route) return;
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId: delivery.payload.registrationId,
     sendWhile: (s) => s === "confirmed",
     values: () => resultsParticipantValues(deps.db, delivery.payload),
   });
-  if (!message) return;
+  if (!rendered) return;
   try {
-    await deps.email.send(message, {
+    await deps.email.send(rendered.message, {
       deliveryId: delivery.id,
-      templateKey: route.templateKey,
+      templateKey: rendered.templateKey,
     });
   } catch (error) {
     if (error instanceof EmailTemplateNotAllowedError) return;

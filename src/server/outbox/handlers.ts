@@ -57,6 +57,7 @@ import { sendCoordinatorInvitation } from "../modules/institutions/coordinators/
 import type { AppEnv } from "../../lib/site";
 import { deliverConsentLink } from "../modules/consent-links/delivery";
 import { dispatchEvent } from "../modules/notifications/dispatch";
+import type { FileProcessingConfig } from "../modules/files/domain/capabilities";
 import { uploadKeyFor } from "../modules/files/domain/storage-key";
 import { processImageAsset } from "../modules/files/process-image";
 import { processPdfAsset } from "../modules/files/process-pdf";
@@ -148,6 +149,8 @@ export type OutboxDeps = {
   deleteWorkOSIdentity?: IdentityErasure["deleteIdentity"];
   workosIdentityDirectory?: WorkOSIdentityDirectory;
   email: EmailSender;
+  /** Whether the active environment and RESEND_EMAIL_SCOPE can deliver general application email. */
+  emailReady?: boolean | undefined;
   sms: SmsSender;
   /** Runtime settings, such as whether messages may go by SMS. */
   settings: Settings;
@@ -165,7 +168,7 @@ export type OutboxDeps = {
   auth: { baseUrl?: string | undefined };
   storage: ObjectStorage;
   /** Null prefix for a legacy preview database with no storage namespace. */
-  files: { bucket: string; keyPrefix: string | null };
+  files: FileProcessingConfig & { bucket: string; keyPrefix: string | null };
   scanner: MalwareScanner;
   /** Used only by the media queue's handlers, in worker-media. */
   media: MediaProcessor;

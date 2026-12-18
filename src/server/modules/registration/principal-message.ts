@@ -93,11 +93,14 @@ export async function notifyPrincipal(
     reference: row.reference,
     coordinator: row.registeredByName ?? t("someone"),
   };
-  await deps.email.send({
-    to: principalAddress,
-    subject: t("subject", principalValues),
-    text: t("email", principalValues),
-  });
+  await deps.email.send(
+    {
+      to: principalAddress,
+      subject: t("subject", principalValues),
+      text: t("email", principalValues),
+    },
+    { templateKey: "registration.principal_notice" }
+  );
   sent.add(normaliseEmailAddress(principalAddress));
 
   const institutionUsers = await deps.db
@@ -139,10 +142,13 @@ export async function notifyPrincipal(
       reference: row.reference,
       coordinator: row.registeredByName ?? tc("someone"),
     };
-    await deps.email.send({
-      to: recipient.email,
-      subject: tc("subject", coordinatorValues),
-      text: tc("email", coordinatorValues),
-    });
+    await deps.email.send(
+      {
+        to: recipient.email,
+        subject: tc("subject", coordinatorValues),
+        text: tc("email", coordinatorValues),
+      },
+      { templateKey: "registration.coordinator_notice" }
+    );
   }
 }

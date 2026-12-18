@@ -125,29 +125,67 @@ describe("signed-form queue and dashboard", () => {
     });
   });
 
-  it("keeps the workflow dormant with the production configuration", async () => {
+  it("keeps the workflow dormant in production by default and opens it when consent_uploads is enabled", async () => {
     const { h, school, formScope, target } = await formWorld();
-    const app = createApp({
+    const reviewer = await signInReviewer(h);
+    for (const files of [
+      { ...h.deps.files, appEnv: "production" as const },
+      {
+        ...h.deps.files,
+        appEnv: "production" as const,
+        processing: { storage: true, steps: ["scan"] as const },
+      },
+      {
+        ...h.deps.files,
+        appEnv: "production" as const,
+        processing: {
+          storage: false,
+          steps: ["scan", "consent_uploads"] as const,
+        },
+      },
+    ]) {
+      const app = createApp({
+        ...h.deps,
+        appEnv: "production",
+        files,
+      });
+      const coordinator = app.as(school.coordinator.actor);
+      const staff = app.as(reviewer.actor);
+      expect(
+        await coordinator.requestConsentFormUpload({ ...target, ...UPLOAD })
+      ).toEqual({ ok: false, error: "unavailable" });
+      expect(
+        await coordinator.listSignedFormsForRegistration(formScope)
+      ).toEqual({ ok: false, error: "unavailable" });
+      expect(await coordinator.declareParticipation(formScope)).toEqual({
+        ok: false,
+        error: "unavailable",
+      });
+      expect(
+        await staff.listConsentFormsForReview({ status: "pending_review" })
+      ).toEqual({ ok: false, error: "unavailable" });
+    }
+    expect(await h.db.select().from(fileAsset)).toEqual([]);
+
+    const activeApp = createApp({
       ...h.deps,
       appEnv: "production",
-      files: { ...h.deps.files, appEnv: "production" },
-    });
-    const coordinator = app.as(school.coordinator.actor);
-    const staff = app.as((await signInReviewer(h)).actor);
-    expect(
-      await coordinator.requestConsentFormUpload({ ...target, ...UPLOAD })
-    ).toEqual({ ok: false, error: "unavailable" });
-    expect(await coordinator.listSignedFormsForRegistration(formScope)).toEqual(
-      { ok: false, error: "unavailable" }
-    );
-    expect(await coordinator.declareParticipation(formScope)).toEqual({
-      ok: false,
-      error: "unavailable",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "consent_uploads"] },
+      },
     });
     expect(
-      await staff.listConsentFormsForReview({ status: "pending_review" })
-    ).toEqual({ ok: false, error: "unavailable" });
-    expect(await h.db.select().from(fileAsset)).toEqual([]);
+      await activeApp
+        .as(school.coordinator.actor)
+        .requestConsentFormUpload({ ...target, ...UPLOAD })
+    ).toMatchObject({ ok: true });
+    expect(
+      await activeApp
+        .as(reviewer.actor)
+        .listConsentFormsForReview({ status: "pending_review" })
+    ).toMatchObject({ ok: true });
   });
 
   it("keeps a pending form withdrawable after the enrolment ends without offering another upload", async () => {

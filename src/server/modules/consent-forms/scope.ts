@@ -14,7 +14,7 @@ import type { UseCaseContext } from "../../use-cases";
 import { competitionSetup } from "../consent/child-consent";
 import { offeredPurposes } from "../consent/domain/guardian-purposes";
 import { isPublicPurpose } from "../consent/domain/public-use";
-import { isFilePurposeAvailable } from "../files/domain/purposes";
+import { canUpload } from "../files/domain/capabilities";
 import { childDateOfBirth } from "../guardians/child-view";
 import { institutionResource } from "../institutions/coordinators/policy";
 import { isAdultAt } from "../participants/domain/age";
@@ -28,9 +28,9 @@ export const targetInput = schoolScopeInput.extend({
   studentId: z.uuid(),
 });
 
-/** and keep paper collection dormant in production.*/
+/** Paper consent collection stays dormant in production unless consent_uploads is enabled. */
 export function consentFormsAvailable(ctx: Pick<UseCaseContext, "files">) {
-  return isFilePurposeAvailable("consent_form", ctx.files.appEnv);
+  return canUpload(ctx.files, "consent_form");
 }
 
 type CoordinatorAction =

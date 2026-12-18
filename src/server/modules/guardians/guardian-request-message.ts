@@ -68,7 +68,8 @@ export async function sendGuardianRequest(
   ) {
     return;
   }
-  if (!emailSenderReady(deps.appEnv)) throw new EmailNotConfiguredError();
+  const ready = deps.emailReady ?? emailSenderReady(deps.appEnv);
+  if (!ready) throw new EmailNotConfiguredError();
   if (!(await guardianFlowsActive(deps.db, deps.appEnv))) return;
   if (!deps.auth.baseUrl) {
     // Thrown, so the outbox retries once the worker has APP_URL.
@@ -92,9 +93,12 @@ export async function sendGuardianRequest(
       formats.dateTime.longDateTime
     ).format(row.expiresAt),
   };
-  await deps.email.send({
-    to: contact.address,
-    subject: t("subject"),
-    text: t("email", values),
-  });
+  await deps.email.send(
+    {
+      to: contact.address,
+      subject: t("subject"),
+      text: t("email", values),
+    },
+    { templateKey: "guardian.guardian_request" }
+  );
 }

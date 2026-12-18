@@ -422,12 +422,11 @@ describe("filesConfigFor", () => {
     });
   });
 
-  it("keeps production's prefix but has no active bucket or public asset URL", () => {
+  it("keeps production's prefix, stays fail-closed by default, and honors PUBLIC_ASSET_BASE_URL when set", () => {
     expect(
       filesConfigFor({
         APP_ENV: "production",
         ...R2,
-        PUBLIC_ASSET_BASE_URL: "https://assets.example.test",
       })
     ).toEqual({
       appEnv: "production",
@@ -440,12 +439,29 @@ describe("filesConfigFor", () => {
       filesConfigFor({
         APP_ENV: "production",
         ...R2,
-        FILE_PROCESSING: ["scan"],
+        PUBLIC_ASSET_BASE_URL: "https://assets.example.test",
+      })
+    ).toEqual({
+      appEnv: "production",
+      bucket: "unconfigured",
+      keyPrefix: "",
+      publicBaseUrl: "https://assets.example.test/",
+      processing: { storage: true, steps: [] },
+    });
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan", "images", "stamping", "consent_uploads"],
+        PUBLIC_ASSET_BASE_URL: "https://assets.example.test/",
       })
     ).toMatchObject({
       bucket: R2.R2_BUCKET,
-      processing: { storage: true, steps: ["scan"] },
-      publicBaseUrl: null,
+      processing: {
+        storage: true,
+        steps: ["scan", "images", "stamping", "consent_uploads"],
+      },
+      publicBaseUrl: "https://assets.example.test/",
     });
   });
 

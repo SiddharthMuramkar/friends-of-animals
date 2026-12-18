@@ -154,20 +154,22 @@ export async function requestGuardianWithdrawalCode(
     throw error;
   }
 
-  // Sent now, not through the outbox: a code is useful only
-  // while the guardian waits, like a guardian's phone code. It names no
-  // template: production never sends it (`ctx.emailReady` is false there
-  //  approves it), and production's sender refuses any send
-  // without an approved template.
+  // Sent now, not through the outbox: a code is useful only while the guardian
+  // waits, like a guardian's verification code. Production permits this only
+  // once `RESEND_EMAIL_SCOPE` covers `"contests"` (checked above via
+  // `ctx.emailReady` and enforced by `emailSenderFor`).
   try {
-    await ctx.email.send({
-      to: email,
-      subject: oneLineSubject(codeWords("subject")),
-      text: codeWords("text", {
-        code,
-        expiresAt: codeExpiryFormat.format(codeExpiresAt),
-      }),
-    });
+    await ctx.email.send(
+      {
+        to: email,
+        subject: oneLineSubject(codeWords("subject")),
+        text: codeWords("text", {
+          code,
+          expiresAt: codeExpiryFormat.format(codeExpiresAt),
+        }),
+      },
+      { templateKey: "guardian_withdrawal.verification_code" }
+    );
   } catch {
     // Providers can include the recipient in their error; say only what.
     ctx.errors.report(

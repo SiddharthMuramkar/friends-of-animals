@@ -181,7 +181,7 @@ export const PURPOSE_RULES = {
   consent_form: {
     contentTypes: ["application/pdf", "image/jpeg", "image/png"],
     maxBytes: 10 * MiB,
-    environments: "non_production",
+    environments: "all",
     directUpload: false,
   },
   /**

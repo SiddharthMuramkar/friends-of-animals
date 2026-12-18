@@ -37,7 +37,11 @@ import { smsSenderFor } from "./ports/sms-sender-for";
 import type { SettingKey, SettingValue, Settings } from "./ports/settings";
 import { databaseSettings } from "./modules/settings/read";
 import type { EmailSender } from "./ports/email";
-import { emailSenderFor, emailSenderReady } from "./ports/email-sender-for";
+import {
+  emailSenderFor,
+  emailSenderReady,
+  type ResendSettings,
+} from "./ports/email-sender-for";
 import { captureEmailSender } from "./ports/email-capture";
 import type { IdentityProvider } from "./ports/identity-provider";
 import { fakeIdentityProvider } from "./ports/identity-provider-fake";
@@ -160,10 +164,9 @@ export function filesConfigFor(
       canProcess(processing, "uploads") ? env : { APP_ENV: env.APP_ENV }
     ),
     keyPrefix: storagePrefixFor(env),
-    publicBaseUrl:
-      env.APP_ENV !== "production" && env.PUBLIC_ASSET_BASE_URL
-        ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
-        : null,
+    publicBaseUrl: env.PUBLIC_ASSET_BASE_URL
+      ? env.PUBLIC_ASSET_BASE_URL.replace(/\/*$/, "/")
+      : null,
   };
 }
 
@@ -248,7 +251,10 @@ function localIdentityProvider(googleEmail?: string): IdentityProvider {
     server[LOCAL_IDENTITY] = fakeIdentityProvider({
       now: () => systemClock.now(),
       accessTokenLifetimeMs: SESSION_LIFETIME_DAYS * 24 * 60 * 60 * 1000,
-      captureCode: (to, code) => mailbox.send(codeEmail(to, code, 10)),
+      captureCode: (to, code) =>
+        mailbox.send(codeEmail(to, code, 10), {
+          templateKey: "identity.sign_in_code",
+        }),
       ...(googleEmail ? { googleEmail } : {}),
     });
   }
@@ -263,7 +269,13 @@ export function productionDeps(): Deps {
     const config = env();
     const sandbox = sandboxMediaEnvSchema.safeParse(process.env);
     const secret = config.FOA_AUTH_SECRET ?? DEVELOPMENT_AUTH_SECRET;
-    const emailReady = emailSenderReady(config.APP_ENV);
+    const resend: ResendSettings = {
+      apiKey: config.RESEND_API_KEY,
+      replyTo: config.RESEND_REPLY_TO,
+      from: config.RESEND_FROM,
+      scope: config.RESEND_EMAIL_SCOPE,
+    };
+    const emailReady = emailSenderReady(config.APP_ENV, resend);
     const useGoogleFixture =
       config.APP_ENV === "local" &&
       Boolean(config.CAPTURE_MAILBOX_TOKEN) &&
@@ -283,11 +295,7 @@ export function productionDeps(): Deps {
       appEnv: config.APP_ENV,
       db,
       clock: systemClock,
-      email: emailSenderFor(
-        config.APP_ENV,
-        { db, clock: systemClock },
-        { apiKey: config.RESEND_API_KEY, replyTo: config.RESEND_REPLY_TO }
-      ),
+      email: emailSenderFor(config.APP_ENV, { db, clock: systemClock }, resend),
       emailReady,
       sms: smsSenderFor(
         config.APP_ENV,

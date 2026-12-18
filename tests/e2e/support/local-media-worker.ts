@@ -59,7 +59,7 @@ const deps: OutboxDeps = {
   scanner: unconfiguredScanner,
   payments: fallbackPaymentGateway({ db, clock: systemClock, appEnv: "local" }),
   storage: storageFor({ APP_ENV: "local", APP_URL: baseUrl }),
-  files: seedFilesLocation(),
+  files: { appEnv: "local", ...seedFilesLocation() },
   media: {
     ...sharpMediaProcessor(),
     ...ffmpegVideoProcessor(),

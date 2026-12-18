@@ -43,9 +43,12 @@ export async function sendJudgeInvitation(
     judgeInvitationPath(token),
     deps.auth.baseUrl
   ).toString();
-  await deps.email.send({
-    to: deps.cipher.decrypt(JUDGE_EMAIL, row.invitation.emailCiphertext),
-    subject: t("subject", { round: row.round }),
-    text: t("text", { round: row.round, link }),
-  });
+  await deps.email.send(
+    {
+      to: deps.cipher.decrypt(JUDGE_EMAIL, row.invitation.emailCiphertext),
+      subject: t("subject", { round: row.round }),
+      text: t("text", { round: row.round, link }),
+    },
+    { templateKey: "judging.invitation" }
+  );
 }

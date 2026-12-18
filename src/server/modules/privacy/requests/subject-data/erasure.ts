@@ -1388,12 +1388,15 @@ async function sendErasedNotice(
       ...(await requestValues(deps.db, requestId)),
     };
     const text = renderTemplate(template.body, values);
-    await (deps.email as EmailSender).send({
-      to: to.email,
-      subject: renderTemplate(template.subject, values),
-      text,
-      html: renderEmailHtml(text),
-    });
+    await (deps.email as EmailSender).send(
+      {
+        to: to.email,
+        subject: renderTemplate(template.subject, values),
+        text,
+        html: renderEmailHtml(text),
+      },
+      { templateKey: "privacy_request.erased" }
+    );
   } catch (error) {
     deps.errors?.report(error, {
       where: "privacy.execute_erasure",

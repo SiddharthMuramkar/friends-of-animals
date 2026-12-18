@@ -21,3 +21,17 @@ Every branch and worktree lives as a direct child of `.claude/worktrees/<dir>`, 
   - New branch: `git worktree add -b <branch> .claude/worktrees/<dir> <base>`
   - Existing branch: `git worktree add .claude/worktrees/<dir> <branch>`
 - Clean up from the primary repository root once merged: `git worktree remove .claude/worktrees/<dir>` and delete the merged local branch.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues (`SiddharthMuramkar/friends-of-animals`), managed via the `gh` CLI with native sub-issues and issue dependencies. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Canonical 5-role triage label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context repo (`GLOSSARY.md` and `docs/adr/` at the repo root when present). See `docs/agents/domain.md`.

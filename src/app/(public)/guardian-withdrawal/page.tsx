@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { buildEnv } from "@/env";
 import { as, currentActor } from "@/server/app";
-import { emailSenderReady } from "@/server/ports/email-sender-for";
+import { emailScopeCovers } from "@/server/ports/email-sender-for";
 
 import { OfflineWithdrawal } from "./_components/contact-help";
 import {
@@ -31,17 +31,23 @@ type Props = PageProps<"/guardian-withdrawal">;
 /**
  * A guardian withdraws a school child's participation, or public display
  * consent they gave by link, with an emailed code and no account.
- * Where codes can't be emailed (production until) it shows FOA's
- * contact facts, as the static shell does there.
+ * The prerendered static shell follows `RESEND_EMAIL_SCOPE` (default closed in
+ * production), while `<Withdrawal>` verifies full `emailReady` (credentials +
+ * scope) at runtime and falls back to FOA's contact facts when unavailable.
  */
 export default async function Page({ searchParams }: Props) {
   const t = await getTranslations("guardianConsent.withdrawal");
+  const build = buildEnv();
   return (
     <Section hue="teal" tone="tint" width="prose" className="pt-10 sm:pt-14">
       <PageHeader tile="teal" title={t("title")} />
       <Suspense
         fallback={
-          emailSenderReady(buildEnv().APP_ENV) ? (
+          emailScopeCovers(
+            build.APP_ENV,
+            build.RESEND_EMAIL_SCOPE,
+            "contests"
+          ) ? (
             <output className="mt-8 block min-h-svh">
               <span className="sr-only">{t("online.loading")}</span>
               <span aria-hidden="true" className="grid gap-6">

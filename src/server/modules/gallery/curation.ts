@@ -48,15 +48,15 @@ function reviewText(input: unknown) {
 }
 async function queueGalleryStamps(
   tx: AppDb,
-  ctx: Pick<UseCaseContext, "clock" | "appEnv">,
+  ctx: Pick<UseCaseContext, "clock" | "files">,
   fileId: string
 ) {
-  const full = await queueStamp(tx, ctx.clock, ctx.appEnv, {
+  const full = await queueStamp(tx, ctx.clock, ctx.files, {
     fileId,
     variant: "gallery",
   });
   if (full === "unavailable") return full;
-  const small = await queueStamp(tx, ctx.clock, ctx.appEnv, {
+  const small = await queueStamp(tx, ctx.clock, ctx.files, {
     fileId,
     variant: "gallery_thumb",
   });

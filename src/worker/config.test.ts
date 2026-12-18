@@ -30,15 +30,36 @@ describe("workerConfig", () => {
     });
   });
 
-  it("parses only known managed file steps", () => {
+  it("parses only known managed file steps and enforces prerequisite invariants", () => {
     const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
     expect(
       workerConfig({ ...base, FILE_PROCESSING: " scan,images,scan" })
         .fileProcessing
     ).toEqual(["scan", "images"]);
-    expect(() => workerConfig({ ...base, FILE_PROCESSING: "stamp" })).toThrow(
-      /FILE_PROCESSING/
-    );
+    expect(
+      workerConfig({
+        ...base,
+        FILE_PROCESSING: "scan, images, stamping, consent_uploads",
+      }).fileProcessing
+    ).toEqual(["scan", "images", "stamping", "consent_uploads"]);
+    expect(
+      workerConfig({ ...base, FILE_PROCESSING: "scan,consent_uploads" })
+        .fileProcessing
+    ).toEqual(["scan", "consent_uploads"]);
+    for (const bad of [
+      "stamp",
+      "video",
+      "essay_pdf",
+      "images",
+      "consent_uploads",
+      "stamping",
+      "scan,stamping",
+      "images,stamping",
+    ]) {
+      expect(() => workerConfig({ ...base, FILE_PROCESSING: bad })).toThrow(
+        /FILE_PROCESSING/
+      );
+    }
   });
 
   it("leaves Sandbox Scan disabled without an approved snapshot and isolates it to media", () => {
@@ -100,9 +121,51 @@ describe("workerConfig", () => {
       replyTo: resend.RESEND_REPLY_TO,
     });
     expect(workerConfig(base).resend).toBeUndefined();
+    expect(
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "donations" }).resend
+    ).toBeUndefined();
+    expect(
+      workerConfig({
+        ...base,
+        ...resend,
+        RESEND_FROM: "Friends of Animals <contests@friendsofanimals.tech>",
+        RESEND_EMAIL_SCOPE: "contests",
+      }).resend
+    ).toEqual({
+      apiKey: resend.RESEND_API_KEY,
+      replyTo: resend.RESEND_REPLY_TO,
+      from: "Friends of Animals <contests@friendsofanimals.tech>",
+      scope: "contests",
+    });
+    expect(
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "contests" }).resend
+    ).toEqual({ scope: "contests" });
     expect(() =>
       workerConfig({ ...base, RESEND_API_KEY: resend.RESEND_API_KEY })
     ).toThrow(/RESEND_REPLY_TO is not set/);
+    expect(() =>
+      workerConfig({ ...base, RESEND_EMAIL_SCOPE: "unknown" })
+    ).toThrow(/RESEND_EMAIL_SCOPE/);
+    expect(() =>
+      workerConfig({
+        ...base,
+        RESEND_FROM: "Bad\r\nHeader <leaked@example.org>",
+      })
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.stringMatching(/RESEND_FROM/),
+      })
+    );
+    expect(() =>
+      workerConfig({
+        ...base,
+        RESEND_FROM: "Bad\r\nHeader <leaked@example.org>",
+      })
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining("leaked@example.org"),
+      })
+    );
   });
 
   it("reads Razorpay's keys for refunds, all three or none", () => {

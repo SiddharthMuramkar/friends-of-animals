@@ -188,13 +188,13 @@ export async function sendCancellationToFamily(
     throw uncertain;
   }
 
-  const message = await familyContactEmail(deps, {
+  const rendered = await familyContactEmail(deps, {
     eventType: delivery.eventType,
     registrationId: delivery.payload.registrationId,
     sendWhile: () => true,
     values: () => cancellationValues(deps.db, delivery.payload),
   });
-  if (!message) return;
+  if (!rendered) return;
 
   const [reserved] = await db
     .insert(competitionCancellationEmail)
@@ -204,7 +204,10 @@ export async function sendCancellationToFamily(
   if (!reserved) throw uncertain;
 
   try {
-    await email.send(message, { deliveryId: delivery.id });
+    await email.send(rendered.message, {
+      deliveryId: delivery.id,
+      templateKey: rendered.templateKey,
+    });
   } catch (error) {
     if (!(error instanceof EmailNotSentError)) throw uncertain;
     // A verified rejection is safe to send again on the relay's retry.

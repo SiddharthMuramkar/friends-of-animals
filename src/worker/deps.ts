@@ -13,7 +13,10 @@ import {
 } from "../server/modules/files/domain/storage-key";
 import { databaseSettings } from "../server/modules/settings/read";
 import type { OutboxDeps } from "../server/outbox/handlers";
-import { emailSenderFor } from "../server/ports/email-sender-for";
+import {
+  emailSenderFor,
+  emailSenderReady,
+} from "../server/ports/email-sender-for";
 import { unconfiguredMedia, type MediaProcessor } from "../server/ports/media";
 import { paymentGatewayFor } from "../server/ports/payment-gateway-select";
 import { smsSenderFor } from "../server/ports/sms-sender-for";
@@ -93,6 +96,7 @@ export function workerOutboxDeps(
       config.resend ?? {},
       io.resendFetch
     ),
+    emailReady: emailSenderReady(config.appEnv, config.resend),
     sms: smsSenderFor(
       config.appEnv,
       { db, clock: io.clock },
@@ -105,6 +109,15 @@ export function workerOutboxDeps(
     auth: { baseUrl: config.siteUrl },
     storage: io.storage,
     files: {
+      appEnv: config.appEnv,
+      ...(config.appEnv === "production"
+        ? {
+            processing: {
+              storage: config.r2 !== undefined,
+              steps: config.fileProcessing ?? [],
+            },
+          }
+        : {}),
       bucket: storageBucketFor({
         APP_ENV: config.appEnv,
         R2_BUCKET: config.r2?.bucket,

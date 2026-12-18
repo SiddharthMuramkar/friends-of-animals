@@ -131,10 +131,15 @@ async function seedLocalAuctionImage(
       now,
     });
     return (
-      (await queueStamp(tx, clock, "local", {
-        fileId: input.assetId,
-        variant: "gallery",
-      })) === "queued"
+      (await queueStamp(
+        tx,
+        clock,
+        { appEnv: "local" },
+        {
+          fileId: input.assetId,
+          variant: "gallery",
+        }
+      )) === "queued"
     );
   });
   if (queued)
