@@ -2013,7 +2013,7 @@ describe("cancelCompetition", () => {
       .soft(
         institutions.competitions.map(({ slug, window }) => ({ slug, window }))
       )
-      .toEqual([{ slug: published.slug, window: "closed" }]);
+      .toEqual([{ slug: published.slug, window: "cancelled" }]);
     expect.soft(await coordinator.listJudgingGuides()).toEqual([
       {
         code: published.code,

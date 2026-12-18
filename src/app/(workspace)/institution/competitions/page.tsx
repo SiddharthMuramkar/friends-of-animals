@@ -84,6 +84,7 @@ const WINDOW_TONE = {
   open: "green",
   not_open_yet: "blue",
   closed: "neutral",
+  cancelled: "neutral",
 } as const satisfies Record<CompetitionWindow, string>;
 
 const param = (value: string | string[] | undefined) =>
@@ -196,11 +197,13 @@ async function CompetitionCard({
   const opens = when(competition.opensAt);
   const closes = when(competition.closesAt);
   const dates =
-    competition.window === "not_open_yet"
-      ? opens && t("opens", { date: opens })
-      : competition.window === "open"
-        ? closes && t("closes", { date: closes })
-        : closes && t("closedOn", { date: closes });
+    competition.window === "cancelled"
+      ? t("cancelled")
+      : competition.window === "not_open_yet"
+        ? opens && t("opens", { date: opens })
+        : competition.window === "open"
+          ? closes && t("closes", { date: closes })
+          : closes && t("closedOn", { date: closes });
   const headingId = `competition-${competition.id}`;
 
   return (

@@ -23,7 +23,9 @@ import {
 } from "./domain/registration-window";
 
 /** A listed competition is published, so never "unpublished". */
-export type CompetitionWindow = Exclude<RegistrationWindow, "unpublished">;
+export type CompetitionWindow =
+  | Exclude<RegistrationWindow, "unpublished">
+  | "cancelled";
 
 export type CompetitionForInstitution = {
   id: string;
@@ -52,13 +54,14 @@ const WINDOW_ORDER: Record<CompetitionWindow, number> = {
   open: 0,
   not_open_yet: 1,
   closed: 2,
+  cancelled: 3,
 };
 
 const time = (at: Date | null, missing: number) => at?.getTime() ?? missing;
 
 /**
- * Open ones first, then those still to open, soonest first; closed ones
- * last, the most recently closed first.
+ * Open ones first, then those still to open, soonest first; closed and
+ * cancelled ones last, the most recently closed first.
  */
 function byWindow(
   a: CompetitionForInstitution,
@@ -67,7 +70,7 @@ function byWindow(
   const rank = WINDOW_ORDER[a.window] - WINDOW_ORDER[b.window];
   if (rank !== 0) return rank;
   const when =
-    a.window === "closed"
+    a.window === "closed" || a.window === "cancelled"
       ? time(b.closesAt, 0) - time(a.closesAt, 0)
       : time(a.opensAt, Infinity) - time(b.opensAt, Infinity);
   return when || a.name.localeCompare(b.name, "en-IN");
@@ -149,10 +152,13 @@ export async function listCompetitionsForInstitution(
   const competitions = rows.flatMap((row): CompetitionForInstitution[] => {
     const opensAt = dateOf(row.id, "registration_opens");
     const closesAt = dateOf(row.id, "registration_closes");
-    const window = registrationWindow(
-      { status: row.status, registrationClosesAt: closesAt },
-      now
-    );
+    const window: CompetitionWindow | "unpublished" =
+      row.status === "cancelled"
+        ? "cancelled"
+        : registrationWindow(
+            { status: row.status, registrationClosesAt: closesAt },
+            now
+          );
     if (window === "unpublished") return [];
     const registered = registrations.find((r) => r.competitionId === row.id);
     return [

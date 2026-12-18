@@ -1,6 +1,8 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import type { Actor } from "@/server/actor";
+import { competition } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { signedInStaff } from "@/server/modules/institutions/testing";
 import { createHarness, type Harness } from "@/test/harness";
@@ -158,6 +160,56 @@ describe("listCompetitionsForInstitution", () => {
     expect(result.ok && result.competitions.map((each) => each.window)).toEqual(
       ["closed"]
     );
+  });
+
+  it("marks cancelled competitions as cancelled and sorts them after closed ones", async () => {
+    const h = await createHarness();
+    const { institution: x } = await seedInstitution(h);
+    const { actor } = await signInCoordinator(h, x.id);
+    const cancelled = await h.seed.competition({
+      status: "registration_open",
+      participation: "institutions",
+      code: "CANC27",
+      name: "Cancelled Ahead",
+      keyDates: {
+        registration_opens: "2027-01-10T09:00",
+        registration_closes: "2027-04-10T18:00",
+        submissions_close: "2027-04-20T18:00",
+        school_round_closes: "2027-05-01T18:00",
+      },
+    });
+    await h.db
+      .update(competition)
+      .set({
+        status: "cancelled",
+        cancelledAt: h.clock.now(),
+        cancelReason: "Cancelled for test",
+      })
+      .where(eq(competition.id, cancelled.id));
+    await h.seed.competition({
+      status: "registration_closed",
+      participation: "institutions",
+      code: "PAST26",
+      name: "Already Closed",
+      keyDates: {
+        registration_opens: "2026-10-01T09:00",
+        registration_closes: "2026-11-01T18:00",
+        submissions_close: "2026-11-10T18:00",
+        school_round_closes: "2026-11-20T18:00",
+      },
+    });
+
+    const result = await h
+      .as(actor)
+      .listCompetitionsForInstitution({ institutionId: x.id });
+
+    expect(
+      result.ok &&
+        result.competitions.map(({ code, window }) => ({ code, window }))
+    ).toEqual([
+      { code: "PAST26", window: "closed" },
+      { code: "CANC27", window: "cancelled" },
+    ]);
   });
 
   it.each(["pending_verification", "rejected", "suspended"] as const)(
