@@ -34,11 +34,17 @@ const MAX = Math.max(...RUBRIC.map((r) => r.weight));
  */
 export async function JudgingPath({
   compact = false,
+  showDefaultRubric = !compact,
   headingLevel = 2,
   className,
 }: {
   /** Path and promise only (home page). */
   compact?: boolean;
+  /**
+   * Show the generic default rubric weights. Competition pages pass false
+   * once a competition publishes its own judging criteria.
+   */
+  showDefaultRubric?: boolean;
   headingLevel?: HeadingLevel;
   className?: string;
 }) {
@@ -104,7 +110,7 @@ export async function JudgingPath({
         })}
       </ol>
 
-      {compact ? null : (
+      {showDefaultRubric ? (
         <div className="mt-10">
           <H
             level={sub(headingLevel)}
@@ -134,7 +140,7 @@ export async function JudgingPath({
             ))}
           </ul>
         </div>
-      )}
+      ) : null}
 
       <p className="mt-8 flex items-start gap-3 rounded-2xl border-2 border-border bg-surface p-4 font-semibold text-ink sm:p-5">
         <EyeOff aria-hidden="true" className="mt-0.5 size-6 shrink-0" />

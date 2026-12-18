@@ -533,7 +533,7 @@ export async function CompetitionDetail({
       </Section>
 
       <Section hue={HUE}>
-        <JudgingPath />
+        <JudgingPath showDefaultRubric={c.rubrics.length === 0} />
         {c.rubrics.length > 0 ? (
           <section
             aria-labelledby="judging-criteria-title"

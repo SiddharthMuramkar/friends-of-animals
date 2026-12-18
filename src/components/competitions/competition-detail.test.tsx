@@ -121,8 +121,13 @@ describe("<CompetitionDetail> judging criteria", () => {
     );
     expect(html).toContain("Judging criteria for Drawing");
     expect(html).toContain("Judging criteria for Painting");
-    // Static JudgingPath stays alongside it.
+    // Static JudgingPath keeps the path and blind-judging promise, but hides
+    // the generic default rubric once competition-specific rubrics are published.
     expect(text).toContain("How judging works");
+    expect(text).not.toContain("Theme and message");
+    expect(html).not.toContain(
+      'aria-label="Share of the score for each part of the judging guide"'
+    );
   });
 
   it("renders a single discipline rubric cleanly without extra grouping heading when only one discipline is offered", async () => {
@@ -154,6 +159,10 @@ describe("<CompetitionDetail> judging criteria", () => {
     expect(text).toContain("Clearly illustrates kindness.");
     expect(text).toContain("100%");
     expect(html).not.toContain('id="judging-criteria-DRAWING"');
+    expect(text).not.toContain("Theme and message");
+    expect(html).not.toContain(
+      'aria-label="Share of the score for each part of the judging guide"'
+    );
   });
 
   it("renders no judging criteria section when rubrics are empty, keeping static JudgingPath", async () => {
