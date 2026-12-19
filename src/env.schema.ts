@@ -408,6 +408,8 @@ export const FILE_PROCESSING_STEPS = [
   "images",
   "stamping",
   "consent_uploads",
+  "video",
+  "essay_pdf",
 ] as const;
 
 const fileProcessingStep = z.enum(FILE_PROCESSING_STEPS);
@@ -418,6 +420,8 @@ export type FileProcessingStep = z.infer<typeof fileProcessingStep>;
  * - `images` requires `scan`
  * - `consent_uploads` requires `scan`
  * - `stamping` requires `scan` and `images`
+ * - `video` requires `scan`
+ * - `essay_pdf` requires `scan`
  */
 export function fileProcessingDependencyErrors(
   steps: readonly FileProcessingStep[]
@@ -432,6 +436,12 @@ export function fileProcessingDependencyErrors(
   }
   if (set.has("stamping") && (!set.has("scan") || !set.has("images"))) {
     errors.push("stamping requires scan and images");
+  }
+  if (set.has("video") && !set.has("scan")) {
+    errors.push("video requires scan");
+  }
+  if (set.has("essay_pdf") && !set.has("scan")) {
+    errors.push("essay_pdf requires scan");
   }
   return errors;
 }
@@ -484,23 +494,34 @@ const cspVariables = {
 /** Where the scan job finds clamd; the worker parses it too. */
 export const scannerEnvSchema = z.object(scannerVariables);
 
+const sandboxRegionVariable = z
+  .enum(["sin1", "bom1"], { error: 'must be "sin1" or "bom1"' })
+  .optional();
+
+const sandboxSnapshotIdVariable = z
+  .string()
+  .regex(/^snap_[a-zA-Z0-9_-]+$/, {
+    error: "must be a Vercel Sandbox snapshot id (snap_...)",
+  })
+  .optional();
+
+/** Shared Sandbox media variables read by both the website capability check and the media worker. */
+const sandboxMediaSelectionVariables = {
+  SANDBOX_REGION: sandboxRegionVariable,
+  SANDBOX_MEDIA_SNAPSHOT_ID: sandboxSnapshotIdVariable,
+};
+
 /** Optional media-worker-only activation with a verified immutable snapshot. */
 export const sandboxMediaEnvSchema = z.object({
-  SANDBOX_REGION: z.enum(["sin1", "bom1"]).optional(),
-  SANDBOX_CLAMAV_SNAPSHOT_ID: z
-    .string()
-    .regex(/^snap_[a-zA-Z0-9_-]+$/)
-    .optional(),
+  ...sandboxMediaSelectionVariables,
+  SANDBOX_CLAMAV_SNAPSHOT_ID: sandboxSnapshotIdVariable,
   SANDBOX_CLAMAV_AUTO_REFRESH: z
     .enum(["true", "false"], {
       error: 'must be "true" or "false" (or unset)',
     })
     .default("false")
     .transform((value) => value === "true"),
-  SANDBOX_CERTIFICATE_SNAPSHOT_ID: z
-    .string()
-    .regex(/^snap_[a-zA-Z0-9_-]+$/)
-    .optional(),
+  SANDBOX_CERTIFICATE_SNAPSHOT_ID: sandboxSnapshotIdVariable,
 });
 
 export type ScannerEnv = z.output<typeof scannerEnvSchema>;
@@ -739,6 +760,51 @@ const diagnosticVariables = {
 };
 
 /**
+ * Hosted video (FFmpeg) and essay PDF (Poppler) processing in production
+ * requires an approved immutable media Sandbox snapshot in an approved region.
+ */
+function requireSandboxMediaSnapshotInProduction(
+  values: {
+    APP_ENV?: AppEnv | undefined;
+    FILE_PROCESSING: readonly FileProcessingStep[];
+    SANDBOX_REGION?: string | undefined;
+    SANDBOX_MEDIA_SNAPSHOT_ID?: string | undefined;
+  },
+  ctx: z.RefinementCtx<{
+    APP_ENV?: AppEnv | undefined;
+    FILE_PROCESSING: readonly FileProcessingStep[];
+    SANDBOX_REGION?: string | undefined;
+    SANDBOX_MEDIA_SNAPSHOT_ID?: string | undefined;
+  }>
+) {
+  if (values.APP_ENV !== "production") return;
+  const needsMediaSandbox =
+    values.FILE_PROCESSING.includes("video") ||
+    values.FILE_PROCESSING.includes("essay_pdf");
+  if (!needsMediaSandbox) return;
+  if (!values.SANDBOX_REGION) {
+    ctx.issues.push({
+      code: "custom",
+      path: ["SANDBOX_REGION"],
+      input: undefined,
+      message:
+        "SANDBOX_REGION is not set. Enabling video or essay_pdf in production " +
+        "requires an approved Sandbox region (sin1 or bom1).",
+    });
+  }
+  if (!values.SANDBOX_MEDIA_SNAPSHOT_ID) {
+    ctx.issues.push({
+      code: "custom",
+      path: ["SANDBOX_MEDIA_SNAPSHOT_ID"],
+      input: undefined,
+      message:
+        "SANDBOX_MEDIA_SNAPSHOT_ID is not set. Enabling video or essay_pdf in " +
+        "production requires an approved media Sandbox snapshot id (snap_...).",
+    });
+  }
+}
+
+/**
  * The app server's config, validated when the server starts
  * (src/instrumentation.ts). A missing required variable fails the start.
  */
@@ -757,6 +823,7 @@ export const envSchema = z
     ...secretVariables,
     ...storageVariables,
     ...fileProcessingVariables,
+    ...sandboxMediaSelectionVariables,
     ...offsiteCopyVariables,
     ...cspVariables,
     ...razorpayVariables,
@@ -774,6 +841,7 @@ export const envSchema = z
   .superRefine(requireWholeRazorpayConfig, always)
   .superRefine(requireWholeResendConfig, always)
   .superRefine(requireSentryInProduction, always)
+  .superRefine(requireSandboxMediaSnapshotInProduction, always)
   .superRefine((env, ctx) => {
     if (
       env.WORKOS_STAGING_RECIPIENTS !== undefined &&

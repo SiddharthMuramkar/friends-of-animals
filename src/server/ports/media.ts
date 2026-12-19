@@ -33,11 +33,28 @@ import type { SniffedImageType } from "../modules/files/domain/image-type";
 import type { VideoProbe } from "../modules/files/domain/video-probe";
 import type { SniffedVideoType } from "../modules/files/domain/video-sniff";
 
+export type SanitizedImageContentType =
+  | "image/jpeg"
+  | "image/png"
+  | "image/webp";
+
+export type SanitizedOriginal = {
+  /** Re-encoded original with orientation baked in and all metadata stripped. */
+  bytes: Uint8Array;
+  /** Stored MIME type of `bytes` (HEIC/HEIF originals are encoded as JPEG). */
+  contentType: SanitizedImageContentType;
+};
+
 export type MediaInput = {
   /** The whole original, as uploaded. */
   bytes: Uint8Array;
   /** The derived copies to make, each once. */
   kinds: readonly DerivativeKind[];
+  /**
+   * When true, also return an auto-oriented, metadata-stripped re-encoding
+   * of the original so the private stored object holds no EXIF/IPTC/XMP/GPS.
+   */
+  stripOriginal?: boolean;
 };
 
 export type MediaDerivative = PlannedDerivative & { bytes: Uint8Array };
@@ -53,6 +70,8 @@ export type MediaResult = {
   source: PixelSize & { orientation?: number };
   /** One per kind asked for, in that order. */
   derivatives: MediaDerivative[];
+  /** Present when `stripOriginal` was requested. */
+  sanitizedOriginal?: SanitizedOriginal;
 };
 
 export type VideoInput = {
