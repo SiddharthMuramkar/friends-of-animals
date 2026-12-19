@@ -117,3 +117,43 @@ describe("essay PDF derivatives", () => {
     ).toBe(`local/derived/${FILE_ID}/pdf_clean.pdf`);
   });
 });
+
+describe("private image sanitization routing (mediaJobFor)", () => {
+  it.each([
+    ["artwork_condition_photo", "image/jpeg"],
+    ["artwork_condition_photo", "image/png"],
+    ["artwork_condition_photo", "image/heic"],
+    ["artwork_condition_photo", "image/heif"],
+    ["artwork_condition_photo", " Image/JPEG "],
+    ["consent_form", "image/jpeg"],
+    ["consent_form", "image/png"],
+    ["offline_payment_proof", "image/jpeg"],
+    ["offline_payment_proof", "image/png"],
+    ["offline_payment_proof", "image/webp"],
+    ["offline_donation_proof", "image/jpeg"],
+    ["directory_document", "image/jpeg"],
+    ["directory_document", "image/png"],
+  ] as const)(
+    "queues an image job with no derivatives for %s (%s)",
+    (purpose, contentType) => {
+      expect(mediaJobFor({ purpose, contentType })).toBe("image");
+      expect(derivativeKindsFor({ purpose, contentType })).toEqual([]);
+    }
+  );
+
+  it.each([
+    ["consent_form", "application/pdf"],
+    ["offline_payment_proof", "application/pdf"],
+    ["offline_donation_proof", "application/pdf"],
+    ["directory_document", "application/pdf"],
+    ["certificate_pdf", "application/pdf"],
+    ["test_upload", "application/pdf"],
+    ["artwork_condition_photo", "application/pdf"],
+    ["consent_form", "image/gif"],
+  ] as const)(
+    "queues no image job for non-image or disallowed upload %s (%s)",
+    (purpose, contentType) => {
+      expect(mediaJobFor({ purpose, contentType })).toBeNull();
+    }
+  );
+});
