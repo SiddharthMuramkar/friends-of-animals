@@ -5,13 +5,25 @@ import { buttonStyles } from "@/components/site/button-link";
 import { cn } from "@/lib/utils";
 import { formatPublicCreditDetails } from "@/server/modules/consent/domain/public-credit";
 import type { PublicGalleryItem } from "@/server/modules/gallery";
+import { sanitizeEssayBody } from "@/server/rich-text/essay";
+
+function formatDuration(durationMs: number | null): string | null {
+  if (durationMs === null || !Number.isFinite(durationMs) || durationMs <= 0)
+    return null;
+  const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export async function ArtworkDetails({
   item,
   priority = false,
+  mode = "card",
 }: {
   item: PublicGalleryItem;
   priority?: boolean;
+  mode?: "card" | "detail";
 }) {
   const t = await getTranslations("gallery");
   const creditDetails = formatPublicCreditDetails(item.credit);
@@ -37,26 +49,148 @@ export async function ArtworkDetails({
           <p className="whitespace-pre-line">{item.story}</p>
         ) : null}
       </div>
-      <figure className="mt-5">
-        <picture>
-          <source media="(max-width: 639px)" srcSet={item.image.thumbnailUrl} />
-          <Image
-            src={item.image.url}
-            width={item.image.width}
-            height={item.image.height}
-            alt={t("artAlt", { title: item.title })}
-            unoptimized
-            loading={priority ? "eager" : "lazy"}
-            fetchPriority={priority ? "high" : "auto"}
-            className="h-auto w-full rounded-2xl border border-border"
-          />
-        </picture>
-        {item.image.sampleIllustration ? (
+      {item.mediaKind === "image" ? (
+        <figure className="mt-5">
+          <picture>
+            <source
+              media="(max-width: 639px)"
+              srcSet={item.image.thumbnailUrl}
+            />
+            <Image
+              src={item.image.url}
+              width={item.image.width}
+              height={item.image.height}
+              alt={t("artAlt", { title: item.title })}
+              unoptimized
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              className="h-auto w-full rounded-2xl border border-border"
+            />
+          </picture>
+          {item.image.sampleIllustration ? (
+            <figcaption className="mt-2 text-xs text-ink-muted">
+              {t("illustration")}
+            </figcaption>
+          ) : null}
+        </figure>
+      ) : null}
+      {item.mediaKind === "video" ? (
+        <figure className="mt-5">
+          {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- Participant contest videos have no uploaded caption tracks. */}
+          <video
+            controls
+            playsInline
+            preload="metadata"
+            poster={item.video.posterUrl}
+            width={item.video.width}
+            height={item.video.height}
+            aria-label={t("videoLabel", { title: item.title })}
+            className="h-auto max-h-[70vh] w-full rounded-2xl border border-border bg-ink"
+          >
+            <source src={item.video.url} type="video/mp4" />
+            {t("videoFallback")}
+          </video>
           <figcaption className="mt-2 text-xs text-ink-muted">
-            {t("illustration")}
+            {(() => {
+              const duration = formatDuration(item.video.durationMs);
+              return duration
+                ? `${t("mediaKinds.video")} · ${t("videoDuration", { duration })}`
+                : t("mediaKinds.video");
+            })()}
           </figcaption>
-        ) : null}
-      </figure>
+        </figure>
+      ) : null}
+      {item.mediaKind === "essay_pdf" ? (
+        mode === "detail" ? (
+          <ol className="mt-5 space-y-4">
+            {item.essayPdf.pages.map((page, index) => (
+              <li key={page.page}>
+                <figure>
+                  <Image
+                    src={page.url}
+                    width={page.width}
+                    height={page.height}
+                    alt={t("essayPdfPageAlt", {
+                      title: item.title,
+                      page: page.page,
+                      total: item.essayPdf.pageCount,
+                    })}
+                    unoptimized
+                    loading={priority && index === 0 ? "eager" : "lazy"}
+                    fetchPriority={priority && index === 0 ? "high" : "auto"}
+                    className="h-auto w-full rounded-2xl border border-border bg-background"
+                  />
+                  <figcaption className="mt-2 text-xs text-ink-muted">
+                    {t("essayPdfPageLabel", {
+                      page: page.page,
+                      total: item.essayPdf.pageCount,
+                    })}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ol>
+        ) : item.essayPdf.pages[0] ? (
+          <figure className="mt-5">
+            <Image
+              src={item.essayPdf.pages[0].url}
+              width={item.essayPdf.pages[0].width}
+              height={item.essayPdf.pages[0].height}
+              alt={t("essayPdfPageAlt", {
+                title: item.title,
+                page: 1,
+                total: item.essayPdf.pageCount,
+              })}
+              unoptimized
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              className="h-auto w-full rounded-2xl border border-border bg-background"
+            />
+            <figcaption className="mt-2 text-xs text-ink-muted">
+              {t("mediaKinds.essay_pdf")} ·{" "}
+              {t("essayPdfPages", { count: item.essayPdf.pageCount })}
+            </figcaption>
+          </figure>
+        ) : null
+      ) : null}
+      {item.mediaKind === "typed_essay" ? (
+        mode === "detail" ? (
+          <section
+            aria-label={t("essayTextLabel", { title: item.title })}
+            className="mt-5 rounded-2xl border border-border bg-background p-5 sm:p-6"
+          >
+            <div className="flex flex-col gap-3 leading-relaxed text-ink">
+              {sanitizeEssayBody(item.typedEssay.body).paragraphs.map(
+                (lines, paragraph) => (
+                  <p key={paragraph} className="wrap-anywhere">
+                    {lines.map((line, at) => (
+                      <span key={at}>
+                        {at > 0 ? <br /> : null}
+                        {line}
+                      </span>
+                    ))}
+                  </p>
+                )
+              )}
+            </div>
+            <p className="mt-4 text-xs text-ink-muted">
+              {t("mediaKinds.typed_essay")}
+            </p>
+          </section>
+        ) : (
+          <figure
+            aria-label={t("essayTextLabel", { title: item.title })}
+            className="mt-5 rounded-2xl border border-border bg-background p-4"
+          >
+            <p className="text-sm leading-relaxed text-ink wrap-anywhere">
+              {item.typedEssay.excerpt}
+            </p>
+            <figcaption className="mt-3 text-xs text-ink-muted">
+              {t("mediaKinds.typed_essay")}
+            </figcaption>
+          </figure>
+        )
+      ) : null}
     </>
   );
 }

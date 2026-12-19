@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { FakeErrorReporter } from "@/test/fakes/errors";
+import { bareJpeg } from "@/test/fakes/media";
 import { readMediaFixture } from "@/test/media-fixtures";
 import { essayPdf, fakeRasterPdf } from "@/test/pdf-fixtures";
 
@@ -79,6 +80,12 @@ vi.mock("@vercel/sandbox", () => {
       }
       if (cmd === "/usr/local/bin/foa-render-essay-pdf") {
         this.#files.set("/vercel/sandbox/clean.pdf", sdk.cleanPdf);
+        this.#files.set(
+          "/vercel/sandbox/pages.json",
+          new TextEncoder().encode(JSON.stringify({ count: 2 }))
+        );
+        this.#files.set("/vercel/sandbox/page-1.jpg", bareJpeg(900, 1200));
+        this.#files.set("/vercel/sandbox/page-2.jpg", bareJpeg(900, 1200));
         return { exitCode: 0, stdout: async () => "", stderr: async () => "" };
       }
       if (cmd === "stat") {
@@ -138,6 +145,10 @@ describe("Vercel Sandbox SDK transport boundary for media processors", () => {
 
       const pdfResult = await pdf.processPdf({ bytes: essayPdf() });
       expect(pdfResult.bytes).toEqual(sdk.cleanPdf);
+      expect(pdfResult.pages.map((p) => p.kind)).toEqual([
+        "pdf_page_1",
+        "pdf_page_2",
+      ]);
 
       expect(sdk.running).toBe(0);
       expect(sdk.created).toHaveLength(2);

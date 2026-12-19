@@ -1,8 +1,11 @@
 import { connection } from "next/server";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
+
+const POSITIVE_INT = /^[1-9]\d*$/;
+
 export async function GET(
-  _request: Request,
+  request: Request,
   ctx: RouteContext<"/api/admin/gallery/[itemId]/image">
 ) {
   await connection();
@@ -11,16 +14,48 @@ export async function GET(
     "X-Robots-Tag": "noindex",
     "X-Content-Type-Options": "nosniff",
   };
+  const params = new URL(request.url).searchParams;
+  const asset = params.get("asset");
+  const pageParam = params.get("page");
+  if (asset !== null && pageParam !== null) {
+    return new Response(null, { status: 404, headers });
+  }
+  if (asset !== null && asset !== "video" && asset !== "poster") {
+    return new Response(null, { status: 404, headers });
+  }
+  let page: number | undefined;
+  if (pageParam !== null) {
+    if (!POSITIVE_INT.test(pageParam)) {
+      return new Response(null, { status: 404, headers });
+    }
+    const parsed = Number(pageParam);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+      return new Response(null, { status: 404, headers });
+    }
+    page = parsed;
+  }
   try {
-    const image = await as(await currentActor()).readGalleryDraftImage({
+    const media = await as(await currentActor()).readGalleryDraftMedia({
       itemId: (await ctx.params).itemId,
+      ...(asset !== null ? { asset } : {}),
+      ...(page !== undefined ? { page } : {}),
     });
-    if (!image.ok) return new Response(null, { status: 404, headers });
-    return new Response(image.body, {
+    if (!media.ok) return new Response(null, { status: 404, headers });
+    if (media.kind === "redirect") {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          ...headers,
+          "Referrer-Policy": "no-referrer",
+          Location: media.url,
+        },
+      });
+    }
+    return new Response(media.body, {
       headers: {
         ...headers,
-        "Content-Type": image.contentType,
-        "Content-Length": String(image.sizeBytes),
+        "Content-Type": media.contentType,
+        "Content-Length": String(media.sizeBytes),
       },
     });
   } catch (error) {

@@ -13,8 +13,11 @@ import {
   getPublicGalleryItem,
   listPublicGallery,
   readGalleryImage,
+  readGalleryMedia,
   readGalleryDraftImage,
+  readGalleryDraftMedia,
   type GalleryFilters,
+  type GalleryMediaRequest,
 } from "./read";
 import {
   reportGalleryItem,
@@ -29,7 +32,11 @@ export {
   galleryPath,
   galleryMediaPath,
   galleryThumbnailPath,
+  galleryVideoPath,
+  galleryVideoPosterPath,
+  galleryPdfPagePath,
   type PublicGalleryItem,
+  type GalleryMediaResult,
 } from "./read";
 export const galleryUseCases = (ctx: UseCaseContext) => ({
   issueGalleryPlainProof: () => issueGalleryPlainProof(ctx),
@@ -58,6 +65,13 @@ export const galleryUseCases = (ctx: UseCaseContext) => ({
     getPublicGalleryItem(ctx, input),
   readGalleryDraftImage: (input: { itemId: string }) =>
     readGalleryDraftImage(ctx, input),
+  readGalleryDraftMedia: (input: {
+    itemId: string;
+    asset?: "video" | "poster";
+    page?: number;
+  }) => readGalleryDraftMedia(ctx, input),
   readGalleryImage: (input: { itemId: string; size?: "thumb" }) =>
     readGalleryImage(ctx, input),
+  readGalleryMedia: (input: GalleryMediaRequest) =>
+    readGalleryMedia(ctx, input),
 });

@@ -19,9 +19,10 @@ const inputStyles =
 export default async function Page({
   searchParams,
 }: PageProps<"/admin/gallery">) {
-  const [actor, t, query] = await Promise.all([
+  const [actor, t, tg, query] = await Promise.all([
     currentActor(),
     getTranslations("gallery.admin"),
+    getTranslations("gallery"),
     searchParams,
   ]);
   const loaded = await adminCall(
@@ -62,10 +63,11 @@ export default async function Page({
               >
                 <h3 className="text-h4 text-ink wrap-anywhere">{item.title}</h3>
                 <p className="mt-2 text-ink">
-                  {item.entryCode} · {t(`status.${item.status}`)}
+                  {item.entryCode} · {tg(`mediaKinds.${item.mediaKind}`)} ·{" "}
+                  {t(`status.${item.status}`)}
                 </p>
                 <p className="mt-2 text-sm text-ink">
-                  {t(item.stampReady ? "ready" : "pending")}
+                  {t(item.mediaReady ? "ready" : "pending")}
                 </p>
                 {item.credit ? (
                   <p className="mt-2">
@@ -74,7 +76,7 @@ export default async function Page({
                     })}
                   </p>
                 ) : null}
-                {item.stampReady ? (
+                {item.mediaReady && item.mediaKind === "image" ? (
                   <Image
                     src={`/api/admin/gallery/${item.itemId}/image`}
                     alt={item.title}
@@ -83,6 +85,51 @@ export default async function Page({
                     height={500}
                     className="mt-4 h-auto w-full rounded-xl"
                   />
+                ) : null}
+                {item.mediaReady && item.mediaKind === "video" ? (
+                  // oxlint-disable-next-line jsx-a11y/media-has-caption -- Participant contest videos have no uploaded caption tracks.
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={`/api/admin/gallery/${item.itemId}/image?asset=poster`}
+                    aria-label={tg("videoLabel", { title: item.title })}
+                    className="mt-4 h-auto max-h-96 w-full rounded-xl bg-ink"
+                  >
+                    <source
+                      src={`/api/admin/gallery/${item.itemId}/image?asset=video`}
+                      type="video/mp4"
+                    />
+                    {tg("videoFallback")}
+                  </video>
+                ) : null}
+                {item.mediaReady &&
+                item.mediaKind === "essay_pdf" &&
+                item.pageCount > 0 ? (
+                  <div className="mt-4 space-y-2">
+                    <Image
+                      src={`/api/admin/gallery/${item.itemId}/image?page=1`}
+                      alt={tg("essayPdfPageAlt", {
+                        title: item.title,
+                        page: 1,
+                        total: item.pageCount,
+                      })}
+                      unoptimized
+                      width={800}
+                      height={1100}
+                      className="h-auto w-full rounded-xl border border-border"
+                    />
+                    <p className="text-xs text-ink-muted">
+                      {tg("essayPdfPages", { count: item.pageCount })}
+                    </p>
+                  </div>
+                ) : null}
+                {item.mediaKind === "typed_essay" &&
+                item.status !== "draft" &&
+                item.essayExcerpt ? (
+                  <p className="mt-4 max-h-60 overflow-y-auto whitespace-pre-line rounded-xl border border-border bg-background p-3 text-sm text-ink wrap-anywhere">
+                    {item.essayExcerpt}
+                  </p>
                 ) : null}
                 {item.status === "draft" ? (
                   <>
@@ -113,6 +160,25 @@ export default async function Page({
                         className={inputStyles}
                         rows={4}
                       />
+                      {item.mediaKind === "typed_essay" ? (
+                        <>
+                          <label htmlFor={`essay-${item.itemId}`}>
+                            {t("essayExcerpt")}
+                          </label>
+                          <p className="text-xs text-ink-muted">
+                            {t("essayExcerptHint")}
+                          </p>
+                          <textarea
+                            id={`essay-${item.itemId}`}
+                            name="essayExcerpt"
+                            required
+                            maxLength={20000}
+                            defaultValue={item.essayExcerpt ?? ""}
+                            className={inputStyles}
+                            rows={8}
+                          />
+                        </>
+                      ) : null}
                       <label className="flex items-center gap-2">
                         <input
                           name="featured"
@@ -134,7 +200,7 @@ export default async function Page({
                     >
                       <button
                         disabled={
-                          !item.reviewed || !item.stampReady || !item.eligible
+                          !item.reviewed || !item.mediaReady || !item.eligible
                         }
                         className={buttonStyles()}
                       >
@@ -176,7 +242,12 @@ export default async function Page({
                 <h3 className="font-semibold wrap-anywhere">
                   {candidate.title}
                 </h3>
-                <p className="text-sm">{candidate.entryCode}</p>
+                <p className="text-sm">
+                  {candidate.entryCode}
+                  {candidate.mediaKind
+                    ? ` · ${tg(`mediaKinds.${candidate.mediaKind}`)}`
+                    : null}
+                </p>
                 {candidate.eligible ? (
                   <form
                     action={galleryAction.bind(null, "pick", candidate.entryId)}

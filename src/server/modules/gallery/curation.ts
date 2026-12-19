@@ -8,6 +8,11 @@ import {
   galleryReport,
   type GalleryItemRow,
 } from "../../db/schema";
+import {
+  ESSAY_MAX_CHARS,
+  essayBodyFromText,
+  essayBodyText,
+} from "../../rich-text/essay";
 import type { AppDb } from "../../db/app-db";
 import type { UseCaseContext } from "../../use-cases";
 import type { Role } from "../../access/domain/roles";
@@ -31,6 +36,10 @@ function reviewText(input: unknown) {
       title: z.string().max(2000),
       story: z.string().max(8000),
       featured: z.boolean(),
+      essayExcerpt: z
+        .string()
+        .max(ESSAY_MAX_CHARS * 2)
+        .optional(),
     })
     .safeParse(input);
   if (!parsed.success) return failure("invalid_input");
@@ -44,7 +53,13 @@ function reviewText(input: unknown) {
     return failure("title_too_long");
   if ([...segmenter.segment(story)].length > 500)
     return failure("story_too_long");
-  return { ok: true, title, story, featured: parsed.data.featured } as const;
+  return {
+    ok: true,
+    title,
+    story,
+    featured: parsed.data.featured,
+    essayExcerpt: parsed.data.essayExcerpt,
+  } as const;
 }
 async function queueGalleryStamps(
   tx: AppDb,
@@ -102,6 +117,7 @@ export async function listGalleryCandidates(
     result.push({
       ...row,
       eligible: source.eligible,
+      mediaKind: source.eligible ? source.media.mediaKind : null,
       reason: source.eligible ? null : source.reason,
       credit: source.eligible ? source.credit : null,
     });
@@ -124,14 +140,23 @@ export async function pickGalleryEntry(
       .for("update");
     if (prior && prior.status !== "unpublished")
       return failure("already_picked");
-    const stamp = await queueGalleryStamps(tx, ctx, source.fileId);
+    const stamp =
+      source.media.mediaKind === "image"
+        ? await queueGalleryStamps(tx, ctx, source.media.fileId)
+        : ("ready" as const);
     if (stamp === "unavailable") return failure("no_safe_image");
     const now = ctx.clock.now();
     const itemId = prior?.id ?? uuidv7(now);
+    const essayExcerpt =
+      source.media.mediaKind === "typed_essay"
+        ? essayBodyText(source.media.essay)
+        : null;
     const values = {
       entryId: input.entryId,
       consentEventId: source.consentEventId,
-      fileId: source.fileId,
+      fileId: source.media.fileId,
+      mediaKind: source.media.mediaKind,
+      essayExcerpt,
       status: "draft" as const,
       title: source.facts.entry.title,
       story: "",
@@ -149,15 +174,30 @@ export async function pickGalleryEntry(
       action: "gallery.picked",
       entity: { type: "gallery_item", id: itemId },
       before: prior ? { status: prior.status } : null,
-      after: { status: "draft", entryId: input.entryId },
+      after: {
+        status: "draft",
+        entryId: input.entryId,
+        mediaKind: source.media.mediaKind,
+      },
       actorRole: role,
     });
-    return { ok: true, itemId, stamp } as const;
+    return {
+      ok: true,
+      itemId,
+      mediaKind: source.media.mediaKind,
+      stamp,
+    } as const;
   });
 }
 export async function editGalleryItem(
   ctx: UseCaseContext,
-  input: { itemId: string; title: string; story: string; featured: boolean }
+  input: {
+    itemId: string;
+    title: string;
+    story: string;
+    featured: boolean;
+    essayExcerpt?: string;
+  }
 ) {
   const { role } = await authorize(ctx, "gallery.curate");
   const review = reviewText(input);
@@ -166,12 +206,30 @@ export async function editGalleryItem(
     const row = await lockedItem(tx, input.itemId);
     if (!row) return missing;
     if (row.status !== "draft") return failure("invalid_transition");
+    let nextExcerpt = row.essayExcerpt;
+    if (row.mediaKind === "typed_essay") {
+      if (review.essayExcerpt !== undefined) {
+        const sanitized = essayBodyFromText(review.essayExcerpt);
+        const text = essayBodyText(sanitized);
+        if (!text || text.length > ESSAY_MAX_CHARS)
+          return failure("essay_excerpt_invalid");
+        nextExcerpt = text;
+      } else if (
+        !nextExcerpt ||
+        essayBodyFromText(nextExcerpt).paragraphs.length === 0
+      ) {
+        return failure("essay_excerpt_invalid");
+      }
+    } else {
+      nextExcerpt = null;
+    }
     await tx
       .update(galleryItem)
       .set({
         title: review.title,
         story: review.story,
         featured: review.featured,
+        essayExcerpt: nextExcerpt,
         reviewed: true,
         updatedAt: ctx.clock.now(),
       })
@@ -180,7 +238,11 @@ export async function editGalleryItem(
       action: "gallery.edited",
       entity: { type: "gallery_item", id: row.id },
       before: { reviewed: row.reviewed },
-      after: { reviewed: true, featured: review.featured },
+      after: {
+        reviewed: true,
+        featured: review.featured,
+        mediaKind: row.mediaKind,
+      },
       actorRole: role,
     });
     return { ok: true } as const;
@@ -233,13 +295,23 @@ export async function publishGalleryItem(
     if (!source.eligible) return failure(source.reason);
     if (
       source.consentEventId !== row.consentEventId ||
-      source.fileId !== row.fileId
+      source.media.mediaKind !== row.mediaKind ||
+      source.media.fileId !== row.fileId
     )
       return failure("source_changed");
     if (!row.reviewed) return failure("review_required");
-    if (!source.image || !source.thumbnail) {
-      await queueGalleryStamps(tx, ctx, row.fileId);
-      return failure("stamp_pending");
+    if (source.media.mediaKind === "image") {
+      if (!source.media.image || !source.media.thumbnail) {
+        await queueGalleryStamps(tx, ctx, source.media.fileId);
+        return failure("stamp_pending");
+      }
+    } else if (source.media.mediaKind === "typed_essay") {
+      if (
+        !row.essayExcerpt ||
+        essayBodyFromText(row.essayExcerpt).paragraphs.length === 0
+      ) {
+        return failure("essay_excerpt_invalid");
+      }
     }
     const now = ctx.clock.now();
     await tx
@@ -250,7 +322,7 @@ export async function publishGalleryItem(
       action: "gallery.published",
       entity: { type: "gallery_item", id: row.id },
       before: { status: row.status },
-      after: { status: "published" },
+      after: { status: "published", mediaKind: row.mediaKind },
       actorRole: role,
     });
     return { ok: true } as const;
@@ -266,25 +338,40 @@ export async function listGalleryItemsForAdmin(ctx: UseCaseContext) {
   return Promise.all(
     rows.map(async ({ row, entryCode }) => {
       const source = await eligibleEntry(ctx, row.entryId);
+      const sourceMatches =
+        source.eligible &&
+        source.media.mediaKind === row.mediaKind &&
+        source.media.fileId === row.fileId;
+      const mediaReady =
+        sourceMatches &&
+        (source.media.mediaKind === "image"
+          ? Boolean(source.media.image && source.media.thumbnail)
+          : source.media.mediaKind === "typed_essay"
+            ? Boolean(
+                row.essayExcerpt &&
+                essayBodyFromText(row.essayExcerpt).paragraphs.length > 0
+              )
+            : true);
+      const pageCount =
+        sourceMatches && source.media.mediaKind === "essay_pdf"
+          ? source.media.pages.length
+          : 0;
       return {
         itemId: row.id,
         entryCode,
+        mediaKind: row.mediaKind,
         status: row.status,
         title: row.title,
         story: row.story,
+        essayExcerpt: row.essayExcerpt,
+        pageCount,
         featured: row.featured,
         reviewed: row.reviewed,
         reason: row.reason,
         credit: source.eligible ? source.credit : null,
-        stampReady:
-          source.eligible &&
-          !!source.image &&
-          !!source.thumbnail &&
-          source.fileId === row.fileId,
-        eligible:
-          source.eligible &&
-          source.consentEventId === row.consentEventId &&
-          source.fileId === row.fileId,
+        mediaReady,
+        stampReady: mediaReady,
+        eligible: sourceMatches && source.consentEventId === row.consentEventId,
       };
     })
   );
@@ -337,14 +424,23 @@ export async function restoreGalleryItem(
     const row = await lockedItem(tx, input.itemId);
     if (!row || row.status !== "hidden") return failure("invalid_transition");
     if (!source.eligible) return failure(source.reason);
-    const stamp = await queueGalleryStamps(tx, ctx, source.fileId);
+    const stamp =
+      source.media.mediaKind === "image"
+        ? await queueGalleryStamps(tx, ctx, source.media.fileId)
+        : ("ready" as const);
     if (stamp === "unavailable") return failure("no_safe_image");
+    const essayExcerpt =
+      source.media.mediaKind === "typed_essay"
+        ? essayBodyText(source.media.essay)
+        : null;
     await tx
       .update(galleryItem)
       .set({
         status: "draft",
         consentEventId: source.consentEventId,
-        fileId: source.fileId,
+        fileId: source.media.fileId,
+        mediaKind: source.media.mediaKind,
+        essayExcerpt,
         reviewed: false,
         reason: null,
         publishedAt: null,

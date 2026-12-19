@@ -23,9 +23,17 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { deflate } from "node:zlib";
 
+import sharp from "sharp";
+
+import {
+  fitInside,
+  PDF_PAGE_PREVIEW_CONTENT_TYPE,
+  PDF_PAGE_PREVIEW_MAX_EDGE,
+  pdfPageKind,
+} from "../modules/files/domain/derivatives";
 import { PURPOSE_RULES } from "../modules/files/domain/purposes";
 import { sniffContentType } from "../modules/files/domain/sniff";
-import { MediaError, type PdfProcessor } from "./media";
+import { MediaError, type PdfPageDerivative, type PdfProcessor } from "./media";
 
 // At 2,200 pixels on a Letter/A4 page, text remains readable (~190 dpi).
 // Rendering one extra page detects a document that exceeds the cap; never
@@ -238,11 +246,37 @@ export function popplerPdfProcessor(
           throw new MediaError("media_decode_failed");
         }
         const pdf = new RasterPdf(pages.length);
+        const previews: PdfPageDerivative[] = [];
         for (const [index, page] of pages.entries()) {
           const path = join(folder, page.name);
           if ((await stat(path)).size > MAX_PAGE_BYTES)
             throw new MediaError("pdf_too_large");
-          await pdf.page(index, pixelsOf(await readFile(path)));
+          const pagePixels = pixelsOf(await readFile(path));
+          await pdf.page(index, pagePixels);
+          const previewSize = fitInside(
+            { width: pagePixels.width, height: pagePixels.height },
+            PDF_PAGE_PREVIEW_MAX_EDGE
+          );
+          const previewBytes = await sharp(pagePixels.pixels, {
+            raw: {
+              width: pagePixels.width,
+              height: pagePixels.height,
+              channels: 3,
+            },
+          })
+            .resize(previewSize.width, previewSize.height, {
+              fit: "fill",
+            })
+            .jpeg({ quality: 82 })
+            .toBuffer();
+          previews.push({
+            kind: pdfPageKind(index + 1),
+            contentType: PDF_PAGE_PREVIEW_CONTENT_TYPE,
+            width: previewSize.width,
+            height: previewSize.height,
+            durationMs: null,
+            bytes: new Uint8Array(previewBytes),
+          });
         }
         return {
           kind: "pdf_clean",
@@ -251,6 +285,7 @@ export function popplerPdfProcessor(
           height: null,
           durationMs: null,
           bytes: pdf.finish(),
+          pages: previews,
         };
       } finally {
         await rm(folder, { recursive: true, force: true });

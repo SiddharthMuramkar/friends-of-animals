@@ -49,6 +49,33 @@ export type VideoDerivativeKind = keyof typeof VIDEO_DERIVATIVE_KINDS;
 export const PDF_DERIVATIVE_KIND = "pdf_clean" as const;
 export type PdfDerivativeKind = typeof PDF_DERIVATIVE_KIND;
 
+/** Long-edge ceiling in pixels for rendered essay PDF page preview JPEGs. */
+export const PDF_PAGE_PREVIEW_MAX_EDGE = 1400;
+export const PDF_PAGE_PREVIEW_CONTENT_TYPE = "image/jpeg" as const;
+
+/** One rendered page preview of an essay PDF (`pdf_page_1`, `pdf_page_2`, ...). */
+export type PdfPageDerivativeKind = `pdf_page_${number}`;
+
+const PDF_PAGE_KIND = /^pdf_page_([1-9]\d*)$/;
+
+/** Canonical derivative kind for 1-indexed essay PDF page `page`. */
+export function pdfPageKind(page: number): PdfPageDerivativeKind {
+  if (!Number.isInteger(page) || page < 1) {
+    throw new RangeError(
+      `PDF page number must be a positive whole number, got ${page}`
+    );
+  }
+  return `pdf_page_${page}`;
+}
+
+/** Parses a `pdf_page_<n>` derivative kind back to its 1-indexed page number. */
+export function parsePdfPageKind(kind: string): number | null {
+  const match = PDF_PAGE_KIND.exec(kind);
+  if (!match) return null;
+  const page = Number(match[1]);
+  return Number.isSafeInteger(page) && page >= 1 ? page : null;
+}
+
 /** Derivatives with a picture size, for the existing image/video viewers. */
 export type VisualDerivativeKind = DerivativeKind | VideoDerivativeKind;
 
@@ -56,6 +83,7 @@ export type VisualDerivativeKind = DerivativeKind | VideoDerivativeKind;
 export type StoredDerivativeKind =
   | VisualDerivativeKind
   | PdfDerivativeKind
+  | PdfPageDerivativeKind
   | StampedKind;
 
 /** Image/video kinds, for input checks for dimension-bearing viewers. */
@@ -73,6 +101,7 @@ export const STORED_DERIVATIVE_KINDS = [
 /** The file extension a derivative of `kind` is stored and served with. */
 export function derivativeExtension(kind: StoredDerivativeKind): string {
   if (kind === PDF_DERIVATIVE_KIND) return "pdf";
+  if (parsePdfPageKind(kind) !== null) return "jpg";
   const stamped = Object.values(STAMP_SETTINGS).find(
     (settings) => settings.kind === kind
   );

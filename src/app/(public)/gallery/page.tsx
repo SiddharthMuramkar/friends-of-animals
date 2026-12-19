@@ -91,8 +91,15 @@ async function Gallery({
     getTranslations("gallery"),
   ]);
   const filters = Object.fromEntries(
-    ["competition", "discipline", "category", "recognition", "cursor"].flatMap(
-      (k) => (typeof query[k] === "string" && query[k] ? [[k, query[k]]] : [])
+    [
+      "competition",
+      "discipline",
+      "category",
+      "recognition",
+      "mediaKind",
+      "cursor",
+    ].flatMap((k) =>
+      typeof query[k] === "string" && query[k] ? [[k, query[k]]] : []
     )
   );
   const api = as(PUBLIC_READER);
@@ -107,6 +114,10 @@ async function Gallery({
     recognition: page.facets.recognition.map((value) => [
       value,
       value === "none" ? t("notAwarded") : value.replaceAll("_", " "),
+    ]),
+    mediaKind: page.facets.mediaKind.map((value) => [
+      value,
+      t(`mediaKinds.${value}`),
     ]),
   };
   const more = page.nextCursor
@@ -130,12 +141,13 @@ async function Gallery({
         <form
           method="get"
           aria-labelledby="gallery-filter-label"
-          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         >
           {(
             [
               ["competition", "competition"],
               ["discipline", "discipline"],
+              ["mediaKind", "mediaKind"],
               ["category", "filterCategory"],
               ["recognition", "recognition"],
             ] as const

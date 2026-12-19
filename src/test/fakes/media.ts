@@ -19,6 +19,8 @@
 import {
   isBelowMinShortEdge,
   orientedSize,
+  PDF_PAGE_PREVIEW_CONTENT_TYPE,
+  pdfPageKind,
   planImageDerivatives,
   type PixelSize,
 } from "@/server/modules/files/domain/derivatives";
@@ -405,8 +407,17 @@ export class FakeMediaProcessor implements MediaProcessor {
     if (sniffContentType(bytes) !== "application/pdf") {
       throw new MediaError("unsupported_type");
     }
-    if (!new TextDecoder().decode(bytes).trimEnd().endsWith("%%EOF")) {
+    const decoded = new TextDecoder().decode(bytes);
+    if (!decoded.trimEnd().endsWith("%%EOF")) {
       throw new MediaError("media_decode_failed");
+    }
+    const countMatch = /\/Count\s+(\d+)/.exec(decoded);
+    const pageCount = countMatch ? Number(countMatch[1]) : 1;
+    if (!Number.isInteger(pageCount) || pageCount < 1) {
+      throw new MediaError("media_decode_failed");
+    }
+    if (pageCount > 40) {
+      throw new MediaError("pdf_too_large");
     }
     return {
       kind: "pdf_clean",
@@ -415,6 +426,14 @@ export class FakeMediaProcessor implements MediaProcessor {
       height: null,
       durationMs: null,
       bytes: fakeRasterPdf(),
+      pages: Array.from({ length: pageCount }, (_, index) => ({
+        kind: pdfPageKind(index + 1),
+        contentType: PDF_PAGE_PREVIEW_CONTENT_TYPE,
+        width: 1000,
+        height: 1400,
+        durationMs: null,
+        bytes: bareJpeg(1000, 1400),
+      })),
     };
   }
 

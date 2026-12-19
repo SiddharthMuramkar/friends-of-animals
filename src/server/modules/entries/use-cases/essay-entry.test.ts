@@ -281,21 +281,43 @@ describe("an essay as a PDF", () => {
 
     expect(await onlyEntry(h)).toMatchObject({ status: "submitted" });
     expect(await files(h)).toEqual([{ kind: "document", status: "live" }]);
-    expect(await h.db.select().from(fileDerivative)).toMatchObject([
-      {
-        fileAssetId: upload!.id,
-        kind: "pdf_clean",
-        contentType: "application/pdf",
-        storageKey: `local/derived/${upload!.id}/pdf_clean.pdf`,
-        width: null,
-        height: null,
-        durationMs: null,
-      },
-    ]);
+    const storedDerivatives = await h.db.select().from(fileDerivative);
+    expect(storedDerivatives).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          fileAssetId: upload!.id,
+          kind: "pdf_clean",
+          contentType: "application/pdf",
+          storageKey: `local/derived/${upload!.id}/pdf_clean.pdf`,
+          width: null,
+          height: null,
+          durationMs: null,
+        }),
+        expect.objectContaining({
+          fileAssetId: upload!.id,
+          kind: "pdf_page_1",
+          contentType: "image/jpeg",
+          storageKey: `local/derived/${upload!.id}/pdf_page_1.jpg`,
+          width: 1000,
+          height: 1400,
+          durationMs: null,
+        }),
+        expect.objectContaining({
+          fileAssetId: upload!.id,
+          kind: "pdf_page_2",
+          contentType: "image/jpeg",
+          storageKey: `local/derived/${upload!.id}/pdf_page_2.jpg`,
+          width: 1000,
+          height: 1400,
+          durationMs: null,
+        }),
+      ])
+    );
+    expect(storedDerivatives).toHaveLength(3);
     expect(h.media.processed).toEqual([]);
     expect(h.media.videos).toEqual([]);
     expect(h.media.pdfs).toEqual([ESSAY_PDF_UPLOAD.bytes]);
-    const [copy] = await h.db.select().from(fileDerivative);
+    const copy = storedDerivatives.find((d) => d.kind === "pdf_clean");
     const rendered = new Uint8Array(
       await new Response(
         await h.storage.read({ bucket: copy!.bucket, key: copy!.storageKey })
@@ -350,8 +372,11 @@ describe("an essay as a PDF", () => {
     const code = await submittedImage(h, asha, ESSAY_PDF_UPLOAD);
     await h.drain();
     // the persisted state: a live PDF, with no media processing or copy.
-    const [copy] = await h.db.select().from(fileDerivative);
-    await h.storage.delete({ bucket: copy!.bucket, key: copy!.storageKey });
+    const existingCopies = await h.db.select().from(fileDerivative);
+    const copy = existingCopies.find((d) => d.kind === "pdf_clean");
+    for (const item of existingCopies) {
+      await h.storage.delete({ bucket: item.bucket, key: item.storageKey });
+    }
     await h.db.delete(fileDerivative);
     await h.db.delete(fileProcessing);
     const history = await moves(h);
@@ -365,9 +390,16 @@ describe("an essay as a PDF", () => {
     expect(await h.db.select().from(fileDerivative)).toEqual([]);
     await h.drain();
 
-    expect(await h.db.select().from(fileDerivative)).toMatchObject([
-      { kind: "pdf_clean", storageKey: copy!.storageKey },
-    ]);
+    expect(await h.db.select().from(fileDerivative)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: "pdf_clean",
+          storageKey: copy!.storageKey,
+        }),
+        expect.objectContaining({ kind: "pdf_page_1" }),
+        expect.objectContaining({ kind: "pdf_page_2" }),
+      ])
+    );
     expect(await onlyEntry(h)).toEqual(previous);
     expect(await moves(h)).toEqual(history);
     expect(h.email.sent).toHaveLength(receipts);

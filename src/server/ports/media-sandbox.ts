@@ -15,6 +15,11 @@
 //
 // Loads under plain Node (the worker): relative imports only, no "server-only".
 
+import {
+  PDF_PAGE_PREVIEW_CONTENT_TYPE,
+  PDF_PAGE_PREVIEW_MAX_EDGE,
+  pdfPageKind,
+} from "../modules/files/domain/derivatives";
 import { PURPOSE_RULES } from "../modules/files/domain/purposes";
 import { sniffContentType } from "../modules/files/domain/sniff";
 import {
@@ -38,9 +43,11 @@ import type { ErrorReporter } from "./errors";
 import {
   MediaError,
   type MediaErrorCode,
+  type PdfPageDerivative,
   type PdfProcessor,
   type VideoProcessor,
 } from "./media";
+import { PDF_MAX_PAGES } from "./media-pdf";
 import {
   SandboxJobError,
   type SandboxRegion,
@@ -54,6 +61,7 @@ const VIDEO_POSTER = "/vercel/sandbox/poster.jpg";
 
 const PDF_INPUT = "/vercel/sandbox/original.pdf";
 const PDF_OUTPUT = "/vercel/sandbox/clean.pdf";
+const PDF_PAGES_MANIFEST = "/vercel/sandbox/pages.json";
 const PDF_HELPER = "/usr/local/bin/foa-render-essay-pdf";
 
 /** ffprobe's JSON for one clip is a few kilobytes; more is corrupt/malicious. */
@@ -67,6 +75,14 @@ export const MAX_VIDEO_POSTER_BYTES = 5 * 1024 * 1024;
 
 /** Maximum Flate-compressed raster PDF read back from the Sandbox. */
 export const MAX_PDF_COPY_BYTES = 64 * 1024 * 1024;
+
+/** Maximum size of one rendered essay PDF preview page JPEG. */
+export const MAX_PDF_PAGE_PREVIEW_BYTES = 2 * 1024 * 1024;
+
+/** Maximum combined size of all essay PDF preview page JPEGs. */
+export const MAX_PDF_PREVIEWS_TOTAL_BYTES = 32 * 1024 * 1024;
+
+const MAX_PDF_MANIFEST_BYTES = 4096;
 
 /**
  * Keep Sandbox timeouts + PROVIDER_BACKSTOP_MS (30s) strictly below the
@@ -98,6 +114,8 @@ export type SandboxPdfOptions = {
   timeoutMs?: number;
   maxInputBytes?: number;
   maxOutputBytes?: number;
+  maxPagePreviewBytes?: number;
+  maxTotalPreviewBytes?: number;
 };
 
 type VideoSandboxOutcome =
@@ -112,7 +130,7 @@ type VideoSandboxOutcome =
   | { ok: false; kind: "retryable"; reason: string };
 
 type PdfSandboxOutcome =
-  | { ok: true; bytes: Uint8Array }
+  | { ok: true; bytes: Uint8Array; pages: PdfPageDerivative[] }
   | { ok: false; kind: "media_error"; code: MediaErrorCode }
   | { ok: false; kind: "retryable"; reason: string };
 
@@ -201,6 +219,10 @@ function isMp4Container(bytes: Uint8Array): boolean {
   );
 }
 
+const JPEG_SOF_MARKERS = new Set([
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
+]);
+
 function isJpegImage(bytes: Uint8Array): boolean {
   return (
     bytes.byteLength >= 3 &&
@@ -208,6 +230,50 @@ function isJpegImage(bytes: Uint8Array): boolean {
     bytes[1] === 0xd8 &&
     bytes[2] === 0xff
   );
+}
+
+/** Reads width/height from a complete JPEG's SOF marker; null if invalid. */
+function jpegDimensions(
+  bytes: Uint8Array
+): { width: number; height: number } | null {
+  if (
+    !isJpegImage(bytes) ||
+    bytes.byteLength < 17 ||
+    bytes[bytes.byteLength - 2] !== 0xff ||
+    bytes[bytes.byteLength - 1] !== 0xd9
+  ) {
+    return null;
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let at = 2; at + 4 <= bytes.byteLength;) {
+    if (bytes[at] !== 0xff) return null;
+    while (at + 1 < bytes.byteLength && bytes[at + 1] === 0xff) at += 1;
+    if (at + 1 >= bytes.byteLength) return null;
+    const marker = bytes[at + 1]!;
+    if (marker === 0xda || marker === 0xd9) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      at += 2;
+      continue;
+    }
+    if (at + 4 > bytes.byteLength) return null;
+    const length = view.getUint16(at + 2);
+    if (length < 2 || at + 2 + length > bytes.byteLength) return null;
+    if (JPEG_SOF_MARKERS.has(marker) && length >= 7) {
+      const height = view.getUint16(at + 5);
+      const width = view.getUint16(at + 7);
+      if (
+        width >= 1 &&
+        height >= 1 &&
+        width <= PDF_PAGE_PREVIEW_MAX_EDGE + 1 &&
+        height <= PDF_PAGE_PREVIEW_MAX_EDGE + 1
+      ) {
+        return { width, height };
+      }
+      return null;
+    }
+    at += 2 + length;
+  }
+  return null;
 }
 
 function isCompletePdf(bytes: Uint8Array): boolean {
@@ -468,6 +534,8 @@ export function sandboxPdfProcessor({
   timeoutMs,
   maxInputBytes = PURPOSE_RULES.entry_document.maxBytes,
   maxOutputBytes = MAX_PDF_COPY_BYTES,
+  maxPagePreviewBytes = MAX_PDF_PAGE_PREVIEW_BYTES,
+  maxTotalPreviewBytes = MAX_PDF_PREVIEWS_TOTAL_BYTES,
 }: SandboxPdfOptions): PdfProcessor {
   const jobTimeoutMs = clampTimeout(timeoutMs, PDF_SANDBOX_TIMEOUT_MS);
   return {
@@ -548,7 +616,102 @@ export function sandboxPdfProcessor({
               };
             }
 
-            return { ok: true, bytes: cleanBytes };
+            const manifestSize = await statBytes(sandbox, PDF_PAGES_MANIFEST);
+            if (
+              manifestSize === null ||
+              manifestSize < 2 ||
+              manifestSize > MAX_PDF_MANIFEST_BYTES
+            ) {
+              return {
+                ok: false,
+                kind: "media_error",
+                code: "media_decode_failed",
+              };
+            }
+            const manifestBytes = await sandbox.readFile(PDF_PAGES_MANIFEST);
+            if (!manifestBytes || manifestBytes.byteLength !== manifestSize) {
+              return {
+                ok: false,
+                kind: "media_error",
+                code: "media_decode_failed",
+              };
+            }
+            let pageCount: unknown;
+            try {
+              pageCount = (
+                JSON.parse(new TextDecoder().decode(manifestBytes)) as {
+                  count?: unknown;
+                }
+              )?.count;
+            } catch {
+              return {
+                ok: false,
+                kind: "media_error",
+                code: "media_decode_failed",
+              };
+            }
+            if (
+              typeof pageCount !== "number" ||
+              !Number.isInteger(pageCount) ||
+              pageCount < 1
+            ) {
+              return {
+                ok: false,
+                kind: "media_error",
+                code: "media_decode_failed",
+              };
+            }
+            if (pageCount > PDF_MAX_PAGES) {
+              return { ok: false, kind: "media_error", code: "pdf_too_large" };
+            }
+
+            const pages: PdfPageDerivative[] = [];
+            let totalPreviewBytes = 0;
+            for (let page = 1; page <= pageCount; page += 1) {
+              const pagePath = `/vercel/sandbox/page-${page}.jpg`;
+              const pageSize = await statBytes(sandbox, pagePath);
+              if (pageSize === null || pageSize < 17) {
+                return {
+                  ok: false,
+                  kind: "media_error",
+                  code: "media_decode_failed",
+                };
+              }
+              if (pageSize > maxPagePreviewBytes) {
+                return {
+                  ok: false,
+                  kind: "media_error",
+                  code: "pdf_too_large",
+                };
+              }
+              totalPreviewBytes += pageSize;
+              if (totalPreviewBytes > maxTotalPreviewBytes) {
+                return {
+                  ok: false,
+                  kind: "media_error",
+                  code: "pdf_too_large",
+                };
+              }
+              const pageBytes = await sandbox.readFile(pagePath);
+              const dims = pageBytes ? jpegDimensions(pageBytes) : null;
+              if (!pageBytes || pageBytes.byteLength !== pageSize || !dims) {
+                return {
+                  ok: false,
+                  kind: "media_error",
+                  code: "media_decode_failed",
+                };
+              }
+              pages.push({
+                kind: pdfPageKind(page),
+                contentType: PDF_PAGE_PREVIEW_CONTENT_TYPE,
+                width: dims.width,
+                height: dims.height,
+                durationMs: null,
+                bytes: pageBytes,
+              });
+            }
+
+            return { ok: true, bytes: cleanBytes, pages };
           }
         );
       } catch (failure) {
@@ -573,6 +736,7 @@ export function sandboxPdfProcessor({
         height: null,
         durationMs: null,
         bytes: outcome.bytes,
+        pages: outcome.pages,
       };
     },
   };

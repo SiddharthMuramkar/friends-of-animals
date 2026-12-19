@@ -1779,16 +1779,24 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   ),
   // Gallery curation is attached to the entry; erasure cascades to the item
   // and its encrypted reports. Purge bookkeeping contains only route IDs.
-  ...["entry_id", "consent_event_id", "file_id", "title", "story"].map(
-    (column) =>
-      rowsOf("gallery_item", {
-        subject: ENTRY_PARTICIPANT,
-        retention: ENTRY_RECORD,
-        onExpiry: "delete_row",
-      })(
-        column,
-        column === "title" || column === "story" ? "content" : "identity"
-      )
+  ...[
+    "entry_id",
+    "consent_event_id",
+    "file_id",
+    "title",
+    "story",
+    "essay_excerpt",
+  ].map((column) =>
+    rowsOf("gallery_item", {
+      subject: ENTRY_PARTICIPANT,
+      retention: ENTRY_RECORD,
+      onExpiry: "delete_row",
+    })(
+      column,
+      column === "title" || column === "story" || column === "essay_excerpt"
+        ? "content"
+        : "identity"
+    )
   ),
   ...["details_ciphertext", "contact_ciphertext"].map((column) =>
     rowsOf("gallery_report", {
