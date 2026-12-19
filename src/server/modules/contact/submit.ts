@@ -2,14 +2,16 @@
 //
 //   submitContactMessage({ topic, name, email, organisation?, subject,
 //                          message, website?, humanCheck })
-//     → { ok: true, reference } | invalid_input | human_check_failed
-//       | rate_limited
+//     → { ok: true, reference } | form_closed | invalid_input
+//       | human_check_failed | rate_limited
 //
-// In order: the fields are checked (nothing is spent on a form the island
-// must send again), then in one transaction the human check is spent, the
-// bot screen runs, the sender's allowances are taken and the message is
-// stored on its topic's team. Anything refused rolls the whole transaction
-// back, so a refused try costs no allowance and leaves no row.
+// In order: the form-enabled switch is checked (refusing while closed without
+// spending anything), the fields are checked (nothing is spent on a form the
+// island must send again), then in one transaction the switch is re-checked
+// under a shared lock, the human check is spent, the bot screen runs, the
+// sender's allowances are taken and the message is stored on its topic's team.
+// Anything refused rolls the whole transaction back, so a refused try costs no
+// allowance and leaves no row.
 //
 // The bot screen (a filled hidden `website` field, or a form sent within
 // 3 seconds of its challenge) answers exactly as a success does, with a
@@ -19,6 +21,7 @@ import { z } from "zod";
 
 import { ipNetwork } from "@/lib/ip-network";
 
+import { authorize } from "../../access/can";
 import { contactMessage, type ContactMessage } from "../../db/schema";
 import type { AppDb } from "../../db/app-db";
 import { sqlState } from "../../errors";
@@ -31,6 +34,8 @@ import {
   takeFormAllowance,
   type HumanCheckProof,
 } from "../public-forms";
+import { readSetting } from "../settings/read";
+import { CONTACT_FORM_ENABLED_KEY } from "./domain/form-setting";
 import { teamForTopic } from "./domain/routing";
 import {
   contactRateRules,
@@ -78,12 +83,21 @@ class Answer extends Error {
   }
 }
 
+export async function isContactFormEnabled(
+  ctx: UseCaseContext
+): Promise<boolean> {
+  await authorize(ctx, "contact.message.submit");
+  return ctx.settings.get(CONTACT_FORM_ENABLED_KEY);
+}
+
 export async function submitContactMessage(
   ctx: UseCaseContext,
   input: SubmitContactMessageInput
 ): Promise<SubmitContactMessageResult> {
   const sender = await publicSender(ctx, "contact.message.submit");
-  if (ctx.appEnv === "production") return { ok: false, error: "form_closed" };
+  if (!(await ctx.settings.get(CONTACT_FORM_ENABLED_KEY))) {
+    return { ok: false, error: "form_closed" };
+  }
   const parsed = parseContactSubmission(input);
   if (!parsed.ok) {
     return { ok: false, error: "invalid_input", fields: parsed.fields };
@@ -96,6 +110,12 @@ export async function submitContactMessage(
 
   try {
     return await ctx.db.transaction(async (tx) => {
+      const enabled = await readSetting(tx, CONTACT_FORM_ENABLED_KEY, {
+        appEnv: ctx.appEnv,
+        lock: "share",
+      });
+      if (!enabled) throw new Answer({ ok: false, error: "form_closed" });
+
       const check = await ctx.humanCheck.redeem(tx, proof.data, now);
       if (!check.ok)
         throw new Answer({ ok: false, error: "human_check_failed" });

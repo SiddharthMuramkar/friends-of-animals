@@ -124,7 +124,7 @@ export function createPgWorld({
       keys: new Map([[1, testKey("field cipher")]]),
     }),
     blindIndex: createBlindIndex(testKey("blind index") as BlindIndexKey),
-    settings: new TestSettings({ db, clock }),
+    settings: new TestSettings({ db, clock, appEnv: "local" }),
     storage,
     files: TEST_FILES,
     errors: new FakeErrorReporter(),

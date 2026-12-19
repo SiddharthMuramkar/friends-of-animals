@@ -240,6 +240,8 @@ describe("runLaunchCheck", () => {
     expect(report.switches["children.schoolConsentEnabled"]).toBe(false);
     expect(report.switches["children.individualEnabled"]).toBe(false);
     expect(report.switches["sms.enabled"]).toBe(false);
+    expect(report.switches["contact.formEnabled"]).toBe(false);
+    expect(report.switches).not.toHaveProperty("contact.route");
     expect(report.switches["donations.enabled"]).toBe(false);
     expect(report.switches["auctions.enabled"]).toBe(false);
     expect(report.switches["OFFSITE_COPY_ENABLED"]).toBe(false);
@@ -252,7 +254,26 @@ describe("runLaunchCheck", () => {
     const text = formatLaunchCheckReport(report);
     expect(text).toContain("Launch blockers remain");
     expect(text).toContain("auth.signupMode");
+    expect(text).toContain("contact.formEnabled");
     expect(text).toContain("missing");
+  });
+
+  it("reports contact.formEnabled from the stored setting row instead of a hardcoded closed label", async () => {
+    const h = await createHarness();
+    await h.db.insert(setting).values({
+      key: "contact.formEnabled",
+      value: true,
+      updatedAt: h.clock.now(),
+    });
+
+    const report = await runLaunchCheck({
+      db: h.db,
+      env: {},
+      now: h.clock.now(),
+    });
+
+    expect(report.switches["contact.formEnabled"]).toBe(true);
+    expect(report.switches).not.toHaveProperty("contact.route");
   });
 
   it("reports a clean pass on a fully set-up fake database and executes read-only SELECT queries only", async () => {

@@ -8,6 +8,8 @@
 
 import { z } from "zod";
 
+import type { AppEnv } from "../../../lib/site";
+
 /** What a whole-number setting counts. */
 export type SettingUnit =
   | "hours"
@@ -37,18 +39,28 @@ export type SettingInput =
 export type SettingDefinition<T> = {
   /** Every stored and submitted value must pass it. */
   schema: z.ZodType<T>;
-  /** Applies while no value is stored. Passes `schema`. */
+  /** Applies while no value is stored (and in production when `defaultFor` is set). Passes `schema`. */
   default: T;
+  /** Optional environment-specific default when nothing is stored. Must return `default` in production and pass `schema`. */
+  defaultFor?: (appEnv: AppEnv) => T;
+  /** Optional fail-closed value used instead of the environment default when a stored row no longer passes `schema`. */
+  invalidFallback?: T;
   input: SettingInput;
 };
 
 /** An on/off switch. */
 export function booleanSetting(options: {
   default: boolean;
+  defaultFor?: (appEnv: AppEnv) => boolean;
+  invalidFallback?: boolean;
 }): SettingDefinition<boolean> {
   return {
     schema: z.boolean(),
     default: options.default,
+    ...(options.defaultFor ? { defaultFor: options.defaultFor } : {}),
+    ...(options.invalidFallback !== undefined
+      ? { invalidFallback: options.invalidFallback }
+      : {}),
     input: { kind: "boolean" },
   };
 }
@@ -58,11 +70,19 @@ export function choiceSetting<
   const Options extends readonly [string, ...string[]],
 >(
   options: Options,
-  defaultValue: NoInfer<Options[number]>
+  defaultValue: NoInfer<Options[number]>,
+  policy?: {
+    defaultFor?: (appEnv: AppEnv) => NoInfer<Options[number]>;
+    invalidFallback?: NoInfer<Options[number]>;
+  }
 ): SettingDefinition<Options[number]> {
   return {
     schema: z.enum(options),
     default: defaultValue,
+    ...(policy?.defaultFor ? { defaultFor: policy.defaultFor } : {}),
+    ...(policy?.invalidFallback !== undefined
+      ? { invalidFallback: policy.invalidFallback }
+      : {}),
     input: { kind: "choice", options },
   };
 }

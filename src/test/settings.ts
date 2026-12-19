@@ -1,3 +1,4 @@
+import type { AppEnv } from "@/lib/site";
 import { setting } from "@/server/db/schema";
 import type { AppDb, DbWithClock } from "@/server/db/app-db";
 import type { Clock } from "@/server/ports/clock";
@@ -18,10 +19,10 @@ export class TestSettings implements Settings {
   readonly #clock: Clock;
   readonly #settings: Settings;
 
-  constructor({ db, clock }: DbWithClock) {
+  constructor({ db, clock, appEnv }: DbWithClock & { appEnv?: AppEnv }) {
     this.#db = db;
     this.#clock = clock;
-    this.#settings = databaseSettings(db);
+    this.#settings = databaseSettings(db, appEnv);
   }
 
   get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {

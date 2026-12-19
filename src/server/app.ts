@@ -10,6 +10,8 @@
 
 import "server-only";
 
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { headers } from "next/headers";
 import { connection } from "next/server";
 
@@ -143,9 +145,19 @@ export function createApp(deps: Deps): App {
   return { as: (actor) => useCases({ ...deps, actor }) };
 }
 
+const scopedApp = new AsyncLocalStorage<App>();
+
+/**
+ * Runs `fn` with `as()` routed to `app` (such as a test harness) instead of
+ * `productionDeps()`.
+ */
+export function runWithApp<T>(app: App, fn: () => T): T {
+  return scopedApp.run(app, fn);
+}
+
 /** The production app's use cases, acting as `actor`. */
 export function as(actor: Actor): UseCases {
-  return createApp(productionDeps()).as(actor);
+  return (scopedApp.getStore() ?? createApp(productionDeps())).as(actor);
 }
 
 /**

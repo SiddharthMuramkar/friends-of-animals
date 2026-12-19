@@ -47,6 +47,7 @@ describe("the settings catalogue", () => {
       "safeguarding.reportsPerIpPerHour": 10,
       "safeguarding.reportFormApproved": false,
       "safeguarding.publicEmail": "",
+      "contact.formEnabled": false,
       "breach.authorityEmail": "",
       "ledger.manualEntryApprovalThresholdRupees": 50_000,
       "ledger.approvalExpiryDays": 7,
@@ -120,9 +121,51 @@ describe("the settings catalogue", () => {
 
   it("gives every setting a default that passes its own schema", () => {
     for (const key of SETTING_KEYS) {
-      const { schema, default: fallback } = SETTINGS[key];
-      expect(schema.safeParse(fallback).success, key).toBe(true);
+      const def = SETTINGS[key];
+      expect(def.schema.safeParse(def.default).success, key).toBe(true);
+      if ("defaultFor" in def && def.defaultFor) {
+        expect(def.defaultFor("production"), `${key} production default`).toBe(
+          def.default
+        );
+        for (const appEnv of ["local", "ci", "production"] as const) {
+          expect(
+            def.schema.safeParse(def.defaultFor(appEnv)).success,
+            `${key} (${appEnv})`
+          ).toBe(true);
+        }
+      }
+      if ("invalidFallback" in def && def.invalidFallback !== undefined) {
+        expect(
+          def.schema.safeParse(def.invalidFallback).success,
+          `${key} invalidFallback`
+        ).toBe(true);
+      }
     }
+  });
+
+  it("declares env-dependent defaults and fail-closed fallbacks on the catalogue definitions", () => {
+    expect(SETTINGS["auth.signupMode"].defaultFor?.("local")).toBe("open");
+    expect(SETTINGS["auth.signupMode"].defaultFor?.("production")).toBe(
+      "listed"
+    );
+    expect(SETTINGS["auth.signupMode"].invalidFallback).toBe("closed");
+
+    for (const key of [
+      "children.individualEnabled",
+      "children.schoolConsentEnabled",
+    ] as const) {
+      expect(SETTINGS[key].defaultFor?.("local")).toBe(true);
+      expect(SETTINGS[key].defaultFor?.("ci")).toBe(false);
+      expect(SETTINGS[key].defaultFor?.("production")).toBe(false);
+      expect(SETTINGS[key].invalidFallback).toBe(false);
+    }
+
+    expect(SETTINGS["contact.formEnabled"].defaultFor?.("local")).toBe(true);
+    expect(SETTINGS["contact.formEnabled"].defaultFor?.("ci")).toBe(true);
+    expect(SETTINGS["contact.formEnabled"].defaultFor?.("production")).toBe(
+      false
+    );
+    expect(SETTINGS["contact.formEnabled"].invalidFallback).toBe(false);
   });
 
   it("recognises only catalogue keys", () => {
@@ -139,6 +182,9 @@ describe("the settings catalogue", () => {
     ).returns.resolves.toEqualTypeOf<number>();
     expectTypeOf(
       readSetting<"sms.enabled">
+    ).returns.resolves.toEqualTypeOf<boolean>();
+    expectTypeOf(
+      readSetting<"contact.formEnabled">
     ).returns.resolves.toEqualTypeOf<boolean>();
     const readUnknown = (db: AppDb) =>
       // @ts-expect-error "org.unknown" isn't in the catalogue
