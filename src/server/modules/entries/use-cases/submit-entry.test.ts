@@ -212,6 +212,7 @@ describe("startEntryUpload and completeEntryUpload", () => {
         key: `local/incoming/${started.fileId}`,
       };
 
+      let processedHead: Awaited<ReturnType<typeof h.storage.head>> = null;
       if (state === "accepted") {
         expect(
           await h.storage.put(started.uploadUrl, PHOTO, started.headers)
@@ -225,6 +226,14 @@ describe("startEntryUpload and completeEntryUpload", () => {
           })
         ).toMatchObject({ ok: true, status: "processing" });
         await h.drain();
+        processedHead = await h.storage.head(original);
+        const [stored] = await h.db
+          .select({ sizeBytes: fileAsset.sizeBytes })
+          .from(fileAsset)
+          .where(eq(fileAsset.id, started.fileId));
+        expect(processedHead).toMatchObject({
+          sizeBytes: stored!.sizeBytes,
+        });
       }
 
       h.clock.set(new Date(started.expiresAt.getTime() + 1000));
@@ -243,9 +252,7 @@ describe("startEntryUpload and completeEntryUpload", () => {
 
       expect(await h.storage.head(staged)).toBeNull();
       if (state === "accepted") {
-        expect(await h.storage.head(original)).toMatchObject({
-          sizeBytes: PHOTO.length,
-        });
+        expect(await h.storage.head(original)).toEqual(processedHead);
         expect(await app.listMyEntries()).toMatchObject([
           { status: "submitted" },
         ]);

@@ -774,4 +774,133 @@ describe("the media job", () => {
       expect(row.sha256).toBe(sha256Of(raw));
     });
   });
+
+  describe("minimum artwork image resolution (entries.minArtworkShortEdgePx)", () => {
+    async function jpegOf(width: number, height: number): Promise<Uint8Array> {
+      const buffer = await sharp({
+        create: { width, height, channels: 3, background: "#3a7" },
+      })
+        .jpeg()
+        .toBuffer();
+      return new Uint8Array(buffer);
+    }
+
+    it("accepts small entry_image uploads when the setting is 0 (disabled)", async () => {
+      const h = await world();
+      useRealSharp(h);
+      const small = await jpegOf(400, 800);
+      const { fileId } = await upload(h, "image/jpeg", small, "entry_image");
+
+      await h.drain();
+
+      expect(await processing(h, fileId)).toMatchObject({
+        status: "done",
+        errorCode: null,
+      });
+      expect(await derivatives(h, fileId)).toHaveLength(2);
+    });
+
+    it("rejects a 400x800 entry_image cleanly with resolution_too_low when set to 600, without retrying", async () => {
+      const h = await world();
+      useRealSharp(h);
+      await h.settings.set("entries.minArtworkShortEdgePx", 600);
+      const small = await jpegOf(400, 800);
+      const { fileId } = await upload(h, "image/jpeg", small, "entry_image");
+
+      expect(await h.drain()).toMatchObject({ failed: 0 });
+
+      expect(await processing(h, fileId)).toMatchObject({
+        status: "failed",
+        errorCode: "resolution_too_low",
+        attempts: 1,
+        finishedAt: h.clock.now(),
+      });
+      expect(await mediaDeliveries(h)).toEqual([
+        { status: "dispatched", attempts: 1 },
+      ]);
+      expect(await derivatives(h, fileId)).toEqual([]);
+      expect(
+        h.storage
+          .keys(TEST_FILES.bucket)
+          .filter((key) => key.includes("derived"))
+      ).toEqual([]);
+      const row = await fileRow(h, fileId);
+      expect(await storedBytes(h, row)).toEqual(small);
+    });
+
+    it("rejects a rotated JPEG entry_image whose upright short edge is below 600", async () => {
+      const h = await world();
+      useRealSharp(h);
+      await h.settings.set("entries.minArtworkShortEdgePx", 600);
+      const { fileId } = await upload(
+        h,
+        "image/jpeg",
+        ROTATED_JPEG,
+        "entry_image"
+      );
+
+      await h.drain();
+
+      expect(await processing(h, fileId)).toMatchObject({
+        status: "failed",
+        errorCode: "resolution_too_low",
+        attempts: 1,
+      });
+      expect(await derivatives(h, fileId)).toEqual([]);
+    });
+
+    it.each([
+      [600, 800],
+      [800, 600],
+    ] as const)(
+      "accepts a %dx%d entry_image when entries.minArtworkShortEdgePx is 600",
+      async (width, height) => {
+        const h = await world();
+        useRealSharp(h);
+        await h.settings.set("entries.minArtworkShortEdgePx", 600);
+        const { fileId } = await upload(
+          h,
+          "image/jpeg",
+          await jpegOf(width, height),
+          "entry_image"
+        );
+
+        await h.drain();
+
+        expect(await processing(h, fileId)).toMatchObject({
+          status: "done",
+          errorCode: null,
+        });
+        expect(await derivatives(h, fileId)).toHaveLength(2);
+      }
+    );
+
+    it.each([
+      "adoption_photo",
+      "consent_form",
+      "artwork_condition_photo",
+      "cms_image",
+      "test_upload",
+    ] as const)(
+      "bypasses entries.minArtworkShortEdgePx for non-artwork %s uploads",
+      async (purpose) => {
+        const h = await world();
+        useRealSharp(h);
+        await h.settings.set("entries.minArtworkShortEdgePx", 600);
+        const { fileId } = await upload(
+          h,
+          "image/jpeg",
+          await jpegOf(400, 800),
+          purpose
+        );
+
+        await h.drain();
+
+        expect(await processing(h, fileId)).toMatchObject({
+          status: "done",
+          errorCode: null,
+        });
+      }
+    );
+  });
 });

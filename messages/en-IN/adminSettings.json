@@ -69,13 +69,13 @@
       "signupMode": "{mode, select, closed {Closed} listed {Listed addresses only} open {Open} other {Unknown}}",
       "on": "On",
       "off": "Off",
-      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} other {{count, plural, one {# text} other {# texts}}}}",
+      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} pixels {{count, plural, one {# pixel} other {# pixels}}} other {{count, plural, one {# text} other {# texts}}}}",
       "notSet": "Not set yet"
     },
     "storedInvalid": "The stored value no longer fits this setting, so the default applies. Save a new value to replace it.",
     "form": {
       "newValue": "New value",
-      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} other {texts}}",
+      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} pixels {pixels} other {texts}}",
       "range": "A whole number from {min} to {max}.",
       "signOff": "Sign-off issue",
       "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
@@ -347,6 +347,10 @@
         "resubmissionDays": {
           "label": "Days to resubmit a sent-back entry",
           "description": "When an FOA verifier sends an entry back, the participant, guardian or coordinator has this many days to fix it and resubmit. After that the entry stays sent back. Between 1 and 60; a change applies to entries sent back after it."
+        },
+        "minArtworkShortEdgePx": {
+          "label": "Minimum artwork image resolution",
+          "description": "Shortest side an uploaded artwork photo or scan must measure, in pixels (for example, 600). Smaller images are refused so participants can upload a sharper copy. Use 0 to disable this check. Applies only to competition entry images."
         }
       },
       "retention": {

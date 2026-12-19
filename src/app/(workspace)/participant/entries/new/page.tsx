@@ -69,6 +69,7 @@ export default async function NewEntryPage({
               rule: uploadRuleFor(value)!,
             }))}
             mode="submit"
+            minArtworkShortEdgePx={result.minArtworkShortEdgePx}
           />
         </>
       ) : (

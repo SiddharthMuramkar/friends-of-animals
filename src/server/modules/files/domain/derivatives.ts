@@ -107,6 +107,19 @@ export function orientedSize(
 }
 
 /**
+ * Whether `source` (after EXIF orientation is applied) has a shorter edge
+ * below `minShortEdgePx`. A zero or absent floor disables the check.
+ */
+export function isBelowMinShortEdge(
+  source: PixelSize & { orientation?: number | undefined },
+  minShortEdgePx?: number
+): boolean {
+  if (minShortEdgePx === undefined || minShortEdgePx <= 0) return false;
+  const upright = orientedSize(source, source.orientation);
+  return Math.min(upright.width, upright.height) < minShortEdgePx;
+}
+
+/**
  * Scales `size` so its long edge is at most `maxEdge`, keeping the aspect
  * ratio and rounding to whole pixels. Never enlarges, never goes below 1 px.
  */

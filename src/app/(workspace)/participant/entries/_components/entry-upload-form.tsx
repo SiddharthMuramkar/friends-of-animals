@@ -11,6 +11,7 @@ import {
 import { buttonStyles } from "@/components/site/button-styles";
 import { formats, LOCALE } from "@/i18n/formats";
 import { entryDetailPath } from "@/lib/app-routes";
+import { readImageDimensions } from "@/lib/image-dimensions";
 import { readVideoLength } from "@/lib/video-length";
 import type { Discipline } from "@/server/modules/competitions/domain/vocabulary";
 import { ENTRY_TEXT_LIMITS } from "@/server/modules/entries/domain/entry-text";
@@ -74,6 +75,8 @@ export type UploadLabels = {
     measuring: string;
     /** "Submissions open on {date}.", filled in when the server names opensAt. */
     submissionNotOpenAt?: string;
+    /** Pre-upload hint with {width} and {height} placeholders when an image looks too small. */
+    resolutionTooLowHint?: string;
   };
   kinds: Record<UploadKind, KindLabels>;
   essay: Record<UploadMode, string> & {
@@ -97,6 +100,8 @@ export type DisciplineOption = {
   format: EntryFormat;
   rule: UploadRule;
   hint: string;
+  /** Minimum short edge (pixels) for artwork images when configured. */
+  minShortEdgePx?: number;
 };
 
 type EntryText = {
@@ -222,6 +227,11 @@ export function EntryUploadForm({
   const [file, setFile] = useState<File>();
   /** undefined while the browser reads it; null if it can't. */
   const [durationMs, setDurationMs] = useState<number | null>();
+  /** Measured pixel dimensions for image pre-check hint; null if unreadable. */
+  const [imageSize, setImageSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
   const [method, setMethod] = useState<"typed" | "document">(
     mode === "submit" || typedBefore !== undefined ? "typed" : "document"
   );
@@ -234,7 +244,11 @@ export function EntryUploadForm({
   const [busy, setBusy] = useState(false);
   const upload = useRef<UploadMemory>({ attempt: null });
   const measuring = useRef<Promise<number | null> | null>(null);
-  const { rule, hint, format } =
+  const measuringImage = useRef<Promise<{
+    width: number;
+    height: number;
+  } | null> | null>(null);
+  const { rule, hint, format, minShortEdgePx } =
     options.find((option) => option.value === discipline) ?? first;
   const typing =
     format === "essay" && (!allowEssayDocument || method === "typed");
@@ -259,17 +273,48 @@ export function EntryUploadForm({
   const typedError =
     typing && error && TYPED_ERRORS.has(error) ? errors[error] : undefined;
 
-  function chooseFile(chosen: File | undefined, chosenRule = rule) {
+  const resolutionHint =
+    !typing &&
+    validation?.ok &&
+    rule.kind === "image" &&
+    minShortEdgePx !== undefined &&
+    minShortEdgePx > 0 &&
+    imageSize &&
+    Math.min(imageSize.width, imageSize.height) < minShortEdgePx &&
+    copy.resolutionTooLowHint
+      ? copy.resolutionTooLowHint
+          .replace("{width}", String(imageSize.width))
+          .replace("{height}", String(imageSize.height))
+      : null;
+
+  function chooseFile(
+    chosen: File | undefined,
+    chosenRule = rule,
+    chosenMinPx = minShortEdgePx
+  ) {
     setFile(chosen);
     setError(undefined);
     setOpensAt(undefined);
     setDurationMs(undefined);
+    setImageSize(null);
     measuring.current = null;
+    measuringImage.current = null;
     if (chosen && chosenRule.kind === "video") {
       const reading = readVideoLength(chosen);
       measuring.current = reading;
       void reading.then((length) => {
         if (measuring.current === reading) setDurationMs(length);
+      });
+    } else if (
+      chosen &&
+      chosenRule.kind === "image" &&
+      chosenMinPx !== undefined &&
+      chosenMinPx > 0
+    ) {
+      const reading = readImageDimensions(chosen);
+      measuringImage.current = reading;
+      void reading.then((measured) => {
+        if (measuringImage.current === reading) setImageSize(measured);
       });
     }
   }
@@ -364,7 +409,7 @@ export function EntryUploadForm({
                 (option) => option.value === event.target.value
               );
               setDiscipline(selected?.value ?? "");
-              chooseFile(undefined, selected?.rule);
+              chooseFile(undefined, selected?.rule, selected?.minShortEdgePx);
             }}
             required
           />
@@ -488,6 +533,11 @@ export function EntryUploadForm({
         )}
         {file && preview && !typing ? (
           <ImagePreview file={file} alt={copy.previewAlt} />
+        ) : null}
+        {resolutionHint ? (
+          <output className="block rounded-2xl border-2 border-warning-border bg-warning-bg p-3 text-sm text-ink">
+            {resolutionHint}
+          </output>
         ) : null}
         {error && !typedError ? (
           <FormAlert tone="danger" label={copy.problem}>

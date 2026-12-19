@@ -12,6 +12,7 @@ import { essayBodyText } from "@/server/rich-text/essay";
 import { EntryStatusChip } from "../_components/entry-status";
 import { EntryUpload } from "../_components/entry-upload";
 import { EssayText } from "../_components/essay-text";
+import { formatEntryProblem } from "../_lib/problem-message";
 import { readParticipantEntries } from "../_lib/read";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -168,7 +169,13 @@ export default async function EntryPage({
           <div className="mt-4 text-ink">
             <p>{outcome(entry.latestUpload)}</p>
             {entry.latestProblem ? (
-              <p className="mt-2">{t(`problem.${entry.latestProblem}`)}</p>
+              <p className="mt-2">
+                {formatEntryProblem(
+                  t,
+                  entry.latestProblem,
+                  entry.minArtworkShortEdgePx
+                )}
+              </p>
             ) : null}
             {replacement ? (
               <p className="mt-2">
@@ -207,6 +214,7 @@ export default async function EntryPage({
               },
             ]}
             mode={retry ? "retry" : "replace"}
+            minArtworkShortEdgePx={entry.minArtworkShortEdgePx}
             text={{
               title: entry.title,
               description: entry.description,

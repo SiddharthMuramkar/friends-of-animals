@@ -46,7 +46,10 @@ export const SCHOOL_ROUND_TRANSITIONS: readonly Transition[] = [
  * Statuses in which the coordinator may still change panel and picks, and
  * finalise: an overdue round is still the school's to finish.
  */
-const EDITABLE_STATUSES: readonly SchoolRoundStatus[] = ["open", "overdue"];
+export const EDITABLE_SCHOOL_ROUND_STATUSES: readonly SchoolRoundStatus[] = [
+  "open",
+  "overdue",
+];
 
 /** Decided rounds: finalised by the school or closed on its behalf. */
 const FINISHED_STATUSES: readonly SchoolRoundStatus[] = [
@@ -88,7 +91,7 @@ export function assertSchoolRoundTransition(
 
 /** Whether the coordinator may still record the panel and change picks. */
 export function isSchoolRoundEditable(status: SchoolRoundStatus): boolean {
-  return EDITABLE_STATUSES.includes(status);
+  return EDITABLE_SCHOOL_ROUND_STATUSES.includes(status);
 }
 
 /** Whether the round is decided: finalised, or closed on the school's behalf. */

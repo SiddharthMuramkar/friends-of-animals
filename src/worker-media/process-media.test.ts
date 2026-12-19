@@ -36,6 +36,20 @@ it("returns the metadata-stripped original over IPC when stripOriginal is reques
   expect(result.sanitizedOriginal!.bytes.length).toBeGreaterThan(0);
 });
 
+it("rejects low-resolution images over IPC with resolution_too_low when minShortEdgePx is set", async () => {
+  await expect(
+    processMediaInChild(60).processImage({
+      bytes: readMediaFixture("rotatedJpeg"),
+      kinds: ["thumb_320"],
+      stripOriginal: true,
+      minShortEdgePx: 600,
+    })
+  ).rejects.toMatchObject({
+    name: MediaError.name,
+    code: "resolution_too_low",
+  });
+});
+
 it("terminates a media process at the deadline with a typed error", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {

@@ -71,6 +71,9 @@ export async function getEntryUploadOptions(
         } as const)
       : ({ ok: false, error: decision.reason } as const);
   }
+  const minArtworkShortEdgePx = await ctx.settings.get(
+    "entries.minArtworkShortEdgePx"
+  );
 
   return {
     ok: true,
@@ -79,5 +82,6 @@ export async function getEntryUploadOptions(
     participantName: facts.participantName,
     whose,
     closesAt: window.closesAt,
+    minArtworkShortEdgePx,
   } as const;
 }

@@ -23,6 +23,9 @@ type Props = Omit<
   "labels" | "options" | "allowEssayDocument"
 > & {
   options: readonly { value: Discipline; rule: UploadRule }[];
+  /** Minimum short edge (pixels) for artwork images; 0 when disabled. */
+  minArtworkShortEdgePx?: number;
+  capabilities?: Parameters<typeof entryFileRefusal>[0];
 };
 
 const KINDS = ["image", "video", "document"] as const satisfies UploadKind[];
@@ -60,7 +63,12 @@ const SHARED_ERRORS = [
   "unknown",
 ] as const satisfies FormError[];
 
-export async function EntryUpload({ options, ...props }: Props) {
+export async function EntryUpload({
+  options,
+  minArtworkShortEdgePx = 0,
+  capabilities,
+  ...props
+}: Props) {
   const [form, errors, typeName, disciplineName, format] = await Promise.all([
     getTranslations("entries.form"),
     getTranslations("entries.errors"),
@@ -68,6 +76,7 @@ export async function EntryUpload({ options, ...props }: Props) {
     getTranslations("adminCompetitions.vocabulary.discipline"),
     getFormatter(),
   ]);
+  const caps = capabilities ?? productionDeps();
   const maxWords = format.number(DEFAULT_ESSAY_RULE.maxWords);
 
   const errorsFor = (kind: UploadKind) =>
@@ -91,6 +100,15 @@ export async function EntryUpload({ options, ...props }: Props) {
       measuring: form("measuring"),
       // The form fills in {date} when the server returns a future opensAt.
       submissionNotOpenAt: errors("submission_not_open_at", { date: "{date}" }),
+      ...(minArtworkShortEdgePx > 0
+        ? {
+            resolutionTooLowHint: form("resolutionTooLowHint", {
+              minPx: minArtworkShortEdgePx,
+              width: "{width}",
+              height: "{height}",
+            }),
+          }
+        : {}),
     },
     kinds: Object.fromEntries(
       KINDS.map((kind) => [
@@ -126,7 +144,7 @@ export async function EntryUpload({ options, ...props }: Props) {
   return (
     <EntryUploadForm
       {...props}
-      allowEssayDocument={!entryFileRefusal(productionDeps(), "entry_document")}
+      allowEssayDocument={!entryFileRefusal(caps, "entry_document")}
       options={options.map(({ value, rule }) => {
         const types = format.list(
           typeNameKeys(rule.acceptedTypes).map((key) => typeName(key)),
@@ -138,14 +156,23 @@ export async function EntryUpload({ options, ...props }: Props) {
           rule,
           format: formatOf(value) ?? "image",
           label: disciplineName(value),
+          ...(rule.kind === "image" && minArtworkShortEdgePx > 0
+            ? { minShortEdgePx: minArtworkShortEdgePx }
+            : {}),
           hint:
-            rule.maxDurationMs === undefined
-              ? form("limit", { types, size })
-              : form("limitWithLength", {
+            rule.maxDurationMs !== undefined
+              ? form("limitWithLength", {
                   types,
                   size,
                   minutes: format.number(rule.maxDurationMs / 60_000),
-                }),
+                })
+              : rule.kind === "image" && minArtworkShortEdgePx > 0
+                ? form("limitWithResolution", {
+                    types,
+                    size,
+                    minPx: minArtworkShortEdgePx,
+                  })
+                : form("limit", { types, size }),
         };
       })}
       labels={labels}

@@ -147,6 +147,7 @@
       "file": "Choose digital work (required)",
       "photoHint": "Use a high-resolution photo or scan showing the full work clearly.",
       "limit": "Accepted: {types}. Up to {size} MB.",
+      "limitWithResolution": "Accepted: {types}. Up to {size} MB. At least {minPx, number} pixels on the shorter side.",
       "limitWithLength": "Accepted: {types}. Up to {size} MB and {minutes} minutes.",
       "declarations": "Required declarations",
       "declaration": {
