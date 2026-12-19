@@ -20,12 +20,13 @@ import {
   rubric,
   artworkResultsWindow,
   artworkReturnRequest,
-  type ResultAward,
+  type NewResultAward,
 } from "../db/schema";
 import { TIE_BREAK_RULE } from "../modules/judging/domain/ranking";
 import {
   snapshotHash,
   publishResultsRelease,
+  type SnapshotAwardLine,
 } from "../modules/results/releases";
 import { databaseSettings } from "../modules/settings/read";
 import { openArtworkResultsWindow } from "../modules/physical-artwork/results-window";
@@ -155,7 +156,7 @@ export const seedResults: Seeder = async (deps) => {
     .select()
     .from(competitionAgeGroup)
     .where(eq(competitionAgeGroup.competitionId, competitionId));
-  const lines: ResultAward[] = [];
+  const lines: (NewResultAward & SnapshotAwardLine)[] = [];
   for (const row of rows) {
     const n = Number(row.code.at(-1));
     const placed = n !== 3;
@@ -189,6 +190,7 @@ export const seedResults: Seeder = async (deps) => {
       awardBand: placed ? "first" : "second",
       prize: placed ? "Gold-coloured FOA trophy" : "FOA medal",
       suitableForAuction: true,
+      prizeStatus: "pending",
     });
     // One adult and one minor expressly consent; the other two awards are
     // not visible. The minor's name defaults to first name + initial.

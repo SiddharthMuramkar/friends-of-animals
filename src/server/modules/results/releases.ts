@@ -20,6 +20,7 @@ import {
   resultRelease,
   roundResult,
   user,
+  type NewResultAward,
   type ResultAward,
   type ResultRelease,
 } from "../../db/schema";
@@ -30,9 +31,18 @@ import type { UseCaseContext } from "../../use-cases";
 import { AWARD_BANDS } from "../competitions/domain/award-schemes";
 import { canTransition } from "../competitions/domain/status-machine";
 import { competitionScope } from "../judging/rounds";
+import {
+  PRIZE_FULFILLMENT_STATUSES,
+  initialPrizeFulfillmentStatus,
+  summarizePrizeFulfillment,
+  type PrizeFulfillmentStatus,
+} from "./domain/prize-fulfillment";
 import { canTransitionRelease } from "./domain/release-status";
 
 const competitionInput = z.object({ competitionId: z.uuid() });
+const getResultsReleaseInput = competitionInput.extend({
+  prizeStatus: z.enum(PRIZE_FULFILLMENT_STATUSES).optional(),
+});
 const prepareInput = competitionInput.extend({
   sourceRoundId: z.uuid(),
   publishAt: z.iso.datetime(),
@@ -105,12 +115,25 @@ async function lockActor(ctx: PolicyContext) {
       .for("no key update");
 }
 
+export type SnapshotAwardLine = Pick<
+  ResultAward,
+  | "entryId"
+  | "discipline"
+  | "categoryId"
+  | "categoryLabel"
+  | "outcome"
+  | "awardPosition"
+  | "awardBand"
+  | "prize"
+  | "suitableForAuction"
+>;
+
 export function snapshotHash(
   release: Pick<
     ResultRelease,
     "id" | "competitionId" | "sourceRoundId" | "publishAt" | "deliveryNote"
   >,
-  lines: readonly ResultAward[]
+  lines: readonly SnapshotAwardLine[]
 ) {
   const rows = [...lines]
     .sort((a, b) => a.entryId.localeCompare(b.entryId))
@@ -226,21 +249,23 @@ export async function prepareResultsRelease(
       tx,
       recognition.map(({ entryId }) => entryId)
     );
-    const lines: ResultAward[] = recognition
+    const lines: (NewResultAward & SnapshotAwardLine)[] = recognition
       .filter(({ entryId }) => !withdrawn.has(entryId))
       .map((line) => {
         const awardBand =
           line.awardPosition === null
             ? null
             : (AWARD_BANDS[round.awardScheme][line.awardPosition - 1] ?? null);
+        const prize =
+          awardBand && plan?.scheme === round.awardScheme
+            ? (plan.prizes[awardBand] ?? null)
+            : null;
         return {
           ...line,
           releaseId: id,
           awardBand,
-          prize:
-            awardBand && plan?.scheme === round.awardScheme
-              ? (plan.prizes[awardBand] ?? null)
-              : null,
+          prize,
+          prizeStatus: initialPrizeFulfillmentStatus(prize),
         };
       });
     // No fake winners: an intentionally empty, reasoned lock can release no awards.
@@ -275,10 +300,11 @@ export async function prepareResultsRelease(
 
 export async function getResultsRelease(
   ctx: UseCaseContext,
-  input: { competitionId: string }
+  input: { competitionId: string; prizeStatus?: PrizeFulfillmentStatus }
 ) {
   await authorize(ctx, "results.read", competitionScope(input.competitionId));
-  if (!competitionInput.safeParse(input).success) return notFound;
+  const parsed = getResultsReleaseInput.safeParse(input);
+  if (!parsed.success) return notFound;
   const [c] = await ctx.db
     .select({
       id: competition.id,
@@ -287,7 +313,7 @@ export async function getResultsRelease(
       status: competition.status,
     })
     .from(competition)
-    .where(eq(competition.id, input.competitionId));
+    .where(eq(competition.id, parsed.data.competitionId));
   if (!c) return notFound;
   const rounds = await ctx.db
     .select({
@@ -307,7 +333,7 @@ export async function getResultsRelease(
       )
   );
   const [release] = await currentRelease(ctx.db, c.id);
-  const awards = release
+  const allAwards = release
     ? await ctx.db
         .select({ ...awardColumns, entryCode: entry.code })
         .from(resultAward)
@@ -320,6 +346,10 @@ export async function getResultsRelease(
           asc(entry.code)
         )
     : [];
+  const prizeSummary = summarizePrizeFulfillment(allAwards);
+  const awards = parsed.data.prizeStatus
+    ? allAwards.filter((award) => award.prizeStatus === parsed.data.prizeStatus)
+    : allAwards;
   const rejected = await ctx.db
     .select({ id: resultRelease.id, rejectedAt: resultRelease.rejectedAt })
     .from(resultRelease)
@@ -336,16 +366,25 @@ export async function getResultsRelease(
     finalRounds,
     release: release ?? null,
     awards,
+    totalAwards: allAwards.length,
+    prizeSummary,
     rejected,
   } as const;
 }
 const awardColumns = {
+  entryId: resultAward.entryId,
   suitableForAuction: resultAward.suitableForAuction,
   discipline: resultAward.discipline,
   categoryLabel: resultAward.categoryLabel,
   outcome: resultAward.outcome,
   awardBand: resultAward.awardBand,
   prize: resultAward.prize,
+  prizeStatus: resultAward.prizeStatus,
+  prizeTrackingReference: resultAward.prizeTrackingReference,
+  prizeFulfillmentNote: resultAward.prizeFulfillmentNote,
+  prizeDispatchedAt: resultAward.prizeDispatchedAt,
+  prizeDeliveredAt: resultAward.prizeDeliveredAt,
+  prizeUpdatedByUserId: resultAward.prizeUpdatedByUserId,
 };
 
 export async function decideResultsRelease(

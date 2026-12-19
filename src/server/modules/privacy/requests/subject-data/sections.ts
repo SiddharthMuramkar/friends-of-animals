@@ -489,7 +489,7 @@ export const SECTIONS: readonly Section[] = [
     where: (scope) =>
       sql`${schema.resultAward.entryId} IN ${entryIdsOf(scope)} AND ${schema.resultAward.releaseId} IN (SELECT ${schema.resultRelease.id} FROM ${schema.resultRelease} WHERE ${schema.resultRelease.status} = 'published')`,
     owners: ["entry_id"],
-    withhold: ["suitable_for_auction"],
+    withhold: ["suitable_for_auction", "prize_updated_by_user_id"],
   },
   {
     table: entryFile,

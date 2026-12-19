@@ -29,7 +29,7 @@ import {
   SEED_REPORT_COMPETITIONS,
 } from "./competitions";
 import type { Seeder } from "./types";
-import type { ResultAward } from "../db/schema";
+import type { NewResultAward } from "../db/schema";
 
 const id = (n: number) =>
   `01938a00-0000-7000-8000-000000117${String(n).padStart(3, "0")}`;
@@ -251,18 +251,19 @@ export const seedReports: Seeder = async (deps) => {
         deliveryNote:
           "FOA will contact the participants to arrange their prizes.",
       };
-      const award: ResultAward = {
+      const award = {
         releaseId,
         entryId,
-        discipline: "essay",
+        discipline: "essay" as const,
         categoryId: group.id,
         categoryLabel: group.label,
-        outcome: "winner",
+        outcome: "winner" as const,
         awardPosition: 1,
-        awardBand: "first",
+        awardBand: "first" as const,
         prize: null,
         suitableForAuction: false,
-      };
+        prizeStatus: "not_applicable" as const,
+      } satisfies NewResultAward;
       await tx
         .insert(resultRelease)
         .values({ ...release, contentHash: snapshotHash(release, [award]) });

@@ -7,6 +7,8 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import { istLocalToInstant } from "@/server/modules/competitions/domain/ist";
+import { isPrizeFulfillmentStatus } from "@/server/modules/results/domain/prize-fulfillment";
+import { parsePrizeStatusFilter, resultsFilterHref } from "./_lib/filter";
 const read = (form: FormData, name: string) => {
   const v = form.get(name);
   return typeof v === "string" ? v : "";
@@ -17,6 +19,9 @@ export async function resultsAction(form: FormData) {
   const competitionId = read(form, "competitionId");
   if (!z.uuid().safeParse(competitionId).success)
     redirect(APP_ROUTES.adminCompetitions);
+  const prizeStatusFilter = parsePrizeStatusFilter(
+    read(form, "prizeStatusFilter")
+  );
   const target = adminCompetitionResultsPath(competitionId);
   const api = as(actor);
   const operation = read(form, "operation");
@@ -39,6 +44,19 @@ export async function resultsAction(form: FormData) {
         ? api.approveResultsRelease(input)
         : api.rejectResultsRelease(input));
       done = r.ok ? r.status : r.error;
+    } else if (operation === "update_prize") {
+      const prizeStatus = read(form, "prizeStatus");
+      if (isPrizeFulfillmentStatus(prizeStatus)) {
+        const r = await api.updateAwardPrizeFulfillment({
+          competitionId,
+          releaseId: read(form, "releaseId"),
+          entryId: read(form, "entryId"),
+          prizeStatus,
+          trackingReference: read(form, "trackingReference"),
+          fulfillmentNote: read(form, "fulfillmentNote"),
+        });
+        done = r.ok ? "prize_updated" : r.error;
+      } else done = "invalid_input";
     }
   } catch (error) {
     if (error instanceof DomainError) {
@@ -48,5 +66,5 @@ export async function resultsAction(form: FormData) {
       else throw error;
     } else throw error;
   }
-  redirect(`${target}?${new URLSearchParams({ done })}`);
+  redirect(resultsFilterHref(competitionId, prizeStatusFilter, done));
 }

@@ -28,7 +28,7 @@ import {
   survey,
   surveyInvitation,
   user,
-  type ResultAward,
+  type NewResultAward,
 } from "../db/schema";
 import { instantToIstLocal } from "../modules/competitions/domain/ist";
 import { DEFAULT_FIELDS } from "../modules/competitions/fields";
@@ -388,18 +388,19 @@ export const seedObjectives: Seeder = async (deps) => {
       publishAt: day(-100),
       deliveryNote: "Completed synthetic pilot.",
     };
-    const award: ResultAward = {
+    const award = {
       releaseId,
       entryId: id(6),
-      discipline: "essay",
+      discipline: "essay" as const,
       categoryId: adults.id,
       categoryLabel: adults.label,
-      outcome: "finalist",
+      outcome: "finalist" as const,
       awardPosition: null,
       awardBand: null,
       prize: null,
       suitableForAuction: false,
-    };
+      prizeStatus: "not_applicable" as const,
+    } satisfies NewResultAward;
     await tx.insert(resultRelease).values({
       ...release,
       status: "pending_approval",
