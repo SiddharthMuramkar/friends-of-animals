@@ -473,6 +473,17 @@ it("consumes video and essay_pdf jobs through the Sandbox processors only when e
       },
       "/usr/local/bin/foa-render-essay-pdf": (_, files) => {
         files.set("/vercel/sandbox/clean.pdf", cleanPdf);
+        files.set(
+          "/vercel/sandbox/pages.json",
+          new TextEncoder().encode(JSON.stringify({ count: 1 }))
+        );
+        files.set(
+          "/vercel/sandbox/page-1.jpg",
+          Uint8Array.from([
+            0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x04, 0xb0, 0x03, 0x84,
+            0x01, 0x01, 0x11, 0x00, 0xff, 0xd9,
+          ])
+        );
         return { exitCode: 0, stdout: "", stderr: "" };
       },
       stat: (args, files) => {
@@ -556,7 +567,12 @@ it("consumes video and essay_pdf jobs through the Sandbox processors only when e
   )
     .map((r) => r.kind)
     .sort();
-  expect(kinds).toEqual(["pdf_clean", "video_mp4", "video_poster"]);
+  expect(kinds).toEqual([
+    "pdf_clean",
+    "pdf_page_1",
+    "video_mp4",
+    "video_poster",
+  ]);
   expect(CLIP.length).toBeGreaterThan(0);
   expect(PDF.length).toBeGreaterThan(0);
 });

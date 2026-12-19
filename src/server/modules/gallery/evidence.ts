@@ -17,8 +17,16 @@ import {
   registration,
   resultAward,
   resultRelease,
+  type FileAssetRow,
+  type FileDerivativeRow,
   type GalleryItemRow,
+  type GalleryMediaKind,
 } from "../../db/schema";
+import {
+  essayBodyFromText,
+  sanitizeEssayBody,
+  type EssayBody,
+} from "../../rich-text/essay";
 import type { UseCaseContext } from "../../use-cases";
 import { publicUse } from "../consent";
 import { childConsentsView } from "../consent/domain/child-consents";
@@ -41,6 +49,11 @@ import {
   type PublicPurpose,
 } from "../consent/domain/public-use";
 import { lockProfileSubject, lockUserSubject } from "../consent/repository";
+import {
+  parsePdfPageKind,
+  PDF_PAGE_PREVIEW_CONTENT_TYPE,
+  pdfPageKind,
+} from "../files/domain/derivatives";
 import { derivativeKeyFor } from "../files/domain/media-work";
 import { storagePrefixOf } from "../files/domain/storage-key";
 import { childDateOfBirth } from "../guardians/child-view";
@@ -55,6 +68,299 @@ import { STAMP_SETTINGS } from "../stamping/domain/variants";
 import { publishedRecognitionForEntry } from "../results/read-published";
 
 type Context = Pick<UseCaseContext, "db" | "cipher">;
+
+export type GalleryImageAsset = {
+  bucket: string;
+  key: string;
+  contentType: string;
+  width: number;
+  height: number;
+  sizeBytes: number;
+  sampleIllustration: boolean;
+};
+
+export type GalleryVideoStreamAsset = {
+  bucket: string;
+  key: string;
+  contentType: "video/mp4";
+  width: number;
+  height: number;
+  durationMs: number | null;
+  sizeBytes: number;
+};
+
+export type GalleryVideoPosterAsset = {
+  bucket: string;
+  key: string;
+  contentType: "image/jpeg";
+  width: number;
+  height: number;
+  sizeBytes: number;
+};
+
+export type GalleryPdfPageAsset = {
+  page: number;
+  bucket: string;
+  key: string;
+  contentType: "image/jpeg";
+  width: number;
+  height: number;
+  sizeBytes: number;
+};
+
+export type EligibleGalleryMedia =
+  | {
+      mediaKind: "image";
+      fileId: string;
+      image: GalleryImageAsset | null;
+      thumbnail: GalleryImageAsset | null;
+    }
+  | {
+      mediaKind: "video";
+      fileId: string;
+      video: GalleryVideoStreamAsset;
+      poster: GalleryVideoPosterAsset;
+    }
+  | {
+      mediaKind: "essay_pdf";
+      fileId: string;
+      pages: GalleryPdfPageAsset[];
+    }
+  | {
+      mediaKind: "typed_essay";
+      fileId: null;
+      essay: EssayBody;
+    };
+
+export type ReadyGalleryMedia =
+  | {
+      mediaKind: "image";
+      fileId: string;
+      image: GalleryImageAsset;
+      thumbnail: GalleryImageAsset;
+    }
+  | {
+      mediaKind: "video";
+      fileId: string;
+      video: GalleryVideoStreamAsset;
+      poster: GalleryVideoPosterAsset;
+    }
+  | {
+      mediaKind: "essay_pdf";
+      fileId: string;
+      pages: GalleryPdfPageAsset[];
+    }
+  | {
+      mediaKind: "typed_essay";
+      fileId: null;
+      essay: EssayBody;
+    };
+
+type DerivativeBundle = {
+  file: FileAssetRow;
+  byKind: Map<string, FileDerivativeRow>;
+};
+
+function validVideoMedia(
+  bundle: DerivativeBundle
+): Extract<ReadyGalleryMedia, { mediaKind: "video" }> | null {
+  const { file, byKind } = bundle;
+  if (file.status !== "clean" || file.purpose !== "entry_video") return null;
+  const prefix = storagePrefixOf(file);
+  const mp4 = byKind.get("video_mp4");
+  const poster = byKind.get("video_poster");
+  if (
+    !mp4 ||
+    mp4.bucket !== file.bucket ||
+    mp4.contentType !== "video/mp4" ||
+    !mp4.width ||
+    !mp4.height ||
+    mp4.sizeBytes <= 0 ||
+    mp4.storageKey !==
+      derivativeKeyFor({ prefix, fileId: file.id, kind: "video_mp4" })
+  )
+    return null;
+  if (
+    !poster ||
+    poster.bucket !== file.bucket ||
+    poster.contentType !== "image/jpeg" ||
+    !poster.width ||
+    !poster.height ||
+    poster.sizeBytes <= 0 ||
+    poster.storageKey !==
+      derivativeKeyFor({ prefix, fileId: file.id, kind: "video_poster" })
+  )
+    return null;
+  return {
+    mediaKind: "video",
+    fileId: file.id,
+    video: {
+      bucket: mp4.bucket,
+      key: mp4.storageKey,
+      contentType: "video/mp4",
+      width: mp4.width,
+      height: mp4.height,
+      durationMs: mp4.durationMs,
+      sizeBytes: mp4.sizeBytes,
+    },
+    poster: {
+      bucket: poster.bucket,
+      key: poster.storageKey,
+      contentType: "image/jpeg",
+      width: poster.width,
+      height: poster.height,
+      sizeBytes: poster.sizeBytes,
+    },
+  };
+}
+
+function validPdfMedia(
+  bundle: DerivativeBundle
+): Extract<ReadyGalleryMedia, { mediaKind: "essay_pdf" }> | null {
+  const { file, byKind } = bundle;
+  if (file.status !== "clean" || file.purpose !== "entry_document") return null;
+  const prefix = storagePrefixOf(file);
+  const clean = byKind.get("pdf_clean");
+  if (
+    !clean ||
+    clean.bucket !== file.bucket ||
+    clean.contentType !== "application/pdf" ||
+    clean.sizeBytes <= 0 ||
+    clean.storageKey !==
+      derivativeKeyFor({ prefix, fileId: file.id, kind: "pdf_clean" })
+  )
+    return null;
+
+  const pages: GalleryPdfPageAsset[] = [];
+  for (const [kind, copy] of byKind.entries()) {
+    const page = parsePdfPageKind(kind);
+    if (page === null) continue;
+    if (
+      copy.bucket !== file.bucket ||
+      copy.contentType !== PDF_PAGE_PREVIEW_CONTENT_TYPE ||
+      !copy.width ||
+      !copy.height ||
+      copy.sizeBytes <= 0 ||
+      copy.storageKey !==
+        derivativeKeyFor({ prefix, fileId: file.id, kind: pdfPageKind(page) })
+    )
+      return null;
+    pages.push({
+      page,
+      bucket: copy.bucket,
+      key: copy.storageKey,
+      contentType: PDF_PAGE_PREVIEW_CONTENT_TYPE,
+      width: copy.width,
+      height: copy.height,
+      sizeBytes: copy.sizeBytes,
+    });
+  }
+  pages.sort((a, b) => a.page - b.page);
+  if (
+    pages.length === 0 ||
+    pages.some((page, index) => page.page !== index + 1)
+  )
+    return null;
+  return {
+    mediaKind: "essay_pdf",
+    fileId: file.id,
+    pages,
+  };
+}
+
+function validStampedImageMedia(
+  bundle: DerivativeBundle
+): Extract<ReadyGalleryMedia, { mediaKind: "image" }> | null {
+  const { file, byKind } = bundle;
+  if (file.status !== "clean" || file.purpose !== "entry_image") return null;
+  const prefix = storagePrefixOf(file);
+  const display = byKind.get("display_1600");
+  if (
+    !display ||
+    display.bucket !== file.bucket ||
+    display.contentType !== "image/webp" ||
+    !display.width ||
+    !display.height ||
+    display.storageKey !==
+      derivativeKeyFor({ prefix, fileId: file.id, kind: "display_1600" })
+  )
+    return null;
+
+  const validStamp = (
+    variant: "gallery" | "gallery_thumb"
+  ): GalleryImageAsset | null => {
+    const settings = STAMP_SETTINGS[variant];
+    const copy = byKind.get(settings.kind);
+    if (
+      !copy ||
+      copy.bucket !== file.bucket ||
+      copy.contentType !== settings.contentType ||
+      !copy.width ||
+      !copy.height ||
+      copy.storageKey !==
+        derivativeKeyFor({
+          prefix,
+          fileId: file.id,
+          kind: settings.kind,
+        })
+    )
+      return null;
+    return {
+      bucket: copy.bucket,
+      key: copy.storageKey,
+      contentType: copy.contentType,
+      width: copy.width,
+      height: copy.height,
+      sizeBytes: copy.sizeBytes,
+      sampleIllustration: file.scanResult === "generated_sample_illustration",
+    };
+  };
+
+  const image = validStamp("gallery");
+  const thumbnail = validStamp("gallery_thumb");
+  if (!image || !thumbnail) return null;
+  return {
+    mediaKind: "image",
+    fileId: file.id,
+    image,
+    thumbnail,
+  };
+}
+
+async function loadDerivativeBundle(
+  db: AppDb,
+  fileId: string,
+  purpose: "entry_video" | "entry_document"
+): Promise<DerivativeBundle | null> {
+  const rows = await db
+    .select({ file: fileAsset, derivative: fileDerivative })
+    .from(fileAsset)
+    .innerJoin(fileDerivative, eq(fileDerivative.fileAssetId, fileAsset.id))
+    .where(
+      and(
+        eq(fileAsset.id, fileId),
+        eq(fileAsset.status, "clean"),
+        eq(fileAsset.purpose, purpose),
+        eq(fileDerivative.bucket, fileAsset.bucket)
+      )
+    );
+  if (rows.length === 0) return null;
+  const byKind = new Map<string, FileDerivativeRow>();
+  for (const row of rows) byKind.set(row.derivative.kind, row.derivative);
+  return { file: rows[0]!.file, byKind };
+}
+
+export function mediaKindMatchesEntryFile(
+  mediaKind: GalleryMediaKind,
+  entryFileKind: "image" | "video" | "document" | "text"
+): boolean {
+  return (
+    (mediaKind === "image" && entryFileKind === "image") ||
+    (mediaKind === "video" && entryFileKind === "video") ||
+    (mediaKind === "essay_pdf" && entryFileKind === "document") ||
+    (mediaKind === "typed_essay" && entryFileKind === "text")
+  );
+}
 export async function entryFacts(db: AppDb, entryId: string) {
   const [row] = await db
     .select({
@@ -184,17 +490,63 @@ export async function eligibleEntry(
     )
   )
     return { eligible: false, reason: "no_public_display_consent" } as const;
-  const fileId = await liveEntryStampSource(ctx.db, entryId);
-  if (
-    !fileId ||
-    !(await stampSourceAvailable(ctx.db, { fileId, variant: "gallery" }))
-  )
-    return { eligible: false, reason: "no_safe_image" } as const;
-  const [image, thumbnail, award] = await Promise.all([
-    stampedImage(ctx, { fileId, variant: "gallery" }),
-    stampedImage(ctx, { fileId, variant: "gallery_thumb" }),
-    publishedRecognitionForEntry(ctx.db, entryId),
-  ]);
+  const [liveFile] = await ctx.db
+    .select({
+      kind: entryFile.kind,
+      fileAssetId: entryFile.fileAssetId,
+      essayBody: entryFile.essayBody,
+    })
+    .from(entryFile)
+    .where(and(eq(entryFile.entryId, entryId), eq(entryFile.status, "live")))
+    .limit(1);
+  if (!liveFile) return { eligible: false, reason: "no_safe_image" } as const;
+
+  let media: EligibleGalleryMedia;
+  if (liveFile.kind === "image") {
+    const fileId = await liveEntryStampSource(ctx.db, entryId);
+    if (
+      !fileId ||
+      !(await stampSourceAvailable(ctx.db, { fileId, variant: "gallery" }))
+    )
+      return { eligible: false, reason: "no_safe_image" } as const;
+    const [image, thumbnail] = await Promise.all([
+      stampedImage(ctx, { fileId, variant: "gallery" }),
+      stampedImage(ctx, { fileId, variant: "gallery_thumb" }),
+    ]);
+    media = { mediaKind: "image", fileId, image, thumbnail };
+  } else if (liveFile.kind === "video") {
+    if (!liveFile.fileAssetId)
+      return { eligible: false, reason: "no_safe_video" } as const;
+    const bundle = await loadDerivativeBundle(
+      ctx.db,
+      liveFile.fileAssetId,
+      "entry_video"
+    );
+    const resolved = bundle ? validVideoMedia(bundle) : null;
+    if (!resolved) return { eligible: false, reason: "no_safe_video" } as const;
+    media = resolved;
+  } else if (liveFile.kind === "document") {
+    if (!liveFile.fileAssetId)
+      return { eligible: false, reason: "no_safe_document" } as const;
+    const bundle = await loadDerivativeBundle(
+      ctx.db,
+      liveFile.fileAssetId,
+      "entry_document"
+    );
+    const resolved = bundle ? validPdfMedia(bundle) : null;
+    if (!resolved)
+      return { eligible: false, reason: "no_safe_document" } as const;
+    media = resolved;
+  } else {
+    if (liveFile.fileAssetId !== null)
+      return { eligible: false, reason: "no_safe_essay" } as const;
+    const essay = sanitizeEssayBody(liveFile.essayBody);
+    if (essay.paragraphs.length === 0)
+      return { eligible: false, reason: "no_safe_essay" } as const;
+    media = { mediaKind: "typed_essay", fileId: null, essay };
+  }
+
+  const award = await publishedRecognitionForEntry(ctx.db, entryId);
   return {
     eligible: true,
     facts,
@@ -204,17 +556,20 @@ export async function eligibleEntry(
         (event) =>
           event.purpose === "participation" && event.action === "withdrawn"
       )?.occurredAt ?? null,
-    fileId,
+    fileId: media.fileId,
+    mediaKind: media.mediaKind,
+    media,
     credit,
-    image,
-    thumbnail,
     award,
   } as const;
 }
 
 /** The one trusted source for downstream social export: caller still needs
  * its own social permission, stamp variant and resource authorization. */
-export async function liveGallerySource(ctx: Context, item: GalleryItemRow) {
+export async function liveGallerySource(
+  ctx: Context,
+  item: GalleryItemRow
+): Promise<LiveGallerySource | null> {
   if (item.status !== "published" || !item.reviewed) return null;
   const source = await eligibleEntry(ctx, item.entryId);
   if (!source.eligible) return null;
@@ -224,19 +579,58 @@ export async function liveGallerySource(ctx: Context, item: GalleryItemRow) {
     (!item.publishedAt || item.publishedAt <= source.participationWithdrawalAt)
   )
     return null;
-  return source.consentEventId === item.consentEventId &&
-    source.fileId === item.fileId &&
-    source.image &&
-    source.thumbnail
-    ? source
-    : null;
+  if (
+    source.consentEventId !== item.consentEventId ||
+    source.media.mediaKind !== item.mediaKind ||
+    source.media.fileId !== item.fileId
+  )
+    return null;
+
+  let readyMedia: ReadyGalleryMedia;
+  if (source.media.mediaKind === "image") {
+    if (!source.media.image || !source.media.thumbnail) return null;
+    readyMedia = {
+      mediaKind: "image",
+      fileId: source.media.fileId,
+      image: source.media.image,
+      thumbnail: source.media.thumbnail,
+    };
+  } else if (source.media.mediaKind === "typed_essay") {
+    if (!item.essayExcerpt) return null;
+    const curated = essayBodyFromText(item.essayExcerpt);
+    if (curated.paragraphs.length === 0) return null;
+    readyMedia = {
+      mediaKind: "typed_essay",
+      fileId: null,
+      essay: curated,
+    };
+  } else {
+    readyMedia = source.media;
+  }
+
+  return {
+    eligible: true,
+    facts: source.facts,
+    consentEventId: source.consentEventId,
+    participationWithdrawalAt: source.participationWithdrawalAt,
+    fileId: readyMedia.fileId,
+    mediaKind: readyMedia.mediaKind,
+    media: readyMedia,
+    credit: source.credit,
+    award: source.award,
+  };
 }
 
-export type LiveGallerySource = NonNullable<
-  Awaited<ReturnType<typeof liveGallerySource>>
-> & {
-  image: NonNullable<Awaited<ReturnType<typeof stampedImage>>>;
-  thumbnail: NonNullable<Awaited<ReturnType<typeof stampedImage>>>;
+export type LiveGallerySource = {
+  eligible: true;
+  facts: NonNullable<Awaited<ReturnType<typeof entryFacts>>>;
+  consentEventId: string;
+  participationWithdrawalAt: Date | null;
+  fileId: string | null;
+  mediaKind: GalleryMediaKind;
+  media: ReadyGalleryMedia;
+  credit: PublicCredit;
+  award: Awaited<ReturnType<typeof publishedRecognitionForEntry>>;
 };
 
 const GALLERY_CONSENT_PURPOSES = [
@@ -667,43 +1061,49 @@ export async function liveGallerySources(
     ...new Set(consented.map((candidate) => candidate.item.entryId)),
   ];
   const consentedFileIds = [
-    ...new Set(consented.map((candidate) => candidate.item.fileId)),
+    ...new Set(
+      consented.flatMap((candidate) =>
+        candidate.item.fileId ? [candidate.item.fileId] : []
+      )
+    ),
   ];
 
   const [liveFileRows, derivativeRows, awardRows] = await Promise.all([
     ctx.db
       .select({
         entryId: entryFile.entryId,
+        kind: entryFile.kind,
         fileId: entryFile.fileAssetId,
+        essayBody: entryFile.essayBody,
       })
       .from(entryFile)
       .where(
         and(
           inArray(entryFile.entryId, consentedEntryIds),
-          eq(entryFile.kind, "image"),
           eq(entryFile.status, "live")
         )
       ),
-    ctx.db
-      .select({
-        file: fileAsset,
-        derivative: fileDerivative,
-      })
-      .from(fileDerivative)
-      .innerJoin(fileAsset, eq(fileAsset.id, fileDerivative.fileAssetId))
-      .where(
-        and(
-          inArray(fileDerivative.fileAssetId, consentedFileIds),
-          eq(fileAsset.status, "clean"),
-          eq(fileAsset.purpose, "entry_image"),
-          eq(fileDerivative.bucket, fileAsset.bucket),
-          inArray(fileDerivative.kind, [
-            "display_1600",
-            STAMP_SETTINGS.gallery.kind,
-            STAMP_SETTINGS.gallery_thumb.kind,
-          ])
-        )
-      ),
+    consentedFileIds.length > 0
+      ? ctx.db
+          .select({
+            file: fileAsset,
+            derivative: fileDerivative,
+          })
+          .from(fileDerivative)
+          .innerJoin(fileAsset, eq(fileAsset.id, fileDerivative.fileAssetId))
+          .where(
+            and(
+              inArray(fileDerivative.fileAssetId, consentedFileIds),
+              eq(fileAsset.status, "clean"),
+              inArray(fileAsset.purpose, [
+                "entry_image",
+                "entry_video",
+                "entry_document",
+              ]),
+              eq(fileDerivative.bucket, fileAsset.bucket)
+            )
+          )
+      : Promise.resolve([]),
     ctx.db
       .select({
         entryId: resultAward.entryId,
@@ -729,18 +1129,12 @@ export async function liveGallerySources(
       ),
   ]);
 
-  const liveFileByEntryId = new Map<string, string>();
+  const liveFileByEntryId = new Map<string, (typeof liveFileRows)[number]>();
   for (const row of liveFileRows) {
-    if (row.fileId) liveFileByEntryId.set(row.entryId, row.fileId);
+    liveFileByEntryId.set(row.entryId, row);
   }
 
-  const derivativesByFileId = new Map<
-    string,
-    {
-      file: (typeof derivativeRows)[number]["file"];
-      byKind: Map<string, (typeof derivativeRows)[number]["derivative"]>;
-    }
-  >();
+  const derivativesByFileId = new Map<string, DerivativeBundle>();
   for (const row of derivativeRows) {
     let bucket = derivativesByFileId.get(row.file.id);
     if (!bucket) {
@@ -768,64 +1162,42 @@ export async function liveGallerySources(
   for (const candidate of consented) {
     const { item, facts, consentEventId, participationWithdrawalAt, credit } =
       candidate;
-    const liveFileId = liveFileByEntryId.get(item.entryId);
-    if (!liveFileId || liveFileId !== item.fileId) continue;
-
-    const bundle = derivativesByFileId.get(liveFileId);
-    if (!bundle) continue;
-    const prefix = storagePrefixOf(bundle.file);
-    const display = bundle.byKind.get("display_1600");
-    if (
-      !display ||
-      display.contentType !== "image/webp" ||
-      !display.width ||
-      !display.height ||
-      display.storageKey !==
-        derivativeKeyFor({ prefix, fileId: liveFileId, kind: "display_1600" })
-    )
+    const liveFile = liveFileByEntryId.get(item.entryId);
+    if (!liveFile || !mediaKindMatchesEntryFile(item.mediaKind, liveFile.kind))
       continue;
 
-    const validStamp = (variant: "gallery" | "gallery_thumb") => {
-      const settings = STAMP_SETTINGS[variant];
-      const copy = bundle.byKind.get(settings.kind);
+    let media: ReadyGalleryMedia | null = null;
+    if (item.mediaKind === "typed_essay") {
       if (
-        !copy ||
-        copy.contentType !== settings.contentType ||
-        !copy.width ||
-        !copy.height ||
-        copy.storageKey !==
-          derivativeKeyFor({
-            prefix,
-            fileId: liveFileId,
-            kind: settings.kind,
-          })
+        item.fileId !== null ||
+        liveFile.fileId !== null ||
+        !item.essayExcerpt
       )
-        return null;
-      return {
-        bucket: copy.bucket,
-        key: copy.storageKey,
-        contentType: copy.contentType,
-        width: copy.width,
-        height: copy.height,
-        sizeBytes: copy.sizeBytes,
-        sampleIllustration:
-          bundle.file.scanResult === "generated_sample_illustration",
-      };
-    };
-
-    const image = validStamp("gallery");
-    const thumbnail = validStamp("gallery_thumb");
-    if (!image || !thumbnail) continue;
+        continue;
+      if (sanitizeEssayBody(liveFile.essayBody).paragraphs.length === 0)
+        continue;
+      const curated = essayBodyFromText(item.essayExcerpt);
+      if (curated.paragraphs.length === 0) continue;
+      media = { mediaKind: "typed_essay", fileId: null, essay: curated };
+    } else {
+      if (!liveFile.fileId || liveFile.fileId !== item.fileId) continue;
+      const bundle = derivativesByFileId.get(liveFile.fileId);
+      if (!bundle) continue;
+      if (item.mediaKind === "image") media = validStampedImageMedia(bundle);
+      else if (item.mediaKind === "video") media = validVideoMedia(bundle);
+      else if (item.mediaKind === "essay_pdf") media = validPdfMedia(bundle);
+    }
+    if (!media) continue;
 
     result.set(item.id, {
       eligible: true,
       facts,
       consentEventId,
       participationWithdrawalAt,
-      fileId: liveFileId,
+      fileId: media.fileId,
+      mediaKind: media.mediaKind,
+      media,
       credit,
-      image,
-      thumbnail,
       award: awardByEntryId.get(item.entryId) ?? null,
     });
   }

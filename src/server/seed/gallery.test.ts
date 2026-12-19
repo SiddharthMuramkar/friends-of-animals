@@ -17,7 +17,11 @@ it("seeds a real stamped preview for three fictional artists without re-creating
   expect(
     first.items.find((i) => i.title === "A kinder street")?.credit
   ).toEqual({ name: "Rohan D." });
-  expect(first.items.every((i) => i.image.sampleIllustration)).toBe(true);
+  expect(
+    first.items.every(
+      (i) => i.mediaKind === "image" && i.image.sampleIllustration
+    )
+  ).toBe(true);
   expect(
     await visitor.readGalleryImage({ itemId: SEED_GALLERY.items[0] })
   ).toMatchObject({ ok: true, contentType: "image/webp" });

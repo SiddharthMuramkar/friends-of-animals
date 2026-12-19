@@ -37,7 +37,9 @@ export async function liveSocialSource(
   gallery: GalleryItemRow
 ) {
   const source = await liveGallerySource(ctx, gallery);
-  if (!source) return { ok: false, error: "gallery_unavailable" } as const;
+  if (!source || source.media.mediaKind !== "image")
+    return { ok: false, error: "gallery_unavailable" } as const;
+  const imageMedia = source.media;
   const { profile, competition, registration } = source.facts;
   const noConsent = { ok: false, error: "no_social_consent" } as const;
   const minor = !isAdultAt(
@@ -109,11 +111,11 @@ export async function liveSocialSource(
   if (credit.country !== source.credit.country) delete credit.country;
   return {
     ok: true,
-    fileId: source.fileId,
+    fileId: imageMedia.fileId,
     galleryConsentEventId: source.consentEventId,
     socialConsentEventId: grant.id,
     credit,
-    sampleIllustration: source.image?.sampleIllustration ?? false,
+    sampleIllustration: imageMedia.image.sampleIllustration,
   } as const;
 }
 

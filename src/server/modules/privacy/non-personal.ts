@@ -66,6 +66,7 @@ export const NON_PERSONAL: NonPersonalColumns = {
   event_registration: ["id", "updated_at"],
   gallery_item: [
     "id",
+    "media_kind",
     "status",
     "reviewed",
     "featured",

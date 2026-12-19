@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   integer,
   pgEnum,
   pgTable,
@@ -22,6 +24,17 @@ export const galleryItemStatus = pgEnum("gallery_item_status", [
   "hidden",
   "unpublished",
 ]);
+export const GALLERY_MEDIA_KINDS = [
+  "image",
+  "video",
+  "essay_pdf",
+  "typed_essay",
+] as const;
+export type GalleryMediaKind = (typeof GALLERY_MEDIA_KINDS)[number];
+export const galleryMediaKind = pgEnum(
+  "gallery_media_kind",
+  GALLERY_MEDIA_KINDS
+);
 export const galleryItem = pgTable(
   "gallery_item",
   {
@@ -33,9 +46,11 @@ export const galleryItem = pgTable(
     consentEventId: uuid("consent_event_id")
       .notNull()
       .references(() => consentEvent.id),
-    fileId: uuid("file_id")
-      .notNull()
-      .references(() => fileAsset.id, { onDelete: "cascade" }),
+    fileId: uuid("file_id").references(() => fileAsset.id, {
+      onDelete: "cascade",
+    }),
+    mediaKind: galleryMediaKind("media_kind").notNull().default("image"),
+    essayExcerpt: text("essay_excerpt"),
     status: galleryItemStatus().notNull(),
     title: text().notNull(),
     story: text().notNull(),
@@ -46,7 +61,17 @@ export const galleryItem = pgTable(
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
-  (t) => [index("gallery_item_status_created_idx").on(t.status, t.createdAt)]
+  (t) => [
+    index("gallery_item_status_created_idx").on(t.status, t.createdAt),
+    check(
+      "gallery_item_media_content",
+      sql`(${t.mediaKind}::text = 'typed_essay' AND ${t.fileId} IS NULL AND ${t.essayExcerpt} IS NOT NULL AND length(btrim(${t.essayExcerpt})) > 0) OR (${t.mediaKind}::text <> 'typed_essay' AND ${t.fileId} IS NOT NULL AND ${t.essayExcerpt} IS NULL)`
+    ),
+    check(
+      "gallery_item_essay_excerpt_length",
+      sql`${t.essayExcerpt} IS NULL OR char_length(${t.essayExcerpt}) <= 20000`
+    ),
+  ]
 );
 export type GalleryItemRow = typeof galleryItem.$inferSelect;
 

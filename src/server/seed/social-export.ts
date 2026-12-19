@@ -49,7 +49,12 @@ export const seedSocialExport: Seeder = async (deps) => {
     const gallery = await galleryRow(deps, itemId);
     if (!gallery) continue;
     const source = await liveGallerySource(deps, gallery);
-    if (!source || !source.image?.sampleIllustration) continue;
+    if (
+      !source ||
+      source.media.mediaKind !== "image" ||
+      !source.media.image.sampleIllustration
+    )
+      continue;
     const giverUserId = minor
       ? SEED_GUARDIANS.guardian.id
       : source.facts.profile.ownerUserId;

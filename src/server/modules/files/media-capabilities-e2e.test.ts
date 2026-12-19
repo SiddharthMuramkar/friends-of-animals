@@ -375,7 +375,8 @@ describe("video and essay-PDF end-to-end flows behind capabilities", () => {
       status: "done",
       errorCode: null,
     });
-    const [preview] = await h.db.select().from(fileDerivative);
+    const allDerivatives = await h.db.select().from(fileDerivative);
+    const preview = allDerivatives.find((d) => d.kind === "pdf_clean");
     expect(preview).toMatchObject({
       fileAssetId: uploaded!.id,
       kind: "pdf_clean",
@@ -385,6 +386,11 @@ describe("video and essay-PDF end-to-end flows behind capabilities", () => {
       height: null,
       durationMs: null,
     });
+    expect(allDerivatives.map((d) => d.kind).sort()).toEqual([
+      "pdf_clean",
+      "pdf_page_1",
+      "pdf_page_2",
+    ]);
     const renderedBytes = new Uint8Array(
       await new Response(
         await h.storage.read({

@@ -15,6 +15,20 @@
     "category": "Age category: {category}",
     "illustration": "Sample artwork, not a participant's submission",
     "artAlt": "Artwork: {title}",
+    "videoLabel": "Video: {title}",
+    "videoFallback": "Your browser cannot play this video inline.",
+    "videoDuration": "Duration: {duration}",
+    "essayPdfPageAlt": "Page {page} of {total} of essay: {title}",
+    "essayPdfPageLabel": "Page {page} of {total}",
+    "essayPdfPages": "{count, plural, one {# page} other {# pages}}",
+    "essayTextLabel": "Essay: {title}",
+    "mediaKind": "Format",
+    "mediaKinds": {
+      "image": "Artwork & photography",
+      "video": "Video",
+      "essay_pdf": "Essay (PDF)",
+      "typed_essay": "Typed essay"
+    },
     "award": "Recognition: {recognition}",
     "notAwarded": "No published recognition",
     "competition": "Competition",
@@ -67,13 +81,15 @@
       "review": "Review title and story. Remove any personal details, such as a name, school, address or contact information. Confirm the image is suitable for public display before publishing.",
       "titleLabel": "Approved public title",
       "story": "Approved public story",
+      "essayExcerpt": "Approved public essay text",
+      "essayExcerptHint": "Review the full essay carefully and remove any personal details before publishing.",
       "featured": "Feature on the home page",
       "save": "Save reviewed text",
       "publish": "Publish artwork",
       "hide": "Hide artwork now",
       "restore": "Restore to draft",
-      "ready": "Stamped copy is ready",
-      "pending": "Stamped copy is not ready. Refresh this page after the worker runs.",
+      "ready": "Safe public copy is ready",
+      "pending": "Safe public copy is not ready. Refresh this page after the worker runs.",
       "approvedCredit": "Approved credit: {name}",
       "notEligible": "Not eligible: {reason}",
       "denied": "This action is not available to your role.",
@@ -94,7 +110,10 @@
       "reasons": {
         "entry_not_finished": "Entry not finished",
         "no_public_display_consent": "No valid public-display consent",
-        "no_safe_image": "No safe image"
+        "no_safe_image": "No safe image",
+        "no_safe_video": "No safe video copy",
+        "no_safe_document": "No safe PDF preview pages",
+        "no_safe_essay": "No essay text available"
       }
     },
     "meta": {

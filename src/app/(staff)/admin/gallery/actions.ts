@@ -21,13 +21,16 @@ export async function galleryAction(
     switch (command) {
       case "pick":
         return use.pickGalleryEntry({ entryId: id });
-      case "edit":
+      case "edit": {
+        const excerpt = form.get("essayExcerpt");
         return use.editGalleryItem({
           itemId: id,
           title: text(form, "title"),
           story: text(form, "story"),
           featured: form.get("featured") === "on",
+          ...(typeof excerpt === "string" ? { essayExcerpt: excerpt } : {}),
         });
+      }
       case "publish":
         return use.publishGalleryItem({ itemId: id });
       case "hide":

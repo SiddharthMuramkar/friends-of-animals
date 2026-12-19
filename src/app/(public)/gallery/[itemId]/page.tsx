@@ -60,7 +60,7 @@ async function Item({ params }: PageProps<"/gallery/[itemId]">) {
       />
       <article className="mt-8 max-w-2xl rounded-3xl border-2 border-border bg-surface p-5 sm:p-6">
         <h2 className="text-h3 text-ink wrap-anywhere">{item.title}</h2>
-        <ArtworkDetails item={item} priority />
+        <ArtworkDetails item={item} priority mode="detail" />
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <ShareButton
             title={t("item.meta.title")}

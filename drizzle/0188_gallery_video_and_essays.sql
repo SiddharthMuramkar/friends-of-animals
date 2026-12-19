@@ -1,0 +1,6 @@
+CREATE TYPE "public"."gallery_media_kind" AS ENUM('image', 'video', 'essay_pdf', 'typed_essay');--> statement-breakpoint
+ALTER TABLE "gallery_item" ALTER COLUMN "file_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "gallery_item" ADD COLUMN "media_kind" "gallery_media_kind" DEFAULT 'image' NOT NULL;--> statement-breakpoint
+ALTER TABLE "gallery_item" ADD COLUMN "essay_excerpt" text;--> statement-breakpoint
+ALTER TABLE "gallery_item" ADD CONSTRAINT "gallery_item_media_content" CHECK (("gallery_item"."media_kind"::text = 'typed_essay' AND "gallery_item"."file_id" IS NULL AND "gallery_item"."essay_excerpt" IS NOT NULL AND length(btrim("gallery_item"."essay_excerpt")) > 0) OR ("gallery_item"."media_kind"::text <> 'typed_essay' AND "gallery_item"."file_id" IS NOT NULL AND "gallery_item"."essay_excerpt" IS NULL));--> statement-breakpoint
+ALTER TABLE "gallery_item" ADD CONSTRAINT "gallery_item_essay_excerpt_length" CHECK ("gallery_item"."essay_excerpt" IS NULL OR char_length("gallery_item"."essay_excerpt") <= 20000);

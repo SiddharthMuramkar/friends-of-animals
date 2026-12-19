@@ -25,6 +25,7 @@ import type {
   DerivativeKind,
   PixelSize,
   PdfDerivativeKind,
+  PdfPageDerivativeKind,
   PlannedDerivative,
   VideoDerivativeKind,
 } from "../modules/files/domain/derivatives";
@@ -122,7 +123,17 @@ export interface VideoProcessor {
   processVideo(input: VideoInput): Promise<VideoResult>;
 }
 
-/** An essay PDF rendered into a new, inert, raster-only PDF.*/
+/** One rendered preview image of an essay PDF page, free of metadata. */
+export type PdfPageDerivative = {
+  kind: PdfPageDerivativeKind;
+  contentType: "image/jpeg";
+  width: number;
+  height: number;
+  durationMs: null;
+  bytes: Uint8Array;
+};
+
+/** An essay PDF rendered into a new, inert, raster-only PDF and page previews. */
 export type PdfDerivative = {
   kind: PdfDerivativeKind;
   contentType: "application/pdf";
@@ -130,6 +141,8 @@ export type PdfDerivative = {
   height: null;
   durationMs: null;
   bytes: Uint8Array;
+  /** Per-page raster JPEG previews (pdf_page_1, pdf_page_2, ...), in page order. */
+  pages: PdfPageDerivative[];
 };
 
 export interface PdfProcessor {

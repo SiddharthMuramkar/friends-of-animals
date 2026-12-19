@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FakeErrorReporter } from "@/test/fakes/errors";
+import { bareJpeg } from "@/test/fakes/media";
 import { fakeSandboxProvider, type FakeCommand } from "@/test/fakes/sandbox";
 import { readMediaFixture } from "@/test/media-fixtures";
 import { essayPdf, fakeRasterPdf } from "@/test/pdf-fixtures";
@@ -431,9 +432,13 @@ function pdfSetup(
     timeoutMs?: number;
     maxInputBytes?: number;
     maxOutputBytes?: number;
+    maxPagePreviewBytes?: number;
   } = {}
 ) {
   const cleanPdf = fakeRasterPdf();
+  const page1 = bareJpeg(900, 1200);
+  const page2 = bareJpeg(900, 1200);
+  const pagesManifest = new TextEncoder().encode(JSON.stringify({ count: 2 }));
   const calls: Array<{ command: string; args: string[] }> = [];
   const provider = fakeSandboxProvider({
     ...(options.landIn ? { landIn: options.landIn } : {}),
@@ -442,6 +447,9 @@ function pdfSetup(
         calls.push({ command: "/usr/local/bin/foa-render-essay-pdf", args });
         if (options.render) return options.render(args, files);
         files.set("/vercel/sandbox/clean.pdf", cleanPdf);
+        files.set("/vercel/sandbox/pages.json", pagesManifest);
+        files.set("/vercel/sandbox/page-1.jpg", page1);
+        files.set("/vercel/sandbox/page-2.jpg", page2);
         return { exitCode: 0, stdout: "", stderr: "" };
       },
       stat: (args, files) => {
@@ -469,13 +477,16 @@ function pdfSetup(
     ...(options.maxOutputBytes !== undefined
       ? { maxOutputBytes: options.maxOutputBytes }
       : {}),
+    ...(options.maxPagePreviewBytes !== undefined
+      ? { maxPagePreviewBytes: options.maxPagePreviewBytes }
+      : {}),
   });
-  return { provider, errors, calls, processor, cleanPdf };
+  return { provider, errors, calls, processor, cleanPdf, page1, page2 };
 }
 
 describe("sandboxPdfProcessor", () => {
-  it("renders a raster-only essay PDF inside a network-denied Sandbox and validates output bounds", async () => {
-    const { provider, calls, processor, cleanPdf } = pdfSetup();
+  it("renders a raster-only essay PDF and per-page JPEG previews inside a network-denied Sandbox and validates output bounds", async () => {
+    const { provider, calls, processor, cleanPdf, page1, page2 } = pdfSetup();
 
     const copy = await processor.processPdf({ bytes: essayPdf() });
 
@@ -486,6 +497,24 @@ describe("sandboxPdfProcessor", () => {
       height: null,
       durationMs: null,
       bytes: cleanPdf,
+      pages: [
+        {
+          kind: "pdf_page_1",
+          contentType: "image/jpeg",
+          width: 900,
+          height: 1200,
+          durationMs: null,
+          bytes: page1,
+        },
+        {
+          kind: "pdf_page_2",
+          contentType: "image/jpeg",
+          width: 900,
+          height: 1200,
+          durationMs: null,
+          bytes: page2,
+        },
+      ],
     });
     expect(provider.started).toEqual([
       expect.objectContaining({
@@ -499,8 +528,49 @@ describe("sandboxPdfProcessor", () => {
     expect(calls.map((c) => c.command)).toEqual([
       "/usr/local/bin/foa-render-essay-pdf",
       "stat",
+      "stat",
+      "stat",
+      "stat",
     ]);
     expect(provider.running).toBe(0);
+  });
+
+  it("refuses missing, oversized, or non-JPEG preview pages cleanly", async () => {
+    const missingManifest = pdfSetup({
+      render: (_, files) => {
+        files.set("/vercel/sandbox/clean.pdf", fakeRasterPdf());
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    });
+    await expectMediaError(
+      missingManifest.processor.processPdf({ bytes: essayPdf() }),
+      "media_decode_failed"
+    );
+
+    const badPreviewMagic = pdfSetup({
+      render: (_, files) => {
+        files.set("/vercel/sandbox/clean.pdf", fakeRasterPdf());
+        files.set(
+          "/vercel/sandbox/pages.json",
+          new TextEncoder().encode(JSON.stringify({ count: 1 }))
+        );
+        files.set(
+          "/vercel/sandbox/page-1.jpg",
+          new TextEncoder().encode("not a jpeg image")
+        );
+        return { exitCode: 0, stdout: "", stderr: "" };
+      },
+    });
+    await expectMediaError(
+      badPreviewMagic.processor.processPdf({ bytes: essayPdf() }),
+      "media_decode_failed"
+    );
+
+    const oversizedPreview = pdfSetup({ maxPagePreviewBytes: 8 });
+    await expectMediaError(
+      oversizedPreview.processor.processPdf({ bytes: essayPdf() }),
+      "pdf_too_large"
+    );
   });
 
   it("refuses non-PDF and oversized PDFs before starting a Sandbox", async () => {
