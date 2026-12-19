@@ -309,6 +309,79 @@ describe("runLaunchCheck", () => {
     expect(text).toContain("RESEND_EMAIL_SCOPE: donations (default)");
     expect(text).toContain("SANDBOX_CERTIFICATE_SNAPSHOT_ID: set");
     expect(text).toContain("SANDBOX_CLAMAV_SNAPSHOT_ID: set");
+    expect(text).toContain("SANDBOX_MEDIA_SNAPSHOT_ID: unset (optional)");
+    expect(text).toContain("video / essay_pdf: video=off, essay_pdf=off");
+  });
+
+  it("reports SANDBOX_MEDIA_SNAPSHOT_ID readiness and gates video and essay_pdf in launch-check", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const webR2 = {
+      R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+      R2_BUCKET: "foa-files-prod",
+      R2_WEB_ACCESS_KEY_ID: "web_key_never_print",
+      R2_WEB_SECRET_ACCESS_KEY: "web_secret_never_print",
+    };
+
+    // Missing SANDBOX_MEDIA_SNAPSHOT_ID blocks when video or essay_pdf is requested.
+    const missingSnapshot = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        ...webR2,
+        FILE_PROCESSING: "scan,video,essay_pdf",
+      },
+      now: h.clock.now(),
+    });
+    expect(missingSnapshot.ok).toBe(false);
+    expect(
+      missingSnapshot.checks.find((c) => c.id === "sandbox_snapshots")?.ok
+    ).toBe(false);
+    expect(
+      missingSnapshot.checks.find((c) => c.id === "sandbox_snapshots")?.detail
+    ).toContain("SANDBOX_MEDIA_SNAPSHOT_ID: missing");
+    expect(
+      missingSnapshot.checks.find((c) => c.id === "file_processing")?.ok
+    ).toBe(false);
+    expect(missingSnapshot.switches["fileCapabilities.video"]).toBe(false);
+    expect(missingSnapshot.switches["fileCapabilities.essay_pdf"]).toBe(false);
+
+    // Invalid SANDBOX_MEDIA_SNAPSHOT_ID blocks without echoing the bad value.
+    const invalidSnapshot = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        SANDBOX_MEDIA_SNAPSHOT_ID: "bad_media_snap_secret_999",
+      },
+      now: h.clock.now(),
+    });
+    expect(invalidSnapshot.ok).toBe(false);
+    expect(
+      invalidSnapshot.checks.find((c) => c.id === "sandbox_snapshots")?.detail
+    ).toContain("SANDBOX_MEDIA_SNAPSHOT_ID: invalid");
+    expect(formatLaunchCheckReport(invalidSnapshot)).not.toContain(
+      "bad_media_snap_secret_999"
+    );
+
+    // Enabling video + essay_pdf with SANDBOX_MEDIA_SNAPSHOT_ID passes and activates both capabilities.
+    const enabled = await runLaunchCheck({
+      db: h.db,
+      env: {
+        ...FULL_FAKE_ENV,
+        ...webR2,
+        FILE_PROCESSING: "scan,images,stamping,consent_uploads,video,essay_pdf",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ready_12345",
+      },
+      now: h.clock.now(),
+    });
+    expect(enabled.ok).toBe(true);
+    expect(enabled.switches["fileCapabilities.video"]).toBe(true);
+    expect(enabled.switches["fileCapabilities.essay_pdf"]).toBe(true);
+    const enabledText = formatLaunchCheckReport(enabled);
+    expect(enabledText).toContain("SANDBOX_MEDIA_SNAPSHOT_ID: set");
+    expect(enabledText).toContain("video / essay_pdf: video=on, essay_pdf=on");
+    expect(enabledText).not.toContain("snap_media_ready_12345");
   });
 
   it("validates FILE_PROCESSING steps, dependency invariants, and PUBLIC_ASSET_BASE_URL without echoing invalid values", async () => {
@@ -570,6 +643,7 @@ describe("runLaunchCheck", () => {
 
     const secretEnv: Record<string, string> = {
       ...FULL_OFFSITE_ENV,
+      SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_secret_98765",
       RESEND_FROM: "Friends of Animals <secret-from-addr@example.com>",
       RESEND_EMAIL_SCOPE: "contests",
       DATABASE_URL:
@@ -596,6 +670,7 @@ describe("runLaunchCheck", () => {
       "secret-from-addr@example.com",
       secretEnv.SANDBOX_CERTIFICATE_SNAPSHOT_ID!,
       secretEnv.SANDBOX_CLAMAV_SNAPSHOT_ID!,
+      secretEnv.SANDBOX_MEDIA_SNAPSHOT_ID!,
       secretEnv.OFFSITE_R2_ACCESS_KEY_ID!,
       secretEnv.OFFSITE_R2_SECRET_ACCESS_KEY!,
       secretEnv.B2_KEY_ID!,

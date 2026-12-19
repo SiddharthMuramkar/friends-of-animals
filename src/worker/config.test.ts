@@ -39,9 +39,17 @@ describe("workerConfig", () => {
     expect(
       workerConfig({
         ...base,
-        FILE_PROCESSING: "scan, images, stamping, consent_uploads",
+        FILE_PROCESSING:
+          "scan, images, stamping, consent_uploads, video, essay_pdf",
       }).fileProcessing
-    ).toEqual(["scan", "images", "stamping", "consent_uploads"]);
+    ).toEqual([
+      "scan",
+      "images",
+      "stamping",
+      "consent_uploads",
+      "video",
+      "essay_pdf",
+    ]);
     expect(
       workerConfig({ ...base, FILE_PROCESSING: "scan,consent_uploads" })
         .fileProcessing
@@ -60,6 +68,41 @@ describe("workerConfig", () => {
         /FILE_PROCESSING/
       );
     }
+  });
+
+  it("reads the separate media Sandbox snapshot only for the hosted media consumer", () => {
+    const base = { APP_ENV: "production", WORKER_DATABASE_URL: PROD_URL };
+    const snapshot = {
+      SANDBOX_REGION: "bom1",
+      SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ffmpeg_poppler",
+    };
+    expect(workerConfig({ ...base, ...snapshot }).sandboxMedia).toBeUndefined();
+    expect(
+      workerConfig({ ...base, WORKER_QUEUE: "media", SANDBOX_REGION: "bom1" })
+        .sandboxMedia
+    ).toBeUndefined();
+    expect(
+      workerConfig({
+        ...base,
+        WORKER_QUEUE: "media",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ffmpeg_poppler",
+      }).sandboxMedia
+    ).toBeUndefined();
+    const media = workerConfig({ ...base, ...snapshot, WORKER_QUEUE: "media" });
+    expect(media.sandboxMedia).toEqual({
+      region: "bom1",
+      snapshotId: "snap_media_ffmpeg_poppler",
+    });
+    expect(media.sandboxScan).toBeUndefined();
+    expect(media.sandboxCertificates).toBeUndefined();
+    expect(() =>
+      workerConfig({
+        ...base,
+        WORKER_QUEUE: "media",
+        SANDBOX_REGION: "bom1",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "not_a_snapshot",
+      })
+    ).toThrow(/SANDBOX_MEDIA_SNAPSHOT_ID/);
   });
 
   it("leaves Sandbox Scan disabled without an approved snapshot and isolates it to media", () => {
