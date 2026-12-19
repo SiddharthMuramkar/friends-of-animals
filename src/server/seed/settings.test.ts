@@ -56,6 +56,7 @@ describe("the settings seed", () => {
       { key: "donations.minAmountRupees", value: 100 },
       { key: "donations.pendingExpiryHours", value: 24 },
       { key: "donations.recurringEnabled", value: true },
+      { key: "entries.minArtworkShortEdgePx", value: 0 },
       { key: "entries.resubmissionDays", value: 7 },
       { key: "gallery.reportsPerIpPerHour", value: 10 },
       { key: "gallery.withdrawalPurgeMinutes", value: 15 },
