@@ -442,4 +442,145 @@ describe("video and essay-PDF end-to-end flows behind capabilities", () => {
       })
     ).toMatchObject({ ok: true, status: "submitted" });
   });
+
+  it("enables production videography contests and video/essay PDF uploads only when sandboxMedia and FILE_PROCESSING are both set", async () => {
+    const h = await createHarness();
+    const manager = await signInManager(h);
+
+    const noSnapshotProd = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "video", "essay_pdf"] },
+      },
+      scanner: unconfiguredScanner,
+    }).as(manager);
+    expect(
+      await noSnapshotProd.createCompetition({
+        code: "NOSNAP27",
+        name: "No Snapshot Video Contest",
+        disciplines: ["videography"],
+      })
+    ).toEqual({
+      ok: false,
+      error: "invalid_input",
+      fields: ["disciplines"],
+    });
+
+    const withSnapshotProd = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: {
+          storage: true,
+          steps: ["scan", "video", "essay_pdf"],
+          sandboxMedia: true,
+        },
+      },
+      scanner: unconfiguredScanner,
+    }).as(manager);
+    expect(
+      await withSnapshotProd.createCompetition({
+        code: "SNAP27",
+        name: "Hosted Sandbox Video Contest",
+        disciplines: ["videography"],
+      })
+    ).toMatchObject({ ok: true });
+
+    const participant = await confirmedAdult(h, {
+      disciplines: ["videography", "essay"],
+    });
+    const prodParticipantOff = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: { storage: true, steps: ["scan", "video", "essay_pdf"] },
+      },
+      scanner: unconfiguredScanner,
+    }).as(participant.actor);
+    expect(
+      await prodParticipantOff.startEntryUpload({
+        registrationId: participant.registrationId,
+        discipline: "videography",
+        file: {
+          name: VIDEO_UPLOAD.name,
+          type: VIDEO_UPLOAD.type,
+          size: CLIP.length,
+          durationMs: VIDEO_UPLOAD.durationMs,
+        },
+      })
+    ).toEqual({ ok: false, error: "discipline_not_offered" });
+    expect(
+      await prodParticipantOff.startEntryUpload({
+        registrationId: participant.registrationId,
+        discipline: "essay",
+        file: {
+          name: ESSAY_PDF_UPLOAD.name,
+          type: ESSAY_PDF_UPLOAD.type,
+          size: PDF.length,
+        },
+      })
+    ).toEqual({ ok: false, error: "discipline_not_offered" });
+
+    const prodParticipantOn = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: {
+          storage: true,
+          steps: ["scan", "video", "essay_pdf"],
+          sandboxMedia: true,
+        },
+      },
+      scanner: unconfiguredScanner,
+    }).as(participant.actor);
+    expect(
+      await prodParticipantOn.startEntryUpload({
+        registrationId: participant.registrationId,
+        discipline: "videography",
+        file: {
+          name: VIDEO_UPLOAD.name,
+          type: VIDEO_UPLOAD.type,
+          size: CLIP.length,
+          durationMs: VIDEO_UPLOAD.durationMs,
+        },
+      })
+    ).toMatchObject({ ok: true });
+    const essayParticipant = await confirmedAdult(h, {
+      disciplines: ["essay"],
+    });
+    const prodEssayOn = createApp({
+      ...h.deps,
+      appEnv: "production",
+      files: {
+        ...h.deps.files,
+        appEnv: "production",
+        processing: {
+          storage: true,
+          steps: ["scan", "video", "essay_pdf"],
+          sandboxMedia: true,
+        },
+      },
+      scanner: unconfiguredScanner,
+    }).as(essayParticipant.actor);
+    expect(
+      await prodEssayOn.startEntryUpload({
+        registrationId: essayParticipant.registrationId,
+        discipline: "essay",
+        file: {
+          name: ESSAY_PDF_UPLOAD.name,
+          type: ESSAY_PDF_UPLOAD.type,
+          size: PDF.length,
+        },
+      })
+    ).toMatchObject({ ok: true });
+  });
 });

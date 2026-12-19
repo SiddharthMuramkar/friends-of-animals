@@ -7,7 +7,11 @@
 // images. These tests check the file_processing row. The entry-outcomes and
 // replace-entry-file tests check entry settlement through the outbox.
 
+import { createHash } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
+import exifr from "exifr";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -18,27 +22,71 @@ import {
 } from "@/server/db/schema";
 import { DEFAULT_RETRY_POLICY, drainUntilIdle } from "@/server/outbox";
 import { unconfiguredMedia } from "@/server/ports/media";
+import { sharpMediaProcessor } from "@/server/ports/media-sharp";
 import { emit } from "@/server/outbox/emit";
 import { EICAR_TEST_BYTES } from "@/test/eicar";
 import { createHarness, TEST_FILES, type Harness } from "@/test/harness";
 import { readMediaFixture } from "@/test/media-fixtures";
 import { webpSize } from "@/test/webp";
 
+import { isEntryFilePurpose, type FilePurpose } from "./domain/purposes";
+import {
+  acceptPendingUpload,
+  preparePendingUpload,
+  presignUpload,
+} from "./use-cases/upload";
+
 const JPEG = readMediaFixture("gpsJpeg");
+const ROTATED_JPEG = readMediaFixture("rotatedJpeg");
+const HEIC = readMediaFixture("iphoneHeic");
 const PDF = new TextEncoder().encode("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n");
+
+const sha256Of = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+
+async function pixelAt(bytes: Uint8Array, x: number, y: number) {
+  const { data, info } = await sharp(bytes)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const at = (y * info.width + x) * info.channels;
+  return [data[at]!, data[at + 1]!, data[at + 2]!];
+}
+
+const near = (actual: number[], expected: number[]) =>
+  actual.every((channel, i) => Math.abs(channel - expected[i]!) <= 24);
+
+const RED = [220, 30, 30];
 
 async function world() {
   return createHarness();
 }
 
 /** A member uploads `bytes` declared as `contentType` and completes it. */
-async function upload(h: Harness, contentType: string, bytes: Uint8Array) {
+async function upload(
+  h: Harness,
+  contentType: string,
+  bytes: Uint8Array,
+  purpose: FilePurpose = "test_upload"
+) {
   const owner = await h.signIn(await h.seed.member());
-  const requested = await h.as(owner).requestUpload({
-    purpose: "test_upload",
-    contentType,
-    sizeBytes: bytes.length,
-  });
+  const requested =
+    purpose === "test_upload"
+      ? await h.as(owner).requestUpload({
+          purpose,
+          contentType,
+          sizeBytes: bytes.length,
+        })
+      : await presignUpload(
+          {
+            clock: h.clock,
+            actor: owner,
+            storage: h.storage,
+            files: h.deps.files,
+          },
+          h.db,
+          { purpose, contentType, sizeBytes: bytes.length }
+        );
   if (!requested.ok) throw new Error(`refused: ${requested.error}`);
   const stored = await h.storage.put(
     requested.uploadUrl,
@@ -46,11 +94,58 @@ async function upload(h: Harness, contentType: string, bytes: Uint8Array) {
     requested.headers
   );
   if (!stored.ok) throw new Error(`not stored: ${stored.error}`);
-  const completed = await h
-    .as(owner)
-    .completeUpload({ fileId: requested.fileId });
-  if (!completed.ok) throw new Error(`not completed: ${completed.error}`);
+  if (isEntryFilePurpose(purpose)) {
+    await h.db.transaction(async (tx) => {
+      const [file] = await tx
+        .select()
+        .from(fileAsset)
+        .where(eq(fileAsset.id, requested.fileId));
+      if (!file) throw new Error(`missing file ${requested.fileId}`);
+      const prepared = await preparePendingUpload(
+        { clock: h.clock, storage: h.storage },
+        tx,
+        file
+      );
+      if (!prepared.ok) throw new Error(`not prepared: ${prepared.error}`);
+      await acceptPendingUpload(tx, h.clock, file);
+    });
+  } else {
+    const completed = await h
+      .as(owner)
+      .completeUpload({ fileId: requested.fileId });
+    if (!completed.ok) throw new Error(`not completed: ${completed.error}`);
+  }
   return { owner, fileId: requested.fileId };
+}
+
+async function fileRow(h: Harness, fileId: string) {
+  const [row] = await h.db
+    .select()
+    .from(fileAsset)
+    .where(eq(fileAsset.id, fileId));
+  if (!row) throw new Error(`no file ${fileId}`);
+  return row;
+}
+
+async function storedBytes(
+  h: Harness,
+  file: Pick<typeof fileAsset.$inferSelect, "bucket" | "storageKey">
+) {
+  const stream = await h.storage.read({
+    bucket: file.bucket,
+    key: file.storageKey,
+  });
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function useRealSharp(h: Harness) {
+  const sharpImages = sharpMediaProcessor();
+  h.deps.media = {
+    processImage: (input) => sharpImages.processImage(input),
+    processVideo: (input) => h.media.processVideo(input),
+    processPdf: (input) => h.media.processPdf(input),
+    stampImage: (input) => h.media.stampImage(input),
+  };
 }
 
 async function processing(h: Harness, fileId: string) {
@@ -132,8 +227,17 @@ describe("the media job", () => {
       });
     }
     expect(h.media.processed).toEqual([
-      { bytes: JPEG, kinds: ["thumb_320", "display_1600"] },
+      {
+        bytes: JPEG,
+        kinds: ["thumb_320", "display_1600"],
+        stripOriginal: true,
+      },
     ]);
+    const row = await fileRow(h, fileId);
+    const raw = await storedBytes(h, row);
+    expect(raw).not.toEqual(JPEG);
+    expect(row.sizeBytes).toBe(raw.length);
+    expect(row.sha256).toBe(sha256Of(raw));
   });
 
   it("stores the bytes the media processor made", async () => {
@@ -297,6 +401,7 @@ describe("the media job", () => {
   it("records nothing for a file that stops being clean while it is processed", async () => {
     const h = await world();
     const { fileId } = await upload(h, "image/jpeg", JPEG);
+    const beforeRow = await fileRow(h, fileId);
     const media = h.deps.media;
     h.deps.media = {
       processPdf: (input) => media.processPdf(input),
@@ -309,6 +414,10 @@ describe("the media job", () => {
           .update(fileAsset)
           .set({ status: "deleted" })
           .where(eq(fileAsset.id, fileId));
+        await h.storage.delete({
+          bucket: beforeRow.bucket,
+          key: beforeRow.storageKey,
+        });
         return result;
       },
     };
@@ -317,6 +426,18 @@ describe("the media job", () => {
 
     expect(await derivatives(h, fileId)).toEqual([]);
     expect(await processing(h, fileId)).toMatchObject({ status: "queued" });
+    // Never resurrect a deleted original object or mutate its metadata.
+    expect(
+      await h.storage.head({
+        bucket: beforeRow.bucket,
+        key: beforeRow.storageKey,
+      })
+    ).toBeNull();
+    expect(await fileRow(h, fileId)).toMatchObject({
+      status: "deleted",
+      sizeBytes: JPEG.length,
+      sha256: sha256Of(JPEG),
+    });
   });
 
   it("makes each derivative once when the job is delivered twice", async () => {
@@ -437,6 +558,220 @@ describe("the media job", () => {
           )
         );
       expect(scans).toHaveLength(1);
+    });
+  });
+
+  describe("stripping EXIF/IPTC/XMP/GPS from raw private image uploads (real sharp)", () => {
+    it.each(["entry_image", "adoption_photo"] as const)(
+      "strips GPS and camera metadata from %s raw originals and updates size_bytes and sha256",
+      async (purpose) => {
+        const h = await world();
+        useRealSharp(h);
+        const { fileId } = await upload(h, "image/jpeg", JPEG, purpose);
+        await h.drain();
+
+        expect(await processing(h, fileId)).toMatchObject({ status: "done" });
+        const row = await fileRow(h, fileId);
+        const raw = await storedBytes(h, row);
+        const meta = await sharp(raw).metadata();
+        expect(meta).toMatchObject({
+          format: "jpeg",
+          width: 2000,
+          height: 1500,
+          space: "srgb",
+        });
+        expect(meta.exif).toBeUndefined();
+        expect(meta.xmp).toBeUndefined();
+        expect(meta.iptc).toBeUndefined();
+        expect(meta.icc).toBeUndefined();
+        expect(meta.orientation).toBeUndefined();
+        expect(
+          await exifr.parse(Buffer.from(raw), {
+            gps: true,
+            tiff: true,
+            xmp: true,
+            iptc: true,
+          })
+        ).toBeUndefined();
+        expect(row.sizeBytes).toBe(raw.length);
+        expect(row.sha256).toBe(sha256Of(raw));
+        expect(row.sha256).not.toBe(sha256Of(JPEG));
+        expect(
+          await h.storage.head({ bucket: row.bucket, key: row.storageKey })
+        ).toEqual({
+          sizeBytes: raw.length,
+          contentType: "image/jpeg",
+        });
+      }
+    );
+
+    it.each(["artwork_condition_photo", "consent_form"] as const)(
+      "strips GPS and camera metadata from %s image uploads without creating derivatives",
+      async (purpose) => {
+        const h = await world();
+        useRealSharp(h);
+        const { fileId } = await upload(h, "image/jpeg", JPEG, purpose);
+        await h.drain();
+
+        expect(await processing(h, fileId)).toMatchObject({
+          status: "done",
+          errorCode: null,
+        });
+        expect(await derivatives(h, fileId)).toEqual([]);
+
+        const row = await fileRow(h, fileId);
+        const raw = await storedBytes(h, row);
+        const meta = await sharp(raw).metadata();
+        expect(meta.exif).toBeUndefined();
+        expect(meta.xmp).toBeUndefined();
+        expect(meta.iptc).toBeUndefined();
+        expect(meta.orientation).toBeUndefined();
+        expect(
+          await exifr.parse(Buffer.from(raw), {
+            gps: true,
+            tiff: true,
+            xmp: true,
+            iptc: true,
+          })
+        ).toBeUndefined();
+        expect(row.sizeBytes).toBe(raw.length);
+        expect(row.sha256).toBe(sha256Of(raw));
+      }
+    );
+
+    it("preserves visual orientation in the stored raw bytes of a rotated JPEG", async () => {
+      const h = await world();
+      useRealSharp(h);
+      const { fileId } = await upload(
+        h,
+        "image/jpeg",
+        ROTATED_JPEG,
+        "entry_image"
+      );
+      await h.drain();
+
+      const row = await fileRow(h, fileId);
+      const raw = await storedBytes(h, row);
+      const meta = await sharp(raw).metadata();
+      expect(meta).toMatchObject({ format: "jpeg", width: 400, height: 600 });
+      expect(meta.exif).toBeUndefined();
+      expect(meta.orientation).toBeUndefined();
+      expect(near(await pixelAt(raw, 390, 10), RED)).toBe(true);
+      expect(near(await pixelAt(raw, 10, 10), RED)).toBe(false);
+      expect(row.sizeBytes).toBe(raw.length);
+      expect(row.sha256).toBe(sha256Of(raw));
+    });
+
+    it("strips GPS from a HEIC upload, converts it to upright JPEG, and updates content_type, size_bytes and sha256", async () => {
+      const h = await world();
+      useRealSharp(h);
+      const { fileId } = await upload(
+        h,
+        "image/heic",
+        HEIC,
+        "artwork_condition_photo"
+      );
+      await h.drain();
+
+      expect(await processing(h, fileId)).toMatchObject({ status: "done" });
+      expect(await derivatives(h, fileId)).toEqual([]);
+
+      const row = await fileRow(h, fileId);
+      const raw = await storedBytes(h, row);
+      const meta = await sharp(raw).metadata();
+      expect(meta).toMatchObject({
+        format: "jpeg",
+        width: 700,
+        height: 1100,
+        space: "srgb",
+      });
+      expect(meta.exif).toBeUndefined();
+      expect(meta.orientation).toBeUndefined();
+      expect(
+        await exifr.parse(Buffer.from(raw), {
+          gps: true,
+          tiff: true,
+          xmp: true,
+          iptc: true,
+        })
+      ).toBeUndefined();
+      expect(row.contentType).toBe("image/jpeg");
+      expect(row.sizeBytes).toBe(raw.length);
+      expect(row.sha256).toBe(sha256Of(raw));
+      expect(
+        await h.storage.head({ bucket: row.bucket, key: row.storageKey })
+      ).toEqual({
+        sizeBytes: raw.length,
+        contentType: "image/jpeg",
+      });
+    });
+
+    it("does not mutate non-image PDF consent forms", async () => {
+      const h = await world();
+      useRealSharp(h);
+      const { fileId } = await upload(
+        h,
+        "application/pdf",
+        PDF,
+        "consent_form"
+      );
+      await h.drain();
+
+      expect(await processing(h, fileId)).toBeNull();
+      const row = await fileRow(h, fileId);
+      const raw = await storedBytes(h, row);
+      expect(raw).toEqual(PDF);
+      expect(row.sizeBytes).toBe(PDF.length);
+      expect(row.sha256).toBe(sha256Of(PDF));
+      expect(row.contentType).toBe("application/pdf");
+    });
+
+    it("recovers cleanly on retry even if storage was already overwritten with stripped bytes", async () => {
+      const h = await world();
+      useRealSharp(h);
+      const { fileId } = await upload(
+        h,
+        "image/jpeg",
+        ROTATED_JPEG,
+        "artwork_condition_photo"
+      );
+
+      // Fail once right after overwriting the private object, simulating a
+      // crash before DB commit; the retry must re-process the already-stripped
+      // image cleanly without double-rotating and commit matching metadata.
+      const originalWrite = h.storage.write.bind(h.storage);
+      let failOnce = true;
+      h.storage.write = async (input) => {
+        await originalWrite(input);
+        if (failOnce) {
+          failOnce = false;
+          throw new Error("Simulated transient crash after storage overwrite");
+        }
+      };
+
+      await h.drain();
+      expect(await processing(h, fileId)).toMatchObject({
+        status: "queued",
+        attempts: 1,
+      });
+
+      h.clock.advance({ seconds: 30 });
+      await h.drain();
+
+      expect(await processing(h, fileId)).toMatchObject({
+        status: "done",
+        attempts: 2,
+      });
+      const row = await fileRow(h, fileId);
+      const raw = await storedBytes(h, row);
+      const meta = await sharp(raw).metadata();
+      expect(meta).toMatchObject({ format: "jpeg", width: 400, height: 600 });
+      expect(meta.exif).toBeUndefined();
+      expect(meta.orientation).toBeUndefined();
+      expect(near(await pixelAt(raw, 390, 10), RED)).toBe(true);
+      expect(near(await pixelAt(raw, 10, 10), RED)).toBe(false);
+      expect(row.sizeBytes).toBe(raw.length);
+      expect(row.sha256).toBe(sha256Of(raw));
     });
   });
 });
