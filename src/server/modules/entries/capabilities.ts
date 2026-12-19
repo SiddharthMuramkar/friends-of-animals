@@ -1,7 +1,7 @@
 import type { UseCaseContext } from "../../use-cases";
 import { unconfiguredScanner } from "../../ports/malware-scanner";
 import { unconfiguredStorage } from "../../ports/storage";
-import { canUpload } from "../files/domain/capabilities";
+import { canProcess, canUpload } from "../files/domain/capabilities";
 import {
   isEntryFilePurpose,
   isFilePurposeAvailable,
@@ -29,9 +29,16 @@ export function entryFileRefusal(ctx: EntryCapabilities, purpose: string) {
   ) {
     return "discipline_not_offered" as const;
   }
+  const files = { ...ctx.files, appEnv: ctx.appEnv };
+  if (
+    (purpose === "entry_video" && !canProcess(files, "video")) ||
+    (purpose === "entry_document" && !canProcess(files, "essay_pdf"))
+  ) {
+    return "discipline_not_offered" as const;
+  }
   if (
     ctx.storage === unconfiguredStorage ||
-    !canUpload({ ...ctx.files, appEnv: ctx.appEnv }, purpose) ||
+    !canUpload(files, purpose) ||
     (ctx.appEnv !== "production" && ctx.scanner === unconfiguredScanner)
   ) {
     return "storage_unavailable" as const;

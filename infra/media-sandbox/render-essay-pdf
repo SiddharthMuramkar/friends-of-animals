@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Render /vercel/sandbox/original.pdf into a Flate-compressed raster-only clean.pdf.
+
+Exit codes (never prints stderr/stdout so source PDF text cannot leak):
+  0  - clean.pdf written successfully
+  10 - pdf_too_large (>40 pages, page over MAX_PAGE_BYTES, or output >64 MiB)
+  11 - media_decode_failed (corrupt PDF, pdftoppm warning, invalid PPM)
+  12 - renderer unavailable / unexpected pdftoppm exit 2 or signal
+"""
+
+import os
+import re
+import subprocess
+import sys
+import zlib
+
+PAGE_EDGE = 2200
+PDF_MAX_PAGES = 40
+MAX_PAGE_BYTES = (PAGE_EDGE + 1) ** 2 * 3 + 128
+MAX_COPY_BYTES = 64 * 1024 * 1024
+
+EXIT_TOO_LARGE = 10
+EXIT_DECODE_FAILED = 11
+EXIT_RENDERER_ERROR = 12
+
+PPM_HEADER_RE = re.compile(rb"^P6\n(\d+) (\d+)\n255\n")
+PAGE_FILE_RE = re.compile(r"^page-(\d+)\.ppm$")
+
+
+class RasterPdfBuilder:
+    def __init__(self, page_count: int) -> None:
+        header = b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"
+        self.parts: list[bytes] = [header]
+        self.offsets: list[int] = [0]
+        self.length = len(header)
+        self._object(1, "<< /Type /Catalog /Pages 2 0 R >>")
+        kids = " ".join(f"{3 + i * 3} 0 R" for i in range(page_count))
+        self._object(2, f"<< /Type /Pages /Count {page_count} /Kids [{kids}] >>")
+
+    def _append(self, part: bytes | str) -> None:
+        chunk = part.encode("ascii") if isinstance(part, str) else part
+        self.length += len(chunk)
+        if self.length > MAX_COPY_BYTES:
+            sys.exit(EXIT_TOO_LARGE)
+        self.parts.append(chunk)
+
+    def _object(self, obj_id: int, dictionary: str, stream: bytes | None = None) -> None:
+        while len(self.offsets) <= obj_id:
+            self.offsets.append(0)
+        self.offsets[obj_id] = self.length
+        self._append(f"{obj_id} 0 obj\n{dictionary}\n")
+        if stream is not None:
+            self._append(b"stream\n")
+            self._append(stream)
+            self._append(b"\nendstream\n")
+        self._append(b"endobj\n")
+
+    def add_page(self, index: int, width: int, height: int, pixels: bytes) -> None:
+        page_id = 3 + index * 3
+        image_id = page_id + 1
+        contents_id = page_id + 2
+        scale = 842.0 / max(width, height)
+        w = f"{width * scale:.3f}"
+        h = f"{height * scale:.3f}"
+        self._object(
+            page_id,
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w} {h}] "
+            f"/Resources << /XObject << /PageImage {image_id} 0 R >> >> "
+            f"/Contents {contents_id} 0 R >>",
+        )
+        encoded = zlib.compress(pixels)
+        self._object(
+            image_id,
+            f"<< /Type /XObject /Subtype /Image /Width {width} /Height {height} "
+            f"/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode "
+            f"/Length {len(encoded)} >>",
+            encoded,
+        )
+        paint = f"q\n{w} 0 0 {h} 0 0 cm\n/PageImage Do\nQ\n".encode("ascii")
+        self._object(contents_id, f"<< /Length {len(paint)} >>", paint)
+
+    def finish(self) -> bytes:
+        xref = self.length
+        self._append(f"xref\n0 {len(self.offsets)}\n0000000000 65535 f \n")
+        for offset in self.offsets[1:]:
+            self._append(f"{offset:010d} 00000 n \n")
+        self._append(
+            f"trailer\n<< /Size {len(self.offsets)} /Root 1 0 R >>\n"
+            f"startxref\n{xref}\n%%EOF\n"
+        )
+        return b"".join(self.parts)
+
+
+def parse_ppm(raw: bytes) -> tuple[int, int, bytes]:
+    match = PPM_HEADER_RE.match(raw[:128])
+    if not match:
+        sys.exit(EXIT_DECODE_FAILED)
+    width = int(match.group(1))
+    height = int(match.group(2))
+    pixels = raw[match.end() :]
+    if (
+        width < 1
+        or height < 1
+        or width > PAGE_EDGE + 1
+        or height > PAGE_EDGE + 1
+        or len(pixels) != width * height * 3
+    ):
+        sys.exit(EXIT_DECODE_FAILED)
+    return width, height, pixels
+
+
+def cleanup_scratch(work_dir: str) -> None:
+    try:
+        for name in os.listdir(work_dir):
+            if PAGE_FILE_RE.match(name) or name == "clean.pdf.tmp":
+                try:
+                    os.unlink(os.path.join(work_dir, name))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
+def main() -> None:
+    os.umask(0o077)
+    if len(sys.argv) > 2:
+        sys.exit(EXIT_RENDERER_ERROR)
+    work_dir = sys.argv[1] if len(sys.argv) == 2 else "/vercel/sandbox"
+    if not os.path.isdir(work_dir):
+        sys.exit(EXIT_RENDERER_ERROR)
+
+    input_path = os.path.join(work_dir, "original.pdf")
+    output_prefix = os.path.join(work_dir, "page")
+    tmp_output = os.path.join(work_dir, "clean.pdf.tmp")
+    final_output = os.path.join(work_dir, "clean.pdf")
+
+    try:
+        cleanup_scratch(work_dir)
+        try:
+            proc = subprocess.run(
+                [
+                    "pdftoppm",
+                    "-cropbox",
+                    "-hide-annotations",
+                    "-scale-to",
+                    str(PAGE_EDGE),
+                    "-f",
+                    "1",
+                    "-l",
+                    str(PDF_MAX_PAGES + 1),
+                    "-forcenum",
+                    input_path,
+                    output_prefix,
+                ],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                env={"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin")},
+                check=False,
+            )
+        except OSError:
+            sys.exit(EXIT_RENDERER_ERROR)
+
+        if proc.returncode < 0 or proc.returncode == 2:
+            sys.exit(EXIT_RENDERER_ERROR)
+        if proc.returncode != 0 or len(proc.stderr) > 0:
+            sys.exit(EXIT_DECODE_FAILED)
+
+        pages: list[tuple[int, str]] = []
+        for name in os.listdir(work_dir):
+            match = PAGE_FILE_RE.match(name)
+            if match:
+                pages.append((int(match.group(1)), name))
+        pages.sort(key=lambda item: item[0])
+
+        if len(pages) > PDF_MAX_PAGES:
+            sys.exit(EXIT_TOO_LARGE)
+        if len(pages) == 0 or any(
+            num != idx + 1 for idx, (num, _) in enumerate(pages)
+        ):
+            sys.exit(EXIT_DECODE_FAILED)
+
+        builder = RasterPdfBuilder(len(pages))
+        for idx, (_, name) in enumerate(pages):
+            page_path = os.path.join(work_dir, name)
+            try:
+                if os.stat(page_path).st_size > MAX_PAGE_BYTES:
+                    sys.exit(EXIT_TOO_LARGE)
+                with open(page_path, "rb") as handle:
+                    raw = handle.read()
+            finally:
+                try:
+                    os.unlink(page_path)
+                except OSError:
+                    pass
+            width, height, pixels = parse_ppm(raw)
+            builder.add_page(idx, width, height, pixels)
+
+        pdf_bytes = builder.finish()
+        fd = os.open(tmp_output, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(pdf_bytes)
+        except Exception:
+            try:
+                os.unlink(tmp_output)
+            except OSError:
+                pass
+            raise
+        os.replace(tmp_output, final_output)
+    finally:
+        cleanup_scratch(work_dir)
+
+
+if __name__ == "__main__":
+    main()

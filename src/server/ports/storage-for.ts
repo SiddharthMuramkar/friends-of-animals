@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  sandboxMediaEnvSchema,
   STORAGE_KEYS,
   type Env,
   type FileProcessingStep,
@@ -33,6 +34,8 @@ export type StorageEnv = {
   R2_BUCKET?: string | undefined;
   PUBLIC_ASSET_BASE_URL?: string | undefined;
   FILE_PROCESSING?: readonly FileProcessingStep[] | undefined;
+  SANDBOX_REGION?: string | undefined;
+  SANDBOX_MEDIA_SNAPSHOT_ID?: string | undefined;
 };
 
 export type LocalStorageEnv = {
@@ -115,11 +118,21 @@ export function websiteFileProcessing(
   env: StorageEnv & { APP_ENV: Env["APP_ENV"] }
 ): FileProcessingConfig {
   if (env.APP_ENV !== "production") return { appEnv: env.APP_ENV };
+  const sandbox = sandboxMediaEnvSchema.safeParse({
+    SANDBOX_REGION: env.SANDBOX_REGION || undefined,
+    SANDBOX_MEDIA_SNAPSHOT_ID: env.SANDBOX_MEDIA_SNAPSHOT_ID || undefined,
+  });
+  const sandboxMedia = Boolean(
+    sandbox.success &&
+    sandbox.data.SANDBOX_REGION &&
+    sandbox.data.SANDBOX_MEDIA_SNAPSHOT_ID
+  );
   return {
     appEnv: env.APP_ENV,
     processing: {
       storage: !!env.R2_BUCKET && r2ConfigOf(env) !== null,
       steps: env.FILE_PROCESSING ?? [],
+      ...(sandboxMedia ? { sandboxMedia: true } : {}),
     },
   };
 }

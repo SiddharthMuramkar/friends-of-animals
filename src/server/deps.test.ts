@@ -463,6 +463,38 @@ describe("filesConfigFor", () => {
       },
       publicBaseUrl: "https://assets.example.test/",
     });
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan", "video", "essay_pdf"],
+        SANDBOX_REGION: "sin1",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ready",
+      })
+    ).toEqual({
+      appEnv: "production",
+      bucket: R2.R2_BUCKET,
+      keyPrefix: "",
+      publicBaseUrl: null,
+      processing: {
+        storage: true,
+        steps: ["scan", "video", "essay_pdf"],
+        sandboxMedia: true,
+      },
+    });
+    // Malformed or incomplete Sandbox media vars stay fail-closed.
+    expect(
+      filesConfigFor({
+        APP_ENV: "production",
+        ...R2,
+        FILE_PROCESSING: ["scan", "video"],
+        SANDBOX_REGION: "iad1",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ready",
+      }).processing
+    ).toEqual({
+      storage: true,
+      steps: ["scan", "video"],
+    });
   });
 
   it("keeps a local run's files under local/ in the disk store's bucket without R2", () => {
