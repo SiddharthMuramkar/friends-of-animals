@@ -839,7 +839,10 @@
           "award_position": "Award place in the locked final round results.",
           "suitable_for_auction": "Recognition suitable for auction, separate from consent.",
           "award_band": "Award band in the results release.",
-          "prize": "Prize attached to the awarded recognition."
+          "prize": "Prize attached to the awarded recognition.",
+          "prize_tracking_reference": "Courier or postal tracking reference recorded when dispatching the winner's prize.",
+          "prize_fulfillment_note": "Staff note recorded while dispatching or confirming delivery of the winner's prize.",
+          "prize_updated_by_user_id": "Identifies the staff member who last updated prize dispatch or delivery tracking."
         },
         "auction_offer": {
           "lot_id": "Links the offer to the original auction lot while it exists.",

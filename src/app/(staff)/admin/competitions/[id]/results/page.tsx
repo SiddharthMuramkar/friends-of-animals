@@ -20,6 +20,12 @@ import { ROUTES, slugHref } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import { AdminDenied } from "../../../_components/admin-denied";
+import {
+  PrizeFulfillmentAwardDetails,
+  PrizeFulfillmentSummaryBar,
+  type PrizeFulfillmentLabels,
+} from "./_components/prize-fulfillment-panel";
+import { parsePrizeStatusFilter, resultsFilterHref } from "./_lib/filter";
 import { resultsAction } from "./actions";
 
 export const metadata = {
@@ -33,16 +39,20 @@ async function ResultsPanel({ params, searchParams }: Props) {
   await connection();
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  const [{ id }, { done }, t, format] = await Promise.all([
+  const [{ id }, { done, prizeStatus }, t, format] = await Promise.all([
     params,
     searchParams,
     getTranslations("results"),
     getFormatter(),
   ]);
+  const activePrizeStatus = parsePrizeStatusFilter(prizeStatus);
   const api = as(actor);
   let data;
   try {
-    data = await api.getResultsRelease({ competitionId: id });
+    data = await api.getResultsRelease({
+      competitionId: id,
+      prizeStatus: activePrizeStatus,
+    });
   } catch (error) {
     if (error instanceof DomainError) {
       if (error.code === "forbidden") return <AdminDenied />;
@@ -56,7 +66,45 @@ async function ResultsPanel({ params, searchParams }: Props) {
   }
 
   if (!data.ok) return <p>{t("notFound")}</p>;
-  const { competition, release, awards, finalRounds, rejected } = data;
+  const {
+    competition,
+    release,
+    awards,
+    totalAwards,
+    prizeSummary,
+    finalRounds,
+    rejected,
+  } = data;
+  const prizeLabels: PrizeFulfillmentLabels = {
+    heading: t("prizeFulfillment.heading"),
+    help: t("prizeFulfillment.help"),
+    summaryLabel: t("prizeFulfillment.summaryLabel"),
+    filterLabel: t("prizeFulfillment.filterLabel"),
+    filterAll: (count) => t("prizeFulfillment.filterAll", { count }),
+    filterStatus: (status, count) =>
+      t("prizeFulfillment.filterStatus", { status, count }),
+    statuses: {
+      pending: t("prizeFulfillment.status.pending"),
+      dispatched: t("prizeFulfillment.status.dispatched"),
+      delivered: t("prizeFulfillment.status.delivered"),
+      not_applicable: t("prizeFulfillment.status.not_applicable"),
+    },
+    dispatchedAt: (at) => t("prizeFulfillment.dispatchedAt", { at }),
+    deliveredAt: (at) => t("prizeFulfillment.deliveredAt", { at }),
+    trackingReference: (reference) =>
+      t("prizeFulfillment.trackingReference", { reference }),
+    note: (note) => t("prizeFulfillment.note", { note }),
+    manage: t("prizeFulfillment.manage"),
+    formLabel: (entryCode) => t("prizeFulfillment.formLabel", { entryCode }),
+    statusLabel: t("prizeFulfillment.statusLabel"),
+    selectStatus: t("prizeFulfillment.selectStatus"),
+    trackingLabel: t("prizeFulfillment.trackingLabel"),
+    trackingHint: t("prizeFulfillment.trackingHint"),
+    noteLabel: t("prizeFulfillment.noteLabel"),
+    noteHint: t("prizeFulfillment.noteHint"),
+    save: t("prizeFulfillment.save"),
+    working: t("working"),
+  };
   const access = await api.myAccess();
   const mayPrepare = access.grants.some(
     (g) =>
@@ -103,7 +151,7 @@ async function ResultsPanel({ params, searchParams }: Props) {
               <dt className="font-semibold">{t("delivery")}</dt>
               <dd className="whitespace-pre-wrap">{release.deliveryNote}</dd>
               <dt className="font-semibold">{t("awardCount")}</dt>
-              <dd>{awards.length}</dd>
+              <dd>{totalAwards}</dd>
             </dl>
             {release.status === "published" && (
               <ButtonLink
@@ -114,28 +162,57 @@ async function ResultsPanel({ params, searchParams }: Props) {
               </ButtonLink>
             )}
           </section>
+          {release.status === "published" && totalAwards > 0 && (
+            <PrizeFulfillmentSummaryBar
+              competitionId={id}
+              activeStatus={activePrizeStatus}
+              summary={prizeSummary}
+              labels={prizeLabels}
+            />
+          )}
           <section className={CARD}>
             <SectionHeading title={t("reviewAwards")} />
             <p>{t("snapshotHelp")}</p>
-            {!awards.length ? (
+            {!totalAwards ? (
               <p>{t("noAwards")}</p>
+            ) : !awards.length ? (
+              <div className="grid gap-3">
+                <p>{t("prizeFulfillment.noMatchingAwards")}</p>
+                <div>
+                  <ButtonLink variant="secondary" href={resultsFilterHref(id)}>
+                    {t("prizeFulfillment.showAll")}
+                  </ButtonLink>
+                </div>
+              </div>
             ) : (
               <ul className="divide-y divide-border">
                 {awards.map((a) => (
-                  <li key={a.entryCode} className="grid gap-1 py-3">
-                    <span className="font-semibold">
+                  <li key={a.entryId} className="grid min-w-0 gap-1 py-4">
+                    <span className="font-semibold wrap-anywhere">
                       {a.entryCode} · {a.categoryLabel}
                     </span>
-                    <span>
+                    <span className="wrap-anywhere">
                       {t(`disciplines.${a.discipline}`)} ·{" "}
                       {a.awardBand
                         ? t(`bands.${a.awardBand}`)
                         : t(`outcomes.${a.outcome}`)}
                     </span>
-                    {a.prize && <span>{a.prize}</span>}
+                    {a.prize && (
+                      <span className="wrap-anywhere">{a.prize}</span>
+                    )}
                     {a.suitableForAuction && (
                       <span>{t("auctionSuitability")}</span>
                     )}
+                    <PrizeFulfillmentAwardDetails
+                      competitionId={id}
+                      releaseId={release.id}
+                      award={a}
+                      activeStatus={activePrizeStatus}
+                      canUpdate={release.status === "published"}
+                      action={resultsAction}
+                      formatDate={when}
+                      labels={prizeLabels}
+                    />
                   </li>
                 ))}
               </ul>

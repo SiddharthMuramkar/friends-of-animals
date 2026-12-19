@@ -1070,6 +1070,9 @@ export const NON_PERSONAL: NonPersonalColumns = {
     "discipline",
     "category_id",
     "category_label",
+    "prize_status",
+    "prize_dispatched_at",
+    "prize_delivered_at",
   ],
   round_result: [
     "round_id",

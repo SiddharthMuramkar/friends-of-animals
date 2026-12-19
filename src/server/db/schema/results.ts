@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { RESULTS_RELEASE_STATUSES } from "../../modules/results/domain/release-status";
+import { PRIZE_FULFILLMENT_STATUSES } from "../../modules/results/domain/prize-fulfillment";
 import type { AwardBand } from "../../modules/competitions/domain/award-schemes";
 import { competition, competitionDisciplineEnum } from "./competitions";
 import { entry } from "./entries";
@@ -27,6 +28,10 @@ const actor = (name: string) =>
 export const resultReleaseStatus = pgEnum(
   "result_release_status",
   RESULTS_RELEASE_STATUSES
+);
+export const prizeFulfillmentStatus = pgEnum(
+  "prize_fulfillment_status",
+  PRIZE_FULFILLMENT_STATUSES
 );
 export const resultRelease = pgTable(
   "result_release",
@@ -86,14 +91,32 @@ export const resultAward = pgTable(
     awardBand: text("award_band").$type<AwardBand>(),
     prize: text(),
     suitableForAuction: boolean("suitable_for_auction").notNull(),
+    prizeStatus: prizeFulfillmentStatus("prize_status")
+      .notNull()
+      .default("not_applicable"),
+    prizeTrackingReference: text("prize_tracking_reference"),
+    prizeFulfillmentNote: text("prize_fulfillment_note"),
+    prizeDispatchedAt: at("prize_dispatched_at"),
+    prizeDeliveredAt: at("prize_delivered_at"),
+    prizeUpdatedByUserId: actor("prize_updated_by_user_id"),
   },
   (t) => [
     primaryKey({ columns: [t.releaseId, t.entryId] }),
     index("result_award_entry_idx").on(t.entryId),
+    index("result_award_prize_updated_by_idx").on(t.prizeUpdatedByUserId),
     check(
       "result_award_recognition",
       sql`(${t.outcome} <> 'none' OR ${t.suitableForAuction}) AND (${t.outcome} IN ('winner','runner_up')) = (${t.awardPosition} IS NOT NULL AND ${t.awardBand} IS NOT NULL)`
     ),
+    check(
+      "result_award_prize_times",
+      sql`(${t.prizeStatus} = 'delivered' AND ${t.prizeDispatchedAt} IS NOT NULL AND ${t.prizeDeliveredAt} IS NOT NULL AND ${t.prizeDeliveredAt} >= ${t.prizeDispatchedAt}) OR (${t.prizeStatus} = 'dispatched' AND ${t.prizeDispatchedAt} IS NOT NULL AND ${t.prizeDeliveredAt} IS NULL) OR (${t.prizeStatus} IN ('pending', 'not_applicable') AND ${t.prizeDispatchedAt} IS NULL AND ${t.prizeDeliveredAt} IS NULL)`
+    ),
+    check(
+      "result_award_prize_text_bounds",
+      sql`(${t.prizeTrackingReference} IS NULL OR char_length(${t.prizeTrackingReference}) <= 200) AND (${t.prizeFulfillmentNote} IS NULL OR char_length(${t.prizeFulfillmentNote}) <= 500)`
+    ),
   ]
 );
 export type ResultAward = typeof resultAward.$inferSelect;
+export type NewResultAward = typeof resultAward.$inferInsert;
