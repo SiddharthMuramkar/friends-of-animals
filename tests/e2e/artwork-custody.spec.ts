@@ -295,10 +295,16 @@ test("FOA resolves a discrepancy, verifies with private condition photos and rec
         .where(eq(schema.artworkPhoto.artworkId, artworkId))
     ).map((row) => row.id);
     await db.delete(schema.entry).where(eq(schema.entry.id, entryId));
-    if (fileIds.length)
+    if (fileIds.length) {
+      // Condition photos now get an image job (EXIF strip), whose
+      // file_processing row restricts deleting the file.
+      await db
+        .delete(schema.fileProcessing)
+        .where(inArray(schema.fileProcessing.fileAssetId, fileIds));
       await db
         .delete(schema.fileAsset)
         .where(inArray(schema.fileAsset.id, fileIds));
+    }
     await db
       .delete(schema.registration)
       .where(eq(schema.registration.id, registrationId));
