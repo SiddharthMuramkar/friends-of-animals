@@ -85,7 +85,9 @@ async function listMyAssignments(
     thumbnailUrl: thumbnails.get(a.entryId) ?? null,
     progress: a.complete
       ? ("complete" as const)
-      : a.comment || (a.scoreSheetId && started.has(a.scoreSheetId))
+      : a.comment ||
+          a.recommendForAuction ||
+          (a.scoreSheetId && started.has(a.scoreSheetId))
         ? ("in_progress" as const)
         : ("not_started" as const),
   }));
@@ -147,6 +149,7 @@ function scoreAudit(sheet: ScoreSheet, complete: boolean) {
       Object.entries(sheet.scores).map(([id, score]) => [id, score.value])
     ),
     commentVersion: sheet.comment.changedAtVersion,
+    recommendForAuction: sheet.recommendForAuction.value,
   };
 }
 async function saveScoreSheet(ctx: UseCaseContext, input: SaveScoreSheetInput) {
@@ -195,6 +198,8 @@ async function saveScoreSheet(ctx: UseCaseContext, input: SaveScoreSheetInput) {
       const fields = {
         comment: next.comment.text,
         commentVersion: next.comment.changedAtVersion,
+        recommendForAuction: next.recommendForAuction.value,
+        recommendForAuctionVersion: next.recommendForAuction.changedAtVersion,
         complete,
         version: next.version,
         completedAt: row?.completedAt ?? (complete ? now : null),

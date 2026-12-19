@@ -37,6 +37,7 @@ export async function assignedWork(
       scoreSheetId: scoreSheet.id,
       complete: scoreSheet.complete,
       comment: scoreSheet.comment,
+      recommendForAuction: scoreSheet.recommendForAuction,
     })
     .from(roundAssignment)
     .innerJoin(entry, eq(entry.id, roundAssignment.entryId))
@@ -148,6 +149,10 @@ export async function loadSheet(
   const sheet: ScoreSheet = {
     version: row.version,
     comment: { text: row.comment, changedAtVersion: row.commentVersion },
+    recommendForAuction: {
+      value: row.recommendForAuction,
+      changedAtVersion: row.recommendForAuctionVersion,
+    },
     scores: Object.fromEntries(
       scores.map(({ criterionId, ...score }) => [criterionId, score])
     ),

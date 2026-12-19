@@ -232,6 +232,11 @@ export function ScoreForm({
       >
         <input type="hidden" name="baseVersion" value={saved.version} />
         <input type="hidden" name="originalComment" value={original.comment} />
+        <input
+          type="hidden"
+          name="originalRecommendForAuction"
+          value={String(original.recommendForAuction)}
+        />
         {criteria.map((criterion) => {
           const id = `score-${criterion.id}`,
             hint = `${id}-help`;
@@ -299,6 +304,35 @@ export function ScoreForm({
             }
           />
         </div>
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="score-recommend-auction"
+            className="flex min-h-12 items-center gap-3 font-bold"
+          >
+            <input
+              id="score-recommend-auction"
+              type="checkbox"
+              name="recommendForAuction"
+              className="size-5 shrink-0 accent-link"
+              checked={draft.recommendForAuction}
+              disabled={locked}
+              aria-describedby="score-recommend-auction-help"
+              onChange={(event) =>
+                changed({
+                  ...draftRef.current,
+                  recommendForAuction: event.target.checked,
+                })
+              }
+            />
+            <span>{t("recommendForAuction")}</span>
+          </label>
+          <p
+            className="text-sm text-ink-muted"
+            id="score-recommend-auction-help"
+          >
+            {t("recommendForAuctionHelp")}
+          </p>
+        </div>
         {!locked ? (
           <>
             <button
@@ -324,10 +358,20 @@ export function ScoreForm({
                           value: c.current ?? t("blank"),
                         })}
                       </li>
-                    ) : (
+                    ) : c.field === "comment" ? (
                       <li key="comment">
                         {t("conflictComment", {
                           value: c.current || t("blank"),
+                        })}
+                      </li>
+                    ) : (
+                      <li key="recommendForAuction">
+                        {t("conflictRecommendForAuction", {
+                          value: t(
+                            c.current
+                              ? "recommendForAuctionYes"
+                              : "recommendForAuctionNo"
+                          ),
                         })}
                       </li>
                     )

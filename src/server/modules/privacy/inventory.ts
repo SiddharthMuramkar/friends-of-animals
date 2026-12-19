@@ -1085,6 +1085,11 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: JUDGING_RECORD,
     onExpiry: "delete_row",
   })("comment", "content"),
+  rowsOf("score_sheet", {
+    subject: ENTRY_PARTICIPANT,
+    retention: JUDGING_RECORD,
+    onExpiry: "delete_row",
+  })("recommend_for_auction", "content"),
   rowsOf("criterion_score", {
     subject: {
       kind: "participant_profile",

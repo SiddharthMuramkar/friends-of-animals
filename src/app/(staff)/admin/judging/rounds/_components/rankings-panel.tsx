@@ -178,31 +178,55 @@ export async function RankingsPanel({
                           placeholder={t("chooseRecognition")}
                           required
                         />
-                        <label className="flex min-h-12 items-center gap-3">
-                          <input
-                            type="checkbox"
-                            name="suitableForAuction"
-                            defaultChecked={item.suitableForAuction}
-                            className="size-5 accent-link"
-                          />
-                          {t("auctionSuitable")}
-                        </label>
+                        <div className="flex flex-col gap-1">
+                          <label className="flex min-h-12 items-center gap-3">
+                            <input
+                              type="checkbox"
+                              name="suitableForAuction"
+                              defaultChecked={item.suitableForAuction}
+                              className="size-5 accent-link"
+                            />
+                            {t("auctionSuitable")}
+                          </label>
+                          <p className="text-sm text-ink-muted">
+                            {t("judgeAuctionRecommendations", {
+                              recommended: item.auctionRecommendations,
+                              total: item.sheetsCounted,
+                            })}
+                          </p>
+                        </div>
                         <SubmitButton pendingLabel={t("working")}>
                           {t("saveRecognition")}
                         </SubmitButton>
                       </form>
                     ) : (
-                      <p>
-                        {
-                          options.find((option) => option.value === recognition)
-                            ?.label
-                        }
-                        {item.suitableForAuction
-                          ? ` · ${t("auctionSuitable")}`
-                          : ""}
-                      </p>
+                      <>
+                        <p className="text-sm text-ink-muted">
+                          {t("judgeAuctionRecommendations", {
+                            recommended: item.auctionRecommendations,
+                            total: item.sheetsCounted,
+                          })}
+                        </p>
+                        <p>
+                          {
+                            options.find(
+                              (option) => option.value === recognition
+                            )?.label
+                          }
+                          {item.suitableForAuction
+                            ? ` · ${t("auctionSuitable")}`
+                            : ""}
+                        </p>
+                      </>
                     )
-                  ) : null}
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      {t("judgeAuctionRecommendations", {
+                        recommended: item.auctionRecommendations,
+                        total: item.sheetsCounted,
+                      })}
+                    </p>
+                  )}
                 </li>
               );
             })}

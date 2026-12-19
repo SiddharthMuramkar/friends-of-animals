@@ -234,6 +234,7 @@ export async function scoringWorld(h: Harness) {
     judge: a.actor,
     judgeUser: a.user,
     otherJudge: b.actor,
+    otherJudgeUser: b.user,
     newJudge,
     outsider,
     manager,
