@@ -6,6 +6,7 @@ import {
   openDonations,
   startedDonation,
 } from "../donations/testing";
+import { SYSTEM_ACCOUNT_CODES } from "../ledger/domain/chart";
 import { expenseEntry, twoFinanceUsers } from "../ledger/testing";
 
 type Finance = Awaited<ReturnType<typeof twoFinanceUsers>>;
@@ -278,6 +279,80 @@ describe("public transparency", () => {
             },
             { group: "programs", label: null, amountMinor: 10_000n },
           ],
+        },
+      ],
+      organisations: [],
+      supporters: [],
+    });
+  });
+  it("labels locked-period auction proceeds (4300) separately from unlabelled income", async () => {
+    const h = await createHarness();
+    const finance = await twoFinanceUsers(h);
+    const staff = h.as(finance.requester.actor);
+    expect(
+      await staff.createManualEntry({
+        date: "2027-01-03",
+        description: "Charity auction settlement",
+        lines: [
+          {
+            accountCode: SYSTEM_ACCOUNT_CODES.bank,
+            side: "debit",
+            amountMinor: 25_000n,
+          },
+          {
+            accountCode: SYSTEM_ACCOUNT_CODES.auctionProceeds,
+            side: "credit",
+            amountMinor: 25_000n,
+          },
+        ],
+      })
+    ).toMatchObject({ ok: true });
+    expect(
+      await staff.createManualEntry({
+        date: "2027-01-04",
+        description: "Miscellaneous interest",
+        lines: [
+          {
+            accountCode: SYSTEM_ACCOUNT_CODES.bank,
+            side: "debit",
+            amountMinor: 10_000n,
+          },
+          {
+            accountCode: "4900",
+            side: "credit",
+            amountMinor: 10_000n,
+          },
+        ],
+      })
+    ).toMatchObject({ ok: true });
+    await lock(h, finance, "2027-01");
+
+    expect(await h.as(h.visitor()).getTransparency()).toEqual({
+      published: true,
+      years: ["2026-27"],
+      fy: "2026-27",
+      incomeMinor: 35_000n,
+      spendingMinor: 0n,
+      donationsMinor: 0n,
+      months: [
+        {
+          month: "2027-01",
+          incomeMinor: 35_000n,
+          spendingMinor: 0n,
+          donationsMinor: 0n,
+          income: [
+            {
+              group: "income",
+              label: "Auction proceeds",
+              amountMinor: 25_000n,
+            },
+            {
+              group: "income",
+              label: null,
+              amountMinor: 10_000n,
+            },
+          ],
+          spending: [],
         },
       ],
       organisations: [],
