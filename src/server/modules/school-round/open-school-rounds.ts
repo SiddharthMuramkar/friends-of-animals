@@ -1,5 +1,6 @@
-// Opening a competition's school rounds, by the outbox handler
-// school_round.open_rounds after competition.school_judging_started: one
+// Opening a competition's school rounds, by the outbox handlers
+// school_round.open_rounds (after competition.school_judging_started) and
+// school_round.open_for_registration (after registration.confirmed): one
 // open round per confirmed institution registration, that is an active one
 // with at least one confirmed student, even if none of them submitted. The
 // round exists for schools that never visit and for the overdue job,
@@ -12,7 +13,7 @@ import { eq } from "drizzle-orm";
 
 import type { Actor } from "../../actor";
 import type { AppDb } from "../../db/app-db";
-import { competition, schoolRound } from "../../db/schema";
+import { competition, registration, schoolRound } from "../../db/schema";
 import type { Clock } from "../../ports/clock";
 import {
   confirmedRegistrations,
@@ -30,14 +31,16 @@ export async function openSchoolRounds(
   { competitionId }: { competitionId: string },
   actor: Actor = WORKER
 ): Promise<number> {
-  const opened = await deps.db.transaction(async (tx) => {
+  const { opened, markedOverdue } = await deps.db.transaction(async (tx) => {
     const [held] = await tx
       .select({ status: competition.status })
       .from(competition)
       .where(eq(competition.id, competitionId))
       .for("share");
     // Cancelled since, or never got there: nothing to open.
-    if (held?.status !== "school_judging") return 0;
+    if (held?.status !== "school_judging") {
+      return { opened: 0, markedOverdue: 0 };
+    }
     const confirmed = await confirmedRegistrations(tx, competitionId);
     let opened = 0;
     for (const { id } of confirmed) {
@@ -63,14 +66,44 @@ export async function openSchoolRounds(
       );
       opened += 1;
     }
-    // Entered school judging only after the shortlist deadline: the
-    // rounds are overdue from the start.
+    // Entered school judging (or confirmed a late institution payment) only
+    // after the shortlist deadline: the rounds are overdue from the start.
     const deadline = await shortlistDeadlineOf(tx, competitionId);
-    if (deadline && deadline.getTime() <= deps.clock.now().getTime()) {
-      await markRoundsOverdue(tx, { clock: deps.clock, actor }, competitionId);
-    }
-    return opened;
+    const markedOverdue =
+      deadline && deadline.getTime() <= deps.clock.now().getTime()
+        ? await markRoundsOverdue(
+            tx,
+            { clock: deps.clock, actor },
+            competitionId
+          )
+        : 0;
+    return { opened, markedOverdue };
   });
-  if (opened > 0) await retryBlockedMoves(deps, { competitionId });
+  if (opened > 0 || markedOverdue > 0) {
+    await retryBlockedMoves(deps, { competitionId });
+  }
   return opened;
+}
+
+/**
+ * Opens missing school rounds when an institution registration confirms
+ * (e.g. via late offline capture or payment review approval while the
+ * competition is already in school judging). No-ops cleanly if the
+ * registration is missing, not an institution registration, or its
+ * competition is not in school judging.
+ */
+export async function openSchoolRoundsForRegistration(
+  deps: { db: AppDb; clock: Clock },
+  { registrationId }: { registrationId: string },
+  actor: Actor = WORKER
+): Promise<number> {
+  const [row] = await deps.db
+    .select({
+      competitionId: registration.competitionId,
+      route: registration.route,
+    })
+    .from(registration)
+    .where(eq(registration.id, registrationId));
+  if (!row || row.route !== "institution") return 0;
+  return openSchoolRounds(deps, { competitionId: row.competitionId }, actor);
 }
