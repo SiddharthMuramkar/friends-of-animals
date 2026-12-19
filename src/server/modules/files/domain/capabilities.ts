@@ -8,8 +8,10 @@
 //               after its staging check): uploads need the website's own
 //               storage key and scanning; pictures need image processing
 //               too; stamping needs scan + images; paper consent uploads
-//               need scan + consent_uploads. Videos and essay PDFs stay
-//               off in Vercel production (an essay can always be typed).
+//               need scan + consent_uploads; video and essay PDFs need
+//               scan + their step + an approved Sandbox media snapshot
+//               (SANDBOX_REGION + SANDBOX_MEDIA_SNAPSHOT_ID) and default
+//               off (an essay can always be typed).
 //
 // Pure: no I/O, no "server-only", so forms can import it.
 
@@ -43,11 +45,16 @@ const EVERYTHING: ReadonlySet<FileCapability> = new Set([
 export type FileProcessingConfig = {
   appEnv: Env["APP_ENV"];
   /**
-   * Production only: whether this part holds its own storage key, and the
-   * steps switched on (FILE_PROCESSING). Absent: nothing is set up.
+   * Production only: whether this part holds its own storage key, the
+   * steps switched on (FILE_PROCESSING), and whether an approved media
+   * Sandbox snapshot is configured. Absent: nothing is set up.
    */
   processing?:
-    | { storage: boolean; steps: readonly FileProcessingStep[] }
+    | {
+        storage: boolean;
+        steps: readonly FileProcessingStep[];
+        sandboxMedia?: boolean | undefined;
+      }
     | undefined;
 };
 
@@ -55,7 +62,11 @@ export function fileCapabilities(
   config: FileProcessingConfig
 ): ReadonlySet<FileCapability> {
   if (config.appEnv !== "production") return EVERYTHING;
-  const { storage = false, steps = [] } = config.processing ?? {};
+  const {
+    storage = false,
+    steps = [],
+    sandboxMedia = false,
+  } = config.processing ?? {};
   const capabilities = new Set<FileCapability>();
   if (storage && steps.includes("scan")) {
     capabilities.add("uploads");
@@ -67,6 +78,12 @@ export function fileCapabilities(
       if (steps.includes("stamping")) {
         capabilities.add("stamping");
       }
+    }
+    if (sandboxMedia && steps.includes("video")) {
+      capabilities.add("video");
+    }
+    if (sandboxMedia && steps.includes("essay_pdf")) {
+      capabilities.add("essay_pdf");
     }
   }
   return capabilities;

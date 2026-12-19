@@ -1,6 +1,5 @@
 import "server-only";
 
-import type { ImageProcessor, StampProcessor } from "../ports/media";
 import type { DedicatedQueue } from "./queues";
 import { consumeOutboxWake } from "./relay";
 import { productionWakeup, queueSignal } from "./vercel-wake";
@@ -8,14 +7,14 @@ import {
   invalidQueueSignal,
   privateQueueCallback,
   productionMediaDeps,
+  type MediaProcessorFactories,
 } from "./vercel-worker";
 
 // Vercel requires a separate trigger route per topic. Both routes keep the
 // same media worker permissions, capability gates, and drain limits.
 export function mediaQueueCallback(
   queue: DedicatedQueue,
-  imageProcessor?: () => ImageProcessor | undefined,
-  stampProcessor?: () => StampProcessor | undefined
+  processors?: MediaProcessorFactories
 ) {
   return privateQueueCallback(
     "media",
@@ -24,8 +23,7 @@ export function mediaQueueCallback(
         return invalidQueueSignal("media", monitoring.errors);
       const { deps, capabilities } = productionMediaDeps(
         monitoring.errors,
-        imageProcessor?.(),
-        stampProcessor?.()
+        processors
       );
       await consumeOutboxWake(deps, productionWakeup(deps.clock), {
         ...monitoring,

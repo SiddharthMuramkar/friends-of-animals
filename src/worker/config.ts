@@ -106,12 +106,13 @@ type Common = {
   sentryDsn: string | undefined;
   /** R2 with this part's own key (R2_WORKER_* or R2_MEDIA_*); unset, none. */
   r2: (R2Config & { bucket: string }) | undefined;
-  /** Managed file processing steps approved for this deployment (scan, images, stamping, consent_uploads). */
+  /** Managed file processing steps approved for this deployment (scan, images, stamping, consent_uploads, video, essay_pdf). */
   fileProcessing?: readonly FileProcessingStep[];
   /** clamd, which the malware scan asks; without a host every scan fails. */
   clamd: ScannerEnv;
   sandboxScan?: { region: "sin1" | "bom1"; snapshotId: string };
   sandboxCertificates?: { region: "sin1" | "bom1"; snapshotId: string };
+  sandboxMedia?: { region: "sin1" | "bom1"; snapshotId: string };
   queue: WorkerQueue;
   /** The site's base URL, for links in messages; unset, none. */
   siteUrl: string | undefined;
@@ -304,6 +305,14 @@ export function workerConfig(
           sandboxCertificates: {
             region: sandbox.SANDBOX_REGION,
             snapshotId: sandbox.SANDBOX_CERTIFICATE_SNAPSHOT_ID,
+          },
+        }
+      : {}),
+    ...(sandbox?.SANDBOX_REGION && sandbox.SANDBOX_MEDIA_SNAPSHOT_ID
+      ? {
+          sandboxMedia: {
+            region: sandbox.SANDBOX_REGION,
+            snapshotId: sandbox.SANDBOX_MEDIA_SNAPSHOT_ID,
           },
         }
       : {}),
