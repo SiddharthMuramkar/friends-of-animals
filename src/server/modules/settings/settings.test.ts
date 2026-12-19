@@ -38,6 +38,16 @@ describe("readSetting", () => {
     expect(await readSetting(h.db, "sms.enabled")).toBe(false);
     expect(await readSetting(h.db, "org.has80G")).toBe(false);
     expect(await readSetting(h.db, "org.fcraEnabled")).toBe(false);
+    expect(await readSetting(h.db, "contact.formEnabled")).toBe(false);
+    expect(
+      await readSetting(h.db, "contact.formEnabled", { appEnv: "production" })
+    ).toBe(false);
+    expect(
+      await readSetting(h.db, "contact.formEnabled", { appEnv: "local" })
+    ).toBe(true);
+    expect(
+      await readSetting(h.db, "contact.formEnabled", { appEnv: "ci" })
+    ).toBe(true);
   });
 });
 
@@ -286,6 +296,16 @@ describe("listSettings", () => {
         source: "default",
         storedInvalid: false,
         input: { kind: "text", maxLength: 254 },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
+        key: "contact.formEnabled",
+        value: true,
+        defaultValue: true,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "boolean" },
         updatedAt: null,
         updatedBy: null,
       },

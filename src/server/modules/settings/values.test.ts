@@ -37,6 +37,119 @@ describe("resolveSetting", () => {
       storedInvalid: true,
     });
   });
+
+  it("defaults contact.formEnabled closed in production and open in local and CI, and fails closed on corrupt stored values", () => {
+    expect(
+      resolveSetting("contact.formEnabled", undefined, "production")
+    ).toEqual({
+      key: "contact.formEnabled",
+      value: false,
+      defaultValue: false,
+      source: "default",
+      storedInvalid: false,
+    });
+    expect(resolveSetting("contact.formEnabled", undefined, "local")).toEqual({
+      key: "contact.formEnabled",
+      value: true,
+      defaultValue: true,
+      source: "default",
+      storedInvalid: false,
+    });
+    expect(resolveSetting("contact.formEnabled", undefined, "ci")).toEqual({
+      key: "contact.formEnabled",
+      value: true,
+      defaultValue: true,
+      source: "default",
+      storedInvalid: false,
+    });
+    expect(
+      resolveSetting("contact.formEnabled", { value: true }, "production")
+    ).toEqual({
+      key: "contact.formEnabled",
+      value: true,
+      defaultValue: false,
+      source: "stored",
+      storedInvalid: false,
+    });
+    expect(
+      resolveSetting("contact.formEnabled", { value: false }, "local")
+    ).toEqual({
+      key: "contact.formEnabled",
+      value: false,
+      defaultValue: true,
+      source: "stored",
+      storedInvalid: false,
+    });
+    expect(
+      resolveSetting("contact.formEnabled", { value: "yes" }, "local")
+    ).toEqual({
+      key: "contact.formEnabled",
+      value: false,
+      defaultValue: true,
+      source: "default",
+      storedInvalid: true,
+    });
+  });
+
+  it("resolves env-dependent defaults and fails closed on corrupt stored values for auth.signupMode and child route settings", () => {
+    expect(resolveSetting("auth.signupMode", undefined, "production")).toEqual({
+      key: "auth.signupMode",
+      value: "listed",
+      defaultValue: "listed",
+      source: "default",
+      storedInvalid: false,
+    });
+    expect(resolveSetting("auth.signupMode", undefined, "local")).toEqual({
+      key: "auth.signupMode",
+      value: "open",
+      defaultValue: "open",
+      source: "default",
+      storedInvalid: false,
+    });
+    expect(
+      resolveSetting("auth.signupMode", { value: "bogus" }, "local")
+    ).toEqual({
+      key: "auth.signupMode",
+      value: "closed",
+      defaultValue: "open",
+      source: "default",
+      storedInvalid: true,
+    });
+
+    for (const key of [
+      "children.individualEnabled",
+      "children.schoolConsentEnabled",
+    ] as const) {
+      expect(resolveSetting(key, undefined, "production")).toEqual({
+        key,
+        value: false,
+        defaultValue: false,
+        source: "default",
+        storedInvalid: false,
+      });
+      expect(resolveSetting(key, undefined, "ci")).toEqual({
+        key,
+        value: false,
+        defaultValue: false,
+        source: "default",
+        storedInvalid: false,
+      });
+      expect(resolveSetting(key, undefined, "local")).toEqual({
+        key,
+        value: true,
+        defaultValue: true,
+        source: "default",
+        storedInvalid: false,
+      });
+      expect(resolveSetting(key, { value: "yes" }, "local")).toEqual({
+        key,
+        value: false,
+        defaultValue: true,
+        source: "default",
+        storedInvalid: true,
+      });
+    }
+  });
 });
 
 describe("parseSettingValue", () => {
@@ -167,6 +280,7 @@ describe("resolveAllSettings", () => {
       ["safeguarding.reportsPerIpPerHour", 10, "default"],
       ["safeguarding.reportFormApproved", false, "default"],
       ["safeguarding.publicEmail", "", "default"],
+      ["contact.formEnabled", false, "default"],
       ["breach.authorityEmail", "", "default"],
       ["ledger.manualEntryApprovalThresholdRupees", 50_000, "default"],
       ["ledger.approvalExpiryDays", 7, "default"],

@@ -8,6 +8,7 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import { tagsToRefreshForSetting } from "@/server/modules/cms/domain/org-facts";
+import { contactFormTagsForSetting } from "@/server/modules/contact/domain/form-setting";
 import { donationTagsForSetting } from "@/server/modules/donations/terms";
 import { signInMethodsTagsForSetting } from "@/server/identity/sign-in-methods-tag";
 import {
@@ -23,6 +24,18 @@ import {
   secondFactorRedirect,
   type SettingFormState,
 } from "./form-state";
+
+/** Cached public reads to refresh when a setting changes. */
+const SETTING_TAG_RESOLVERS = [
+  // Organisation tax facts shown on public pages through one cached read.
+  tagsToRefreshForSetting,
+  // The donate page's terms.
+  donationTagsForSetting,
+  // The sign-in and sign-up pages' ways in.
+  signInMethodsTagsForSetting,
+  // The contact page's form availability.
+  contactFormTagsForSetting,
+] as const;
 
 /** The form's state plus its words, translated here on the server. */
 export type SettingFormView = SettingFormState & { message?: string };
@@ -93,13 +106,11 @@ export async function changeSettingAction(
     }
   }
   if (state.status === "saved") {
-    // The tax facts show on public pages through one cached read.
-    if (known) for (const tag of tagsToRefreshForSetting(known)) updateTag(tag);
-    // The donate page's terms likewise.
-    if (known) for (const tag of donationTagsForSetting(known)) updateTag(tag);
-    // And the sign-in and sign-up pages' ways in.
-    if (known)
-      for (const tag of signInMethodsTagsForSetting(known)) updateTag(tag);
+    if (known) {
+      for (const tagsForSetting of SETTING_TAG_RESOLVERS) {
+        for (const tag of tagsForSetting(known)) updateTag(tag);
+      }
+    }
     refresh();
   }
   return withMessage(state, kind);

@@ -121,6 +121,6 @@ describe("groupSettings", () => {
     });
     const total = groups.reduce((sum, g) => sum + g.items.length, 0);
     expect(total).toBe(SETTING_KEYS.length);
-    expect(groups.length).toBe(21);
+    expect(groups.length).toBe(22);
   });
 });

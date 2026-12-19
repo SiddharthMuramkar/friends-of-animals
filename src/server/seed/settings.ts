@@ -7,6 +7,7 @@ import {
   INDIVIDUAL_CHILD_ROUTE,
   SCHOOL_CHILD_ROUTE,
 } from "../modules/consent/domain/child-route-settings";
+import { CONTACT_FORM_ENABLED_KEY } from "../modules/contact/domain/form-setting";
 import {
   SETTING_KEYS,
   SETTINGS,
@@ -40,6 +41,9 @@ const SEEDED: { [K in SettingKey]?: SettingValue<K> } = {
   // Clubs open in previews, pending safeguarding sign-off.
   "clubs.enabled": true,
   "clubs.maxPerInstitution": 1,
+  // Public contact form is open in seeded previews; production starts closed
+  // until staff monitor the inbox and email delivery is active.
+  [CONTACT_FORM_ENABLED_KEY]: true,
   // Volunteer applications open where nothing is real; production
   // keeps them closed until and.
   "surveys.enabled": true,

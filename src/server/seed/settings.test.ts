@@ -49,6 +49,7 @@ describe("the settings seed", () => {
       { key: "children.schoolConsentEnabled", value: true },
       { key: "clubs.enabled", value: true },
       { key: "clubs.maxPerInstitution", value: 1 },
+      { key: "contact.formEnabled", value: true },
       { key: "donations.allowGuest", value: true },
       { key: "donations.enabled", value: true },
       { key: "donations.maxAmountRupees", value: 100_000 },

@@ -115,6 +115,7 @@ const DB_LAUNCH_SWITCH_KEYS: readonly SettingKey[] = [
   "children.schoolConsentEnabled",
   "children.individualEnabled",
   "sms.enabled",
+  "contact.formEnabled",
   "invitations.enabled",
   "volunteers.applicationsOpen",
   "surveys.enabled",
@@ -829,7 +830,6 @@ function collectLaunchSwitches(
   switches["OFFSITE_COPY_ENABLED"] = isOffsiteCopyEnabled(env);
   switches["SANDBOX_CLAMAV_AUTO_REFRESH"] = isClamavAutoRefreshEnabled(env);
   switches["CSP_MODE"] = effectiveCspMode;
-  switches["contact.route"] = "closed in production";
 
   return switches;
 }

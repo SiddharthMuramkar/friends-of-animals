@@ -103,7 +103,7 @@ export function workerOutboxDeps(
       config.msg91 ?? {},
       io.msg91Fetch
     ),
-    settings: databaseSettings(db),
+    settings: databaseSettings(db, config.appEnv),
     cipher,
     blindIndex,
     auth: { baseUrl: config.siteUrl },

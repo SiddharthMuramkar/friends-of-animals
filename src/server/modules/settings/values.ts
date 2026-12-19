@@ -10,8 +10,6 @@ import { isDeepStrictEqual } from "node:util";
 import type { z } from "zod";
 
 import type { AppEnv } from "../../../lib/site";
-import { defaultSignupMode, SIGNUP_MODE_KEY } from "../../identity/signup-mode";
-import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 import {
   SETTING_KEYS,
   SETTINGS,
@@ -50,12 +48,9 @@ export function resolveSetting<K extends SettingKey>(
   appEnv: AppEnv = "production"
 ): ResolvedSetting<K> {
   const definition = definitionOf(key);
-  const defaultValue =
-    key === SIGNUP_MODE_KEY
-      ? definition.schema.parse(defaultSignupMode(appEnv))
-      : isChildRouteSetting(key)
-        ? definition.schema.parse(appEnv === "local")
-        : definition.default;
+  const defaultValue = definition.defaultFor
+    ? definition.defaultFor(appEnv)
+    : definition.default;
   const fallback = {
     key,
     value: defaultValue,
@@ -68,12 +63,7 @@ export function resolveSetting<K extends SettingKey>(
   if (!parsed.success) {
     return {
       ...fallback,
-      value:
-        key === SIGNUP_MODE_KEY
-          ? definition.schema.parse("closed")
-          : isChildRouteSetting(key)
-            ? definition.schema.parse(false)
-            : defaultValue,
+      value: definition.invalidFallback ?? defaultValue,
       storedInvalid: true,
     };
   }

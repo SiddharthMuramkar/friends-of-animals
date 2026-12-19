@@ -38,11 +38,20 @@ import {
   VOLUNTEER_AGE_RULE_DEFAULTS,
 } from "../volunteers/domain/eligibility";
 import { RESUBMISSION_DAYS } from "../verification/domain/decide";
-import { SIGNUP_MODE_KEY, SIGNUP_MODES } from "../../identity/signup-mode";
 import {
+  defaultSignupMode,
+  SIGNUP_MODE_KEY,
+  SIGNUP_MODES,
+} from "../../identity/signup-mode";
+import {
+  defaultChildRouteEnabled,
   INDIVIDUAL_CHILD_ROUTE,
   SCHOOL_CHILD_ROUTE,
 } from "../consent/domain/child-route-settings";
+import {
+  CONTACT_FORM_ENABLED_KEY,
+  defaultContactFormEnabled,
+} from "../contact/domain/form-setting";
 import {
   booleanSetting,
   choiceSetting,
@@ -87,11 +96,22 @@ export const SETTINGS = {
   }),
   // Sign-in by emailed code. Production requires WorkOS readiness.
   "auth.emailSignIn": booleanSetting({ default: true }),
-  [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed"),
+  [SIGNUP_MODE_KEY]: choiceSetting(SIGNUP_MODES, "listed", {
+    defaultFor: defaultSignupMode,
+    invalidFallback: "closed",
+  }),
   // Sign-in and account creation with Google. Production requires WorkOS readiness.
   "auth.googleSignIn": booleanSetting({ default: true }),
-  [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({ default: false }),
-  [SCHOOL_CHILD_ROUTE]: booleanSetting({ default: false }),
+  [INDIVIDUAL_CHILD_ROUTE]: booleanSetting({
+    default: false,
+    defaultFor: defaultChildRouteEnabled,
+    invalidFallback: false,
+  }),
+  [SCHOOL_CHILD_ROUTE]: booleanSetting({
+    default: false,
+    defaultFor: defaultChildRouteEnabled,
+    invalidFallback: false,
+  }),
   // Messages: off until DLT registration through MSG91.
   // Seeded on for local runs and previews, which capture every text.
   "sms.enabled": booleanSetting({ default: false }),
@@ -168,6 +188,14 @@ export const SETTINGS = {
       .max(254)
       .pipe(z.union([z.literal(""), z.email()])),
   },
+  // Contact form: closed in production until staff inbox monitoring and
+  // email delivery are ready; defaults open in local and CI, and seeded on
+  // for local runs and previews.
+  [CONTACT_FORM_ENABLED_KEY]: booleanSetting({
+    default: false,
+    defaultFor: defaultContactFormEnabled,
+    invalidFallback: false,
+  }),
   // Breaches: where a breach notice to the authority is emailed.
   // Empty until FOA's counsel names the channel; staff then file
   // the notice by hand and record the authority's reference.

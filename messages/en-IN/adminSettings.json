@@ -35,6 +35,7 @@
       "breach": "Data breaches",
       "children": "Children and consent",
       "clubs": "Clubs",
+      "contact": "Contact",
       "donations": "Donations",
       "entries": "Competition entries",
       "gallery": "Gallery",
@@ -236,6 +237,12 @@
         "reportsPerIpPerHour": {
           "label": "Safeguarding reports per hour from one connection",
           "description": "The most concerns the report form takes from one internet connection in an hour. Past it, the form shows Childline 1098, 112 and FOA's safeguarding email instead, so nobody is left without help."
+        }
+      },
+      "contact": {
+        "formEnabled": {
+          "label": "Public contact form",
+          "description": "Lets visitors send a message from the contact page. Keep it off in production until staff monitor the inbox and email delivery is active; while off, the page shows the closed notice."
         }
       },
       "breach": {
