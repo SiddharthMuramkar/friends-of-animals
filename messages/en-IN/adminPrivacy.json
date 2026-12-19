@@ -721,7 +721,8 @@
         },
         "score_sheet": {
           "judge_user_id": "Identifies the assigned judge who scored the work",
-          "comment": "Keeps a judge’s private evaluation of the participant’s work"
+          "comment": "Keeps a judge’s private evaluation of the participant’s work",
+          "recommend_for_auction": "Records whether the assigned judge recommended the participant’s work for the charity auction"
         },
         "criterion_score": {
           "value": "Records the score given to work against a pinned rubric criterion"

@@ -159,6 +159,7 @@
     "recognition": "Outcome and award",
     "chooseRecognition": "Choose an outcome",
     "auctionSuitable": "Suitable for auction",
+    "judgeAuctionRecommendations": "{recommended}/{total, plural, one {# judge recommended for charity auction} other {# judges recommended for charity auction}}",
     "saveRecognition": "Save recognition",
     "recognitions": {
       "none": "No outcome",

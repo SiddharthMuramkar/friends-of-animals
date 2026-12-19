@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { judgeEntryPath } from "@/lib/app-routes";
 import { as, currentActor } from "@/server/app";
 import type { SaveScoreSheetInput } from "@/server/modules/judging/blind";
+import { patchFromFormData } from "./_components/score-draft";
 
 export async function saveScorePatch(input: SaveScoreSheetInput) {
   return as(await currentActor()).saveScoreSheet(input);
@@ -16,22 +17,10 @@ export async function submitScoreForm(
   entryCode: string,
   data: FormData
 ) {
-  const scores: Record<string, number | null> = {};
-  for (const [name, value] of data.entries()) {
-    if (!name.startsWith("score:") || typeof value !== "string") continue;
-    const id = name.slice("score:".length);
-    if (value !== data.get(`original:${id}`))
-      scores[id] = value === "" ? null : Number(value);
-  }
-  const comment = data.get("comment");
   const result = await saveScorePatch({
     roundId,
     entryCode,
-    baseVersion: Number(data.get("baseVersion")),
-    scores,
-    ...(typeof comment === "string" && comment !== data.get("originalComment")
-      ? { comment }
-      : {}),
+    ...patchFromFormData(data),
   });
   const state = result.ok
     ? result.conflicts.length

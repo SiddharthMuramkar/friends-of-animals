@@ -46,6 +46,7 @@ describe("applyScoreSheetPatch", () => {
         version: 1,
         scores: { [THEME]: { value: 7, changedAtVersion: 1 } },
         comment: { text: "", changedAtVersion: 0 },
+        recommendForAuction: { value: false, changedAtVersion: 0 },
       } satisfies ScoreSheet,
       progress: "in_progress",
     });
@@ -210,6 +211,7 @@ describe("applyScoreSheetPatch", () => {
           [CREATIVITY]: { value: 6, changedAtVersion: 3 },
         },
         comment: { text: "First look", changedAtVersion: 1 },
+        recommendForAuction: { value: false, changedAtVersion: 0 },
       },
     });
   });
@@ -239,6 +241,7 @@ describe("applyScoreSheetPatch", () => {
           [CREATIVITY]: { value: 6, changedAtVersion: 3 },
         },
         comment: { text: "", changedAtVersion: 0 },
+        recommendForAuction: { value: false, changedAtVersion: 0 },
       },
     });
   });
@@ -288,6 +291,83 @@ describe("applyScoreSheetPatch", () => {
       ],
     });
   });
+
+  it("saves recommendForAuction, merges disjoint edits, detects stale conflicts, and leaves completion criteria unchanged", () => {
+    const flagged = applyScoreSheetPatch(RUBRIC, EMPTY_SCORE_SHEET, {
+      baseVersion: 0,
+      recommendForAuction: true,
+    });
+    expect(flagged).toEqual({
+      ok: true,
+      changed: true,
+      conflicts: [],
+      progress: "in_progress",
+      sheet: {
+        version: 1,
+        scores: {},
+        comment: { text: "", changedAtVersion: 0 },
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+    if (!flagged.ok) throw new Error("expected ok");
+    expect(isSheetComplete(RUBRIC, flagged.sheet)).toBe(false);
+
+    // Repeating the same value is a no-op and keeps the version.
+    expect(
+      applyScoreSheetPatch(RUBRIC, flagged.sheet, {
+        baseVersion: 1,
+        recommendForAuction: true,
+      })
+    ).toEqual({
+      ok: true,
+      changed: false,
+      conflicts: [],
+      progress: "in_progress",
+      sheet: flagged.sheet,
+    });
+
+    // Another window from version 0 scoring a criterion merges without conflict.
+    const disjoint = applyScoreSheetPatch(RUBRIC, flagged.sheet, {
+      baseVersion: 0,
+      scores: { [THEME]: 8 },
+    });
+    expect(disjoint).toEqual({
+      ok: true,
+      changed: true,
+      conflicts: [],
+      progress: "in_progress",
+      sheet: {
+        version: 2,
+        scores: { [THEME]: { value: 8, changedAtVersion: 2 } },
+        comment: { text: "", changedAtVersion: 0 },
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+    if (!disjoint.ok) throw new Error("expected ok");
+
+    // A stale window from version 0 trying to flip recommendForAuction back to false conflicts.
+    expect(
+      applyScoreSheetPatch(RUBRIC, disjoint.sheet, {
+        baseVersion: 0,
+        recommendForAuction: false,
+        scores: { [CREATIVITY]: 9 },
+      })
+    ).toEqual({
+      ok: true,
+      changed: true,
+      conflicts: [{ field: "recommendForAuction", current: true }],
+      progress: "complete",
+      sheet: {
+        version: 3,
+        scores: {
+          [THEME]: { value: 8, changedAtVersion: 2 },
+          [CREATIVITY]: { value: 9, changedAtVersion: 3 },
+        },
+        comment: { text: "", changedAtVersion: 0 },
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+  });
 });
 
 describe("scoringProgress", () => {
@@ -303,11 +383,26 @@ describe("scoringProgress", () => {
         )
       )
     ).toBe("not_started");
+    expect(
+      scoringProgress(
+        RUBRIC,
+        saved(
+          { baseVersion: 0, recommendForAuction: true },
+          { baseVersion: 1, recommendForAuction: false }
+        )
+      )
+    ).toBe("not_started");
   });
 
-  it("is in progress with only a comment", () => {
+  it("is in progress with only a comment or only an auction recommendation", () => {
     expect(
       scoringProgress(RUBRIC, saved({ baseVersion: 0, comment: "Lovely" }))
+    ).toBe("in_progress");
+    expect(
+      scoringProgress(
+        RUBRIC,
+        saved({ baseVersion: 0, recommendForAuction: true })
+      )
     ).toBe("in_progress");
   });
 
@@ -322,6 +417,23 @@ describe("scoreSheetPatchSchema (what a save request may hold)", () => {
     expect(
       scoreSheetPatchSchema.parse({ baseVersion: 2, scores: { [THEME]: 7.5 } })
     ).toEqual({ baseVersion: 2, scores: { [THEME]: 7.5 } });
+  });
+
+  it("accepts optional boolean recommendForAuction and refuses non-boolean values", () => {
+    expect(
+      scoreSheetPatchSchema.parse({
+        baseVersion: 0,
+        recommendForAuction: true,
+      })
+    ).toEqual({ baseVersion: 0, recommendForAuction: true });
+    for (const bad of ["true", 1, null]) {
+      expect(
+        scoreSheetPatchSchema.safeParse({
+          baseVersion: 0,
+          recommendForAuction: bad,
+        }).success
+      ).toBe(false);
+    }
   });
 
   it("refuses unknown fields, a negative or fractional base version and non-numbers", () => {
