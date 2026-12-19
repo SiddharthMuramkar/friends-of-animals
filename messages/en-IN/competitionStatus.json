@@ -33,6 +33,11 @@
     "blockReason": {
       "rubrics_missing": "These disciplines have no published rubric yet: {disciplines}.",
       "school_rounds_unfinished": "{unfinished, plural, one {# school round is} other {# school rounds are}} not finished yet ({overdue} overdue, {open} still open, {missing} not opened). Close an overdue round on the school's behalf to move on."
+    },
+    "blockNextStep": {
+      "rubrics_missing": "Sign in and open the competition's rubrics at {path} to publish the missing rubrics.",
+      "school_rounds_unfinished": "Sign in and open the competition's school rounds at {path} to review or close remaining school rounds.",
+      "other": "Sign in and open {path} to review the competition and fix this."
     }
   }
 }

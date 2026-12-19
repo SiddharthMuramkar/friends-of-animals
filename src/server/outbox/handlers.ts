@@ -119,7 +119,10 @@ import {
   forwardLateEntry,
 } from "../modules/verification/forward-individual-entries";
 import { returnResubmission } from "../modules/verification/return-resubmission";
-import { openSchoolRounds } from "../modules/school-round/open-school-rounds";
+import {
+  openSchoolRounds,
+  openSchoolRoundsForRegistration,
+} from "../modules/school-round/open-school-rounds";
 import {
   queueFamilyOutcomes,
   sendFamilyOutcome,
@@ -464,6 +467,11 @@ export const HANDLERS: Handlers = {
     await openSchoolRounds(deps, payload);
     // A refused move to FOA judging counted these rounds as missing.
     await retryBlockedMoves(deps, payload);
+  },
+  // Opens a late-confirmed institution's school round if the competition is
+  // already in school judging. Safe to repeat.
+  "school_round.open_for_registration": async (deps, { payload }) => {
+    await openSchoolRoundsForRegistration(deps, payload);
   },
   // Queues one outcome message per entry of a finalised round, once.
   "school_round.queue_family_outcomes": (deps, { payload }) =>

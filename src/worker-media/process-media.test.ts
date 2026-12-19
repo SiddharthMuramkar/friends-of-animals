@@ -24,6 +24,18 @@ it("decodes a HEIC and returns each WebP through the media process", async () =>
   ]);
 });
 
+it("returns the metadata-stripped original over IPC when stripOriginal is requested", async () => {
+  const result = await processMediaInChild(60).processImage({
+    bytes: readMediaFixture("gpsJpeg"),
+    kinds: [],
+    stripOriginal: true,
+  });
+  expect(result.derivatives).toEqual([]);
+  expect(result.sanitizedOriginal).toBeDefined();
+  expect(result.sanitizedOriginal!.contentType).toBe("image/jpeg");
+  expect(result.sanitizedOriginal!.bytes.length).toBeGreaterThan(0);
+});
+
 it("terminates a media process at the deadline with a typed error", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   try {
