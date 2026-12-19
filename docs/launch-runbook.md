@@ -272,9 +272,22 @@ Run this **while `auth.signupMode` is still `"listed"`** using controlled `@exam
 8. **Two-person results release & certificates:** Have Staff Member A prepare the results release and Staff Member B approve and publish it. Verify `/competitions/<slug>/results` renders display name only (no DOB, phone, address, or full legal name), certificate PDF renders on `foa-media`, `/verify/<number>` validates the certificate QR link, and `/institution/certificates` downloads the PDF.
 9. **Gallery & consent withdrawal check:** Curate the consented entry into `/gallery`, confirm display name only, then withdraw `participation` consent and verify it disappears from `/gallery` within the purge window.
 10. **Clean up test data afterwards:**
-    - Unpublish/remove any curated smoke-test gallery item.
-    - Cancel or archive the smoke-test competition so it no longer shows on `/` or `/competitions` (note: once `results_published`, a competition cannot be cancelled through the status machine — either hide/archive the test school and revoke test certificates or run the smoke test on a dedicated pre-launch staging/rehearsal cycle, or remove smoke-test rows via a documented one-off `foa_migrator` cleanup SQL script if run in production before real users exist, keeping audit integrity intact).
-    - Suspend the test institution at `/admin/institutions` and remove the temporary test emails from the signup allowlist and staff roles.
+    - Run the guarded, dry-run-by-default smoke-test cleanup CLI (`scripts/cleanup-smoke-test.ts`) using the `foa_migrator` `DIRECT_URL` (plus `FIELD_ENCRYPTION_KEYS` and `FIELD_HMAC_KEY` in your shell) to preview exact per-table row counts first:
+      ```sh
+      pnpm owner:cleanup-smoke-test \
+        --competition-slug <smoke-competition-slug> \
+        --institution-slug <test-academy-smoke-or-FOA-I-XXXXX> \
+        --allowlist-email <coordinator-email> \
+        --allowlist-email <office-email> \
+        --allowlist-email <principal-email> \
+        --allowlist-email <guardian-1-email> \
+        --allowlist-email <guardian-2-email> \
+        --target <neon-host>/<database>
+      ```
+      - `--institution-slug` accepts the institution's `FOA-I-XXXXX` Institution ID, UUID, or slugified name (e.g. `test-academy-smoke` for `"Test Academy (Smoke)"`).
+      - The script aborts without mutating anything if any captured/under-review payment or financial record exists, if any registration, entry, consent link, or institution record belongs to an email not explicitly passed via `--allowlist-email`, or if the competition/institution is entangled with unrelated data or active legal holds.
+    - Once the dry-run summary matches only the smoke-test data, re-run with `--apply --confirm-delete <smoke-competition-slug>` to remove curated gallery items, certificates, results, score sheets, judging rounds, rubrics (re-enabling immutability triggers inside the same transaction), school rounds, entries, registrations, outbox/notification rows, the smoke-test competition, the smoke-test institution, and the listed temporary `signup_allowlist_entry` rows atomically while keeping `audit_log` and `consent_document` intact.
+    - Remove any temporary smoke-test global staff roles at `/admin/staff` (the script only removes competition- and institution-scoped roles).
     - Confirm `/`, `/competitions`, and `/gallery` show zero smoke-test entries before flipping `auth.signupMode = "open"`.
 
 ---
