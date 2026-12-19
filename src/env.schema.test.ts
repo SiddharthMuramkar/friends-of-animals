@@ -908,9 +908,11 @@ describe("envSchema: FILE_PROCESSING", () => {
     ["scan,images", ["scan", "images"]],
     ["scan,consent_uploads", ["scan", "consent_uploads"]],
     ["scan,images,stamping", ["scan", "images", "stamping"]],
+    ["scan,video", ["scan", "video"]],
+    ["scan,essay_pdf", ["scan", "essay_pdf"]],
     [
-      " scan, images, stamping, consent_uploads, scan ",
-      ["scan", "images", "stamping", "consent_uploads"],
+      " scan, images, stamping, consent_uploads, video, essay_pdf, scan ",
+      ["scan", "images", "stamping", "consent_uploads", "video", "essay_pdf"],
     ],
   ])("accepts valid FILE_PROCESSING=%s", (FILE_PROCESSING, expected) => {
     expect(
@@ -918,7 +920,7 @@ describe("envSchema: FILE_PROCESSING", () => {
     ).toEqual(expected);
   });
 
-  it.each(["video", "essay_pdf", "stamp", "scan,video", "scan,"])(
+  it.each(["stamp", "scan,unknown", "scan,"])(
     "rejects unknown step in FILE_PROCESSING=%s",
     (FILE_PROCESSING) => {
       expect(() =>
@@ -934,6 +936,10 @@ describe("envSchema: FILE_PROCESSING", () => {
     ["scan,stamping", /stamping requires scan and images/],
     ["images,stamping", /stamping requires scan and images/],
     ["images,consent_uploads", /consent_uploads requires scan/],
+    ["video", /video requires scan/],
+    ["essay_pdf", /essay_pdf requires scan/],
+    ["images,video", /video requires scan/],
+    ["images,essay_pdf", /essay_pdf requires scan/],
   ])(
     "rejects missing prerequisites in FILE_PROCESSING=%s",
     (FILE_PROCESSING, pattern) => {
@@ -945,4 +951,66 @@ describe("envSchema: FILE_PROCESSING", () => {
       ).toThrow(/at FILE_PROCESSING/);
     }
   );
+
+  it("requires SANDBOX_REGION and SANDBOX_MEDIA_SNAPSHOT_ID in production when video or essay_pdf is enabled", () => {
+    const prod = {
+      DATABASE_URL,
+      APP_ENV: "production",
+      APP_URL: SITE,
+      FOA_AUTH_SECRET: SECRET,
+      FIELD_ENCRYPTION_KEYS: "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+      FIELD_HMAC_KEY: "ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=",
+      NEXT_PUBLIC_SENTRY_DSN: "https://abc123@o1.ingest.us.sentry.io/4507",
+    };
+
+    // Unset by default: production stays valid with FILE_PROCESSING empty or images-only.
+    expect(parseEnv(envSchema, prod).SANDBOX_MEDIA_SNAPSHOT_ID).toBeUndefined();
+    expect(
+      parseEnv(envSchema, { ...prod, FILE_PROCESSING: "scan,images" })
+        .SANDBOX_MEDIA_SNAPSHOT_ID
+    ).toBeUndefined();
+
+    // Missing snapshot or region fails fast when video or essay_pdf is requested in production.
+    for (const FILE_PROCESSING of ["scan,video", "scan,essay_pdf"]) {
+      expect(() => parseEnv(envSchema, { ...prod, FILE_PROCESSING })).toThrow(
+        /SANDBOX_REGION[\s\S]*SANDBOX_MEDIA_SNAPSHOT_ID/
+      );
+      expect(() =>
+        parseEnv(envSchema, {
+          ...prod,
+          FILE_PROCESSING,
+          SANDBOX_REGION: "sin1",
+        })
+      ).toThrow(/SANDBOX_MEDIA_SNAPSHOT_ID/);
+      expect(() =>
+        parseEnv(envSchema, {
+          ...prod,
+          FILE_PROCESSING,
+          SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_123",
+        })
+      ).toThrow(/SANDBOX_REGION/);
+
+      const ok = parseEnv(envSchema, {
+        ...prod,
+        FILE_PROCESSING,
+        SANDBOX_REGION: "sin1",
+        SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_123",
+      });
+      expect(ok.SANDBOX_REGION).toBe("sin1");
+      expect(ok.SANDBOX_MEDIA_SNAPSHOT_ID).toBe("snap_media_123");
+    }
+
+    // Invalid snapshot IDs are rejected without echoing the bad value.
+    let message = "";
+    try {
+      parseEnv(envSchema, {
+        ...prod,
+        SANDBOX_MEDIA_SNAPSHOT_ID: "bad_secret_snap_value",
+      });
+    } catch (error) {
+      message = String(error);
+    }
+    expect(message).toMatch(/SANDBOX_MEDIA_SNAPSHOT_ID/);
+    expect(message).not.toContain("bad_secret_snap_value");
+  });
 });

@@ -12,10 +12,15 @@ import { FILE_PURPOSES } from "./purposes";
 
 const production = (
   storage: boolean,
-  steps: readonly FileProcessingStep[] = []
+  steps: readonly FileProcessingStep[] = [],
+  sandboxMedia?: boolean
 ) => ({
   appEnv: "production" as const,
-  processing: { storage, steps },
+  processing: {
+    storage,
+    steps,
+    ...(sandboxMedia !== undefined ? { sandboxMedia } : {}),
+  },
 });
 
 describe("fileCapabilities", () => {
@@ -91,30 +96,51 @@ describe("fileCapabilities", () => {
     expect(canProcess(enabled, "consent_uploads")).toBe(false);
   });
 
-  it("keeps videos, essay PDFs, and test uploads disabled in production even with all steps enabled", () => {
-    const config = production(true, [
-      "scan",
-      "images",
-      "stamping",
-      "consent_uploads",
-    ]);
-    for (const purpose of [
-      "test_upload",
-      "entry_video",
-      "entry_document",
-    ] as const) {
-      expect(canUpload(config, purpose)).toBe(false);
+  it("gates video and essay_pdf behind storage + scan + sandboxMedia + FILE_PROCESSING in production while keeping test_upload off", () => {
+    // Fail-closed when sandboxMedia is absent even if steps include video & essay_pdf.
+    for (const off of [
+      production(true, ["scan", "images", "stamping", "consent_uploads"]),
+      production(true, ["scan", "video", "essay_pdf"]),
+      production(true, ["scan", "video", "essay_pdf"], false),
+      production(true, ["video", "essay_pdf"], true),
+      production(false, ["scan", "video", "essay_pdf"], true),
+      production(true, ["scan", "images"], true),
+    ]) {
+      expect(canProcess(off, "video")).toBe(false);
+      expect(canProcess(off, "essay_pdf")).toBe(false);
+      expect(canUpload(off, "entry_video")).toBe(false);
+      expect(canUpload(off, "entry_document")).toBe(false);
     }
-    for (const capability of ["video", "essay_pdf"] as const) {
-      expect(canProcess(config, capability)).toBe(false);
-    }
-    expect(canUpload(config, "consent_form")).toBe(true);
-    expect(canProcess(config, "stamping")).toBe(true);
-    expect(canProcess(config, "consent_uploads")).toBe(true);
+
+    const videoOnly = production(true, ["scan", "video"], true);
+    expect(canProcess(videoOnly, "video")).toBe(true);
+    expect(canUpload(videoOnly, "entry_video")).toBe(true);
+    expect(canProcess(videoOnly, "essay_pdf")).toBe(false);
+    expect(canUpload(videoOnly, "entry_document")).toBe(false);
+    expect(canUpload(videoOnly, "test_upload")).toBe(false);
+
+    const essayOnly = production(true, ["scan", "essay_pdf"], true);
+    expect(canProcess(essayOnly, "essay_pdf")).toBe(true);
+    expect(canUpload(essayOnly, "entry_document")).toBe(true);
+    expect(canProcess(essayOnly, "video")).toBe(false);
+    expect(canUpload(essayOnly, "entry_video")).toBe(false);
+    expect(canUpload(essayOnly, "test_upload")).toBe(false);
+
+    const all = production(
+      true,
+      ["scan", "images", "stamping", "consent_uploads", "video", "essay_pdf"],
+      true
+    );
+    expect(canUpload(all, "test_upload")).toBe(false);
+    expect(canUpload(all, "entry_video")).toBe(true);
+    expect(canUpload(all, "entry_document")).toBe(true);
+    expect(canUpload(all, "consent_form")).toBe(true);
+    expect(canProcess(all, "stamping")).toBe(true);
+    expect(canProcess(all, "consent_uploads")).toBe(true);
   });
 });
 
-it("keeps typed essays available and prevents new production videography disciplines", () => {
+it("keeps typed essays available and offers production videography only when video capability is enabled", () => {
   expect(disciplineOffered({ appEnv: "local" }, "videography")).toBe(true);
   expect(
     disciplineOffered(
@@ -122,6 +148,12 @@ it("keeps typed essays available and prevents new production videography discipl
       "videography"
     )
   ).toBe(false);
+  expect(
+    disciplineOffered(production(true, ["scan", "video"], false), "videography")
+  ).toBe(false);
+  expect(
+    disciplineOffered(production(true, ["scan", "video"], true), "videography")
+  ).toBe(true);
   expect(disciplineOffered(production(false), "essay")).toBe(true);
 });
 
@@ -134,13 +166,16 @@ describe("FILE_PROCESSING", () => {
   it("lists the steps switched on", () => {
     const parsed = envSchema.safeParse({
       ...base,
-      FILE_PROCESSING: " scan, images, stamping, consent_uploads ,scan",
+      FILE_PROCESSING:
+        " scan, images, stamping, consent_uploads, video, essay_pdf ,scan",
     });
     expect(parsed.success && parsed.data.FILE_PROCESSING).toEqual([
       "scan",
       "images",
       "stamping",
       "consent_uploads",
+      "video",
+      "essay_pdf",
     ]);
   });
 
@@ -151,6 +186,7 @@ describe("FILE_PROCESSING", () => {
 
   it("refuses unknown steps and missing prerequisites", () => {
     for (const bad of [
+      "unknown",
       "video",
       "essay_pdf",
       "images",

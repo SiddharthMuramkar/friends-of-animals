@@ -164,7 +164,7 @@ export const PURPOSE_RULES = {
     contentTypes: VIDEO_CONTENT_TYPES,
     maxBytes: 200 * MiB,
     maxDurationMs: 3 * 60 * 1000,
-    environments: "non_production",
+    environments: "all",
     directUpload: false,
   },
   /**
@@ -174,7 +174,7 @@ export const PURPOSE_RULES = {
   entry_document: {
     contentTypes: ["application/pdf"],
     maxBytes: 10 * MiB,
-    environments: "non_production",
+    environments: "all",
     directUpload: false,
   },
   /** A private scan of a guardian’s signed consent form.*/
