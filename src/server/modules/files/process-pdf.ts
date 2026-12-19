@@ -24,6 +24,17 @@ export async function processPdfAsset(
     const bytes = await readAll(
       await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
     );
-    return [await deps.media.processPdf({ bytes })];
+    const rendered = await deps.media.processPdf({ bytes });
+    return [
+      {
+        kind: rendered.kind,
+        contentType: rendered.contentType,
+        width: rendered.width,
+        height: rendered.height,
+        durationMs: rendered.durationMs,
+        bytes: rendered.bytes,
+      },
+      ...rendered.pages,
+    ];
   });
 }

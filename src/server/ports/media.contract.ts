@@ -554,6 +554,17 @@ export function pdfProcessorContract(
       expect(pdf).not.toContain("/EmbeddedFile");
       expect(pdf).not.toContain("https://example.invalid/private");
       expect(pdf).not.toContain("/Annots");
+      expect(copy.pages).toHaveLength(2);
+      for (const [index, page] of copy.pages.entries()) {
+        expect(page).toMatchObject({
+          kind: `pdf_page_${index + 1}`,
+          contentType: "image/jpeg",
+          durationMs: null,
+        });
+        expect(page.width).toBeGreaterThan(0);
+        expect(page.height).toBeGreaterThan(0);
+        expect([...page.bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+      }
     });
 
     it("refuses a non-PDF and a truncated PDF", async () => {

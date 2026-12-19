@@ -79,7 +79,7 @@ describe("infra/media-sandbox Dockerfile", () => {
 });
 
 describe("infra/media-sandbox/render-essay-pdf", () => {
-  it("packs valid P6 PPM pages into a Flate-compressed raster PDF and removes temporary PPMs", async () => {
+  it("packs valid P6 PPM pages into clean.pdf, writes per-page JPEG previews + pages.json, and removes temporary files", async () => {
     const root = mkdtempSync(join(tmpdir(), "foa-render-pdf-test-"));
     const bin = join(root, "bin");
     const work = join(root, "work");
@@ -92,7 +92,11 @@ describe("infra/media-sandbox/render-essay-pdf", () => {
         bin,
         [
           'prefix="${@: -1}"',
-          'python3 -c \'import sys; p=sys.argv[1]; open(p+"-01.ppm","wb").write(b"P6\\n4 3\\n255\\n"+b"\\xaa\\xbb\\xcc"*12); open(p+"-02.ppm","wb").write(b"P6\\n3 4\\n255\\n"+b"\\x11\\x22\\x33"*12)\' "$prefix"',
+          'if [[ " $* " == *" -jpeg "* ]]; then',
+          '  python3 -c \'import sys; p=sys.argv[1]; jpg=bytes([0xff,0xd8,0xff,0xc0,0x00,0x0b,0x08,0x02,0x00,0x01,0x90,0x01,0x01,0x11,0x00,0xff,0xd9]); open(p+"-01.jpg","wb").write(jpg); open(p+"-02.jpg","wb").write(jpg)\' "$prefix"',
+          "else",
+          '  python3 -c \'import sys; p=sys.argv[1]; open(p+"-01.ppm","wb").write(b"P6\\n4 3\\n255\\n"+b"\\xaa\\xbb\\xcc"*12); open(p+"-02.ppm","wb").write(b"P6\\n3 4\\n255\\n"+b"\\x11\\x22\\x33"*12)\' "$prefix"',
+          "fi",
         ].join("\n")
       );
       const res = await runHelper(work, bin);
@@ -103,9 +107,21 @@ describe("infra/media-sandbox/render-essay-pdf", () => {
       expect(text).toContain("/Count 2");
       expect(text).toContain("/Filter /FlateDecode");
       expect(text).toMatch(/startxref\s+\d+\s+%%EOF\s*$/);
+      expect(
+        JSON.parse(readFileSync(join(work, "pages.json"), "utf8"))
+      ).toEqual({ count: 2 });
+      expect([
+        ...readFileSync(join(work, "page-1.jpg")).subarray(0, 3),
+      ]).toEqual([0xff, 0xd8, 0xff]);
+      expect([
+        ...readFileSync(join(work, "page-2.jpg")).subarray(0, 3),
+      ]).toEqual([0xff, 0xd8, 0xff]);
       expect(readdirSync(work).filter((name) => name.endsWith(".ppm"))).toEqual(
         []
       );
+      expect(
+        readdirSync(work).filter((name) => name.startsWith("preview-"))
+      ).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

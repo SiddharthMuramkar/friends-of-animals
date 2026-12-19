@@ -9,6 +9,7 @@ import type { AppDb } from "../../db/app-db";
 import {
   auditLog,
   consentEvent,
+  fileDerivative,
   galleryItem,
   galleryPurge,
   type GalleryItemRow,
@@ -16,9 +17,17 @@ import {
 import { uuidv7 } from "../../ids";
 import { emit } from "../../outbox/emit";
 import type { Delivery, OutboxDeps } from "../../outbox/handlers";
+import { parsePdfPageKind } from "../files/domain/derivatives";
 import { readSetting } from "../settings/read";
 import { retireGalleryItem } from "./curation";
-import { galleryMediaPath, galleryPath, galleryThumbnailPath } from "./read";
+import {
+  galleryMediaPath,
+  galleryPath,
+  galleryPdfPagePath,
+  galleryThumbnailPath,
+  galleryVideoPath,
+  galleryVideoPosterPath,
+} from "./read";
 const minute = 60_000;
 const actor = { kind: "system", process: "worker" } as const;
 export async function requestGalleryPurge(
@@ -144,6 +153,76 @@ export async function withdrawGalleryConsent(
     }
   });
 }
+async function purgePathsForItem(db: AppDb, itemId: string): Promise<string[]> {
+  const [item] = await db
+    .select({
+      mediaKind: galleryItem.mediaKind,
+      fileId: galleryItem.fileId,
+    })
+    .from(galleryItem)
+    .where(eq(galleryItem.id, itemId))
+    .limit(1);
+
+  const reportPaths = [
+    `${galleryPath(itemId)}/report`,
+    `/gallery-report/${itemId}`,
+  ];
+  const basePaths = ["/", "/gallery", galleryPath(itemId)];
+
+  if (!item) {
+    // Erasure deletes gallery_item before the purge worker runs; purge every
+    // media route variant defensively (serving routes are also no-store).
+    return [
+      ...basePaths,
+      galleryMediaPath(itemId),
+      galleryThumbnailPath(itemId),
+      galleryVideoPath(itemId),
+      galleryVideoPosterPath(itemId),
+      galleryPdfPagePath(itemId, 1),
+      ...reportPaths,
+    ];
+  }
+
+  switch (item.mediaKind) {
+    case "image":
+      return [
+        ...basePaths,
+        galleryMediaPath(itemId),
+        galleryThumbnailPath(itemId),
+        ...reportPaths,
+      ];
+    case "video":
+      return [
+        ...basePaths,
+        galleryMediaPath(itemId),
+        galleryVideoPath(itemId),
+        galleryVideoPosterPath(itemId),
+        ...reportPaths,
+      ];
+    case "essay_pdf": {
+      const pageNumbers: number[] = [];
+      if (item.fileId) {
+        const derivatives = await db
+          .select({ kind: fileDerivative.kind })
+          .from(fileDerivative)
+          .where(eq(fileDerivative.fileAssetId, item.fileId));
+        for (const d of derivatives) {
+          const page = parsePdfPageKind(d.kind);
+          if (page !== null) pageNumbers.push(page);
+        }
+        pageNumbers.sort((a, b) => a - b);
+      }
+      const pages =
+        pageNumbers.length > 0
+          ? pageNumbers.map((page) => galleryPdfPagePath(itemId, page))
+          : [galleryPdfPagePath(itemId, 1)];
+      return [...basePaths, galleryMediaPath(itemId), ...pages, ...reportPaths];
+    }
+    case "typed_essay":
+      return [...basePaths, ...reportPaths];
+  }
+}
+
 /** The durable row and its deadline survive item deletion and worker restarts.
  * A failed remote purge never rolls back unpublication. No cache is used
  * on serving routes, so even a provider outage cannot expose the artwork. */
@@ -180,15 +259,7 @@ export async function runGalleryPurge(deps: OutboxDeps, purgeId: string) {
         payload: { purgeId: row.id },
       });
     }
-    const paths = [
-      "/",
-      "/gallery",
-      galleryPath(row.itemId),
-      galleryMediaPath(row.itemId),
-      galleryThumbnailPath(row.itemId),
-      `${galleryPath(row.itemId)}/report`,
-      `/gallery-report/${row.itemId}`,
-    ];
+    const paths = await purgePathsForItem(tx, row.itemId);
     try {
       await deps.cdn.purge(paths);
       await tx

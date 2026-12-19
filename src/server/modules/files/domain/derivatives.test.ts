@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   DERIVATIVE_KINDS,
+  derivativeExtension,
   fitInside,
   isBelowMinShortEdge,
   orientedSize,
+  parsePdfPageKind,
+  pdfPageKind,
   planImageDerivatives,
 } from "./derivatives";
 
@@ -179,5 +182,22 @@ describe("isBelowMinShortEdge", () => {
     expect(
       isBelowMinShortEdge({ width: 800, height: 600, orientation: 6 }, 600)
     ).toBe(false);
+  });
+});
+
+describe("PDF page preview derivative kinds", () => {
+  it("builds and parses 1-indexed pdf_page_<n> kinds and uses jpg extension", () => {
+    expect(pdfPageKind(1)).toBe("pdf_page_1");
+    expect(pdfPageKind(12)).toBe("pdf_page_12");
+    expect(parsePdfPageKind("pdf_page_1")).toBe(1);
+    expect(parsePdfPageKind("pdf_page_40")).toBe(40);
+    expect(parsePdfPageKind("pdf_page_0")).toBeNull();
+    expect(parsePdfPageKind("pdf_page_01")).toBeNull();
+    expect(parsePdfPageKind("pdf_clean")).toBeNull();
+    expect(parsePdfPageKind("display_1600")).toBeNull();
+    expect(derivativeExtension("pdf_page_1")).toBe("jpg");
+    expect(() => pdfPageKind(0)).toThrow(RangeError);
+    expect(() => pdfPageKind(-1)).toThrow(RangeError);
+    expect(() => pdfPageKind(1.5)).toThrow(RangeError);
   });
 });

@@ -115,6 +115,13 @@ describe("essay PDF derivatives", () => {
     expect(
       derivativeKeyFor({ prefix: "local/", fileId: FILE_ID, kind: "pdf_clean" })
     ).toBe(`local/derived/${FILE_ID}/pdf_clean.pdf`);
+    expect(
+      derivativeKeyFor({
+        prefix: "local/",
+        fileId: FILE_ID,
+        kind: "pdf_page_2",
+      })
+    ).toBe(`local/derived/${FILE_ID}/pdf_page_2.jpg`);
   });
 });
 
