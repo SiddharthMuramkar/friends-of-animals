@@ -122,4 +122,39 @@ describe("<CompetitionForm>", () => {
     expect(visibleText(html)).toContain("Eligibility (optional)");
     expect(html).toContain("Open to recognised schools across India.");
   });
+
+  it("renders the optional submissions_open datetime input with its hint and initial value", async () => {
+    const html = await renderHtml(
+      <CompetitionForm
+        action={noopAction}
+        initial={{
+          attempt: 0,
+          values: {
+            ...DEFAULT_FIELDS,
+            code: "PAWS27",
+            name: "Paws",
+            categories: [],
+            keyDates: {
+              registration_opens: "2027-01-15T10:00",
+              submissions_open: "2027-01-25T09:00",
+            },
+          },
+          errors: {},
+        }}
+        labels={labels}
+        vocabulary={vocabulary}
+        problemLabel="Problem"
+        submit={{ label: labels.save, pending: labels.saving }}
+        videoEnabled={false}
+      />
+    );
+
+    const text = visibleText(html);
+    expect(html).toContain('name="keyDates.submissions_open"');
+    expect(html).toContain('value="2027-01-25T09:00"');
+    expect(text).toContain("Submissions open (IST)");
+    expect(text).toContain(
+      "Optional. Leave blank to open submissions when registration opens."
+    );
+  });
 });

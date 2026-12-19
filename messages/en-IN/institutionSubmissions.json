@@ -30,11 +30,13 @@
         "registration_not_confirmed": "Work can be uploaded once this student’s registration is confirmed.",
         "shortlist_only": "This competition takes digital work only for entries on your school’s shortlist.",
         "submission_not_open": "Submissions aren’t open yet.",
+        "submission_not_open_at": "Submissions open on {date}.",
         "deadline_passed": "The submission deadline has passed."
       },
       "gate": {
         "shortlist_only": "This competition takes digital work only for entries on your school’s shortlist, after your school round.",
         "submission_not_open": "Submissions aren’t open yet.",
+        "submission_not_open_at": "Submissions open on {date}.",
         "deadline_passed": "The submission deadline has passed. Entries can no longer be added or replaced."
       },
       "conduct": {
@@ -85,6 +87,7 @@
         "registration_not_confirmed": "Work can be uploaded once this student’s registration is confirmed.",
         "shortlist_only": "This competition takes digital work only for entries on your school’s shortlist.",
         "submission_not_open": "Submissions aren’t open yet.",
+        "submission_not_open_at": "Submissions open on {date}.",
         "deadline_passed": "The submission deadline has passed.",
         "entry_locked": "This entry can no longer be changed.",
         "discipline_not_offered": "This competition has no picture submission."

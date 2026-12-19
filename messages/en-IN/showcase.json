@@ -139,6 +139,7 @@
       },
       "keyDate": {
         "registrationOpens": "Registration opens {date}",
+        "submissionsOpen": "Submissions open {date}",
         "registrationCloses": "Registration closes {date}",
         "entriesClose": "Entries close {date}",
         "shortlistCloses": "School shortlists due {date}",

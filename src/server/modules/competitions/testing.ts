@@ -7,6 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import { COMPETITION_TERMS_DRAFT } from "@/content/legal/competition-terms-draft";
 import type { Scope } from "@/server/access";
 import type { Actor } from "@/server/actor";
+import type { DbWithClock } from "@/server/db/app-db";
 import {
   competition,
   competitionConsentDocument,
@@ -95,7 +96,7 @@ export function completeFields(
  * without recording extra audit entries.
  */
 export async function seedPublishableTerms(
-  h: Harness,
+  h: DbWithClock,
   competitionId: string
 ): Promise<void> {
   const [row] = await h.db

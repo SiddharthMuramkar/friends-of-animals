@@ -280,4 +280,39 @@ describe("sendEntrySubmission for essays", () => {
       })
     );
   });
+
+  it("returns opensAt when submitting a typed essay before submissions_open", async () => {
+    const opensAt = new Date("2027-02-01T04:30:00.000Z");
+    const data = new FormData();
+    data.set("title", "Water bowls on our lane");
+    data.set("description", "A short essay about street dogs.");
+    const submitEssay = vi.fn<EntrySubmitDeps["submitEssay"]>(async () => ({
+      ok: false,
+      error: "submission_not_open",
+      opensAt,
+    }));
+
+    const outcome = await sendEntrySubmission(
+      {
+        registrationId: "0190f5a2-0000-7000-8000-000000000001",
+        discipline: "essay",
+        typing: true,
+        data,
+        essayText: "Kindness starts on our street.",
+        rule: DEFAULT_DOCUMENT_RULE,
+        durationMs: null,
+        upload: { attempt: null },
+      },
+      {
+        submitEssay,
+        upload: { start: vi.fn(), put: vi.fn(), complete: vi.fn() },
+      }
+    );
+
+    expect(outcome).toEqual({
+      ok: false,
+      error: "submission_not_open",
+      opensAt,
+    });
+  });
 });

@@ -98,6 +98,8 @@ export async function EntryUpload({
       previewAlt: form("previewAlt"),
       problem: form("problem"),
       measuring: form("measuring"),
+      // The form fills in {date} when the server returns a future opensAt.
+      submissionNotOpenAt: errors("submission_not_open_at", { date: "{date}" }),
       ...(minArtworkShortEdgePx > 0
         ? {
             resolutionTooLowHint: form("resolutionTooLowHint", {

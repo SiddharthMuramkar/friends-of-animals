@@ -41,6 +41,8 @@ export type InstitutionSubmissions = {
   institutionName: string;
   competitionName: string;
   gate: SubmissionGate;
+  /** When submissions open; null while the competition has no such date. */
+  opensAt: Date | null;
   /** When submissions close; null while the competition has no such date. */
   closesAt: Date | null;
   conductCertified: boolean;
@@ -105,6 +107,7 @@ export async function listInstitutionSubmissions(
     institutionName: scope.institutionName,
     competitionName: scope.competition.name,
     gate,
+    opensAt: window?.opensAt ?? null,
     closesAt: window?.closesAt ?? null,
     conductCertified: await isConductCertified(ctx.db, scope.id),
     ...buildSubmissionRoster({ students, entries, gate }),

@@ -9,6 +9,7 @@ import type {
   PublishProblem,
   UpdateCompetitionResult,
 } from "@/server/modules/competitions";
+import { keyDateAllowsSameInstant } from "@/server/modules/competitions/domain/key-dates";
 
 /** A form field, with each key date its own. */
 export type FieldName =
@@ -92,11 +93,9 @@ export function problemMessage(problem: PublishProblem): {
         };
       }
       if (problem.code !== "must_follow") throw new Error("unreachable");
-      // Only submissions may close at the moment registration does.
-      const key =
-        problem.kind === "submissions_close"
-          ? "problems.keyDateNotBefore"
-          : "problems.keyDateMustFollow";
+      const key = keyDateAllowsSameInstant(problem.kind, problem.other)
+        ? "problems.keyDateNotBefore"
+        : "problems.keyDateMustFollow";
       return {
         field,
         message: { key, labels: { kind, other: keyDateLabel(problem.other) } },

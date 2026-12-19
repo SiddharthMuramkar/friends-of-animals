@@ -1,0 +1,1 @@
+ALTER TYPE "public"."competition_key_date_kind" ADD VALUE 'submissions_open' BEFORE 'registration_closes';

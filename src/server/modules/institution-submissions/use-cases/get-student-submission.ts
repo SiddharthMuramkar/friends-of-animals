@@ -53,6 +53,7 @@ export type StudentSubmission = {
   reference: string;
   institutionName: string;
   competitionName: string;
+  opensAt: Date | null;
   closesAt: Date | null;
   /** Minimum short edge (pixels) required for artwork images; 0 when disabled. */
   minArtworkShortEdgePx: number;
@@ -302,6 +303,7 @@ export async function getStudentSubmission(
     reference: scope.reference,
     institutionName: scope.institutionName,
     competitionName: scope.competition.name,
+    opensAt: window?.opensAt ?? null,
     closesAt: correction?.dueAt ?? window?.closesAt ?? null,
     minArtworkShortEdgePx,
     student: {

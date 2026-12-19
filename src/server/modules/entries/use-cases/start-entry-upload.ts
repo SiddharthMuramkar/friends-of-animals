@@ -85,7 +85,8 @@ export type StartEntryUploadResult =
       expiresAt: Date;
     }
   | InvalidInput
-  | { ok: false; error: EntryUploadRefusal };
+  | { ok: false; error: "submission_not_open"; opensAt?: Date }
+  | { ok: false; error: Exclude<EntryUploadRefusal, "submission_not_open"> };
 
 export const startEntryUploadInput = z.object({
   registrationId: z.uuid().transform((id) => id.toLowerCase()),
@@ -162,7 +163,11 @@ export async function startEntryUpload(
         ? await resubmissionDueAt(tx, current.row.id, current.row.status)
         : null,
     });
-    if (!decision.ok) return { ok: false, error: decision.reason };
+    if (!decision.ok) {
+      return decision.reason === "submission_not_open"
+        ? { ok: false, error: "submission_not_open", opensAt: window.opensAt }
+        : { ok: false, error: decision.reason };
+    }
 
     return issueEntryUploadGrant(ctx, tx, {
       ownerId,

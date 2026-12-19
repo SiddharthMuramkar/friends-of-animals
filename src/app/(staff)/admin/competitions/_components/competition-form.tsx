@@ -485,9 +485,11 @@ function Fields({
             defaultValue={values.keyDates[kind] ?? ""}
             label={fill(labels.keyDateIst, { kind: vocabulary.keyDate[kind] })}
             hint={
-              kind === "school_round_closes"
-                ? labels.schoolRoundHint
-                : undefined
+              kind === "submissions_open"
+                ? labels.submissionsOpenHint
+                : kind === "school_round_closes"
+                  ? labels.schoolRoundHint
+                  : undefined
             }
             error={error(`keyDates.${kind}`)}
           />
