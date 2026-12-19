@@ -115,6 +115,7 @@ export function workerOutboxDeps(
             processing: {
               storage: config.r2 !== undefined,
               steps: config.fileProcessing ?? [],
+              ...(config.sandboxMedia ? { sandboxMedia: true } : {}),
             },
           }
         : {}),
