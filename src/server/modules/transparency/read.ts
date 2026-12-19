@@ -171,6 +171,8 @@ function systemLabel(code: string): string | null {
       return "Donations from companies";
     case SYSTEM_ACCOUNT_CODES.csrDonations:
       return "CSR donations";
+    case SYSTEM_ACCOUNT_CODES.auctionProceeds:
+      return "Auction proceeds";
     default:
       return null;
   }
