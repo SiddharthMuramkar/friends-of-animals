@@ -17,6 +17,7 @@
 //   media.pdfs;                               // every PDF input, oldest first
 
 import {
+  isBelowMinShortEdge,
   orientedSize,
   planImageDerivatives,
   type PixelSize,
@@ -425,6 +426,9 @@ export class FakeMediaProcessor implements MediaProcessor {
     if (!sniffedType) throw new MediaError("unsupported_type");
     const source = readSource(sniffedType, input.bytes);
     if (!source) throw new MediaError("media_decode_failed");
+    if (isBelowMinShortEdge(source, input.minShortEdgePx)) {
+      throw new MediaError("resolution_too_low");
+    }
     const sanitizedOriginal = input.stripOriginal
       ? fakeSanitizedOriginal(sniffedType, source)
       : undefined;

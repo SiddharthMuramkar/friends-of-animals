@@ -7,8 +7,10 @@ import {
 } from "@/server/modules/entries/domain/upload-rules";
 import { confirmedAdult, PDF } from "@/server/modules/entries/testing";
 import { createHarness } from "@/test/harness";
+import { renderHtml, visibleText } from "@/test/render";
 
 import type { EntryUploadSteps } from "../_lib/upload-flow";
+import { EntryUpload } from "./entry-upload";
 import {
   EntryUploadForm,
   sendEntrySubmission,
@@ -17,6 +19,8 @@ import {
   type FormError,
   type UploadLabels,
 } from "./entry-upload-form";
+
+vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 
 const emptyErrors = new Proxy({} as Record<FormError, string>, {
   get: (_target, prop) => String(prop),
@@ -149,6 +153,37 @@ describe("<EntryUploadForm> essay statement field", () => {
     );
 
     expect(hasStatementTextarea(html)).toBe(true);
+  });
+});
+
+describe("<EntryUpload> artwork resolution hint", () => {
+  it("shows the minimum pixel requirement in the file hint only when enabled", async () => {
+    const h = await createHarness();
+    const disabledHtml = await renderHtml(
+      <EntryUpload
+        registrationId="0190f5a2-0000-7000-8000-000000000001"
+        options={[{ value: "drawing", rule: DEFAULT_IMAGE_RULE }]}
+        mode="submit"
+        minArtworkShortEdgePx={0}
+        capabilities={h.deps}
+      />
+    );
+    expect(visibleText(disabledHtml)).not.toContain(
+      "pixels on the shorter side"
+    );
+
+    const enabledHtml = await renderHtml(
+      <EntryUpload
+        registrationId="0190f5a2-0000-7000-8000-000000000001"
+        options={[{ value: "drawing", rule: DEFAULT_IMAGE_RULE }]}
+        mode="retry"
+        minArtworkShortEdgePx={600}
+        capabilities={h.deps}
+      />
+    );
+    const enabledText = visibleText(enabledHtml);
+    expect(enabledText).toContain("At least 600 pixels on the shorter side.");
+    expect(enabledText).toContain("Upload another image");
   });
 });
 

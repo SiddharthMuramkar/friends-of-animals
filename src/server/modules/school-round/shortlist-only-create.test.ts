@@ -13,6 +13,7 @@ import { DomainError } from "@/server/errors";
 import { confirmedAdult, submitImage } from "@/server/modules/entries/testing";
 import { confirmedSchool } from "@/server/modules/institution-submissions/testing";
 import { globalManager, signedInWith } from "@/server/modules/judging/testing";
+import { bareJpeg } from "@/test/fakes/media";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { SHORTLIST_ONLY_DECLARATIONS_VERSION } from "./domain/shortlist-only";
@@ -331,5 +332,26 @@ describe("startShortlistedEntry and completeShortlistedEntry", () => {
       );
     }
     expect(await h.db.select().from(entry)).toEqual([]);
+  });
+
+  it("exposes latestProblem resolution_too_low on a shortlist-only student whose artwork failed the resolution floor", async () => {
+    const h = await createHarness();
+    await h.settings.set("entries.minArtworkShortEdgePx", 600);
+    const school = await shortlistOnlySchool(h, { students: 1 });
+    await createdEntry(h, school, 1, { bytes: bareJpeg(400, 800) });
+    await h.drain();
+
+    const view = await h
+      .as(school.coordinator.actor)
+      .getSchoolRound(school.ref);
+    if (!view.ok) throw new Error(view.error);
+    expect(view.round.students[0]).toMatchObject({
+      registrationId: school.registrationIds[0],
+      entry: {
+        upload: "failed",
+        hasLiveFile: false,
+        latestProblem: "resolution_too_low",
+      },
+    });
   });
 });

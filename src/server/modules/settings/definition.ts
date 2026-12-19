@@ -22,7 +22,8 @@ export type SettingUnit =
   | "paise"
   | "minutes"
   | "offers"
-  | "clubs";
+  | "clubs"
+  | "pixels";
 
 /** How the settings screen asks for a value. */
 export type SettingInput =

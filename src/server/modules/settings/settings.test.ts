@@ -682,6 +682,16 @@ describe("listSettings", () => {
         updatedBy: null,
       },
       {
+        key: "entries.minArtworkShortEdgePx",
+        value: 0,
+        defaultValue: 0,
+        source: "default",
+        storedInvalid: false,
+        input: { kind: "integer", min: 0, max: 10_000, unit: "pixels" },
+        updatedAt: null,
+        updatedBy: null,
+      },
+      {
         key: "retention.enforce",
         value: false,
         defaultValue: false,

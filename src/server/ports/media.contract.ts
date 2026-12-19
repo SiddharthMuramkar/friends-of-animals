@@ -47,10 +47,14 @@ const GIF = Uint8Array.from([
 
 const text = (value: string) => new TextEncoder().encode(value);
 
-/** A 300 x 200 image in `format`, made by sharp. */
-function made(format: "png" | "webp" | "avif"): Promise<Uint8Array> {
+/** A width x height image in `format`, made by sharp. */
+function made(
+  format: "jpeg" | "png" | "webp" | "avif",
+  width = 300,
+  height = 200
+): Promise<Uint8Array> {
   return sharp({
-    create: { width: 300, height: 200, channels: 3, background: "#3a7" },
+    create: { width, height, channels: 3, background: "#3a7" },
   })
     .toFormat(format)
     .toBuffer()
@@ -371,6 +375,69 @@ export function mediaProcessorContract(
         }),
         "media_decode_failed"
       );
+    });
+
+    it("accepts small images when minShortEdgePx is omitted or 0", async () => {
+      const { processor } = await setup();
+      const small = await made("jpeg", 400, 800);
+      await expect(
+        processor.processImage({ bytes: small, kinds: ["thumb_320"] })
+      ).resolves.toMatchObject({ source: { width: 400, height: 800 } });
+      await expect(
+        processor.processImage({
+          bytes: small,
+          kinds: ["thumb_320"],
+          minShortEdgePx: 0,
+        })
+      ).resolves.toMatchObject({ source: { width: 400, height: 800 } });
+    });
+
+    it("refuses images below minShortEdgePx as resolution_too_low and accepts images at or above it", async () => {
+      const { processor } = await setup();
+      await expectMediaError(
+        processor.processImage({
+          bytes: await made("jpeg", 400, 800),
+          kinds: BOTH,
+          minShortEdgePx: 600,
+        }),
+        "resolution_too_low"
+      );
+      await expectMediaError(
+        processor.processImage({
+          bytes: readMediaFixture("rotatedJpeg"),
+          kinds: BOTH,
+          minShortEdgePx: 600,
+        }),
+        "resolution_too_low"
+      );
+      await expectMediaError(
+        processor.processImage({
+          bytes: readMediaFixture("iphoneHeic"),
+          kinds: BOTH,
+          minShortEdgePx: 701,
+        }),
+        "resolution_too_low"
+      );
+
+      for (const [width, height] of [
+        [600, 800],
+        [800, 600],
+      ] as const) {
+        await expect(
+          processor.processImage({
+            bytes: await made("jpeg", width, height),
+            kinds: ["thumb_320"],
+            minShortEdgePx: 600,
+          })
+        ).resolves.toMatchObject({ source: { width, height } });
+      }
+      await expect(
+        processor.processImage({
+          bytes: readMediaFixture("iphoneHeic"),
+          kinds: ["thumb_320"],
+          minShortEdgePx: 700,
+        })
+      ).resolves.toMatchObject({ source: { width: 700, height: 1100 } });
     });
   });
 }

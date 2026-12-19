@@ -90,6 +90,8 @@ export type EntryDetail = {
   > | null;
   /** Why the newest upload failed, when its media job said.*/
   latestProblem: FileProcessingErrorCode | null;
+  /** Minimum short edge (pixels) required for artwork images; 0 when disabled. */
+  minArtworkShortEdgePx: number;
   /**
    * The rule a new upload must meet when the individual submission is open
    * to the viewer; else null.
@@ -248,6 +250,9 @@ export async function getEntry(
       now: ctx.clock.now(),
     }).ok &&
     (await participationRefusals(ctx.db, ctx, [row.registrationId])).size === 0;
+  const minArtworkShortEdgePx = await ctx.settings.get(
+    "entries.minArtworkShortEdgePx"
+  );
 
   return {
     ok: true,
@@ -287,6 +292,7 @@ export async function getEntry(
         row.newestStatus === "failed"
           ? ((row.newestProblem as FileProcessingErrorCode | null) ?? null)
           : null,
+      minArtworkShortEdgePx,
       uploadRule:
         canUpload && canSubmitDiscipline(ctx, row.discipline)
           ? uploadRuleFor(row.discipline)
