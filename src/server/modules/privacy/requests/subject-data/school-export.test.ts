@@ -41,7 +41,8 @@ describe("school submission subject export", () => {
         .from(entryFile)
         .innerJoin(entry, eq(entryFile.entryId, entry.id))
         .where(eq(entry.code, code));
-      return row!.id;
+      if (!row?.id) throw new Error(`no file for ${code}`);
+      return row.id;
     };
     const ownFile = await fileFor(codes[0]!);
     const otherFile = await fileFor(codes[1]!);
