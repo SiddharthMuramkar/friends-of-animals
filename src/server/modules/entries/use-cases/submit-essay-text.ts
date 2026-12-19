@@ -97,7 +97,8 @@ export type EssayTextRefusal =
 export type SubmitEssayTextResult =
   | { ok: true; entryCode: string; status: EntryStatus }
   | InvalidInput
-  | { ok: false; error: EssayTextRefusal };
+  | { ok: false; error: "submission_not_open"; opensAt?: Date }
+  | { ok: false; error: Exclude<EssayTextRefusal, "submission_not_open"> };
 
 const words = (max: number) => z.string().trim().min(1).max(max);
 
@@ -182,7 +183,11 @@ async function record(
       ? await resubmissionDueAt(tx, current.row.id, current.row.status)
       : null,
   });
-  if (!decision.ok) return { ok: false, error: decision.reason };
+  if (!decision.ok) {
+    return decision.reason === "submission_not_open"
+      ? { ok: false, error: "submission_not_open", opensAt: window.opensAt }
+      : { ok: false, error: decision.reason };
+  }
 
   const text = {
     title: request.title,

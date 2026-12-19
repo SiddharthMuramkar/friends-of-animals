@@ -89,6 +89,8 @@ export async function EntryUpload({ options, ...props }: Props) {
       previewAlt: form("previewAlt"),
       problem: form("problem"),
       measuring: form("measuring"),
+      // The form fills in {date} when the server returns a future opensAt.
+      submissionNotOpenAt: errors("submission_not_open_at", { date: "{date}" }),
     },
     kinds: Object.fromEntries(
       KINDS.map((kind) => [

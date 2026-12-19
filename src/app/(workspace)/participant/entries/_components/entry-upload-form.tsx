@@ -9,6 +9,7 @@ import {
   TextField,
 } from "@/components/form";
 import { buttonStyles } from "@/components/site/button-styles";
+import { formats, LOCALE } from "@/i18n/formats";
 import { entryDetailPath } from "@/lib/app-routes";
 import { readVideoLength } from "@/lib/video-length";
 import type { Discipline } from "@/server/modules/competitions/domain/vocabulary";
@@ -71,6 +72,8 @@ export type UploadLabels = {
     problem: string;
     /** Said while the browser reads a video's length. */
     measuring: string;
+    /** "Submissions open on {date}.", filled in when the server names opensAt. */
+    submissionNotOpenAt?: string;
   };
   kinds: Record<UploadKind, KindLabels>;
   essay: Record<UploadMode, string> & {
@@ -131,7 +134,8 @@ export type EntrySubmitDeps = {
 
 export type EntrySubmitOutcome =
   | { ok: true; entryCode: string }
-  | { ok: false; error: FormError };
+  | { ok: false; error: "submission_not_open"; opensAt?: Date }
+  | { ok: false; error: Exclude<FormError, "submission_not_open"> };
 
 function fieldText(data: FormData, name: keyof EntryText): string {
   const value = data.get(name);
@@ -223,6 +227,7 @@ export function EntryUploadForm({
   );
   const [essayText, setEssayText] = useState(typedBefore ?? "");
   const [error, setError] = useState<FormError>();
+  const [opensAt, setOpensAt] = useState<Date>();
   const [requiredField, setRequiredField] = useState<
     "title" | "description" | "essay"
   >();
@@ -257,6 +262,7 @@ export function EntryUploadForm({
   function chooseFile(chosen: File | undefined, chosenRule = rule) {
     setFile(chosen);
     setError(undefined);
+    setOpensAt(undefined);
     setDurationMs(undefined);
     measuring.current = null;
     if (chosen && chosenRule.kind === "video") {
@@ -284,6 +290,7 @@ export function EntryUploadForm({
     const title = fieldText(data, "title");
     const description = fieldText(data, "description");
     setError(undefined);
+    setOpensAt(undefined);
     if (!title || !description) {
       const field = !title ? "title" : "description";
       setRequiredField(field);
@@ -317,6 +324,9 @@ export function EntryUploadForm({
         window.location.assign(doneHref ?? entryDetailPath(outcome.entryCode));
       } else {
         setError(outcome.error);
+        setOpensAt(
+          outcome.error === "submission_not_open" ? outcome.opensAt : undefined
+        );
         if (typing && TYPED_ERRORS.has(outcome.error)) focus("essay");
       }
     } finally {
@@ -481,7 +491,17 @@ export function EntryUploadForm({
         ) : null}
         {error && !typedError ? (
           <FormAlert tone="danger" label={copy.problem}>
-            {errors[error]}
+            {error === "submission_not_open" &&
+            opensAt &&
+            copy.submissionNotOpenAt
+              ? copy.submissionNotOpenAt.replace(
+                  "{date}",
+                  new Intl.DateTimeFormat(
+                    LOCALE,
+                    formats.dateTime.longDateTime
+                  ).format(new Date(opensAt))
+                )
+              : errors[error]}
           </FormAlert>
         ) : null}
         <div>

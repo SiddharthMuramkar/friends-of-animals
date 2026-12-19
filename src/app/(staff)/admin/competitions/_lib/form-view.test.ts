@@ -247,6 +247,38 @@ describe("problemMessage", () => {
       {
         field: "keyDates",
         code: "must_follow",
+        kind: "submissions_open",
+        other: "registration_opens",
+      },
+      "keyDates.submissions_open",
+      {
+        key: "problems.keyDateNotBefore",
+        labels: {
+          kind: "vocabulary.keyDate.submissions_open",
+          other: "vocabulary.keyDate.registration_opens",
+        },
+      },
+    ],
+    [
+      {
+        field: "keyDates",
+        code: "must_follow",
+        kind: "submissions_close",
+        other: "submissions_open",
+      },
+      "keyDates.submissions_close",
+      {
+        key: "problems.keyDateMustFollow",
+        labels: {
+          kind: "vocabulary.keyDate.submissions_close",
+          other: "vocabulary.keyDate.submissions_open",
+        },
+      },
+    ],
+    [
+      {
+        field: "keyDates",
+        code: "must_follow",
         kind: "submissions_close",
         other: "registration_closes",
       },
@@ -358,5 +390,21 @@ describe("problemMessage", () => {
     ).toBe(
       "Consent to take part (guardians): attach a published version under Fees, prizes and terms."
     );
+    expect(
+      render({
+        field: "keyDates",
+        code: "must_follow",
+        kind: "submissions_open",
+        other: "registration_opens",
+      })
+    ).toBe("Submissions open: can't come before Registration opens.");
+    expect(
+      render({
+        field: "keyDates",
+        code: "must_follow",
+        kind: "submissions_close",
+        other: "submissions_open",
+      })
+    ).toBe("Submissions close: must come after Submissions open.");
   });
 });

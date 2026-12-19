@@ -319,6 +319,7 @@ export type CompetitionView = CompetitionCardModel & {
 
 const KEY_DATE_KIND: Record<StoredKeyDateKind, KeyDateKind> = {
   registration_opens: "registrationOpens",
+  submissions_open: "submissionsOpen",
   registration_closes: "registrationCloses",
   submissions_close: "entriesClose",
   school_round_closes: "shortlistCloses",

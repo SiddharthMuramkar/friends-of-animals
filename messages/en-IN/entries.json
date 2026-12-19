@@ -110,6 +110,7 @@
       "participation_withdrawn": "Participation was withdrawn by a guardian. This entry cannot proceed.",
       "discipline_not_offered": "This competition doesn’t take entries in that discipline.",
       "submission_not_open": "Submissions aren’t open yet.",
+      "submission_not_open_at": "Submissions open on {date}.",
       "deadline_passed": "The submission deadline has passed.",
       "resubmission_closed": "The resubmission deadline has passed.",
       "entry_locked": "This entry can no longer be changed.",

@@ -72,7 +72,15 @@ export default async function NewEntryPage({
           />
         </>
       ) : (
-        <p className="mt-6 text-ink">{t(`errors.${result.error}`)}</p>
+        <p className="mt-6 text-ink">
+          {result.error === "submission_not_open" &&
+          "opensAt" in result &&
+          result.opensAt
+            ? t("errors.submission_not_open_at", {
+                date: format.dateTime(result.opensAt, "longDateTime"),
+              })
+            : t(`errors.${result.error}`)}
+        </p>
       )}
     </Section>
   );

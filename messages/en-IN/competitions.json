@@ -141,6 +141,7 @@
         "done": "Done",
         "steps": {
           "registrationOpens": "Registration opens",
+          "submissionsOpen": "Submissions open",
           "registrationCloses": "Registration closes",
           "confirmation": "Last day to confirm registrations",
           "making": "Time to make your entry",

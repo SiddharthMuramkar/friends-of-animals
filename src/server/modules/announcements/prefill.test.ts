@@ -72,6 +72,17 @@ describe("prefillAnnouncementFromCompetition", () => {
     expect(schools.submissionSteps).toContain("up to 3 entries");
   });
 
+  it("includes Submissions open in deadlines when configured", () => {
+    const withSubmissionsOpen = prefillAnnouncementFromCompetition({
+      ...BASE,
+      keyDates: {
+        ...BASE.keyDates,
+        submissions_open: new Date("2027-01-25T04:30:00.000Z"),
+      },
+    });
+    expect(withSubmissionsOpen.deadlines).toContain("Submissions open:");
+  });
+
   it("handles blank optional fields and clamps values to announcement limits", () => {
     const empty = prefillAnnouncementFromCompetition({
       ...BASE,

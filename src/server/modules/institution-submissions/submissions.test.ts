@@ -30,6 +30,19 @@ import { confirmedSchool, otherSchool, type ConfirmedSchool } from "./testing";
 // registration with their entry's status and next step, and each student's
 // page shows their entry and the upload it takes now.
 
+async function opensAt(h: Harness, competitionId: string) {
+  const [row] = await h.db
+    .select({ at: competitionKeyDate.at })
+    .from(competitionKeyDate)
+    .where(
+      and(
+        eq(competitionKeyDate.competitionId, competitionId),
+        eq(competitionKeyDate.kind, "registration_opens")
+      )
+    );
+  return row!.at;
+}
+
 async function closesAt(h: Harness, competitionId: string) {
   const [row] = await h.db
     .select({ at: competitionKeyDate.at })
@@ -176,6 +189,7 @@ describe("getStudentSubmission", () => {
       reference: school.reference,
       institutionName: "Test School",
       competitionName: "Paws on the Pavement",
+      opensAt: await opensAt(h, school.competition.id),
       closesAt: await closesAt(h, school.competition.id),
       student: {
         registrationId: school.registrationIds[0],

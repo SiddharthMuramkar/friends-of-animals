@@ -350,7 +350,13 @@ async function StudentView({
           />
         </section>
       ) : hold ? (
-        <p className="mt-8 text-ink">{t(`hold.${hold}`)}</p>
+        <p className="mt-8 text-ink">
+          {hold === "submission_not_open" && page.opensAt
+            ? t("hold.submission_not_open_at", {
+                date: format.dateTime(page.opensAt, "longDateTime"),
+              })
+            : t(`hold.${hold}`)}
+        </p>
       ) : null}
     </>
   );

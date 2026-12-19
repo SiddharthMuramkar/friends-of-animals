@@ -145,6 +145,19 @@ describe("<CompetitionCard> footer status", () => {
     }
   });
 
+  it("renders Submissions open when submissions_open is the next upcoming key date", async () => {
+    const card = fromPublic({
+      ...BASE_PUBLIC,
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2026-12-01T03:30:00Z") },
+        { kind: "submissions_open", at: new Date("2027-01-05T03:30:00Z") },
+        { kind: "registration_closes", at: new Date("2027-01-15T18:29:00Z") },
+      ],
+    });
+    const html = await renderHtml(<CompetitionCard competition={card} />);
+    expect(visibleText(html)).toContain("Submissions open 5 January 2027");
+  });
+
   it("keeps Judging is under way for active judging competitions whose dates passed", async () => {
     const card = fromPublic({
       ...BASE_PUBLIC,

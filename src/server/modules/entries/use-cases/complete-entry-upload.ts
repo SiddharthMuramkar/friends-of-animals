@@ -89,10 +89,11 @@ export type CompleteEntryUploadInput = {
 export type CompleteEntryUploadResult =
   | { ok: true; entryCode: string; status: EntryStatus }
   | InvalidInput
+  | { ok: false; error: "submission_not_open"; opensAt?: Date }
   | {
       ok: false;
       error:
-        | EntryUploadRefusal
+        | Exclude<EntryUploadRefusal, "submission_not_open">
         /** No upload of an entry file by this id. */
         | "file_not_found"
         /** Nothing in storage yet: PUT, then complete again. */
@@ -256,7 +257,11 @@ async function record(
       ? await resubmissionDueAt(tx, current.row.id, current.row.status)
       : null,
   });
-  if (!decision.ok) return { ok: false, error: decision.reason };
+  if (!decision.ok) {
+    return decision.reason === "submission_not_open"
+      ? { ok: false, error: "submission_not_open", opensAt: window.opensAt }
+      : { ok: false, error: decision.reason };
+  }
   if (file.status === "rejected")
     return { ok: false, error: "upload_rejected" };
   if (file.status !== "pending_upload")

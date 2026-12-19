@@ -253,6 +253,7 @@ describe("a typed essay", () => {
     expect(await submitText(early, ravi, "Too early.")).toEqual({
       ok: false,
       error: "submission_not_open",
+      opensAt: expect.any(Date),
     });
     expect(await early.db.select().from(entry)).toEqual([]);
   });
