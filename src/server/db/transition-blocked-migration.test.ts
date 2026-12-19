@@ -14,39 +14,55 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import journal from "../../../drizzle/meta/_journal.json" with { type: "json" };
 
 const folder = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 const nextStepMigration = "0184_transition_blocked_next_step";
 
-async function migrateBeforeTarget() {
-  const at = journal.entries.findIndex(({ tag }) => tag === nextStepMigration);
-  expect(at).toBeGreaterThanOrEqual(0);
-  const prior = await mkdtemp(
-    join(tmpdir(), "foa-transition-blocked-baseline-")
-  );
-  const client = await PGlite.create({ extensions: { pg_trgm } });
-  const entries = journal.entries.slice(0, at);
-  await mkdir(join(prior, "meta"));
-  await Promise.all([
-    writeFile(
-      join(prior, "meta", "_journal.json"),
-      JSON.stringify({ ...journal, entries })
-    ),
-    ...entries.map(({ tag }) =>
-      copyFile(join(folder, `${tag}.sql`), join(prior, `${tag}.sql`))
-    ),
-  ]);
-  const db = drizzle({ client });
-  await migrate(db, { migrationsFolder: prior });
-  return { client, db, prior };
+let baselineTar: Blob;
+
+async function openBaseline() {
+  const client = await PGlite.create({
+    loadDataDir: baselineTar,
+    extensions: { pg_trgm },
+  });
+  return { client, db: drizzle({ client }) };
 }
 
 describe("0184_transition_blocked_next_step migration", () => {
+  beforeAll(async () => {
+    const at = journal.entries.findIndex(
+      ({ tag }) => tag === nextStepMigration
+    );
+    expect(at).toBeGreaterThanOrEqual(0);
+    const prior = await mkdtemp(
+      join(tmpdir(), "foa-transition-blocked-baseline-")
+    );
+    const client = await PGlite.create({ extensions: { pg_trgm } });
+    try {
+      const entries = journal.entries.slice(0, at);
+      await mkdir(join(prior, "meta"));
+      await Promise.all([
+        writeFile(
+          join(prior, "meta", "_journal.json"),
+          JSON.stringify({ ...journal, entries })
+        ),
+        ...entries.map(({ tag }) =>
+          copyFile(join(folder, `${tag}.sql`), join(prior, `${tag}.sql`))
+        ),
+      ]);
+      await migrate(drizzle({ client }), { migrationsFolder: prior });
+      baselineTar = await client.dumpDataDir("none");
+    } finally {
+      await client.close();
+      await rm(prior, { recursive: true, force: true });
+    }
+  }, 60_000);
+
   it("updates the unedited email template to use {{transition.nextStep}} and is idempotent on re-run", async () => {
-    const { client, db, prior } = await migrateBeforeTarget();
+    const { client, db } = await openBaseline();
     try {
       await migrate(db, { migrationsFolder: folder });
 
@@ -111,12 +127,11 @@ describe("0184_transition_blocked_next_step migration", () => {
       ]);
     } finally {
       await client.close();
-      await rm(prior, { recursive: true, force: true });
     }
   });
 
   it("preserves staff-edited email copy while still adding transition.nextStep to allowed variables", async () => {
-    const { client, db, prior } = await migrateBeforeTarget();
+    const { client, db } = await openBaseline();
     try {
       const editorId = randomUUID();
       const customBody =
@@ -153,7 +168,6 @@ describe("0184_transition_blocked_next_step migration", () => {
       ]);
     } finally {
       await client.close();
-      await rm(prior, { recursive: true, force: true });
     }
   });
 });
