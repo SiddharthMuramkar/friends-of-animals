@@ -1748,10 +1748,12 @@ export const SUBSCRIBERS = {
   "registration.institution_registered": ["registration.notify_principal"],
   // The family contact isn't a user, so no route row can name them: the
   // confirmation goes by its own handler. An adult's own goes by
-  // route row.
+  // route row. An institution registration confirmed during school judging
+  // also opens its school round if it does not exist yet.
   "registration.confirmed": [
     "registration.send_confirmation",
     "notifications.dispatch",
+    "school_round.open_for_registration",
   ],
   // The payer's receipt goes by route row.
   "payment.batch_captured": ["notifications.dispatch", "ledger.post_capture"],

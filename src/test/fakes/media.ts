@@ -17,6 +17,7 @@
 //   media.pdfs;                               // every PDF input, oldest first
 
 import {
+  orientedSize,
   planImageDerivatives,
   type PixelSize,
 } from "@/server/modules/files/domain/derivatives";
@@ -37,6 +38,7 @@ import {
   type MediaProcessor,
   type MediaResult,
   type PdfDerivative,
+  type SanitizedOriginal,
   type StampImageInput,
   type StampedImage,
   type VideoInput,
@@ -241,6 +243,46 @@ function bareMp4(): Uint8Array {
   ]);
 }
 
+/** A PNG of just its signature, IHDR and IEND: no EXIF or text chunks. */
+function barePng(width: number, height: number): Uint8Array {
+  const bytes = new Uint8Array(45);
+  bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  const view = new DataView(bytes.buffer);
+  view.setUint32(8, 13);
+  bytes.set([0x49, 0x48, 0x44, 0x52], 12);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  bytes[24] = 8;
+  bytes[25] = 2;
+  view.setUint32(33, 0);
+  bytes.set([0x49, 0x45, 0x4e, 0x44], 37);
+  bytes.set([0xae, 0x42, 0x60, 0x82], 41);
+  return bytes;
+}
+
+function fakeSanitizedOriginal(
+  sniffedType: SniffedImageType,
+  source: Source
+): SanitizedOriginal {
+  const upright = orientedSize(source, source.orientation);
+  if (sniffedType === "image/png") {
+    return {
+      contentType: "image/png",
+      bytes: barePng(upright.width, upright.height),
+    };
+  }
+  if (sniffedType === "image/webp") {
+    return {
+      contentType: "image/webp",
+      bytes: minimalWebp(upright.width, upright.height),
+    };
+  }
+  return {
+    contentType: "image/jpeg",
+    bytes: bareJpeg(upright.width, upright.height),
+  };
+}
+
 /** A JPEG of just its start, frame size and end: no EXIF, no pixels. */
 export function bareJpeg(width: number, height: number): Uint8Array {
   return Uint8Array.from([
@@ -383,6 +425,9 @@ export class FakeMediaProcessor implements MediaProcessor {
     if (!sniffedType) throw new MediaError("unsupported_type");
     const source = readSource(sniffedType, input.bytes);
     if (!source) throw new MediaError("media_decode_failed");
+    const sanitizedOriginal = input.stripOriginal
+      ? fakeSanitizedOriginal(sniffedType, source)
+      : undefined;
     return {
       sniffedType,
       source,
@@ -390,6 +435,7 @@ export class FakeMediaProcessor implements MediaProcessor {
         ...planned,
         bytes: minimalWebp(planned.width, planned.height),
       })),
+      ...(sanitizedOriginal ? { sanitizedOriginal } : {}),
     };
   }
 }

@@ -1,9 +1,14 @@
-// Which clean files get derived copies, of which kinds, and where those
-// copies are stored. A module whose uploads need derivatives adds its
-// purpose to its derivative registry (85a owns this
-// registry; the entries, video, stamping, gallery and
-// adoption append to it). A file with no kinds here gets no media job at
-// all: it is ready as soon as its scan passes (a payment proof, for example).
+// Which clean files get media work (derived copies and/or metadata stripping
+// of private image originals), of which kinds, and where those copies are
+// stored. A module whose uploads need derivatives adds its purpose to its
+// derivative registry (85a owns this registry; the entries, video, stamping,
+// gallery and adoption append to it). Clean private image uploads whose
+// purpose accepts images also run through the image media job so EXIF/IPTC/
+// XMP/GPS metadata is stripped from the stored original even when they take
+// no public derivatives (e.g. artwork_condition_photo, image consent_form).
+// Non-image files with no media work (e.g. PDF consent forms or payment
+// proofs) get no media job at all: they are ready as soon as their scan
+// passes.
 //
 // Pure: no I/O, no "server-only".
 
@@ -16,6 +21,7 @@ import {
 import type { SniffedImageType } from "./image-type";
 import {
   normaliseContentType,
+  PURPOSE_RULES,
   VIDEO_CONTENT_TYPES,
   type FilePurpose,
 } from "./purposes";
@@ -96,14 +102,37 @@ export function videoDerivativeKindsFor({
 }
 
 /**
- * The media job a clean file gets: an image's (sharp), a video's (ffmpeg),
- * an essay PDF's (Poppler), or none, when it is ready as stored.
+ * Whether a clean file's original bytes should be auto-oriented and stripped
+ * of EXIF/IPTC/XMP/GPS metadata in the image media job: true for any purpose
+ * that accepts raster/HEIF images when the stored type is one of those types.
+ */
+export function stripsOriginalImage({
+  purpose,
+  contentType,
+}: {
+  purpose: FilePurpose;
+  contentType: string;
+}): boolean {
+  const normalised = normaliseContentType(contentType);
+  if (!IMAGE_TYPES.has(normalised)) return false;
+  if (!Object.hasOwn(PURPOSE_RULES, purpose)) return false;
+  return (PURPOSE_RULES[purpose].contentTypes as readonly string[]).includes(
+    normalised
+  );
+}
+
+/**
+ * The media job a clean file gets: an image's (sharp, for derivatives and/or
+ * stripping metadata from private originals), a video's (ffmpeg), an essay
+ * PDF's (Poppler), or none, when it is ready as stored.
  */
 export function mediaJobFor(file: {
   purpose: FilePurpose;
   contentType: string;
 }): "image" | "video" | "pdf" | null {
-  if (derivativeKindsFor(file).length > 0) return "image";
+  if (derivativeKindsFor(file).length > 0 || stripsOriginalImage(file)) {
+    return "image";
+  }
   if (videoDerivativeKindsFor(file).length > 0) return "video";
   if (
     file.purpose === "entry_document" &&
