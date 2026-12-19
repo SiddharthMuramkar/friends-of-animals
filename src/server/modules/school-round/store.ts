@@ -109,9 +109,9 @@ export type RoundEntry = {
 };
 
 /**
- * Every entry of the institution registration's students, in any status,
- * by student name. With `lock`, the entries
- * are locked until the transaction ends.
+ * Every entry of the institution registration's confirmed students, in any
+ * status, by student name. With `lock`, the entries are locked until the
+ * transaction ends.
  */
 export async function loadRoundEntries(
   db: AppDb,
@@ -151,7 +151,8 @@ export async function loadRoundEntries(
     .where(
       and(
         eq(registration.institutionRegistrationId, institutionRegistrationId),
-        eq(registration.route, "institution")
+        eq(registration.route, "institution"),
+        eq(registration.status, "confirmed")
       )
     )
     .orderBy(asc(participantProfile.fullName), asc(entry.code));
@@ -187,7 +188,14 @@ export async function loadPicks(
       categoryId: schoolRoundPick.categoryId,
     })
     .from(schoolRoundPick)
-    .where(eq(schoolRoundPick.roundId, roundId))
+    .innerJoin(entry, eq(entry.id, schoolRoundPick.entryId))
+    .innerJoin(registration, eq(registration.id, entry.registrationId))
+    .where(
+      and(
+        eq(schoolRoundPick.roundId, roundId),
+        eq(registration.status, "confirmed")
+      )
+    )
     .orderBy(
       asc(schoolRoundPick.categoryId),
       asc(schoolRoundPick.position),

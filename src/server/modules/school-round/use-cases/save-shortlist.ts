@@ -17,6 +17,7 @@ import { z } from "zod";
 import { schoolRound, schoolRoundPick } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
+import { lockRegistrationsForPayment } from "../../consent/participation-gate";
 import { withdrawnEntryIds } from "../../consent/participation-withdrawal";
 import { checkCategoryPicks, type PickProblem } from "../domain/picks";
 import { loadRoundEntries } from "../store";
@@ -63,6 +64,12 @@ export async function saveShortlist(
         return { ok: false, error: "shortlist_only" };
       }
       const roster = await loadRoundEntries(tx, scope.id);
+      const registrationIds = [
+        ...new Set(roster.map(({ registrationId }) => registrationId)),
+      ];
+      if (registrationIds.length > 0) {
+        await lockRegistrationsForPayment(tx, registrationIds);
+      }
       const pickedInScope = new Set(roster.map(({ entryId }) => entryId));
       const withdrawn = await withdrawnEntryIds(
         tx,

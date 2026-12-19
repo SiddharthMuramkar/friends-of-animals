@@ -2,7 +2,7 @@
 // writes hold the competition, then the round, then its entries; in
 // particular a verifier cannot race a reopen (the verifier holds the
 // same round before deciding an entry).
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { authorize } from "../../../access/can";
 import { recordAudit } from "../../../audit/record";
@@ -13,7 +13,9 @@ import {
   entryTransition,
   institution,
   institutionRegistration,
+  registration,
   schoolRound,
+  schoolRoundPick,
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox/emit";
@@ -177,6 +179,22 @@ export async function reopenSchoolRound(
       )
       .for("update");
     if (!comp || !round) return { ok: false, error: "not_found" };
+    // Serialise with concurrent refund settlement (which locks registration
+    // FOR UPDATE) before inspecting entries or clearing stale picks.
+    await tx
+      .select({ id: registration.id })
+      .from(registration)
+      .where(
+        and(
+          eq(
+            registration.institutionRegistrationId,
+            round.institutionRegistrationId
+          ),
+          eq(registration.route, "institution")
+        )
+      )
+      .orderBy(asc(registration.id))
+      .for("no key update");
     const entries = await loadRoundEntries(
       tx,
       round.institutionRegistrationId,
@@ -268,6 +286,22 @@ export async function reopenSchoolRound(
         })
         .where(eq(entry.id, move.entryId));
     }
+    // Refunds that settled while this round was finished kept historical
+    // picks intact; clear any non-confirmed pick now that the round is
+    // editable again so its rank position can be reassigned cleanly.
+    const nonConfirmedEntries = tx
+      .select({ id: entry.id })
+      .from(entry)
+      .innerJoin(registration, eq(registration.id, entry.registrationId))
+      .where(ne(registration.status, "confirmed"));
+    await tx
+      .delete(schoolRoundPick)
+      .where(
+        and(
+          eq(schoolRoundPick.roundId, roundId),
+          inArray(schoolRoundPick.entryId, nonConfirmedEntries)
+        )
+      );
     await tx
       .update(schoolRound)
       .set({

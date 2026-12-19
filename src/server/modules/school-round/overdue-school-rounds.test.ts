@@ -142,6 +142,11 @@ describe("the shortlist deadline", () => {
       "Paws on the Pavement can't move to FOA judging yet"
     );
     expect(toManager[0]!.text).toContain("1 school round is not finished yet");
+    expect(toManager[0]!.text).toContain(
+      `/admin/competitions/${school.competition.id}/school-rounds`
+    );
+    expect(toManager[0]!.text.toLowerCase()).not.toContain("rubric");
+    expect(toManager[0]!.text).not.toMatch(/\{\{|\}\}/);
   });
 
   it("leaves a finalised round alone and moves the competition on to FOA judging when every round is finished", async () => {
