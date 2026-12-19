@@ -45,11 +45,18 @@ async function waitForTwoFrames(page: Page) {
   );
 }
 
-async function waitForHeaderHeight(page: Page) {
+// Waits for the header height sync and for every streamed Suspense boundary
+// to be revealed. Until then a page's opening band can be the static fallback,
+// which React detaches on reveal; reading a detached element's computed style
+// gives empty strings ("/about ::before height" NaN).
+async function waitForPageReady(page: Page) {
   await expect(page.locator("html")).toHaveAttribute(
     "style",
     /--header-height:/
   );
+  await expect(
+    page.locator('template[id^="B:"], div[hidden][id^="S:"]')
+  ).toHaveCount(0);
 }
 
 async function readGlassSurface(page: Page, selector: string) {
@@ -100,7 +107,7 @@ test("desktop liquid glass surface, translucency, and sticky geometry", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
-  await waitForHeaderHeight(page);
+  await waitForPageReady(page);
 
   const light = await readGlassSurface(page, "[data-site-header]");
   expect(light.position).toBe("sticky");
@@ -142,7 +149,7 @@ test("top-of-page color bleed on colorful routes and disabled on /safeguarding",
   for (const path of COLORFUL_ROUTES) {
     const response = await page.goto(path);
     expect(response?.ok(), path).toBe(true);
-    await waitForHeaderHeight(page);
+    await waitForPageReady(page);
 
     const bleed = await page
       .locator("[data-public-shell] main > section.section-band")
@@ -178,7 +185,7 @@ test("top-of-page color bleed on colorful routes and disabled on /safeguarding",
 
   const safeguarding = await page.goto("/safeguarding");
   expect(safeguarding?.ok(), "/safeguarding").toBe(true);
-  await waitForHeaderHeight(page);
+  await waitForPageReady(page);
   await expect(page.locator("html")).toHaveAttribute(
     "data-quick-exit",
     "shown"
@@ -222,7 +229,7 @@ for (const path of A11Y_ROUTES) {
     await page.setViewportSize({ width: 1440, height: 900 });
     const response = await page.goto(path);
     expect(response?.ok(), path).toBe(true);
-    await waitForHeaderHeight(page);
+    await waitForPageReady(page);
 
     await expectAccessible(page, `${path} at y=0`);
     await expectAccessibleInDark(page, `${path} at y=0`);
@@ -245,7 +252,7 @@ test("mobile liquid glass drawer opens cleanly, blurs backdrop, and stays access
   await page.setViewportSize({ width: 390, height: 844 });
   const response = await page.goto("/");
   expect(response?.ok()).toBe(true);
-  await waitForHeaderHeight(page);
+  await waitForPageReady(page);
 
   await expectAccessible(page, "/ mobile");
   await expectAccessibleInDark(page, "/ mobile");
@@ -296,7 +303,7 @@ test("prefers-reduced-transparency degrades header and mobile drawer to opaque s
   await page.setViewportSize({ width: 1440, height: 900 });
   const response = await page.goto("/adopt");
   expect(response?.ok()).toBe(true);
-  await waitForHeaderHeight(page);
+  await waitForPageReady(page);
 
   const cdp = await page.context().newCDPSession(page);
   try {
@@ -389,7 +396,7 @@ test("prefers-contrast: more degrades header cleanly to opaque high-contrast sur
   await page.setViewportSize({ width: 1440, height: 900 });
   const response = await page.goto("/adopt");
   expect(response?.ok()).toBe(true);
-  await waitForHeaderHeight(page);
+  await waitForPageReady(page);
 
   try {
     await page.emulateMedia({ contrast: "more" });
