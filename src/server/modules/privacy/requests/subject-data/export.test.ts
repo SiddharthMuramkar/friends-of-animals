@@ -18,6 +18,7 @@ import {
   paidCompetition,
   participantWithEntry,
   RAVI,
+  storedOriginal,
   type Participant,
 } from "./testing";
 
@@ -98,12 +99,13 @@ describe("buildSubjectExport", () => {
     ]) {
       expect(data.sections[name]?.length, name).toBeGreaterThan(0);
     }
-    // The photo they sent, byte for byte.
+    // The photo they sent, as stored: without its GPS metadata.
     expect(data.files).toHaveLength(1);
     const photo = zip.entries.find(
       (entry) => entry.name === data.files[0].path
     );
-    expect(photo?.bytes).toEqual(PHOTO);
+    expect(photo?.bytes).toEqual(await storedOriginal(h, data.files[0].id));
+    expect(photo?.bytes).not.toEqual(PHOTO);
 
     // Nothing of the other participant, anywhere in the archive.
     const everything = zip.allText();
