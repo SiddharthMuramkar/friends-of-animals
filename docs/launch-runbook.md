@@ -2,7 +2,14 @@
 
 This runbook is the step-by-step guide for bringing the Friends of Animals (FoA) platform live for animal-art contests. Every file path, line number, environment variable, and runtime setting cited below exists in this codebase. **Never paste real secrets, keys, passwords, or personal data into this repository, pull requests, or logs.**
 
-Before activating any launch switch, run the read-only preflight check against the target database (or verify its checks manually):
+To run Sections 2–6 interactively with preflight checks, confirmation gates, and resumable non-secret state (`.env.launch-wizard`, never writing secrets to `.env*` or printing secret values), use the contest production launch wizard (`scripts/launch-wizard.sh`):
+
+```sh
+pnpm owner:launch-wizard            # interactive 11-stage production launch wizard
+pnpm owner:launch-wizard --dry-run  # preview stages & read-only checks without mutating Vercel, GitHub, Neon, or .env*
+```
+
+Before activating any launch switch, you can also run the read-only preflight check directly against the target database (or verify its checks manually):
 
 ```sh
 pnpm owner:launch-check
