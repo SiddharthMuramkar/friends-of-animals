@@ -62,7 +62,7 @@ type Filters = Partial<Record<(typeof FILTERS)[number], string>>;
 const CARD =
   "rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 const LINK =
-  "text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 async function Inbox({ searchParams }: { searchParams: SearchParams }) {
   const actor = await currentActor();

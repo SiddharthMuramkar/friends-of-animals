@@ -24,7 +24,7 @@ export function DonationsFrame({
       {back ? (
         <SiteLink
           href={ADMIN_DONATIONS}
-          className="mb-3 inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80"
+          className="mb-3 inline-flex min-h-11 items-center text-link underline active:text-link-hover active:decoration-3"
         >
           {back}
         </SiteLink>

@@ -101,7 +101,7 @@ const STEP_TILES = [
 ];
 
 const LINK =
-  "inline-flex min-h-6 items-center text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:opacity-80 pointer-coarse:min-h-11";
+  "inline-flex min-h-6 items-center text-link underline underline-offset-2 hover:text-link-hover active:text-link-hover active:decoration-3 pointer-coarse:min-h-11";
 
 // Pulls a section-top kolam up into the band's padding, with as much space
 // below it as above, so the heading moves down only a little.

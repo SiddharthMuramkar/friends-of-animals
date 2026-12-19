@@ -29,7 +29,7 @@ const COL = "px-4 py-3 text-left";
 const NUMBER = "px-4 py-3 text-right tabular-nums whitespace-nowrap";
 const ROW = "border-t border-border";
 const LINK =
-  "inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80";
+  "inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3";
 
 async function ReportTables({ report }: { report: CompetitionReport }) {
   const [t, formatter] = await Promise.all([

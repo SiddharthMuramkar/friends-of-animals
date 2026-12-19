@@ -202,7 +202,7 @@ async function DonationTable({ donations }: { donations: DonationListItem[] }) {
                   <SiteLink
                     href={adminDonationPath(each.id)}
                     aria-label={t("table.open", { amount, donor })}
-                    className="inline-flex min-h-11 items-center text-link underline active:text-link-hover active:opacity-80"
+                    className="inline-flex min-h-11 items-center text-link underline active:text-link-hover active:decoration-3"
                   >
                     {amount}
                   </SiteLink>

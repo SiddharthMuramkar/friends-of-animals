@@ -91,7 +91,7 @@ function MoreLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <SiteLink
       href={href}
-      className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:opacity-80 sm:mt-8"
+      className="group mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3 sm:mt-8"
     >
       {children}
       <ArrowRight

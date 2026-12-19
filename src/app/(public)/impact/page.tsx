@@ -233,7 +233,7 @@ export default async function Page() {
         <p className="mt-6">
           <SiteLink
             href={TRANSPARENCY_PATH}
-            className="font-semibold text-link underline active:text-link-hover active:opacity-80"
+            className="font-semibold text-link underline active:text-link-hover active:decoration-3"
           >
             {t("publish.transparency")}
           </SiteLink>
@@ -284,7 +284,7 @@ async function FundsRaised() {
       )}
       <SiteLink
         href={funds ? transparencyYearPath(funds.fy) : TRANSPARENCY_PATH}
-        className="mt-3 inline-block font-semibold text-link underline active:text-link-hover active:opacity-80"
+        className="mt-3 inline-block font-semibold text-link underline active:text-link-hover active:decoration-3"
       >
         {t("link")}
       </SiteLink>

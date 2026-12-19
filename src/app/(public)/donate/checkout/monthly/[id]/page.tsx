@@ -60,7 +60,7 @@ export default async function Page({
         />
       </div>
       <SiteLink
-        className="text-link underline active:text-link-hover active:opacity-80"
+        className="text-link underline active:text-link-hover active:decoration-3"
         href={DASHBOARD_DONATIONS}
       >
         {t("back")}

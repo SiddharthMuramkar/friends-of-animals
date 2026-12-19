@@ -511,16 +511,21 @@ test("public and workspace headers unpin in landscape and at 200% text while kee
   expect(scrolledHeader.bottom).toBeLessThanOrEqual(0);
   await waitForNetworkQuiet(page);
 
-  // Signed-in workspace header behaves the same way.
-  await page.setViewportSize({ width: 390, height: 844 });
+  // Signed-in workspace header behaves the same way. Sign in on a fresh page,
+  // as the other phone specs do: viewport changes on the public page make
+  // Next.js prefetch newly visible links after a network-quiet check can
+  // already have passed, and navigating that page away aborts them, which
+  // WebKit reports as page errors.
   const email = await seedAccount({
     name: "Header Audit Member",
     grants: [],
   });
-  await signInByCode(page, request, email);
-  await waitForPageReady(page);
+  const workspacePage = await page.context().newPage();
+  await workspacePage.setViewportSize({ width: 390, height: 844 });
+  await signInByCode(workspacePage, request, email);
+  await waitForPageReady(workspacePage);
   await assertHeaderUnpinsWhenTallOrLandscape(
-    page,
+    workspacePage,
     "[data-workspace-header]",
     "workspace /dashboard"
   );

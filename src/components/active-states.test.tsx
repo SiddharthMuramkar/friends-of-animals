@@ -68,12 +68,13 @@ describe("shared component light- and dark-safe :active feedback", () => {
     expect(breadcrumbsHtml).toContain("active:text-link-hover");
     expect(breadcrumbsHtml).toContain("active:underline");
     expect(breadcrumbsHtml).toContain("active:opacity-80");
+    expect(breadcrumbsHtml).toContain("active:decoration-3");
 
     const contactHtml = await renderHtml(
       <ContactFact kind="email" fact="hello@example.org" />
     );
     expect(contactHtml).toContain("active:text-link-hover");
-    expect(contactHtml).toContain("active:opacity-80");
+    expect(contactHtml).toContain("active:decoration-3");
 
     const skipHtml = renderToStaticMarkup(
       <SkipLink>Skip to main content</SkipLink>
@@ -115,7 +116,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
     };
     const countersHtml = await renderHtml(<ImpactCounters impact={impact} />);
     expect(countersHtml).toContain("active:text-link-hover");
-    expect(countersHtml).toContain("active:opacity-80");
+    expect(countersHtml).toContain("active:decoration-3");
   });
 
   it("adds pressed states to ThemeToggle, ThemeSwitch, SiteHeader, and HeaderNav", async () => {
@@ -234,7 +235,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
       <ConsentPolicyLink purpose="messages" current={null} />
     );
     expect(policyHtml).toContain("active:text-link-hover");
-    expect(policyHtml).toContain("active:opacity-80");
+    expect(policyHtml).toContain("active:decoration-3");
 
     const legalHtml = await renderHtml(
       <LegalSectionsText
@@ -249,7 +250,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
       />
     );
     expect(legalHtml).toContain("active:text-link-hover");
-    expect(legalHtml).toContain("active:opacity-80");
+    expect(legalHtml).toContain("active:decoration-3");
 
     const event: PublicEvent = {
       id: "01938a00-0000-7000-8000-000000125001",
@@ -278,7 +279,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
     };
     const eventHtml = await renderHtml(<EventInfo event={event} detail />);
     expect(eventHtml).toContain("active:text-link-hover");
-    expect(eventHtml).toContain("active:opacity-80");
+    expect(eventHtml).toContain("active:decoration-3");
 
     const surveyHtml = await renderHtml(
       <AnswerForm
@@ -295,7 +296,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
   });
 
   it("exports shared linkPressed and enforces active-state invariants across src/", () => {
-    expect(linkPressed).toBe("active:text-link-hover active:opacity-80");
+    expect(linkPressed).toBe("active:text-link-hover active:decoration-3");
     expect(inlineLink).toContain(linkPressed);
 
     const srcDir = path.join(import.meta.dirname, "..");
@@ -309,6 +310,7 @@ describe("shared component light- and dark-safe :active feedback", () => {
     const iosUnsafeBgInk: string[] = [];
     const duplicateInlineLink: string[] = [];
     const redundantUtilities: string[] = [];
+    const fadedLinkPress: string[] = [];
 
     const constLinkRe =
       /(?:export\s+)?const\s+\w*link\w*\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/gi;
@@ -316,12 +318,26 @@ describe("shared component light- and dark-safe :active feedback", () => {
       /<(?:SiteLink|InPageLink|Link|a)\b[^>]*\bclassName="([^"]*)"/g;
     const iosUnsafeRe = /active:(?:after:)?bg-ink\/[^\s"'`]+/g;
     const quotedClassRe = /"([^"\n]+)"/g;
+    const classLiteralRe = /"([^"\n]*)"|`([^`]*)`/g;
 
     for (const rel of files) {
       const content = readFileSync(path.join(srcDir, rel), "utf8");
 
       for (const match of content.matchAll(iosUnsafeRe)) {
         iosUnsafeBgInk.push(`${rel}: ${match[0]}`);
+      }
+
+      // Fading a link while it is pressed cancels its pressed colour.
+      for (const match of content.matchAll(classLiteralRe)) {
+        const tokens = (match[1] ?? match[2] ?? "").split(/[\s"'{}]+/);
+        for (const prefix of ["active:", "group-active:"]) {
+          if (
+            tokens.includes(`${prefix}text-link-hover`) &&
+            tokens.some((token) => token.startsWith(`${prefix}opacity-`))
+          ) {
+            fadedLinkPress.push(`${rel}: ${prefix}opacity with link colour`);
+          }
+        }
       }
 
       if (rel !== "components/site/link-styles.ts") {
@@ -379,5 +395,6 @@ describe("shared component light- and dark-safe :active feedback", () => {
     expect(iosUnsafeBgInk).toEqual([]);
     expect(duplicateInlineLink).toEqual([]);
     expect(redundantUtilities).toEqual([]);
+    expect(fadedLinkPress).toEqual([]);
   });
 });

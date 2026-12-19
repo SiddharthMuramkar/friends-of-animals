@@ -32,7 +32,7 @@ export default async function NotFound() {
           </SiteLink>
           <SiteLink
             href={ROUTES.signIn.path}
-            className="rounded-lg px-3 py-2 font-semibold text-link wrap-anywhere active:bg-surface-muted active:text-link-hover active:opacity-80"
+            className="rounded-lg px-3 py-2 font-semibold text-link wrap-anywhere active:bg-surface-muted active:text-link-hover"
           >
             {t("links.signIn")}
           </SiteLink>
@@ -50,7 +50,7 @@ export default async function NotFound() {
             <SiteLink
               key={id}
               href={ROUTES[id].path}
-              className="text-link underline active:text-link-hover active:opacity-80"
+              className="text-link underline active:text-link-hover active:decoration-3"
             >
               {t(`links.${id}`)}
             </SiteLink>

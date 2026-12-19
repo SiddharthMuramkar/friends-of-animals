@@ -75,7 +75,7 @@ async function Helplines() {
             <a
               href={`https://${CYBER_SITE}`}
               rel="noreferrer"
-              className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline underline-offset-2 active:text-link-hover active:opacity-80 [&_svg]:size-5 [&_svg]:shrink-0"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 font-semibold text-link underline underline-offset-2 active:text-link-hover active:decoration-3 [&_svg]:size-5 [&_svg]:shrink-0"
             >
               <Globe aria-hidden="true" />
               <span className="min-w-0 [overflow-wrap:anywhere]">

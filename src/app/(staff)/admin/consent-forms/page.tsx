@@ -76,7 +76,7 @@ async function ReviewQueue({ searchParams }: { searchParams: SearchParams }) {
     <SiteLink
       href={ADMIN_GUARDIAN_WITHDRAWAL}
       prefetch={false}
-      className="inline-flex min-h-11 items-center text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
+      className="inline-flex min-h-11 items-center text-link underline underline-offset-4 active:text-link-hover active:decoration-3"
     >
       {t("guardianWithdrawal.title")}
     </SiteLink>
@@ -101,7 +101,7 @@ async function ReviewQueue({ searchParams }: { searchParams: SearchParams }) {
                 href={queuePath(choice)}
                 prefetch={false}
                 aria-current={status === choice ? "page" : undefined}
-                className="inline-flex min-h-11 items-center text-link underline underline-offset-4 active:text-link-hover active:opacity-80 aria-[current=page]:font-bold"
+                className="inline-flex min-h-11 items-center text-link underline underline-offset-4 active:text-link-hover active:decoration-3 aria-[current=page]:font-bold"
               >
                 {t(`status.${choice}`)}
               </SiteLink>
@@ -122,7 +122,7 @@ async function ReviewQueue({ searchParams }: { searchParams: SearchParams }) {
                 <SiteLink
                   href={adminConsentFormPath(form.id)}
                   prefetch={false}
-                  className="text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
+                  className="text-link underline underline-offset-4 active:text-link-hover active:decoration-3"
                 >
                   {t("openForm", { student: form.studentName })}
                 </SiteLink>

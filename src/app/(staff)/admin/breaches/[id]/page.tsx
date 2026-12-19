@@ -62,7 +62,7 @@ async function BreachDetail({
     <div className="flex min-w-0 flex-col gap-6">
       <SiteLink
         href={ADMIN_BREACHES}
-        className="inline-flex min-h-11 w-fit items-center font-semibold text-link underline underline-offset-4 active:text-link-hover active:opacity-80"
+        className="inline-flex min-h-11 w-fit items-center font-semibold text-link underline underline-offset-4 active:text-link-hover active:decoration-3"
       >
         {t("back")}
       </SiteLink>

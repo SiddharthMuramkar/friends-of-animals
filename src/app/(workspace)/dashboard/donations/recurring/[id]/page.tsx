@@ -44,7 +44,7 @@ export default async function Page({
         </p>
         {row.status === "pending_authorisation" && !row.cancelRequestedAt && (
           <a
-            className="text-link underline active:text-link-hover active:opacity-80"
+            className="text-link underline active:text-link-hover active:decoration-3"
             href={monthlyCheckoutPath(id)}
           >
             {t("authorise")}
@@ -86,7 +86,7 @@ export default async function Page({
           <p>{t("noCharges")}</p>
         )}
         <SiteLink
-          className="text-link underline active:text-link-hover active:opacity-80"
+          className="text-link underline active:text-link-hover active:decoration-3"
           href={DASHBOARD_DONATIONS}
         >
           {t("back")}
