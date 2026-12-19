@@ -52,6 +52,7 @@ import {
   type MediaProcessor,
   type SanitizedOriginal,
 } from "../../ports/media";
+import type { Settings } from "../../ports/settings";
 import type { ObjectStorage } from "../../ports/storage";
 import type { StoredDerivativeKind } from "./domain/derivatives";
 import {
@@ -66,6 +67,10 @@ export type MediaJobDeps = {
   clock: Clock;
   storage: ObjectStorage;
   media: MediaProcessor;
+};
+
+export type ImageJobDeps = MediaJobDeps & {
+  settings: Settings;
 };
 
 /**
@@ -103,12 +108,16 @@ export async function queueMediaWork(
 }
 
 export async function processImageAsset(
-  deps: MediaJobDeps,
+  deps: ImageJobDeps,
   { attempt, payload }: { attempt: number; payload: { fileId: string } }
 ): Promise<void> {
   const file = await startJob(deps, payload.fileId);
   if (!file) return;
   await settleMediaJob(deps, file, attempt, async () => {
+    const minShortEdgePx =
+      file.purpose === "entry_image"
+        ? await deps.settings.get("entries.minArtworkShortEdgePx")
+        : 0;
     const bytes = await readAll(
       await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
     );
@@ -117,6 +126,7 @@ export async function processImageAsset(
         bytes,
         kinds: derivativeKindsFor(file),
         stripOriginal: true,
+        ...(minShortEdgePx > 0 ? { minShortEdgePx } : {}),
       })
       .catch((error: unknown) => {
         // The child is already dead. Retry with backoff and retain the

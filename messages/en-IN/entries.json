@@ -65,6 +65,8 @@
       "descriptionRequired": "Enter a short description.",
       "statement": "Statement (optional)",
       "limit": "{types}. Up to {size} MB.",
+      "limitWithResolution": "{types}. Up to {size} MB. At least {minPx, number} pixels on the shorter side.",
+      "resolutionTooLowHint": "This image is {width} × {height} pixels, below the minimum of {minPx, number} pixels on its shorter side. Choose a sharper photo or scan before uploading.",
       "previewAlt": "Preview of the selected image",
       "submit": "Submit entry",
       "problem": "Check your upload",
@@ -189,6 +191,8 @@
       "pdf_too_large": "The PDF has too many pages or is too large to prepare. Try a smaller PDF or type your essay.",
       "unsupported_type": "The file isn’t a type we can prepare.",
       "image_too_large": "The image has more pixels than we can prepare. Try a smaller copy.",
+      "resolution_too_low": "The image resolution is too low. Upload a sharper photo or scan.",
+      "resolution_too_low_min": "The image resolution is too low. Upload a sharper photo or scan that is at least {minPx, number} pixels on its shorter side.",
       "processing_error": "Something went wrong while preparing it. Please try again."
     },
     "verification": {

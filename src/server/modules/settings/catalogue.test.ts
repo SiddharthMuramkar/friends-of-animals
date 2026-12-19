@@ -86,6 +86,7 @@ describe("the settings catalogue", () => {
       "artwork.shippingPayer": false,
       "org.foaFacilityAddress": "",
       "entries.resubmissionDays": 7,
+      "entries.minArtworkShortEdgePx": 0,
       "retention.enforce": false,
       "retention.workosUnusedIdentityHours": 24,
       "retention.expiredVerificationsDays": 1,
@@ -186,6 +187,9 @@ describe("the settings catalogue", () => {
     expectTypeOf(
       readSetting<"contact.formEnabled">
     ).returns.resolves.toEqualTypeOf<boolean>();
+    expectTypeOf(
+      readSetting<"entries.minArtworkShortEdgePx">
+    ).returns.resolves.toEqualTypeOf<number>();
     const readUnknown = (db: AppDb) =>
       // @ts-expect-error "org.unknown" isn't in the catalogue
       readSetting(db, "org.unknown");

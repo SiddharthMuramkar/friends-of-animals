@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DERIVATIVE_KINDS,
   fitInside,
+  isBelowMinShortEdge,
   orientedSize,
   planImageDerivatives,
 } from "./derivatives";
@@ -155,5 +156,28 @@ describe("planImageDerivatives", () => {
         "display_1600",
       ]).map((derivative) => derivative.kind)
     ).toEqual(["display_1600"]);
+  });
+});
+
+describe("isBelowMinShortEdge", () => {
+  it("is disabled when minShortEdgePx is undefined or 0", () => {
+    expect(isBelowMinShortEdge({ width: 100, height: 100 })).toBe(false);
+    expect(isBelowMinShortEdge({ width: 100, height: 100 }, 0)).toBe(false);
+  });
+
+  it("rejects images whose short edge is below the floor and accepts those at or above it", () => {
+    expect(isBelowMinShortEdge({ width: 400, height: 800 }, 600)).toBe(true);
+    expect(isBelowMinShortEdge({ width: 800, height: 400 }, 600)).toBe(true);
+    expect(isBelowMinShortEdge({ width: 600, height: 800 }, 600)).toBe(false);
+    expect(isBelowMinShortEdge({ width: 800, height: 600 }, 600)).toBe(false);
+  });
+
+  it("accounts for EXIF orientation on rotated images", () => {
+    expect(
+      isBelowMinShortEdge({ width: 600, height: 400, orientation: 6 }, 600)
+    ).toBe(true);
+    expect(
+      isBelowMinShortEdge({ width: 800, height: 600, orientation: 6 }, 600)
+    ).toBe(false);
   });
 });

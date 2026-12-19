@@ -23,6 +23,7 @@ import sharp, { type Sharp, type SharpOptions } from "sharp";
 
 import {
   DERIVATIVE_KINDS,
+  isBelowMinShortEdge,
   planImageDerivatives,
   type PixelSize,
   type PlannedDerivative,
@@ -188,13 +189,16 @@ export function sharpMediaProcessor(
   const maxInputPixels = options.maxInputPixels ?? DEFAULT_MAX_INPUT_PIXELS;
   const timeoutSeconds = options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
   return {
-    async processImage({ bytes, kinds, stripOriginal }) {
+    async processImage({ bytes, kinds, stripOriginal, minShortEdgePx }) {
       const sniffedType = sniffImageType(bytes);
       if (!sniffedType) throw new MediaError("unsupported_type");
       const decoded =
         sniffedType === "image/heic" || sniffedType === "image/heif"
           ? await decodeHeic(bytes, maxInputPixels)
           : await decodeRaster(bytes, maxInputPixels);
+      if (isBelowMinShortEdge(decoded.source, minShortEdgePx)) {
+        throw new MediaError("resolution_too_low");
+      }
       const derivatives: MediaResult["derivatives"] = [];
       for (const planned of planImageDerivatives(decoded.source, kinds)) {
         derivatives.push({

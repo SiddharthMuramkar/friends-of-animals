@@ -21,6 +21,7 @@ import {
   signInStaff,
 } from "@/server/modules/payments/testing";
 import { registeredSchool } from "@/server/modules/registration/testing";
+import { bareJpeg } from "@/test/fakes/media";
 import { createHarness, type Harness } from "@/test/harness";
 import { EICAR_TEST_BYTES } from "@/test/eicar";
 
@@ -177,6 +178,7 @@ describe("getStudentSubmission", () => {
       institutionName: "Test School",
       competitionName: "Paws on the Pavement",
       closesAt: await closesAt(h, school.competition.id),
+      minArtworkShortEdgePx: 0,
       student: {
         registrationId: school.registrationIds[0],
         name: "Student A Rao",
@@ -212,9 +214,60 @@ describe("getStudentSubmission", () => {
         submittedAt: h.clock.now(),
         picture: { width: 1600, height: 1200, url: expect.any(String) },
         latestUpload: null,
+        latestProblem: null,
       },
       upload: { mode: "replace", disciplines: ["photography"] },
       hold: null,
+    });
+  });
+
+  it("reports resolution_too_low and the configured floor on a failed student image, and allows a sharper retry", async () => {
+    const h = await createHarness();
+    await h.settings.set("entries.minArtworkShortEdgePx", 600);
+    const school = await confirmedSchool(h, { students: 1 });
+    const number = await registrationNumber(h, school.registrationIds[0]!);
+
+    const code = await submittedImage(h, school.forStudent(1), {
+      bytes: bareJpeg(400, 800),
+    });
+    await h.drain();
+
+    expect(
+      await h
+        .as(school.coordinator.actor)
+        .getStudentSubmission(studentRef(school, number))
+    ).toMatchObject({
+      ok: true,
+      minArtworkShortEdgePx: 600,
+      entry: {
+        code,
+        status: "failed",
+        latestUpload: "failed",
+        latestProblem: "resolution_too_low",
+      },
+      upload: { mode: "retry", disciplines: ["photography"] },
+      hold: null,
+    });
+
+    await submittedImage(h, school.forStudent(1), {
+      bytes: bareJpeg(600, 800),
+    });
+    await h.drain();
+
+    expect(
+      await h
+        .as(school.coordinator.actor)
+        .getStudentSubmission(studentRef(school, number))
+    ).toMatchObject({
+      ok: true,
+      minArtworkShortEdgePx: 600,
+      entry: {
+        code,
+        status: "submitted",
+        latestUpload: null,
+        latestProblem: null,
+      },
+      upload: { mode: "replace", disciplines: ["photography"] },
     });
   });
 

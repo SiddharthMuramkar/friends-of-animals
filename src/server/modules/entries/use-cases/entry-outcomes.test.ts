@@ -16,6 +16,7 @@ import { signInStaff } from "@/server/modules/payments/testing";
 import { drainUntilIdle } from "@/server/outbox";
 import { EICAR_TEST_BYTES } from "@/test/eicar";
 import { FakeClock } from "@/test/fakes/clock";
+import { bareJpeg } from "@/test/fakes/media";
 import { createHarness, type Harness } from "@/test/harness";
 import { readMediaFixture } from "@/test/media-fixtures";
 
@@ -693,6 +694,67 @@ describe("an entry's file checks", () => {
     expect(await entryRow(h)).toEqual(before.entry);
     expect(await h.db.select().from(entryTransition)).toEqual(before.history);
     expect(h.email.sent).toHaveLength(before.mails);
+  });
+
+  it("surfaces resolution_too_low and the configured floor on getEntry, and lets a sharper upload succeed", async () => {
+    const h = await createHarness();
+    await h.settings.set("entries.minArtworkShortEdgePx", 600);
+    const asha = await confirmedAdult(h);
+    expect(
+      await h
+        .as(asha.actor)
+        .getEntryUploadOptions({ registrationId: asha.registrationId })
+    ).toMatchObject({ ok: true, minArtworkShortEdgePx: 600 });
+
+    const code = await submittedImage(h, asha, {
+      bytes: bareJpeg(400, 800),
+    });
+    await h.drain();
+
+    expect(await h.as(asha.actor).getEntry({ code })).toMatchObject({
+      ok: true,
+      entry: {
+        status: "failed",
+        latestUpload: "failed",
+        latestProblem: "resolution_too_low",
+        minArtworkShortEdgePx: 600,
+        uploadRule: { kind: "image" },
+      },
+    });
+
+    await submittedImage(h, asha, { bytes: bareJpeg(600, 800) });
+    await h.drain();
+
+    expect(await h.as(asha.actor).getEntry({ code })).toMatchObject({
+      ok: true,
+      entry: {
+        status: "submitted",
+        latestUpload: null,
+        latestProblem: null,
+        minArtworkShortEdgePx: 600,
+      },
+    });
+  });
+
+  it("keeps a live submitted entry intact while reporting resolution_too_low on a low-res replacement", async () => {
+    const h = await createHarness();
+    await h.settings.set("entries.minArtworkShortEdgePx", 600);
+    const asha = await confirmedAdult(h);
+    const code = await submittedImage(h, asha, { bytes: bareJpeg(800, 600) });
+    await h.drain();
+
+    await submittedImage(h, asha, { bytes: bareJpeg(400, 800) });
+    await h.drain();
+
+    expect(await h.as(asha.actor).getEntry({ code })).toMatchObject({
+      ok: true,
+      entry: {
+        status: "submitted",
+        latestUpload: "failed",
+        latestProblem: "resolution_too_low",
+        minArtworkShortEdgePx: 600,
+      },
+    });
   });
 });
 

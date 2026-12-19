@@ -14,6 +14,7 @@ import { SCHOOL_DECLARATION_PURPOSE } from "../../../src/server/modules/consent/
 import { processImageAsset } from "../../../src/server/modules/files/process-image";
 import { PROFILE_PURPOSE } from "../../../src/server/modules/registration/student-profile";
 import { openSchoolRounds } from "../../../src/server/modules/school-round/open-school-rounds";
+import { databaseSettings } from "../../../src/server/modules/settings/read";
 import { systemClock } from "../../../src/server/ports/clock";
 import { unconfiguredMedia } from "../../../src/server/ports/media";
 import { sharpMediaProcessor } from "../../../src/server/ports/media-sharp";
@@ -213,6 +214,7 @@ export const test = base.extend<{
                     db,
                     clock: systemClock,
                     storage,
+                    settings: databaseSettings(db),
                     media: { ...unconfiguredMedia, ...sharpMediaProcessor() },
                   },
                   { attempt: 1, payload: { fileId } }

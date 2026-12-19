@@ -323,6 +323,36 @@ describe("<ShortlistOnlyStudents> video duration hint", () => {
     expect(imageText).toContain("Up to 20 MB.");
     expect(imageText).not.toContain("minutes");
   });
+
+  it("shows the minimum artwork resolution hint and surfaces resolution_too_low failures with retry upload", async () => {
+    const h = await createHarness();
+    await h.settings.set("entries.minArtworkShortEdgePx", 600);
+
+    const html = await renderHtml(
+      <ShortlistOnlyStudents
+        round={makeRound(["drawing"], {
+          entryId: "0190f5a2-0000-7000-8000-000000000077",
+          code: "PAWS27-E-LOWRES",
+          title: "Small scan",
+          description: "A low-resolution upload.",
+          statement: null,
+          discipline: "drawing",
+          status: "school_shortlisted",
+          upload: "failed",
+          latestProblem: "resolution_too_low",
+          hasLiveFile: false,
+          position: 1,
+        })}
+        institutionId={IDS.institutionId}
+        capabilities={h.deps}
+      />
+    );
+    const text = visibleText(html);
+    expect(text).toContain("At least 600 pixels on the shorter side.");
+    expect(text).toContain("The image resolution is too low.");
+    expect(text).toContain("600 pixels");
+    expect(text).toContain("Upload work again for Student A Rao");
+  });
 });
 
 describe("submitShortlistedEntry typed essays", () => {
