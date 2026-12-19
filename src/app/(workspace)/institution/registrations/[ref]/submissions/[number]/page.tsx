@@ -19,6 +19,7 @@ import { essayBodyText } from "@/server/rich-text/essay";
 import { EntryStatusChip } from "../../../../../participant/entries/_components/entry-status";
 import { EntryUpload } from "../../../../../participant/entries/_components/entry-upload";
 import { EssayText } from "../../../../../participant/entries/_components/essay-text";
+import { formatEntryProblem } from "../../../../../participant/entries/_lib/problem-message";
 import { actingFor } from "../_lib/acting-institution";
 
 // Render the document on each request so its scripts carry the CSP nonce
@@ -281,6 +282,15 @@ async function StudentView({
             {entry.latestUpload ? (
               <div className="mt-4 text-ink">
                 <p>{outcome(entry.latestUpload)}</p>
+                {entry.latestProblem ? (
+                  <p className="mt-2">
+                    {formatEntryProblem(
+                      entries,
+                      entry.latestProblem,
+                      page.minArtworkShortEdgePx
+                    )}
+                  </p>
+                ) : null}
                 {entry.status === "submitted" ? (
                   <p className="mt-2">
                     {replacementNote(
@@ -330,6 +340,7 @@ async function StudentView({
               rule: uploadRuleFor(value)!,
             }))}
             mode={upload.mode}
+            minArtworkShortEdgePx={page.minArtworkShortEdgePx}
             {...(entry?.essay?.kind === "text"
               ? { essay: essayBodyText(entry.essay.body) }
               : {})}
@@ -350,7 +361,13 @@ async function StudentView({
           />
         </section>
       ) : hold ? (
-        <p className="mt-8 text-ink">{t(`hold.${hold}`)}</p>
+        <p className="mt-8 text-ink">
+          {hold === "submission_not_open" && page.opensAt
+            ? t("hold.submission_not_open_at", {
+                date: format.dateTime(page.opensAt, "longDateTime"),
+              })
+            : t(`hold.${hold}`)}
+        </p>
       ) : null}
     </>
   );

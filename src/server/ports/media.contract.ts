@@ -3,6 +3,7 @@
 // stays faithful: a fake that passes a check the sharp adapter fails is
 // wrong. Only imported by *.test.ts.
 
+import exifr from "exifr";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 
@@ -10,6 +11,7 @@ import {
   planImageDerivatives,
   type DerivativeKind,
 } from "@/server/modules/files/domain/derivatives";
+import { sniffImageType } from "@/server/modules/files/domain/image-type";
 import { readMediaFixture } from "@/test/media-fixtures";
 import { essayPdf, PDF_IDENTITY_MARKER } from "@/test/pdf-fixtures";
 import { webpMetadata, webpSize } from "@/test/webp";
@@ -45,10 +47,14 @@ const GIF = Uint8Array.from([
 
 const text = (value: string) => new TextEncoder().encode(value);
 
-/** A 300 x 200 image in `format`, made by sharp. */
-function made(format: "png" | "webp" | "avif"): Promise<Uint8Array> {
+/** A width x height image in `format`, made by sharp. */
+function made(
+  format: "jpeg" | "png" | "webp" | "avif",
+  width = 300,
+  height = 200
+): Promise<Uint8Array> {
   return sharp({
-    create: { width: 300, height: 200, channels: 3, background: "#3a7" },
+    create: { width, height, channels: 3, background: "#3a7" },
   })
     .toFormat(format)
     .toBuffer()
@@ -226,7 +232,114 @@ export function mediaProcessorContract(
       });
 
       expect(result.derivatives).toEqual([]);
+      expect(result.sanitizedOriginal).toBeUndefined();
     });
+
+    it("strips EXIF/GPS from a JPEG original when stripOriginal is requested", async () => {
+      const { processor } = await setup();
+      const result = await processor.processImage({
+        bytes: readMediaFixture("gpsJpeg"),
+        kinds: [],
+        stripOriginal: true,
+      });
+
+      expect(result.derivatives).toEqual([]);
+      expect(result.sanitizedOriginal).toBeDefined();
+      expect(result.sanitizedOriginal!.contentType).toBe("image/jpeg");
+      expect(sniffImageType(result.sanitizedOriginal!.bytes)).toBe(
+        "image/jpeg"
+      );
+      expect(
+        await exifr.parse(Buffer.from(result.sanitizedOriginal!.bytes), {
+          gps: true,
+          tiff: true,
+          xmp: true,
+          iptc: true,
+        })
+      ).toBeUndefined();
+      const reprocessed = await processor.processImage({
+        bytes: result.sanitizedOriginal!.bytes,
+        kinds: [],
+      });
+      expect(reprocessed.source).toEqual({ width: 2000, height: 1500 });
+    });
+
+    it("auto-orients a rotated JPEG original and drops its EXIF orientation tag", async () => {
+      const { processor } = await setup();
+      const result = await processor.processImage({
+        bytes: readMediaFixture("rotatedJpeg"),
+        kinds: [],
+        stripOriginal: true,
+      });
+
+      expect(result.sanitizedOriginal).toBeDefined();
+      expect(result.sanitizedOriginal!.contentType).toBe("image/jpeg");
+      const reprocessed = await processor.processImage({
+        bytes: result.sanitizedOriginal!.bytes,
+        kinds: [],
+      });
+      expect(reprocessed.source).toEqual({ width: 400, height: 600 });
+    });
+
+    it("converts a HEIC original to an upright, metadata-free JPEG when stripOriginal is requested", async () => {
+      const { processor } = await setup();
+      const result = await processor.processImage({
+        bytes: readMediaFixture("iphoneHeic"),
+        kinds: [],
+        stripOriginal: true,
+      });
+
+      expect(result.sniffedType).toBe("image/heic");
+      expect(result.sanitizedOriginal).toBeDefined();
+      expect(result.sanitizedOriginal!.contentType).toBe("image/jpeg");
+      expect(sniffImageType(result.sanitizedOriginal!.bytes)).toBe(
+        "image/jpeg"
+      );
+      expect(
+        await exifr.parse(Buffer.from(result.sanitizedOriginal!.bytes), {
+          gps: true,
+          tiff: true,
+          xmp: true,
+          iptc: true,
+        })
+      ).toBeUndefined();
+      const reprocessed = await processor.processImage({
+        bytes: result.sanitizedOriginal!.bytes,
+        kinds: [],
+      });
+      expect(reprocessed.sniffedType).toBe("image/jpeg");
+      expect(reprocessed.source).toEqual({ width: 700, height: 1100 });
+    });
+
+    it.each(["png", "webp"] as const)(
+      "sanitizes a %s original in its own format when stripOriginal is requested",
+      async (format) => {
+        const { processor } = await setup();
+        const result = await processor.processImage({
+          bytes: await made(format),
+          kinds: [],
+          stripOriginal: true,
+        });
+
+        expect(result.sanitizedOriginal).toBeDefined();
+        expect(result.sanitizedOriginal!.contentType).toBe(`image/${format}`);
+        expect(sniffImageType(result.sanitizedOriginal!.bytes)).toBe(
+          `image/${format}`
+        );
+        if (format === "webp") {
+          expect(webpMetadata(result.sanitizedOriginal!.bytes)).toEqual([]);
+          expect(webpSize(result.sanitizedOriginal!.bytes)).toEqual({
+            width: 300,
+            height: 200,
+          });
+        }
+        const reprocessed = await processor.processImage({
+          bytes: result.sanitizedOriginal!.bytes,
+          kinds: [],
+        });
+        expect(reprocessed.source).toEqual({ width: 300, height: 200 });
+      }
+    );
 
     it.each([
       ["a GIF", async () => GIF],
@@ -262,6 +375,69 @@ export function mediaProcessorContract(
         }),
         "media_decode_failed"
       );
+    });
+
+    it("accepts small images when minShortEdgePx is omitted or 0", async () => {
+      const { processor } = await setup();
+      const small = await made("jpeg", 400, 800);
+      await expect(
+        processor.processImage({ bytes: small, kinds: ["thumb_320"] })
+      ).resolves.toMatchObject({ source: { width: 400, height: 800 } });
+      await expect(
+        processor.processImage({
+          bytes: small,
+          kinds: ["thumb_320"],
+          minShortEdgePx: 0,
+        })
+      ).resolves.toMatchObject({ source: { width: 400, height: 800 } });
+    });
+
+    it("refuses images below minShortEdgePx as resolution_too_low and accepts images at or above it", async () => {
+      const { processor } = await setup();
+      await expectMediaError(
+        processor.processImage({
+          bytes: await made("jpeg", 400, 800),
+          kinds: BOTH,
+          minShortEdgePx: 600,
+        }),
+        "resolution_too_low"
+      );
+      await expectMediaError(
+        processor.processImage({
+          bytes: readMediaFixture("rotatedJpeg"),
+          kinds: BOTH,
+          minShortEdgePx: 600,
+        }),
+        "resolution_too_low"
+      );
+      await expectMediaError(
+        processor.processImage({
+          bytes: readMediaFixture("iphoneHeic"),
+          kinds: BOTH,
+          minShortEdgePx: 701,
+        }),
+        "resolution_too_low"
+      );
+
+      for (const [width, height] of [
+        [600, 800],
+        [800, 600],
+      ] as const) {
+        await expect(
+          processor.processImage({
+            bytes: await made("jpeg", width, height),
+            kinds: ["thumb_320"],
+            minShortEdgePx: 600,
+          })
+        ).resolves.toMatchObject({ source: { width, height } });
+      }
+      await expect(
+        processor.processImage({
+          bytes: readMediaFixture("iphoneHeic"),
+          kinds: ["thumb_320"],
+          minShortEdgePx: 700,
+        })
+      ).resolves.toMatchObject({ source: { width: 700, height: 1100 } });
     });
   });
 }

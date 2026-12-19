@@ -206,4 +206,31 @@ describe("the entry form's upload", () => {
     expect(refused).toEqual({ ok: false, error: "wrong_type" });
     expect(memory.attempt).toBeNull();
   });
+
+  it("preserves opensAt when the server refuses with submission_not_open", async () => {
+    const opensAt = new Date("2027-02-01T04:30:00.000Z");
+    const outcome = await runEntryUpload(
+      { attempt: null },
+      request("0190f5a2-0000-7000-8000-000000000001", photo("early.jpg")),
+      {
+        start: async () => ({
+          ok: false,
+          error: "submission_not_open",
+          opensAt,
+        }),
+        complete: async () => {
+          throw new Error("should not reach complete");
+        },
+        put: async () => {
+          throw new Error("should not reach put");
+        },
+      }
+    );
+
+    expect(outcome).toEqual({
+      ok: false,
+      error: "submission_not_open",
+      opensAt,
+    });
+  });
 });

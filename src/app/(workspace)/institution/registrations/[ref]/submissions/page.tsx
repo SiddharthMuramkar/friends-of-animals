@@ -126,7 +126,11 @@ async function RosterView({ list }: { list: InstitutionSubmissions }) {
               })
             : list.gate === "open"
               ? null
-              : t(`gate.${list.gate}`)}
+              : list.gate === "submission_not_open" && list.opensAt
+                ? t("gate.submission_not_open_at", {
+                    date: format.dateTime(list.opensAt, "longDateTime"),
+                  })
+                : t(`gate.${list.gate}`)}
         </p>
       </div>
 
@@ -180,6 +184,7 @@ async function RosterView({ list }: { list: InstitutionSubmissions }) {
               <li key={row.registrationId} className={CARD}>
                 <StudentRow
                   row={row}
+                  opensAt={list.opensAt}
                   href={
                     row.registrationNumber
                       ? studentSubmissionPath(
@@ -211,12 +216,17 @@ async function RosterView({ list }: { list: InstitutionSubmissions }) {
 
 async function StudentRow({
   row,
+  opensAt,
   href,
 }: {
   row: RosterRow;
+  opensAt: Date | null;
   href: string | null;
 }) {
-  const t = await getTranslations("institutionSubmissions.roster");
+  const [t, format] = await Promise.all([
+    getTranslations("institutionSubmissions.roster"),
+    getFormatter(),
+  ]);
   const headingId = `student-${row.registrationId}`;
   const label = row.action ? t(`action.${row.action}`) : t("action.view");
   return (
@@ -243,7 +253,13 @@ async function StudentRow({
       ) : null}
       {row.checking ? <p className="mt-2 text-ink">{t("checking")}</p> : null}
       {row.hold ? (
-        <p className="mt-2 text-ink-muted">{t(`hold.${row.hold}`)}</p>
+        <p className="mt-2 text-ink-muted">
+          {row.hold === "submission_not_open" && opensAt
+            ? t("hold.submission_not_open_at", {
+                date: format.dateTime(opensAt, "longDateTime"),
+              })
+            : t(`hold.${row.hold}`)}
+        </p>
       ) : null}
       {href && (row.action || row.entryCode) ? (
         <ButtonLink

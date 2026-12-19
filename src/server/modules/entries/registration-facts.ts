@@ -1,7 +1,8 @@
 // What submitting an entry needs to know about a registration: whose
 // it is, whether it is confirmed, and its competition's code, disciplines
-// and submission window. The window opens with registration and closes at
-// the competition's `submissions_close` key date.
+// and submission window. The window opens at `submissions_open` when set
+// (falling back to `registration_opens`) and closes at the competition's
+// `submissions_close` key date.
 //
 // The participant who can see their individual registration, or the child's
 // verified guardian with an active link, may submit once it is confirmed.
@@ -161,14 +162,19 @@ export async function submissionWindows(
         inArray(competitionKeyDate.competitionId, [...competitionIds]),
         inArray(competitionKeyDate.kind, [
           "registration_opens",
+          "submissions_open",
           "submissions_close",
         ])
       )
     );
   for (const id of new Set(competitionIds)) {
-    const opensAt = rows.find(
+    const submissionsOpen = rows.find(
+      (row) => row.competitionId === id && row.kind === "submissions_open"
+    )?.at;
+    const registrationOpens = rows.find(
       (row) => row.competitionId === id && row.kind === "registration_opens"
     )?.at;
+    const opensAt = submissionsOpen ?? registrationOpens;
     const closesAt = rows.find(
       (row) => row.competitionId === id && row.kind === "submissions_close"
     )?.at;

@@ -1,19 +1,23 @@
-// The shared media jobs: derived copies of clean images, videos and essay PDFs.
+// The shared media jobs: derived copies of clean images, videos and essay
+// PDFs, plus EXIF/IPTC/XMP/GPS stripping of clean private image originals.
 //
 //   scan passes  → queueMediaWork, in the scan's transaction: a
 //                  file_processing row (queued) and a
 //                  files.processing_requested event (an image) or a
-//                  files.video_processing_requested or files.pdf_processing_requested, only
-//                  if the file's purpose and type get derivatives
+//                  files.video_processing_requested or files.pdf_processing_requested,
+//                  when the file's purpose and type need media work
 //                  (./domain/media-work.ts)
 //   worker-media → processImageAsset, the files.process_image handler, or
 //                  processVideoAsset (./process-video.ts), the
 //                  files.process_video handler, or processPdfAsset, the
 //                  files.process_pdf handler, all on the media queue
 //                  (src/server/outbox/queues.ts): reads the original, makes
-//                  the derivatives with the MediaProcessor, stores them,
-//                  then records the file_derivative rows and marks the job
-//                  done, emitting files.file_processed
+//                  any derivatives with the MediaProcessor (and for images,
+//                  an auto-oriented metadata-stripped original), stores
+//                  derivatives, then in one transaction overwrites the
+//                  private image original (updating size_bytes, sha256 and
+//                  content_type), records file_derivative rows and marks the
+//                  job done, emitting files.file_processed
 //
 // A MediaError (a type it can't decode, corrupt pixels, too many pixels, a
 // clip too long) is final: the job is marked failed with its code and
@@ -26,6 +30,8 @@
 // queued. A second run rewrites the same objects and changes no row.
 //
 // Loads under plain Node (the worker): relative imports only.
+
+import { createHash } from "node:crypto";
 
 import { and, eq, sql } from "drizzle-orm";
 
@@ -44,7 +50,9 @@ import {
   MediaError,
   type FileProcessingErrorCode,
   type MediaProcessor,
+  type SanitizedOriginal,
 } from "../../ports/media";
+import type { Settings } from "../../ports/settings";
 import type { ObjectStorage } from "../../ports/storage";
 import type { StoredDerivativeKind } from "./domain/derivatives";
 import {
@@ -59,6 +67,10 @@ export type MediaJobDeps = {
   clock: Clock;
   storage: ObjectStorage;
   media: MediaProcessor;
+};
+
+export type ImageJobDeps = MediaJobDeps & {
+  settings: Settings;
 };
 
 /**
@@ -96,17 +108,26 @@ export async function queueMediaWork(
 }
 
 export async function processImageAsset(
-  deps: MediaJobDeps,
+  deps: ImageJobDeps,
   { attempt, payload }: { attempt: number; payload: { fileId: string } }
 ): Promise<void> {
   const file = await startJob(deps, payload.fileId);
   if (!file) return;
   await settleMediaJob(deps, file, attempt, async () => {
+    const minShortEdgePx =
+      file.purpose === "entry_image"
+        ? await deps.settings.get("entries.minArtworkShortEdgePx")
+        : 0;
     const bytes = await readAll(
       await deps.storage.read({ bucket: file.bucket, key: file.storageKey })
     );
     const result = await deps.media
-      .processImage({ bytes, kinds: derivativeKindsFor(file) })
+      .processImage({
+        bytes,
+        kinds: derivativeKindsFor(file),
+        stripOriginal: true,
+        ...(minShortEdgePx > 0 ? { minShortEdgePx } : {}),
+      })
       .catch((error: unknown) => {
         // The child is already dead. Retry with backoff and retain the
         // specific timeout reason if the final attempt also times out.
@@ -121,10 +142,21 @@ export async function processImageAsset(
         }
         throw error;
       });
-    return result.derivatives.map((derivative) => ({
-      ...derivative,
-      durationMs: null,
-    }));
+    if (
+      !result.sanitizedOriginal ||
+      result.sanitizedOriginal.bytes.length === 0
+    ) {
+      throw new Error(
+        `Image processor returned no sanitized original for file ${file.id}`
+      );
+    }
+    return {
+      derivatives: result.derivatives.map((derivative) => ({
+        ...derivative,
+        durationMs: null,
+      })),
+      sanitizedOriginal: result.sanitizedOriginal,
+    };
   });
 }
 
@@ -138,6 +170,12 @@ export type MadeDerivative = {
   bytes: Uint8Array;
 };
 
+/** Output of a media job: derivatives plus an optional metadata-stripped original. */
+export type MadeMediaOutput = {
+  derivatives: readonly MadeDerivative[];
+  sanitizedOriginal?: SanitizedOriginal;
+};
+
 /**
  * Runs `make` and stores what it made; a MediaError fails the job for good,
  * anything else is thrown for the relay to retry, and fails the job with
@@ -147,10 +185,14 @@ export async function settleMediaJob(
   deps: MediaJobDeps,
   file: FileAssetRow,
   attempt: number,
-  make: () => Promise<MadeDerivative[]>
+  make: () => Promise<readonly MadeDerivative[] | MadeMediaOutput>
 ): Promise<void> {
   try {
-    await storeDerivatives(deps, file, await make());
+    const made = await make();
+    const output: MadeMediaOutput = Array.isArray(made)
+      ? { derivatives: made }
+      : (made as MadeMediaOutput);
+    await storeDerivatives(deps, file, output);
   } catch (error) {
     if (error instanceof MediaError) {
       await finishFailed(deps, file.id, error.code);
@@ -199,16 +241,17 @@ export async function readAll(
 }
 
 /**
- * Writes the objects first, then records them and finishes the job in one
- * transaction, so a row never points at a missing object. If the job was
- * finished meanwhile, the objects written are the same ones, and no row
- * changes. If the file is no longer clean, nothing is recorded and the job
- * stays queued: a redelivery finds the file isn't clean and does nothing.
+ * Writes derivative objects first, then in one transaction verifies the file
+ * is still clean and the job is still queued, overwrites the private original
+ * if `sanitizedOriginal` was produced (atomically updating `size_bytes`,
+ * `sha256` and `content_type`), inserts derivative rows and marks the job
+ * done. Holding `FOR UPDATE` when rewriting the original ensures a file that
+ * left `clean` (e.g. deleted) never has its object resurrected or mutated.
  */
 async function storeDerivatives(
   { db, clock, storage }: MediaJobDeps,
   file: FileAssetRow,
-  derivatives: readonly MadeDerivative[]
+  { derivatives, sanitizedOriginal }: MadeMediaOutput
 ): Promise<void> {
   const prefix = storagePrefixOf(file);
   const now = clock.now();
@@ -241,14 +284,34 @@ async function storeDerivatives(
   }
   await db.transaction(async (tx) => {
     // The file may have left clean (for deleted) while it was processed;
-    // held until commit, so it can't leave while its derivatives go in.
+    // held until commit, so it can't leave while its original/derivatives go in.
     const [still] = await tx
       .select({ status: fileAsset.status })
       .from(fileAsset)
       .where(eq(fileAsset.id, file.id))
-      .for("share");
+      .for(sanitizedOriginal ? "update" : "share");
     if (still?.status !== "clean") return;
     if (!(await finish(tx, now, file.id, { status: "done" }))) return;
+    if (sanitizedOriginal) {
+      await storage.write({
+        bucket: file.bucket,
+        key: file.storageKey,
+        body: sanitizedOriginal.bytes,
+        contentType: sanitizedOriginal.contentType,
+      });
+      const sha256 = createHash("sha256")
+        .update(sanitizedOriginal.bytes)
+        .digest("hex");
+      await tx
+        .update(fileAsset)
+        .set({
+          sizeBytes: sanitizedOriginal.bytes.length,
+          sha256,
+          contentType: sanitizedOriginal.contentType,
+          updatedAt: now,
+        })
+        .where(eq(fileAsset.id, file.id));
+    }
     if (rows.length > 0) await tx.insert(fileDerivative).values(rows);
     await emit(tx, clock, {
       type: "files.file_processed",

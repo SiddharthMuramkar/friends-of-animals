@@ -26,6 +26,8 @@
     "range": "{min}–{max} points · {weight}% weight",
     "comment": "Comments (optional)",
     "commentHelp": "Up to 2,000 characters. Keep comments about the work, not who made it.",
+    "recommendForAuction": "Recommend for charity auction (optional)",
+    "recommendForAuctionHelp": "Optional flag for FOA staff. Does not affect the score or ranking.",
     "save": "Save changes",
     "saveStatus": {
       "idle": "Ready to score.",
@@ -40,6 +42,9 @@
     },
     "conflictScore": "Stored score for {criterion}: {value}",
     "conflictComment": "Stored comment: {value}",
+    "conflictRecommendForAuction": "Stored charity auction recommendation: {value}",
+    "recommendForAuctionYes": "Recommended",
+    "recommendForAuctionNo": "Not recommended",
     "blank": "Blank",
     "useStored": "Use stored values",
     "previous": "Previous entry",

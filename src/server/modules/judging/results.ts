@@ -122,7 +122,10 @@ function sortedRows(rows: RoundResult[]) {
 async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
   const pool = await visiblePool(db, round, lock);
   const entries = new Map(
-    pool.map((e) => [e.entryId, { ...e, sheets: [] as ScoreSheet[] }])
+    pool.map((e) => [
+      e.entryId,
+      { ...e, sheets: [] as ScoreSheet[], auctionRecommendations: 0 },
+    ])
   );
   const assignments = await db
     .select({
@@ -130,6 +133,7 @@ async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
       judgeUserId: roundAssignment.judgeUserId,
       sheetId: scoreSheet.id,
       complete: scoreSheet.complete,
+      recommendForAuction: scoreSheet.recommendForAuction,
     })
     .from(roundAssignment)
     .leftJoin(
@@ -214,6 +218,7 @@ async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
     const pinned = criteria.get(item.discipline)!;
     if (!pinned.length || !isSheetComplete(pinned, sheet)) continue;
     item.sheets.push(sheet);
+    if (a.recommendForAuction) item.auctionRecommendations += 1;
     completed.add(assignmentId(a));
   }
   const partitions = new Map<string, (PoolRow & RankingEntry)[]>();
@@ -240,7 +245,11 @@ async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
     }
     const result = rankEntries(pinned, partition);
     for (const r of result.ranked) {
-      const { sheets: _, ...item } = entries.get(r.entryId)!;
+      const {
+        sheets: _,
+        auctionRecommendations,
+        ...item
+      } = entries.get(r.entryId)!;
       ranked.push({
         ...item,
         roundId: round.id,
@@ -248,6 +257,7 @@ async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
         scoreNumerator: r.score.num.toString(),
         scoreDenominator: r.score.den.toString(),
         sheetsCounted: r.sheetsCounted,
+        auctionRecommendations,
         decidedBy: r.decidedBy,
         outcome: "none",
         awardPosition: null,
@@ -255,7 +265,11 @@ async function calculateRankings(db: AppDb, round: JudgingRound, lock = false) {
       });
     }
     for (const id of result.unscored) {
-      const { sheets: _, ...item } = entries.get(id)!;
+      const {
+        sheets: _,
+        auctionRecommendations: __,
+        ...item
+      } = entries.get(id)!;
       unscored.push(item);
     }
   }

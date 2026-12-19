@@ -322,6 +322,7 @@ describe("resolveAllSettings", () => {
       ["artwork.shippingPayer", false, "default"],
       ["org.foaFacilityAddress", "", "default"],
       ["entries.resubmissionDays", 7, "default"],
+      ["entries.minArtworkShortEdgePx", 0, "default"],
       ["retention.enforce", false, "default"],
       ["retention.workosUnusedIdentityHours", 24, "default"],
       ["retention.expiredVerificationsDays", 1, "default"],

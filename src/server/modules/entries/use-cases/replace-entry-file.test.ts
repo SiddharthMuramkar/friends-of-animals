@@ -639,7 +639,11 @@ describe("the submission deadline", () => {
       file: { name: "early.jpg", type: "image/jpeg", size: PHOTO.length },
     });
 
-    expect(started).toEqual({ ok: false, error: "submission_not_open" });
+    expect(started).toEqual({
+      ok: false,
+      error: "submission_not_open",
+      opensAt: expect.any(Date),
+    });
     expect(await h.db.select().from(fileAsset)).toEqual([]);
   });
 });

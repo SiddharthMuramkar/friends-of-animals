@@ -363,6 +363,14 @@ export const SETTINGS = {
     max: RESUBMISSION_DAYS.max,
     unit: "days",
   }),
+  // Minimum short edge in pixels for uploaded competition artwork images
+  // (entry_image). 0 disables the check so existing uploads stay accepted.
+  "entries.minArtworkShortEdgePx": integerSetting({
+    default: 0,
+    min: 0,
+    max: 10_000,
+    unit: "pixels",
+  }),
   // Retention. Off until a super admin turns it on: the daily sweep
   // then deletes and anonymises expired records; while off it only counts
   // them (a dry run, still audited). Every period waits for counsel

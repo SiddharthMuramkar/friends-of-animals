@@ -92,7 +92,8 @@ export type MediaCapability =
   | "scan"
   | "images"
   | "certificates"
-  // Outside the pilot: never set up in production.
+  // Off by default in production; gated by FILE_PROCESSING (and
+  // SANDBOX_MEDIA_SNAPSHOT_ID for video and essay_pdf).
   | "video"
   | "essay_pdf"
   | "stamping";

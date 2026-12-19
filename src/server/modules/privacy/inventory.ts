@@ -1043,6 +1043,8 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     "award_band",
     "prize",
     "suitable_for_auction",
+    "prize_tracking_reference",
+    "prize_fulfillment_note",
   ].map((c) =>
     rowsOf("result_award", {
       subject: ENTRY_PARTICIPANT,
@@ -1050,6 +1052,7 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
       onExpiry: "delete_row",
     })(c, "content")
   ),
+  actorColumn("result_award", "prize_updated_by_user_id", STAFF_RECORD),
   actorColumn("round_entry", "admitted_by_user_id", STAFF_RECORD),
   ...[
     "code",
@@ -1082,6 +1085,11 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
     retention: JUDGING_RECORD,
     onExpiry: "delete_row",
   })("comment", "content"),
+  rowsOf("score_sheet", {
+    subject: ENTRY_PARTICIPANT,
+    retention: JUDGING_RECORD,
+    onExpiry: "delete_row",
+  })("recommend_for_auction", "content"),
   rowsOf("criterion_score", {
     subject: {
       kind: "participant_profile",

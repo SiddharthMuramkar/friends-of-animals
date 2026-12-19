@@ -549,6 +549,11 @@ async function checkSandboxSnapshots(
   env: Env,
   now: Date
 ): Promise<LaunchCheckItem> {
+  const parsedProcessing = parseFileProcessingSteps(env.FILE_PROCESSING);
+  const needsMediaSandbox =
+    parsedProcessing.steps.includes("video") ||
+    parsedProcessing.steps.includes("essay_pdf");
+
   const rawRegion = trimmed(env, "SANDBOX_REGION");
   const region: SandboxRegion | undefined =
     rawRegion && (SANDBOX_REGIONS as readonly string[]).includes(rawRegion)
@@ -574,6 +579,15 @@ async function checkSandboxSnapshots(
       ? "set"
       : "invalid";
 
+  const rawMedia = trimmed(env, "SANDBOX_MEDIA_SNAPSHOT_ID");
+  const mediaStatus: PresenceStatus | "unset (optional)" = !rawMedia
+    ? needsMediaSandbox
+      ? "missing"
+      : "unset (optional)"
+    : SNAPSHOT_ID_RE.test(rawMedia)
+      ? "set"
+      : "invalid";
+
   const activeDbClamav = region
     ? await resolveClamavSnapshot(db, { region, now })
     : null;
@@ -589,11 +603,13 @@ async function checkSandboxSnapshots(
   const hasValidClamav =
     clamavEnvStatus === "set" ||
     (clamavEnvStatus === "missing" && clamavDbStatus === "set");
+  const mediaOk = mediaStatus === "set" || mediaStatus === "unset (optional)";
 
   const ok =
     regionStatus === "set" &&
     certStatus === "set" &&
     hasValidClamav &&
+    mediaOk &&
     refreshInvalid.length === 0;
 
   const problems: string[] = [];
@@ -606,13 +622,16 @@ async function checkSandboxSnapshots(
       `SANDBOX_CLAMAV_SNAPSHOT_ID: ${clamavEnvStatus} (active db snapshot: ${clamavDbStatus})`
     );
   }
+  if (!mediaOk) {
+    problems.push(`SANDBOX_MEDIA_SNAPSHOT_ID: ${mediaStatus}`);
+  }
   if (refreshInvalid.length > 0) {
     problems.push(...refreshInvalid);
   }
 
   return {
     id: "sandbox_snapshots",
-    label: "Sandbox snapshots (Certificate & ClamAV)",
+    label: "Sandbox snapshots (Certificate, ClamAV & Media)",
     ok,
     detail: ok ? "set" : problems.join("; "),
     items: [
@@ -620,6 +639,7 @@ async function checkSandboxSnapshots(
       { name: "SANDBOX_CERTIFICATE_SNAPSHOT_ID", status: certStatus },
       { name: "SANDBOX_CLAMAV_SNAPSHOT_ID", status: clamavEnvStatus },
       { name: "clamav_snapshot (db)", status: clamavDbStatus },
+      { name: "SANDBOX_MEDIA_SNAPSHOT_ID", status: mediaStatus },
       {
         name: "SANDBOX_CLAMAV_AUTO_REFRESH",
         status: isClamavAutoRefreshEnabled(env) ? "on" : "off",
@@ -705,6 +725,14 @@ function checkFileProcessing(env: Env): {
     presence(env, "R2_BUCKET") === "set" &&
     presence(env, "R2_WEB_ACCESS_KEY_ID") === "set" &&
     presence(env, "R2_WEB_SECRET_ACCESS_KEY") === "set";
+  const rawRegion = trimmed(env, "SANDBOX_REGION");
+  const validRegion =
+    rawRegion !== undefined &&
+    (SANDBOX_REGIONS as readonly string[]).includes(rawRegion);
+  const rawMediaSnapshot = trimmed(env, "SANDBOX_MEDIA_SNAPSHOT_ID");
+  const validMediaSnapshot =
+    rawMediaSnapshot !== undefined && SNAPSHOT_ID_RE.test(rawMediaSnapshot);
+  const hasSandboxMedia = validRegion && validMediaSnapshot;
   const stepsValid =
     parsed.invalidCount === 0 && parsed.dependencyErrors.length === 0;
   const caps = fileCapabilities({
@@ -712,6 +740,7 @@ function checkFileProcessing(env: Env): {
     processing: {
       storage: hasWebStorage,
       steps: stepsValid ? parsed.steps : [],
+      ...(hasSandboxMedia ? { sandboxMedia: true } : {}),
     },
   });
 
@@ -723,6 +752,15 @@ function checkFileProcessing(env: Env): {
   }
   for (const depError of parsed.dependencyErrors) {
     problems.push(`FILE_PROCESSING: ${depError}`);
+  }
+  if (
+    stepsValid &&
+    (parsed.steps.includes("video") || parsed.steps.includes("essay_pdf")) &&
+    !hasSandboxMedia
+  ) {
+    problems.push(
+      "FILE_PROCESSING video / essay_pdf requires SANDBOX_REGION and SANDBOX_MEDIA_SNAPSHOT_ID"
+    );
   }
   if (publicAssetStatus === "invalid") {
     problems.push("PUBLIC_ASSET_BASE_URL must be an https:// URL");
@@ -743,6 +781,7 @@ function checkFileProcessing(env: Env): {
       ? "unset (public images off)"
       : publicAssetStatus;
   const activeCaps = ALL_CAPABILITIES.filter((cap) => caps.has(cap));
+  const videoEssayStatus = `video=${caps.has("video") ? "on" : "off"}, essay_pdf=${caps.has("essay_pdf") ? "on" : "off"}`;
 
   return {
     stepsLabel,
@@ -766,7 +805,7 @@ function checkFileProcessing(env: Env): {
               ? activeCaps.join(", ")
               : "none (fail-closed)",
         },
-        { name: "video / essay_pdf", status: "disabled in production" },
+        { name: "video / essay_pdf", status: videoEssayStatus },
       ],
     },
   };

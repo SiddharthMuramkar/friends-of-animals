@@ -278,4 +278,193 @@ describe("saveScoreSheet", () => {
       await judge.saveScoreSheet({ ...save, entryCode: w.otherCode })
     ).toEqual({ ok: false, error: "entry_not_found" });
   });
+
+  it("persists recommendForAuction across draft, complete, conflict, lock, and blind-isolation boundaries", async () => {
+    const h = await createHarness();
+    const w = await scoringWorld(h);
+    const judge = h.as(w.judge);
+    const otherJudge = h.as(w.otherJudge);
+    const manager = h.as(w.manager);
+    const input = { roundId: w.roundId, entryCode: w.code };
+
+    // Assign a second judge to the same entry to verify blind isolation.
+    expect(
+      await manager.assignEntries({
+        roundId: w.roundId,
+        judgeUserId: w.otherJudgeUser.id,
+        entryIds: [w.entryId],
+      })
+    ).toMatchObject({ ok: true, assigned: 1 });
+
+    // Defaults to false on a new sheet.
+    const initial = await judge.getBlindEntry(input);
+    if (!initial.ok) throw new Error(initial.error);
+    expect(initial.sheet.recommendForAuction).toEqual({
+      value: false,
+      changedAtVersion: 0,
+    });
+
+    // Draft save with only recommendForAuction marks progress as in_progress.
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 0,
+        recommendForAuction: true,
+      })
+    ).toMatchObject({
+      ok: true,
+      changed: true,
+      progress: "in_progress",
+      sheet: {
+        version: 1,
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+    expect(await judge.listMyAssignments({ roundId: w.roundId })).toMatchObject(
+      { ok: true, entries: [{ entryCode: w.code, progress: "in_progress" }] }
+    );
+    expect(await judge.getBlindEntry(input)).toMatchObject({
+      ok: true,
+      progress: "in_progress",
+      sheet: {
+        version: 1,
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+
+    // Blind isolation: the second judge never sees the first judge's flag.
+    const secondView = await otherJudge.getBlindEntry(input);
+    if (!secondView.ok) throw new Error(secondView.error);
+    expect(secondView.sheet.recommendForAuction).toEqual({
+      value: false,
+      changedAtVersion: 0,
+    });
+    expect(secondView.progress).toBe("not_started");
+    expect(JSON.stringify(secondView)).not.toContain("auctionRecommendations");
+
+    // Stale write attempting to flip recommendForAuction reports a conflict.
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 0,
+        recommendForAuction: false,
+      })
+    ).toMatchObject({
+      ok: true,
+      changed: false,
+      conflicts: [{ field: "recommendForAuction", current: true }],
+      sheet: { version: 1, recommendForAuction: { value: true } },
+    });
+
+    // Completing all criteria records recommendForAuction in the audit log.
+    const scores = Object.fromEntries(initial.criteria.map((c) => [c.id, 8]));
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 1,
+        scores,
+      })
+    ).toMatchObject({
+      ok: true,
+      progress: "complete",
+      sheet: {
+        version: 2,
+        recommendForAuction: { value: true, changedAtVersion: 1 },
+      },
+    });
+
+    const [sheetRow] = await h.db
+      .select()
+      .from(scoreSheet)
+      .where(eq(scoreSheet.judgeUserId, w.judgeUser.id));
+    expect(sheetRow).toMatchObject({
+      complete: true,
+      recommendForAuction: true,
+      recommendForAuctionVersion: 1,
+    });
+
+    // Toggling recommendForAuction after completion records a change audit.
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 2,
+        recommendForAuction: false,
+      })
+    ).toMatchObject({
+      ok: true,
+      progress: "complete",
+      sheet: {
+        version: 3,
+        recommendForAuction: { value: false, changedAtVersion: 3 },
+      },
+    });
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 3,
+        recommendForAuction: true,
+      })
+    ).toMatchObject({
+      ok: true,
+      progress: "complete",
+      sheet: {
+        version: 4,
+        recommendForAuction: { value: true, changedAtVersion: 4 },
+      },
+    });
+
+    const audits = await h.db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.entityId, sheetRow!.id));
+    expect(audits).toMatchObject([
+      {
+        action: "score_sheet.completed",
+        after: { recommendForAuction: true },
+      },
+      {
+        action: "score_sheet.changed",
+        before: { recommendForAuction: true },
+        after: { recommendForAuction: false },
+      },
+      {
+        action: "score_sheet.changed",
+        before: { recommendForAuction: false },
+        after: { recommendForAuction: true },
+      },
+    ]);
+
+    // Lock the round and confirm recommendForAuction is readable but immutable.
+    const admin = h.as(
+      await signedInWith(h, { role: "staff_admin", scope: { type: "global" } })
+    );
+    expect(
+      await admin.lockJudgingRound({
+        roundId: w.roundId,
+        overrideReason: "Lock after auction flag test",
+      })
+    ).toMatchObject({ ok: true });
+
+    expect(await judge.getBlindEntry(input)).toMatchObject({
+      ok: true,
+      round: { status: "locked" },
+      sheet: {
+        version: 4,
+        recommendForAuction: { value: true, changedAtVersion: 4 },
+      },
+    });
+    expect(
+      await judge.saveScoreSheet({
+        ...input,
+        baseVersion: 4,
+        recommendForAuction: false,
+      })
+    ).toEqual({ ok: false, error: "round_locked" });
+    await expect(
+      h.db
+        .update(scoreSheet)
+        .set({ recommendForAuction: false })
+        .where(eq(scoreSheet.id, sheetRow!.id))
+    ).rejects.toThrow();
+  });
 });

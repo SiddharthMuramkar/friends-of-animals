@@ -60,6 +60,7 @@ export function statusChip(
 
 export type KeyDateKind =
   | "registrationOpens"
+  | "submissionsOpen"
   | "registrationCloses"
   | "entriesClose"
   | "shortlistCloses";

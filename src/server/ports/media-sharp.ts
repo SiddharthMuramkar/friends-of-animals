@@ -11,10 +11,10 @@
 // The decoder is chosen by the bytes (sniffImageType), never by the type
 // the upload declared.
 //
-// Every derivative is encoded from decoded pixels with sharp's default of
-// keeping no metadata, so no EXIF (location, camera, orientation), XMP,
-// IPTC or ICC profile survives. Never call keepMetadata(), keepExif(),
-// withMetadata() or anything like them here.
+// Every derivative and sanitized original is encoded from decoded pixels
+// with sharp's default of keeping no metadata, so no EXIF (location, camera,
+// orientation), XMP, IPTC or ICC profile survives. Never call keepMetadata(),
+// keepExif(), withMetadata() or anything like them here.
 //
 // Loads under plain Node (the worker): relative imports only.
 
@@ -23,16 +23,22 @@ import sharp, { type Sharp, type SharpOptions } from "sharp";
 
 import {
   DERIVATIVE_KINDS,
+  isBelowMinShortEdge,
   planImageDerivatives,
   type PixelSize,
   type PlannedDerivative,
 } from "../modules/files/domain/derivatives";
-import { sniffImageType } from "../modules/files/domain/image-type";
+import {
+  sniffImageType,
+  type SniffedImageType,
+} from "../modules/files/domain/image-type";
 import {
   DEFAULT_MAX_INPUT_PIXELS,
   MediaError,
   type ImageProcessor,
   type MediaResult,
+  type SanitizedImageContentType,
+  type SanitizedOriginal,
 } from "./media";
 
 export type SharpMediaOptions = {
@@ -129,19 +135,70 @@ async function encode(
   return new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength);
 }
 
+/** High-quality re-encoding quality for stripped private JPEG originals. */
+const SANITIZED_JPEG_QUALITY = 92;
+/** High-quality re-encoding quality for stripped private WebP originals. */
+const SANITIZED_WEBP_QUALITY = 90;
+
+function sanitizedContentTypeFor(
+  sniffedType: SniffedImageType
+): SanitizedImageContentType {
+  switch (sniffedType) {
+    case "image/png":
+      return "image/png";
+    case "image/webp":
+      return "image/webp";
+    case "image/jpeg":
+    case "image/heic":
+    case "image/heif":
+      return "image/jpeg";
+  }
+}
+
+async function encodeSanitizedOriginal(
+  decoded: Decoded,
+  sniffedType: SniffedImageType,
+  timeoutSeconds: number
+): Promise<SanitizedOriginal> {
+  const contentType = sanitizedContentTypeFor(sniffedType);
+  // autoOrient is already applied on load (and libheif applies container
+  // rotation for HEIC/HEIF). Re-encoding without keepMetadata/withMetadata
+  // strips EXIF, GPS, IPTC, XMP and ICC, while converting cleanly to sRGB.
+  const pipeline = decoded
+    .load()
+    .timeout({ seconds: timeoutSeconds })
+    .toColorspace("srgb");
+  const encoded =
+    contentType === "image/png"
+      ? pipeline.png()
+      : contentType === "image/webp"
+        ? pipeline.webp({ quality: SANITIZED_WEBP_QUALITY })
+        : pipeline.jpeg({ quality: SANITIZED_JPEG_QUALITY });
+  const buffer = await encoded.toBuffer().catch((error: unknown) => {
+    throw new MediaError("media_decode_failed", { cause: error });
+  });
+  return {
+    contentType,
+    bytes: new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength),
+  };
+}
+
 export function sharpMediaProcessor(
   options: SharpMediaOptions = {}
 ): ImageProcessor {
   const maxInputPixels = options.maxInputPixels ?? DEFAULT_MAX_INPUT_PIXELS;
   const timeoutSeconds = options.timeoutSeconds ?? DEFAULT_TIMEOUT_SECONDS;
   return {
-    async processImage({ bytes, kinds }) {
+    async processImage({ bytes, kinds, stripOriginal, minShortEdgePx }) {
       const sniffedType = sniffImageType(bytes);
       if (!sniffedType) throw new MediaError("unsupported_type");
       const decoded =
         sniffedType === "image/heic" || sniffedType === "image/heif"
           ? await decodeHeic(bytes, maxInputPixels)
           : await decodeRaster(bytes, maxInputPixels);
+      if (isBelowMinShortEdge(decoded.source, minShortEdgePx)) {
+        throw new MediaError("resolution_too_low");
+      }
       const derivatives: MediaResult["derivatives"] = [];
       for (const planned of planImageDerivatives(decoded.source, kinds)) {
         derivatives.push({
@@ -149,7 +206,15 @@ export function sharpMediaProcessor(
           bytes: await encode(decoded, planned, timeoutSeconds),
         });
       }
-      return { sniffedType, source: decoded.source, derivatives };
+      const sanitizedOriginal = stripOriginal
+        ? await encodeSanitizedOriginal(decoded, sniffedType, timeoutSeconds)
+        : undefined;
+      return {
+        sniffedType,
+        source: decoded.source,
+        derivatives,
+        ...(sanitizedOriginal ? { sanitizedOriginal } : {}),
+      };
     },
   };
 }

@@ -108,6 +108,7 @@
       },
       "keyDate": {
         "registration_opens": "Registration opens",
+        "submissions_open": "Submissions open",
         "registration_closes": "Registration closes",
         "submissions_close": "Submissions close",
         "school_round_closes": "School round closes"
@@ -148,6 +149,7 @@
       "keyDates": "Key dates",
       "keyDatesHint": "Enter every date and time in IST (India Standard Time).",
       "keyDateIst": "{kind} (IST)",
+      "submissionsOpenHint": "Optional. Leave blank to open submissions when registration opens.",
       "schoolRoundHint": "Only when schools and institutions take part.",
       "rulesSection": "Rules",
       "rules": "Rules",

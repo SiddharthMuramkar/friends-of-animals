@@ -11,6 +11,7 @@ import {
 import type { Actor } from "../../actor";
 import { SEED_COMPETITION_MANAGER } from "../../seed/competitions";
 import { SEED_JUDGING } from "../../seed/judging-rounds";
+import { latestDocument } from "../consent/repository";
 import { scoringWorld } from "./blind-testing";
 import { signedInWith, managerOf } from "./testing";
 
@@ -19,7 +20,8 @@ async function score(
   actor: Actor,
   roundId: string,
   entryCode: string,
-  values: number[]
+  values: number[],
+  recommendForAuction?: boolean
 ) {
   const api = h.as(actor);
   const detail = await api.getBlindEntry({ roundId, entryCode });
@@ -31,6 +33,7 @@ async function score(
     scores: Object.fromEntries(
       detail.criteria.map((c, i) => [c.id, values[i]!])
     ),
+    ...(recommendForAuction !== undefined ? { recommendForAuction } : {}),
   });
 }
 const admin = (h: Harness) =>
@@ -397,5 +400,220 @@ it("does not count a complete sheet after its judge's grant is revoked", async (
     ok: false,
     error: "unscored_assignments",
     unscoredCount: 2,
+  });
+});
+
+it("aggregates complete eligible judge auction recommendations in both open and locked rounds without altering scores", async () => {
+  const h = await createHarness();
+  const w = await scoringWorld(h);
+  const staff = h.as(w.manager);
+  const input = { roundId: w.roundId };
+
+  // Onboard a third judge in this round so entry 1 can have 3 complete sheets (2/3 recommended).
+  const thirdUser = await h.seed.member();
+  await h.seed.grant(thirdUser, {
+    role: "judge",
+    scope: { type: "round", id: w.roundId },
+  });
+  const thirdActor = await h.signIn(thirdUser);
+  const thirdJudge = h.as(thirdActor);
+  const conduct = await latestDocument(h.db, "judge_conduct");
+  const confidentiality = await latestDocument(h.db, "judge_confidentiality");
+  expect(
+    await thirdJudge.acceptJudgeTerms({
+      roundId: w.roundId,
+      conductDocumentId: conduct!.id,
+      confidentialityDocumentId: confidentiality!.id,
+    })
+  ).toMatchObject({ ok: true });
+  expect(
+    await thirdJudge.declareConflicts({
+      roundId: w.roundId,
+      declaration: { none: true },
+    })
+  ).toMatchObject({ ok: true });
+
+  // Assign otherJudge and thirdJudge to w.entryId (3 judges total) and w.judge to w.otherEntryId (2 judges total).
+  expect(
+    await staff.assignEntries({
+      roundId: w.roundId,
+      judgeUserId: w.otherJudgeUser.id,
+      entryIds: [w.entryId],
+    })
+  ).toMatchObject({ ok: true, assigned: 1 });
+  expect(
+    await staff.assignEntries({
+      roundId: w.roundId,
+      judgeUserId: thirdUser.id,
+      entryIds: [w.entryId],
+    })
+  ).toMatchObject({ ok: true, assigned: 1 });
+  expect(
+    await staff.assignEntries({
+      roundId: w.roundId,
+      judgeUserId: w.judgeUser.id,
+      entryIds: [w.otherEntryId],
+    })
+  ).toMatchObject({ ok: true, assigned: 1 });
+
+  // Entry 1: 3 complete sheets, 2 recommended, score 80.
+  expect(
+    await score(h, w.judge, w.roundId, w.code, [8, 8, 8, 8], true)
+  ).toMatchObject({ ok: true, progress: "complete" });
+  expect(
+    await score(h, w.otherJudge, w.roundId, w.code, [8, 8, 8, 8], true)
+  ).toMatchObject({ ok: true, progress: "complete" });
+  expect(
+    await score(h, thirdActor, w.roundId, w.code, [8, 8, 8, 8], false)
+  ).toMatchObject({ ok: true, progress: "complete" });
+
+  // Entry 2: 1 complete sheet (not recommended, higher score 90) + 1 incomplete draft recommending auction.
+  expect(
+    await score(h, w.otherJudge, w.roundId, w.otherCode, [9, 9, 9, 9], false)
+  ).toMatchObject({ ok: true, progress: "complete" });
+  expect(
+    await h.as(w.judge).saveScoreSheet({
+      roundId: w.roundId,
+      entryCode: w.otherCode,
+      baseVersion: 0,
+      recommendForAuction: true,
+    })
+  ).toMatchObject({ ok: true, progress: "in_progress" });
+
+  // Open round: incomplete sheet is NOT counted; recommendForAuction does not alter ranking order or score.
+  expect(await staff.getRoundRankings(input)).toMatchObject({
+    ok: true,
+    ranked: [
+      {
+        entryId: w.otherEntryId,
+        rank: 1,
+        scoreNumerator: "90",
+        scoreDenominator: "1",
+        sheetsCounted: 1,
+        auctionRecommendations: 0,
+      },
+      {
+        entryId: w.entryId,
+        rank: 2,
+        scoreNumerator: "80",
+        scoreDenominator: "1",
+        sheetsCounted: 3,
+        auctionRecommendations: 2,
+      },
+    ],
+  });
+
+  // Finish the second sheet on entry 2 (keeping its recommendForAuction: true) -> 1/2 recommended.
+  expect(
+    await score(h, w.judge, w.roundId, w.otherCode, [9, 9, 9, 9])
+  ).toMatchObject({ ok: true, progress: "complete" });
+  expect(await staff.getRoundRankings(input)).toMatchObject({
+    ok: true,
+    ranked: [
+      {
+        entryId: w.otherEntryId,
+        rank: 1,
+        sheetsCounted: 2,
+        auctionRecommendations: 1,
+      },
+      {
+        entryId: w.entryId,
+        rank: 2,
+        sheetsCounted: 3,
+        auctionRecommendations: 2,
+      },
+    ],
+  });
+
+  // Lock the round: locked getRoundRankings returns the frozen auctionRecommendations snapshot.
+  expect(await staff.lockJudgingRound(input)).toMatchObject({
+    ok: true,
+    mode: "complete",
+    rankedCount: 2,
+  });
+  expect(await staff.getRoundRankings(input)).toMatchObject({
+    ok: true,
+    round: { status: "locked" },
+    ranked: [
+      {
+        entryId: w.otherEntryId,
+        rank: 1,
+        sheetsCounted: 2,
+        auctionRecommendations: 1,
+        suitableForAuction: false,
+      },
+      {
+        entryId: w.entryId,
+        rank: 2,
+        sheetsCounted: 3,
+        auctionRecommendations: 2,
+        suitableForAuction: false,
+      },
+    ],
+  });
+
+  // Tagging suitableForAuction preserves frozen auctionRecommendations, and DB trigger prevents direct mutation.
+  expect(
+    await staff.tagRoundOutcomes({
+      ...input,
+      tags: [
+        {
+          entryId: w.entryId,
+          outcome: "runner_up",
+          awardPosition: 2,
+          suitableForAuction: true,
+        },
+      ],
+    })
+  ).toEqual({ ok: true, changed: 1 });
+  expect(await staff.getRoundRankings(input)).toMatchObject({
+    ok: true,
+    ranked: [
+      {
+        entryId: w.otherEntryId,
+        sheetsCounted: 2,
+        auctionRecommendations: 1,
+        suitableForAuction: false,
+      },
+      {
+        entryId: w.entryId,
+        sheetsCounted: 3,
+        auctionRecommendations: 2,
+        suitableForAuction: true,
+      },
+    ],
+  });
+  await expect(
+    h.db
+      .update(roundResult)
+      .set({ auctionRecommendations: 0 })
+      .where(eq(roundResult.roundId, w.roundId))
+  ).rejects.toThrow();
+
+  // Even if a judge's role is revoked after lock, the locked snapshot remains immutable.
+  const superAdmin = h.as(
+    await signedInWith(h, { role: "super_admin", scope: { type: "global" } })
+  );
+  expect(
+    await superAdmin.revokeRole({
+      userId: w.judgeUser.id,
+      role: "judge",
+      scope: { type: "round", id: w.roundId },
+    })
+  ).toMatchObject({ ok: true, changed: true });
+  expect(await staff.getRoundRankings(input)).toMatchObject({
+    ok: true,
+    ranked: [
+      {
+        entryId: w.otherEntryId,
+        sheetsCounted: 2,
+        auctionRecommendations: 1,
+      },
+      {
+        entryId: w.entryId,
+        sheetsCounted: 3,
+        auctionRecommendations: 2,
+      },
+    ],
   });
 });

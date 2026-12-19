@@ -83,6 +83,7 @@ import { createFormatter, createTranslator } from "next-intl";
 import adminRubrics from "../../../../messages/en-IN/adminRubrics.json";
 import competitionStatus from "../../../../messages/en-IN/competitionStatus.json";
 import { formats, LOCALE } from "../../../i18n/formats";
+import { APP_ROUTES, adminSchoolRoundsPath } from "../../../lib/app-routes";
 import type { FieldCipher } from "../../crypto/field-cipher";
 import type { AppDb } from "../../db/app-db";
 import {
@@ -153,6 +154,7 @@ import {
 import {
   TRANSITION_BLOCK,
   type TransitionBlock,
+  type TransitionBlockReason,
 } from "../competitions/domain/transition-block";
 import {
   APPLICATION_VARIABLES,
@@ -900,6 +902,7 @@ async function transitionBlockValues(
 ): Promise<Record<string, string>> {
   const [row] = await db
     .select({
+      competitionId: competition.id,
       name: competition.name,
       code: competition.code,
       to: competitionTransitionBlock.toStatus,
@@ -919,7 +922,32 @@ async function transitionBlockValues(
     "competition.code": row.code,
     "transition.to": statusWords(`inSentence.${row.to}`),
     "transition.reason": reasonSentence(block),
+    "transition.nextStep": transitionBlockNextStep(
+      block.reason,
+      row.competitionId
+    ),
   };
+}
+
+/** One sentence, for managers, on where to go to clear a blocked move. */
+export function transitionBlockNextStep(
+  reason: TransitionBlockReason | (string & {}),
+  competitionId: string
+): string {
+  switch (reason) {
+    case "rubrics_missing":
+      return statusWords("blockNextStep.rubrics_missing", {
+        path: `${APP_ROUTES.adminCompetitions}/${encodeURIComponent(competitionId)}/rubrics`,
+      });
+    case "school_rounds_unfinished":
+      return statusWords("blockNextStep.school_rounds_unfinished", {
+        path: adminSchoolRoundsPath(competitionId),
+      });
+    default:
+      return statusWords("blockNextStep.other", {
+        path: APP_ROUTES.adminCompetitions,
+      });
+  }
 }
 
 /** One sentence, for managers, on what holds a move back. */
@@ -1040,6 +1068,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
       "competition.code",
       "transition.to",
       "transition.reason",
+      "transition.nextStep",
     ],
     load: (db, { payload }) => transitionBlockValues(db, payload.blockId),
   },

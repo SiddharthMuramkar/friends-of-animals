@@ -422,3 +422,33 @@ describe("<CompetitionDetail> mobile compacting", () => {
     }
   });
 });
+
+describe("<CompetitionDetail> submissions_open timeline", () => {
+  it("renders Submissions open in the timeline when configured and omits it when unset", async () => {
+    const withoutHtml = await renderHtml(
+      <CompetitionDetail competition={competitionView()} />
+    );
+    expect(visibleText(withoutHtml)).not.toContain("Submissions open");
+
+    const withSubmissionsOpen = fromPublic({
+      ...BASE_PUBLIC,
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2026-12-01T03:30:00Z") },
+        { kind: "registration_closes", at: new Date("2027-01-15T18:29:00Z") },
+        { kind: "submissions_open", at: new Date("2027-01-20T04:30:00Z") },
+        { kind: "submissions_close", at: new Date("2027-02-05T11:30:00Z") },
+      ],
+    });
+    const withHtml = await renderHtml(
+      <CompetitionDetail competition={withSubmissionsOpen} />
+    );
+    const text = visibleText(withHtml);
+    expect(text).toContain("Submissions open");
+    expect(text.indexOf("Registration closes")).toBeLessThan(
+      text.indexOf("Submissions open")
+    );
+    expect(text.indexOf("Submissions open")).toBeLessThan(
+      text.indexOf("Last day to send entries")
+    );
+  });
+});

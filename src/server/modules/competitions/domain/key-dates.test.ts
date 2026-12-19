@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { keyDateProblems, orderedKeyDates, type KeyDates } from "./key-dates";
+import {
+  keyDateAllowsSameInstant,
+  keyDateProblems,
+  orderedKeyDates,
+  type KeyDates,
+} from "./key-dates";
 
 const at = (iso: string) => new Date(iso);
 
@@ -12,16 +17,69 @@ const complete: KeyDates = {
 };
 
 describe("keyDateProblems()", () => {
-  it("finds nothing wrong with complete, ordered dates", () => {
+  it("finds nothing wrong with complete, ordered dates without submissions_open", () => {
     expect(keyDateProblems(complete, "both")).toEqual([]);
   });
 
-  it("needs the registration window and the submission deadline", () => {
+  it("needs the registration window and the submission deadline (submissions_open is optional)", () => {
     expect(keyDateProblems({}, "individuals")).toEqual([
       { field: "registration_opens", code: "required" },
       { field: "registration_closes", code: "required" },
       { field: "submissions_close", code: "required" },
     ]);
+  });
+
+  it("allows submissions_open at registration_opens, between open and close, or after registration_closes", () => {
+    for (const submissions_open of [
+      complete.registration_opens,
+      at("2027-01-15T03:30:00Z"),
+      complete.registration_closes,
+      at("2027-02-01T03:30:00Z"),
+    ]) {
+      expect(
+        keyDateProblems({ ...complete, submissions_open }, "both")
+      ).toEqual([]);
+    }
+  });
+
+  it("refuses submissions_open before registration_opens", () => {
+    const dates = {
+      ...complete,
+      submissions_open: at("2026-12-31T18:29:00Z"),
+    };
+    expect(keyDateProblems(dates, "both")).toEqual([
+      {
+        field: "submissions_open",
+        code: "must_follow",
+        other: "registration_opens",
+      },
+    ]);
+    expect(
+      keyDateAllowsSameInstant("submissions_open", "registration_opens")
+    ).toBe(true);
+  });
+
+  it("needs submissions_close to come strictly after submissions_open", () => {
+    for (const submissions_open of [
+      complete.submissions_close,
+      at("2027-02-16T03:30:00Z"),
+    ]) {
+      expect(
+        keyDateProblems({ ...complete, submissions_open }, "both")
+      ).toEqual([
+        {
+          field: "submissions_close",
+          code: "must_follow",
+          other: "submissions_open",
+        },
+      ]);
+    }
+    expect(
+      keyDateAllowsSameInstant("submissions_close", "submissions_open")
+    ).toBe(false);
+    expect(
+      keyDateAllowsSameInstant("submissions_close", "registration_closes")
+    ).toBe(true);
   });
 
   it("needs a school round deadline when institutions take part", () => {
@@ -98,7 +156,7 @@ describe("keyDateProblems()", () => {
 });
 
 describe("orderedKeyDates()", () => {
-  it("lists the dates that are set, in timeline order", () => {
+  it("lists the dates that are set, in chronological order", () => {
     expect(
       orderedKeyDates({
         submissions_close: complete.submissions_close!,
@@ -107,6 +165,48 @@ describe("orderedKeyDates()", () => {
     ).toEqual([
       { kind: "registration_opens", at: complete.registration_opens },
       { kind: "submissions_close", at: complete.submissions_close },
+    ]);
+  });
+
+  it("orders submissions_open chronologically relative to registration_closes, breaking ties by kind order", () => {
+    const afterRegClose = at("2027-02-05T03:30:00Z");
+    expect(
+      orderedKeyDates({ ...complete, submissions_open: afterRegClose }).map(
+        (d) => d.kind
+      )
+    ).toEqual([
+      "registration_opens",
+      "registration_closes",
+      "submissions_open",
+      "submissions_close",
+      "school_round_closes",
+    ]);
+
+    const beforeRegClose = at("2027-01-10T03:30:00Z");
+    expect(
+      orderedKeyDates({ ...complete, submissions_open: beforeRegClose }).map(
+        (d) => d.kind
+      )
+    ).toEqual([
+      "registration_opens",
+      "submissions_open",
+      "registration_closes",
+      "submissions_close",
+      "school_round_closes",
+    ]);
+
+    // Tie at registration_opens keeps registration_opens before submissions_open.
+    expect(
+      orderedKeyDates({
+        ...complete,
+        submissions_open: complete.registration_opens,
+      }).map((d) => d.kind)
+    ).toEqual([
+      "registration_opens",
+      "submissions_open",
+      "registration_closes",
+      "submissions_close",
+      "school_round_closes",
     ]);
   });
 });

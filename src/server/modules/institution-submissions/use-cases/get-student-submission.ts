@@ -19,10 +19,12 @@ import { authorize } from "../../../access/can";
 import {
   entry,
   entryFile,
+  fileProcessing,
   participantProfile,
   registration,
 } from "../../../db/schema";
 import { invalidInput, type InvalidInput } from "../../../input";
+import type { FileProcessingErrorCode } from "../../../ports/media";
 import { sanitizeEssayBody, type EssayBody } from "../../../rich-text/essay";
 import type { UseCaseContext } from "../../../use-cases";
 import type { Discipline } from "../../competitions/domain/vocabulary";
@@ -51,7 +53,10 @@ export type StudentSubmission = {
   reference: string;
   institutionName: string;
   competitionName: string;
+  opensAt: Date | null;
   closesAt: Date | null;
+  /** Minimum short edge (pixels) required for artwork images; 0 when disabled. */
+  minArtworkShortEdgePx: number;
   student: {
     registrationId: string;
     name: string;
@@ -96,6 +101,8 @@ export type StudentSubmission = {
       EntryFileStatus,
       "pending" | "processing" | "rejected" | "failed"
     > | null;
+    /** Why the newest upload failed, when its media job said. */
+    latestProblem: FileProcessingErrorCode | null;
   } | null;
   /** The upload the coordinator can make now; null when `hold` says why not. */
   upload: {
@@ -174,8 +181,15 @@ export async function getStudentSubmission(
   if (!student?.registrationNumber) return { ok: false, error: "not_found" };
 
   const newest = ctx.db
-    .select({ status: entryFile.status })
+    .select({
+      status: entryFile.status,
+      problem: fileProcessing.errorCode,
+    })
     .from(entryFile)
+    .leftJoin(
+      fileProcessing,
+      eq(fileProcessing.fileAssetId, entryFile.fileAssetId)
+    )
     .where(eq(entryFile.entryId, entry.id))
     .orderBy(desc(entryFile.attemptNumber))
     .limit(1)
@@ -195,6 +209,7 @@ export async function getStudentSubmission(
       liveEssay: entryFile.essayBody,
       liveWordCount: entryFile.wordCount,
       newestStatus: newest.status,
+      newestProblem: newest.problem,
     })
     .from(entry)
     .leftJoin(
@@ -279,12 +294,18 @@ export async function getStudentSubmission(
             ? "discipline_not_offered"
             : null;
 
+  const minArtworkShortEdgePx = await ctx.settings.get(
+    "entries.minArtworkShortEdgePx"
+  );
+
   return {
     ok: true,
     reference: scope.reference,
     institutionName: scope.institutionName,
     competitionName: scope.competition.name,
+    opensAt: window?.opensAt ?? null,
     closesAt: correction?.dueAt ?? window?.closesAt ?? null,
+    minArtworkShortEdgePx,
     student: {
       registrationId: student.registrationId,
       name: student.name,
@@ -318,6 +339,10 @@ export async function getStudentSubmission(
           latestUpload: row.newestStatus
             ? (LATEST[row.newestStatus] ?? null)
             : null,
+          latestProblem:
+            row.newestStatus === "failed"
+              ? ((row.newestProblem as FileProcessingErrorCode | null) ?? null)
+              : null,
         }
       : null,
     upload: hold

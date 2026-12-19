@@ -33,11 +33,34 @@ import type { SniffedImageType } from "../modules/files/domain/image-type";
 import type { VideoProbe } from "../modules/files/domain/video-probe";
 import type { SniffedVideoType } from "../modules/files/domain/video-sniff";
 
+export type SanitizedImageContentType =
+  | "image/jpeg"
+  | "image/png"
+  | "image/webp";
+
+export type SanitizedOriginal = {
+  /** Re-encoded original with orientation baked in and all metadata stripped. */
+  bytes: Uint8Array;
+  /** Stored MIME type of `bytes` (HEIC/HEIF originals are encoded as JPEG). */
+  contentType: SanitizedImageContentType;
+};
+
 export type MediaInput = {
   /** The whole original, as uploaded. */
   bytes: Uint8Array;
   /** The derived copies to make, each once. */
   kinds: readonly DerivativeKind[];
+  /**
+   * When true, also return an auto-oriented, metadata-stripped re-encoding
+   * of the original so the private stored object holds no EXIF/IPTC/XMP/GPS.
+   */
+  stripOriginal?: boolean;
+  /**
+   * When positive, refuse images whose upright short edge
+   * (`Math.min(width, height)`) is below this many pixels with
+   * `resolution_too_low`.
+   */
+  minShortEdgePx?: number;
 };
 
 export type MediaDerivative = PlannedDerivative & { bytes: Uint8Array };
@@ -53,6 +76,8 @@ export type MediaResult = {
   source: PixelSize & { orientation?: number };
   /** One per kind asked for, in that order. */
   derivatives: MediaDerivative[];
+  /** Present when `stripOriginal` was requested. */
+  sanitizedOriginal?: SanitizedOriginal;
 };
 
 export type VideoInput = {
@@ -139,6 +164,8 @@ export type MediaErrorCode =
   | "media_decode_failed"
   /** More pixels than the processor will decode (a decompression bomb). */
   | "image_too_large"
+  /** Image short edge is below the configured minimum pixel resolution. */
+  | "resolution_too_low"
   /** The media process ran past its deadline. */
   | "media_timeout"
   /** A video longer than its limit, as ffprobe measures it.*/
@@ -152,6 +179,7 @@ export const MEDIA_ERROR_CODES = [
   "unsupported_type",
   "media_decode_failed",
   "image_too_large",
+  "resolution_too_low",
   "media_timeout",
   "video_too_long",
   "no_video_stream",
@@ -172,6 +200,7 @@ const MEDIA_ERROR_MESSAGES: Record<MediaErrorCode, string> = {
   unsupported_type: "The file is not a type the platform processes",
   media_decode_failed: "The file could not be decoded",
   image_too_large: "The image has more pixels than the platform processes",
+  resolution_too_low: "The image resolution is below the required minimum",
   media_timeout: "The file took too long to process",
   video_too_long: "The video is longer than the limit",
   no_video_stream: "The file has no video picture in it",

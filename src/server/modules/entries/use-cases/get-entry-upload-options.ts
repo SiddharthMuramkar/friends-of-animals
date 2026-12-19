@@ -62,7 +62,18 @@ export async function getEntryUploadOptions(
   const window = facts.competition.window;
   if (!window) return { ok: false, error: "submission_not_open" } as const;
   const decision = decideUpload({ entry: null, window, now: ctx.clock.now() });
-  if (!decision.ok) return { ok: false, error: decision.reason } as const;
+  if (!decision.ok) {
+    return decision.reason === "submission_not_open"
+      ? ({
+          ok: false,
+          error: "submission_not_open",
+          opensAt: window.opensAt,
+        } as const)
+      : ({ ok: false, error: decision.reason } as const);
+  }
+  const minArtworkShortEdgePx = await ctx.settings.get(
+    "entries.minArtworkShortEdgePx"
+  );
 
   return {
     ok: true,
@@ -71,5 +82,6 @@ export async function getEntryUploadOptions(
     participantName: facts.participantName,
     whose,
     closesAt: window.closesAt,
+    minArtworkShortEdgePx,
   } as const;
 }

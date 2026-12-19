@@ -70,7 +70,20 @@ export type EntryUploadRequest = {
 
 export type EntryUploadOutcome =
   | { ok: true; entryCode: string }
-  | { ok: false; error: EntryUploadError };
+  | { ok: false; error: "submission_not_open"; opensAt?: Date }
+  | { ok: false; error: Exclude<EntryUploadError, "submission_not_open"> };
+
+function failureOutcome(
+  answer: Extract<StartAnswer | CompleteAnswer, { ok: false }>
+): Extract<EntryUploadOutcome, { ok: false }> {
+  if (answer.error === "submission_not_open") {
+    const opensAt = "opensAt" in answer ? answer.opensAt : undefined;
+    return opensAt
+      ? { ok: false, error: "submission_not_open", opensAt }
+      : { ok: false, error: "submission_not_open" };
+  }
+  return { ok: false, error: answer.error };
+}
 
 export async function runEntryUpload(
   memory: UploadMemory,
@@ -104,7 +117,7 @@ export async function runEntryUpload(
       memory.attempt = null;
       return { ok: false, error: "unknown" };
     }
-    if (!grant.ok) return { ok: false, error: grant.error };
+    if (!grant.ok) return failureOutcome(grant);
     attempt = { file, grant, uploaded: false };
     memory.attempt = attempt;
   }
@@ -137,5 +150,5 @@ export async function runEntryUpload(
   ) {
     memory.attempt = null;
   }
-  return { ok: false, error: completed.error };
+  return failureOutcome(completed);
 }

@@ -5,7 +5,7 @@
 import { eq } from "drizzle-orm";
 
 import type { Actor } from "@/server/actor";
-import { participantProfile } from "@/server/db/schema";
+import { fileAsset, participantProfile } from "@/server/db/schema";
 import { submittedImage } from "@/server/modules/entries/testing";
 import {
   adultForm,
@@ -90,6 +90,24 @@ export const RAVI = {
   phone: "90000 00888",
   dateOfBirth: "1991-08-23",
 } as const;
+
+/**
+ * The bytes stored now as `fileId`'s original. Media processing replaces a
+ * clean private image with a copy stripped of its metadata, so an export
+ * holds those bytes, not the upload.
+ */
+export async function storedOriginal(
+  h: Harness,
+  fileId: string
+): Promise<Uint8Array> {
+  const [row] = await h.db
+    .select({ bucket: fileAsset.bucket, key: fileAsset.storageKey })
+    .from(fileAsset)
+    .where(eq(fileAsset.id, fileId));
+  if (!row) throw new Error(`no file ${fileId}`);
+  const stream = await h.storage.read(row);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
 
 /** A competition with a fee, open to individuals, taking photographs. */
 export function paidCompetition(h: Harness) {

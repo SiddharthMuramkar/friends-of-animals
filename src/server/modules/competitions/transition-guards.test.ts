@@ -196,6 +196,10 @@ describe("the school-judging guard on the scheduled move", () => {
       expect(emails[0]?.text).toContain(
         "These disciplines have no published rubric yet: Essay."
       );
+      expect(emails[0]?.text).toContain(
+        `/admin/competitions/${competitionId}/rubrics`
+      );
+      expect(emails[0]?.text).not.toMatch(/\{\{|\}\}/);
       const inbox = await h.as(manager.actor).listInbox();
       expect(inbox).toEqual([
         expect.objectContaining({

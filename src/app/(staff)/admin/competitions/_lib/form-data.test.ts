@@ -39,6 +39,7 @@ describe("fieldsFromForm", () => {
         ["physicalArtworkTopN", "4"],
         ["publicDisplay", "on"],
         ["keyDates.registration_opens", "2027-01-15T10:00"],
+        ["keyDates.submissions_open", "2027-01-20T09:00"],
         ["keyDates.registration_closes", ""],
       ])
     );
@@ -69,7 +70,10 @@ describe("fieldsFromForm", () => {
       physicalArtwork: { kind: "top_n", count: 4 },
       publicDisplay: true,
       auctionPermitted: false,
-      keyDates: { registration_opens: "2027-01-15T10:00" },
+      keyDates: {
+        registration_opens: "2027-01-15T10:00",
+        submissions_open: "2027-01-20T09:00",
+      },
     });
   });
 

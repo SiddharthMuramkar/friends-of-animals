@@ -56,7 +56,38 @@
       "release_exists": "A release already exists for this competition.",
       "second_staff_required": "A different staff member must approve the release.",
       "release_not_reviewable": "This release can no longer be reviewed.",
-      "release_changed": "The release has changed. Reject it and prepare another."
+      "release_changed": "The release has changed. Reject it and prepare another.",
+      "prize_updated": "Prize fulfillment updated.",
+      "release_not_published": "Prize fulfillment can only be updated once results are published."
+    },
+    "prizeFulfillment": {
+      "heading": "Prize dispatch and delivery",
+      "help": "Track each winner's prize from preparation through dispatch and delivery. Courier references and notes stay private to staff.",
+      "summaryLabel": "Prize fulfillment summary",
+      "filterLabel": "Filter by prize status",
+      "filterAll": "All ({count})",
+      "filterStatus": "{status} ({count})",
+      "noMatchingAwards": "No recognition lines match this prize status filter.",
+      "showAll": "Show all recognition lines",
+      "status": {
+        "pending": "Pending",
+        "dispatched": "Dispatched",
+        "delivered": "Delivered",
+        "not_applicable": "Not applicable"
+      },
+      "dispatchedAt": "Dispatched: {at}",
+      "deliveredAt": "Delivered: {at}",
+      "trackingReference": "Tracking reference: {reference}",
+      "note": "Fulfillment note: {note}",
+      "manage": "Update prize status",
+      "formLabel": "Update prize fulfillment for {entryCode}",
+      "statusLabel": "Prize status (Required)",
+      "selectStatus": "Choose a status",
+      "trackingLabel": "Courier or tracking reference",
+      "trackingHint": "Optional. Up to 200 characters. Visible to staff only.",
+      "noteLabel": "Dispatch or delivery note",
+      "noteHint": "Optional. Up to 500 characters. Visible to staff only.",
+      "save": "Save prize status"
     },
     "disciplines": {
       "drawing": "Drawing",

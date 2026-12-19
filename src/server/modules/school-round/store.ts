@@ -14,6 +14,7 @@ import {
   competitionCategory,
   entry,
   entryFile,
+  fileProcessing,
   institutionRegistration,
   participantProfile,
   registration,
@@ -25,6 +26,7 @@ import {
 } from "../../db/schema";
 import { monotonicUuidv7 } from "../../ids";
 import type { Clock } from "../../ports/clock";
+import type { FileProcessingErrorCode } from "../../ports/media";
 import { sanitizeEssayBody, type EssayBody } from "../../rich-text/essay";
 import type { Discipline } from "../competitions/domain/vocabulary";
 import type { EntryFileStatus, EntryStatus } from "../entries/domain/status";
@@ -107,9 +109,9 @@ export type RoundEntry = {
 };
 
 /**
- * Every entry of the institution registration's students, in any status,
- * by student name. With `lock`, the entries
- * are locked until the transaction ends.
+ * Every entry of the institution registration's confirmed students, in any
+ * status, by student name. With `lock`, the entries are locked until the
+ * transaction ends.
  */
 export async function loadRoundEntries(
   db: AppDb,
@@ -149,7 +151,8 @@ export async function loadRoundEntries(
     .where(
       and(
         eq(registration.institutionRegistrationId, institutionRegistrationId),
-        eq(registration.route, "institution")
+        eq(registration.route, "institution"),
+        eq(registration.status, "confirmed")
       )
     )
     .orderBy(asc(participantProfile.fullName), asc(entry.code));
@@ -185,7 +188,14 @@ export async function loadPicks(
       categoryId: schoolRoundPick.categoryId,
     })
     .from(schoolRoundPick)
-    .where(eq(schoolRoundPick.roundId, roundId))
+    .innerJoin(entry, eq(entry.id, schoolRoundPick.entryId))
+    .innerJoin(registration, eq(registration.id, entry.registrationId))
+    .where(
+      and(
+        eq(schoolRoundPick.roundId, roundId),
+        eq(registration.status, "confirmed")
+      )
+    )
     .orderBy(
       asc(schoolRoundPick.categoryId),
       asc(schoolRoundPick.position),
@@ -238,6 +248,8 @@ export type RoundStudent = {
     status: EntryStatus;
     /** The latest upload's state; null if it has none. */
     upload: UploadState | null;
+    /** Why the latest upload failed, when its media job said. */
+    latestProblem?: FileProcessingErrorCode | null;
     /** One of its uploads is live: it can go on to FOA. */
     hasLiveFile: boolean;
     /** Its school position, if its pick has one. */
@@ -310,8 +322,13 @@ export async function loadRoundStudents(
             kind: entryFile.kind,
             essayBody: entryFile.essayBody,
             wordCount: entryFile.wordCount,
+            problem: fileProcessing.errorCode,
           })
           .from(entryFile)
+          .leftJoin(
+            fileProcessing,
+            eq(fileProcessing.fileAssetId, entryFile.fileAssetId)
+          )
           .where(inArray(entryFile.entryId, entryIds))
           .orderBy(asc(entryFile.attemptNumber));
   const categories = students[0]
@@ -346,6 +363,10 @@ export async function loadRoundStudents(
               discipline: row.discipline,
               status: row.status,
               upload: latest ? UPLOAD_STATE[latest.status] : null,
+              latestProblem:
+                latest?.status === "failed"
+                  ? ((latest.problem as FileProcessingErrorCode | null) ?? null)
+                  : null,
               hasLiveFile: live !== undefined,
               position: row.position,
               essay:

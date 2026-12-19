@@ -11,6 +11,7 @@ export const RESULTS_POLICY = {
   "results.prepare": role("competition_manager"),
   "results.approve": stepUp(reviewers),
   "results.reject": reviewers,
+  "results.update_prize_fulfillment": reviewers,
   "results.publish": system("worker"),
   "results.list_mine": signedIn,
   "results.public_read": (subject) => ({

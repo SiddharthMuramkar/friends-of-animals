@@ -32,6 +32,9 @@ export const roundResult = pgTable(
     scoreNumerator: text("score_numerator").notNull(),
     scoreDenominator: text("score_denominator").notNull(),
     sheetsCounted: integer("sheets_counted").notNull(),
+    auctionRecommendations: integer("auction_recommendations")
+      .notNull()
+      .default(0),
     decidedBy: jsonb("decided_by").$type<DecidedBy>(),
     outcome: roundOutcome().notNull().default("none"),
     awardPosition: integer("award_position"),
@@ -46,6 +49,10 @@ export const roundResult = pgTable(
       foreignColumns: [roundEntry.roundId, roundEntry.entryId],
     }).onDelete("cascade"),
     check("round_result_rank", sql`${t.rank} > 0 AND ${t.sheetsCounted} > 0`),
+    check(
+      "round_result_auction_recommendations",
+      sql`${t.auctionRecommendations} >= 0 AND ${t.auctionRecommendations} <= ${t.sheetsCounted}`
+    ),
     check(
       "round_result_fraction",
       sql`${t.scoreNumerator} ~ '^[0-9]+$' AND ${t.scoreDenominator} ~ '^[1-9][0-9]*$'`

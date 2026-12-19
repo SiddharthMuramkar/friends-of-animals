@@ -36,12 +36,14 @@ export type ScoreSheet = {
   /** By criterion id. A criterion never scored has no entry. */
   scores: Readonly<Record<string, CriterionScore>>;
   comment: { text: string; changedAtVersion: number };
+  recommendForAuction: { value: boolean; changedAtVersion: number };
 };
 
 export const EMPTY_SCORE_SHEET: ScoreSheet = {
   version: 0,
   scores: {},
   comment: { text: "", changedAtVersion: 0 },
+  recommendForAuction: { value: false, changedAtVersion: 0 },
 };
 
 /** The longest comment a judge can leave. A default, not an FOA rule. */
@@ -55,6 +57,7 @@ export const scoreSheetPatchSchema = z.strictObject({
   baseVersion: z.int().min(0),
   scores: z.record(z.string().min(1).max(64), z.number().nullable()).optional(),
   comment: z.string().optional(),
+  recommendForAuction: z.boolean().optional(),
 });
 
 export type ScoreSheetPatch = z.infer<typeof scoreSheetPatchSchema>;
@@ -68,7 +71,8 @@ export type ScoreProblem =
 
 export type ScoreConflict =
   | { field: "score"; criterionId: string; current: number | null }
-  | { field: "comment"; current: string };
+  | { field: "comment"; current: string }
+  | { field: "recommendForAuction"; current: boolean };
 
 export type ScoringProgress = "not_started" | "in_progress" | "complete";
 
@@ -133,6 +137,7 @@ export function applyScoreSheetPatch(
   const nextVersion = sheet.version + 1;
   const scores: Record<string, CriterionScore> = { ...sheet.scores };
   let comment = sheet.comment;
+  let recommendForAuction = sheet.recommendForAuction;
   const conflicts: ScoreConflict[] = [];
   let changed = false;
 
@@ -157,8 +162,26 @@ export function applyScoreSheetPatch(
     }
   }
 
+  if (
+    patch.recommendForAuction !== undefined &&
+    patch.recommendForAuction !== sheet.recommendForAuction.value
+  ) {
+    if (sheet.recommendForAuction.changedAtVersion > patch.baseVersion) {
+      conflicts.push({
+        field: "recommendForAuction",
+        current: sheet.recommendForAuction.value,
+      });
+    } else {
+      recommendForAuction = {
+        value: patch.recommendForAuction,
+        changedAtVersion: nextVersion,
+      };
+      changed = true;
+    }
+  }
+
   const next: ScoreSheet = changed
-    ? { version: nextVersion, scores, comment }
+    ? { version: nextVersion, scores, comment, recommendForAuction }
     : sheet;
   return {
     ok: true,
@@ -188,7 +211,11 @@ export function scoringProgress(
   if (!sheet) return "not_started";
   if (isSheetComplete(rubric, sheet)) return "complete";
   const anyScore = rubric.some((criterion) => hasScore(sheet, criterion.id));
-  return anyScore || sheet.comment.text !== "" ? "in_progress" : "not_started";
+  return anyScore ||
+    sheet.comment.text !== "" ||
+    sheet.recommendForAuction.value
+    ? "in_progress"
+    : "not_started";
 }
 
 function hasScore(sheet: ScoreSheet, criterionId: string): boolean {

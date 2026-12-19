@@ -424,6 +424,28 @@ describe("fromPublic", () => {
     expect(ageRange(view.ageGroups)).toEqual({ min: 5, max: 12 });
   });
 
+  it("maps optional submissions_open onto submissionsOpen and surfaces it as nextKeyDate when upcoming", () => {
+    const view = fromPublic({
+      ...published,
+      keyDates: [
+        { kind: "registration_opens", at: new Date("2026-12-01T03:30:00Z") },
+        { kind: "submissions_open", at: new Date("2026-12-20T03:30:00Z") },
+        { kind: "registration_closes", at: new Date("2027-01-15T18:29:00Z") },
+        { kind: "submissions_close", at: new Date("2027-02-05T11:30:00Z") },
+      ],
+    });
+    expect(view.keyDates[1]).toEqual({
+      kind: "submissionsOpen",
+      at: "2026-12-20T03:30:00.000Z",
+    });
+    expect(
+      nextKeyDate(view.keyDates, new Date("2026-12-10T00:00:00Z"))
+    ).toEqual({
+      kind: "submissionsOpen",
+      at: "2026-12-20T03:30:00.000Z",
+    });
+  });
+
   it("keeps a cancelled competition listed, labelled cancelled, with nothing to register for", () => {
     const view = fromPublic({ ...published, status: "cancelled" });
     expect(view.status).toBe("CANCELLED");

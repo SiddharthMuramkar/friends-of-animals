@@ -3,8 +3,10 @@ import { ButtonLink } from "@/components/site/button-link";
 import { studentSubmissionPath } from "@/lib/app-routes";
 import { SectionHeading } from "@/components/site/heading";
 import { EntryStatusChip } from "@/app/(workspace)/participant/entries/_components/entry-status";
+import { formatEntryProblem } from "@/app/(workspace)/participant/entries/_lib/problem-message";
 import { typeNameKeys } from "@/app/(workspace)/account/files/_lib/upload";
 import { productionDeps } from "@/server/deps";
+import type { Settings } from "@/server/ports/settings";
 import {
   canSubmitDiscipline,
   entryFileRefusal,
@@ -56,18 +58,28 @@ export async function ShortlistOnlyStudents({
   round,
   institutionId,
   capabilities,
+  minArtworkShortEdgePx,
 }: {
   round: SchoolRoundView;
   institutionId: string;
-  capabilities?: Parameters<typeof entryFileRefusal>[0];
+  capabilities?: Parameters<typeof entryFileRefusal>[0] & {
+    settings?: Pick<Settings, "get">;
+  };
+  minArtworkShortEdgePx?: number;
 }) {
-  const [t, discipline, files, format] = await Promise.all([
+  const [t, entries, discipline, files, format] = await Promise.all([
     getTranslations("schoolRound.shortlistOnly"),
+    getTranslations("entries"),
     getTranslations("schoolRound.discipline"),
     getTranslations("files.types"),
     getFormatter(),
   ]);
   const caps = capabilities ?? productionDeps();
+  const minPx =
+    minArtworkShortEdgePx ??
+    (caps.settings
+      ? await caps.settings.get("entries.minArtworkShortEdgePx")
+      : 0);
   const allowEssayDocument = !entryFileRefusal(caps, "entry_document");
   const maxWords = format.number(DEFAULT_ESSAY_RULE.maxWords);
   const labels: Omit<ShortlistedLabels, "heading" | "submit"> = {
@@ -136,13 +148,15 @@ export async function ShortlistOnlyStudents({
                 rule,
                 label: discipline(value),
                 hint:
-                  rule.maxDurationMs === undefined
-                    ? t("limit", { types, size })
-                    : t("limitWithLength", {
+                  rule.maxDurationMs !== undefined
+                    ? t("limitWithLength", {
                         types,
                         size,
                         minutes: format.number(rule.maxDurationMs / 60_000),
-                      }),
+                      })
+                    : rule.kind === "image" && minPx > 0
+                      ? t("limitWithResolution", { types, size, minPx })
+                      : t("limit", { types, size }),
               },
             ];
           });
@@ -179,6 +193,11 @@ export async function ShortlistOnlyStudents({
                   ) : entry.upload ? (
                     <p className="mt-2 text-ink-muted">
                       {t(`upload.${entry.upload}`)}
+                    </p>
+                  ) : null}
+                  {entry.upload === "failed" && entry.latestProblem ? (
+                    <p className="mt-2 text-ink">
+                      {formatEntryProblem(entries, entry.latestProblem, minPx)}
                     </p>
                   ) : null}
                 </>

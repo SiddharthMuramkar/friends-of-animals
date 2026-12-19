@@ -7,8 +7,10 @@ import {
 } from "@/server/modules/entries/domain/upload-rules";
 import { confirmedAdult, PDF } from "@/server/modules/entries/testing";
 import { createHarness } from "@/test/harness";
+import { renderHtml, visibleText } from "@/test/render";
 
 import type { EntryUploadSteps } from "../_lib/upload-flow";
+import { EntryUpload } from "./entry-upload";
 import {
   EntryUploadForm,
   sendEntrySubmission,
@@ -17,6 +19,8 @@ import {
   type FormError,
   type UploadLabels,
 } from "./entry-upload-form";
+
+vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 
 const emptyErrors = new Proxy({} as Record<FormError, string>, {
   get: (_target, prop) => String(prop),
@@ -152,6 +156,37 @@ describe("<EntryUploadForm> essay statement field", () => {
   });
 });
 
+describe("<EntryUpload> artwork resolution hint", () => {
+  it("shows the minimum pixel requirement in the file hint only when enabled", async () => {
+    const h = await createHarness();
+    const disabledHtml = await renderHtml(
+      <EntryUpload
+        registrationId="0190f5a2-0000-7000-8000-000000000001"
+        options={[{ value: "drawing", rule: DEFAULT_IMAGE_RULE }]}
+        mode="submit"
+        minArtworkShortEdgePx={0}
+        capabilities={h.deps}
+      />
+    );
+    expect(visibleText(disabledHtml)).not.toContain(
+      "pixels on the shorter side"
+    );
+
+    const enabledHtml = await renderHtml(
+      <EntryUpload
+        registrationId="0190f5a2-0000-7000-8000-000000000001"
+        options={[{ value: "drawing", rule: DEFAULT_IMAGE_RULE }]}
+        mode="retry"
+        minArtworkShortEdgePx={600}
+        capabilities={h.deps}
+      />
+    );
+    const enabledText = visibleText(enabledHtml);
+    expect(enabledText).toContain("At least 600 pixels on the shorter side.");
+    expect(enabledText).toContain("Upload another image");
+  });
+});
+
 describe("sendEntrySubmission for essays", () => {
   it("submits the optional statement for a typed essay instead of forcing an empty string", async () => {
     const h = await createHarness();
@@ -244,5 +279,40 @@ describe("sendEntrySubmission for essays", () => {
         statement: "Written by hand and scanned as a PDF.",
       })
     );
+  });
+
+  it("returns opensAt when submitting a typed essay before submissions_open", async () => {
+    const opensAt = new Date("2027-02-01T04:30:00.000Z");
+    const data = new FormData();
+    data.set("title", "Water bowls on our lane");
+    data.set("description", "A short essay about street dogs.");
+    const submitEssay = vi.fn<EntrySubmitDeps["submitEssay"]>(async () => ({
+      ok: false,
+      error: "submission_not_open",
+      opensAt,
+    }));
+
+    const outcome = await sendEntrySubmission(
+      {
+        registrationId: "0190f5a2-0000-7000-8000-000000000001",
+        discipline: "essay",
+        typing: true,
+        data,
+        essayText: "Kindness starts on our street.",
+        rule: DEFAULT_DOCUMENT_RULE,
+        durationMs: null,
+        upload: { attempt: null },
+      },
+      {
+        submitEssay,
+        upload: { start: vi.fn(), put: vi.fn(), complete: vi.fn() },
+      }
+    );
+
+    expect(outcome).toEqual({
+      ok: false,
+      error: "submission_not_open",
+      opensAt,
+    });
   });
 });

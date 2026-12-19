@@ -23,17 +23,21 @@ import type { Actor } from "../../../actor";
 import { recordAudit } from "../../../audit/record";
 import type { AppDb } from "../../../db/app-db";
 import {
+  entry,
   paymentBatch,
   paymentBatchItem,
   paymentReviewCase,
   refund,
   refundItem,
   registration,
+  schoolRound,
+  schoolRoundPick,
   type PaymentBatchRow,
   type RefundRow,
 } from "../../../db/schema";
 import type { Clock } from "../../../ports/clock";
 import { canTransition } from "../../registration/domain/registration-status";
+import { EDITABLE_SCHOOL_ROUND_STATUSES } from "../../school-round/domain/status";
 import { characterCount } from "../domain/review-case";
 import {
   allocateRefundItems,
@@ -373,6 +377,24 @@ export async function refundRegistrations(
       .update(registration)
       .set({ status: "refunded", updatedAt: at })
       .where(inArray(registration.id, moving));
+    // Free any rank slot held by a refunded student in an editable round
+    // while keeping finished rounds' historical picks intact.
+    const refundedEntries = tx
+      .select({ id: entry.id })
+      .from(entry)
+      .where(inArray(entry.registrationId, moving));
+    const editableRounds = tx
+      .select({ id: schoolRound.id })
+      .from(schoolRound)
+      .where(inArray(schoolRound.status, [...EDITABLE_SCHOOL_ROUND_STATUSES]));
+    await tx
+      .delete(schoolRoundPick)
+      .where(
+        and(
+          inArray(schoolRoundPick.entryId, refundedEntries),
+          inArray(schoolRoundPick.roundId, editableRounds)
+        )
+      );
   }
   return moving;
 }

@@ -20,6 +20,7 @@ import {
 import { createHarness } from "@/test/harness";
 
 import { collectSubjectData } from "./collect";
+import { storedOriginal } from "./testing";
 
 describe("school submission subject export", () => {
   it("contains the child's own coordinator-uploaded work without a classmate's work or uploader identity", async () => {
@@ -40,7 +41,8 @@ describe("school submission subject export", () => {
         .from(entryFile)
         .innerJoin(entry, eq(entryFile.entryId, entry.id))
         .where(eq(entry.code, code));
-      return row!.id;
+      if (!row?.id) throw new Error(`no file for ${code}`);
+      return row.id;
     };
     const ownFile = await fileFor(codes[0]!);
     const otherFile = await fileFor(codes[1]!);
@@ -57,7 +59,10 @@ describe("school submission subject export", () => {
       "owner_user_id"
     );
     expect(result.document.files.map((file) => file.id)).toEqual([ownFile]);
-    expect(result.files.map((file) => file.bytes)).toEqual([PHOTO]);
+    expect(result.files.map((file) => file.bytes)).toEqual([
+      await storedOriginal(h, ownFile),
+    ]);
+    expect(result.files[0]!.bytes).not.toEqual(PHOTO);
     expect(JSON.stringify(result.document)).not.toContain(otherFile);
   });
 

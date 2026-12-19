@@ -28,6 +28,12 @@ export const scoreSheet = pgTable(
     judgeUserId: uuid("judge_user_id").notNull(),
     comment: text().notNull().default(""),
     commentVersion: integer("comment_version").notNull().default(0),
+    recommendForAuction: boolean("recommend_for_auction")
+      .notNull()
+      .default(false),
+    recommendForAuctionVersion: integer("recommend_for_auction_version")
+      .notNull()
+      .default(0),
     complete: boolean().notNull().default(false),
     version: integer().notNull().default(0),
     /** The first completion, retained if a subsequent save clears a score. */
@@ -52,6 +58,10 @@ export const scoreSheet = pgTable(
     check(
       "score_sheet_version",
       sql`${t.version} >= 0 AND ${t.commentVersion} BETWEEN 0 AND ${t.version}`
+    ),
+    check(
+      "score_sheet_recommend_version",
+      sql`${t.recommendForAuctionVersion} BETWEEN 0 AND ${t.version}`
     ),
     check("score_sheet_comment_length", sql`char_length(${t.comment}) <= 2000`),
     check(
