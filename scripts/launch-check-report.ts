@@ -24,6 +24,7 @@ import {
   messageTemplate,
   setting,
 } from "../src/server/db/schema";
+import { signupAccessMode } from "../src/server/identity/signup-eligibility";
 import {
   LEGAL_REVIEW_PAGES,
   legalReviewDocument,
@@ -39,6 +40,11 @@ import {
 import { factsKind } from "../src/server/modules/cms/kinds/facts";
 import { revisionBodyOf } from "../src/server/modules/cms/repository";
 import { offeredRoutes } from "../src/server/modules/competitions/domain/fees";
+import { childRouteActive } from "../src/server/modules/consent/child-route-settings";
+import {
+  INDIVIDUAL_CHILD_ROUTE,
+  SCHOOL_CHILD_ROUTE,
+} from "../src/server/modules/consent/domain/child-route-settings";
 import {
   isClamavAutoRefreshEnabled,
   readClamavRefreshSettings,
@@ -422,8 +428,13 @@ async function checkSmsDltTemplates(
   const smsProviderBlocked =
     smsEnabled && presence(env, "MSG91_AUTH_KEY") === "missing";
 
-  const ok = rows.length > 0 && missingDlt.length === 0 && !smsProviderBlocked;
+  const ok = smsEnabled
+    ? rows.length > 0 && missingDlt.length === 0 && !smsProviderBlocked
+    : true;
   const parts: string[] = [];
+  if (!smsEnabled) {
+    parts.push("sms.enabled=false (non-blocking)");
+  }
   if (rows.length === 0) {
     parts.push("no SMS templates found");
   } else if (missingDlt.length === 0) {
@@ -435,6 +446,9 @@ async function checkSmsDltTemplates(
   }
   if (smsProviderBlocked) {
     parts.push("sms.enabled is on but MSG91_AUTH_KEY is missing");
+  }
+  if (!smsEnabled && (rows.length === 0 || missingDlt.length > 0)) {
+    parts.push("required before enabling sms.enabled");
   }
 
   return {
@@ -844,6 +858,11 @@ function collectLaunchSwitches(
     stepsLabel: string;
     caps: ReadonlySet<FileCapability>;
     publicAssetStatus: PublicAssetUrlStatus;
+  },
+  effective: {
+    signupMode: string;
+    schoolChildRouteActive: boolean;
+    individualChildRouteActive: boolean;
   }
 ): Record<string, string | boolean> {
   const switches: Record<string, string | boolean> = {};
@@ -854,6 +873,11 @@ function collectLaunchSwitches(
         ? resolved.value
         : String(resolved.value);
   }
+  switches["auth.signupMode.effective"] = effective.signupMode;
+  switches["children.schoolConsentEnabled.effective"] =
+    effective.schoolChildRouteActive;
+  switches["children.individualEnabled.effective"] =
+    effective.individualChildRouteActive;
 
   switches["FILE_PROCESSING"] = files.stepsLabel;
   for (const cap of ALL_CAPABILITIES) {
@@ -895,14 +919,25 @@ export async function runLaunchCheck({
     "production"
   ).value;
 
-  const [legalReviews, siteFacts, competitionFees, smsDlt, sandboxSnapshots] =
-    await Promise.all([
-      checkLegalReviews(db),
-      checkSiteFacts(db, settingsMap),
-      checkCompetitionFees(db),
-      checkSmsDltTemplates(db, env, smsEnabled),
-      checkSandboxSnapshots(db, env, now),
-    ]);
+  const [
+    legalReviews,
+    siteFacts,
+    competitionFees,
+    smsDlt,
+    sandboxSnapshots,
+    effectiveSignupMode,
+    schoolChildRouteActive,
+    individualChildRouteActive,
+  ] = await Promise.all([
+    checkLegalReviews(db),
+    checkSiteFacts(db, settingsMap),
+    checkCompetitionFees(db),
+    checkSmsDltTemplates(db, env, smsEnabled),
+    checkSandboxSnapshots(db, env, now),
+    signupAccessMode(db, { appEnv: "production", now }),
+    childRouteActive(db, "production", SCHOOL_CHILD_ROUTE),
+    childRouteActive(db, "production", INDIVIDUAL_CHILD_ROUTE),
+  ]);
 
   const facilityAddress = checkFacilityAddress(settingsMap);
   const {
@@ -937,7 +972,12 @@ export async function runLaunchCheck({
       hasCustomFrom,
       ready: emailReady,
     },
-    fileProcessing
+    fileProcessing,
+    {
+      signupMode: effectiveSignupMode,
+      schoolChildRouteActive,
+      individualChildRouteActive,
+    }
   );
 
   return {

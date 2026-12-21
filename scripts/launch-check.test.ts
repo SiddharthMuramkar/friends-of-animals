@@ -15,6 +15,7 @@ import {
 } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import type { LegalReviewPage } from "@/server/modules/cms/domain/legal-review";
+import { publishNextVersion } from "@/server/modules/consent/testing";
 import { createHarness, type Harness } from "@/test/harness";
 
 import { formatLaunchCheckReport, runLaunchCheck } from "./launch-check-report";
@@ -228,7 +229,14 @@ describe("runLaunchCheck", () => {
     );
     expect(byId.get("facility_address")?.ok).toBe(false);
     expect(byId.get("facility_address")?.detail).toContain("missing");
-    expect(byId.get("sms_dlt_templates")?.ok).toBe(false);
+    expect(byId.get("sms_dlt_templates")?.ok).toBe(true);
+    expect(byId.get("sms_dlt_templates")?.detail).toContain(
+      "sms.enabled=false (non-blocking)"
+    );
+    expect(byId.get("sms_dlt_templates")?.detail).toContain("missing DLT ID");
+    expect(byId.get("sms_dlt_templates")?.detail).toContain(
+      "required before enabling sms.enabled"
+    );
     expect(byId.get("email_provider")?.ok).toBe(false);
     expect(byId.get("sandbox_snapshots")?.ok).toBe(false);
     expect(byId.get("offsite_backup")?.ok).toBe(true);
@@ -237,8 +245,13 @@ describe("runLaunchCheck", () => {
 
     // Current values of launch switches are always reported.
     expect(report.switches["auth.signupMode"]).toBe("listed");
+    expect(report.switches["auth.signupMode.effective"]).toBe("closed");
     expect(report.switches["children.schoolConsentEnabled"]).toBe(false);
+    expect(report.switches["children.schoolConsentEnabled.effective"]).toBe(
+      false
+    );
     expect(report.switches["children.individualEnabled"]).toBe(false);
+    expect(report.switches["children.individualEnabled.effective"]).toBe(false);
     expect(report.switches["sms.enabled"]).toBe(false);
     expect(report.switches["contact.formEnabled"]).toBe(false);
     expect(report.switches).not.toHaveProperty("contact.route");
@@ -256,6 +269,155 @@ describe("runLaunchCheck", () => {
     expect(text).toContain("auth.signupMode");
     expect(text).toContain("contact.formEnabled");
     expect(text).toContain("missing");
+  });
+
+  it("blocks missing SMS DLT IDs and MSG91_AUTH_KEY when sms.enabled is true", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    const now = h.clock.now();
+
+    await h.db
+      .insert(setting)
+      .values({ key: "sms.enabled", value: true, updatedAt: now })
+      .onConflictDoUpdate({
+        target: setting.key,
+        set: { value: true, updatedAt: now },
+      });
+
+    // Missing MSG91_AUTH_KEY blocks when sms.enabled=true.
+    const missingKey = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(missingKey.ok).toBe(false);
+    expect(
+      missingKey.checks.find((c) => c.id === "sms_dlt_templates")?.ok
+    ).toBe(false);
+    expect(
+      missingKey.checks.find((c) => c.id === "sms_dlt_templates")?.detail
+    ).toContain("MSG91_AUTH_KEY is missing");
+
+    // Clear one DLT template ID while MSG91_AUTH_KEY is set: still blocks.
+    const [smsRow] = await h.db
+      .select({ id: messageTemplate.id })
+      .from(messageTemplate)
+      .where(eq(messageTemplate.channel, "sms"))
+      .limit(1);
+    if (!smsRow) throw new Error("Expected at least one seeded SMS template");
+    await h.db
+      .update(messageTemplate)
+      .set({ dltTemplateId: null })
+      .where(eq(messageTemplate.id, smsRow.id));
+
+    const missingDlt = await runLaunchCheck({
+      db: h.db,
+      env: { ...FULL_FAKE_ENV, MSG91_AUTH_KEY: "msg91_fake_key_for_test" },
+      now,
+    });
+    expect(missingDlt.ok).toBe(false);
+    expect(
+      missingDlt.checks.find((c) => c.id === "sms_dlt_templates")?.ok
+    ).toBe(false);
+    expect(
+      missingDlt.checks.find((c) => c.id === "sms_dlt_templates")?.detail
+    ).toContain("missing DLT ID");
+
+    // Restore DLT ID with MSG91_AUTH_KEY set: passes.
+    await h.db
+      .update(messageTemplate)
+      .set({ dltTemplateId: "1707169000000099999" })
+      .where(eq(messageTemplate.id, smsRow.id));
+
+    const passing = await runLaunchCheck({
+      db: h.db,
+      env: { ...FULL_FAKE_ENV, MSG91_AUTH_KEY: "msg91_fake_key_for_test" },
+      now,
+    });
+    expect(passing.ok).toBe(true);
+    expect(passing.checks.find((c) => c.id === "sms_dlt_templates")?.ok).toBe(
+      true
+    );
+  });
+
+  it("reports effective production states for signupMode and schoolConsentEnabled", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    const now = h.clock.now();
+
+    // Stored true/listed without signOffIssue remain effectively closed/false.
+    await h.db
+      .insert(setting)
+      .values({
+        key: "auth.signupMode",
+        value: "listed",
+        signOffIssue: null,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: setting.key,
+        set: { value: "listed", signOffIssue: null, updatedAt: now },
+      });
+    await h.db
+      .insert(setting)
+      .values({
+        key: "children.schoolConsentEnabled",
+        value: true,
+        signOffIssue: null,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: setting.key,
+        set: { value: true, signOffIssue: null, updatedAt: now },
+      });
+
+    const unsigned = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(unsigned.switches["auth.signupMode"]).toBe("listed");
+    expect(unsigned.switches["auth.signupMode.effective"]).toBe("closed");
+    expect(unsigned.switches["children.schoolConsentEnabled"]).toBe(true);
+    expect(unsigned.switches["children.schoolConsentEnabled.effective"]).toBe(
+      false
+    );
+
+    // Adding signOffIssue activates auth.signupMode (legal_privacy & legal_terms published),
+    // but schoolConsentEnabled stays false until school_participation_declaration is published.
+    await h.db
+      .update(setting)
+      .set({ signOffIssue: 42, updatedAt: now })
+      .where(eq(setting.key, "auth.signupMode"));
+    await h.db
+      .update(setting)
+      .set({ signOffIssue: 42, updatedAt: now })
+      .where(eq(setting.key, "children.schoolConsentEnabled"));
+
+    const missingSchoolDoc = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(missingSchoolDoc.switches["auth.signupMode.effective"]).toBe(
+      "listed"
+    );
+    expect(
+      missingSchoolDoc.switches["children.schoolConsentEnabled.effective"]
+    ).toBe(false);
+
+    // Publishing school_participation_declaration makes schoolConsentEnabled effective.
+    await publishNextVersion(h, "school_participation_declaration");
+    const ready = await runLaunchCheck({
+      db: h.db,
+      env: FULL_FAKE_ENV,
+      now,
+    });
+    expect(ready.switches["auth.signupMode.effective"]).toBe("listed");
+    expect(ready.switches["children.schoolConsentEnabled.effective"]).toBe(
+      true
+    );
+    expect(ready.switches["children.individualEnabled.effective"]).toBe(false);
   });
 
   it("reports contact.formEnabled from the stored setting row instead of a hardcoded closed label", async () => {
