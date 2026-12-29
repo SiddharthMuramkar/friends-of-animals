@@ -11,6 +11,7 @@ import { ADOPTION_STORIES_PATH } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 import {
+  decodeBrowseCursor,
   filtersToSearchParams,
   parseAdoptionFilters,
 } from "@/server/modules/adoption/domain/filters";
@@ -73,14 +74,21 @@ async function Browse({
   const params = await searchParams;
   const filters = parseAdoptionFilters(params);
   const query = filtersToSearchParams(filters);
-  const after = typeof params.after === "string" ? params.after : null;
+  const rawAfter = typeof params.after === "string" ? params.after : null;
+  const after = rawAfter && decodeBrowseCursor(rawAfter) ? rawAfter : null;
   const page = await browsePage(query, after);
+  const hasListings =
+    page.animals.length > 0 ||
+    (!query && after !== null
+      ? (await browsePage("", null)).animals.length > 0
+      : false);
   return (
     <AdoptBrowseView
       page={page}
       filters={filters}
       query={query}
       after={after}
+      hasListings={hasListings}
     />
   );
 }

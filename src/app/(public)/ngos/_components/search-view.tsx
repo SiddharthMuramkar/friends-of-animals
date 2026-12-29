@@ -1,8 +1,7 @@
-import { ChevronDown, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { Globe, Mail, MapPin, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { FormAlert, SelectField, TextField } from "@/components/form";
-import { inputBaseStyles } from "@/components/form/text-field";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { SectionHeading } from "@/components/site/heading";
@@ -152,7 +151,7 @@ export async function SearchForm({
             <p className="text-sm text-ink-muted">{t("form.locationActive")}</p>
           </>
         ) : null}
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-5">
           <TextField
             id="search-q"
             name="q"
@@ -161,7 +160,6 @@ export async function SearchForm({
             error={problems.q}
             defaultValue={values.q}
             maxLength={QUERY_MAX_LENGTH}
-            className="md:col-span-2"
           />
           <SelectField
             id="search-type"
@@ -175,6 +173,8 @@ export async function SearchForm({
               label: types(type),
             }))}
           />
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-5">
           <TextField
             id="search-pin"
             name="pin"
@@ -198,41 +198,17 @@ export async function SearchForm({
               label: services(service),
             }))}
           />
-          <div className="flex min-w-0 flex-col gap-2">
-            <label
-              htmlFor="search-radius"
-              className="font-semibold text-ink wrap-anywhere"
-            >
-              {t("form.radius")}
-            </label>
-            {problems.radius ? (
-              <p id="search-radius-error" className="font-semibold text-danger">
-                {problems.radius}
-              </p>
-            ) : null}
-            <div className="relative min-w-0">
-              <select
-                id="search-radius"
-                name="radius"
-                defaultValue={radius}
-                aria-describedby={
-                  problems.radius ? "search-radius-error" : undefined
-                }
-                aria-invalid={problems.radius ? true : undefined}
-                className={`${inputBaseStyles} appearance-none pe-11`}
-              >
-                {RADIUS_OPTIONS_KM.map((km) => (
-                  <option key={km} value={String(km)}>
-                    {t("form.radius_option", { km })}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted"
-              />
-            </div>
-          </div>
+          <SelectField
+            id="search-radius"
+            name="radius"
+            label={t("form.radius")}
+            error={problems.radius}
+            defaultValue={radius}
+            options={RADIUS_OPTIONS_KM.map((km) => ({
+              value: String(km),
+              label: t("form.radius_option", { km }),
+            }))}
+          />
         </div>
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
           <div className="flex flex-wrap items-center gap-3">

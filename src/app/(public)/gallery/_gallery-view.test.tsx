@@ -92,6 +92,9 @@ describe("GalleryView", () => {
 
     expect(html).toContain("<details");
     expect(html).toContain("<form");
+    expect(html).toContain(
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))]"
+    );
     expect(text).toContain("Artist stories");
     expect(text).toContain("Filter artworks");
     expect(text).toContain("A refuge for birds");
@@ -100,6 +103,34 @@ describe("GalleryView", () => {
     expect(html).toContain(
       'href="/gallery?cursor=01938a00-0000-7000-8000-000000099001"'
     );
+  });
+
+  it("shows pagination copy instead of blaming filters for a stale unfiltered cursor on a populated gallery", async () => {
+    const html = await renderHtml(
+      <GalleryView
+        page={{
+          items: [],
+          nextCursor: null,
+          facets: {
+            competition: [
+              { slug: "art-for-kindness", name: "Art for kindness" },
+            ],
+            discipline: ["painting"],
+            category: ["13–17"],
+            recognition: ["winner"],
+            mediaKind: ["image"],
+          },
+        }}
+        filters={{ cursor: "01938a00-0000-7000-8000-000000000001" }}
+      />
+    );
+    const text = visibleText(html);
+
+    expect(html).toContain("<form");
+    expect(html).not.toMatch(/<details[^>]*open=""/);
+    expect(text).toContain("There are no more artworks past this page.");
+    expect(text).toContain("Back to the gallery");
+    expect(text).not.toContain("No artworks match these filters right now.");
   });
 
   it("keeps filters visible with a clear-filters link when active filters match nothing", async () => {
