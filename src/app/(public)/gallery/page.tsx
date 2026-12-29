@@ -31,7 +31,7 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
   return (
     <Section hue="pink" tone="tint" width="wide" className="pt-10 sm:pt-14">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader title={t("title")} lead={t("lead")} />
+        <PageHeader title={t("title")} lead={t("lead")} className="min-w-0" />
         <ShareButton
           title={t("meta.title")}
           text={t("meta.description")}
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
         />
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface px-5 py-4">
-        <p className="max-w-prose text-sm text-ink-muted">
+        <p className="min-w-0 max-w-prose text-sm text-ink-muted">
           {t("auctionsNote")}
         </p>
         <ButtonLink href={ROUTES.auctions.path} variant="secondary">
@@ -62,12 +62,12 @@ export default async function Page({ searchParams }: PageProps<"/gallery">) {
                 {[0, 1, 2].map((i) => (
                   <span
                     key={i}
-                    className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
+                    className="block min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm"
                   >
                     <span className="block h-7 w-2/3 rounded-xl bg-surface-muted" />
                     <span className="mt-3 block h-5 w-1/2 rounded-lg bg-surface-muted" />
                     <span className="mt-5 block aspect-4/3 w-full rounded-2xl bg-surface-muted" />
-                    <span className="mt-5 block h-11 w-32 rounded-full bg-surface-muted" />
+                    <span className="mt-5 block h-11 w-32 max-w-full rounded-full bg-surface-muted" />
                   </span>
                 ))}
               </span>

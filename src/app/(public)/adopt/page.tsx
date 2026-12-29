@@ -90,7 +90,7 @@ function ResultsFallback({ label }: { label: string }) {
     <output className="mt-8 block min-h-svh">
       <span className="sr-only">{label}</span>
       <span aria-hidden="true" className="block">
-        <span className="block rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6">
+        <span className="block min-w-0 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6">
           <span className="block h-7 w-40 max-w-full rounded-xl bg-surface-muted" />
           <span className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
@@ -101,8 +101,8 @@ function ResultsFallback({ label }: { label: string }) {
             ))}
           </span>
           <span className="mt-5 flex flex-wrap gap-3">
-            <span className="block h-11 w-32 rounded-full bg-surface-muted" />
-            <span className="block h-11 w-24 rounded-full bg-surface-muted" />
+            <span className="block h-11 w-32 max-w-full rounded-full bg-surface-muted" />
+            <span className="block h-11 w-24 max-w-full rounded-full bg-surface-muted" />
           </span>
         </span>
         <span className="mt-10 block">
