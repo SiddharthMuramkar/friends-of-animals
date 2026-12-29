@@ -26,6 +26,7 @@ async function askForCode(
       ? `If you can sign up with this address, you'll receive a code at ${email}.`
       : `We've sent a code to ${email}.`
   );
+  await expect(page.locator("#code-hint")).not.toContainText(email);
 }
 
 async function enterCode(page: Page, code: string, button: string) {
@@ -76,9 +77,10 @@ test("a visitor signs up by email code, signs out and signs back in", async ({
 test("a wrong code is refused and named on the field", async ({
   page,
 }, testInfo) => {
+  const email = freshEmail(testInfo.project.name);
   await expectRendersAccessibly(page, "/sign-in");
   await expectAccessibleInDark(page, "/sign-in");
-  await askForCode(page, freshEmail(testInfo.project.name));
+  await askForCode(page, email);
   await expectAccessible(page, "/sign-in, code step");
 
   await enterCode(page, "000000", "Sign in");
@@ -87,6 +89,7 @@ test("a wrong code is refused and named on the field", async ({
   await expect(code).toHaveAttribute("aria-invalid", "true");
   await expect(code).toBeFocused();
   await expect(page.getByText("That code isn't right.")).toBeVisible();
+  await expect(page.locator("#code-hint")).toContainText(email);
   await expectAccessible(page, "/sign-in, wrong code");
 });
 

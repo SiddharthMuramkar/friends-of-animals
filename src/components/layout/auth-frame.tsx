@@ -28,7 +28,7 @@ export async function AuthFrame({ children }: { children: ReactNode }) {
           <SiteLink
             href={ROUTES.home.path}
             aria-label={tn("homeLink")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink-muted select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface hover:text-ink active:bg-surface active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.98]"
+            className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-full px-3 text-sm font-semibold wrap-anywhere text-ink-muted select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface hover:text-ink active:bg-surface active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.98]"
           >
             <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
             {tc("siteName")}
@@ -91,7 +91,7 @@ export function AuthCard({
   return (
     <div
       className={cn(
-        "mx-auto w-full max-w-[28rem] px-4 py-6 sm:my-auto sm:py-10",
+        "mx-auto w-full max-w-[28rem] px-[min(1rem,3.5vw)] py-6 sm:my-auto sm:py-10",
         companion && "pt-14 sm:pt-16"
       )}
     >
@@ -99,7 +99,7 @@ export function AuthCard({
         {companion ? (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-6 bottom-full z-10 w-16 translate-y-[6px] select-none sm:w-[4.5rem]"
+            className="pointer-events-none absolute right-6 bottom-full z-10 w-[64px] translate-y-[6px] select-none sm:w-[72px]"
           >
             {companion}
           </div>
@@ -113,7 +113,7 @@ export function AuthCard({
             <span className="bg-green-500" />
             <span className="bg-blue-700" />
           </div>
-          <div className="p-6 sm:p-8">
+          <div className="px-[min(1.5rem,5vw)] py-6 sm:px-[min(2rem,6vw)] sm:py-8">
             <header className="mb-6 text-center">
               {showLogo ? (
                 <div className="mb-5 flex justify-center">
