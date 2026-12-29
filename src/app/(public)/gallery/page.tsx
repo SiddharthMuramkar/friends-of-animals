@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { z } from "zod";
 
 import { ShareButton } from "@/components/share-button";
 import { ButtonLink } from "@/components/site/button-link";
@@ -94,9 +95,12 @@ async function Gallery({
       "recognition",
       "mediaKind",
       "cursor",
-    ].flatMap((k) =>
-      typeof query[k] === "string" && query[k] ? [[k, query[k]]] : []
-    )
+    ].flatMap((k) => {
+      const value = query[k];
+      if (typeof value !== "string" || !value) return [];
+      if (k === "cursor" && !z.uuid().safeParse(value).success) return [];
+      return [[k, value]];
+    })
   );
   const api = as(PUBLIC_READER);
   const page = await api.listPublicGallery(filters);

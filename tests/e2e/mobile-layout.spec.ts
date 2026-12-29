@@ -72,11 +72,57 @@ test("public content reflows on a compact phone with enlarged text", async ({
     "/ngos",
     "/gallery",
     "/sign-in",
+    "/sign-up",
   ]) {
     const response = await page.goto(path);
     expect(response?.ok(), path).toBe(true);
     await enlargeText(page);
     await expectPageToFit(page);
+  }
+});
+
+test("filter selects stay readable when text is enlarged at tablet and desktop widths", async ({
+  page,
+}) => {
+  for (const { path, width, openSummary } of [
+    { path: "/gallery", width: 1024, openSummary: true },
+    { path: "/adopt", width: 1024, openSummary: false },
+    { path: "/ngos", width: 768, openSummary: false },
+  ]) {
+    await page.setViewportSize({ width, height: 900 });
+    const response = await page.goto(path);
+    expect(response?.ok(), path).toBe(true);
+    await expect(
+      page.locator('template[id^="B:"], div[hidden][id^="S:"]')
+    ).toHaveCount(0);
+    await enlargeText(page);
+    if (openSummary) {
+      await page.locator("details summary").first().click();
+    }
+    await expectPageToFit(page);
+    const { checked, cramped } = await page.evaluate(() => {
+      const issues: string[] = [];
+      let count = 0;
+      for (const select of document.querySelectorAll("main form select")) {
+        const rect = select.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        count++;
+        const style = getComputedStyle(select);
+        const fontSize = Number.parseFloat(style.fontSize);
+        const padding =
+          Number.parseFloat(style.paddingLeft) +
+          Number.parseFloat(style.paddingRight);
+        const innerWidth = rect.width - padding;
+        if (innerWidth < fontSize * 4) {
+          issues.push(
+            `${select.id || select.getAttribute("name")}: inner=${Math.round(innerWidth)}px at font=${fontSize}px`
+          );
+        }
+      }
+      return { checked: count, cramped: issues };
+    });
+    expect(checked, `${path} visible filter selects`).toBeGreaterThan(0);
+    expect(cramped, `${path} at ${width}px @ 200%`).toEqual([]);
   }
 });
 

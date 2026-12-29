@@ -53,7 +53,7 @@ async function Filters({ filters }: { filters: AdoptionFilters }) {
       <h2 id="filters-title" className="text-h4 leading-tight text-ink">
         {t("title")}
       </h2>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4">
         {/* Catalogue attribute filters (species/age/sex/size): no personal autocomplete token applies. */}
         {select(
           "species",
@@ -144,15 +144,18 @@ export async function AdoptBrowseView({
   filters,
   query,
   after,
+  hasListings,
 }: {
   page: BrowseAdoptableAnimalsResult;
   filters: AdoptionFilters;
   query: string;
   after: string | null;
+  hasListings?: boolean;
 }) {
   const t = await getTranslations("adoption.browse");
   const hasFilters = query.length > 0;
-  if (page.animals.length === 0 && !hasFilters && !after) {
+  const catalogueHasListings = hasListings ?? page.animals.length > 0;
+  if (page.animals.length === 0 && !hasFilters && !catalogueHasListings) {
     return (
       <ExplainState
         title={t("emptyCatalog.title")}
@@ -180,11 +183,15 @@ export async function AdoptBrowseView({
         <h2 id="results-title" className="text-h3 text-(--section-heading)">
           {t("results")}
         </h2>
-        <output className="mt-2 block text-ink-muted">
-          {t("count", { count: page.animals.length })}
-        </output>
+        {page.animals.length > 0 || hasFilters ? (
+          <output className="mt-2 block text-ink-muted">
+            {t("count", { count: page.animals.length })}
+          </output>
+        ) : null}
         {page.animals.length === 0 ? (
-          <p className="mt-6 max-w-prose text-lead text-ink">{t("empty")}</p>
+          <p className="mt-6 max-w-prose text-lead text-ink">
+            {hasFilters ? t("empty") : t("cursorEmpty")}
+          </p>
         ) : (
           <ul className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {page.animals.map((animal) => (

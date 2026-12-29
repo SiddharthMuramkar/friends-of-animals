@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { inputBaseStyles } from "@/components/form/text-field";
+import { SelectField } from "@/components/form";
 import { buttonStyles } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
 import { SiteLink } from "@/components/site/site-link";
@@ -97,53 +97,44 @@ export async function GalleryView({
         <form
           method="get"
           aria-labelledby="gallery-filter-label"
-          className="grid gap-4 px-4 pt-2 pb-5 sm:grid-cols-2 sm:px-5 lg:grid-cols-5"
+          className="px-4 pt-2 pb-5 sm:px-5"
         >
-          {(
-            [
-              ["competition", "competition"],
-              ["discipline", "discipline"],
-              ["mediaKind", "mediaKind"],
-              ["category", "filterCategory"],
-              ["recognition", "recognition"],
-            ] as const
-          ).map(([key, label]) => (
-            <div key={key} className="flex min-w-0 flex-col gap-2">
-              <label
-                htmlFor={`filter-${key}`}
-                className="text-sm font-semibold text-ink wrap-anywhere"
-              >
-                {t(label)}
-              </label>
-              <div className="relative min-w-0">
-                {/* Catalogue filter selects: no personal autocomplete token applies. */}
-                <select
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-4">
+            {(
+              [
+                ["competition", "competition"],
+                ["discipline", "discipline"],
+                ["mediaKind", "mediaKind"],
+                ["category", "filterCategory"],
+                ["recognition", "recognition"],
+              ] as const
+            ).map(([key, label]) => {
+              const selected = filters[key];
+              const options = [
+                ...(selected &&
+                !choices[key].some(([value]) => value === selected)
+                  ? [{ value: selected, label: t("unavailableFilter") }]
+                  : []),
+                ...choices[key].map(([value, optionLabel]) => ({
+                  value,
+                  label: optionLabel,
+                })),
+              ];
+              return (
+                /* Catalogue filter selects: no personal autocomplete token applies. */
+                <SelectField
+                  key={key}
                   id={`filter-${key}`}
                   name={key}
-                  defaultValue={filters[key] ?? ""}
-                  className={`${inputBaseStyles} appearance-none pe-11`}
-                >
-                  <option value="">{t("all")}</option>
-                  {filters[key] &&
-                  !choices[key].some(([value]) => value === filters[key]) ? (
-                    <option value={filters[key]}>
-                      {t("unavailableFilter")}
-                    </option>
-                  ) : null}
-                  {choices[key].map(([value, optionLabel]) => (
-                    <option value={value} key={value}>
-                      {optionLabel}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted"
+                  label={t(label)}
+                  placeholder={t("all")}
+                  defaultValue={selected ?? ""}
+                  options={options}
                 />
-              </div>
-            </div>
-          ))}
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-5">
+              );
+            })}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               className={buttonStyles({ variant: "secondary" })}
               type="submit"
@@ -160,8 +151,7 @@ export async function GalleryView({
           </div>
         </form>
       </details>
-      {page.items.length === 0 &&
-      (hasActiveFilters || Boolean(filters.cursor)) ? (
+      {page.items.length === 0 && hasActiveFilters ? (
         <div className="mt-6">
           <p className="max-w-prose text-ink-muted">{t("filteredEmpty")}</p>
           <SiteLink
@@ -173,6 +163,20 @@ export async function GalleryView({
             })}
           >
             {t("clear")}
+          </SiteLink>
+        </div>
+      ) : page.items.length === 0 && Boolean(filters.cursor) ? (
+        <div className="mt-6">
+          <p className="max-w-prose text-ink-muted">{t("cursorEmpty")}</p>
+          <SiteLink
+            prefetch={false}
+            href="/gallery"
+            className={buttonStyles({
+              variant: "secondary",
+              className: "mt-4",
+            })}
+          >
+            {t("back")}
           </SiteLink>
         </div>
       ) : (

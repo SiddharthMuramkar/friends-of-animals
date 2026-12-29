@@ -188,6 +188,28 @@ describe("<SelectField>", () => {
       /<option value="">Choose one<\/option><option value="high">High<\/option>/
     );
   });
+
+  it("omits the empty option when no placeholder is given and renders errors with an icon", () => {
+    const html = renderToStaticMarkup(
+      <SelectField
+        id="radius"
+        name="radius"
+        label="Distance"
+        defaultValue="10"
+        error="Choose a distance from the list."
+        options={[
+          { value: "10", label: "Within 10 km" },
+          { value: "25", label: "Within 25 km" },
+        ]}
+      />
+    );
+    expect(html).not.toContain('<option value="">');
+    expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('aria-describedby="radius-error"');
+    expect(html).toMatch(
+      /<p id="radius-error"[^>]*>.*?<svg\b[^>]*aria-hidden="true".*?Choose a distance from the list\./
+    );
+  });
 });
 
 describe("form field overflow containment", () => {

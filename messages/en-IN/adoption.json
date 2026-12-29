@@ -71,6 +71,7 @@
       "results": "Animals for adoption",
       "count": "{count, plural, =0 {No animals match} one {# animal on this page} other {# animals on this page}}",
       "empty": "No animal matches these filters right now. Try fewer filters, or come back soon.",
+      "cursorEmpty": "There are no more animals past this page.",
       "emptyCatalog": {
         "title": "No animals are listed for adoption yet",
         "body": "Rescuers and organisations FOA has verified will list animals looking for a home here soon. Until then, you can find checked animal-welfare organisations near you.",

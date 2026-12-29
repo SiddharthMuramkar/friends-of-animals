@@ -12,6 +12,7 @@
       "next": "See the competitions"
     },
     "filteredEmpty": "No artworks match these filters right now.",
+    "cursorEmpty": "There are no more artworks past this page.",
     "loading": "Loading the gallery…",
     "viewAll": "Explore the gallery",
     "view": "View {title}",

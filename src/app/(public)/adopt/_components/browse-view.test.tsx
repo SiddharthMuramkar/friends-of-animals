@@ -43,6 +43,21 @@ describe("AdoptBrowseView", () => {
     expect(html).not.toContain("<form");
     expect(text).not.toContain("Filter animals");
     expect(text).not.toContain("No animal matches these filters");
+
+    const staleCursorHtml = await renderHtml(
+      <AdoptBrowseView
+        page={{ animals: [], nextCursor: null }}
+        filters={{}}
+        query=""
+        after="stale-cursor"
+        hasListings={false}
+      />
+    );
+    expect(visibleText(staleCursorHtml)).toContain(
+      "No animals are listed for adoption yet"
+    );
+    expect(staleCursorHtml).not.toContain("<form");
+    expect(visibleText(staleCursorHtml)).not.toContain("Back to the newest");
   });
 
   it("brings back the filter form and animal cards when listings exist", async () => {
@@ -57,12 +72,35 @@ describe("AdoptBrowseView", () => {
     const text = visibleText(html);
 
     expect(html).toContain("<form");
+    expect(html).toContain(
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]"
+    );
     expect(text).toContain("Filter animals");
     expect(text).toContain("Animals for adoption");
     expect(text).toContain("1 animal on this page");
     expect(text).toContain("Seed Bruno");
     expect(text).toContain("More animals");
     expect(html).toContain('href="/adopt/seed-bruno-dog-pune"');
+  });
+
+  it("shows pagination copy instead of blaming filters for a stale unfiltered cursor on a populated catalogue", async () => {
+    const html = await renderHtml(
+      <AdoptBrowseView
+        page={{ animals: [], nextCursor: null }}
+        filters={{}}
+        query=""
+        after="valid-stale-cursor"
+        hasListings
+      />
+    );
+    const text = visibleText(html);
+
+    expect(html).toContain("<form");
+    expect(text).toContain("There are no more animals past this page.");
+    expect(text).toContain("Back to the newest");
+    expect(text).not.toContain("No animal matches these filters");
+    expect(text).not.toContain("No animals match");
+    expect(text).not.toContain("No animals are listed for adoption yet");
   });
 
   it("keeps filters visible with filter-specific empty copy when active filters match nothing", async () => {

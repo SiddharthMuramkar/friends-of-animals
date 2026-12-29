@@ -14,8 +14,8 @@ type SelectFieldProps = Omit<
   name: string;
   label: ReactNode;
   options: { value: string; label: string }[];
-  /** The first, empty option, which asks for a choice. */
-  placeholder: string;
+  /** Optional first empty option asking for a choice; omit when a value is always selected. */
+  placeholder?: string;
   /** Shown above the select and read out with it; marks it invalid. */
   error?: ReactNode;
 };
@@ -59,7 +59,9 @@ export function SelectField({
           aria-invalid={error ? true : undefined}
           className={clsx(inputBaseStyles, "appearance-none pe-11")}
         >
-          <option value="">{placeholder}</option>
+          {placeholder !== undefined ? (
+            <option value="">{placeholder}</option>
+          ) : null}
           {options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}

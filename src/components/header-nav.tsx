@@ -59,7 +59,7 @@ export function DesktopNavView({
               className={DESKTOP_LINK}
             >
               {item.label}
-              <PendingDot className="absolute end-1 top-1/2 -translate-y-1/2" />
+              <PendingDot className="absolute end-0.5 top-1/2 -translate-y-1/2 xl:end-1" />
             </SiteLink>
           </li>
         ))}

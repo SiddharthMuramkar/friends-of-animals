@@ -285,9 +285,10 @@ describe("Results", () => {
         radius: "invalid",
       },
     };
-    const errorText = visibleText(
-      await renderHtml(<SearchForm result={allErrors} hasFilters />)
+    const errorHtml = await renderHtml(
+      <SearchForm result={allErrors} hasFilters />
     );
+    const errorText = visibleText(errorHtml);
     expect(errorText).toContain("Keep your search to 100 characters or fewer.");
     expect(errorText).toContain("Choose a type from the list.");
     expect(errorText).toContain(
@@ -296,6 +297,12 @@ describe("Results", () => {
     expect(errorText).toContain("The directory covers India only.");
     expect(errorText).toContain("Choose a service from the list.");
     expect(errorText).toContain("Choose a distance from the list.");
+    expect(errorHtml).toMatch(
+      /<p id="search-radius-error"[^>]*>.*?<svg\b[^>]*aria-hidden="true".*?Choose a distance from the list\./
+    );
+    expect(errorHtml).toContain(
+      "grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]"
+    );
 
     const unknownPinText = visibleText(
       await renderHtml(

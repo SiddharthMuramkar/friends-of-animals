@@ -128,6 +128,9 @@ describe("flat header navigation", () => {
     expect(mobileHtml).toMatch(
       /<a[^>]*class="[^"]*\brelative\b[^"]*\bw-full\b[^"]*"[^>]*href="\/donate"[^>]*>Donate<span[^>]*class="[^"]*\babsolute\b/
     );
+    expect(desktop(null)).toMatch(
+      /<span[^>]*class="[^"]*\babsolute\b[^"]*\bend-0\.5\b[^"]*\bxl:end-1\b/
+    );
 
     const source = readFileSync(
       path.join(import.meta.dirname, "header-nav.tsx"),
