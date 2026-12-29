@@ -14,8 +14,12 @@ const SENTENCE = messages.adoption.disclaimer.body;
 
 describe("the FOA-facilitates disclaimer", () => {
   it("says FOA facilitates and the listing organisation is responsible", async () => {
-    const text = visibleText(await renderHtml(<AdoptionDisclaimer />));
+    const html = await renderHtml(<AdoptionDisclaimer />);
+    const text = visibleText(html);
     expect(text).toBe(SENTENCE);
+    expect(html).toMatch(
+      /<p[^>]*class="[^"]*\bmin-w-0\b[^"]*\bwrap-anywhere\b/
+    );
     expect(SENTENCE).toMatch(/facilitates adoption/);
     expect(SENTENCE).toMatch(
       /organisation that lists an animal is responsible/

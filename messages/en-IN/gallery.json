@@ -7,6 +7,11 @@
     "displayTitle": "Artist stories",
     "detailLead": "A closer look at the work, the artist's approved credit and the story behind it.",
     "empty": "There are no artworks to show here yet. Visit again after the next competition.",
+    "emptyState": {
+      "title": "The gallery opens after our first competition",
+      "next": "See the competitions"
+    },
+    "filteredEmpty": "No artworks match these filters right now.",
     "loading": "Loading the gallery…",
     "viewAll": "Explore the gallery",
     "view": "View {title}",

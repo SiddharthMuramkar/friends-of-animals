@@ -24,7 +24,7 @@ export async function AdoptionDisclaimer({
       )}
     >
       <HeartHandshake aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
-      <p>{t("body")}</p>
+      <p className="min-w-0 wrap-anywhere">{t("body")}</p>
     </aside>
   );
 }

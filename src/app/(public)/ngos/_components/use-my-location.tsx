@@ -26,7 +26,7 @@ const noop = () => () => {};
 const supported = () => "geolocation" in navigator;
 
 const BUTTON =
-  "inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-5 font-semibold text-ink hover:bg-surface-muted active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] aria-disabled:opacity-70 [&_svg]:size-5";
+  "inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border-2 border-border-strong bg-surface px-5 py-2 text-start font-semibold wrap-anywhere text-ink hover:bg-surface-muted active:border-ink active:bg-surface-muted motion-safe:active:scale-[0.98] aria-disabled:opacity-70 [&_svg]:size-5 [&_svg]:shrink-0";
 
 /** Rounded here, so the precise position never leaves the browser. */
 const rounded = (degrees: number) => degrees.toFixed(LOCATION_DECIMALS);
@@ -162,7 +162,7 @@ export function UseMyLocation({
           : "";
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col items-start gap-2">
       <button
         ref={buttonRef}
         type="button"

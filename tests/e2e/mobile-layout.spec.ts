@@ -63,7 +63,16 @@ test("public content reflows on a compact phone with enlarged text", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  for (const path of ["/", "/awareness", "/schools", "/privacy"]) {
+  for (const path of [
+    "/",
+    "/awareness",
+    "/schools",
+    "/privacy",
+    "/adopt",
+    "/ngos",
+    "/gallery",
+    "/sign-in",
+  ]) {
     const response = await page.goto(path);
     expect(response?.ok(), path).toBe(true);
     await enlargeText(page);

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { Suspense, use } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
@@ -8,6 +10,7 @@ import {
   DesktopNav,
   DesktopNavView,
   MenuLinksView,
+  MobileMenu,
   type NavItem,
 } from "./header-nav";
 
@@ -105,5 +108,32 @@ describe("flat header navigation", () => {
     expect(desktopHtml).not.toContain("aria-expanded");
     expect(desktopHtml).not.toContain("aria-controls");
     expect(desktopHtml).not.toContain("aria-haspopup");
+  });
+
+  it("keeps the mobile drawer Donate label centered and avoids tailwind-merge in the client header", () => {
+    const mobileHtml = renderToStaticMarkup(
+      <MobileMenu
+        items={items}
+        donateHref="/donate"
+        labels={{
+          home: "Home",
+          menu: "Menu",
+          close: "Close menu",
+          nav: "Main",
+          donate: "Donate",
+          theme: "Dark theme",
+        }}
+      />
+    );
+    expect(mobileHtml).toMatch(
+      /<a[^>]*class="[^"]*\brelative\b[^"]*\bw-full\b[^"]*"[^>]*href="\/donate"[^>]*>Donate<span[^>]*class="[^"]*\babsolute\b/
+    );
+
+    const source = readFileSync(
+      path.join(import.meta.dirname, "header-nav.tsx"),
+      "utf8"
+    );
+    expect(source).not.toContain("tailwind-merge");
+    expect(source).not.toContain("@/lib/utils");
   });
 });

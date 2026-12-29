@@ -213,8 +213,8 @@ async function DetailFallback() {
             <span className="block h-12 rounded-2xl bg-surface-muted" />
           </span>
           <span className="-mt-4 flex flex-wrap gap-2">
-            <span className="block h-8 w-24 rounded-full bg-surface-muted" />
-            <span className="block h-8 w-28 rounded-full bg-surface-muted" />
+            <span className="block h-8 w-24 max-w-full rounded-full bg-surface-muted" />
+            <span className="block h-8 w-28 max-w-full rounded-full bg-surface-muted" />
           </span>
           <span className="block h-64 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />
           <span className="block h-52 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6" />

@@ -119,8 +119,8 @@ export default async function Page(props: PageProps<"/gallery/[itemId]">) {
                 <span className="mt-2 block h-5 w-64 max-w-full rounded-lg bg-surface-muted" />
                 <span className="mt-5 block aspect-4/3 w-full rounded-2xl bg-surface-muted" />
                 <span className="mt-4 flex flex-wrap gap-3">
-                  <span className="block h-11 w-28 rounded-full bg-surface-muted" />
-                  <span className="block h-11 w-32 rounded-full bg-surface-muted" />
+                  <span className="block h-11 w-28 max-w-full rounded-full bg-surface-muted" />
+                  <span className="block h-11 w-32 max-w-full rounded-full bg-surface-muted" />
                 </span>
               </span>
             </output>

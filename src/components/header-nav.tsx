@@ -33,7 +33,7 @@ export function currentDestination(
 }
 
 const DESKTOP_LINK =
-  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2.5 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] aria-[current=page]:text-link-hover aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
+  "relative inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] aria-[current=page]:text-link-hover aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-6 xl:px-3";
 const MENU_LINK =
   "relative flex min-h-11 w-full rounded-xl px-3 font-semibold wrap-anywhere liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.99] aria-[current=page]:bg-section-blue aria-[current=page]:before:absolute aria-[current=page]:before:inset-y-2 aria-[current=page]:before:start-0 aria-[current=page]:before:w-1 aria-[current=page]:before:rounded-full aria-[current=page]:before:bg-section-blue-heading";
 
@@ -160,14 +160,15 @@ function DonateLinkView({
   children,
 }: Omit<MenuLinksProps, "items"> & { children: ReactNode }) {
   return (
-    <NavLink
+    <SiteLink
       href={donateHref}
-      pathname={pathname}
+      aria-current={isCurrent(donateHref, pathname) ? "page" : undefined}
       onNavigate={donateHref === pathname ? close : undefined}
-      className={clsx(buttonStyles({ size: "lg" }), "w-full")}
+      className={clsx(buttonStyles({ size: "lg" }), "relative w-full")}
     >
       {children}
-    </NavLink>
+      <PendingDot className="absolute end-3 top-1/2 -translate-y-1/2" />
+    </SiteLink>
   );
 }
 

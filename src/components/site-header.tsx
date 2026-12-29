@@ -27,7 +27,7 @@ function AccountLink({
   return (
     <SiteLink
       href={signedIn ? APP_ROUTES.dashboard : ROUTES.signIn.path}
-      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] sm:min-w-34 sm:px-3"
+      className="inline-flex min-h-11 max-w-full items-center justify-center gap-1.5 rounded-xl px-2 font-semibold text-ink liquid-glass-pill select-none transition-[color,background-color,box-shadow,opacity,scale] duration-150 active:bg-black/10 dark:active:bg-white/10 active:opacity-85 motion-safe:active:scale-[0.98] sm:min-w-34 sm:px-3 lg:px-2.5 xl:px-3"
     >
       <UserRound aria-hidden="true" className="size-5 shrink-0" />
       <span className="wrap-anywhere text-sm sm:text-base">{label}</span>
@@ -74,16 +74,16 @@ export async function SiteHeader({
       {/* Keep skip link in the banner after the safeguarding quick exit. */}
       <SkipLink>{tc("skipLink")}</SkipLink>
       <HeaderHeightSync />
-      <div className="relative z-1 mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6">
+      <div className="relative z-1 mx-auto flex min-h-18 max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:gap-4 sm:px-6 lg:gap-2 xl:gap-4">
         <SiteLink
           href="/"
           aria-label={t("homeLink")}
-          className="mr-auto min-w-0 rounded-xl transition-[opacity,scale] duration-150 active:opacity-80 motion-safe:active:scale-[0.98] lg:mr-2"
+          className="mr-auto min-w-0 rounded-xl transition-[opacity,scale] duration-150 active:opacity-80 motion-safe:active:scale-[0.98] lg:mr-0 xl:mr-2"
         >
           <Logo className="h-10 w-auto max-w-full object-contain object-left sm:h-12" />
         </SiteLink>
         <DesktopNav items={items} label={t("label")} />
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:ml-auto sm:gap-2 lg:gap-1.5 xl:gap-2">
           {anonymous ? (
             <AccountLink labels={account} />
           ) : (

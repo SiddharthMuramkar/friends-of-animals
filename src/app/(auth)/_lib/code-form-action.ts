@@ -61,8 +61,12 @@ function field(formData: FormData, name: string): string {
 }
 
 /** The state plus its words, translated here on the server. */
-async function withText(
-  { channel, messages, shown }: CodeFormChannel,
+export async function withText(
+  {
+    channel,
+    messages,
+    shown,
+  }: Pick<CodeFormChannel, "channel" | "messages" | "shown">,
   state: CodeFormState,
   intent: Entered["intent"]
 ): Promise<CodeFormView> {
@@ -92,10 +96,18 @@ async function withText(
         : undefined,
       codeHint:
         state.step === "code"
-          ? t(signUp ? "code.signUpHint" : "code.hint", {
-              contact,
-              minutes: SIGN_IN_CODE.lifetimeMinutes,
-            })
+          ? signUp
+            ? t("code.signUpHint", {
+                minutes: SIGN_IN_CODE.lifetimeMinutes,
+              })
+            : state.sent
+              ? t("code.sentHint", {
+                  minutes: SIGN_IN_CODE.lifetimeMinutes,
+                })
+              : t("code.hint", {
+                  contact,
+                  minutes: SIGN_IN_CODE.lifetimeMinutes,
+                })
           : undefined,
       errors,
     },

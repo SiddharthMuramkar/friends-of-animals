@@ -170,4 +170,16 @@ describe("passwordless authentication", () => {
       "We couldn't create an account with this Google address right now."
     );
   });
+
+  it("uses scalable relative text sizes in the auth mode switch", async () => {
+    const html = await renderHtml(
+      <AuthMethodView
+        intent="sign-in"
+        methods={{ email: true, google: true }}
+      />
+    );
+    expect(html).not.toMatch(/\btext-\[\d+px\]/);
+    expect(html).toContain("text-xs");
+    expect(html).toContain("wrap-anywhere");
+  });
 });

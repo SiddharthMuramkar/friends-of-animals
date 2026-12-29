@@ -157,7 +157,7 @@ export function CodeForm({
               value="contact"
               variant={submitVariant}
               pendingLabel={labels.sending}
-              className="w-full"
+              className="w-full px-[min(1.25rem,5vw)]"
             >
               {labels.sendCode}
             </SubmitButton>

@@ -61,6 +61,7 @@ export default async function RootLayout({ children, exit }: LayoutProps<"/">) {
         {/* The toolbar colour follows the site theme, not the OS setting, so
             it lives here rather than in Next's per-route viewport metadata,
             and the theme script and toggle keep it in step. */}
+        <meta name="text-scale" content="scale" />
         <meta name="theme-color" content={THEME_COLORS.light} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

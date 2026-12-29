@@ -1,7 +1,8 @@
-import { Globe, Mail, MapPin, Phone } from "lucide-react";
+import { ChevronDown, Globe, Mail, MapPin, Phone } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { FormAlert, SelectField, TextField } from "@/components/form";
+import { inputBaseStyles } from "@/components/form/text-field";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { SectionHeading } from "@/components/site/heading";
@@ -197,8 +198,11 @@ export async function SearchForm({
               label: services(service),
             }))}
           />
-          <div className="flex flex-col gap-2">
-            <label htmlFor="search-radius" className="font-semibold text-ink">
+          <div className="flex min-w-0 flex-col gap-2">
+            <label
+              htmlFor="search-radius"
+              className="font-semibold text-ink wrap-anywhere"
+            >
               {t("form.radius")}
             </label>
             {problems.radius ? (
@@ -206,22 +210,28 @@ export async function SearchForm({
                 {problems.radius}
               </p>
             ) : null}
-            <select
-              id="search-radius"
-              name="radius"
-              defaultValue={radius}
-              aria-describedby={
-                problems.radius ? "search-radius-error" : undefined
-              }
-              aria-invalid={problems.radius ? true : undefined}
-              className="block min-h-11 w-full rounded-2xl border-2 border-border-strong bg-surface px-4 py-2 text-body text-ink"
-            >
-              {RADIUS_OPTIONS_KM.map((km) => (
-                <option key={km} value={String(km)}>
-                  {t("form.radius_option", { km })}
-                </option>
-              ))}
-            </select>
+            <div className="relative min-w-0">
+              <select
+                id="search-radius"
+                name="radius"
+                defaultValue={radius}
+                aria-describedby={
+                  problems.radius ? "search-radius-error" : undefined
+                }
+                aria-invalid={problems.radius ? true : undefined}
+                className={`${inputBaseStyles} appearance-none pe-11`}
+              >
+                {RADIUS_OPTIONS_KM.map((km) => (
+                  <option key={km} value={String(km)}>
+                    {t("form.radius_option", { km })}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="pointer-events-none absolute end-4 top-1/2 size-5 -translate-y-1/2 text-ink-muted"
+              />
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
@@ -235,7 +245,7 @@ export async function SearchForm({
               </ButtonLink>
             ) : null}
           </div>
-          <div className="flex max-w-md flex-col gap-2">
+          <div className="flex min-w-0 max-w-full flex-col gap-2 sm:max-w-md">
             <p className="text-ink">{t("form.or")}</p>
             <UseMyLocation
               path={PATH}
