@@ -1,3 +1,5 @@
+import type { RequestMeta } from "../actor";
+
 /** WorkOS verifies an email address; FOA owns Users and their permissions. */
 export type IdentitySession = {
   providerUserId: string;
@@ -15,6 +17,11 @@ export type IdentityFailure = {
     | "code_expired"
     | "too_many_attempts"
     | "rate_limited"
+    /** WorkOS Radar refused this visitor. */
+    | "blocked"
+    /** Radar wants one more code, by email or text, that FOA can't take yet. */
+    | "email_challenge"
+    | "sms_challenge"
     | "provider_unavailable";
   retryAfterSeconds?: number;
 };
@@ -60,9 +67,16 @@ export interface WorkOSIdentityDirectory {
   removeUnused?: (providerUserId: string) => Promise<void>;
 }
 
+/**
+ * `visitor` is whose browser asked: WorkOS Radar judges their address and
+ * browser, not this server's.
+ */
 export interface IdentityProvider extends IdentityMaintenance {
   /** Deliver a code. Never return the received code to the caller. */
-  requestCode(email: string): Promise<IdentityResult<void>>;
+  requestCode(
+    email: string,
+    visitor?: RequestMeta
+  ): Promise<IdentityResult<void>>;
   /** Whether an unexpired invitation is pending for this email. */
   acceptsInvitation(
     email: string,
@@ -72,6 +86,7 @@ export interface IdentityProvider extends IdentityMaintenance {
     email: string;
     code: string;
     invitationToken?: string | undefined;
+    visitor?: RequestMeta;
   }): Promise<IdentityResult<IdentitySession>>;
   googleAuthorizationUrl(input: {
     state: string;
@@ -80,6 +95,7 @@ export interface IdentityProvider extends IdentityMaintenance {
   authenticateOAuthCode(input: {
     code: string;
     invitationToken?: string | undefined;
+    visitor?: RequestMeta;
   }): Promise<IdentityResult<IdentitySession>>;
   readSession(sealedSession: string): Promise<IdentitySession | null>;
   refreshSession(sealedSession: string): Promise<IdentitySession | null>;

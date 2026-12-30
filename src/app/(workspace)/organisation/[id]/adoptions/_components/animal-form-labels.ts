@@ -79,6 +79,7 @@ export async function animalFormLabels(submit: {
       invalid_input: form("alerts.invalid_input"),
       directory_not_verified: form("alerts.directory_not_verified"),
       listing_closed: form("alerts.listing_closed"),
+      rate_limited: form("alerts.rate_limited"),
       unexpected: form("alerts.unexpected"),
     },
     ...submit,

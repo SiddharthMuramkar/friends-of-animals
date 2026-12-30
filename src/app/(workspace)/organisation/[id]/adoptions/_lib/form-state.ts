@@ -53,6 +53,7 @@ export type AnimalFormAlert =
   | "invalid_input"
   | "directory_not_verified"
   | "listing_closed"
+  | "rate_limited"
   | "unexpected";
 
 export type AnimalFormState = {

@@ -28,6 +28,10 @@ import type { UseCaseContext } from "../../use-cases";
 import { lockUserSubject } from "../consent/repository";
 import { hasVerifiedGuardian } from "../guardians/child-access";
 import { ageAt, parseDateOfBirth } from "../participants/domain/age";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import { formatIsoDate } from "../registration/domain/calendar-date";
 import {
   applicantProfileOf,
@@ -69,6 +73,7 @@ export type ApplyToVolunteerResult =
       status: "awaiting_guardian" | "submitted";
     }
   | InvalidInput
+  | MemberRateLimited
   | {
       ok: false;
       error:
@@ -104,6 +109,8 @@ export async function applyToVolunteer(
   }
   const parsed = applyInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "volunteer.apply");
+  if (limited) return limited;
   const { interests, availability, dateOfBirth: typed } = parsed.data;
   const now = ctx.clock.now();
   const rules = {
@@ -206,6 +213,7 @@ export async function applyToVolunteer(
 export type AcceptVolunteerDeclarationsResult =
   | { ok: true; changed: boolean }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "no_open_application" | DeclarationRefusal };
 
 const acceptInput = z.object({
@@ -226,6 +234,8 @@ export async function acceptVolunteerDeclarations(
   const userId = signedInUser(ctx);
   const parsed = acceptInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "volunteer.apply");
+  if (limited) return limited;
 
   return ctx.db.transaction(async (tx) => {
     await lockUserSubject(tx, userId);

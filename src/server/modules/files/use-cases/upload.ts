@@ -43,6 +43,10 @@ import {
   type FilePurpose,
   type UploadRefusal,
 } from "../domain/purposes";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../../public-forms/member-limits";
 import { canUpload } from "../domain/capabilities";
 import {
   storageKeyFor,
@@ -53,7 +57,7 @@ import {
 /** What the Files use cases use. */
 export type FilesContext = Pick<
   UseCaseContext,
-  "db" | "clock" | "actor" | "storage" | "files"
+  "db" | "clock" | "actor" | "storage" | "files" | "blindIndex"
 >;
 
 /** How long the browser has to PUT the file. */
@@ -75,6 +79,7 @@ export type RequestUploadResult =
       expiresAt: Date;
     }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: UploadRefusal };
 
 /**
@@ -99,11 +104,14 @@ export async function requestUpload(
  * Presigns an upload for the signed-in actor, who becomes the file's
  * owner, and records the pending file in `db` (a module passes its own
  * transaction). For a module's use case that authorized the actor itself;
- * everyone else calls `requestUpload`. Nothing is written when the
- * purpose's rules refuse the declaration.
+ * everyone else calls `requestUpload`. No file is recorded when the
+ * purpose's rules, or the person's hourly limit, refuse it.
  */
 export async function presignUpload(
-  ctx: Pick<FilesContext, "clock" | "actor" | "storage" | "files">,
+  ctx: Pick<
+    FilesContext,
+    "clock" | "actor" | "storage" | "files" | "blindIndex"
+  >,
   db: AppDb,
   request: RequestUploadInput
 ): Promise<RequestUploadResult> {
@@ -118,6 +126,8 @@ export async function presignUpload(
     ctx.files.appEnv
   );
   if (!check.ok) return { ok: false, error: check.refusal };
+  const limited = await memberWriteLimit({ ...ctx, db }, "file.upload");
+  if (limited) return limited;
 
   const now = ctx.clock.now();
   const fileId = uuidv7(now);

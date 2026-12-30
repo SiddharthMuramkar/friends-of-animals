@@ -1,4 +1,5 @@
 // Kept free of Next imports for the API-key-only Worker.
+import { isIP } from "node:net";
 import {
   BadRequestException,
   GenericServerException,
@@ -9,6 +10,7 @@ import {
   WorkOS,
   type User,
 } from "@workos-inc/node";
+import type { RequestMeta } from "../actor";
 import { normaliseEmailAddress } from "./email";
 import {
   IdentityUnavailableError,
@@ -53,6 +55,14 @@ function workosClient(
   }).userManagement;
 }
 
+/** What Radar judges a sign-in by; an address WorkOS would refuse is left out. */
+function radarFields(visitor: RequestMeta | undefined) {
+  return {
+    ...(visitor && isIP(visitor.ip) ? { ipAddress: visitor.ip } : {}),
+    ...(visitor?.userAgent ? { userAgent: visitor.userAgent } : {}),
+  };
+}
+
 function structuredCode(error: unknown) {
   if (error instanceof OauthException) return error.error;
   if (
@@ -64,6 +74,29 @@ function structuredCode(error: unknown) {
   return undefined;
 }
 
+/**
+ * WorkOS Radar's refusals: a block, which gives no reason, or one more code
+ * to enter, which FOA has no form for. Its code comes under either key, in
+ * whichever exception the SDK makes of the status.
+ */
+function radarRefusal(error: unknown): IdentityFailure | null {
+  const raw =
+    error instanceof OauthException || error instanceof GenericServerException
+      ? (error.rawData as { code?: unknown; error?: unknown } | undefined)
+      : undefined;
+  for (const code of [structuredCode(error), raw?.code, raw?.error]) {
+    switch (code) {
+      case "policy_denied":
+        return { ok: false, error: "blocked" };
+      case "radar_email_challenge":
+        return { ok: false, error: "email_challenge" };
+      case "radar_sms_challenge":
+        return { ok: false, error: "sms_challenge" };
+    }
+  }
+  return null;
+}
+
 function expectedFailure(error: unknown): IdentityFailure {
   if (error instanceof RateLimitExceededException) {
     return {
@@ -73,6 +106,8 @@ function expectedFailure(error: unknown): IdentityFailure {
         error.retryAfter && error.retryAfter > 0 ? error.retryAfter : 60,
     };
   }
+  const refused = radarRefusal(error);
+  if (refused) return refused;
   // Magic Auth returns these refusals as a plain HTTP 400 response. The
   // SDK wraps that response in GenericServerException.
   if (error instanceof GenericServerException && error.status === 400) {
@@ -289,14 +324,14 @@ export function workosIdentityProvider(
         return expectedFailure(error);
       }
     },
-    async requestCode(address) {
+    async requestCode(address, visitor) {
       const email = normaliseEmailAddress(address);
       // The public response does not disclose the controlled inbox list.
       if (!allowsRecipient(email)) return CODE_REQUEST_ACCEPTED;
       try {
         // WorkOS sends the email. The SDK also returns the code, so discard
         // its entire response and never send a second application message.
-        await client.createMagicAuth({ email });
+        await client.createMagicAuth({ email, ...radarFields(visitor) });
         return CODE_REQUEST_ACCEPTED;
       } catch (error) {
         if (structuredCode(error) === "user_not_found")
@@ -304,7 +339,7 @@ export function workosIdentityProvider(
         return expectedFailure(error);
       }
     },
-    async authenticateCode({ email: address, code, invitationToken }) {
+    async authenticateCode({ email: address, code, invitationToken, visitor }) {
       const email = normaliseEmailAddress(address);
       if (!allowsRecipient(email)) return INVALID;
       try {
@@ -312,6 +347,7 @@ export function workosIdentityProvider(
           email,
           code,
           ...(invitationToken ? { invitationToken } : {}),
+          ...radarFields(visitor),
           session: { sealSession: true, cookiePassword: config.cookiePassword },
         });
         if (
@@ -338,6 +374,9 @@ export function workosIdentityProvider(
           ok: true,
           value: client.getAuthorizationUrl({
             provider: "GoogleOAuth",
+            // Google otherwise goes straight on with the account already
+            // open, which on a shared staff-room computer is someone else's.
+            providerQueryParams: { prompt: "select_account" },
             state,
             redirectUri,
           }),
@@ -346,11 +385,12 @@ export function workosIdentityProvider(
         return UNAVAILABLE;
       }
     },
-    async authenticateOAuthCode({ code, invitationToken }) {
+    async authenticateOAuthCode({ code, invitationToken, visitor }) {
       try {
         const result = await client.authenticateWithCode({
           code,
           ...(invitationToken ? { invitationToken } : {}),
+          ...radarFields(visitor),
           session: { sealSession: true, cookiePassword: config.cookiePassword },
         });
         if (

@@ -16,8 +16,8 @@ import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
-import { APP_ROUTES } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { APP_ROUTES, DASHBOARD_VOLUNTEER } from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import type { PublishedConsentDocument } from "@/server/modules/consent/documents";
 import type {
@@ -90,6 +90,7 @@ const OUTCOMES = [
   "no_open_application",
   "invalid_transition",
   "invalid_input",
+  "rate_limited",
 ] as const;
 type Outcome = (typeof OUTCOMES)[number];
 const SUCCESSES: ReadonlySet<Outcome> = new Set([
@@ -114,6 +115,7 @@ const PROBLEMS: readonly ApplyProblem[] = [
   "guardian_required",
   "declaration_unpublished",
   "declaration_outdated",
+  "rate_limited",
   "unexpected",
 ];
 
@@ -148,7 +150,8 @@ async function Volunteering({
   searchParams: PageProps<"/dashboard/volunteer">["searchParams"];
 }) {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(authIntentPath("sign-in", DASHBOARD_VOLUNTEER));
   const [t, callout, query, mine] = await Promise.all([
     getTranslations("volunteer"),
     getTranslations("common.callout"),

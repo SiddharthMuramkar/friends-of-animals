@@ -16,6 +16,10 @@ import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
 import { emit } from "../../outbox";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import { isUniqueViolation } from "../codes/codes";
 import {
   listingDetailsSchema,
@@ -28,6 +32,7 @@ import { sealListingDetails } from "./stored-listing";
 export type RegisterListingResult =
   | { ok: true; listingId: string; slug: string }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "already_registered" };
 
 /** How many numbered slugs to try before giving up on a crowded name. */
@@ -42,6 +47,8 @@ export async function registerListing(
   const { role: actorRole } = await authorize(ctx, "directory.register");
   const parsed = listingDetailsSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "directory.register");
+  if (limited) return limited;
   const { userId } = signedInUser(ctx);
   const now = ctx.clock.now();
   const id = uuidv7(now);

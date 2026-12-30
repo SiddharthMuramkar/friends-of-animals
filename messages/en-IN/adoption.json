@@ -237,6 +237,7 @@
           "directory_not_verified": "Your listing must be verified to add photos.",
           "upload_failed": "The upload didn't finish. Try again.",
           "forbidden": "You can't add photos to this animal.",
+          "rate_limited": "You've added a lot of photos in the last hour. Please wait an hour, then add the rest.",
           "unexpected": "Something went wrong. Try again."
         }
       },
@@ -319,6 +320,7 @@
           "invalid_input": "Some answers need fixing. They are marked below.",
           "directory_not_verified": "Your listing must be verified to list animals.",
           "listing_closed": "This listing is closed. Its details can't change.",
+          "rate_limited": "You've saved a lot of animals in the last hour. Please wait an hour, then try again. What you typed is still here.",
           "unexpected": "Something went wrong. Try again."
         },
         "statePlaceholder": "Choose a state"

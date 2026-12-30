@@ -14,8 +14,8 @@ import { PageHeader } from "@/components/site/heading";
 import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
-import { MY_LISTINGS } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { MY_LISTINGS, NGO_REGISTER } from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { currentActor } from "@/server/app";
 
 import { registerListingAction } from "./_lib/actions";
@@ -55,7 +55,7 @@ export default async function Page() {
 
 async function Register() {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") redirect(authIntentPath("sign-in", NGO_REGISTER));
   const t = await getTranslations("directory.register");
   const labels = await listingFormLabels({
     submit: t("submit"),

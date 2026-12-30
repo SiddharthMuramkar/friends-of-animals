@@ -26,6 +26,7 @@ import {
   adoptionStory,
   directoryListing,
 } from "../../../db/schema";
+import { ownerNotSuspended } from "../../../identity/suspension";
 import { uuidv7 } from "../../../ids";
 import { invalidInput, type InvalidInput } from "../../../input";
 import type { UseCaseContext } from "../../../use-cases";
@@ -277,7 +278,12 @@ export async function listPublishedSuccessStories(
       directoryListing,
       eq(directoryListing.id, adoptionListing.directoryListingId)
     )
-    .where(eq(adoptionStory.status, "published"))
+    .where(
+      and(
+        eq(adoptionStory.status, "published"),
+        await ownerNotSuspended(ctx.db, directoryListing.ownerUserId)
+      )
+    )
     .orderBy(desc(adoptionStory.publishedAt), desc(adoptionStory.id))
     .limit(60);
   return rows

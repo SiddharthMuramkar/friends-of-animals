@@ -20,8 +20,9 @@ import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
-import { myAdoptionApplicationPath } from "@/lib/app-routes";
+import { applyToAdoptPath, myAdoptionApplicationPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import {
   ADDRESS_MAX_LENGTH,
@@ -72,14 +73,17 @@ const PROBLEMS = [
   "consent_unpublished",
   "consent_outdated",
   "consent_required",
+  "rate_limited",
   "unexpected",
 ] as const;
 
 async function Apply({ params, searchParams }: Props) {
+  const { slug } = await params;
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
-  const [{ slug }, query, t, callout, home] = await Promise.all([
-    params,
+  if (actor.kind !== "user") {
+    redirect(authIntentPath("sign-in", applyToAdoptPath(slug)));
+  }
+  const [query, t, callout, home] = await Promise.all([
     searchParams,
     getTranslations("adoptionApplications.apply"),
     getTranslations("common.callout"),

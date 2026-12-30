@@ -45,6 +45,23 @@ describe("afterRequest", () => {
   });
 });
 
+describe("afterRequest, when the visitor is refused", () => {
+  it.each([
+    "human_check_failed",
+    "blocked",
+    "email_challenge",
+    "sms_challenge",
+  ] as const)("explains %s where the form was", (error) => {
+    for (const from of ["contact", "code"] as const) {
+      expect(afterRequest("email", { ok: false, error }, asha, from)).toEqual({
+        step: from,
+        ...asha,
+        alert: error,
+      });
+    }
+  });
+});
+
 describe("afterRequest, while email sign-in is off", () => {
   it("goes back to the email step and says so, from either step", () => {
     for (const from of ["contact", "code"] as const) {
@@ -110,16 +127,36 @@ describe("afterVerify", () => {
     ).toEqual({ step: "code", ...asha, fieldErrors: { code: true } });
   });
 
-  it.each(["code_expired", "too_many_attempts", "no_account"] as const)(
-    "explains %s for the whole form",
-    (error) => {
-      expect(afterVerify("email", { ok: false, error }, onCode)).toEqual({
-        step: "code",
-        ...asha,
-        alert: error,
-      });
-    }
-  );
+  it.each([
+    "code_expired",
+    "too_many_attempts",
+    "no_account",
+    "account_suspended",
+    "blocked",
+    "email_challenge",
+    "sms_challenge",
+  ] as const)("explains %s for the whole form", (error) => {
+    expect(afterVerify("email", { ok: false, error }, onCode)).toEqual({
+      step: "code",
+      ...asha,
+      alert: error,
+    });
+  });
+
+  it("tells too many wrong codes apart from too many codes asked for", () => {
+    expect(
+      afterVerify(
+        "email",
+        { ok: false, error: "rate_limited", retryAfterSeconds: 125 },
+        onCode
+      )
+    ).toEqual({
+      step: "code",
+      ...asha,
+      alert: "wrong_codes",
+      retryAfterMinutes: 3,
+    });
+  });
 
   it("marks a missing name or a malformed code", () => {
     expect(

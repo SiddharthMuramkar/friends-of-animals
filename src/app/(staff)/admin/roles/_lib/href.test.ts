@@ -38,15 +38,14 @@ describe("readRolesParams", () => {
     ).toEqual({ user: USER });
   });
 
-  it("round-trips through rolesHref", () => {
-    const params = {
-      user: USER,
-      done: "unchanged",
-      at: "1",
-    } as const;
-    const url = new URL(rolesHref(params), "https://example.test");
-    expect(readRolesParams(Object.fromEntries(url.searchParams))).toEqual(
-      params
-    );
-  });
+  it.each(["unchanged", "suspended", "lifted"] as const)(
+    "round-trips %s through rolesHref",
+    (done) => {
+      const params = { user: USER, done, at: "1" };
+      const url = new URL(rolesHref(params), "https://example.test");
+      expect(readRolesParams(Object.fromEntries(url.searchParams))).toEqual(
+        params
+      );
+    }
+  );
 });

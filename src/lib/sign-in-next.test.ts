@@ -35,6 +35,48 @@ describe("sign-in return paths", () => {
   });
 });
 
+describe("coming back to a form that needs an account", () => {
+  it.each([
+    "/institutions/register",
+    "/ngos/register",
+    "/guardian/register",
+    "/clubs/apply",
+    "/dashboard/volunteer",
+    "/participant/register/kindness-poster-2027",
+    "/dashboard/adoptions/apply/moti-pune-4kd2",
+    "/help",
+    "/hurt-animal",
+  ])("keeps %s", (path) => {
+    expect(signInNext(path)).toBe(path);
+    expect(authIntentPath("sign-up", path)).toBe(
+      `/sign-up?next=${encodeURIComponent(path)}`
+    );
+  });
+
+  it.each([
+    "https://example.test/institutions/register",
+    "//example.test/institutions/register",
+    "/\\example.test/help",
+    "/institutions/register?next=//example.test",
+    "/institutions/register/",
+    "/institutions/register/../../admin",
+    "/ngos/register#x",
+    "/participant/register/",
+    "/participant/register/../../admin",
+    "/participant/register/a%2F..%2F..%2Fadmin",
+    "/participant/register/two/parts",
+    "/dashboard/adoptions/apply/",
+    "/dashboard/adoptions/apply/UPPER",
+    "/dashboard/adoptions/apply/moti?x=1",
+    "/dashboard/adoptions",
+    "/help@example.test",
+    "/hurt-animal\n",
+  ])("refuses %j", (path) => {
+    expect(signInNext(path)).toBeNull();
+    expect(authIntentPath("sign-up", path)).toBe("/sign-up");
+  });
+});
+
 describe("auth intent paths", () => {
   it("keeps an allowed return path across methods and intents, and drops other paths", () => {
     expect(authIntentPath("sign-in", "/events/safe-title")).toBe(

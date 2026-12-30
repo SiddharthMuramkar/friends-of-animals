@@ -10,7 +10,7 @@
 // admin can't finish a change they started. Loads under
 // plain Node (the bootstrap command): relative imports only.
 
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -20,6 +20,7 @@ import { uuidv7 } from "../ids";
 import { invalidInput, type InvalidInput } from "../input";
 import { recordAudit } from "../audit/record";
 import { capSessionsAtStaffLifetime } from "../identity/session-lifetimes";
+import { ownerNotSuspended } from "../identity/suspension";
 import type { UseCaseContext } from "../use-cases";
 import { authorize } from "./can";
 import {
@@ -159,18 +160,23 @@ export type RevokeRoleResult =
     };
 
 /**
- * How many users hold global super admin, with their rows locked until the
- * transaction ends, so two super admins revoking each other at once can't
- * leave none.
+ * Whether someone besides `userId` can still act as global super admin:
+ * a suspended one can't. Their rows are locked until the transaction ends,
+ * so two super admins revoking each other at once can't leave none.
  */
-async function lockGlobalSuperAdmins(tx: AppDb): Promise<number> {
+async function lockOtherSuperAdmins(
+  tx: AppDb,
+  userId: string
+): Promise<boolean> {
   const rows = await tx
-    .select({ id: userRole.id })
+    .select({ userId: userRole.userId })
     .from(userRole)
-    .where(globalSuperAdminRows)
+    .where(
+      and(globalSuperAdminRows, await ownerNotSuspended(tx, userRole.userId))
+    )
     .orderBy(asc(userRole.id))
     .for("update");
-  return rows.length;
+  return rows.some((row) => row.userId !== userId.toLowerCase());
 }
 
 const isGlobalSuperAdmin = (grant: Grant) =>
@@ -199,7 +205,10 @@ export async function revokeRole(
     if (!before.some((held) => grantKey(held) === key)) {
       return { ok: true, changed: false, grant } as const;
     }
-    if (isGlobalSuperAdmin(grant) && (await lockGlobalSuperAdmins(tx)) <= 1) {
+    if (
+      isGlobalSuperAdmin(grant) &&
+      !(await lockOtherSuperAdmins(tx, userId))
+    ) {
       return { ok: false, error: "last_super_admin" } as const;
     }
 

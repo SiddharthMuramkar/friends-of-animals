@@ -68,6 +68,10 @@ export async function GET(request: NextRequest) {
     if (!result.ok) {
       switch (result.error) {
         case "no_account":
+        case "account_suspended":
+        case "blocked":
+        case "email_challenge":
+        case "sms_challenge":
         case "signup_closed":
         case "signup_not_allowed":
         case "rate_limited":

@@ -4,7 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Section } from "@/components/site/section";
-import { ROUTES } from "@/lib/routes";
+import { individualRegisterPath } from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import type { IndividualRegistrationForm } from "@/server/modules/participants";
@@ -78,7 +79,8 @@ async function Register({
 }) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(authIntentPath("sign-in", individualRegisterPath(slug)));
   const childParam =
     typeof query["child"] === "string" ? query["child"] : undefined;
   const form = await formFor(actor, slug, childParam);

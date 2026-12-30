@@ -11,6 +11,7 @@ export const PHOTO_UPLOAD_ERRORS = [
   "too_many_photos",
   "listing_closed",
   "directory_not_verified",
+  "rate_limited",
   "upload_failed",
   "forbidden",
   "unexpected",

@@ -68,7 +68,38 @@
       "granted": "Role given. It counts from their next page.",
       "revoked": "Role removed. It stops counting from their next page.",
       "unchanged": "Nothing changed: they already had that role, or had already lost it.",
-      "reset": "Second factors reset. This staff member must sign in again."
+      "reset": "Second factors reset. This staff member must sign in again.",
+      "suspended": "Account suspended. They are signed out everywhere and can't sign in, and what they list is off the public pages.",
+      "lifted": "Suspension lifted. They can sign in again, and what they list is back on the public pages."
+    },
+    "suspension": {
+      "title": "Suspend this account",
+      "titleSuspended": "This account is suspended",
+      "since": "Suspended since",
+      "sinceBy": "{date}, by {name}",
+      "hint": {
+        "suspended": "This signs {name} out everywhere, stops them signing in, and takes the directory listing they registered and its animals off the public pages. Nothing is deleted, and you can lift it at any time.",
+        "lifted": "Lifting this lets {name} sign in again and puts what they list back on the public pages."
+      },
+      "reason": "Reason",
+      "reasonHint": "Write what happened and when. Staff who manage roles can read this, and it is in the copy of their data this person can ask for.",
+      "submit": {
+        "suspended": "Suspend account",
+        "lifted": "Lift suspension"
+      },
+      "pending": {
+        "suspended": "Suspending…",
+        "lifted": "Lifting…"
+      },
+      "errors": {
+        "forbidden": "Only a super admin can suspend an account or lift a suspension.",
+        "invalid_input": "Write a reason, up to 1,000 characters.",
+        "not_found": "We couldn't find that person. Their account may have been deleted. Search again.",
+        "cannot_suspend_self": "You can't suspend your own account.",
+        "already_suspended": "This account is already suspended. Reload the page to see why.",
+        "not_suspended": "This account isn't suspended any more. Reload the page.",
+        "suspension_off": "Suspending accounts is switched off in settings."
+      }
     }
   }
 }

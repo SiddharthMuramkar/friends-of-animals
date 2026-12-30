@@ -5,6 +5,7 @@ import { createApp } from "@/server/app";
 import { user } from "@/server/db/schema";
 import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
 import { createHarness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 import { publishSignupLegalPages } from "@/test/signup-legal-pages";
 
 import { codeEmail } from "./code-email";
@@ -80,16 +81,22 @@ describe("Production FOA sign-up", () => {
     const { h, visitor, input } = await readySignup();
     expect(
       await visitor.requestEmailCode({
+        humanCheck: await emailCodeProof(h),
         intent: "sign-up",
         email: input.email,
         name: input.name,
       })
     ).toEqual({ ok: true });
     expect(
-      await visitor.requestEmailCode({ ...input, email: "other@example.test" })
+      await visitor.requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        ...input,
+        email: "other@example.test",
+      })
     ).toEqual({ ok: true });
     expect(
       await visitor.requestEmailCode({
+        humanCheck: await emailCodeProof(h),
         ...input,
         invitationToken: "synthetic-invalid-invitation",
       })
@@ -97,7 +104,12 @@ describe("Production FOA sign-up", () => {
     expect(h.email.codeFor(input.email)).toBeUndefined();
     expect(h.email.codeFor("other@example.test")).toBeUndefined();
 
-    expect(await visitor.requestEmailCode(input)).toEqual({ ok: true });
+    expect(
+      await visitor.requestEmailCode({
+        ...input,
+        humanCheck: await emailCodeProof(h),
+      })
+    ).toEqual({ ok: true });
     const code = h.email.codeFor(input.email);
     if (!code)
       throw new Error("An allowed sign-up did not get a synthetic code.");
@@ -118,7 +130,12 @@ describe("Production FOA sign-up", () => {
   it("sends a code and creates an account without an invitation in open mode", async () => {
     const { h, visitor, input } = await readySignup("open");
 
-    expect(await visitor.requestEmailCode(input)).toEqual({ ok: true });
+    expect(
+      await visitor.requestEmailCode({
+        ...input,
+        humanCheck: await emailCodeProof(h),
+      })
+    ).toEqual({ ok: true });
     const code = h.email.codeFor(input.email);
     if (!code) throw new Error("An open sign-up did not get a synthetic code.");
 
@@ -150,7 +167,12 @@ describe("Production FOA sign-up", () => {
             : tokenByEmail(invites, otherAddress),
       };
 
-      expect(await visitor.requestEmailCode(invitedInput)).toEqual({
+      expect(
+        await visitor.requestEmailCode({
+          ...invitedInput,
+          humanCheck: await emailCodeProof(h),
+        })
+      ).toEqual({
         ok: true,
       });
       const code = h.email.codeFor(input.email);
@@ -202,7 +224,12 @@ describe("Production FOA sign-up", () => {
         identityProvider,
         cookies: { set: saveCookie },
       }).as(h.visitor());
-      expect(await visitor.requestEmailCode(input)).toEqual({ ok: true });
+      expect(
+        await visitor.requestEmailCode({
+          ...input,
+          humanCheck: await emailCodeProof(h),
+        })
+      ).toEqual({ ok: true });
       const code = h.email.codeFor(input.email);
       if (!code)
         throw new Error("An allowed sign-up did not get a synthetic code.");

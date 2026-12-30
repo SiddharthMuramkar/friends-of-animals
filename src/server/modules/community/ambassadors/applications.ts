@@ -18,6 +18,7 @@ import { uuidv7 } from "../../../ids";
 import type { UseCaseContext } from "../../../use-cases";
 import { lockUserSubject } from "../../consent/repository";
 import { ageAt } from "../../participants/domain/age";
+import { memberWriteLimit } from "../../public-forms/member-limits";
 import { parseIsoDate } from "../../registration/domain/calendar-date";
 import { readSetting } from "../../settings/read";
 import {
@@ -143,6 +144,8 @@ export async function getMyAmbassador(ctx: UseCaseContext) {
 
 export async function applyForAmbassador(ctx: UseCaseContext) {
   const { role } = await authorize(ctx, "ambassador.apply");
+  const limited = await memberWriteLimit(ctx, "community.ambassador");
+  if (limited) return limited;
   const applicantUserId = userId(ctx);
   return ctx.db.transaction(async (db) => {
     await lockUserSubject(db, applicantUserId);

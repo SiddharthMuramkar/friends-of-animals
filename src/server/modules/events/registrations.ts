@@ -35,6 +35,7 @@ import { targetSubject } from "../community/membership";
 import { verifiedLink } from "../guardians/child-access";
 import { applicantProfileOf } from "../volunteers/application-record";
 import { ageAt } from "../participants/domain/age";
+import { memberWriteLimit } from "../public-forms/member-limits";
 import { canMoveRegistration } from "./domain/registration-status";
 import { registrationWindow } from "./domain/registration-window";
 import { placeForNewRegistration, planPromotions } from "./domain/waitlist";
@@ -100,6 +101,8 @@ export async function registerForEvent(
   const { role } = await authorize(ctx, "event.register");
   const parsed = registerSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "event.register");
+  if (limited) return limited;
   const actorId = userId(ctx);
   return ctx.db.transaction(async (db) => {
     const local = { ...ctx, db };

@@ -106,6 +106,7 @@ export type MessageKey =
   | "empty"
   | "typeNotAllowed"
   | "switchedOff"
+  | "tooMany"
   | "uploadFailed"
   | "uploadRejected"
   | "blocked"
@@ -117,6 +118,7 @@ const MESSAGE_KEY = {
   empty: "empty",
   type_not_allowed: "typeNotAllowed",
   purpose_unavailable: "switchedOff",
+  rate_limited: "tooMany",
   // A deployment without object storage takes no uploads at all.
   storage_unavailable: "switchedOff",
   // Storage has nothing: the PUT never arrived.

@@ -5,6 +5,7 @@
 // Nothing of a directory listing that isn't verified is public, whatever
 // its animals' status: suspending the organisation hides every animal at
 // once and reinstating it brings them back, with no adoption row changed.
+// Suspending the account that registered it does the same.
 // Photos are public only as their resized copies (./photo-rows.ts).
 
 import {
@@ -26,6 +27,7 @@ import {
   directoryListing,
   type AdoptionListingRow,
 } from "../../db/schema";
+import { ownerNotSuspended } from "../../identity/suspension";
 import type { UseCaseContext } from "../../use-cases";
 import {
   ageBand,
@@ -112,6 +114,14 @@ function cardOf(
   };
 }
 
+/** The organisation is one the public may see. */
+async function publiclyListed(ctx: UseCaseContext) {
+  return and(
+    eq(directoryListing.status, "verified"),
+    await ownerNotSuspended(ctx.db, directoryListing.ownerUserId)
+  );
+}
+
 function selectJoined(ctx: UseCaseContext) {
   return ctx.db
     .select({
@@ -180,7 +190,7 @@ export async function browseAdoptableAnimals(
   const now = ctx.clock.now();
   const conditions = [
     eq(adoptionListing.status, "published"),
-    eq(directoryListing.status, "verified"),
+    await publiclyListed(ctx),
     ...filterConditions(filters, now),
   ];
   if (cursor) {
@@ -238,7 +248,7 @@ export async function getAdoptableAnimal(
     and(
       eq(adoptionListing.slug, parsed.data.slug),
       inArray(adoptionListing.status, [...PUBLIC_STATUSES]),
-      eq(directoryListing.status, "verified")
+      await publiclyListed(ctx)
     )
   );
   const publishedAt = row?.listing.publishedAt;
@@ -279,7 +289,7 @@ export async function adoptableAnimalSlugs(
     .where(
       and(
         inArray(adoptionListing.status, [...PUBLIC_STATUSES]),
-        eq(directoryListing.status, "verified")
+        await publiclyListed(ctx)
       )
     )
     .orderBy(adoptionListing.slug);

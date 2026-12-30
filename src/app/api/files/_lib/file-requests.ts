@@ -47,6 +47,7 @@ const STATUS_FOR: Readonly<Record<string, number>> = {
   file_unavailable: 410,
   too_large: 413,
   type_not_allowed: 415,
+  rate_limited: 429,
   upload_rejected: 422,
   storage_unavailable: 503,
 };

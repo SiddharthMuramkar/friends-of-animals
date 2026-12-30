@@ -227,14 +227,19 @@ export function contactLimitsFor(appEnv: Env["APP_ENV"]): ContactRateLimits {
 /**
  * The sign-in code limits. Local runs let one IP ask for many more
  * codes: every E2E run asks from the CI runner's one address, and a shard
- * signs in more than 20 times in 15 minutes. CI's production-shaped server
- * (APP_ENV=ci) and production keep FOA's 20.
+ * signs in more than 30 times in 15 minutes. CI's production-shaped server
+ * (APP_ENV=ci) and production keep FOA's limits.
  */
 export function codeRequestLimitsFor(
   appEnv: Env["APP_ENV"]
 ): CodeRequestLimits {
   return appEnv === "local"
-    ? { ...CODE_REQUEST_LIMITS, perIp: 200 }
+    ? {
+        ...CODE_REQUEST_LIMITS,
+        perIp: 200,
+        googlePerIp: 200,
+        guardianPerIp: 200,
+      }
     : CODE_REQUEST_LIMITS;
 }
 

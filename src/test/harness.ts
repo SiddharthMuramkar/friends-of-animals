@@ -5,7 +5,10 @@
 //
 //   const h = await createHarness();
 //   const member = await h.seed.member();
-//   await h.as(h.visitor()).requestEmailCode({ email: member.email });
+//   await h.as(h.visitor()).requestEmailCode({
+//     email: member.email,
+//     humanCheck: await emailCodeProof(h), // ./human-check.ts
+//   });
 //   expect(h.email.codeFor(member.email)).toMatch(/^\d{6}$/);
 //
 // Each harness has its own PGlite database (real migrations), fake clock and
@@ -26,6 +29,7 @@ import type { Actor, RequestMeta } from "@/server/actor";
 import { settingsFor, type Deps } from "@/server/deps";
 import { resolveActor } from "@/server/identity";
 import { headersFor } from "@/server/identity/request";
+import { solveProofOfWork } from "@/lib/proof-of-work";
 import { isStaffRole } from "@/server/access/domain/roles";
 import { grantsOf } from "@/server/access/grants";
 import { base32Decode } from "@/server/modules/second-factor/domain/base32";
@@ -279,7 +283,14 @@ export async function createHarness(
         ip: `198.18.0.${signIns}`,
         ...overrides,
       });
-      const requested = await app.as(visitor).requestEmailCode(user);
+      const challenge = await app.as(visitor).issueHumanCheckChallenge();
+      const requested = await app.as(visitor).requestEmailCode({
+        email: user.email,
+        humanCheck: {
+          token: challenge.token,
+          nonce: await solveProofOfWork(challenge),
+        },
+      });
       const code = email.codeFor(user.email);
       if (!requested.ok || !code) {
         throw new Error(`Could not send a code to ${user.email}`);

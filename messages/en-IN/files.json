@@ -41,6 +41,7 @@
       "empty": "That file is empty. Choose another one.",
       "typeNotAllowed": "We can't take that kind of file. Choose a {types} file.",
       "switchedOff": "Uploads are switched off here.",
+      "tooMany": "You've added a lot of files in the last hour. Please wait an hour, then add the rest.",
       "uploadFailed": "The upload didn't finish. Check your connection and try again.",
       "uploadRejected": "The file we got didn't match the one you chose. Try again.",
       "blocked": "This file can't be opened. It didn't pass our checks.",

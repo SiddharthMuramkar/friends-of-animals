@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 import { adultForm, openToIndividuals, signInMember } from "./testing";
 
@@ -33,9 +34,12 @@ describe("a registration number", () => {
     const sentBefore = h.email.sent.length;
 
     for (const code of [...codes, ...codes.map((c) => c.toLowerCase())]) {
-      expect(await h.as(h.visitor()).requestEmailCode({ email: code })).toEqual(
-        { ok: false, error: "invalid_input", fields: ["email"] }
-      );
+      expect(
+        await h.as(h.visitor()).requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: code,
+        })
+      ).toEqual({ ok: false, error: "invalid_input", fields: ["email"] });
     }
     expect(h.email.sent).toHaveLength(sentBefore);
   });

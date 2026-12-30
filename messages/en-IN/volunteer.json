@@ -19,7 +19,8 @@
       "declaration_unpublished": "The declarations aren't ready yet. Please try again later.",
       "no_open_application": "You have no application waiting, so there was nothing to accept.",
       "invalid_transition": "That application has already been decided or withdrawn.",
-      "invalid_input": "Something in the form didn't come through. Please try again."
+      "invalid_input": "Something in the form didn't come through. Please try again.",
+      "rate_limited": "You've tried this many times in the last hour. Please wait an hour, then try again."
     },
     "role": {
       "title": "You're a volunteer",
@@ -55,6 +56,7 @@
         "guardian_required": "Volunteers under 18 need a parent or guardian on Friends of Animals to approve. Ask them to create an account, confirm they are your guardian and invite you to your own login from their children's page. Then apply again.",
         "declaration_unpublished": "The declarations aren't ready yet. Please try again later.",
         "declaration_outdated": "A declaration changed while you were reading it. Read the new version below, then tick its box again.",
+        "rate_limited": "You've sent this form many times in the last hour. Please wait an hour, then try again. What you chose is still here.",
         "unexpected": "Something went wrong on our side. Nothing was sent. Please try again."
       },
       "interests": {

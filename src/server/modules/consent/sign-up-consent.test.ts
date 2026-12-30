@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { auditLog, consentEvent } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 const SOURCE = [
   "- We email you news about competitions.",
@@ -36,7 +37,11 @@ async function signUp(h: Harness, messagesConsent?: string) {
     ip: "198.51.100.61",
     userAgent: "Sign-up browser",
   });
-  await h.as(visitor).requestEmailCode({ intent: "sign-up", ...ASHA });
+  await h.as(visitor).requestEmailCode({
+    humanCheck: await emailCodeProof(h),
+    intent: "sign-up",
+    ...ASHA,
+  });
   const code = h.email.codeFor(ASHA.email) ?? "";
   return h.as(visitor).verifyEmailCode({
     intent: "sign-up",

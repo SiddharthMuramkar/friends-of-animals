@@ -2,8 +2,12 @@
 
 import { redirect } from "next/navigation";
 
-import { APP_ROUTES, payMyRegistrationPath } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import {
+  APP_ROUTES,
+  individualRegisterPath,
+  payMyRegistrationPath,
+} from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import type { RegisterAsIndividualResult } from "@/server/modules/participants";
@@ -31,7 +35,10 @@ export async function registerAsIndividualAction(
   formData: FormData
 ): Promise<RegisterFormState> {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(
+      authIntentPath("sign-in", individualRegisterPath(competitionSlug))
+    );
   const values = valuesFrom(formData);
   const { guardianName, guardianRelationship, guardianEmail, ...own } = values;
   let result: RegisterAsIndividualResult;

@@ -1,8 +1,12 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { as, currentActor } from "@/server/app";
-import { ROUTES } from "@/lib/routes";
-import { DASHBOARD_CLUBS, DASHBOARD_COMMUNITY } from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
+import {
+  CLUB_APPLY,
+  DASHBOARD_CLUBS,
+  DASHBOARD_COMMUNITY,
+} from "@/lib/app-routes";
 import { SiteLink } from "@/components/site/site-link";
 import { inputStyles, SubmitButton } from "@/components/form";
 import {
@@ -30,7 +34,7 @@ async function Content({
   searchParams,
 }: Pick<PageProps<"/clubs/apply">, "searchParams">) {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") redirect(authIntentPath("sign-in", CLUB_APPLY));
   const t = await getTranslations("clubs");
   const options = await as(actor).getClubApplicationOptions();
   return (

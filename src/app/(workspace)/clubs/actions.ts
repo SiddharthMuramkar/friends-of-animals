@@ -4,6 +4,7 @@ import { as, currentActor } from "@/server/app";
 import { DomainError, errorSummaryForLogs } from "@/server/errors";
 import { CLUB_APPLY, clubPath, adminClubPath } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { z } from "zod";
 
 const text = (data: FormData, key: string) => {
@@ -18,7 +19,7 @@ const done = (path: string, outcome: string) =>
   `${path}?${new URLSearchParams({ done: outcome, n: Date.now().toString(36) })}`;
 export async function applyClubAction(data: FormData) {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") redirect(authIntentPath("sign-in", CLUB_APPLY));
   let path: string;
   try {
     const reply = await as(actor).applyForClub({

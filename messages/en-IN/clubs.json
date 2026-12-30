@@ -85,7 +85,8 @@
       "club_not_open": "This club is not open to joining.",
       "already_member": "You have already joined this club.",
       "not_member": "You do not have an active membership.",
-      "applicant_missing": "The applicant’s record is no longer available."
+      "applicant_missing": "The applicant’s record is no longer available.",
+      "rate_limited": "You've tried this many times in the last hour. Please wait an hour, then try again."
     },
     "loading": "Loading clubs…"
   }

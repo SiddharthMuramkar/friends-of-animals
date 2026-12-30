@@ -5,8 +5,10 @@
 
 import {
   anyOf,
+  role,
   signedIn,
   signedOut,
+  stepUp,
   type Policy,
 } from "../access/domain/policy";
 
@@ -28,6 +30,10 @@ export const IDENTITY_POLICY = {
   listSessions: signedIn,
   signOutSession: signedIn,
   signOutEverywhere: signedIn,
+  // Suspending an account shuts someone out of it, so it takes a fresh
+  // second factor; why they are suspended is for those who manage access.
+  "account.suspend": stepUp(role("super_admin")),
+  "account.suspension.view": role("staff_admin", "super_admin"),
 } satisfies Policy<string>;
 
 export type IdentityAction = keyof typeof IDENTITY_POLICY;

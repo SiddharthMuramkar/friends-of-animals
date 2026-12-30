@@ -83,6 +83,7 @@ async function upload(
             actor: owner,
             storage: h.storage,
             files: h.deps.files,
+            blindIndex: h.deps.blindIndex,
           },
           h.db,
           { purpose, contentType, sizeBytes: bytes.length }

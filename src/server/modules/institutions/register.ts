@@ -11,6 +11,10 @@ import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
+import {
   registrationSchema,
   type RegisterInstitutionInput,
 } from "./domain/registration";
@@ -22,6 +26,7 @@ import {
 export type RegisterInstitutionResult =
   | { ok: true; institutionId: string }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "already_registered" };
 
 export async function registerInstitution(
@@ -31,6 +36,8 @@ export async function registerInstitution(
   const { role: actorRole } = await authorize(ctx, "institution.register");
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "institution.register");
+  if (limited) return limited;
   const { principalEmail, principalPhone, authorisedPersonPhone, ...details } =
     parsed.data;
   const { userId } = signedInUser(ctx);

@@ -7,6 +7,9 @@ import { otpRateLimit, user, verification } from "@/server/db/schema";
 import { fakeIdentityProvider } from "@/server/ports/identity-provider-fake";
 import { SEED_ACCOUNTS } from "@/server/seed";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
+
+import { CODE_REQUEST_LIMITS } from "./settings";
 
 const ASHA = "asha@example.test";
 
@@ -38,7 +41,9 @@ describe("requestEmailCode", () => {
   it("emails a 6-digit code that lasts 10 minutes", async () => {
     const h = await createHarness();
 
-    const result = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const result = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     expect(result).toEqual({ ok: true });
     expect(codeFor(h, ASHA)).toMatch(/^\d{6}$/);
@@ -48,9 +53,10 @@ describe("requestEmailCode", () => {
   it("refuses an address that isn't an email", async () => {
     const h = await createHarness();
 
-    const result = await h
-      .as(h.visitor())
-      .requestEmailCode({ email: "not an email" });
+    const result = await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: "not an email",
+    });
 
     expect(result).toEqual({
       ok: false,
@@ -63,7 +69,9 @@ describe("requestEmailCode", () => {
   it("stores only keyed request counters, never WorkOS sign-in codes", async () => {
     const h = await createHarness();
 
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     expect(await h.db.$count(verification)).toBe(0);
     const rows = await h.db.select().from(otpRateLimit);
@@ -74,9 +82,12 @@ describe("requestEmailCode", () => {
   it("asks a sign-up for a name before sending a code", async () => {
     const h = await createHarness();
 
-    const result = await h
-      .as(h.visitor())
-      .requestEmailCode({ intent: "sign-up", name: "  ", email: ASHA });
+    const result = await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      intent: "sign-up",
+      name: "  ",
+      email: ASHA,
+    });
 
     expect(result).toEqual({
       ok: false,
@@ -89,9 +100,12 @@ describe("requestEmailCode", () => {
   it("sends a sign-up its code once it has a name", async () => {
     const h = await createHarness();
 
-    const result = await h
-      .as(h.visitor())
-      .requestEmailCode({ intent: "sign-up", name: "Asha", email: ASHA });
+    const result = await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      intent: "sign-up",
+      name: "Asha",
+      email: ASHA,
+    });
 
     expect(result).toEqual({ ok: true });
     expect(codeFor(h, ASHA)).toMatch(/^\d{6}$/);
@@ -100,13 +114,18 @@ describe("requestEmailCode", () => {
   it("refuses a 6th code for one address within 15 minutes", async () => {
     const h = await createHarness();
     for (let i = 0; i < 5; i++) {
-      expect(await h.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual(
-        { ok: true }
-      );
+      expect(
+        await h.as(h.visitor()).requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: ASHA,
+        })
+      ).toEqual({ ok: true });
       h.clock.advance({ minutes: 1 });
     }
 
-    const sixth = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const sixth = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     // The window opened at 04:30:00 and it is now 04:35:00.
     expect(sixth).toEqual({
@@ -120,15 +139,22 @@ describe("requestEmailCode", () => {
   it("refuses a 21st code for one address in a day", async () => {
     const h = await createHarness();
     for (let i = 0; i < 20; i++) {
-      expect(await h.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual(
-        { ok: true }
-      );
+      expect(
+        await h.as(h.visitor()).requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: ASHA,
+        })
+      ).toEqual({ ok: true });
       h.clock.advance({ minutes: 15 });
     }
 
-    const refused = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const refused = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     h.clock.set("2027-01-16T00:00:00.000Z");
-    const nextDay = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const nextDay = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     // 20 codes, one every 15 minutes from 04:30, so it is now 09:30 UTC;
     // the day's count starts again at midnight UTC, 14.5 hours on.
@@ -146,16 +172,22 @@ describe("requestEmailCode", () => {
     // 15 codes, one per 15-minute window from 04:30, then 5 more in the
     // window that opens at 08:15: 20 today, and that window full too.
     for (let i = 0; i < 15; i++) {
-      await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
       h.clock.advance({ minutes: 15 });
     }
     for (let i = 0; i < 5; i++) {
-      await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
       h.clock.advance({ minutes: 1 });
     }
     expect(h.email.sent).toHaveLength(20);
 
-    const refused = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const refused = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     // It is 08:20 UTC. The window reopens at 08:30, but the day only at
     // midnight UTC, 15 h 40 min on: waiting 10 minutes would not be enough.
@@ -169,8 +201,12 @@ describe("requestEmailCode", () => {
   it("counts an address however it is typed", async () => {
     const h = await createHarness();
     for (const email of [ASHA, "ASHA@example.test", " Asha@Example.Test "]) {
-      await h.as(h.visitor()).requestEmailCode({ email });
-      await h.as(h.visitor()).requestEmailCode({ email });
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email });
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email });
     }
     expect(h.email.sent).toHaveLength(3);
   });
@@ -178,31 +214,44 @@ describe("requestEmailCode", () => {
   it("sends codes again once the window has passed", async () => {
     const h = await createHarness();
     for (let i = 0; i < 6; i++) {
-      await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     }
 
     h.clock.advance({ minutes: 15 });
 
-    expect(await h.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual({
+    expect(
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
+    ).toEqual({
       ok: true,
     });
   });
 
-  it("refuses a 21st code from one IP, whatever the addresses", async () => {
+  it("sends a whole staff room behind one address its codes, then refuses more", async () => {
     const h = await createHarness();
     const sameIp = h.visitor({ ip: "198.51.100.20" });
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= CODE_REQUEST_LIMITS.perIp; i++) {
       expect(
-        await h.as(sameIp).requestEmailCode({ email: `p${i}@example.test` })
+        await h.as(sameIp).requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: `p${i}@example.test`,
+        })
       ).toEqual({ ok: true });
     }
 
-    const refused = await h
-      .as(sameIp)
-      .requestEmailCode({ email: "p21@example.test" });
+    const refused = await h.as(sameIp).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: "one-more@example.test",
+    });
     const otherIp = await h
       .as(h.visitor({ ip: "198.51.100.21" }))
-      .requestEmailCode({ email: "p21@example.test" });
+      .requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: "one-more@example.test",
+      });
 
     expect(refused).toMatchObject({ ok: false, error: "rate_limited" });
     expect(otherIp).toEqual({ ok: true });
@@ -210,19 +259,26 @@ describe("requestEmailCode", () => {
 
   it("counts every address in one IPv6 /64 network as one IP", async () => {
     const h = await createHarness();
-    for (let i = 1; i <= 20; i++) {
+    for (let i = 1; i <= CODE_REQUEST_LIMITS.perIp; i++) {
       const ip = `2001:db8:1:2::${i.toString(16)}`;
-      await h
-        .as(h.visitor({ ip }))
-        .requestEmailCode({ email: `p${i}@example.test` });
+      await h.as(h.visitor({ ip })).requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: `p${i}@example.test`,
+      });
     }
 
     const sameNetwork = await h
       .as(h.visitor({ ip: "2001:db8:1:2:ffff:ffff:ffff:fffe" }))
-      .requestEmailCode({ email: "p21@example.test" });
+      .requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: "one-more@example.test",
+      });
     const otherNetwork = await h
       .as(h.visitor({ ip: "2001:db8:1:3::1" }))
-      .requestEmailCode({ email: "p21@example.test" });
+      .requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: "one-more@example.test",
+      });
 
     expect(sameNetwork).toMatchObject({ ok: false, error: "rate_limited" });
     expect(otherNetwork).toEqual({ ok: true });
@@ -230,25 +286,109 @@ describe("requestEmailCode", () => {
 
   it("counts an IPv4-mapped IPv6 address as its IPv4 address", async () => {
     const h = await createHarness();
-    for (let i = 1; i <= 20; i++) {
-      await h
-        .as(h.visitor({ ip: "198.51.100.20" }))
-        .requestEmailCode({ email: `p${i}@example.test` });
+    for (let i = 1; i <= CODE_REQUEST_LIMITS.perIp; i++) {
+      await h.as(h.visitor({ ip: "198.51.100.20" })).requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: `p${i}@example.test`,
+      });
     }
 
     const mapped = await h
       .as(h.visitor({ ip: "::ffff:198.51.100.20" }))
-      .requestEmailCode({ email: "p21@example.test" });
+      .requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: "one-more@example.test",
+      });
 
     expect(mapped).toMatchObject({ ok: false, error: "rate_limited" });
   });
+
+  it("sends no code without a fresh human check, whatever the address", async () => {
+    const h = await createHarness();
+    const member = await h.seed.member();
+    const refused = { ok: false, error: "human_check_failed" };
+    const used = await emailCodeProof(h);
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: used, email: "first@example.test" });
+
+    for (const email of [member.email, "nobody@example.test"]) {
+      for (const request of [
+        { email },
+        { intent: "sign-up", name: "Asha", email } as const,
+      ]) {
+        const visitor = h.as(h.visitor());
+        expect(await visitor.requestEmailCode(request)).toEqual(refused);
+        expect(
+          await visitor.requestEmailCode({ ...request, humanCheck: used })
+        ).toEqual(refused);
+        expect(
+          await visitor.requestEmailCode({
+            ...request,
+            humanCheck: { token: "made-up", nonce: 1 },
+          })
+        ).toEqual(refused);
+      }
+    }
+    expect(h.email.sent).toHaveLength(1);
+  });
+
+  it("keeps the proof for a second try when the address was mistyped", async () => {
+    const h = await createHarness();
+    const humanCheck = await emailCodeProof(h);
+    const visitor = h.as(h.visitor());
+    expect(
+      await visitor.requestEmailCode({ humanCheck, email: "asha@" })
+    ).toMatchObject({ error: "invalid_input" });
+    expect(await visitor.requestEmailCode({ humanCheck, email: ASHA })).toEqual(
+      { ok: true }
+    );
+  });
+
+  it.each(["blocked", "email_challenge", "sms_challenge"] as const)(
+    "passes on a Radar %s as itself, and counts the try",
+    async (error) => {
+      const h = await createHarness();
+      const seen: unknown[] = [];
+      const app = createApp({
+        ...h.deps,
+        identityProvider: {
+          ...h.deps.identityProvider!,
+          requestCode: async (_email, visitor) => {
+            seen.push(visitor);
+            return { ok: false, error };
+          },
+        },
+      });
+      const visitor = h.visitor({
+        ip: "198.51.100.20",
+        userAgent: "Test Browser",
+      });
+      expect(
+        await app.as(visitor).requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: ASHA,
+        })
+      ).toEqual({ ok: false, error });
+      expect(seen).toEqual([
+        { ip: "198.51.100.20", userAgent: "Test Browser" },
+      ]);
+      expect(h.errors.reported).toEqual([]);
+      const counts = await h.db
+        .select({ count: otpRateLimit.count })
+        .from(otpRateLimit);
+      expect(counts.some((entry) => entry.count > 0)).toBe(true);
+    }
+  );
 
   it("fails, and says so, when the code can't be sent", async () => {
     const h = await createHarness();
     h.email.failNext(1);
 
     await expect(
-      h.as(h.visitor()).requestEmailCode({ email: ASHA })
+      h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
     ).resolves.toEqual({ ok: false, error: "provider_unavailable" });
     expect(h.email.sent).toEqual([]);
     const allowances = await h.db
@@ -271,7 +411,7 @@ describe("requestEmailCode", () => {
 
     await app
       .as(h.visitor())
-      .requestEmailCode({ email: ASHA })
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
       .catch(() => {});
 
     expect(logged()).not.toContain(ASHA);
@@ -286,7 +426,9 @@ describe("requestEmailCode", () => {
     const signedIn = await h.signIn(member);
 
     await expect(
-      h.as(signedIn).requestEmailCode({ email: ASHA })
+      h
+        .as(signedIn)
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
@@ -294,7 +436,9 @@ describe("requestEmailCode", () => {
 describe("verifyEmailCode", () => {
   it("signs a visitor up and in with the emailed code", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
       intent: "sign-up",
@@ -319,7 +463,10 @@ describe("verifyEmailCode", () => {
   it("signs a returning member in to the same account", async () => {
     const h = await createHarness();
     const member = await h.seed.member();
-    await h.as(h.visitor()).requestEmailCode({ email: member.email });
+    await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: member.email,
+    });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
       intent: "sign-in",
@@ -339,7 +486,10 @@ describe("verifyEmailCode", () => {
   it("signs in, not up, when someone signs up with an address that has an account", async () => {
     const h = await createHarness();
     const member = await h.seed.member({ name: "Ravi Kumar" });
-    await h.as(h.visitor()).requestEmailCode({ email: member.email });
+    await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: member.email,
+    });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
       intent: "sign-up",
@@ -362,7 +512,9 @@ describe("verifyEmailCode", () => {
 
   it("sends someone without an account to sign up, and creates none", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
       intent: "sign-in",
@@ -377,7 +529,9 @@ describe("verifyEmailCode", () => {
 
   it("tells nobody without the code whether an address has an account", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     const wrong = codeFor(h, ASHA) === "000000" ? "111111" : "000000";
 
     const result = await h.as(h.visitor()).verifyEmailCode({
@@ -391,7 +545,9 @@ describe("verifyEmailCode", () => {
 
   it("accepts a code until 10 minutes have passed", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     h.clock.advance({ minutes: 9, seconds: 59 });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
@@ -406,7 +562,9 @@ describe("verifyEmailCode", () => {
 
   it("refuses a code after 10 minutes", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     h.clock.advance({ minutes: 10, seconds: 1 });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
@@ -422,7 +580,9 @@ describe("verifyEmailCode", () => {
 
   it("locks a code after three wrong guesses", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     const right = codeFor(h, ASHA);
     const wrong = right === "000000" ? "111111" : "000000";
     const attempt = (code: string) =>
@@ -450,9 +610,78 @@ describe("verifyEmailCode", () => {
     });
   });
 
+  it("stops guessing across codes, and says how long to wait", async () => {
+    const h = await createHarness();
+    const member = await h.seed.member();
+    const visitor = h.as(h.visitor({ ip: "198.51.100.20" }));
+    const guess = (code: string) =>
+      visitor.verifyEmailCode({ intent: "sign-in", email: member.email, code });
+    const wrong = async () => {
+      await visitor.requestEmailCode({
+        humanCheck: await emailCodeProof(h),
+        email: member.email,
+      });
+      return codeFor(h, member.email) === "000000" ? "111111" : "000000";
+    };
+    for (let i = 0; i < CODE_REQUEST_LIMITS.wrongCodesPerRecipient; i++) {
+      // A new code after every second try, so no code runs out of tries.
+      const code = await (i % 3 === 0
+        ? wrong()
+        : Promise.resolve(
+            codeFor(h, member.email) === "000000" ? "111111" : "000000"
+          ));
+      expect(await guess(code)).toMatchObject({ ok: false });
+    }
+
+    // Even the right code waits now, from here only: a stranger's guesses
+    // can't keep the person themselves out.
+    const refused = await guess(codeFor(h, member.email));
+    expect(refused).toEqual({
+      ok: false,
+      error: "rate_limited",
+      retryAfterSeconds: expect.any(Number),
+    });
+    h.clock.advance({ minutes: CODE_REQUEST_LIMITS.windowMinutes });
+    await wrong();
+    expect(await guess(codeFor(h, member.email))).toMatchObject({ ok: true });
+  });
+
+  it("signs a class of 30 teachers in together from one network", async () => {
+    const h = await createHarness();
+    const ip = "198.51.100.20";
+    for (let i = 0; i < CODE_REQUEST_LIMITS.perIp; i++) {
+      const teacher = await h.seed.member();
+      const visitor = h.as(h.visitor({ ip }));
+      expect(
+        await visitor.requestEmailCode({
+          humanCheck: await emailCodeProof(h),
+          email: teacher.email,
+        })
+      ).toEqual({ ok: true });
+      // Half of them mistype it once.
+      if (i % 2 === 0) {
+        const code = codeFor(h, teacher.email);
+        await visitor.verifyEmailCode({
+          intent: "sign-in",
+          email: teacher.email,
+          code: code === "000000" ? "111111" : "000000",
+        });
+      }
+      expect(
+        await visitor.verifyEmailCode({
+          intent: "sign-in",
+          email: teacher.email,
+          code: codeFor(h, teacher.email),
+        })
+      ).toMatchObject({ ok: true });
+    }
+  });
+
   it("refuses a code that was already used", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     const input = {
       intent: "sign-up" as const,
       name: "Asha Rao",
@@ -469,7 +698,9 @@ describe("verifyEmailCode", () => {
 
   it("asks for a name to sign up", async () => {
     const h = await createHarness();
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     const result = await h.as(h.visitor()).verifyEmailCode({
       intent: "sign-up",

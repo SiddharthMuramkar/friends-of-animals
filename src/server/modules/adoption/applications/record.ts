@@ -20,6 +20,7 @@ import {
   userRole,
 } from "../../../db/schema";
 import { DomainError } from "../../../errors";
+import { isSuspended } from "../../../identity/suspension";
 import type { UseCaseContext } from "../../../use-cases";
 import { isPubliclyListed } from "../../directory/domain/listing-status";
 import type { AdoptionAnswers } from "../domain/application-input";
@@ -113,6 +114,7 @@ export async function listingBySlug(
       directoryListingId: adoptionListing.directoryListingId,
       directoryName: directoryListing.name,
       directoryStatus: directoryListing.status,
+      directoryOwnerId: directoryListing.ownerUserId,
     })
     .from(adoptionListing)
     .innerJoin(
@@ -126,7 +128,12 @@ export async function listingBySlug(
     ? await query.for("share", { of: adoptionListing })
     : await query;
   if (!row) return null;
-  return { ...row, directoryVerified: isPubliclyListed(row.directoryStatus) };
+  return {
+    ...row,
+    directoryVerified:
+      isPubliclyListed(row.directoryStatus) &&
+      !(await isSuspended(db, row.directoryOwnerId)),
+  };
 }
 
 /** Whether `userId` represents the directory listing. */

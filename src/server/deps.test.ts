@@ -231,6 +231,8 @@ describe("codeRequestLimitsFor", () => {
       expect(codeRequestLimitsFor(appEnv)).toEqual({
         ...CODE_REQUEST_LIMITS,
         perIp: 200,
+        googlePerIp: 200,
+        guardianPerIp: 200,
       });
     }
   );

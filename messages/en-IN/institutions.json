@@ -98,6 +98,7 @@
       "alerts": {
         "invalid_input": "Some answers need fixing. Each one says what to change.",
         "already_registered": "You have already registered an institution. You can see it on your institution page.",
+        "rate_limited": "You've sent this form many times in the last hour. Please wait an hour, then try again. What you typed is still here.",
         "unexpected": "Something went wrong on our side. Please try again in a few minutes."
       },
       "myInstitution": "Go to your institution page"

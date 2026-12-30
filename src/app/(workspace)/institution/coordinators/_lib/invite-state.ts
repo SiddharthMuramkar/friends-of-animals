@@ -13,6 +13,7 @@ export type InviteProblem =
   | "already_coordinator"
   | "cannot_invite_self"
   | "institution_not_verified"
+  | "rate_limited"
   | "failed";
 
 export type InviteFormState = {
