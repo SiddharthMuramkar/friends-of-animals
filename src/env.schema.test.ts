@@ -1014,3 +1014,21 @@ describe("envSchema: FILE_PROCESSING", () => {
     expect(message).not.toContain("bad_secret_snap_value");
   });
 });
+
+describe("the helper's keys", () => {
+  it("are all optional, and only a clear yes spends money", () => {
+    const local = { DATABASE_URL, APP_URL: "http://localhost:3000" };
+    expect(parseEnv(envSchema, local)).not.toHaveProperty("HELPER_LIVE");
+    expect(
+      parseEnv(envSchema, {
+        ...local,
+        AI_GATEWAY_API_KEY: "",
+        PARALLEL_API_KEY: "",
+        HELPER_LIVE: "",
+      }).HELPER_LIVE
+    ).toBeUndefined();
+    expect(() =>
+      parseEnv(envSchema, { ...local, HELPER_LIVE: "true" })
+    ).toThrow(/HELPER_LIVE/);
+  });
+});

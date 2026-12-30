@@ -107,6 +107,15 @@ All variables below come from `.env.example`, `src/env.schema.ts`, `src/worker/c
 | `RAZORPAY_KEY_SECRET`     | Paired with `RAZORPAY_KEY_ID`                      | `.env.example:142`, `src/env.schema.ts:261,276-297`                                                 | Razorpay Live API Key Secret                         |
 | `RAZORPAY_WEBHOOK_SECRET` | Paired with `RAZORPAY_KEY_ID`                      | `.env.example:143`, `src/env.schema.ts:262,276-297`                                                 | Razorpay webhook secret for `/api/webhooks/razorpay` |
 
+### The helper (Myna)
+
+| Variable             | Required in prod?                                           | Where defined / read                                     | Where the value comes from                                        |
+| -------------------- | ----------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| `AI_GATEWAY_API_KEY` | Never on Vercel: the project's own identity signs the calls | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Vercel AI Gateway, for paid runs elsewhere (with `HELPER_LIVE=1`) |
+| `PARALLEL_API_KEY`   | Optional: without it she says she can't search the web      | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Parallel dashboard                                                |
+
+`assistant.access` (`/admin/settings`) opens it, after this release's migration: `staff` first, to try the real model. `everyone` is refused, and falls back to staff, until there is a sign-off issue, published Terms, a published Privacy notice with a section whose heading ends in `{#helper}`, and a contact email or phone in the site facts (`src/server/modules/assistant/readiness.ts`).
+
 ### File Storage (Cloudflare R2) & Media Processing (Vercel Sandbox)
 
 | Variable                                                 | Required in prod?                                    | Where defined / read                                                                                | Where the value comes from                                                             |

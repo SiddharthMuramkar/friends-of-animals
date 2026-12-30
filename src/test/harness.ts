@@ -39,6 +39,7 @@ import { createSeedBuilders, type SeedBuilders } from "@/server/seed";
 import { SEED_TOTP_SECRET } from "@/server/seed/second-factor";
 
 import { createTestDb, type TestDb } from "./db";
+import { FakeAssistantModel, FakeWebSearch } from "./fakes/assistant";
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
 import { FakeEmail } from "./fakes/email";
@@ -144,6 +145,10 @@ export interface Harness {
    * signed or replayed webhooks.
    */
   gateway: FakePaymentGateway;
+  /** The helper's model: `script(...)` its steps, read what it was sent. */
+  assistantModel: FakeAssistantModel;
+  /** The helper's web search, on by default; keeps every query. */
+  webSearch: FakeWebSearch;
 }
 
 /** Documentation addresses (RFC 5737) and an obvious user agent. */
@@ -217,6 +222,8 @@ export async function createHarness(
   const pdf = new FakePdfRenderer();
   const cdn = new FakeCdnPurger();
   const gateway = new FakePaymentGateway("", clock);
+  const assistantModel = new FakeAssistantModel();
+  const webSearch = new FakeWebSearch();
   const deps: Deps = {
     appEnv,
     db,
@@ -251,6 +258,8 @@ export async function createHarness(
     contactLimits: CONTACT_RATE_LIMITS,
     codeRequestLimits: CODE_REQUEST_LIMITS,
     payments: gateway,
+    assistantModel,
+    assistantWebSearch: webSearch,
   };
   const app = createApp(deps);
   const meta = (overrides: Partial<RequestMeta> = {}) => ({
@@ -353,6 +362,8 @@ export async function createHarness(
     media,
     pdf,
     gateway,
+    assistantModel,
+    webSearch,
   };
   return harness;
 }

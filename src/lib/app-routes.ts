@@ -882,7 +882,7 @@ export function isUnderPrefix(
   );
 }
 
-function fitsTemplate(pathname: string, template: string): boolean {
+export function fitsTemplate(pathname: string, template: string): boolean {
   const segments = pathname.split("/");
   const parts = template.split("/");
   return (

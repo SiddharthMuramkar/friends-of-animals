@@ -6,6 +6,7 @@
       "email_unavailable": "Online safeguarding reports are closed because alert email is unavailable.",
       "lead_unavailable": "Online safeguarding reports are closed because no authorized lead has a verified email and a confirmed second factor."
     },
+    "assistantStatus": "{stored, select, everyone {Only staff can use the helper right now.} other {The helper can't open to everyone yet.}} {reason}",
     "meta": {
       "title": "Settings",
       "description": "Change how the site works without waiting for a release."
@@ -83,6 +84,7 @@
       "signOff": "Sign-off issue",
       "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
       "childRouteSignOffHint": "Before enabling this route, enter the GitHub issue recording approval from both counsel and the safeguarding lead for this route.",
+      "assistantSignOffHint": "To open the helper to everyone on the live site, enter the GitHub issue recording the owner's approval.",
       "save": "Save",
       "saving": "Saving…",
       "length": "Up to {maxLength} characters. Leave it empty while FOA hasn't confirmed it."
@@ -100,6 +102,11 @@
       "signup_documents_unpublished": "Publish the privacy notice and terms before opening sign-ups.",
       "child_route_sign_off_required": "Record counsel and safeguarding sign-off before enabling this route.",
       "child_route_documents_unpublished": "Publish the required consent documents before enabling this route.",
+      "assistant_tables_missing": "The database isn't ready for the helper yet. Run this release's migration first.",
+      "assistant_sign_off_required": "Record the owner's sign-off issue before opening the helper to everyone.",
+      "assistant_documents_unpublished": "Publish the privacy notice and the terms before opening the helper to everyone.",
+      "assistant_privacy_section_missing": "Publish a privacy notice with a section about the helper. Its heading must end with '{#helper}'.",
+      "assistant_contact_missing": "Publish a contact email or phone number in the site facts first, so people have someone to turn to.",
       "too_small": "Enter {min} or more.",
       "too_big": "Enter {max} or less.",
       "unknown_setting": "This setting no longer exists. Reload the page to see the current list.",

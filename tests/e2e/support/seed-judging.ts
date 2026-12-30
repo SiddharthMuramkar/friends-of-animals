@@ -39,6 +39,7 @@ import { generateTotpSecret } from "../../../src/server/modules/second-factor/do
 import { stampSession } from "../../../src/server/modules/second-factor/session-factor";
 import { databaseSettings } from "../../../src/server/modules/settings/read";
 import type { UseCaseContext } from "../../../src/server/use-cases";
+import { FakeAssistantModel } from "../../../src/test/fakes/assistant";
 import { FakeCdnPurger } from "../../../src/test/fakes/cdn-purger";
 import { FakeClock } from "../../../src/test/fakes/clock";
 import { FakeCookieJar } from "../../../src/test/fakes/cookies";
@@ -146,6 +147,8 @@ export const test = base.extend<{ judgingSetup: JudgingSetup }>({
         contactLimits: CONTACT_RATE_LIMITS,
         codeRequestLimits: CODE_REQUEST_LIMITS,
         payments: new FakePaymentGateway(randomUUID(), clock),
+        assistantModel: new FakeAssistantModel(),
+        assistantWebSearch: null,
       };
     }
     async function completeOnboarding(ctx: UserContext, roundId: string) {

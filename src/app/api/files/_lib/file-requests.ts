@@ -17,6 +17,11 @@
 
 import type { z } from "zod";
 
+import {
+  isAllowedOrigin,
+  isJsonContentType,
+  NEVER_CACHED,
+} from "@/app/api/_lib/request-checks";
 import type { UseCases } from "@/server/app";
 import { DomainError } from "@/server/errors";
 import { invalidInput } from "@/server/input";
@@ -58,32 +63,6 @@ function refused({ error, fields }: Refusal): FileAnswer {
     status: STATUS_FOR[error] ?? 400,
     body: fields ? { error, fields } : { error },
   };
-}
-
-function isJsonContentType(request: Request): boolean {
-  const type = request.headers.get("content-type") ?? "";
-  return type.split(";")[0]?.trim().toLowerCase() === "application/json";
-}
-
-function isAllowedOrigin(request: Request, expectedOrigin: string): boolean {
-  const expected = URL.parse(expectedOrigin);
-  if (!expected || expected.origin === "null") return false;
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  const parsed = URL.parse(origin);
-  if (
-    !parsed ||
-    parsed.origin === "null" ||
-    origin !== parsed.origin ||
-    parsed.origin !== expected.origin
-  ) {
-    return false;
-  }
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (fetchSite !== null && fetchSite.trim().toLowerCase() !== "same-origin") {
-    return false;
-  }
-  return true;
 }
 
 /**
@@ -203,11 +182,6 @@ export async function downloadRequest(
     return { status: 302, location: result.url };
   });
 }
-
-const NEVER_CACHED = {
-  "Cache-Control": "no-store",
-  "X-Robots-Tag": "noindex, nofollow",
-};
 
 export function toResponse({ status, body, location }: FileAnswer): Response {
   if (location !== undefined) {

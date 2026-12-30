@@ -760,6 +760,21 @@ const diagnosticVariables = {
 };
 
 /**
+ * The helper (src/server/ports/assistant-for.ts). All optional: without
+ * them it shows its help cards, and she says she can't search the web.
+ */
+const helperVariables = {
+  /** Only off Vercel: there the project's own identity signs the calls. */
+  AI_GATEWAY_API_KEY: z.string().optional(),
+  /** Web search. */
+  PARALLEL_API_KEY: z.string().optional(),
+  /** Outside production, lets a run spend money on real answers. */
+  HELPER_LIVE: z
+    .literal("1", { error: "must be 1 for real, paid answers, or unset" })
+    .optional(),
+};
+
+/**
  * Hosted video (FFmpeg) and essay PDF (Poppler) processing in production
  * requires an approved immutable media Sandbox snapshot in an approved region.
  */
@@ -830,6 +845,7 @@ export const envSchema = z
     ...resendVariables,
     ...errorTrackingVariables,
     ...scannerVariables,
+    ...helperVariables,
     ...diagnosticVariables,
   })
   .superRefine(requireAppEnvOnVercel, always)
