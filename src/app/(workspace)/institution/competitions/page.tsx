@@ -261,7 +261,10 @@ async function CompetitionCard({
         <form action={registerForCompetitionAction} className="mt-5">
           <input type="hidden" name="institutionId" value={institution.id} />
           <input type="hidden" name="competitionId" value={competition.id} />
-          <SubmitButton pendingLabel={t("registering")}>
+          <SubmitButton
+            pendingLabel={t("registering")}
+            guide="competition.enter"
+          >
             {/* One sentence for screen readers, starting with the visible
                 word (WCAG 2.5.3). */}
             <span aria-hidden="true">{t("register")}</span>

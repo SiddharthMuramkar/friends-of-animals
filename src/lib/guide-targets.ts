@@ -23,11 +23,12 @@ export const GUIDE_TARGETS = {
   "student.import": { route: "/institution/registrations/[ref]" },
   /** The link to the fees page, not the payment itself. */
   "fees.open": { route: "/institution/registrations/[ref]" },
-  /** Chooses the file or text of an entry, not the final submission. */
+  /** Opens the form where work is chosen, not the final submission. */
   "entry.choose": { route: "/participant" },
   /** An adult registers themselves. */
   "participant.register": { route: "/competitions/[slug]" },
   "ngo.search": { route: "/ngos" },
+  /** On every page of the workspace, behind its menu on a phone. */
   "menu.dashboard": { route: "/dashboard" },
 } as const satisfies Record<string, GuideTarget>;
 

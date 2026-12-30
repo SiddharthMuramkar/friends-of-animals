@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { NavLink } from "@/components/nav-link";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 
 import { activeLink, type WorkspaceGroup } from "./active-link";
@@ -45,6 +46,11 @@ export function WorkspaceNavView({
                   pathname={active === link.href ? link.href : null}
                   prefetch={false}
                   onNavigate={close}
+                  data-guide={
+                    link.href === APP_ROUTES.dashboard
+                      ? "menu.dashboard"
+                      : undefined
+                  }
                   className={cn(
                     "relative flex min-h-11 w-full justify-between rounded-lg border-s-3 border-transparent px-3 py-2 text-sm leading-snug font-semibold text-ink-muted wrap-anywhere select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.99]",
                     "aria-[current=page]:border-primary aria-[current=page]:bg-section-blue aria-[current=page]:text-ink"

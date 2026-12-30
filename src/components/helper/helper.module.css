@@ -1,0 +1,133 @@
+/* What utilities can't say: where the sign stands, the helper's poses, and
+   the ring and arrow it draws. */
+
+/* Room for the sign below the last lines of the page, in the footer's own
+   colour. */
+.strip {
+  order: 3;
+  height: 4.75rem;
+  background: var(--surface-muted);
+}
+
+[data-workspace-frame] > .strip {
+  background: var(--surface);
+}
+
+.sign {
+  position: fixed;
+  inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
+  inset-inline-start: max(1rem, env(safe-area-inset-left));
+  z-index: 30;
+  max-width: calc(100% - 2rem);
+  rotate: -2deg;
+}
+
+/* What takes the focus scrolls clear of the sign, not under it. */
+html:has(.sign) {
+  scroll-padding-bottom: 5.5rem;
+}
+
+@media print {
+  .strip {
+    display: none;
+  }
+}
+
+/* A competition's own bar has the bottom of a phone's screen. Next keeps old
+   pages in the document, so a bar in a hidden one doesn't count. */
+@media (max-width: 39.99rem) {
+  body:has(
+      [data-competition-sticky-cta]:not(
+        [aria-hidden],
+        [style*="display: none"],
+        [style*="display: none"] *
+      )
+    )
+    .sign {
+    inset-block-end: 5.25rem;
+  }
+}
+
+/* The keyboard leaves little room to type in. */
+@media (pointer: coarse) {
+  body:has(
+      :is(input, textarea, select):not(
+          [type="checkbox"],
+          [type="radio"],
+          [type="button"],
+          [type="submit"],
+          [type="file"]
+        ):focus
+    )
+    .sign {
+    display: none;
+  }
+}
+
+/* The last links of the workspace menu stay clear of the sign. */
+@media (min-width: 64rem) {
+  body:has(.sign) [data-workspace-sidebar] {
+    padding-block-end: 5.5rem;
+  }
+}
+
+/* The helper leans as it works: each thing it does has its own pose. The
+   drawing itself never moves. */
+.bird {
+  transform-origin: 50% 90%;
+}
+
+.bird[data-pose="thinking"] {
+  rotate: -8deg;
+}
+
+.bird[data-pose="checking_account"],
+.bird[data-pose="reading_site"] {
+  rotate: 12deg;
+}
+
+.bird[data-pose="finding_help"],
+.bird[data-pose="searching_web"] {
+  scale: -1 1;
+  rotate: -6deg;
+}
+
+/* Beside words: large text on a small screen needs its room. */
+.aside {
+  flex-shrink: 0;
+  overflow: hidden;
+  width: clamp(0rem, (100vw - 14rem) * 999, 2.25rem);
+  margin-inline-end: clamp(-0.5rem, (100vw - 14rem) * 999, 0rem);
+}
+
+.ink {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Paper under the ink keeps it clear on any background. */
+.paper {
+  composes: ink;
+  stroke: var(--accent-marigold);
+  stroke-width: 9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink {
+    stroke-dasharray: 1;
+    animation: draw 600ms ease-out both;
+  }
+
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+}

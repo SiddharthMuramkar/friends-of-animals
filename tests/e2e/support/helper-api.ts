@@ -1,0 +1,155 @@
+import { expect, type Page, type Route } from "@playwright/test";
+
+import {
+  HELPER_API,
+  type HelperActivity,
+  type HelperAnswer,
+  type HelperCard,
+  type HelperChat,
+  type HelperError,
+  type HelperEvent,
+  type HelperQuestion,
+} from "../../../src/lib/helper/protocol";
+
+/** An answer in the shape the server stores it. */
+export function answer(
+  text: string,
+  cards: HelperCard[] = [],
+  lang = "en-IN"
+): HelperAnswer {
+  return { text, lang, cards };
+}
+
+type Reply =
+  | HelperAnswer
+  | { refuse: HelperError; status: number }
+  /** Goes on answering until `finish`; the browser waits or loses the line. */
+  | { hold: HelperActivity; dropped?: boolean }
+  /** The request never reaches the server. */
+  | "unreachable";
+
+/**
+ * A stand-in for /api/assistant that keeps to protocol.ts, so these journeys
+ * need no model and no server of the helper's own. It belongs to one page.
+ * To run a journey against the real route and its fake model, leave out
+ * `stubHelper` and give that model the same answers.
+ */
+export async function stubHelper(
+  page: Page,
+  reply: (message: string) => Reply
+) {
+  const asked: HelperQuestion[] = [];
+  const instant: string[] = [];
+  const votes: boolean[] = [];
+  let chat: HelperChat = { turns: [], answering: null };
+  let held: { route: Route | null; message: string } | null = null;
+
+  const lines = (events: HelperEvent[]) =>
+    events.map((event) => `${JSON.stringify(event)}\n`).join("");
+
+  function done(message: string, whole: HelperAnswer, stopped = false) {
+    const outcome = stopped ? "stopped" : "answered";
+    chat = {
+      turns: [
+        ...chat.turns,
+        { role: "person", text: message },
+        { role: "helper", outcome, answer: whole },
+      ],
+      answering: null,
+    };
+    return lines([
+      { type: "activity", activity: "reading_site" },
+      { type: "ping" },
+      ...whole.text
+        .split(/(?<= )/)
+        .map((delta): HelperEvent => ({ type: "text", delta })),
+      ...whole.cards.map((card): HelperEvent => ({ type: "card", card })),
+      { type: "done", outcome, answer: whole },
+    ]);
+  }
+
+  const stream = (route: Route, body: string) =>
+    route.fulfill({ contentType: "application/x-ndjson", body });
+
+  async function finish(whole: HelperAnswer, stopped = false) {
+    if (!held) throw new Error("No answer is being held.");
+    const { route, message } = held;
+    held = null;
+    const body = done(message, whole, stopped);
+    if (route) await stream(route, body).catch(() => {});
+  }
+
+  await page.route(
+    (url) => url.pathname.startsWith(HELPER_API),
+    async (route) => {
+      const request = route.request();
+      const path = new URL(request.url()).pathname.slice(HELPER_API.length);
+      const method = request.method();
+      if (path === "/instant") {
+        const { topic } = request.postDataJSON() as { topic: string };
+        instant.push(topic);
+        return route.fulfill({ json: answer(`Quick answer: ${topic}.`) });
+      }
+      if (path === "/feedback") {
+        votes.push((request.postDataJSON() as { helpful: boolean }).helpful);
+        return route.fulfill({ json: {} });
+      }
+      if (path === "/stop") {
+        await finish(answer("Half an answer."), true);
+        return route.fulfill({ json: {} });
+      }
+      if (method === "GET") return route.fulfill({ json: chat });
+      if (method === "DELETE") {
+        chat = { turns: [], answering: null };
+        return route.fulfill({ json: {} });
+      }
+      const question = request.postDataJSON() as HelperQuestion;
+      const next = reply(question.message);
+      if (next === "unreachable") return route.abort("internetdisconnected");
+      asked.push(question);
+      if ("refuse" in next)
+        return route.fulfill({
+          status: next.status,
+          json: { error: next.refuse },
+        });
+      if ("hold" in next) {
+        chat = {
+          turns: chat.turns,
+          answering: {
+            activity: next.hold,
+            startedAt: new Date().toISOString(),
+          },
+        };
+        held = {
+          route: next.dropped ? null : route,
+          message: question.message,
+        };
+        return next.dropped ? route.abort("connectionreset") : undefined;
+      }
+      return stream(route, done(question.message, next));
+    }
+  );
+  return { asked, instant, votes, finish };
+}
+
+/** The helper's sign on the page in front. Next keeps hidden ones too. */
+export const helpSign = (page: Page) =>
+  page.getByRole("button", { name: /^Help/ });
+
+export const helperPanel = (page: Page) =>
+  page.getByRole("dialog", { name: "Myna", exact: true });
+
+export async function openHelper(page: Page) {
+  await helpSign(page).click();
+  await expect(helperPanel(page)).toBeVisible();
+  return helperPanel(page);
+}
+
+/** Opens the panel if it is shut, and asks. */
+export async function askHelper(page: Page, question: string) {
+  const panel = helperPanel(page);
+  if (!(await panel.isVisible())) await openHelper(page);
+  await panel.getByRole("textbox").fill(question);
+  await panel.getByRole("button", { name: "Ask Myna" }).click();
+  return panel;
+}

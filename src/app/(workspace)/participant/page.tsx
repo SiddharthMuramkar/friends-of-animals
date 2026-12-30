@@ -368,7 +368,11 @@ async function RegistrationCard({
               {te("viewEntry", { code: entry.code })}
             </ButtonLink>
           ) : sending && !sendingClosed ? (
-            <ButtonLink href={sending.href} variant="secondary">
+            <ButtonLink
+              href={sending.href}
+              variant="secondary"
+              data-guide="entry.choose"
+            >
               {te("submitWork", { competition: competition.name })}
             </ButtonLink>
           ) : null}
