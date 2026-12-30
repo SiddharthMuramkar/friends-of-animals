@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LivingBurst } from "@/components/art/living-burst";
 import { SubmitButton } from "@/components/form";
 import { OutcomeNotice } from "@/components/form/outcome-notice";
 import { ButtonLink } from "@/components/site/button-link";
@@ -14,6 +15,7 @@ import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES, institutionRegistrationPath } from "@/lib/app-routes";
+import { siteArtIfMade } from "@/lib/art";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type {
@@ -155,6 +157,12 @@ async function Competitions({ searchParams }: { searchParams: SearchParams }) {
           tone={done === "registered" ? "success" : "danger"}
           label={done === "registered" ? callout("success") : callout("danger")}
           message={outcomeMessage}
+        />
+      ) : null}
+      {done === "registered" ? (
+        <LivingBurst
+          art={siteArtIfMade("living-puppy-bow")}
+          className="-mt-6 w-[72px] sm:w-[112px]"
         />
       ) : null}
 

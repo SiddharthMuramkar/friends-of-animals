@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { SITE_ART_IDS } from "./art";
-import { siteArt } from "./index";
+import { siteArt, siteArtIfMade } from "./index";
+import type { PlannedArtId } from "./planned";
 
 // next's bundler turns each .webp import into StaticImageData; Vite gives a
 // URL string, so the generated imports are faked here.
@@ -32,5 +33,14 @@ describe("siteArt", () => {
       });
       expect(src.blurDataURL).toBeDefined();
     }
+  });
+});
+
+describe("siteArtIfMade", () => {
+  it("gives a made drawing, and null for one that isn't made yet", () => {
+    const made = "living-cat" as PlannedArtId;
+    const notMade = "living-not-made" as PlannedArtId;
+    expect(siteArtIfMade(made)).toStrictEqual(siteArt("living-cat"));
+    expect(siteArtIfMade(notMade)).toBeNull();
   });
 });

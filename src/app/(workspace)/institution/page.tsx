@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LivingBurst } from "@/components/art/living-burst";
 import { FormAlert } from "@/components/form";
 import { DetailList } from "@/components/institutions/detail-list";
 import { InstitutionStatusChip } from "@/components/institutions/status-chip";
@@ -17,6 +18,7 @@ import {
   APP_ROUTES,
   institutionCompetitionsPath,
 } from "@/lib/app-routes";
+import { siteArtIfMade } from "@/lib/art";
 import { formatPhoneNumber } from "@/lib/phone";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
@@ -106,6 +108,10 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
       institution.status === "pending_verification" ? (
         <FormAlert tone="success" label={callout("success")}>
           <p>{t("registered")}</p>
+          <LivingBurst
+            art={siteArtIfMade("living-puppy-bow")}
+            className="mt-3 w-[72px] sm:w-[112px]"
+          />
         </FormAlert>
       ) : null}
 
