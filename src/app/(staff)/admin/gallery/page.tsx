@@ -9,6 +9,7 @@ import { APP_ROUTES } from "@/lib/app-routes";
 import { adminCall } from "../_lib/boundary";
 import { AdminDenied } from "../_components/admin-denied";
 import { galleryAction } from "./actions";
+import { EssayPdfPages } from "./_components/essay-pdf-pages";
 export const instant = false;
 export const metadata = {
   title: "Gallery curation",
@@ -103,26 +104,12 @@ export default async function Page({
                     {tg("videoFallback")}
                   </video>
                 ) : null}
-                {item.mediaReady &&
-                item.mediaKind === "essay_pdf" &&
-                item.pageCount > 0 ? (
-                  <div className="mt-4 space-y-2">
-                    <Image
-                      src={`/api/admin/gallery/${item.itemId}/image?page=1`}
-                      alt={tg("essayPdfPageAlt", {
-                        title: item.title,
-                        page: 1,
-                        total: item.pageCount,
-                      })}
-                      unoptimized
-                      width={800}
-                      height={1100}
-                      className="h-auto w-full rounded-xl border border-border"
-                    />
-                    <p className="text-xs text-ink-muted">
-                      {tg("essayPdfPages", { count: item.pageCount })}
-                    </p>
-                  </div>
+                {item.mediaReady && item.mediaKind === "essay_pdf" ? (
+                  <EssayPdfPages
+                    itemId={item.itemId}
+                    title={item.title}
+                    pageCount={item.pageCount}
+                  />
                 ) : null}
                 {item.mediaKind === "typed_essay" &&
                 item.status !== "draft" &&
