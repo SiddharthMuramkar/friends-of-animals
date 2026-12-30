@@ -61,6 +61,11 @@ export const artSchema = z
     height: z.int().positive(),
     /** Frames in a living illustration's strip (each width x height). */
     frames: z.int().min(2).nullable(),
+    /**
+     * For a strip that plays by itself (LivingBurst): the frame, counted from
+     * 0, where the part it repeats begins, such as one lick or one wag.
+     */
+    repeatFrom: z.int().min(2).optional(),
     bytes: z.int().positive(),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
   })
@@ -79,6 +84,10 @@ export const artSchema = z
   .refine((a) => (a.kind === "living") === (a.frames !== null), {
     message: "only a living illustration has frames",
     path: ["frames"],
+  })
+  .refine((a) => !a.repeatFrom || a.repeatFrom + 2 <= (a.frames ?? 0), {
+    message: "a repeated part is at least two frames of a living strip",
+    path: ["repeatFrom"],
   })
   .refine((a) => a.file.endsWith(`/${a.id}.webp`), {
     message: "file name must be <folder>/<id>.webp",

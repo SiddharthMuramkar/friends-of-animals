@@ -452,6 +452,93 @@ function chamfer(
   return dist;
 }
 
+/** Side of the square a drawing goes to the models on, in px. */
+export const CANVAS = 1024;
+
+/**
+ * Where a finished frame sits on that square: centred and scaled by a whole
+ * number, so that what the models draw over it maps back onto its own pixels.
+ */
+export function canvasPlace({ width, height }: Pick<Rgba, "width" | "height">) {
+  const scale = Math.floor((CANVAS * 0.92) / Math.max(width, height));
+  return {
+    scale,
+    left: Math.round((CANVAS - width * scale) / 2),
+    top: Math.round((CANVAS - height * scale) / 2),
+  };
+}
+
+/**
+ * A finished frame as a keyframe: enlarged on flat chroma green, without its
+ * white die-cut edge (the models would draw the edge as part of the animal).
+ */
+export async function toCanvas(frame: Rgba): Promise<Buffer> {
+  const { scale, left, top } = canvasPlace(frame);
+  const large = await toRgba(
+    fromRgba(frame)
+      .flatten({ background: "#FFFFFF" })
+      .resize(frame.width * scale, frame.height * scale, { kernel: "lanczos3" })
+  );
+  const subject = await fromRgba(removeFlatBackground(large)).png().toBuffer();
+  return sharp({
+    create: {
+      width: CANVAS,
+      height: CANVAS,
+      channels: 3,
+      background: "#00FF00",
+    },
+  })
+    .composite([{ input: subject, left, top }])
+    .png()
+    .toBuffer();
+}
+
+/**
+ * `base`, with only the part of `drawn` inside `box` (px), blended in over
+ * `feather` px at the box's sides. Everything else stays the base's own
+ * pixels, so a redrawn frame can't make the rest of the animal shimmer.
+ * `seam` is how much the two differ along the blend, 0 to 255.
+ */
+export function onlyInside(
+  base: Rgba,
+  drawn: Rgba,
+  box: { left: number; top: number; width: number; height: number },
+  feather = 6
+): { img: Rgba; seam: number } {
+  const data = Buffer.from(base.data);
+  let sum = 0;
+  let n = 0;
+  for (let y = box.top; y < box.top + box.height; y++) {
+    for (let x = box.left; x < box.left + box.width; x++) {
+      const inset = Math.min(
+        x - box.left,
+        box.left + box.width - 1 - x,
+        y - box.top,
+        box.top + box.height - 1 - y
+      );
+      const w = Math.min(1, (inset + 1) / (feather + 1));
+      const i = (y * base.width + x) * 4;
+      const a0 = base.data[i + 3]!;
+      const a1 = drawn.data[i + 3]!;
+      const a = a0 * (1 - w) + a1 * w;
+      for (let c = 0; c < 3; c++) {
+        const v0 = base.data[i + c]!;
+        const v1 = drawn.data[i + c]!;
+        if (w < 1) {
+          sum += Math.abs(v0 * a0 - v1 * a1) / 255;
+          n++;
+        }
+        // Weighted by alpha, or clear pixels would darken the edge.
+        data[i + c] = a
+          ? Math.round((v0 * a0 * (1 - w) + v1 * a1 * w) / a)
+          : v0;
+      }
+      data[i + 3] = Math.round(a);
+    }
+  }
+  return { img: { ...base, data }, seam: n ? sum / n : 0 };
+}
+
 /**
  * Adds a white die-cut border of about `radius` px around the subject (a
  * sticker edge), so ink outlines stay legible on the dark theme. With `open`,
@@ -527,7 +614,7 @@ export const DIGITAL_SOURCE_TYPE =
   "http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia";
 
 /** XMP packet marking a master as AI-generated (IPTC DigitalSourceType). */
-export function provenanceXmp(model: string): string {
+export function provenanceXmp(tool: string, model: string): string {
   return `<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>
 <x:xmpmeta xmlns:x="adobe:ns:meta/">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -535,7 +622,7 @@ export function provenanceXmp(model: string): string {
     xmlns:Iptc4xmpExt="http://iptc.org/std/Iptc4xmpExt/2008-02-29/"
     xmlns:dc="http://purl.org/dc/elements/1.1/"
     Iptc4xmpExt:DigitalSourceType="${DIGITAL_SOURCE_TYPE}">
-   <dc:creator><rdf:Seq><rdf:li>Friends of Animals: AI illustration (ElevenLabs, ${model})</rdf:li></rdf:Seq></dc:creator>
+   <dc:creator><rdf:Seq><rdf:li>Friends of Animals: AI illustration (${tool}, ${model})</rdf:li></rdf:Seq></dc:creator>
   </rdf:Description>
  </rdf:RDF>
 </x:xmpmeta>
