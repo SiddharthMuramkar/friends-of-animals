@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 
 import type { AppDb } from "../db/app-db";
 import { uuidv7 } from "../ids";
+import { forgetOldChats } from "../modules/assistant/chat";
 import {
   keyDateScheduled,
   overdueSoloJudging,
@@ -97,6 +98,12 @@ export async function runNightlyStep(
       return;
     }
     case "nightly.privacy_retention":
+      // Not a retention rule that staff switch on: always, and first.
+      try {
+        await forgetOldChats(deps.db, deps.clock.now());
+      } catch (error) {
+        ctx.errors.report(error, { where: "forgetOldChats" });
+      }
       await runScheduledRetentionPage(
         ctx,
         { ...payload, eventId, successorEventId },

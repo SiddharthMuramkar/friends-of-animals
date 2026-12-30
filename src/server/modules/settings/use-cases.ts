@@ -20,6 +20,8 @@ import { uuidv7 } from "../../ids";
 import { lockSignupPolicy } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY } from "../../identity/signup-mode";
 import { emit } from "../../outbox/emit";
+import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
+import { forgetChatsWithin } from "../assistant/chat";
 import { isReminderOffsetSetting } from "../reminders/offset-settings";
 import type { UseCaseContext } from "../../use-cases";
 import { isSettingKey, SETTINGS } from "./catalogue";
@@ -164,6 +166,11 @@ export async function changeSetting(
       const signOffIssue = readiness.signOffIssue;
       if (!decision.changed && signOffIssue === previousIssue) {
         return { ok: true, changed: false } as const;
+      }
+
+      // While the setting still says it is on: nothing reads the table later.
+      if (key === ASSISTANT_ACCESS_KEY && value === "off") {
+        await forgetChatsWithin(tx, "everyone");
       }
 
       const stored = { value, signOffIssue, updatedByUserId, updatedAt: now };

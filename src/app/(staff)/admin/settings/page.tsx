@@ -19,6 +19,7 @@ import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { SIGNUP_MODE_KEY } from "@/server/identity/signup-mode";
 import { ASSISTANT_ACCESS_KEY } from "@/server/modules/assistant/access";
+import { everyoneProblem } from "@/server/modules/assistant/readiness";
 import { isChildRouteSetting } from "@/server/modules/consent/domain/child-route-settings";
 import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import type { SettingView } from "@/server/modules/settings";
@@ -116,6 +117,16 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const deps = productionDeps();
   const safeguardingStatus = await safeguardingIntakeStatus(deps.db, deps);
+  const assistantAccess = settings.find(
+    ({ key }) => key === ASSISTANT_ACCESS_KEY
+  );
+  const assistantProblem =
+    deps.appEnv === "production"
+      ? await everyoneProblem(deps.db, {
+          signOffIssue: assistantAccess?.signOffIssue ?? null,
+          now: deps.clock.now(),
+        })
+      : null;
   const groups = groupSettings(settings, {
     query,
     labelOf: (key) => t(`settings.${key}.label`),
@@ -181,7 +192,9 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         ? { label: t("form.signOff"), hint: t("form.signOffHint") }
         : isChildRouteSetting(setting.key)
           ? { label: t("form.signOff"), hint: t("form.childRouteSignOffHint") }
-          : undefined,
+          : setting.key === ASSISTANT_ACCESS_KEY
+            ? { label: t("form.signOff"), hint: t("form.assistantSignOffHint") }
+            : undefined,
     save: t("form.save"),
     saving: t("form.saving"),
     done: t("result.done"),
@@ -341,6 +354,15 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                           {setting.key === "safeguarding.reportFormApproved" ? (
                             <p className="mt-2 font-semibold text-ink">
                               {t(`safeguardingStatus.${safeguardingStatus}`)}
+                            </p>
+                          ) : null}
+                          {setting.key === ASSISTANT_ACCESS_KEY &&
+                          assistantProblem ? (
+                            <p className="mt-2 font-semibold text-ink">
+                              {t("assistantStatus", {
+                                stored: String(setting.value),
+                                reason: t(`errors.${assistantProblem}`),
+                              })}
                             </p>
                           ) : null}
                           <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] [&_dt:not(:first-child)]:mt-2 sm:[&_dt:not(:first-child)]:mt-0">

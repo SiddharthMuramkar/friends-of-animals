@@ -34,6 +34,7 @@ import { drainUntilIdle } from "@/server/outbox";
 import { createSeedBuilders, type SeedBuilders } from "@/server/seed";
 import { hostInDoubt, notLocal } from "@/server/seed/target";
 
+import { FakeAssistantModel, FakeWebSearch } from "./fakes/assistant";
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
 import { FakeEmail } from "./fakes/email";
@@ -109,6 +110,7 @@ export function createPgWorld({
   const media = new FakeMediaProcessor();
   const pdf = new FakePdfRenderer();
   const cdn = new FakeCdnPurger();
+  const assistantModel = new FakeAssistantModel();
   const deps = {
     appEnv: "local",
     db,
@@ -139,6 +141,8 @@ export function createPgWorld({
     contactLimits: CONTACT_RATE_LIMITS,
     codeRequestLimits: CODE_REQUEST_LIMITS,
     payments: gateway,
+    assistantModel,
+    assistantWebSearch: new FakeWebSearch(),
   } satisfies Deps;
   const app = createApp(deps);
   const seed: SeedBuilders = createSeedBuilders(deps);
@@ -154,6 +158,7 @@ export function createPgWorld({
     media,
     pdf,
     cdn,
+    assistantModel,
     drain: () => drainUntilIdle(deps, { queue: "all" }),
     as: (actor: Actor): UseCases => app.as(actor),
     /** An address no other test in the shared database uses. */

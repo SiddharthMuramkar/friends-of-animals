@@ -6,6 +6,7 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 import type { AppDb } from "../db/app-db";
 import { session } from "../db/schema";
 import { emitBatch } from "../outbox/emit";
+import { forgetChatsWithin } from "../modules/assistant/chat";
 import type { Clock } from "../ports/clock";
 
 type SessionSelection = {
@@ -45,5 +46,7 @@ export async function endSessions(
         ]
   );
   if (revocations.length) await emitBatch(tx, clock, revocations);
+  // On a shared computer the next person must not find the last one's words.
+  if (ended.length) await forgetChatsWithin(tx, selection.userIds);
   return ended.map(({ id }) => ({ id }));
 }
