@@ -526,7 +526,8 @@ describe("the helper's conversation in a tab", () => {
     await vi.advanceTimersByTimeAsync(60_000);
     expect(store.get().turns).toHaveLength(2);
     leaveAgain();
-    await vi.advanceTimersByTimeAsync(60_000);
+    // Less than it takes the next person to sign in.
+    await vi.advanceTimersByTimeAsync(2_000);
     expect(store.get().turns).toEqual([]);
     expect(browser.kept.size).toBe(0);
   });
@@ -561,10 +562,11 @@ describe("the helper's conversation in a tab", () => {
 
   it("stops an answer once, and can try again if that fails", async () => {
     const browser = tab();
-    browser.on(ASK, new Promise<Response>(() => {}));
+    browser.on(ASK, new Response(new ReadableStream()));
     browser.on("POST /api/assistant/stop", "lost", Response.json({}));
     const store = browser.load();
     void store.ask("Hi");
+    await vi.advanceTimersByTimeAsync(0);
     await store.stop();
     expect(store.get().answering?.stopping).toBe(false);
     const stopped = store.stop();
@@ -574,6 +576,23 @@ describe("the helper's conversation in a tab", () => {
       browser.calls.filter(({ path }) => path.endsWith("/stop"))
     ).toHaveLength(2);
     expect(store.get().answering?.stopping).toBe(true);
+  });
+
+  it("keeps a Stop that comes before the server has the question", async () => {
+    const browser = tab();
+    let arrive = (_: Response) => {};
+    browser.on(ASK, new Promise<Response>((resolve) => (arrive = resolve)));
+    browser.on("POST /api/assistant/stop", Response.json({}));
+    const store = browser.load();
+    void store.ask("Hi");
+    await store.stop();
+    expect(store.get().answering?.stopping).toBe(true);
+    expect(browser.calls).toHaveLength(1);
+
+    arrive(new Response(new ReadableStream()));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(browser.calls.at(-1)?.path).toBe("/api/assistant/stop");
+    expect(browser.calls).toHaveLength(2);
   });
 
   it("sends a vote once and never complains about it", async () => {

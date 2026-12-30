@@ -93,8 +93,12 @@ const POLL_MS = 3_000;
 const MAX_MISSES = 6;
 /** Long enough for a page to load on a slow phone. */
 const ARRIVE_MS = 45_000;
-/** No helper is on the page: the person signed out or went to /admin. */
-const FORGET_MS = 10_000;
+/**
+ * How long the words stay once no helper is on the page. One frame gives way
+ * to another in far less, and nobody signs out and in again this fast. The
+ * server still has the conversation for whoever comes back to it.
+ */
+const FORGET_MS = 2_000;
 
 class Refused extends Error {
   constructor(readonly problem: ChatProblem) {
@@ -163,6 +167,8 @@ export function createChatStore({
   let onServer: string | undefined;
   /** Whose conversation this is, as the server names it. */
   let owner: string | undefined;
+  /** The server has the question, so it can be asked to stop. */
+  let stoppable = true;
   let checking = false;
   /** Counts what was asked, so an older reading never replaces it. */
   let asks = 0;
@@ -242,6 +248,7 @@ export function createChatStore({
 
   function begin(question: string, instant: boolean) {
     asks += 1;
+    stoppable = instant;
     answerAt = now();
     if (!instant) quick = undefined;
     set({
@@ -266,6 +273,20 @@ export function createChatStore({
 
   function progress(patch: Partial<Answering>) {
     if (state.answering) set({ answering: { ...state.answering, ...patch } });
+  }
+
+  async function askToStop() {
+    try {
+      await call("/stop", "POST");
+    } catch {
+      progress({ stopping: false });
+    }
+  }
+
+  /** A Stop pressed before the server had the question would stop nothing. */
+  async function nowStoppable() {
+    stoppable = true;
+    if (state.answering?.stopping) await askToStop();
   }
 
   /** The question wasn't answered. It goes back in the box, to try again. */
@@ -536,6 +557,7 @@ export function createChatStore({
       try {
         const question: HelperQuestion = { message, path: here().pathname };
         const response = await call("", "POST", question);
+        await nowStoppable();
         for await (const event of readEvents(response.body!)) {
           switch (event.type) {
             case "activity":
@@ -564,6 +586,7 @@ export function createChatStore({
         set({ question: null, draft: typed, problem: "busy" });
       }
       // The connection dropped. The answer goes on without us.
+      await nowStoppable();
       await follow();
     },
 
@@ -572,11 +595,7 @@ export function createChatStore({
     async stop() {
       if (!state.answering || state.answering.stopping) return;
       progress({ stopping: true });
-      try {
-        await call("/stop", "POST");
-      } catch {
-        progress({ stopping: false });
-      }
+      if (stoppable) await askToStop();
     },
 
     async clear() {
