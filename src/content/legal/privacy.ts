@@ -1,4 +1,4 @@
-import { type LegalDoc, POLICIES_UPDATED } from "./model";
+import type { LegalDoc } from "./model";
 
 // Covers personal data, consent and rights. Periods are the published
 // defaults: FOA aims to reply to a grievance in 48 hours and to resolve it
@@ -9,7 +9,8 @@ import { type LegalDoc, POLICIES_UPDATED } from "./model";
 // may draft wording here; the owner approves it before it merges, and
 // counsel before it is published.
 export const privacy: LegalDoc = {
-  updated: POLICIES_UPDATED,
+  // Its own date: the helper's section is newer than the other policies.
+  updated: "2026-12-30",
   short: [
     [
       "If you only visit this website, we collect nothing about you: no tracking cookies, no ads, no pixels.",
@@ -109,6 +110,53 @@ export const privacy: LegalDoc = {
         {
           p: [
             "We never collect a child’s photograph, Aadhaar or any identity document, or a full home address, and we don’t ask for gender unless a competition truly needs it.",
+          ],
+        },
+      ],
+    },
+    {
+      // The helper opens to everyone only while the published notice has a
+      // section with this id (src/server/modules/assistant/readiness.ts).
+      id: "helper",
+      title: "Myna, our AI helper",
+      blocks: [
+        {
+          p: [
+            "Myna is a computer program that answers questions about this website. She is not a person, and she can be wrong. You never have to use her: the same help is on our help page, and you can always write to us.",
+          ],
+        },
+        {
+          p: [
+            "Anyone who is signed in can use Myna, including people under 18 who have an account. We do not ask your age before you use her.",
+          ],
+        },
+        { p: ["When you ask something, we send the AI model:"] },
+        {
+          list: [
+            [
+              "your question, and what you and Myna said in the last 30 minutes;",
+            ],
+            [
+              "which page of the site you are on, your role (such as school coordinator), and what is waiting for you, such as a fee to pay;",
+            ],
+            [
+              "if your question needs it, how far things have got for you: your school’s name, its competitions, student numbers and fees; your own and your children’s registrations, entries and results, with each child shown only as a number; and your events, volunteering and monthly donation.",
+            ],
+          ],
+        },
+        {
+          p: [
+            "We do not send your name, email address or phone number, or any child’s name, date of birth, contact details or work. If you type these yourself, they are sent with your question, so please leave them out.",
+          ],
+        },
+        {
+          p: [
+            "Sometimes Myna searches the web. We take email addresses and phone numbers out of the search words first, and we do not say who is asking.",
+          ],
+        },
+        {
+          p: [
+            "Your chat is encrypted. Our staff do not read chats. We count which topics people ask about and whether an answer helped, with no names. Myna makes no decisions about you, your entries or your school, and she cannot change anything in your account.",
           ],
         },
       ],
@@ -216,6 +264,12 @@ export const privacy: LegalDoc = {
             [
               "Where uploaded files are stored and processed: pending legal review.",
             ],
+            [
+              "If you ask our AI helper, Vercel passes your question to Wafer, in the United States, which runs the AI model. Neither keeps it, and it is not used to train AI.",
+            ],
+            [
+              "When the helper searches the web, Parallel receives the search words, on its servers in the European Union.",
+            ],
           ],
         },
       ],
@@ -243,6 +297,12 @@ export const privacy: LegalDoc = {
         {
           list: [
             ["Unfinished sign-ups: 7 days."],
+            [
+              "Your chat with our AI helper: 30 minutes after your last question. It is deleted sooner if you sign out or start again.",
+            ],
+            [
+              "What each helper answer cost, and when: until your account is deleted, and then without your name. It holds none of your words.",
+            ],
             [
               "Entries that were not shown in public: 12 months after results, keeping only what a certificate needs.",
             ],

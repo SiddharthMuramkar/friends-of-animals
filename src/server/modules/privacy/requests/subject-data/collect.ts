@@ -16,6 +16,10 @@ import type { BlindIndex } from "../../../../crypto/blind-index";
 import type { AppDb } from "../../../../db/app-db";
 import { signupAllowlistHashesForAccounts } from "../../../../identity/signup-eligibility";
 import type { ObjectStorage } from "../../../../ports/storage";
+import {
+  hasAssistantTables,
+  NEW_PERSONAL_TABLES,
+} from "../../../assistant/tables";
 import { assertRowsBelongToSubject, auctionCaptureBatchId } from "./guard";
 import type { SubjectScope } from "./scope";
 import {
@@ -123,8 +127,10 @@ export async function collectSubjectData(
   const participantFileIds = new Set<string>();
   const participantPurposes = new Set<string>(PARTICIPANT_FILE_PURPOSES);
 
+  const newTables = await hasAssistantTables(db);
   for (const section of SECTIONS) {
     const name = sectionName(section);
+    if (!newTables && NEW_PERSONAL_TABLES.has(section.table)) continue;
     const raw = (
       await db.select().from(section.table).where(section.where(scope))
     ).map((row) => bySqlName(section.table, row));

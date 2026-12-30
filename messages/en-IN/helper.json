@@ -26,7 +26,8 @@
       "no": "No",
       "thanks": "Thank you for telling us.",
       "restart": "Start again",
-      "restartHint": "This clears our chat."
+      "restartHint": "This clears our chat.",
+      "readAloud": "Read this answer aloud"
     },
     "instant": {
       "next_step": "What should I do next?",

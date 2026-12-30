@@ -1,9 +1,14 @@
+import common from "../../../messages/en-IN/common.json";
 import copy from "../../../messages/en-IN/helper.json";
 import type { GuideTargetId } from "../../lib/guide-targets";
 
 // The helper's own words. Its code loads only for people it is shown to, so
 // the file is imported here instead of being sent down as props.
 export const words = copy.helper;
+export const readAloudWords = {
+  ...common.common.readAloud,
+  group: words.panel.readAloud,
+};
 
 /** Puts values into a message's {placeholders}. */
 export function fill(

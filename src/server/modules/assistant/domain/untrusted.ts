@@ -62,6 +62,14 @@ const LINK =
 const ADDRESS = /[\w.+-]+@[\w.-]*\w/g;
 /** Nine digits or more, in groups: a phone number, never a date. */
 const NUMBER = /\+?\p{Nd}(?:[\s().-]{0,2}\p{Nd}){8,}/gu;
+/**
+ * A short number someone is told to ring, such as 1962, in English, Hindi
+ * or Hinglish. Only beside such words: years, fees and counts are as short.
+ */
+const RING_THEN_NUMBER =
+  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?!\p{Nd})/giu;
+const NUMBER_THEN_RING =
+  /(?<!\p{Nd})(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
 
 /**
  * `text` without links, and without the emails, UPI addresses and phone
@@ -75,6 +83,8 @@ export function withoutStrangeContacts(
 ): string {
   const ours = known.join("\n").toLowerCase();
   const ourNumbers = (ours.match(NUMBER) ?? []).map(numberIn);
+  const ourShort = new Set(ours.match(/(?<!\d)\d{3,8}(?!\d)/g));
+  const isOurs = (number: string) => ourShort.has(latinDigits(number));
   return text
     .replace(ADDRESS, (address) =>
       ours.includes(address.toLowerCase()) ? address : leftOut.contact
@@ -82,6 +92,12 @@ export function withoutStrangeContacts(
     .replace(LINK, leftOut.link)
     .replace(NUMBER, (number) =>
       ourNumbers.includes(numberIn(number)) ? number : leftOut.contact
+    )
+    .replace(RING_THEN_NUMBER, (whole, ring: string, number: string) =>
+      isOurs(number) ? whole : ring + leftOut.contact
+    )
+    .replace(NUMBER_THEN_RING, (whole, number: string, ring: string) =>
+      isOurs(number) ? whole : leftOut.contact + ring
     );
 }
 

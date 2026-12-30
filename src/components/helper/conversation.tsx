@@ -30,10 +30,11 @@ import type {
   HelperTurn,
 } from "../../lib/helper/protocol";
 import { buttonStyles } from "../site/button-styles";
+import { ReadAloud } from "../site/read-aloud";
 import { AnswerLinks, EmergencyNotice } from "./answer-cards";
 import { type Answering, chatStore } from "./chat-store";
 import styles from "./helper.module.css";
-import { fill, words } from "./words";
+import { fill, readAloudWords, words } from "./words";
 
 /** One question and what came back, if anything has yet. */
 export type Exchange = {
@@ -100,6 +101,7 @@ export function ExchangeView({
   children?: ReactNode;
 }) {
   const { question, text, lang, cards, outcome } = exchange;
+  const answerId = useId();
   const note = outcomeNote(outcome, text);
   return (
     <>
@@ -121,7 +123,7 @@ export function ExchangeView({
       {text.trim() !== "" || note ? (
         <div className="mt-4">
           <h3 className="sr-only">{words.panel.answer}</h3>
-          <div lang={lang} className="space-y-3 text-lead">
+          <div id={answerId} lang={lang} className="space-y-3 text-lead">
             {paragraphs(text).map((part, index) => (
               <p
                 key={index}
@@ -133,6 +135,15 @@ export function ExchangeView({
             ))}
           </div>
           {note ? <p className="mt-3 text-ink-muted">{note}</p> : null}
+          {outcome !== undefined && text.trim() !== "" ? (
+            <div className="mt-3">
+              <ReadAloud
+                targetId={answerId}
+                locale={lang ?? "en-IN"}
+                labels={readAloudWords}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
       <AnswerLinks cards={cards} onFollow={onFollow} />

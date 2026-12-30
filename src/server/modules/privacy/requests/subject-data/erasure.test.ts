@@ -41,6 +41,7 @@ import { collectSubjectData } from "./collect";
 import { runExecuteErasure } from "./erasure";
 import {
   ASHA,
+  dropNewTables,
   paidCompetition,
   participantWithEntry,
   withMessagesConsent,
@@ -437,6 +438,23 @@ describe("executeErasure", () => {
     expect(notices.map((each) => each.subject)).toEqual([
       `Your data has been erased: ${filed.reference}`,
     ]);
+  });
+
+  it("still erases someone before this release's migration has run", async () => {
+    const h = await createHarness();
+    await h.settings.set("privacy.erasureEnabled", true);
+    const competition = await paidCompetition(h);
+    const asha = await participantWithEntry(h, competition, ASHA);
+    const filed = await erasureFiled(h, asha);
+    await dropNewTables(h.db);
+
+    await erase(h, filed);
+
+    const [request] = await h.db
+      .select({ status: privacyRequest.status })
+      .from(privacyRequest)
+      .where(eq(privacyRequest.id, filed.requestId));
+    expect(request?.status).toBe("partially_completed");
   });
 
   it("deletes a payer's account too when the setting says the payment needn't name them", async () => {

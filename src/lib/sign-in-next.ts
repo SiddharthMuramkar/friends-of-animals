@@ -20,8 +20,8 @@ const EXACT: ReadonlySet<string> = new Set([
   APP_ROUTES.guardianRegister,
   CLUB_APPLY,
   DASHBOARD_VOLUNTEER,
-  "/help",
-  "/hurt-animal",
+  ROUTES.help.path,
+  ROUTES.hurtAnimal.path,
 ]);
 
 /** Pages about one event, competition or animal, named by its slug. */

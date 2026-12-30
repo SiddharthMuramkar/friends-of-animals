@@ -4,7 +4,7 @@
 //
 // Loads under plain Node: relative imports only.
 
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import type { AppEnv } from "../../../lib/site";
 import { grantsOf } from "../../access/grants";
@@ -30,16 +30,6 @@ export type AssistantReadinessProblem =
   | "assistant_documents_unpublished"
   | "assistant_privacy_section_missing"
   | "assistant_contact_missing";
-
-/** Whether this release's migration has run: the site deploys before it. */
-export async function hasAssistantTables(db: AppDb): Promise<boolean> {
-  const [row] = await db
-    .select({
-      found: sql<boolean>`to_regclass('public.assistant_topic_day') is not null`,
-    })
-    .from(sql`(select 1) as one`);
-  return row?.found === true;
-}
 
 /** Why production can't open the helper to everyone yet, or null. */
 export async function everyoneProblem(

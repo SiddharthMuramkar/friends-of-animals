@@ -83,7 +83,8 @@ export type Situation = {
   page: string | null;
   roles: readonly string[];
   open: SiteCapabilities;
-  nextSteps: readonly NextStep[];
+  /** Null when they couldn't be read: unknown, not none. */
+  nextSteps: readonly NextStep[] | null;
   canSearchWeb: boolean;
   /** Published by FOA; null while there is none. */
   contact: { email: string | null; phone: string | null };
@@ -118,7 +119,7 @@ const names = (open: SiteCapabilities, wanted: boolean) =>
 export function describeSituation(situation: Situation): string {
   const { now, page, roles, open, nextSteps, canSearchWeb, contact } =
     situation;
-  const steps = nextSteps.map(
+  const steps = nextSteps?.map(
     ({ code, waiting, count, dueAt, href }) =>
       `${code}${waiting ? " (waiting for someone else)" : ""}` +
       (count === undefined ? "" : `, ${count} of them`) +
@@ -133,7 +134,9 @@ export function describeSituation(situation: Situation): string {
     `Their roles: ${roles.join(", ") || "none yet"}`,
     `Open now: ${names(open, true)}`,
     `Not open now: ${names(open, false)}`,
-    `Waiting for them on the site: ${steps.join("; ") || "nothing"}`,
+    `Waiting for them on the site: ${
+      steps ? steps.join("; ") || "nothing" : "unknown, it can't be read now"
+    }`,
     `Friends of Animals' contact: ${
       [contact.email, contact.phone].filter(Boolean).join(", ") ||
       "none published yet"

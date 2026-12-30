@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { plainLine, publicQuery } from "./untrusted";
+import { plainLine, publicQuery, withoutStrangeContacts } from "./untrusted";
 
 describe("publicQuery", () => {
   it.each([
@@ -36,5 +36,36 @@ describe("plainLine", () => {
 
   it("keeps the joiners Indian scripts need", () => {
     expect(plainLine("क्\u200Dष", 10)).toBe("क्\u200Dष");
+  });
+});
+
+describe("withoutStrangeContacts, for the short numbers people ring", () => {
+  const ours = ["Call 112. For animals: 1962. Children: 1098."];
+  const shown = (text: string) =>
+    withoutStrangeContacts(text, ours, {
+      link: "[link]",
+      contact: "[left out]",
+    });
+
+  it.each([
+    ["Call 1963 for a hurt dog.", "Call [left out] for a hurt dog."],
+    ["The helpline number is 1551.", "The helpline number is [left out]."],
+    ["Dial 100200 now.", "Dial [left out] now."],
+    ["1963 par call karo.", "[left out] par call karo."],
+    ["हेल्पलाइन १९६३ है।", "हेल्पलाइन [left out] है।"],
+    ["1963 पर कॉल करें।", "[left out] पर कॉल करें।"],
+  ])("takes an invented one out of %j", (text, left) => {
+    expect(shown(text)).toBe(left);
+  });
+
+  it.each([
+    "Call 1962, or 112 if a person is hurt.",
+    "1098 par call karo.",
+    "१९६२ पर कॉल करें।",
+    "The district had 1520 schools in 2026.",
+    "The fee is ₹150 for 1200 students. Phone the office on Monday.",
+    "Call 2 friends to help.",
+  ])("keeps %j", (text) => {
+    expect(shown(text)).toBe(text);
   });
 });

@@ -6,6 +6,10 @@ about four months). They were made with AI image and video models, used through 
 become living illustrations. AI illustrations are allowed here, while
 photos stay real.
 
+New pieces are made through Vercel AI Gateway instead: the pieces waiting to be drawn, their
+prompts and how to make them are in `scripts/site-art/pieces.md`. The drawings here now never
+change (`src/lib/art/frozen-art.test.ts`).
+
 ## Rules
 
 - **Alt text & provenance.** Meaningful drawings carry plain descriptive alt text (no "AI illustration:" prefix) and decorative pieces have `alt: null` (hidden from screen readers). Public UI carries no AI badges, footer disclosures, or `/credits` provenance cards; `art.json` and the source files' IPTC `trainedAlgorithmicMedia` metadata keep internal provenance records.

@@ -17,6 +17,8 @@ import {
   type HelperOutcome,
   type HelperTurn,
 } from "../../../lib/helper/protocol";
+import { ANIMAL_SHORT_CODE } from "../../../content/awareness/helplines";
+import { EMERGENCY_CARDS } from "../../../content/help/emergency";
 import { HELP_GUIDE } from "../../../content/help/guide";
 import { isPlaceholder } from "../../../lib/site";
 import { grantsOf } from "../../access/grants";
@@ -97,7 +99,12 @@ async function situationOf(
   const [open, grants, nextSteps, facts] = await Promise.all([
     siteCapabilities(ctx),
     grantsOf(ctx.db, signedInUserId(ctx)),
-    nextStepsUseCases(ctx).myNextSteps(),
+    nextStepsUseCases(ctx)
+      .myNextSteps()
+      .catch((error: unknown) => {
+        console.error(`Helper: next steps: ${errorSummaryForLogs(error)}`);
+        return null;
+      }),
     getOrgFacts(ctx),
   ]);
   return {
@@ -190,6 +197,10 @@ async function answerQuestion(
   const findings = noFindings();
   findings.known.push(
     renderGuide(HELP_GUIDE, situation.open),
+    ...Object.values(EMERGENCY_CARDS).flatMap(({ lines }) =>
+      lines.map(({ number }) => number)
+    ),
+    ANIMAL_SHORT_CODE.number,
     situation.contact.email ?? "",
     situation.contact.phone ?? ""
   );

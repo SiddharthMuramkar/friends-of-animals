@@ -5,9 +5,9 @@ import { SIGNUP_MODE_KEY, signupMode } from "../../identity/signup-mode";
 import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
 import {
   everyoneProblem,
-  hasAssistantTables,
   type AssistantReadinessProblem,
 } from "../assistant/readiness";
+import { hasAssistantTables } from "../assistant/tables";
 import { childRouteDocumentsPublished } from "../consent/child-route-settings";
 import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 
