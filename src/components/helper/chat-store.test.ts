@@ -580,7 +580,7 @@ describe("the helper's conversation in a tab", () => {
 
   it("keeps a Stop that comes before the server has the question", async () => {
     const browser = tab();
-    let arrive = (_: Response) => {};
+    let arrive: (response: Response) => void = () => {};
     browser.on(ASK, new Promise<Response>((resolve) => (arrive = resolve)));
     browser.on("POST /api/assistant/stop", Response.json({}));
     const store = browser.load();

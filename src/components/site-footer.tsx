@@ -78,11 +78,12 @@ export async function SiteFooter() {
           </nav>
         </div>
 
+        {/* On a phone the last links wrap before the cat below. */}
         <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
           {FOOTER_UTILITY_GROUPS.map((group) => (
             <div
               key={group}
-              className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5"
+              className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5 last:pr-[96px] sm:last:pr-0"
             >
               <h2 className="font-sans text-sm font-bold wrap-anywhere text-ink">
                 {t(`groups.${group}`)}

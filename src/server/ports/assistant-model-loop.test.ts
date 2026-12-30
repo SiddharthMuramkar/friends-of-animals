@@ -160,6 +160,12 @@ describe("the loop", () => {
       steps: [],
       error,
     });
+    // Said inside the stream, as plain data, when the host could not start.
+    const said = { type: "internal_server_error", message: "No host" };
+    expect((await play([{ error: said }])).end).toMatchObject({
+      unfinished: false,
+      steps: [],
+    });
     // A lost connection says nothing about the money.
     expect((await play([{ error: new Error("reset") }])).end).toMatchObject({
       unfinished: true,

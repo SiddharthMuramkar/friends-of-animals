@@ -217,7 +217,7 @@ describe("findAnimalHelp", () => {
 
 describe("competitions and searchSite", () => {
   it("gives dates in India, fees and who can take part", async () => {
-    await registeredSchool(h);
+    await schoolWithStudents(h, { students: 1 });
     const actor = await member();
     const { result } = await useTool(h, actor, "competitions", {});
     expect(result).toMatchObject({
@@ -226,6 +226,11 @@ describe("competitions and searchSite", () => {
           name: expect.any(String),
           page: expect.stringMatching(/^\/competitions\//),
           dates: expect.any(Object),
+          fees: {
+            "through a school or college": expect.stringMatching(
+              /^₹[\d,]+ for each student$/
+            ),
+          },
         },
       ],
     });
