@@ -5,6 +5,8 @@
 //
 // Loads under plain Node: relative imports only.
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import type { LanguageModel } from "ai";
 
 import type { AssistantModel } from "./assistant-model";
@@ -33,6 +35,10 @@ export type FakeStep = {
 export const FAKE_ANSWER =
   "This is a practice answer. The helper gives real answers only on the " +
   "live site.";
+
+/** In a question, makes the answer slow, so a browser can leave or stop it. */
+export const TAKE_YOUR_TIME = "Take your time.";
+const SLOW_MS = 6_000;
 
 function partsOf(step: FakeStep, call: number): StreamPart[] {
   const toolCalls = step.tools ?? [];
@@ -131,18 +137,17 @@ export const fakeAssistantModel: AssistantModel = {
   ready: true,
   async *answer(run) {
     const { runAssistantLoop } = await import("./assistant-model-loop");
+    const query = run.messages.at(-1)?.text ?? "";
     yield* runAssistantLoop(
       scriptedLanguageModel((options) =>
         options.prompt.some(({ role }) => role === "tool")
-          ? { text: FAKE_ANSWER }
-          : {
-              tools: [
-                {
-                  name: "searchSite",
-                  input: { query: run.messages.at(-1)?.text ?? "" },
-                },
-              ],
+          ? {
+              text: FAKE_ANSWER,
+              ...(query.includes(TAKE_YOUR_TIME)
+                ? { until: sleep(SLOW_MS) }
+                : {}),
             }
+          : { tools: [{ name: "searchSite", input: { query } }] }
       ),
       run
     );

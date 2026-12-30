@@ -6,6 +6,7 @@ import { payInOpenCheckout } from "./support/checkout";
 import {
   answer,
   askHelper,
+  follow,
   helperPanel,
   helpSign,
   openHelper,
@@ -355,51 +356,6 @@ test("the sign keeps clear of a competition's own bar and the last lines", async
     })
     .toBe(true);
 });
-
-/** Presses the newest "Show me" and checks the ring is round the right control. */
-async function follow(page: Page, target: GuideTargetId, words: string) {
-  const panel = helperPanel(page);
-  await panel
-    .getByRole("link", { name: /^Show me/ })
-    .last()
-    .click();
-  await expect(panel).toBeHidden();
-  const coach = page.getByRole("region", { name: "Help from Myna" });
-  await expect(coach).toContainText(words, { timeout: 30_000 });
-  await expect(coach.getByRole("status")).toContainText(words);
-  const control = page
-    .locator(`[data-guide="${target}"]`)
-    .filter({ visible: true })
-    .first();
-  await expect(control).toBeFocused();
-  await expect(control).toBeInViewport({ ratio: 1 });
-  const ink = page.locator("[data-helper-ink] path").first();
-  await expect
-    .poll(async () => {
-      const [ring, box] = [
-        await ink.boundingBox(),
-        await control.boundingBox(),
-      ];
-      return (
-        ring !== null &&
-        box !== null &&
-        ring.x < box.x &&
-        ring.y < box.y &&
-        ring.x + ring.width > box.x + box.width &&
-        ring.y + ring.height > box.y + box.height
-      );
-    })
-    .toBe(true);
-  // The one line is never over what it speaks of.
-  const [line, box] = [
-    (await coach.boundingBox())!,
-    (await control.boundingBox())!,
-  ];
-  expect(line.y >= box.y + box.height || line.y + line.height <= box.y).toBe(
-    true
-  );
-  return { coach, control };
-}
 
 const show = (target: GuideTargetId, href: string) =>
   answer("I can show you.", [{ kind: "show", target, href }]);
