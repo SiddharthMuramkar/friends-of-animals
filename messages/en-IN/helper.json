@@ -1,0 +1,32 @@
+{
+  "helper": {
+    "targets": {
+      "school": {
+        "register": "Press this to register your school.",
+        "send": "Press this to send your school's details."
+      },
+      "competition": {
+        "enter": "Press this to enter your school."
+      },
+      "student": {
+        "add": "Press this to add one student.",
+        "import": "Press this to add many students from a sheet."
+      },
+      "fees": {
+        "open": "Press this to see the fees."
+      },
+      "entry": {
+        "choose": "Press this to choose the work to upload."
+      },
+      "participant": {
+        "register": "Press this to register yourself."
+      },
+      "ngo": {
+        "search": "Type your town or PIN code here."
+      },
+      "menu": {
+        "dashboard": "Your next step is here."
+      }
+    }
+  }
+}

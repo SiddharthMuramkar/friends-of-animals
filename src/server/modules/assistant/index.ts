@@ -3,6 +3,7 @@
 import { authorize } from "../../access/can";
 import type { UseCaseContext } from "../../use-cases";
 import type { AssistantAccess } from "./access";
+import { siteCapabilities } from "./site-capabilities";
 
 /** Who the helper is open to now. */
 async function assistantAccess(ctx: UseCaseContext): Promise<AssistantAccess> {
@@ -12,4 +13,5 @@ async function assistantAccess(ctx: UseCaseContext): Promise<AssistantAccess> {
 
 export const assistantUseCases = (ctx: UseCaseContext) => ({
   assistantAccess: () => assistantAccess(ctx),
+  siteCapabilities: () => siteCapabilities(ctx),
 });

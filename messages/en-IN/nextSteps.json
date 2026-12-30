@@ -1,0 +1,11 @@
+{
+  "nextSteps": {
+    "title": "Your next step",
+    "steps": {
+      "register_school": {
+        "title": "Register your school",
+        "text": "Tell us about your school. Our team checks it before you can add students."
+      }
+    }
+  }
+}
