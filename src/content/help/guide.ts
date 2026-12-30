@@ -40,6 +40,7 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
         notes: [
           "For competitions, press [[nav.primary.takePart]]. For a vet, shelter or rescuer, press [[nav.primary.animalHelp]].",
           "Once you are signed in, [[nav.workspace]] opens your own pages: your competitions, messages, certificates and settings.",
+          "To have a page read out, press [[common.readAloud.listen]]. It is on [[nav.links.help]], [[nav.links.hurtAnimal]], the class pack and our stories. If your phone or computer has no voice for it, the button isn’t shown; its own screen reader can still read every page.",
           "To make the words bigger, use your browser’s zoom. On a computer hold Ctrl (or Cmd on a Mac) and press the plus key. Our pages keep working at twice the size.",
         ],
       },

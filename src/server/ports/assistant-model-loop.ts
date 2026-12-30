@@ -62,16 +62,19 @@ export function stepUsage(
   };
 }
 
-/** Whether the gateway answered with an error status. */
+/**
+ * Whether the gateway itself said the call failed: with an error status, or,
+ * once the stream was open, with an error message in it. That message arrives
+ * as plain data. A lost connection or a timeout is an Error of our own side,
+ * and says nothing about what the call cost.
+ */
 function wasRefused(error: unknown): boolean {
   const cause = RetryError.isInstance(error) ? error.lastError : error;
-  return (
-    typeof cause === "object" &&
-    cause !== null &&
-    "statusCode" in cause &&
-    typeof cause.statusCode === "number" &&
-    cause.statusCode >= 400
-  );
+  if (typeof cause !== "object" || cause === null) return false;
+  if ("statusCode" in cause && typeof cause.statusCode === "number") {
+    return cause.statusCode >= 400;
+  }
+  return !(cause instanceof Error) && "message" in cause;
 }
 
 export async function* runAssistantLoop(

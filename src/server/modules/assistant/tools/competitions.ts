@@ -14,6 +14,12 @@ import { asVisitor, defineTool, offerPage, type Desk } from "./toolbox";
 /** Open and coming ones first (the read model's order). */
 const MAX_LISTED = 6;
 
+/** Every fee is for one person, also when a school pays for many. */
+const FEE_FOR = {
+  institution: { who: "through a school or college", each: "each student" },
+  individual: { who: "on your own", each: "one person" },
+} as const;
+
 const TAKING_PART = {
   institutions: "through a school or college only",
   individuals: "on your own only, aged 18 or over",
@@ -44,9 +50,9 @@ function summaryOf(desk: Desk, competition: ListedCompetition) {
     ),
     fees: Object.fromEntries(
       competition.fees.map((fee) => [
-        fee.route,
+        FEE_FOR[fee.route].who,
         fee.kind === "amount"
-          ? rupees(fee.paise)
+          ? `${rupees(fee.paise)} for ${FEE_FOR[fee.route].each}`
           : fee.kind === "free"
             ? "free"
             : "not decided yet",
