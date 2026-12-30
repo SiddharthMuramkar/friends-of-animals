@@ -453,6 +453,9 @@ export function institutionRegistrationPath(
   return `/institution/registrations/${encodeURIComponent(reference)}?${query.toString()}`;
 }
 
+/** Where that page asks for the school's declaration. */
+export const SCHOOL_DECLARATION_ID = "participation-declaration";
+
 /** A school's consent dashboard, behind sign-in. */
 export function studentConsentsPath(
   reference: string,

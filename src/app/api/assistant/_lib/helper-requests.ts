@@ -43,6 +43,7 @@ const STATUS_FOR: Readonly<Record<HelperError, number>> = {
   busy: 409,
   too_long: 413,
   too_many: 429,
+  crowded: 429,
   person_limit: 429,
   day_limit: 429,
   month_limit: 429,

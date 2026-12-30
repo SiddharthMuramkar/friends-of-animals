@@ -62,7 +62,7 @@ const settled = eq(assistantUsage.status, "settled");
 const running = eq(assistantUsage.status, "running");
 
 /** What a row counts for: its cost once settled, else its reservation. */
-const counted = sql<number>`case when ${settled} then ${assistantUsage.costMicroUsd} else ${assistantUsage.reservedMicroUsd} end`;
+export const counted = sql<number>`case when ${settled} then ${assistantUsage.costMicroUsd} else ${assistantUsage.reservedMicroUsd} end`;
 
 export type Reservation =
   | { ok: true; usageId: string }
@@ -70,7 +70,12 @@ export type Reservation =
       ok: false;
       error: Extract<
         HelperError,
-        "busy" | "too_many" | "person_limit" | "day_limit" | "month_limit"
+        | "busy"
+        | "too_many"
+        | "crowded"
+        | "person_limit"
+        | "day_limit"
+        | "month_limit"
       >;
     };
 
@@ -134,6 +139,7 @@ export async function reserve(
         assistantUsage.costMicroUsd,
         sql`${settled} and ${assistantUsage.startedAt} >= ${dayStart.toISOString()}::timestamptz`
       ),
+      running: sum(assistantUsage.reservedMicroUsd, running),
     })
     .from(assistantUsage)
     .where(gte(assistantUsage.startedAt, start));
@@ -143,7 +149,12 @@ export async function reserve(
     return refused("person_limit");
   }
   if (month.everyone + RESERVED_MICRO_USD > budget) {
-    return refused("month_limit");
+    // Most of what is set aside comes back when those answers are done.
+    return refused(
+      month.everyone - month.running + RESERVED_MICRO_USD > budget
+        ? "month_limit"
+        : "crowded"
+    );
   }
   const dayLimit = dayLimitMicroUsd({
     budgetMicroUsd: budget,
@@ -152,6 +163,14 @@ export async function reserve(
     shares,
   });
   if (month.today >= dayLimit) return refused("day_limit");
+  // Everyone at once can't pass the day's limit either. One question may
+  // always run below it, however small the budget is.
+  if (
+    month.running > 0 &&
+    month.today + month.running + RESERVED_MICRO_USD > dayLimit
+  ) {
+    return refused("crowded");
+  }
 
   const usageId = uuidv7(now);
   await tx.insert(assistantUsage).values({

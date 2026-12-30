@@ -2,9 +2,10 @@
 // people see on the help page, with each button's live name in place, and
 // anything that isn't open written as closed with what to do instead.
 
-import type {
-  HelpSection,
-  SiteCapabilities,
+import {
+  linesNow,
+  type HelpSection,
+  type SiteCapabilities,
 } from "../../../content/help/types";
 import { messages } from "../../../i18n/messages";
 
@@ -40,9 +41,11 @@ function renderSection(section: HelpSection, open: SiteCapabilities): string {
   const lines = isSectionOpen(section, open)
     ? [
         heading,
-        ...(section.intro ?? []),
-        ...(section.steps ?? []).map((step, index) => `${index + 1}. ${step}`),
-        ...(section.notes ?? []).map((note) => `- ${note}`),
+        ...linesNow(section.intro, open),
+        ...linesNow(section.steps, open).map(
+          (step, index) => `${index + 1}. ${step}`
+        ),
+        ...linesNow(section.notes, open).map((note) => `- ${note}`),
       ]
     : [`${heading}: NOT OPEN NOW`, section.closed ?? ""];
   return withLiveCopy(lines.filter(Boolean).join("\n"));

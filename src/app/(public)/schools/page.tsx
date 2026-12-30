@@ -77,6 +77,14 @@ export default async function Page() {
               title={t("hero.title")}
               lead={t("hero.lead")}
             />
+            <ButtonLink
+              href={APP_ROUTES.institutionRegister}
+              size="lg"
+              data-guide="school.register"
+              className="mt-6"
+            >
+              {t("contact.registerCta")}
+            </ButtonLink>
             <EasyRead label={t("easyLabel")} className="mt-6">
               <p>{t("hero.easy")}</p>
             </EasyRead>
@@ -239,11 +247,7 @@ export default async function Page() {
           lead={t("contact.body")}
         />
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <ButtonLink
-            href={APP_ROUTES.institutionRegister}
-            size="lg"
-            data-guide="school.register"
-          >
+          <ButtonLink href={APP_ROUTES.institutionRegister} size="lg">
             {t("contact.registerCta")}
           </ButtonLink>
           <ButtonLink href={ROUTES.contact.path} variant="secondary" size="lg">

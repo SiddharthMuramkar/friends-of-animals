@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { findTarget, openTowards } from "./find-target";
+import { findTarget, type Opened, openTowards } from "./find-target";
 
 // Just enough of a document for the finder. The browser's own rules (what is
 // rendered, what a click opens) are covered by tests/e2e/helper.spec.ts.
@@ -12,6 +12,7 @@ class FakeElement {
   hidden = false;
   open = false;
   opened = 0;
+  focused = 0;
   onClick = () => {};
   constructor(
     readonly tag: string,
@@ -48,6 +49,9 @@ class FakeElement {
   click() {
     this.opened += 1;
     this.onClick();
+  }
+  focus() {
+    this.focused += 1;
   }
   showModal() {
     this.opened += 1;
@@ -91,7 +95,7 @@ function show(...children: FakeElement[]) {
 
 /** As the pointer does: look, and open one thing at a time until found. */
 function search() {
-  const opened = new WeakSet<Element>();
+  const opened: Opened = new Map();
   for (let tries = 0; tries < 6; tries += 1) {
     const found = findTarget("ngo.search");
     if (found) return found.el as unknown as FakeElement;
@@ -176,11 +180,43 @@ describe("finding the control to point at", () => {
   it("doesn't open again what they closed", () => {
     const section = new FakeDetails(new FakeElement("summary"), target());
     show(section);
-    const opened = new WeakSet<Element>();
+    const opened: Opened = new Map();
     expect(openTowards("ngo.search", opened)).toBe(true);
     section.open = false;
     expect(openTowards("ngo.search", opened)).toBe(false);
     expect(section.open).toBe(false);
+  });
+
+  it("opens a menu once more when the page shut it, never when they did", () => {
+    const menu = new FakeDialog("menu", target());
+    const opener = new FakeElement("button", {
+      command: "show-modal",
+      commandfor: "menu",
+    });
+    show(opener, menu);
+    const open = (opened: Opened, at: number) => {
+      menu.open = false;
+      return openTowards("ngo.search", opened, at);
+    };
+    const changing: Opened = new Map();
+    expect(open(changing, 1_000)).toBe(true);
+    expect(open(changing, 1_400)).toBe(true);
+    expect(open(changing, 1_600)).toBe(false);
+
+    const settled: Opened = new Map();
+    expect(open(settled, 1_000)).toBe(true);
+    expect(open(settled, 4_000)).toBe(false);
+  });
+
+  it("gives the focus to the menu's button first, so closing gives it back", () => {
+    const menu = new FakeDialog("menu", target());
+    const opener = new FakeElement("button", {
+      command: "show-modal",
+      commandfor: "menu",
+    });
+    show(opener, menu);
+    expect(search()).not.toBeNull();
+    expect(opener.focused).toBe(1);
   });
 
   it("says when there are several, unless the link names one", () => {

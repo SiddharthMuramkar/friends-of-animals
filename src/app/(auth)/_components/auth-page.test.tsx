@@ -184,6 +184,13 @@ describe("passwordless authentication", () => {
     expect(google).toContain("Google asks which account to use");
     expect(google).not.toContain("6-digit");
     expect(google).toContain("the page you came from");
+
+    // Someone who came to register a school hears why an account comes first.
+    const why = "To register your school you first need a free account.";
+    expect(
+      await guide({ email: true, google: true }, "/institutions/register")
+    ).toContain(why);
+    expect(google).not.toContain("you first need a free account");
   });
 
   it("renders human-readable callback errors without swallowing unknown codes", async () => {

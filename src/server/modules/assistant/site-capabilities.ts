@@ -9,6 +9,7 @@ import {
   SCHOOL_CHILD_ROUTE,
 } from "../consent/domain/child-route-settings";
 import { CONTACT_FORM_ENABLED_KEY } from "../contact/domain/form-setting";
+import { canProcess } from "../files/domain/capabilities";
 import { registrationWindow } from "../registration/domain/registration-window";
 
 /**
@@ -65,5 +66,8 @@ export async function siteCapabilities(
           now
         ) === "open"
     ),
+    emails: ctx.emailReady,
+    uploads: canProcess(ctx.files, "pictures"),
+    consentUploads: canProcess(ctx.files, "consent_uploads"),
   };
 }

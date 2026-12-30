@@ -54,6 +54,9 @@ function warm() {
   );
 }
 
+/** The address someone had no account with, for the form that makes one. */
+let carriedEmail = "";
+
 /**
  * Sign up or sign in by a code, in two steps on one form: the email
  * address (and, to sign up, a name), then the code we
@@ -88,6 +91,7 @@ export function CodeForm({
 }) {
   const [view, formAction, running] = useActionState(action, START_VIEW);
   const [asking, startAsking] = useTransition();
+  const [carried] = useState(() => (intent === "sign-up" ? carriedEmail : ""));
   const busy = running || asking;
 
   // The other buttons, and every button without JavaScript, post the form
@@ -194,7 +198,13 @@ export function CodeForm({
           <p>{text.alert}</p>
           {view.alert === "no_account" ? (
             <p>
-              <SiteLink href={signUpPath} className={buttonStyles()}>
+              <SiteLink
+                href={signUpPath}
+                className={buttonStyles()}
+                onClick={() => {
+                  carriedEmail = view.contact;
+                }}
+              >
                 {labels.signUpInstead}
               </SiteLink>
             </p>
@@ -241,7 +251,7 @@ export function CodeForm({
             autoCorrect="off"
             enterKeyHint="next"
             required
-            defaultValue={view.contact}
+            defaultValue={view.contact || carried}
             label={labels.contact.label}
             hint={labels.contact.hint}
             error={text.errors.contact}

@@ -66,6 +66,7 @@
       "too_long": "That's too long for me. Please ask it in fewer words, one thing at a time.",
       "busy": "I'm still answering your last question. Give me a moment, then ask again.",
       "too_many": "You've asked a lot in a short time. Wait a few minutes, then ask again. The quick questions still work.",
+      "crowded": "A lot of people are asking me right now. Please try again in a minute. The quick questions still work.",
       "person_limit": "You've used all your questions for this month. The quick questions still work, and the help page has what I know.",
       "day_limit": "I've answered all I can today. Please ask again tomorrow. The quick questions still work.",
       "month_limit": "I've answered all I can this month. The quick questions still work, and the help page has what I know.",
@@ -77,6 +78,7 @@
       "sourceYear": "From {site}, {year}. Opens in a new tab.",
       "sources": "Where I looked",
       "call": "Call {number}",
+      "alert": "{title}. Numbers to call: {numbers}. The steps and call buttons are above the text box.",
       "more": "More on what to do"
     },
     "point": {
@@ -108,7 +110,8 @@
         "register": "Press this to register yourself."
       },
       "ngo": {
-        "search": "Type your 6-digit PIN code here, then press Search."
+        "search": "Type your 6-digit PIN code here, then press Search.",
+        "register": "Press this to add your NGO, shelter or rescue work."
       },
       "menu": {
         "dashboard": "Your dashboard is here. It shows your next step."
@@ -136,7 +139,8 @@
         "register": "Show me where to register myself"
       },
       "ngo": {
-        "search": "Show me where to look for help"
+        "search": "Show me where to look for help",
+        "register": "Show me where to add my organisation"
       },
       "menu": {
         "dashboard": "Show me where my dashboard is"
@@ -144,7 +148,7 @@
     },
     "directions": {
       "school": {
-        "register": "Open “For schools” from the links at the bottom of the site. Then press “Register your school”, near the end of the page.",
+        "register": "Open “For schools” from the links at the bottom of the site. Then press “Register your school”, under the title.",
         "send": "“Send for checking” is at the end of the school form. If your school is registered already, you won't see the form."
       },
       "competition": {
@@ -164,7 +168,8 @@
         "register": "“Participate as an Individual” shows while registration is open. If it isn't here, registration is closed now, or this competition is for schools only."
       },
       "ngo": {
-        "search": "Open “Animal help” from the menu at the top of the site. Type your number in the “Pin code” box, then press “Search”."
+        "search": "Open “Animal help” from the menu at the top of the site. Type your number in the “Pin code” box, then press “Search”.",
+        "register": "Open “Animal help” from the menu at the top of the site. Then press “Register on the directory”, near the end of the page."
       },
       "menu": {
         "dashboard": "Open the menu at the top of the page and press “Dashboard”."

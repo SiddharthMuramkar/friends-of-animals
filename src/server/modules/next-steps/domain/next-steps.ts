@@ -21,6 +21,7 @@ import {
   newEntryPath,
   NGO_REGISTER,
   payMyRegistrationPath,
+  SCHOOL_DECLARATION_ID,
   schoolRoundPath,
 } from "../../../../lib/app-routes";
 import type { GuideTargetId } from "../../../../lib/guide-targets";
@@ -135,9 +136,7 @@ export function schoolStatusStep(status: InstitutionStatus): NextStep | null {
     case "pending_verification":
       return wait("school_checking", APP_ROUTES.myInstitution);
     case "rejected":
-      return todo("school_sent_back", APP_ROUTES.institutionRegister, {
-        target: "school.send",
-      });
+      return todo("school_sent_back", APP_ROUTES.institutionRegister);
     case "suspended":
       return wait("school_suspended", APP_ROUTES.myInstitution);
     case "verified":
@@ -229,7 +228,10 @@ function enteredSteps(
       steps.push(
         // The fees page refuses until the declaration is made.
         students.declarationDue
-          ? todo("declare_permission", page, { dueAt, count })
+          ? todo("declare_permission", `${page}#${SCHOOL_DECLARATION_ID}`, {
+              dueAt,
+              count,
+            })
           : todo("confirm_students", page, {
               dueAt,
               count,
@@ -484,9 +486,7 @@ export function nextSteps(facts: NextStepFacts, now: Date): NextStep[] {
     listings.every(({ status }) => status === "withdrawn");
   if (isNew) {
     found.push(
-      todo("register_school", APP_ROUTES.institutionRegister, {
-        target: "school.send",
-      }),
+      todo("register_school", APP_ROUTES.institutionRegister),
       ...(open.length > 0
         ? [todo("find_competition", ROUTES.competitions.path)]
         : []),

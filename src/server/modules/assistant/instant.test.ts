@@ -75,6 +75,34 @@ describe("answers at once", () => {
     expect(cards[0]).toMatchObject({ kind: "page", label: name });
   });
 
+  it("offer someone new their choices, not steps in a row", async () => {
+    const { text, cards } = await answerTo(await member(), "next_step");
+    expect(text).toBe(messages.helperAnswers.instant.nextStep.starts);
+    expect(cards.length).toBeGreaterThan(1);
+    // Each opens the page at its top: no arrow past an empty form.
+    expect(cards).toEqual(
+      cards.map(() => expect.objectContaining({ kind: "page" }))
+    );
+    expect(cards[0]).toMatchObject({ href: "/institutions/register" });
+  });
+
+  it("put a coordinator's own last dates before everyone's", async () => {
+    const school = await schoolWithStudents(h, { students: 2 });
+    await h.settings.set(SCHOOL_CHILD_ROUTE, true);
+    const { text } = await answerTo(school.coordinator.actor, "dates");
+    const own = text.indexOf(messages.helperAnswers.instant.dates.own);
+    expect(own).toBe(0);
+    expect(text.indexOf("Paws on the Pavement:")).toBeGreaterThan(own);
+  });
+
+  it("say so when more competitions have dates than it lists", async () => {
+    for (const name of ["One", "Two", "Three"])
+      await openCompetition(h, { name });
+    const { text, cards } = await answerTo(await member(), "dates");
+    expect(text).toContain(messages.helperAnswers.instant.dates.more);
+    expect(cards.at(-1)).toMatchObject({ href: "/competitions" });
+  });
+
   it("tell a teacher how far the school is and what is open to it", async () => {
     const school = await schoolWithStudents(h, { students: 2 });
     await h.settings.set(SCHOOL_CHILD_ROUTE, true);

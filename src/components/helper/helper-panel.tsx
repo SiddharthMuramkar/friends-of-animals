@@ -13,6 +13,7 @@ import {
   useState,
 } from "react";
 
+import { EMERGENCY_CARDS } from "../../content/help/emergency";
 import { INSTANT_TOPICS } from "../../lib/helper/protocol";
 import { ROUTES } from "../../lib/routes";
 import { TextAreaField } from "../form/text-area-field";
@@ -22,6 +23,7 @@ import styles from "./helper.module.css";
 import { SiteLink } from "../site/site-link";
 import { type ChatProblem, chatStore, type ChatState } from "./chat-store";
 import {
+  dangersOf,
   type Exchange,
   ExchangeView,
   exchangesOf,
@@ -29,9 +31,12 @@ import {
   useKeepFocus,
   Working,
 } from "./conversation";
-import { words } from "./words";
+import { useGiveWay } from "./use-give-way";
+import { fill, words } from "./words";
 
 const HELP_PATH = "/help";
+/** What she is, what she keeps and who sees it. */
+const ABOUT_PATH = `${ROUTES.privacy.path}#helper`;
 /** The panel is a sheet over the page below this width (Tailwind's sm). */
 const PHONE = "(max-width: 39.99rem)";
 
@@ -48,6 +53,7 @@ const WAYS_ON: Record<ChatProblem, readonly { href: string; label: string }[]> =
       too_long: [help],
       busy: [help],
       too_many: [help],
+      crowded: [help],
       person_limit: [help, contact],
       day_limit: [help, contact],
       month_limit: [help, contact],
@@ -78,34 +84,7 @@ function useKeyboardRoom(dialog: { current: HTMLElement | null }) {
   }, [dialog]);
 }
 
-/**
- * The page stays usable beside the panel, but nothing with focus may sit
- * behind it (WCAG 2.4.11): then the panel gives way.
- */
-function useGiveWay(dialog: { current: HTMLElement | null }) {
-  useEffect(() => {
-    function onFocus(event: FocusEvent) {
-      const el = event.target;
-      if (!(el instanceof Element) || dialog.current?.contains(el)) return;
-      // The browser scrolls it into view first.
-      requestAnimationFrame(() => {
-        const panel = dialog.current?.getBoundingClientRect();
-        const box = el.getBoundingClientRect();
-        if (
-          panel &&
-          document.activeElement === el &&
-          box.left < panel.right &&
-          box.right > panel.left &&
-          box.top < panel.bottom &&
-          box.bottom > panel.top
-        )
-          chatStore.setOpen(false);
-      });
-    }
-    document.addEventListener("focusin", onFocus);
-    return () => document.removeEventListener("focusin", onFocus);
-  }, [dialog]);
-}
+const closePanel = () => chatStore.setOpen(false);
 
 /** The helper's panel. Beside the page, never over all of it. */
 export default function HelperPanel({
@@ -166,7 +145,7 @@ export default function HelperPanel({
   });
 
   useKeyboardRoom(dialog);
-  useGiveWay(dialog);
+  useGiveWay(dialog, closePanel);
 
   // Quick answers come at once.
   const working =
@@ -213,6 +192,10 @@ export default function HelperPanel({
           {words.close}
         </button>
       </div>
+      <DangerAlert
+        exchange={question !== null || chat.said ? exchanges.at(-1) : undefined}
+        count={count}
+      />
       <div
         ref={scroller}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4"
@@ -262,6 +245,30 @@ export default function HelperPanel({
         ) : null}
       </div>
     </dialog>
+  );
+}
+
+/** Tells people who can't see it that a card with numbers to call is there. */
+function DangerAlert({
+  exchange,
+  count,
+}: {
+  exchange: Exchange | undefined;
+  count: number;
+}) {
+  const [topic] = exchange ? dangersOf(exchange) : [];
+  const card = topic ? EMERGENCY_CARDS[topic] : null;
+  return (
+    <p role="alert" className="sr-only">
+      {card ? (
+        <span key={count}>
+          {fill(words.card.alert, {
+            title: card.title,
+            numbers: card.lines.map(({ number }) => number).join(", "),
+          })}
+        </span>
+      ) : null}
+    </p>
   );
 }
 
@@ -395,7 +402,7 @@ function Ask({
           {words.panel.send}
         </button>
         {first ? (
-          <SiteLink href={HELP_PATH} className={inlineLink}>
+          <SiteLink href={ABOUT_PATH} className={inlineLink}>
             {words.panel.noticeLink}
           </SiteLink>
         ) : null}

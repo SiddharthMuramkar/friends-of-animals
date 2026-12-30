@@ -646,6 +646,36 @@ describe("verifyEmailCode", () => {
     expect(await guess(codeFor(h, member.email))).toMatchObject({ ok: true });
   });
 
+  it("doesn't let guesses for made-up addresses use up the network's own", async () => {
+    const h = await createHarness();
+    const ip = "198.51.100.20";
+    const prankster = h.as(h.visitor({ ip }));
+    let refused = 0;
+    for (let i = 0; i < CODE_REQUEST_LIMITS.wrongCodesPerIp + 2; i++) {
+      const guess = await prankster.verifyEmailCode({
+        intent: "sign-in",
+        email: `nobody-${i}@example.com`,
+        code: "123456",
+      });
+      if (!guess.ok && guess.error === "rate_limited") refused += 1;
+    }
+    expect(refused).toBe(2);
+
+    const teacher = await h.seed.member();
+    const visitor = h.as(h.visitor({ ip }));
+    await visitor.requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: teacher.email,
+    });
+    expect(
+      await visitor.verifyEmailCode({
+        intent: "sign-in",
+        email: teacher.email,
+        code: codeFor(h, teacher.email),
+      })
+    ).toMatchObject({ ok: true });
+  });
+
   it("signs a class of 30 teachers in together from one network", async () => {
     const h = await createHarness();
     const ip = "198.51.100.20";

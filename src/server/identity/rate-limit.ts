@@ -9,7 +9,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 
 import { ipNetwork } from "@/lib/ip-network";
 
@@ -134,12 +134,29 @@ export function reserveCodeAllowance(
  * was wrong. The address counts with the network, so a stranger guessing
  * elsewhere can't lock its owner out.
  */
-export function reserveCodeGuess(
+export async function reserveCodeGuess(
   db: AppDb,
   { to, ip, now, secret, limits }: Omit<CodeAllowanceInput, "purpose">
 ) {
   const network = ipNetwork(ip);
   const windowMs = limits.windowMinutes * MINUTE_MS;
+  // Guesses for addresses that asked for no code count apart: made-up ones
+  // must not stop the rest of a school from signing in.
+  const [asked] = await db
+    .select({ count: otpRateLimit.count })
+    .from(otpRateLimit)
+    .where(
+      and(
+        eq(otpRateLimit.scope, to.channel),
+        eq(otpRateLimit.keyHash, keyHash(secret, to.channel, to.key)),
+        gte(
+          otpRateLimit.windowStart,
+          new Date(windowAt(now, windowMs).start.getTime() - windowMs)
+        ),
+        gt(otpRateLimit.count, 0)
+      )
+    )
+    .limit(1);
   return reserveAllowance(
     db,
     [
@@ -151,7 +168,7 @@ export function reserveCodeGuess(
       },
       {
         scope: "ip",
-        key: `wrong-code:${network}`,
+        key: asked ? `wrong-code:${network}` : `wrong-code-unasked:${network}`,
         limit: limits.wrongCodesPerIp,
         windowMs,
       },

@@ -41,6 +41,10 @@ export function publicQuery(query: string): string {
 const UNSEEN =
   /[\p{Cc}\u00AD\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}]+/gu;
 
+/** `text` without them. Lines and tabs stay. */
+export const seen = (text: string): string =>
+  text.replace(UNSEEN, (run) => run.replace(/[^\n\t]/g, ""));
+
 /** One line of someone else's text, bounded, with nothing hidden in it. */
 export function plainLine(text: string, limit: number): string {
   const line = text.replace(UNSEEN, " ").replace(/\s+/g, " ").trim();
@@ -56,29 +60,58 @@ const numberIn = (text: string) =>
     .replace(/^0+/, "")
     .replace(/^91(?=\d{10}$)/, "");
 
-const LINK =
-  /\b(?:https?:\/\/|www\.)\S+|(?<![\w@.])(?:[a-z0-9-]+\.)+(?:com|org|net|in|co|gov|edu|info|xyz|io|me|shop|online|site|app|link|ly|page|club)\b(?:\/\S*)?/gi;
-/** An email or a UPI address. */
-const ADDRESS = /[\w.+-]+@[\w.-]*\w/g;
 /**
- * Nine digits or more, in groups and on one line: a phone number. Never a
- * date, even when a digit follows it.
+ * Anything that could be opened: a scheme, "www.", an IP address, or words
+ * joined by dots that end like a site's name. Endings aren't listed: there
+ * are too many. FILE and SENTENCE say what is no link after all.
  */
-const NUMBER =
-  /(?!\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}(?!\p{Nd}))\+?\p{Nd}(?:[^\S\n]?[().-]?[^\S\n]?\p{Nd}){8,}/gu;
+const LINK =
+  /(?<![\p{L}\p{N}])(?:[a-z][a-z\d+.-]{1,20}:\/\/\S+|www\.\S+|(?:\d{1,3}\.){3}\d{1,3}(?!\d)(?:[/:]\S*)?)|(?<![\p{L}\p{M}\p{N}_@.-])(?:[\p{L}\p{M}\p{N}-]+\.)+([a-z]{2,}|भारत)(?![\p{L}\p{N}])(?:[/:?#]\S*)?/giu;
+/** The endings of files people make here. */
+const FILE = /^(?:csv|xlsx?|pdf|docx?|jpe?g|png|webp|mp[34])$/i;
+/** A full stop or a list number with no space after it: "Wait.Then press". */
+const SENTENCE = /^(?:[^.]+\.[A-Z][a-z]*|\d{1,2}\.[a-z]+)$/;
+/** Words that are also the ends of sites, so they could be either. */
+const SITE_WORD =
+  /^(?:app|art|biz|blog|cam|cc|click|club|co|com|dev|edu|fun|gov|in|info|io|life|link|live|me|mobi|net|news|one|online|org|page|pay|pro|shop|site|space|store|support|tech|to|today|top|us|website|work|world|xyz)$/i;
+/** An email or a UPI address. */
+const ADDRESS =
+  /(?<![\w.+-])[\w.+-]+(?:[^\S\n]?[@＠][^\S\n]?(?=[a-z])[\w.-]*\w|[@＠][\w.-]*\w)/gi;
+
+/** What people put between the digits of one number, on one line. */
+const GAP = String.raw`(?:[^\S\n]|,(?!\s)|[\p{Pd}().\/_*~|·•−\u200C\u200D\uFE0E\uFE0F\u20E3]){0,4}`;
+/** A day of our time, written in numbers. */
+const DATE = String.raw`(?<!\p{Nd})(?:(?:19|20)\d\d([./-])(?:0?[1-9]|1[0-2])\1(?:[12]\d|3[01]|0?[1-9])|(?:[12]\d|3[01]|0?[1-9])([./-])(?:0?[1-9]|1[0-2])\2(?:19|20)\d\d)(?!\p{Nd})`;
+/** Nine digits or more with nothing but gaps between them: a phone number. */
+const DATE_OR_NUMBER = new RegExp(
+  String.raw`${DATE}|\+?\p{Nd}(?:${GAP}\p{Nd}){8,}`,
+  "gu"
+);
+const NUMBER = new RegExp(String.raw`\+?\p{Nd}(?:${GAP}\p{Nd}){8,}`, "gu");
+
+const isYear = (group: string) => /^(?:19|20)\d\d$/.test(group);
+
 /**
  * A short number someone is told to ring, such as 1962, in English, Hindi
  * or Hinglish. Only beside such words: years, fees and counts are as short.
  * Not the start of a longer number, which NUMBER has already looked at.
  */
 const RING_THEN_NUMBER =
-  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?![^\S\n]?[().-]?[^\S\n]?\p{Nd})/giu;
+  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?![^\S\n]?[().\p{Pd}]?[^\S\n]?\p{Nd})/giu;
 const NUMBER_THEN_RING =
-  /(?<!\p{Nd}[^\S\n]?[().-]?[^\S\n]?)(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
+  /(?<!\p{Nd}[^\S\n]?[().\p{Pd}]?[^\S\n]?)(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
+
+/** A link as it is compared: without its scheme or what follows it. */
+const linkIn = (link: string) =>
+  link
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/[/.,:;!?)'"”’]+$/, "");
 
 /**
- * `text` without links, and without the emails, UPI addresses and phone
- * numbers that aren't in our own text. Says that something was left out:
+ * `text` without the links, emails, UPI addresses and phone numbers that
+ * aren't in our own text. Says that something was left out:
  * a sentence with a silent hole misleads.
  */
 export function withoutStrangeContacts(
@@ -88,15 +121,36 @@ export function withoutStrangeContacts(
 ): string {
   const ours = known.join("\n").toLowerCase();
   const ourNumbers = (ours.match(NUMBER) ?? []).map(numberIn);
+  const ourLinks = new Set((ours.match(LINK) ?? []).map(linkIn));
   const ourShort = new Set(ours.match(/(?<!\d)\d{3,8}(?!\d)/g));
   const isOurs = (number: string) => ourShort.has(latinDigits(number));
+  /** Ours, or several of ours in a row, or years. */
+  const areOurs = (number: string) => {
+    const rest = ourNumbers.reduce(
+      (left, known) => left.replaceAll(known, ""),
+      numberIn(number)
+    );
+    return (
+      /^(?:0|91)*$/.test(rest) ||
+      ourShort.has(rest) ||
+      (latinDigits(number).match(/\d+/g) ?? []).every(
+        (group) => ourShort.has(group) || isYear(group)
+      )
+    );
+  };
   return text
     .replace(ADDRESS, (address) =>
       ours.includes(address.toLowerCase()) ? address : leftOut.contact
     )
-    .replace(LINK, leftOut.link)
-    .replace(NUMBER, (number) =>
-      ourNumbers.includes(numberIn(number)) ? number : leftOut.contact
+    .replace(LINK, (link, ending = "") =>
+      ourLinks.has(linkIn(link)) ||
+      (link.endsWith(ending) &&
+        (FILE.test(ending) || (SENTENCE.test(link) && !SITE_WORD.test(ending))))
+        ? link
+        : leftOut.link
+    )
+    .replace(DATE_OR_NUMBER, (found, yearFirst?: string, dayFirst?: string) =>
+      yearFirst || dayFirst || areOurs(found) ? found : leftOut.contact
     )
     .replace(RING_THEN_NUMBER, (whole, ring: string, number: string) =>
       isOurs(number) ? whole : ring + leftOut.contact

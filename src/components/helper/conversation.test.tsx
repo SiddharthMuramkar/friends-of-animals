@@ -148,6 +148,18 @@ describe("danger", () => {
     expect(text.indexOf("Keep still")).toBeLessThan(
       text.indexOf("Call 112 now")
     );
+    expect(text.indexOf("Call 112 now")).toBeLessThan(
+      text.indexOf("Day and night")
+    );
+    // Big buttons first, where calling is the first thing to do.
+    const first = visibleText(
+      await renderHtml(
+        <EmergencyNotice card={{ ...notice, callFirst: true }} />
+      )
+    );
+    expect(first.indexOf("Day and night")).toBeLessThan(
+      first.indexOf("Keep still")
+    );
   });
 });
 

@@ -1,8 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { assistantModelFor, assistantWebSearchFor } from "./assistant-for";
 import { unconfiguredAssistantModel } from "./assistant-model";
 import { fakeAssistantModel } from "./assistant-model-fake";
+import { gatewayAssistantModel } from "./assistant-model-gateway";
+
+vi.mock("./assistant-model-gateway", { spy: true });
 
 const KEY = "synthetic-key";
 
@@ -38,6 +41,16 @@ describe("which model answers", () => {
       expect(model.ready).toBe(true);
       expect(model).not.toBe(fakeAssistantModel);
     }
+  });
+});
+
+describe("who signs the calls", () => {
+  it("is the project itself on Vercel, even with a key set, so its budget counts them", () => {
+    const APP_ENV = "production";
+    assistantModelFor({ APP_ENV, VERCEL: "1", AI_GATEWAY_API_KEY: KEY });
+    expect(gatewayAssistantModel).toHaveBeenLastCalledWith({});
+    assistantModelFor({ APP_ENV, AI_GATEWAY_API_KEY: KEY });
+    expect(gatewayAssistantModel).toHaveBeenLastCalledWith({ apiKey: KEY });
   });
 });
 

@@ -19,10 +19,28 @@ import { asVisitor, defineTool, offerPage, type Desk } from "./toolbox";
 
 type Place = { href: string } | { instead: string };
 
+/** What each control is for, as the model reads it. */
+const MEANING: Record<GuideTargetId, string> = {
+  "school.register": "a teacher begins to register a school",
+  "school.send": "the last button of the school form, once it is filled in",
+  "competition.enter": "enter a checked school for a competition",
+  "student.add": "add one student",
+  "student.import": "add many students from a sheet",
+  "fees.open": "see a school's fees, or confirm a free competition",
+  "entry.choose": "send your own work",
+  "participant.register": "an adult enters a competition alone",
+  "ngo.search": "find a vet, shelter or rescuer near a place",
+  "ngo.register": "an NGO, shelter or rescuer asks to be listed",
+  "menu.dashboard": "their own first page, with their next step",
+};
+const TARGETS = Object.entries(MEANING)
+  .map(([id, meaning]) => `${id}: ${meaning}`)
+  .join("; ");
+
 const NO_SCHOOL =
   "They have no school on this site yet. The first step is to register it: use the target school.register.";
 const BEING_CHECKED =
-  "Our team is still checking their school. Nothing can be pressed yet; they get an email when it is done.";
+  "Our team is still checking their school. Nothing can be pressed yet; when it is done, a message is waiting in their Inbox.";
 
 const schoolPage = (desk: Desk) =>
   offerPage(desk, APP_ROUTES.myInstitution, helperWords("pages.school"));
@@ -92,6 +110,7 @@ async function place(
         : { href: GUIDE_TARGETS[target].route };
     }
     case "ngo.search":
+    case "ngo.register":
     case "menu.dashboard":
       return { href: GUIDE_TARGETS[target].route };
     case "competition.enter": {
@@ -149,7 +168,7 @@ export const showMe = (desk: Desk) =>
       "page and points at the button. It never presses anything. If there is " +
       "nothing to point at, it says what to tell the person instead.",
     input: z.strictObject({
-      target: z.enum(GUIDE_TARGET_IDS),
+      target: z.enum(GUIDE_TARGET_IDS).describe(TARGETS),
       competition: z
         .string()
         .trim()

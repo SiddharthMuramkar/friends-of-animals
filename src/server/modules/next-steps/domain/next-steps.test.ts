@@ -294,7 +294,6 @@ describe("nextSteps", () => {
           },
         ],
       }),
-      ...see({ hasRole: false, ownSchool: "rejected" }),
       ...see(school({ openCompetitions: [{ closesAt: null }] })),
       ...see(school({ entered: [entered({ students: STUDENTS })] })),
       ...see(
@@ -309,7 +308,7 @@ describe("nextSteps", () => {
         ],
       }),
     ].filter(({ target }) => target);
-    expect(new Set(steps.map(({ target }) => target)).size).toBe(6);
+    expect(new Set(steps.map(({ target }) => target)).size).toBe(5);
     for (const { target, href } of steps) {
       const route = GUIDE_TARGETS[target!].route.replace(/\[\w+\]/g, "[^/?]+");
       expect(href).toMatch(new RegExp(`^${route}(\\?|$)`));

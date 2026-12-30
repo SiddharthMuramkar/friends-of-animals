@@ -19,6 +19,9 @@ const CLOSED: SiteCapabilities = {
   auctions: false,
   contactForm: false,
   competitionOpen: false,
+  emails: false,
+  uploads: false,
+  consentUploads: false,
 };
 const OPEN = Object.fromEntries(
   Object.keys(CLOSED).map((need) => [need, true])
@@ -118,7 +121,7 @@ They are on the page: /institution/registrations/[ref]
 They are signed in.
 Their roles: institution_admin
 Open now: making an account
-Not open now: adding school students, children's own accounts, donations, monthly donations, volunteer applications, clubs, auctions, the contact form, registration for a competition
+Not open now: adding school students, children's own accounts, donations, monthly donations, volunteer applications, clubs, auctions, the contact form, registration for a competition, emails from us, apart from sign-in codes, sending photos and files, adding a parent's paper form
 Waiting for them on the site: register_school, 3 of them, by 20 February 2027 (page: /institution/registrations/[ref])
 Friends of Animals' contact: none published yet
 You can't search the web now. If they need that, say so.

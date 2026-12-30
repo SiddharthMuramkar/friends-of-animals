@@ -10,6 +10,7 @@ import {
 } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
 
+import { RESERVED_MICRO_USD } from "./domain/money";
 import { ask, usageOf } from "./testing";
 
 let h: Harness;
@@ -46,6 +47,7 @@ describe("asking a question", () => {
     expect(await h.as(actor).myHelperChat()).toEqual({
       ok: true,
       chat: {
+        owner: expect.any(String),
         turns: [
           { role: "person", text: "A bird is stuck" },
           { role: "helper", outcome: "answered", answer },
@@ -250,7 +252,11 @@ describe("while an answer is being written", () => {
     });
     expect((await ask(h, actor, "Again?")).outcome).toBe("answered");
     expect(await usageOf(h, actor)).toMatchObject([
-      { status: "settled", outcome: "failed", costMicroUsd: 750_000 },
+      {
+        status: "settled",
+        outcome: "failed",
+        costMicroUsd: RESERVED_MICRO_USD,
+      },
       { status: "settled", outcome: "answered" },
     ]);
   });

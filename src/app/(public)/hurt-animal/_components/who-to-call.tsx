@@ -3,7 +3,6 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { buttonStyles } from "@/components/site/button-styles";
-import { CallLink } from "@/components/site/call-link";
 import {
   ANIMAL_HELPLINES,
   ANIMAL_SHORT_CODE,
@@ -52,9 +51,7 @@ export async function WhoToCall({
   const lines = ANIMAL_HELPLINES.filter((line) => line.animals === animals)
     .map((line) => ({ ...line, stateName: indianStateName(line.state) }))
     .sort((a, b) => a.stateName.localeCompare(b.stateName));
-  const call = (chunks: ReactNode) => (
-    <CallLink number={ANIMAL_SHORT_CODE.number}>{chunks}</CallLink>
-  );
+  const call = (chunks: ReactNode) => <strong>{chunks}</strong>;
   const checked = format.dateTime(new Date(ANIMAL_SHORT_CODE.checked), "long");
 
   return (
@@ -128,6 +125,14 @@ export async function WhoToCall({
               call,
             })}
           </p>
+          {animals === "any" ? (
+            <p className="mt-3" data-noread>
+              <CallButton
+                number={ANIMAL_SHORT_CODE.number}
+                label={t("call", { number: ANIMAL_SHORT_CODE.number })}
+              />
+            </p>
+          ) : null}
         </>
       )}
       <p className="mt-3 text-sm text-ink-muted" data-noread>

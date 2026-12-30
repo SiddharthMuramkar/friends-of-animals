@@ -12,7 +12,12 @@ import { ReadToMe } from "@/components/site/read-to-me";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { HELP_GROUPS } from "@/content/help/guide";
-import type { HelpSection, SiteCapabilities } from "@/content/help/types";
+import {
+  isChanging,
+  linesNow,
+  type HelpSection,
+  type SiteCapabilities,
+} from "@/content/help/types";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 
@@ -42,7 +47,10 @@ async function SectionBody({
   capabilities: SiteCapabilities | null;
 }) {
   const t = await getTranslations("help");
-  const { title, route, intro, steps, notes, needs = [], closed } = section;
+  const { title, route, needs = [], closed } = section;
+  const intro = linesNow(section.intro, capabilities);
+  const steps = linesNow(section.steps, capabilities);
+  const notes = linesNow(section.notes, capabilities);
   const isOpen = needs.every((need) => capabilities?.[need]);
   if (closed && capabilities && !isOpen)
     return (
@@ -52,12 +60,12 @@ async function SectionBody({
     );
   return (
     <>
-      {intro?.map((line) => (
+      {intro.map((line) => (
         <p key={line} className="mt-3">
           <GuideText>{line}</GuideText>
         </p>
       ))}
-      {steps ? (
+      {steps.length > 0 ? (
         <ol className="mt-3 list-decimal space-y-2 pl-7 marker:font-bold">
           {steps.map((line) => (
             <li key={line} className="pl-1">
@@ -66,7 +74,7 @@ async function SectionBody({
           ))}
         </ol>
       ) : null}
-      {notes ? (
+      {notes.length > 0 ? (
         <ul className="mt-3 list-disc space-y-2 pl-7">
           {notes.map((line) => (
             <li key={line} className="pl-1">
@@ -178,7 +186,7 @@ export default async function HelpPage() {
                 >
                   {section.title}
                 </h3>
-                {section.needs ? (
+                {isChanging(section) ? (
                   <Live
                     fallback={null}
                     load={loadCapabilities}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { accountSuspension, auditLog, session, user } from "@/server/db/schema";
 import { published, representative } from "@/server/modules/adoption/testing";
+import { dropNewTables } from "@/server/modules/privacy/requests/subject-data/testing";
 import { createHarness, type Harness } from "@/test/harness";
 import { emailCodeProof } from "@/test/human-check";
 
@@ -355,5 +356,44 @@ describe("while suspending is switched off", () => {
         scope: { type: "global" },
       })
     ).toEqual({ ok: false, error: "last_super_admin" });
+  });
+});
+
+describe("switching suspending on", () => {
+  const turn = async (h: Harness, on: boolean) =>
+    h
+      .as(await h.signIn(await h.seed.superAdmin()))
+      .changeSetting({ key: "accounts.suspensionEnabled", value: on });
+
+  it("is refused before this release's migration has run", async () => {
+    const h = await createHarness();
+    await dropNewTables(h.db);
+    expect(await turn(h, true)).toEqual({
+      ok: false,
+      error: "not_ready",
+      reason: "assistant_tables_missing",
+    });
+    expect(await signInByCode(h, (await h.seed.member()).email)).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("signs out whoever came back in while it was off, and nobody else", async () => {
+    const { h, admin } = await setup();
+    const suspended = await h.seed.member();
+    const lifted = await h.seed.member();
+    for (const { id: userId } of [suspended, lifted]) {
+      await h.as(admin.actor).suspendAccount({ userId, reason: REASON });
+    }
+    await h.as(admin.actor).liftSuspension({ userId: lifted.id });
+    expect(await turn(h, false)).toMatchObject({ ok: true, changed: true });
+    await h.signIn(suspended);
+    await h.signIn(lifted);
+
+    expect(await turn(h, true)).toMatchObject({ ok: true, changed: true });
+    const open = (userId: string) =>
+      h.db.$count(session, eq(session.userId, userId));
+    expect(await open(suspended.id)).toBe(0);
+    expect(await open(lifted.id)).toBe(1);
   });
 });

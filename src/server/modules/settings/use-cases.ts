@@ -20,6 +20,8 @@ import { uuidv7 } from "../../ids";
 import { lockSignupPolicy } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY } from "../../identity/signup-mode";
 import { emit } from "../../outbox/emit";
+import { endSuspendedSessions } from "../../identity/suspension";
+import { SUSPENSION_KEY } from "../../identity/suspension-fields";
 import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
 import { forgetChatsWithin } from "../assistant/chat";
 import { isReminderOffsetSetting } from "../reminders/offset-settings";
@@ -186,6 +188,9 @@ export async function changeSetting(
             .onConflictDoNothing()
             .returning({ key: setting.key });
       if (written.length === 0) continue;
+      if (key === SUSPENSION_KEY && value === true) {
+        await endSuspendedSessions(tx, ctx.clock);
+      }
 
       await recordAudit(tx, ctx, {
         action: "setting.changed",

@@ -41,7 +41,7 @@ export async function stubHelper(
   const asked: HelperQuestion[] = [];
   const instant: string[] = [];
   const votes: boolean[] = [];
-  let chat: HelperChat = { turns: [], answering: null };
+  let chat: HelperChat = { owner: "me", turns: [], answering: null };
   let held: { route: Route | null; message: string } | null = null;
 
   const lines = (events: HelperEvent[]) =>
@@ -50,6 +50,7 @@ export async function stubHelper(
   function done(message: string, whole: HelperAnswer, stopped = false) {
     const outcome = stopped ? "stopped" : "answered";
     chat = {
+      ...chat,
       turns: [
         ...chat.turns,
         { role: "person", text: message },
@@ -100,7 +101,7 @@ export async function stubHelper(
       }
       if (method === "GET") return route.fulfill({ json: chat });
       if (method === "DELETE") {
-        chat = { turns: [], answering: null };
+        chat = { owner: "me", turns: [], answering: null };
         return route.fulfill({ json: {} });
       }
       const question = request.postDataJSON() as HelperQuestion;
@@ -114,7 +115,7 @@ export async function stubHelper(
         });
       if ("hold" in next) {
         chat = {
-          turns: chat.turns,
+          ...chat,
           answering: {
             activity: next.hold,
             startedAt: new Date().toISOString(),

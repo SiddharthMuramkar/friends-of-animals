@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { Illustration } from "@/components/art/illustration";
 import { TextField } from "@/components/form";
 import { buttonStyles } from "@/components/site/button-styles";
-import { CallLink } from "@/components/site/call-link";
 import { Callout } from "@/components/site/callout";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { InPageLink } from "@/components/site/in-page-link";
@@ -20,7 +19,11 @@ import {
   HURT_ANIMAL_KINDS,
   RESCUE_SOURCES,
 } from "@/content/awareness/rescue";
-import { EMERGENCY_CARDS, SNAKEBITE_SOURCES } from "@/content/help/emergency";
+import {
+  EMERGENCY_CARDS,
+  type HelpLine,
+  SNAKEBITE_SOURCES,
+} from "@/content/help/emergency";
 import type { SiteArtId } from "@/lib/art";
 import { ROUTES } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
@@ -67,12 +70,23 @@ const named = (steps: readonly { title: string; text: string }[]) =>
     </>
   ));
 
+async function CallButtons({ lines }: { lines: readonly HelpLine[] }) {
+  const t = await getTranslations("hurtAnimal.numbers");
+  return (
+    <ul className="mt-4 flex flex-wrap gap-3" data-noread>
+      {lines.map(({ number }) => (
+        <li key={number}>
+          <CallButton number={number} label={t("call", { number })} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default async function HurtAnimalPage() {
   const t = await getTranslations("hurtAnimal");
-  const { snakebite } = EMERGENCY_CARDS;
-  const call = (chunks: ReactNode) => (
-    <CallLink number="112">{chunks}</CallLink>
-  );
+  const { bite, snakebite } = EMERGENCY_CARDS;
+  const call = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
   return (
     <article data-print-page>
@@ -109,6 +123,12 @@ export default async function HurtAnimalPage() {
           className="mt-6 max-w-3xl"
         >
           <p>{t.rich("person.body", { call })}</p>
+          <p data-noread>
+            <CallButton
+              number="112"
+              label={t("numbers.call", { number: "112" })}
+            />
+          </p>
           <ul
             className="flex flex-wrap gap-x-6 gap-y-1 print:hidden"
             data-noread
@@ -198,6 +218,9 @@ export default async function HurtAnimalPage() {
           <button type="submit" className={buttonStyles({ size: "lg" })}>
             {t("near.submit")}
           </button>
+          <noscript>
+            <p className="font-semibold">{t("near.noScript")}</p>
+          </noscript>
         </form>
       </Section>
 
@@ -218,6 +241,8 @@ export default async function HurtAnimalPage() {
           className="mt-4"
         />
         <Steps steps={named(BITE_FIRST_AID)} />
+        <p className="mt-5 max-w-prose font-semibold">{bite.steps.at(-1)}</p>
+        <CallButtons lines={bite.lines} />
       </Section>
 
       <Section
@@ -238,16 +263,7 @@ export default async function HurtAnimalPage() {
           className="mt-4"
         />
         <Steps steps={snakebite.steps} />
-        <ul className="mt-5 flex flex-wrap gap-3" data-noread>
-          {snakebite.lines.map(({ number }) => (
-            <li key={number}>
-              <CallButton
-                number={number}
-                label={t("numbers.call", { number })}
-              />
-            </li>
-          ))}
-        </ul>
+        <CallButtons lines={snakebite.lines} />
       </Section>
 
       <Section hue={HUE} labelledBy="more-title" className="print:py-3">

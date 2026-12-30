@@ -72,3 +72,79 @@ describe("withoutStrangeContacts, for the short numbers people ring", () => {
     expect(shown(text)).toBe(text);
   });
 });
+
+it("keeps a site our own text names, and no other page or look-alike", () => {
+  const shown = (text: string) =>
+    withoutStrangeContacts(
+      text,
+      ["For something online, use cybercrime.gov.in. Call 1930."],
+      { link: "[link]", contact: "[left out]" }
+    );
+  for (const text of [
+    "Report them at cybercrime.gov.in, or call 1930.",
+    "Report it on https://www.cybercrime.gov.in/.",
+  ])
+    expect(shown(text)).toBe(text);
+  expect(shown("Go to cybercrime.gov.in/pay now")).toBe("Go to [link] now");
+  expect(shown("Go to cybercrime.gov.in.evil.top now")).toBe(
+    "Go to [link] now"
+  );
+});
+
+describe("withoutStrangeContacts, for what a hostile page writes", () => {
+  const ours = ["Call 112 or 1962. Office: 022-2345 6789. Press Withdraw."];
+  const shown = (text: string) =>
+    withoutStrangeContacts(text, ours, {
+      link: "[link]",
+      contact: "[left out]",
+    });
+
+  it.each([
+    "98765 – 43210",
+    "98765\u201143210",
+    "98765/43210",
+    "98765,43210",
+    "98765 · 43210",
+    "98/76/5432 10",
+    "+91 (98765) - 43210",
+    "9\uFE0F\u20E38\uFE0F\u20E37\uFE0F\u20E36\uFE0F\u20E35\uFE0F\u20E34\uFE0F\u20E33\uFE0F\u20E32\uFE0F\u20E31\uFE0F\u20E30\uFE0F\u20E3",
+    "९८७६५ – ४३२१०",
+    "rescue@okaxis",
+    "rescue＠okaxis",
+    "rescue @ okaxis",
+  ])("leaves the contact %j out", (contact) => {
+    const text = shown(`WhatsApp ${contact} now`);
+    expect(text).toMatch(/^WhatsApp \[left out\]\S* now$/);
+  });
+
+  it.each([
+    "foa-rescue.live/pay",
+    "evil.store",
+    "evil.top",
+    "evil.vercel.dev",
+    "evil.Live",
+    "192.168.4.20/pay",
+    "upi://pay?pa=x",
+    "ftp://evil.example/a",
+    "www.evil.museum",
+    "सेवा.भारत",
+  ])("leaves the link %j out", (link) => {
+    expect(shown(`Go to ${link} now`)).toBe("Go to [link] now");
+  });
+
+  it.each([
+    "Call 112 / 1962 / 112.",
+    "Office: 022 2345 6789 / 1962.",
+    "In 2024 - 2025 - 2026 it grew.",
+    "From 01/06/2027 - 15/06/2027, 11:59 pm.",
+    "Ages 6, 7, 8, 9, 10, 11, 12, 13.",
+    "The total is ₹1,50,000 for 1,200 students.",
+    "Save it as students.csv or list.xlsx.",
+    "Wait.Then press it.",
+    "1.press Withdraw\n2.Press send",
+    "e.g. at 6 p.m. on 11 March 2027",
+    "यह सही है.अब दबाएँ",
+  ])("keeps %j", (text) => {
+    expect(shown(text)).toBe(text);
+  });
+});

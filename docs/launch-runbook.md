@@ -109,10 +109,10 @@ All variables below come from `.env.example`, `src/env.schema.ts`, `src/worker/c
 
 ### The helper (Myna)
 
-| Variable             | Required in prod?                                                         | Where defined / read                                     | Where the value comes from                                        |
-| -------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| `AI_GATEWAY_API_KEY` | Optional on Vercel: without it the project's own identity signs the calls | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Vercel AI Gateway, for paid runs elsewhere (with `HELPER_LIVE=1`) |
-| `PARALLEL_API_KEY`   | Optional: without it she says she can't search the web                    | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Parallel dashboard                                                |
+| Variable             | Required in prod?                                                                         | Where defined / read                                     | Where the value comes from                                        |
+| -------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
+| `AI_GATEWAY_API_KEY` | Not used on Vercel: the project's own identity signs the calls, so its budget counts them | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Vercel AI Gateway, for paid runs elsewhere (with `HELPER_LIVE=1`) |
+| `PARALLEL_API_KEY`   | Optional: without it she says she can't search the web                                    | `src/env.schema.ts`, `src/server/ports/assistant-for.ts` | Parallel dashboard                                                |
 
 `assistant.access` (`/admin/settings`) opens it, after this release's migration: `staff` first, to try the real model. `everyone` is refused, and falls back to staff, until there is a sign-off issue, published Terms, a published Privacy notice with a section whose heading ends in `{#helper}`, and a contact email or phone in the site facts (`src/server/modules/assistant/readiness.ts`).
 

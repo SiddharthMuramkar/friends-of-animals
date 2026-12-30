@@ -13,11 +13,12 @@ import { and, asc, eq } from "drizzle-orm";
 
 import type { AppDb } from "../../db/app-db";
 import { user, userRole } from "../../db/schema";
+import { ownerNotSuspended } from "../../identity/suspension";
 
 /** Someone a lead sees by name: an assignee, a log entry's author. */
 export type PersonRef = { id: string; name: string };
 
-/** Every user holding the global safeguarding lead role, by name. */
+/** Every user who holds the global safeguarding lead role and can act. */
 export async function safeguardingLeads(db: AppDb): Promise<PersonRef[]> {
   return db
     .selectDistinct({ id: user.id, name: user.name })
@@ -26,7 +27,8 @@ export async function safeguardingLeads(db: AppDb): Promise<PersonRef[]> {
     .where(
       and(
         eq(userRole.role, "safeguarding_lead"),
-        eq(userRole.scopeType, "global")
+        eq(userRole.scopeType, "global"),
+        await ownerNotSuspended(db, user.id)
       )
     )
     .orderBy(asc(user.name), asc(user.id));

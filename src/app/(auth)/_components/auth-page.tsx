@@ -10,7 +10,7 @@ import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
-import { authIntentPath, signInNext } from "@/lib/sign-in-next";
+import { authIntentPath, firstFormAt, signInNext } from "@/lib/sign-in-next";
 import { currentActor } from "@/server/app";
 import type { SignInMethods } from "@/server/identity";
 import type { SignupMode } from "@/server/identity/signup-mode";
@@ -304,7 +304,7 @@ async function SignUpGuide({
       aria-labelledby="sign-up-guide"
       className="border-t border-border pt-5"
     >
-      <h2 id="sign-up-guide" className="font-bold text-ink">
+      <h2 id="sign-up-guide" className="text-base font-bold text-ink">
         {t("title")}
       </h2>
       <dl className="mt-3 flex flex-col gap-3 text-sm">
@@ -378,6 +378,7 @@ export async function AuthMethodView({
   }
 
   const google = methods.google;
+  const purpose = firstFormAt(next);
   if (!methods.email && !google) {
     return (
       <div className="flex flex-col gap-5">
@@ -396,6 +397,9 @@ export async function AuthMethodView({
         <Callout tone="info">
           <p>{t("signUp.listed")}</p>
         </Callout>
+      )}
+      {intent === "sign-up" && purpose && (
+        <p className="font-semibold">{t(`signUp.purpose.${purpose}`)}</p>
       )}
       {intent === "sign-up" && <SignUpTerms />}
       {google && (
@@ -452,6 +456,14 @@ export async function AuthMethodView({
       {intent === "sign-up" && (
         <SignUpGuide methods={methods} returning={next !== null} />
       )}
+      <p>
+        <SiteLink
+          href={`${ROUTES.help.path}#${intent === "sign-up" ? "create-account" : "sign-in-problems"}`}
+          className={inlineLink}
+        >
+          {t(`${intent === "sign-up" ? "signUp" : "signIn"}.help`)}
+        </SiteLink>
+      </p>
     </div>
   );
 }

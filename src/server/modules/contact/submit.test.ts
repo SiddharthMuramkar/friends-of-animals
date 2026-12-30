@@ -108,13 +108,15 @@ describe("submitContactMessage", () => {
     await h
       .as(admin)
       .changeSetting({ key: "contact.formEnabled", value: false });
+    // Signing in used a human check of its own.
+    const before = await counts(h);
 
     await expect(h.as(h.visitor()).isContactFormEnabled()).resolves.toBe(false);
     await expect(send(h, h.visitor())).resolves.toEqual({
       ok: false,
       error: "form_closed",
     });
-    expect(await counts(h)).toEqual(NOTHING);
+    expect(await counts(h)).toEqual(before);
   });
 
   it("fails closed when the stored contact.formEnabled value is invalid", async () => {

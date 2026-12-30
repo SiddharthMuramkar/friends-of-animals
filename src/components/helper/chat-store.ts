@@ -82,6 +82,8 @@ type Kept = {
   answer?: "coming" | "ready";
   answerAt?: number;
   point?: Pointing;
+  /** The quick question answered last: asked again, it costs nothing. */
+  quick?: InstantTopic;
 };
 
 const STORAGE_KEY = "foa-helper";
@@ -122,6 +124,8 @@ type Env = {
   storage: () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
   here: () => { pathname: string; search: string };
   now: () => number;
+  /** Runs `listener` each time the person comes back to this tab. */
+  onReturn: (listener: () => void) => () => void;
 };
 
 const browser: Env = {
@@ -129,9 +133,25 @@ const browser: Env = {
   storage: () => window.sessionStorage,
   here: () => window.location,
   now: () => Date.now(),
+  onReturn(listener) {
+    const events = ["visibilitychange", "focus", "pageshow"];
+    const back = () => {
+      if (document.visibilityState === "visible") listener();
+    };
+    for (const event of events) window.addEventListener(event, back, true);
+    return () => {
+      for (const event of events) window.removeEventListener(event, back, true);
+    };
+  },
 };
 
-export function createChatStore({ send, storage, here, now }: Env = browser) {
+export function createChatStore({
+  send,
+  storage,
+  here,
+  now,
+  onReturn,
+}: Env = browser) {
   let state = EMPTY;
   const listeners = new Set<() => void>();
   // Ends whatever is running when the conversation is forgotten.
@@ -141,7 +161,15 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
   let answerAt = 0;
   /** The words of the last turn the server has, as far as we know. */
   let onServer: string | undefined;
-  let loaded = false;
+  /** Whose conversation this is, as the server names it. */
+  let owner: string | undefined;
+  let checking = false;
+  /** Counts what was asked, so an older reading never replaces it. */
+  let asks = 0;
+  let stopWatching = () => {};
+  let quick: InstantTopic | undefined;
+  /** Its answer went with the last page. */
+  let quickAgain = false;
   let resumed = false;
   let mounted = 0;
   let forgetting: ReturnType<typeof setTimeout> | undefined;
@@ -164,6 +192,10 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       kept.answerAt = answerAt;
     }
     if (state.point) kept.point = state.point;
+    if (quick) {
+      kept.quick = quick;
+      kept.answerAt = answerAt;
+    }
     try {
       if (Object.keys(kept).length > 0)
         storage().setItem(STORAGE_KEY, JSON.stringify(kept));
@@ -209,7 +241,9 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
   }
 
   function begin(question: string, instant: boolean) {
+    asks += 1;
     answerAt = now();
+    if (!instant) quick = undefined;
     set({
       question,
       problem: null,
@@ -308,6 +342,7 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       }
       if (signal.aborted) return;
       misses = 0;
+      owner = chat.owner;
       // The newest question has no answer of its own yet.
       const last = chat.turns.at(-1);
       const waiting = last?.role === "person" ? last.text : null;
@@ -352,26 +387,61 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
     return follow();
   }
 
-  /** The conversation so far, once a page load: it may be from before it. */
-  async function load() {
-    if (loaded || state.answering) return;
-    loaded = true;
+  /**
+   * Holds this tab to what the server has. Someone may have signed out in
+   * another tab, on a computer that others use too, or the conversation may
+   * be over: then its words go from here as well.
+   */
+  async function check() {
+    if (checking || state.answering) return;
+    checking = true;
     const { signal } = life;
+    const before = asks;
     try {
       const chat = (await (await call("", "GET")).json()) as HelperChat;
-      if (signal.aborted || state.answering || state.question !== null) return;
+      if (signal.aborted || asks !== before) return;
+      const newest = textOf(chat.turns.at(-1));
+      if (owner !== undefined && chat.owner !== owner) {
+        quick = undefined;
+        set({ ...EMPTY, open: state.open, turns: chat.turns });
+      } else if (newest !== onServer) set({ turns: chat.turns, rating: null });
+      owner = chat.owner;
+      onServer = newest;
       if (chat.answering) void pickUp(now(), chat.answering.activity);
-      else if (state.turns.length === 0) {
-        onServer = textOf(chat.turns.at(-1));
-        set({ turns: chat.turns });
-      }
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted || asks !== before) return;
       const problem = problemOf(error);
-      // Say so before they type a question that can't be answered. A lost
-      // connection may be back by then.
-      if (problem === "signed_out" || problem === "closed") fail(problem);
-      else loaded = false;
+      if (problem !== "signed_out" && problem !== "closed") return;
+      owner = undefined;
+      onServer = undefined;
+      quick = undefined;
+      set({ ...EMPTY, open: state.open });
+      keep();
+      // Say so before they type a question that can't be answered.
+      if (state.open) fail(problem);
+    } finally {
+      checking = false;
+    }
+  }
+
+  /** Brings back the quick answer that a full page load took away. */
+  async function askAgain() {
+    if (!quickAgain || !quick || state.problem || state.answering) return;
+    quickAgain = false;
+    await askInstant(quick, words.instant[quick]);
+  }
+
+  async function askInstant(topic: InstantTopic, label: string) {
+    if (state.answering) return;
+    begin(label, true);
+    quick = topic;
+    const { signal } = life;
+    try {
+      const response = await call("/instant", "POST", { topic });
+      const answer = (await response.json()) as HelperAnswer;
+      finish(label, "answered", answer, true);
+    } catch (error) {
+      if (!signal.aborted) fail(problemOf(error));
     }
   }
 
@@ -393,11 +463,22 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
     mount() {
       mounted += 1;
       clearTimeout(forgetting);
+      if (mounted === 1) {
+        stopWatching = onReturn(() => {
+          const { open, turns, question, draft } = state;
+          if (open || turns.length > 0 || question !== null || draft !== "")
+            void check();
+        });
+      }
       if (!resumed) {
         resumed = true;
-        const { answer, answerAt: at = 0, point } = kept();
+        const { answer, answerAt: at = 0, point, quick: last } = kept();
         const fresh = now() - at < CHAT_LIFE_MS;
         answerAt = at;
+        if (fresh && last && Object.hasOwn(words.instant, last)) {
+          quick = last;
+          quickAgain = true;
+        }
         // It was a full page load, so there is no page left to wait on.
         if (point && point.until > now())
           set({ point: { ...point, from: "" } });
@@ -408,11 +489,13 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       return () => {
         mounted -= 1;
         if (mounted > 0) return;
+        stopWatching();
         forgetting = setTimeout(() => {
           life.abort();
           life = new AbortController();
-          loaded = false;
           resumed = false;
+          quick = undefined;
+          owner = undefined;
           onServer = undefined;
           // An answer still on its way is found again by whoever asked for it.
           const coming = state.answering !== null;
@@ -427,7 +510,7 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       entering = open;
       set({ open, ...(open ? { ready: false } : { said: null }) });
       keep();
-      if (open) void load();
+      if (open) void check().then(askAgain);
     },
 
     /** True once for each time it is opened, not when a page change redraws it. */
@@ -484,18 +567,7 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       await follow();
     },
 
-    async askInstant(topic: InstantTopic, label: string) {
-      if (state.answering) return;
-      begin(label, true);
-      const { signal } = life;
-      try {
-        const response = await call("/instant", "POST", { topic });
-        const answer = (await response.json()) as HelperAnswer;
-        finish(label, "answered", answer, true);
-      } catch (error) {
-        if (!signal.aborted) fail(problemOf(error));
-      }
-    },
+    askInstant,
 
     async stop() {
       if (!state.answering || state.answering.stopping) return;
@@ -512,6 +584,7 @@ export function createChatStore({ send, storage, here, now }: Env = browser) {
       try {
         await call("", "DELETE");
         onServer = undefined;
+        quick = undefined;
         set({ ...EMPTY, open: state.open });
       } catch (error) {
         if (!signal.aborted) fail(problemOf(error));

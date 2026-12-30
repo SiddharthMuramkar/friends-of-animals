@@ -16,7 +16,7 @@ import { ROUTES, slugHref, type RouteId } from "../../../lib/routes";
 import type { UseCaseContext } from "../../use-cases";
 import { listPublishedCompetitions } from "../competitions/read-model";
 import { listPublishedEvents } from "../events/admin";
-import { nextStepsUseCases, type NextStep } from "../next-steps";
+import { isStart, nextStepsUseCases, type NextStep } from "../next-steps";
 import { plainLine } from "./domain/untrusted";
 import { ownSchools, schoolEntry, type OwnSchool } from "./own-state";
 import { asVisitor } from "./tools/toolbox";
@@ -54,8 +54,20 @@ async function nextStep(ctx: UseCaseContext): Promise<Draft> {
       ],
     };
   }
+  // Choices for someone new, not steps to take one after the other.
+  if (isStart(first)) {
+    return {
+      lines: [helperWords("instant.nextStep.starts")],
+      cards: [first, ...rest]
+        .filter(isStart)
+        .map((step) => pageCard(step.href, stepWords(step).title)),
+    };
+  }
   const { title, text } = stepWords(first);
-  const more = rest.slice(0, 2).map((step) => stepWords(step).title);
+  const more = rest
+    .filter((step) => !isStart(step))
+    .slice(0, 2)
+    .map((step) => stepWords(step).title);
   return {
     lines: [
       helperWords("instant.nextStep.intro", { title }),
@@ -171,22 +183,41 @@ async function oneSchool(
 async function dates(ctx: UseCaseContext): Promise<Draft> {
   const visitor = asVisitor(ctx);
   const now = ctx.clock.now();
-  const [listed, { items }] = await Promise.all([
+  const [listed, { items }, steps] = await Promise.all([
     listPublishedCompetitions(visitor),
     listPublishedEvents(visitor),
+    nextStepsUseCases(ctx).myNextSteps(),
   ]);
-  const coming = listed
+  // Their own last dates first: a list of open competitions alone would
+  // read as if those were all.
+  const own = steps
+    .filter(({ code }) => code !== "competition_closing")
+    .flatMap((step) => (step.dueAt ? [{ ...step, dueAt: step.dueAt }] : []))
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+  const open = listed
     .filter(({ status }) => status !== "cancelled")
     .map(({ name, slug, keyDates }) => ({
       name,
       slug,
       keyDates: keyDates.filter(({ at }) => at > now),
     }))
-    .filter(({ keyDates }) => keyDates.length > 0)
-    .slice(0, 2);
+    .filter(({ keyDates }) => keyDates.length > 0);
+  const coming = open.slice(0, 2);
   const [event] = items.filter(({ startsAt }) => startsAt > now);
   return {
     lines: [
+      own.length > 0
+        ? [
+            helperWords("instant.dates.own"),
+            ...own.map(
+              (step) =>
+                `- ${helperWords("instant.dates.date", {
+                  what: stepWords(step).title,
+                  date: dayInIndia(step.dueAt),
+                })}`
+            ),
+          ].join("\n")
+        : "",
       ...(coming.length === 0 ? [helperWords("instant.dates.none")] : []),
       ...coming.map(({ name, keyDates }) =>
         [
@@ -200,6 +231,7 @@ async function dates(ctx: UseCaseContext): Promise<Draft> {
           ),
         ].join("\n")
       ),
+      open.length > coming.length ? helperWords("instant.dates.more") : "",
       event
         ? helperWords("instant.dates.event", {
             title: plainLine(event.title, 120),
@@ -208,10 +240,15 @@ async function dates(ctx: UseCaseContext): Promise<Draft> {
         : "",
     ],
     cards: [
+      ...own
+        .slice(0, 2)
+        .map((step) => pageCard(step.href, stepWords(step).title)),
       ...coming.map(({ name, slug }) =>
         pageCard(slugHref("competition", slug), name)
       ),
-      ...(coming.length === 0 ? [publicPage("competitions")] : []),
+      ...(coming.length === 0 || open.length > coming.length
+        ? [publicPage("competitions")]
+        : []),
       ...(event
         ? [pageCard(slugHref("event", event.slug), plainLine(event.title, 80))]
         : []),

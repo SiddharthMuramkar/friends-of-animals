@@ -101,8 +101,12 @@ export function ExchangeView({
   children?: ReactNode;
 }) {
   const { question, text, lang, cards, outcome } = exchange;
-  const answerId = useId();
+  const readId = useId();
   const note = outcomeNote(outcome, text);
+  const hasText = text.trim() !== "";
+  const dangers = dangersOf(exchange).filter(
+    (topic) => EMERGENCY_CARDS[topic].title
+  );
   return (
     <>
       {question === null ? null : (
@@ -113,37 +117,39 @@ export function ExchangeView({
           </p>
         </div>
       )}
-      {dangersOf(exchange).map((topic) =>
-        EMERGENCY_CARDS[topic].title ? (
+      <div id={readId}>
+        {dangers.map((topic) => (
           <div key={topic} className="mt-4">
             <EmergencyNotice card={EMERGENCY_CARDS[topic]} />
           </div>
-        ) : null
-      )}
-      {text.trim() !== "" || note ? (
-        <div className="mt-4">
-          <h3 className="sr-only">{words.panel.answer}</h3>
-          <div id={answerId} lang={lang} className="space-y-3 text-lead">
-            {paragraphs(text).map((part, index) => (
-              <p
-                key={index}
-                dir="auto"
-                className="whitespace-pre-line wrap-anywhere"
-              >
-                {part}
-              </p>
-            ))}
-          </div>
-          {note ? <p className="mt-3 text-ink-muted">{note}</p> : null}
-          {outcome !== undefined && text.trim() !== "" ? (
-            <div className="mt-3">
-              <ReadAloud
-                targetId={answerId}
-                locale={lang ?? "en-IN"}
-                labels={readAloudWords}
-              />
+        ))}
+        {hasText || note ? (
+          <div className="mt-4">
+            <h3 className="sr-only" data-noread>
+              {words.panel.answer}
+            </h3>
+            <div lang={lang} className="space-y-3 text-lead">
+              {paragraphs(text).map((part, index) => (
+                <p
+                  key={index}
+                  dir="auto"
+                  className="whitespace-pre-line wrap-anywhere"
+                >
+                  {part}
+                </p>
+              ))}
             </div>
-          ) : null}
+            {note ? <p className="mt-3 text-ink-muted">{note}</p> : null}
+          </div>
+        ) : null}
+      </div>
+      {dangers.length > 0 || (outcome !== undefined && hasText) ? (
+        <div className="mt-3">
+          <ReadAloud
+            targetId={readId}
+            locale={lang ?? "en-IN"}
+            labels={readAloudWords}
+          />
         </div>
       ) : null}
       <AnswerLinks cards={cards} onFollow={onFollow} />
@@ -216,17 +222,19 @@ export function Working({
       ref={part}
       className="mt-4 rounded-2xl border-2 border-dashed border-border-strong bg-surface p-4"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span
           data-pose={activity}
           className={clsx(styles.bird, "block w-16 shrink-0")}
         >
           {bird}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <p className="flex items-center gap-2 font-hand text-lead leading-snug">
             <Icon aria-hidden="true" className="size-5 shrink-0" />
-            <span className="min-w-0">{words.activity[activity]}</span>
+            <span className="min-w-0 wrap-anywhere">
+              {words.activity[activity]}
+            </span>
           </p>
           <Elapsed since={since} />
         </div>

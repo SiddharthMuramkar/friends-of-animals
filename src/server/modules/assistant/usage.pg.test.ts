@@ -55,20 +55,21 @@ describe("questions asked at the same moment", () => {
   it("can't pass the month's budget together", async () => {
     await world.deps.settings.set("assistant.monthlyBudgetDollars", 1);
     expect(await together([await person(), await person()])).toEqual([
-      "month_limit",
+      "crowded",
       "reserved",
     ]);
   });
 
   it("fill the budget exactly, however many there are", async () => {
-    // $3 holds four questions of $0.75.
+    // $3 holds five questions of $0.60, on a day that may use it all.
+    await world.deps.settings.set("assistant.dailyShares", 31);
     await world.deps.settings.set("assistant.monthlyBudgetDollars", 3);
     // More than the pool holds: a question that needed a second connection
     // while it held the lock would wait here for ever.
     const crowd = await Promise.all(Array.from({ length: 9 }, person));
     expect((await Promise.all(crowd.map(asking))).toSorted()).toEqual([
-      ...Array.from({ length: 5 }, () => "month_limit"),
-      ...Array.from({ length: 4 }, () => "reserved"),
+      ...Array.from({ length: 4 }, () => "crowded"),
+      ...Array.from({ length: 5 }, () => "reserved"),
     ]);
   });
 
@@ -92,7 +93,7 @@ describe("questions asked at the same moment", () => {
 
     expect(await together([actor, actor])).toEqual(["busy", "reserved"]);
     expect(await usageOf(world, actor)).toMatchObject([
-      { status: "settled", outcome: "failed", costMicroUsd: 750_000 },
+      { status: "settled", outcome: "failed", costMicroUsd: 600_000 },
       { status: "running" },
     ]);
   });

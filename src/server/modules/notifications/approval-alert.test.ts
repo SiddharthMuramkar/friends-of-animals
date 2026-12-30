@@ -44,7 +44,8 @@ describe("the alert that a school or listing waits for approval", () => {
     for (const { actor } of [admin, superAdmin]) {
       expect(await h.as(actor).listInbox()).toEqual([
         expect.objectContaining({
-          title: "Hill View School is waiting to be checked",
+          title: "A school or college is waiting to be checked",
+          body: expect.stringContaining("Hill View School"),
           link: `/admin/institutions/${institutionId}`,
         }),
       ]);
@@ -81,7 +82,8 @@ describe("the alert that a school or listing waits for approval", () => {
     const inbox = () => h.as(admin.actor).listInbox();
     expect(await inbox()).toEqual([
       expect.objectContaining({
-        title: "Paws Trust is waiting to be checked",
+        title: "An organisation is waiting to be checked",
+        body: expect.stringContaining("Paws Trust"),
         link: `/admin/directory/${listingId}`,
       }),
     ]);
@@ -97,9 +99,41 @@ describe("the alert that a school or listing waits for approval", () => {
       })
     ).toMatchObject({ ok: true });
     await h.drain();
-    expect((await inbox())[0]?.title).toBe(
-      "Paws and Claws Trust is waiting to be checked"
-    );
+    expect((await inbox())[0]?.body).toContain("Paws and Claws Trust");
+  });
+
+  it("never lets the name someone typed speak for us, or carry a link", async () => {
+    const h = await createHarness();
+    const admin = await staffWith(h, "staff_admin");
+    await registeredInstitution(h, {
+      name: "URGENT reset your password at evil.live/login or 98765 43210",
+    });
+    await h.drain();
+
+    const [sent] = emails(h);
+    expect(sent?.subject).toBe("A school or college is waiting to be checked");
+    expect(sent?.text).toContain("The name they gave: “URGENT");
+    const [item] = await h.as(admin.actor).listInbox();
+    for (const text of [sent!.text, item!.title, item!.body]) {
+      expect(text).not.toMatch(/evil|98765|43210/);
+    }
+  });
+
+  it("leaves out staff whose account is suspended", async () => {
+    const h = await createHarness();
+    await h.settings.set("accounts.suspensionEnabled", true);
+    const admin = await staffWith(h, "staff_admin");
+    const left = await staffWith(h, "staff_admin");
+    const chief = await h.signIn(await h.seed.superAdmin());
+    expect(
+      await h.as(chief).suspendAccount({ userId: left.id, reason: "Left us." })
+    ).toEqual({ ok: true });
+
+    await registeredInstitution(h);
+    await h.drain();
+    const told = emails(h).map(({ to }) => to);
+    expect(told).toContain(admin.email);
+    expect(told).not.toContain(left.email);
   });
 
   it("says nothing about one already decided", async () => {

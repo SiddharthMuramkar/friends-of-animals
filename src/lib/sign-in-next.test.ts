@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authIntentPath, signInNext } from "./sign-in-next";
+import { authIntentPath, signedOutPath, signInNext } from "./sign-in-next";
 
 describe("sign-in return paths", () => {
   it("accepts only recognised event, auction and invitation paths", () => {
@@ -87,5 +87,27 @@ describe("auth intent paths", () => {
     );
     expect(authIntentPath("sign-up", "//example.test")).toBe("/sign-up");
     expect(authIntentPath("sign-in", "/admin")).toBe("/sign-in");
+  });
+});
+
+describe("where someone without a session goes", () => {
+  it.each([
+    "/institutions/register",
+    "/ngos/register",
+    "/guardian/register",
+    "/participant/register/kindness-poster-2027",
+    "/dashboard/adoptions/apply/moti-pune-4kd2",
+  ])("makes an account first, for %s", (path) => {
+    expect(signedOutPath(path)).toBe(
+      `/sign-up?next=${encodeURIComponent(path)}`
+    );
+  });
+
+  it("signs in to anything of their own", () => {
+    expect(signedOutPath("/dashboard")).toBe("/sign-in");
+    expect(signedOutPath("/institution")).toBe("/sign-in");
+    expect(signedOutPath("/account/auctions")).toBe(
+      "/sign-in?next=%2Faccount%2Fauctions"
+    );
   });
 });

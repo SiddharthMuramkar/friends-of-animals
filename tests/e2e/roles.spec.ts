@@ -204,7 +204,7 @@ test("a super admin gives a member a scoped role, sees it in the audit log, then
   await expect(
     member
       .getByRole("navigation", { name: "Your areas" })
-      .getByRole("link", { name: `Institution ${SCHOOL}` })
+      .getByRole("link", { name: "Your school or college" })
   ).toBeVisible();
 
   // The audit log has the grant, by whom, when (IST) and before → after.
@@ -487,12 +487,12 @@ test("a member with several roles switches between their areas", async ({
   await expect(areas).toHaveText([
     "Member",
     "Admin",
-    `Institution ${SCHOOL}`,
+    "Your school or college",
     "Judging",
   ]);
   for (const [name, section] of [
     ["Member", "member"],
-    [`Institution ${SCHOOL}`, `institution-${SCHOOL}`],
+    ["Your school or college", `institution-${SCHOOL}`],
   ]) {
     await page
       .getByRole("navigation", { name: "Your areas" })

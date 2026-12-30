@@ -31,12 +31,17 @@ function shutAround(el: Element): Closed[] {
         });
     } else if (box instanceof HTMLDialogElement && !box.open) {
       const dialog = box;
+      const opener = document.querySelector<HTMLElement>(
+        `[command="show-modal"][commandfor="${CSS.escape(dialog.id)}"]`
+      );
       shut.unshift({
         box,
-        opener: document.querySelector(
-          `[command="show-modal"][commandfor="${CSS.escape(dialog.id)}"]`
-        ),
-        open: () => dialog.showModal(),
+        opener,
+        // Closing it gives the focus back to what had it before.
+        open: () => {
+          opener?.focus({ preventScroll: true });
+          dialog.showModal();
+        },
       });
     } else if (box.id && !isRendered(box)) {
       // A PhoneDisclosure: only its button knows how to open it.
@@ -76,16 +81,33 @@ export function findTarget(id: GuideTargetId, hash = ""): FoundTarget | null {
   return el ? { el, several: meant === undefined && seen.length > 1 } : null;
 }
 
+/** When each thing was opened. */
+export type Opened = Map<Element, number>;
+/** Shut again this soon, it was the page that did it, not the person. */
+const SETTLE_MS = 1_500;
+
 /**
  * Opens one more thing that hides the control: a section, a menu or a
  * phone-only panel. Each is opened once, so this never fights someone who
- * closes it again. True when it opened something.
+ * closes it again; but a menu once more, if a page still changing shut it.
+ * True when it opened something.
  */
-export function openTowards(id: GuideTargetId, opened: WeakSet<Element>) {
+export function openTowards(
+  id: GuideTargetId,
+  opened: Opened,
+  now = Date.now()
+): boolean {
   for (const el of matches(id)) {
     const next = shutAround(el)[0];
-    if (!next || opened.has(next.box) || !isRendered(next.opener)) continue;
-    opened.add(next.box);
+    if (!next || !isRendered(next.opener)) continue;
+    const before = opened.get(next.box);
+    if (
+      before !== undefined &&
+      !(next.box instanceof HTMLDialogElement && now - before <= SETTLE_MS)
+    )
+      continue;
+    // The second time counts as long ago: there is no third.
+    opened.set(next.box, before === undefined ? now : -Infinity);
     next.open();
     return true;
   }

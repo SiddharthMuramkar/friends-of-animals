@@ -51,7 +51,8 @@
       "body": "Type your PIN code to see groups we have checked, up to 50 km away. Our list is still growing, so it may be empty for your area.",
       "pin": "PIN code",
       "pinHint": "Six digits, for example 411001.",
-      "submit": "Search near me"
+      "submit": "Search near me",
+      "noScript": "This search needs JavaScript, which is off in your browser. Please call one of the numbers on this page."
     },
     "bitten": {
       "title": "If an animal bit or scratched someone",

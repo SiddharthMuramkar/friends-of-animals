@@ -24,11 +24,12 @@
         "due": "Do this by {date}.",
         "waiting": "You don't need to do anything now. We'll tell you when this changes.",
         "more": "After that: {titles}.",
-        "none": "Nothing is waiting for you right now. Here are some things you can do on this site."
+        "none": "Nothing is waiting for you right now. Here are some things you can do on this site.",
+        "starts": "What would you like to do? Choose one."
       },
       "schoolStatus": {
         "none": "You have no school on this site yet. If you are a teacher or principal, you can register your school. Our team checks it, and then you can enter a competition and add students.",
-        "pending_verification": "{school} is waiting for our team to check it. You don't need to do anything now. We'll email you when it is done.",
+        "pending_verification": "{school} is waiting for our team to check it. You don't need to do anything now. When it is done, a message is waiting in your Inbox.",
         "verified": "{school} is checked and ready.",
         "rejected": "Our team could not accept {school}. The reason is on your school's page, and you can register again there.",
         "suspended": "{school} is paused, so nobody can enter it or add students now. The reason is on your school's page.",
@@ -39,7 +40,9 @@
         "addUntil": "You can add students until {date}."
       },
       "dates": {
+        "own": "Your own last dates:",
         "title": "{competition}:",
+        "more": "More competitions have dates coming up. The competitions page shows them all.",
         "date": "{what}: {date}",
         "cancelled": "{competition} was cancelled.",
         "none": "No competition has dates coming up right now. New ones appear on the competitions page.",

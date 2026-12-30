@@ -19,10 +19,12 @@ const turnsOf = (question: string, text: string): HelperTurn[] => [
   { role: "helper", outcome: "answered", answer: answer(text) },
 ];
 const idle = (...turns: HelperTurn[]): HelperChat => ({
+  owner: "me",
   turns,
   answering: null,
 });
 const answering = (...turns: HelperTurn[]): HelperChat => ({
+  owner: "me",
   turns,
   answering: { activity: "searching_web", startedAt: "2026-12-30T00:00:00Z" },
 });
@@ -40,6 +42,7 @@ function tab() {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const replies: Record<string, Reply[]> = {};
   const here = { pathname: "/dashboard", search: "" };
+  const returns = new Set<() => void>();
   const send: typeof fetch = async (input, init) => {
     const path = input as string;
     const key = `${init?.method} ${path}`;
@@ -69,7 +72,13 @@ function tab() {
         }),
         here: () => here,
         now: () => Date.now(),
+        onReturn: (listener) => {
+          returns.add(listener);
+          return () => returns.delete(listener);
+        },
       }),
+    /** The person comes back to this tab. */
+    comeBack: () => returns.forEach((listener) => listener()),
   };
 }
 
@@ -398,6 +407,7 @@ describe("the helper's conversation in a tab", () => {
         },
         here: () => ({ pathname: "/", search: "" }),
         now: () => 0,
+        onReturn: () => () => {},
       });
       store.mount();
       await store.ask("Hi");
@@ -422,6 +432,83 @@ describe("the helper's conversation in a tab", () => {
       expect(late.get().point).toBeNull();
       expect(browser.kept.size).toBe(0);
     });
+  });
+
+  describe("on a computer that others use too", () => {
+    async function talked() {
+      const browser = tab();
+      browser.on(
+        ASK,
+        lines({ type: "done", outcome: "answered", answer: answer("Private") })
+      );
+      const store = browser.load();
+      store.mount();
+      await store.ask("My secret");
+      store.setDraft("Another secret");
+      return { browser, store };
+    }
+
+    it("drops the words when they signed out in another tab", async () => {
+      const { browser, store } = await talked();
+      browser.on(READ, refuse("signed_out", 401));
+      browser.comeBack();
+      await vi.waitFor(() => expect(store.get().turns).toEqual([]));
+      expect(store.get()).toMatchObject({ draft: "", problem: null });
+    });
+
+    it("shows the next person only their own", async () => {
+      const { browser, store } = await talked();
+      browser.on(READ, Response.json(idle(...turnsOf("My secret", "Private"))));
+      store.setOpen(true);
+      await vi.waitFor(() => expect(browser.calls).toHaveLength(2));
+      expect(store.get().turns).toHaveLength(2);
+
+      const theirs = turnsOf("Mine", "Yours");
+      browser.on(READ, Response.json({ ...idle(...theirs), owner: "them" }));
+      await vi.waitFor(() => {
+        browser.comeBack();
+        expect(store.get().turns).toEqual(theirs);
+      });
+      expect(store.get().draft).toBe("");
+    });
+
+    it("lets go of a conversation the server has ended", async () => {
+      const { browser, store } = await talked();
+      browser.on(READ, Response.json(idle()));
+      browser.comeBack();
+      await vi.waitFor(() => expect(store.get().turns).toEqual([]));
+      expect(store.get().draft).toBe("Another secret");
+    });
+
+    it("asks for nothing while there is nothing to hide", () => {
+      const browser = tab();
+      browser.load().mount();
+      browser.comeBack();
+      expect(browser.calls).toEqual([]);
+    });
+  });
+
+  it("brings a quick answer back after a full page load", async () => {
+    const browser = tab();
+    const quick = (text: string) =>
+      browser.on("POST /api/assistant/instant", Response.json(answer(text)));
+    quick("Stay safe first.");
+    const store = browser.load();
+    store.mount();
+    await store.askInstant("hurt_animal", "An animal is hurt");
+    store.pointAt("ngo.search", "/ngos");
+    // Only which question it was: no words of theirs, and none of ours.
+    expect([...browser.kept.values()].join()).not.toMatch(/safe|animal is/);
+
+    browser.on(READ, Response.json(idle()));
+    quick("Stay safe first.");
+    const next = browser.load();
+    next.mount();
+    next.setOpen(true);
+    await vi.waitFor(() => expect(next.get().turns).toHaveLength(2));
+    next.setOpen(false);
+    next.setOpen(true);
+    expect(next.get().turns).toHaveLength(2);
   });
 
   it("forgets the conversation once no helper is on the page", async () => {

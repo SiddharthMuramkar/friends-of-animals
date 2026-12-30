@@ -102,6 +102,8 @@ export type HelperTurn =
   | { role: "helper"; outcome: HelperOutcome; answer: HelperAnswer };
 
 export type HelperChat = {
+  /** Changes when someone else signs in; says nothing about who. */
+  owner: string;
   turns: HelperTurn[];
   /** The answer being written, or null. */
   answering: { activity: HelperActivity; startedAt: string } | null;
@@ -116,6 +118,8 @@ export type HelperError =
   /** Their last question is still being answered. */
   | "busy"
   | "too_many"
+  /** Too many people are asking at this moment. */
+  | "crowded"
   | "person_limit"
   | "day_limit"
   | "month_limit"

@@ -24,10 +24,14 @@
       "safeguarding_reports_to_review": "Safeguarding reports to review"
     },
     "approvalAlert": {
-      "subject": "{name} is waiting to be checked",
+      "subject": {
+        "institution": "A school or college is waiting to be checked",
+        "listing": "An organisation is waiting to be checked"
+      },
+      "named": "The name they gave: “{name}”.",
       "institution": "A school, college or university has registered. Check its details, then approve it or send it back.",
       "listing": "An NGO, shelter or clinic has asked to be in the directory. Check its details, then approve it or send it back.",
-      "email": "Hello,\n\n{name} is waiting to be checked. {what}\n\nOpen it here (you need to sign in):\n{url}\n\nYou get this message because you can approve schools and organisations. You can turn off emails in your notification settings.\n\nFriends of Animals"
+      "email": "Hello,\n\n{what}\n\nOpen it here (you need to sign in):\n{url}\n\nYou get this message because you can approve schools and organisations. You can turn off emails in your notification settings.\n\nFriends of Animals"
     }
   }
 }

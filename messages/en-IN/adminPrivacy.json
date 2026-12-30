@@ -158,7 +158,7 @@
         "volunteerService": "Until erasure of the account or participant profile; shared task instructions remain as operational records",
         "certificateRecords": "While the certificate is retained for verification, until subject erasure",
         "surveyResponses": "365 days after the survey closes",
-        "assistantChats": "30 minutes after the last message, or until sign-out",
+        "assistantChats": "Closed 30 minutes after the last message and deleted within a day, or at sign-out",
         "assistantUsage": "While the account is open. The cost stays without a name"
       },
       "purposes": {
@@ -1242,7 +1242,7 @@
         },
         "assistantChats": {
           "name": "Helper conversations",
-          "rule": "Encrypted, and deleted when the person signs out or 30 minutes after their last message."
+          "rule": "Encrypted. Deleted when the person signs out; otherwise closed 30 minutes after their last message and deleted within a day."
         },
         "assistantUsage": {
           "name": "Helper usage",

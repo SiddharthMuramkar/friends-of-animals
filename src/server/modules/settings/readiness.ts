@@ -2,6 +2,7 @@ import type { AppEnv } from "../../../lib/site";
 import type { AppDb } from "../../db/app-db";
 import { hasPublishedSignupDocuments } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY, signupMode } from "../../identity/signup-mode";
+import { SUSPENSION_KEY } from "../../identity/suspension-fields";
 import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
 import {
   everyoneProblem,
@@ -86,6 +87,18 @@ export async function checkSettingReadiness(
     return reason === null
       ? { ok: true, signOffIssue }
       : { ok: false, error: "not_ready", reason };
+  }
+  // Every sign-in reads the suspensions once this is on.
+  if (
+    key === SUSPENSION_KEY &&
+    next === true &&
+    !(await hasAssistantTables(tx))
+  ) {
+    return {
+      ok: false,
+      error: "not_ready",
+      reason: "assistant_tables_missing",
+    };
   }
   if (childRoute) {
     const signOffIssue = issue ?? (previous === true ? previousIssue : null);

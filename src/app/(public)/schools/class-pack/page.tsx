@@ -148,7 +148,7 @@ export default async function ClassPackPage() {
           <p className="mt-3 max-w-prose text-ink-muted">{t("printHint")}</p>
         </div>
         <nav aria-label={t("inside.label")} className="mt-6 print:hidden">
-          <ol className="flex list-inside list-decimal flex-wrap gap-x-6 gap-y-1">
+          <ul className="flex flex-wrap gap-x-6 gap-y-1">
             {SHEETS.map((id) => (
               <li key={id} className="font-semibold">
                 <InPageLink href={`#${id}`} className={inlineLink}>
@@ -156,7 +156,7 @@ export default async function ClassPackPage() {
                 </InPageLink>
               </li>
             ))}
-          </ol>
+          </ul>
         </nav>
         <Callout title={t("claim.title")} className="mt-6 max-w-3xl">
           <p>{t("claim.body")}</p>
@@ -275,8 +275,8 @@ export default async function ClassPackPage() {
           <Illustration
             id="portrait-indie-dog"
             decorative
-            sizes="288px"
-            className="w-56 max-w-full sm:w-72 print:grayscale"
+            sizes="137px"
+            className="w-[137px] max-w-full print:w-[36mm] print:grayscale"
           />
         </div>
         <p className="mt-6 font-display text-h3 leading-snug font-bold print:text-[24pt]">

@@ -19,10 +19,12 @@ import { askToStop, forgetChat, readChat, takeRating } from "./chat";
 import { instantAnswer } from "./instant";
 import { signedInUserId } from "./own-state";
 import { isOpenTo, openAccess } from "./readiness";
+import { helperReport } from "./report";
 import { siteCapabilities } from "./site-capabilities";
 import { countTopic } from "./topic-counts";
 
 export type { AskResult } from "./answer";
+export type { HelperReport } from "./report";
 
 type Refused = { ok: false; error: HelperError };
 
@@ -52,6 +54,9 @@ async function whenOpen<Result>(
 const DONE = { ok: true } as const;
 const INVALID = { ok: false, error: "invalid" } as const;
 
+/** The purpose of the hash that tells one person's chat from the next's. */
+const CHAT_OWNER = "assistant.chat_owner";
+
 async function myHelperChat(
   ctx: UseCaseContext,
   userId: string
@@ -60,6 +65,7 @@ async function myHelperChat(
   return {
     ok: true,
     chat: {
+      owner: ctx.blindIndex.of(CHAT_OWNER, userId),
       turns: chat?.turns ?? [],
       answering: chat?.answering
         ? {
@@ -104,6 +110,7 @@ async function rate(
 export const assistantUseCases = (ctx: UseCaseContext) => ({
   assistantAccess: () => assistantAccess(ctx),
   siteCapabilities: () => siteCapabilities(ctx),
+  helperReport: () => helperReport(ctx),
   /** Whether the helper would answer this person, before reading a word. */
   canAskHelper: () => whenOpen(ctx, async () => DONE),
   askHelper: (input: unknown): Promise<AskResult> =>

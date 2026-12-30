@@ -47,6 +47,7 @@ import { pageMetadata } from "@/lib/seo";
 import { isSampleContentEnabled } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { CmsDraftPreview } from "@/app/_components/cms-draft-preview";
+import { inlineLink } from "@/components/site/link-styles";
 import { Live } from "@/components/site/live";
 import {
   type HomePage,
@@ -157,6 +158,15 @@ async function Hero({ home }: { home: HomeLayout }) {
   const t = await getTranslations("home");
   const { hero } = home;
   const kitten = siteArtIfMade("living-kitten-peek");
+  // Nobody in a hurry should have to look for this: above the buttons on a
+  // phone, whose first screen has no room for more.
+  const hurtAnimal = (className: string) => (
+    <p className={className}>
+      <SiteLink href={ROUTES.hurtAnimal.path} className={inlineLink}>
+        {t("hurtAnimal")}
+      </SiteLink>
+    </p>
+  );
   return (
     <section
       aria-labelledby="home-title"
@@ -209,7 +219,8 @@ async function Hero({ home }: { home: HomeLayout }) {
           <p className="mt-3 max-w-prose text-base text-ink-muted max-sm:leading-6 sm:mt-6 sm:text-lead">
             {hero.subheading}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+          {hurtAnimal("mt-1 sm:hidden")}
+          <div className="mt-2 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
             <ButtonLink
               href={hero.primaryCta.href}
               size="lg"
@@ -228,15 +239,7 @@ async function Hero({ home }: { home: HomeLayout }) {
               </ButtonLink>
             ) : null}
           </div>
-          {/* Nobody in a hurry should have to look for this. */}
-          <p className="mt-1 sm:mt-4">
-            <SiteLink
-              href={ROUTES.hurtAnimal.path}
-              className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3"
-            >
-              {t("hurtAnimal")}
-            </SiteLink>
-          </p>
+          {hurtAnimal("mt-4 max-sm:hidden")}
         </div>
         <div
           className={cn(

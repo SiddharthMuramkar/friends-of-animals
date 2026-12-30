@@ -184,6 +184,35 @@ describe("findAnimalHelp", () => {
       note: expect.stringContaining("don't know this PIN code"),
     });
   });
+
+  it("gives the State's own helpline, which an answer may then repeat", async () => {
+    const actor = await member();
+    h.assistantModel.script(
+      {
+        tools: [
+          {
+            name: "findAnimalHelp",
+            input: { place: "Delhi", state: "delhi" },
+          },
+        ],
+      },
+      { text: "Call the Delhi Government line on 011-23967555, day or night." }
+    );
+    const { answer } = await ask(h, actor, "A dog is hurt in Delhi");
+    expect(answer.text).toContain("011-23967555");
+
+    const { result } = await useTool(h, actor, "findAnimalHelp", {
+      place: "Pune",
+      state: "maharashtra",
+    });
+    expect(result).toMatchObject({
+      found: [],
+      helplines: expect.arrayContaining([
+        expect.objectContaining({ number: "1962", takes: "farm animals only" }),
+      ]),
+      note: expect.stringContaining("search the web"),
+    });
+  });
 });
 
 describe("competitions and searchSite", () => {

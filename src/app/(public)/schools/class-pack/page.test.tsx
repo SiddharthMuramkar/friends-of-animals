@@ -48,7 +48,7 @@ describe("the /schools/class-pack page", () => {
   it("asks parents only for what the student form needs", () => {
     for (const item of [...parents.must, ...parents.maybe])
       expect(text).toContain(item);
-    expect(text).toContain("We don’t need Aadhaar numbers");
+    expect(text).toContain("We don’t need home addresses, Aadhaar numbers");
     expect(text).toMatch(/privacy policy is at [^ ]+\/privacy\./);
   });
 

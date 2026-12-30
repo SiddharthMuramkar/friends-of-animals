@@ -9,7 +9,8 @@ import type { LegalDoc } from "./model";
 // may draft wording here; the owner approves it before it merges, and
 // counsel before it is published.
 export const privacy: LegalDoc = {
-  // Its own date: the helper's section is newer than the other policies.
+  // Its own date: what WorkOS gets, and the helper's section, are newer than
+  // the other policies.
   updated: "2026-12-30",
   short: [
     [
@@ -119,6 +120,8 @@ export const privacy: LegalDoc = {
       // section with this id (src/server/modules/assistant/readiness.ts).
       id: "helper",
       title: "Myna, our AI helper",
+      // All about her is in here, so nothing says she is in use before then.
+      whenPublished: true,
       blocks: [
         {
           p: [
@@ -134,13 +137,16 @@ export const privacy: LegalDoc = {
         {
           list: [
             [
-              "your question, and what you and Myna said in the last 30 minutes;",
+              "your question, and the last few things you and Myna said in this chat;",
             ],
             [
               "which page of the site you are on, your role (such as school coordinator), and what is waiting for you, such as a fee to pay;",
             ],
             [
-              "if your question needs it, how far things have got for you: your school’s name, its competitions, student numbers and fees; your own and your children’s registrations, entries and results, with each child shown only as a number; and your events, volunteering and monthly donation.",
+              "if your question needs it, how far things have got for you: your school’s name, its competitions, student numbers and fees; your own and your children’s registrations, entries and results, with each child shown only as a number; and your events, volunteering and monthly donation;",
+            ],
+            [
+              "a code that stands for your account, which is not your name or email, so that one person can’t use up everyone’s share.",
             ],
           ],
         },
@@ -151,7 +157,17 @@ export const privacy: LegalDoc = {
         },
         {
           p: [
-            "Sometimes Myna searches the web. We take email addresses and phone numbers out of the search words first, and we do not say who is asking.",
+            "Vercel passes your question to Wafer, in the United States, which runs the AI model. Neither keeps it, and it is not used to train AI.",
+          ],
+        },
+        {
+          p: [
+            "Sometimes Myna searches the web. We take email addresses and phone numbers out of the search words first, and we do not say who is asking. Parallel receives the search words, on its servers in the European Union.",
+          ],
+        },
+        {
+          p: [
+            "Your chat closes 30 minutes after your last question, and is deleted within a day. It is deleted at once if you sign out or start again. We keep what each answer cost, and when, until your account is deleted, and then without your name. It holds none of your words.",
           ],
         },
         {
@@ -246,7 +262,7 @@ export const privacy: LegalDoc = {
               "Neon is the planned pilot database in Singapore. The production move is pending.",
             ],
             [
-              "WorkOS handles sign-in codes and invitations, and sends them through Resend. Its processing is in the United States.",
+              "WorkOS handles sign-in codes and invitations, and sends them through Resend. When you sign in, it also gets your IP address and your browser’s name and version, to stop abuse. Its processing is in the United States.",
             ],
             ["Sentry receives error reports, stored in the European Union."],
             [
@@ -263,12 +279,6 @@ export const privacy: LegalDoc = {
             ],
             [
               "Where uploaded files are stored and processed: pending legal review.",
-            ],
-            [
-              "If you ask our AI helper, Vercel passes your question to Wafer, in the United States, which runs the AI model. Neither keeps it, and it is not used to train AI.",
-            ],
-            [
-              "When the helper searches the web, Parallel receives the search words, on its servers in the European Union.",
             ],
           ],
         },
@@ -297,12 +307,6 @@ export const privacy: LegalDoc = {
         {
           list: [
             ["Unfinished sign-ups: 7 days."],
-            [
-              "Your chat with our AI helper: 30 minutes after your last question. It is deleted sooner if you sign out or start again.",
-            ],
-            [
-              "What each helper answer cost, and when: until your account is deleted, and then without your name. It holds none of your words.",
-            ],
             [
               "Entries that were not shown in public: 12 months after results, keeping only what a certificate needs.",
             ],

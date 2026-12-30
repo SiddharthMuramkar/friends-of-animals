@@ -49,6 +49,34 @@ export function signInNext(raw: unknown): string | null {
   return recognised ? next : null;
 }
 
+/** What a newcomer came to do. */
+export type FirstForm =
+  | "school"
+  | "organisation"
+  | "child"
+  | "competition"
+  | "adoption";
+
+/** The forms people meet before they have an account. */
+const FIRST_FORMS: readonly [prefix: string, form: FirstForm][] = [
+  [APP_ROUTES.institutionRegister, "school"],
+  [NGO_REGISTER, "organisation"],
+  [APP_ROUTES.guardianRegister, "child"],
+  [individualRegisterPath(""), "competition"],
+  [applyToAdoptPath(""), "adoption"],
+];
+
+export function firstFormAt(next: string | null): FirstForm | null {
+  return FIRST_FORMS.find(([prefix]) => next?.startsWith(prefix))?.[1] ?? null;
+}
+
+/**
+ * Where someone without a session goes from `path`. Most who open one of
+ * those forms have no account yet, and making one signs in whoever has.
+ */
+export const signedOutPath = (path: string): string =>
+  authIntentPath(firstFormAt(path) ? "sign-up" : "sign-in", path);
+
 /** Build a intent switch without propagating an unapproved next. */
 export function authIntentPath(
   intent: "sign-in" | "sign-up",

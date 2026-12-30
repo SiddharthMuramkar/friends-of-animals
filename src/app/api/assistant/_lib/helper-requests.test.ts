@@ -227,7 +227,7 @@ describe("the other requests", () => {
     expect((await stopRequest(site(), request("POST"))).status).toBe(200);
     expect((await forgetRequest(site(), request("DELETE"))).status).toBe(200);
     const chat = await chatRequest(site(), request("GET"));
-    expect(await chat.json()).toEqual({ turns: [], answering: null });
+    expect(await chat.json()).toMatchObject({ turns: [], answering: null });
   });
 
   it.each([

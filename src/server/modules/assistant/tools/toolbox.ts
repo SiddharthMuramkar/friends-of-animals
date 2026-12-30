@@ -21,13 +21,15 @@ export type Desk = {
   signal: AbortSignal;
   /** Letters the tools may still add to the prompt. */
   lettersLeft: number;
+  /** Calls to any tool so far. */
+  calls: number;
   webSearches: number;
 };
 
 export function newDesk(
   from: Pick<Desk, "ctx" | "open" | "findings" | "signal">
 ): Desk {
-  return { ...from, lettersLeft: TOOL_TEXT_LIMIT, webSearches: 0 };
+  return { ...from, lettersLeft: TOOL_TEXT_LIMIT, calls: 0, webSearches: 0 };
 }
 
 const VISITOR: Actor = { kind: "visitor", meta: { ip: "", userAgent: "" } };
@@ -38,6 +40,8 @@ export const asVisitor = (ctx: UseCaseContext): UseCaseContext => ({
   actor: VISITOR,
 });
 
+/** Far more than a good answer needs; the model can ask for many at once. */
+const MAX_CALLS = 16;
 /** One tool's answer at most. */
 const ANSWER_LIMIT = 6000;
 
@@ -63,7 +67,10 @@ export function defineTool<Input>(
     async run(input) {
       const parsed = tool.input.safeParse(input);
       if (!parsed.success) return { problem: "Not a valid request." };
-      if (desk.lettersLeft <= 0) return { problem: ENOUGH };
+      desk.calls += 1;
+      if (desk.calls > MAX_CALLS || desk.lettersLeft <= 0) {
+        return { problem: ENOUGH };
+      }
       let text: string;
       try {
         text = JSON.stringify(await tool.run(parsed.data));

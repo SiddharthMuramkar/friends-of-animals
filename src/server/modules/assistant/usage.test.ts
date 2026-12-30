@@ -83,16 +83,20 @@ describe("what a question costs", () => {
   });
 });
 
+const strangerAsks = async () =>
+  h.as(await stranger()).askHelper({ message: "Hi", path: "/" });
+
 describe("the limits", () => {
   it("stops the whole site at the month's budget, counting what is only reserved", async () => {
     const other = await stranger();
-    await row(other, 98.6, new Date("2027-01-02T10:00:00Z"));
+    await row(other, 98.9, new Date("2027-01-02T10:00:00Z"));
     expect(await asking()).toMatchObject({ ok: true });
 
-    // $98.60 spent and $0.75 reserved leaves less than one more question.
-    expect(
-      await h.as(await stranger()).askHelper({ message: "Hi", path: "/" })
-    ).toEqual({ ok: false, error: "month_limit" });
+    // $98.90 spent and $0.60 reserved leaves less than one more question.
+    // It comes back when that answer is done, so they may try again.
+    expect(await strangerAsks()).toEqual({ ok: false, error: "crowded" });
+    await row(other, 0.6, new Date("2027-01-02T11:00:00Z"));
+    expect(await strangerAsks()).toEqual({ ok: false, error: "month_limit" });
     expect(h.assistantModel.runs).toHaveLength(0);
   });
 
@@ -114,13 +118,29 @@ describe("the limits", () => {
     expect(await asking()).toMatchObject({ ok: true });
 
     await row(other, 0.1, new Date("2027-01-17T02:00:00Z"));
-    expect(
-      await h.as(await stranger()).askHelper({ message: "Hi", path: "/" })
-    ).toEqual({ ok: false, error: "day_limit" });
+    expect(await strangerAsks()).toEqual({ ok: false, error: "day_limit" });
+  });
+
+  it("keeps a crowd that asks at one moment inside the day's share", async () => {
+    // $15 a day, $13 of it spent: room for three reservations of $0.60.
+    const other = await stranger();
+    await row(other, 25, new Date("2027-01-05T10:00:00Z"));
+    await row(other, 13, new Date("2027-01-17T01:00:00Z"));
+
+    const answers = [];
+    for (let n = 0; n < 5; n++) answers.push(await strangerAsks());
+
+    expect(answers).toMatchObject([
+      { ok: true },
+      { ok: true },
+      { ok: true },
+      { ok: false, error: "crowded" },
+      { ok: false, error: "crowded" },
+    ]);
   });
 
   it("stops one person at their own monthly limit, and nobody else", async () => {
-    await row(actor, 14.3, new Date("2027-01-03T10:00:00Z"));
+    await row(actor, 14.5, new Date("2027-01-03T10:00:00Z"));
 
     expect(await asking()).toEqual({ ok: false, error: "person_limit" });
     expect((await ask(h, await stranger(), "Hi")).outcome).toBe("answered");
@@ -150,7 +170,7 @@ describe("the limits", () => {
     await ask(h, actor, "Hello");
 
     const costs = (await usageOf(h, actor)).map((usage) => usage.costMicroUsd);
-    expect(costs.slice(0, 3)).toEqual([750_000, 750_000, 750_000]);
+    expect(costs.slice(0, 3)).toEqual([600_000, 600_000, 600_000]);
   });
 });
 

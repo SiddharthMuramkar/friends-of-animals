@@ -6,7 +6,12 @@ import { describe, expect, it } from "vitest";
 import { messages } from "@/i18n/messages";
 
 import { HELP_GUIDE } from "./guide";
-import type { HelpSection } from "./types";
+import {
+  linesNow,
+  type HelpSection,
+  type HelpText,
+  type SiteCapabilities,
+} from "./types";
 
 /** Every page of the app as its route template, read from the folders. */
 const PAGES = new Set(
@@ -23,11 +28,17 @@ const PAGES = new Set(
     )
 );
 
+const both = (lines: readonly HelpText[] = []) =>
+  lines.flatMap((line) =>
+    typeof line === "string"
+      ? [line]
+      : [line.open, ...(line.closed ? [line.closed] : [])]
+  );
 const text = (s: HelpSection) => [
   s.title,
-  ...(s.intro ?? []),
-  ...(s.steps ?? []),
-  ...(s.notes ?? []),
+  ...both(s.intro),
+  ...both(s.steps),
+  ...both(s.notes),
   ...(s.closed ? [s.closed] : []),
 ];
 
@@ -74,6 +85,31 @@ describe("HELP_GUIDE", () => {
     for (const { id, needs, closed } of HELP_GUIDE) {
       if (needs?.length) expect(closed?.length ?? 0, id).toBeGreaterThan(60);
       else expect(closed, id).toBeUndefined();
+    }
+  });
+
+  it("promises no email and no upload while they are off, or when it can't tell", () => {
+    const open = Object.fromEntries(
+      HELP_GUIDE.flatMap(({ needs = [] }) => needs).map((need) => [need, true])
+    ) as SiteCapabilities;
+    const said = (id: string, capabilities: SiteCapabilities | null) => {
+      const section = HELP_GUIDE.find((s) => s.id === id)!;
+      return [section.intro, section.steps, section.notes]
+        .flatMap((lines) => linesNow(lines, capabilities))
+        .join("\n");
+    };
+    expect(said("school-check", open)).toContain("It goes to your email");
+    const off = { ...open, emails: false, consentUploads: false };
+    for (const capabilities of [off, null]) {
+      expect(said("school-check", capabilities)).not.toContain(
+        "It goes to your email"
+      );
+      expect(said("school-check", capabilities)).toContain(
+        "[[workspace.links.inbox]]"
+      );
+      expect(said("school-declaration", capabilities)).not.toContain(
+        "[[adminConsentForms.coordinator.upload]]"
+      );
     }
   });
 

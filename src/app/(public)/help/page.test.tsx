@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import HelpPage from "@/app/(public)/help/page";
 import { HELP_GROUPS, HELP_GUIDE } from "@/content/help/guide";
+import { linesNow } from "@/content/help/types";
 import { messages } from "@/i18n/messages";
 import { runWithApp } from "@/server/app";
 import {
@@ -83,7 +84,9 @@ describe("the /help page", () => {
 
   it("offers something else while a part is closed, and the steps once it opens", async () => {
     const h = await createHarness({ appEnv: "production" });
-    const step = visibleText(clubs.steps![0]!.replaceAll(/\[\[.*/g, ""));
+    const step = visibleText(
+      linesNow(clubs.steps, null)[0]!.replaceAll(/\[\[.*/g, "")
+    );
 
     const closed = await runWithApp(h, () => renderHtml(<HelpPage />));
     expect(section(closed, clubs.id)).not.toContain(step);

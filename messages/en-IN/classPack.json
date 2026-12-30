@@ -8,18 +8,18 @@
     "title": "Free class pack: safe and kind with street animals",
     "lead": "One 30-minute lesson for a class of 6 to 14 year olds. You need no training, no account and no projector.",
     "print": "Print the class pack",
-    "printHint": "It fits plain A4 paper in black and white. To print one sheet only, choose its page number in your printer’s box.",
+    "printHint": "It fits plain A4 paper in black and white. To print one sheet only, type its page number, shown below, in your printer’s box.",
     "inside": {
       "label": "In this pack",
-      "plan": "The lesson plan",
-      "sheet": "The worksheet",
-      "poster": "The poster",
-      "parents": "The list for parents"
+      "plan": "The lesson plan (pages 1 and 2)",
+      "sheet": "The worksheet (page 3)",
+      "poster": "The poster (page 4)",
+      "parents": "The list for parents (page 5)"
     },
     "claim": {
       "title": "What this lesson is",
       "body": "It helps children know what to do around street animals. It can’t promise that nobody will be bitten, and it doesn’t replace your school’s own safety plan or a doctor.",
-      "cbse": "CBSE has asked its schools to hold awareness sessions like this for students and staff (circular Acad-95/2025). It asks for other steps too, such as safe boundary walls and a teacher in charge. This lesson is not one CBSE or the Animal Welfare Board has checked or approved. <link>Read the circular</link>."
+      "cbse": "CBSE has asked its schools to hold awareness sessions like this for students and staff (circular Acad-95/2025). It asks for other steps too, such as secure walls and gates, a named Nodal Officer shown at the entrance, and having dogs found inside the school removed. This lesson is not one CBSE or the Animal Welfare Board has checked or approved. <link>Read the circular</link>."
     },
     "plan": {
       "title": "Lesson plan: 30 minutes",
@@ -127,8 +127,7 @@
       "maybeTitle": "Only if you want to",
       "maybe": [
         "Class and roll number",
-        "Parent or guardian’s email. We use it to ask whether the child’s work may be shown in public.",
-        "Home address. Leave it out, and we use the school’s."
+        "Parent or guardian’s email. We use it to ask whether the child’s work may be shown in public, and the parent needs it to change their mind on our website."
       ],
       "adult": "A student of 18 or over gives their own mobile number instead of a parent’s.",
       "tellTitle": "Tell parents this",
@@ -136,10 +135,10 @@
         "The school will share these details with Friends of Animals, so the child can take part and get a certificate.",
         "The child’s work is shown in public only if the parent agrees. The child can take part even if the parent says no.",
         "In public we show a first name and initial, never the full name.",
-        "A parent can change their mind at any time on our website, without an account.",
+        "A parent can change their mind at any time. With an email address on our list, they can do it on our website without an account. Otherwise they tell the school or write to us.",
         "Our privacy policy is at {address}."
       ],
-      "dont": "Please don’t collect anything else for us. We don’t need Aadhaar numbers, photos of children or health details.",
+      "dont": "Please don’t collect anything else for us. We don’t need home addresses, Aadhaar numbers, photos of children or health details.",
       "next": "How to add students to the site"
     },
     "sources": "Where this comes from"

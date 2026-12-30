@@ -188,9 +188,9 @@ export function MobileWorkspaceNav({
         aria-label={menu}
         // Sign-out submits before a server-action redirect can hide this shell.
         onSubmitCapture={close}
-        className="fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(22rem,100%)] max-w-full overflow-y-auto overscroll-contain border-e border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50"
+        className="fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(22rem,100%)] max-w-full flex-col overflow-hidden border-e border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50 open:flex"
       >
-        <div className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
+        <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
           <span className="font-bold wrap-anywhere">{label}</span>
           <button
             type="button"
@@ -202,7 +202,7 @@ export function MobileWorkspaceNav({
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-3 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5">
           <Suspense
             fallback={
               <WorkspaceNavView

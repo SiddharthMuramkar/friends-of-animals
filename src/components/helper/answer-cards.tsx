@@ -46,6 +46,28 @@ function Step({
 export function EmergencyNotice({ card }: { card: EmergencyCard }) {
   const titleId = useId();
   const { icon: Icon, box, label } = CALLOUT_TONE.danger;
+  // Read aloud a line at a time, so each keeps its spaces.
+  const calls = (
+    <ul className="mt-3 space-y-3">
+      {card.lines.map((line) => (
+        <li key={line.number + line.name}>
+          <a
+            href={telOf(line.number)}
+            className={clsx(buttonStyles({ size: "lg" }), "w-full")}
+          >
+            <Phone aria-hidden="true" />
+            {fill(words.card.call, { number: line.number })}
+          </a>{" "}
+          <span className="mt-1 block text-sm">
+            {line.name}{" "}
+            {line.hours ? (
+              <span className="block text-ink-muted">{line.hours}</span>
+            ) : null}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section aria-labelledby={titleId} className={clsx(calloutBox, box)}>
       <h4
@@ -55,34 +77,21 @@ export function EmergencyNotice({ card }: { card: EmergencyCard }) {
         <Icon aria-hidden="true" className="mt-1 size-5 shrink-0" />
         <span className="min-w-0 wrap-anywhere">{card.title}</span>
       </h4>
-      <ol className="mt-2 list-decimal space-y-1 ps-6">
+      {card.callFirst ? calls : null}
+      <ol className="mt-3 list-decimal space-y-1 ps-6">
         {card.steps.map((step) => (
           <li key={step}>
             <Step text={step} lines={card.lines} />
           </li>
         ))}
       </ol>
-      <ul className="mt-3 space-y-3">
-        {card.lines.map((line) => (
-          <li key={line.number + line.name}>
-            <a
-              href={telOf(line.number)}
-              className={clsx(buttonStyles({ size: "lg" }), "w-full")}
-            >
-              <Phone aria-hidden="true" />
-              {fill(words.card.call, { number: line.number })}
-            </a>
-            <p className="mt-1 text-sm">
-              {line.name}
-              {line.hours ? (
-                <span className="block text-ink-muted">{line.hours}</span>
-              ) : null}
-            </p>
-          </li>
-        ))}
-      </ul>
+      {card.callFirst ? null : calls}
       {card.href ? (
-        <SiteLink href={card.href} className={clsx(inlineLink, "mt-2")}>
+        <SiteLink
+          href={card.href}
+          className={clsx(inlineLink, "mt-2")}
+          data-noread
+        >
           {words.card.more}
         </SiteLink>
       ) : null}

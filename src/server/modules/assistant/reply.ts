@@ -5,7 +5,7 @@
 
 import type { HelperCard } from "../../../lib/helper/protocol";
 import { topicOf, type Topic } from "./domain/topics";
-import { withoutStrangeContacts, type LeftOut } from "./domain/untrusted";
+import { seen, withoutStrangeContacts, type LeftOut } from "./domain/untrusted";
 import { pageLabel } from "./place";
 
 /** A page may be named by its template, with a blank such as [ref] in it. */
@@ -13,6 +13,11 @@ const MARK = /\[(page|source|topic):\s*((?:[^[\]\n]|\[[^[\]\n]*\]){1,200})\]/g;
 
 /** Far longer than any good answer. */
 const TEXT_LIMIT = 6000;
+/**
+ * What is read of it at all: a model that repeats itself can write a hundred
+ * thousand letters, and the patterns below would hold up the server.
+ */
+const WRITTEN_LIMIT = 8000;
 const MAX_PAGES = 3;
 const MAX_SOURCES = 3;
 
@@ -39,12 +44,14 @@ export const noFindings = (): Findings => ({
 /** Plain text: the browser shows marks such as ** as they are. */
 function plain(text: string): string {
   return text
-    .replace(/\[([^\]\n]+)\]\([^)\s]+\)/g, "$1")
+    .replace(/[^\S\n]{2,}/g, " ")
+    .replace(/ ?\n[\s]*\n/g, "\n\n")
+    .replace(/([^\p{L}\p{N}\s])\1{5,}/gu, "$1$1$1")
+    .replace(/\[([^[\]\n]+)\]\([^)\s]+\)/g, "$1")
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/\*\*|__|`+/g, "")
-    .replace(/^\s*[*•]\s+/gm, "- ")
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^ ?[*•] +/gm, "- ")
+    .replace(/ $/gm, "")
     .trim();
 }
 
@@ -67,7 +74,13 @@ export function readReply(
   const sources: SourceCard[] = [];
   let topic: Topic = "other";
   let unanswered = false;
-  const body = written.replace(MARK, (_, kind: string, value: string) => {
+  const long = written.length > WRITTEN_LIMIT;
+  // The topic line is the last one.
+  const read = long
+    ? written.slice(0, WRITTEN_LIMIT) +
+      (/\[topic:[^\]\n]{1,80}\]\s*$/.exec(written.slice(-120))?.[0] ?? "")
+    : written;
+  const body = seen(read).replace(MARK, (_, kind: string, value: string) => {
     if (kind === "topic") {
       const [name, result] = value.trim().split(/\s+/);
       topic = topicOf(name);
@@ -88,7 +101,9 @@ export function readReply(
     }
     return "";
   });
-  const text = plain(withoutStrangeContacts(body, findings.known, leftOut));
+  // Looked at last, exactly as it will be shown: taking a mark out can join
+  // two halves of a number.
+  const text = withoutStrangeContacts(plain(body), findings.known, leftOut);
   // An answer from the web always shows where it is from.
   const cited =
     sources.length > 0 || findings.sources.length === 0
@@ -105,6 +120,6 @@ export function readReply(
     cards,
     topic,
     unanswered,
-    cut: text.length > TEXT_LIMIT,
+    cut: long || text.length > TEXT_LIMIT,
   };
 }

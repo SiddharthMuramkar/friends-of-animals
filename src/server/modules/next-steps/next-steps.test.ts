@@ -73,7 +73,6 @@ describe("myNextSteps", () => {
           code: "register_school",
           href: "/institutions/register",
           waiting: false,
-          target: "school.send",
         },
         { code: "find_competition", href: "/competitions", waiting: false },
         { code: "add_organisation", href: "/ngos/register", waiting: false },
@@ -141,7 +140,6 @@ describe("myNextSteps", () => {
           code: "school_sent_back",
           href: "/institutions/register",
           waiting: false,
-          target: "school.send",
         },
       ]);
     });
@@ -191,7 +189,11 @@ describe("myNextSteps", () => {
       await enrol(h, school, 1);
       await enrol(h, school, 2);
       expect(await steps(h, actor)).toMatchObject([
-        { code: "declare_permission", href: page, count: 2 },
+        {
+          code: "declare_permission",
+          href: `${page}#participation-declaration`,
+          count: 2,
+        },
       ]);
 
       const declared = await h.as(actor).declareParticipation({

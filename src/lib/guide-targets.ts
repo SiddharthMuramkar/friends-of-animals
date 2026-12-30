@@ -28,6 +28,8 @@ export const GUIDE_TARGETS = {
   /** An adult registers themselves. */
   "participant.register": { route: "/competitions/[slug]" },
   "ngo.search": { route: "/ngos" },
+  /** Leads to the form where a group asks to be listed. */
+  "ngo.register": { route: "/ngos" },
   /** On every page of the workspace, behind its menu on a phone. */
   "menu.dashboard": { route: "/dashboard" },
 } as const satisfies Record<string, GuideTarget>;

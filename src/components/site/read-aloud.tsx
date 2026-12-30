@@ -46,7 +46,7 @@ function readableText(rootId: string): string {
   const root = document.getElementById(rootId);
   if (!root) return "";
   // A list item made of paragraphs is read paragraph by paragraph.
-  const blocks = [...root.querySelectorAll("h2, h3, p, li")].filter(
+  const blocks = [...root.querySelectorAll("h2, h3, h4, p, li")].filter(
     (el) => !el.closest("[data-noread]") && !el.querySelector("p")
   );
   return blocks

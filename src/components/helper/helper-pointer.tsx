@@ -9,13 +9,20 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 
 import { buttonStyles } from "../site/button-styles";
 import { chatStore, type Pointing } from "./chat-store";
-import { findTarget, openTowards } from "./find-target";
+import {
+  findTarget,
+  isRendered,
+  type Opened,
+  openTowards,
+} from "./find-target";
 import styles from "./helper.module.css";
 import { arrowPath, type Box, ringPath } from "./ink";
+import { useGiveWay } from "./use-give-way";
 import { targetWords, words } from "./words";
 
 const LOOK_EVERY_MS = 200;
@@ -28,9 +35,15 @@ const ROOM = 40;
 
 type Found = { el: HTMLElement; several: boolean };
 
-/** Whether the page has changed to the one asked for, or to another. */
-function arrived({ href, from }: Pointing): boolean {
+const endPointing = () => chatStore.endPoint();
+
+/**
+ * Whether the page has changed to the one asked for, or to another. The
+ * address changes first: `shown` is the page React has drawn.
+ */
+function arrived({ href, from }: Pointing, shown: string | null): boolean {
   const { pathname, search, origin } = window.location;
+  if (shown !== pathname) return false;
   return (
     pathname + search !== from || new URL(href, origin).pathname === pathname
   );
@@ -43,8 +56,13 @@ function arrived({ href, from }: Pointing): boolean {
  */
 function useTarget(point: Pointing): Found | "looking" | "missing" {
   const [found, setFound] = useState<Found | "looking" | "missing">("looking");
+  const pathname = usePathname();
+  const shown = useRef(pathname);
   useEffect(() => {
-    const opened = new WeakSet<Element>();
+    shown.current = pathname;
+  }, [pathname]);
+  useEffect(() => {
+    const opened: Opened = new Map();
     const { hash } = new URL(point.href, window.location.origin);
     /** The page the control is on, once it is found. */
     let page: string | null = null;
@@ -57,7 +75,7 @@ function useTarget(point: Pointing): Found | "looking" | "missing" {
       if (page !== null && window.location.pathname !== page)
         return chatStore.endPoint();
       if (lookUntil === null) {
-        if (arrived(point)) lookUntil = now + FIND_MS;
+        if (arrived(point, shown.current)) lookUntil = now + FIND_MS;
         else if (now > point.until) return done();
         else return;
       }
@@ -90,9 +108,12 @@ function useTarget(point: Pointing): Found | "looking" | "missing" {
 export default function HelperPointer({
   point,
   bird,
+  onLost,
 }: {
   point: Pointing;
   bird: ReactNode;
+  /** It ends with the focus on it and no control to give it to. */
+  onLost: () => void;
 }) {
   const found = useTarget(point);
   const el = typeof found === "object" ? found.el : null;
@@ -121,13 +142,23 @@ export default function HelperPointer({
     if (found === "missing") bar.current?.focus({ preventScroll: true });
   }, [found]);
 
+  const end = useCallback(() => {
+    if (!bar.current?.contains(document.activeElement))
+      return chatStore.endPoint();
+    if (!isRendered(el)) return onLost();
+    el?.focus({ preventScroll: true });
+    chatStore.endPoint();
+  }, [el, onLost]);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") chatStore.endPoint();
+      if (event.key === "Escape") end();
     }
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, []);
+  }, [end]);
+
+  useGiveWay(bar, endPointing, el);
 
   let line = words.point.going;
   if (found === "missing")
@@ -143,7 +174,7 @@ export default function HelperPointer({
   return createPortal(
     <>
       {el ? <Ink el={el} /> : null}
-      <Coach ref={bar} el={el} line={line} bird={bird} />
+      <Coach ref={bar} el={el} line={line} bird={bird} onDone={end} />
     </>,
     layer
   );
@@ -222,11 +253,13 @@ function Coach({
   el,
   line,
   bird,
+  onDone,
 }: {
   ref: { current: HTMLElement | null };
   el: HTMLElement | null;
   line: string;
   bird: ReactNode;
+  onDone: () => void;
 }) {
   const [atTop, setAtTop] = useState(false);
   const place = useCallback(() => {
@@ -273,7 +306,7 @@ function Coach({
         </button>
         <button
           type="button"
-          onClick={() => chatStore.endPoint()}
+          onClick={onDone}
           className={clsx(buttonStyles({ variant: "secondary" }), "px-4!")}
         >
           {words.point.done}

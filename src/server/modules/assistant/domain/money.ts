@@ -16,8 +16,12 @@ import {
 
 export const MICRO_USD = 1_000_000;
 
-/** Set aside for each question before the model is called. */
-export const RESERVED_MICRO_USD = 750_000;
+/**
+ * Set aside for each question before the model is called: enough for a first
+ * call with tools and the answer after it, however long both are. Real
+ * answers cost 2 to 6 cents (December 2026).
+ */
+export const RESERVED_MICRO_USD = 600_000;
 
 /**
  * How long a reservation holds. Longer than the route can run

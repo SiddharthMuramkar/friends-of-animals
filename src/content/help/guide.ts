@@ -116,7 +116,8 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "No email? Wait a few minutes, then look in your spam or junk folder. Check that you typed the address correctly: press [[auth.form.changeEmail]] to fix it.",
           "Code doesn’t work? Use the newest email, because a new code replaces the old one. Press [[auth.form.resend]] for another.",
           "Asked for several codes? You may have to wait a few minutes before the next one.",
-          "Still no code after that? We only send one if the address can sign in. Try the address you joined with, or create an account.",
+          "Not sure which address you joined with? Try each one. After you type the code, the page says if there is no account for it.",
+          "Signed in already, and want to know which address it is? Open [[workspace.links.sessions]]. The first line shows it.",
           "Signed out by itself? For safety, a sign-in ends after a while. Sign in again and carry on.",
           "Lost the email address you joined with? Write to us. We will check who you are before we change anything.",
         ],
@@ -155,7 +156,12 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
         title: "Emails and messages from us",
         route: "/account/notifications",
         notes: [
-          "Every message we send is also in [[workspace.links.inbox]], so nothing is lost if an email goes missing.",
+          {
+            needs: "emails",
+            open: "Every message we send is also in [[workspace.links.inbox]], so nothing is lost if an email goes missing.",
+            closed:
+              "Every message we send is in [[workspace.links.inbox]]. Look there: most of them may not come by email yet.",
+          },
           "To choose how we send messages, open [[workspace.links.notifications]] and press [[notificationSettings.save]].",
           "To start or stop news and updates, open [[workspace.links.consents]]. Emails about your account, such as sign-in codes and receipts, still come.",
           "We don’t send text messages (SMS) yet. If a text claims to be from us, don’t press its link.",
@@ -232,7 +238,12 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "To see where it is, sign in and open [[workspace.links.institutionApplication]].",
           "[[institutions.status.pending_verification]] means we haven’t finished. [[institutions.status.verified]] means you can go on.",
           "[[institutions.status.rejected]] means we couldn’t accept it. The page shows our note. Correct the details and press [[institutions.mine.registerAgain]].",
-          "We send you a message when it is done. It goes to your email and to [[workspace.links.inbox]].",
+          {
+            needs: "emails",
+            open: "We send you a message when it is done. It goes to your email and to [[workspace.links.inbox]].",
+            closed:
+              "When it is done, a message is waiting in [[workspace.links.inbox]]. Look there every day or two: it may not come by email yet.",
+          },
           "It helps to tell the principal and the school office to expect a message from us.",
         ],
       },
@@ -253,6 +264,9 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "A coordinator can register the school for competitions, add students, pay fees and upload work. Only the admin can invite or remove coordinators.",
           "If a teacher leaves the school, remove them on the same page.",
         ],
+        needs: ["emails"],
+        closed:
+          "Invitations go by email, and we can’t send those yet. Until we can, one teacher can do everything for the school from the account that registered it. If more teachers need their own, write to us with your Institution ID.",
       },
       {
         id: "school-enters-competition",
@@ -275,19 +289,32 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
       {
         id: "school-declaration",
         title: "The school’s declaration and parents’ consent",
-        route: "/institution/registrations/[ref]/consents",
+        route: "/institution/registrations/[ref]",
         intro: [
           "Before students can be confirmed, the school records that it has read our declaration about children taking part and being judged.",
         ],
         steps: [
-          "Open your student list and press [[coordinatorConsents.manage]].",
-          "Read the declaration, then press [[adminConsentForms.coordinator.declare]].",
-          "To ask a parent whether the child’s work may be shown in public, press [[coordinatorConsents.send]] next to that student.",
+          "Open [[workspace.links.institutionCompetitions]] and press [[institutionRegistration.competitions.students]] for the competition.",
+          "On your student list, find the box [[adminConsentForms.coordinator.declaration]]. Read the declaration, then press [[adminConsentForms.coordinator.declare]].",
+          {
+            needs: "emails",
+            open: "To ask a parent whether the child’s work may be shown in public, press [[coordinatorConsents.manage]] on the same page, then [[coordinatorConsents.send]] next to that student.",
+          },
         ],
         notes: [
           "A child can take part even if the parent says no to showing the work in public. These are separate choices.",
-          "The parent’s link works for 7 days. Sending a new one cancels the old one.",
-          "If a parent signed a paper form, press [[adminConsentForms.coordinator.upload]] and add a clear scan or photo.",
+          {
+            needs: "emails",
+            open: "The parent’s link works for 7 days. Sending a new one cancels the old one.",
+            closed:
+              "Asking a parent whether the work may be shown in public goes by email, and we can’t send those yet. Until a parent agrees, the work isn’t shown.",
+          },
+          {
+            needs: "consentUploads",
+            open: "If a parent signed a paper form, find the student on your student list, press [[adminConsentForms.coordinator.upload]] and add a clear scan or photo.",
+            closed:
+              "If a parent signed a paper form, keep it safe at school. It can’t be added to the site yet.",
+          },
           "A parent can change their mind later. See “If a parent changes their mind” in this guide.",
         ],
         needs: ["schoolStudents"],
@@ -309,7 +336,7 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Press [[institutionRegistration.newStudent.submit]].",
         ],
         notes: [
-          "Class, roll number, address and the parent’s email are optional. If you leave the address empty, we use the school’s.",
+          "Class, roll number and the parent’s email are optional. Leave the address empty: we use the school’s.",
           "The age group is worked out from the date of birth, so check it against the school record.",
           "Added someone by mistake? Press [[institutionRegistration.students.withdraw]] next to their name while registration is open.",
           "Tell parents what you are sharing and why before you type it in. The class pack has a list to send home.",
@@ -380,9 +407,9 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Some competitions take uploads only for the school’s shortlist. The page tells you if yours is one.",
           "After the event, one coordinator presses [[institutionSubmissions.roster.conduct.link]] to say how it was run.",
         ],
-        needs: ["schoolStudents"],
+        needs: ["schoolStudents", "uploads"],
         closed:
-          "Uploading school work is paused just now. Keep the originals flat, dry and safe, with each student’s name on the back, and write to us with your registration reference.",
+          "Uploading school work is not open just now. Keep the originals flat, dry and safe, with each student’s name on the back, and write to us with your registration reference.",
       },
       {
         id: "school-round",
@@ -393,7 +420,8 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "After uploads close, press [[institutionSubmissions.roster.schoolRound.link]].",
           "Write who judged and press [[schoolRound.panel.save]].",
           "Choose your shortlist and any school positions, and press [[schoolRound.shortlist.save]].",
-          "Check everything, then press [[schoolRound.finalise.submit]].",
+          "Press [[schoolRound.finalise.conductLink]] and finish that form. It says that every student did their own work, in the way the rules ask.",
+          "Check everything, read the statement, tick [[schoolRound.finalise.attest]], then press [[schoolRound.finalise.submit]].",
         ],
         notes: [
           "You can’t change the panel or the shortlist after the last step.",
@@ -477,7 +505,7 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Teachers don’t need any of this for their students. The school route is separate.",
           "If you are a child reading this, please show it to a grown-up at home.",
         ],
-        needs: ["childAccounts"],
+        needs: ["childAccounts", "emails"],
         closed:
           "Under 18s can’t enter on their own yet. For now, please enter through your school: ask a teacher to open [[nav.links.schools]]. Parents can’t add children to the site yet either.",
       },
@@ -489,12 +517,22 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Open [[workspace.links.participation]].",
           "Find the competition and press the button to submit work.",
           "Choose what kind of work it is, and give it a title and a short description.",
-          "Choose your file. For an essay you can also type it on the page.",
+          {
+            needs: "uploads",
+            open: "Choose your file. For an essay you can also type it on the page.",
+            closed:
+              "Type your essay on the page. Pictures and other files can’t be sent yet.",
+          },
           "Press [[entries.form.submit]].",
         ],
         notes: [
           "Your place must be confirmed first, even in a free competition.",
-          "Pictures can be JPEG, PNG, WebP or HEIC, which covers most phone photos. Videos can be MP4, MOV or WebM. Essays can be typed or sent as a PDF. The form shows the largest size allowed.",
+          {
+            needs: "uploads",
+            open: "Pictures can be JPEG, PNG, WebP or HEIC, which covers most phone photos. The form says which other files it takes, and the largest size.",
+            closed:
+              "Made a drawing, a craft or a photo? Keep it flat, dry and safe. The entry form will say when files can be sent.",
+          },
           "We check every file before it counts. You can see where it is under [[workspace.links.entries]].",
           "You can replace your work until the closing time shown on the page.",
           "On a slow connection, use Wi-Fi for a video, and keep the page open until it finishes.",
@@ -511,6 +549,9 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "[[entries.status.rejected]] or [[entries.status.failed]]: open the entry and try another file before the closing time.",
           "Still stuck and the closing time is near? Write to us, and say which competition it is and what the page says.",
         ],
+        needs: ["uploads"],
+        closed:
+          "Pictures and other files can’t be sent just now, so it isn’t something you did. An essay can still be typed on the page. Keep your work safe, and write to us if the closing time is near.",
       },
       {
         id: "post-original",
@@ -535,7 +576,13 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
         title: "Results",
         route: "/competitions/[slug]/results",
         intro: [
-          "When results are ready, they are on the competition’s own page. We also send a message to everyone who took part.",
+          "When results are ready, they are on the competition’s own page.",
+          {
+            needs: "emails",
+            open: "We also email people who gave us an email address. If your child took part through school, the teacher can tell you too.",
+            closed:
+              "If your child took part through school, the teacher can tell you too.",
+          },
         ],
         notes: [
           "The public page shows only people who agreed to be named, or whose parent agreed. If a name is missing, that may be why.",
@@ -625,7 +672,7 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "We don’t have a rescue team or an ambulance, and telling this website does not send help. Please call a vet or a local rescuer.",
           "Children should fetch a grown-up and stay back.",
           "Wild animals and birds need the Forest Department. Never keep one at home.",
-          "The page prints on one or two sheets, so you can keep the numbers by the door.",
+          "You can print the page and keep the numbers by the door.",
         ],
       },
       {
@@ -656,7 +703,12 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Sign in, or create an account.",
           "Open the form and fill in what you do, where you are and how people can reach you.",
           "Press [[directory.register.submit]].",
-          "Open [[workspace.links.organisation]], choose your listing, and add proof: press [[directory.listing.documents.submit]].",
+          {
+            needs: "uploads",
+            open: "Open [[workspace.links.organisation]], choose your listing, and add proof: press [[directory.listing.documents.submit]].",
+            closed:
+              "Proof can’t be added to the site yet. Keep it ready: we will ask you for it.",
+          },
         ],
         notes: [
           "Proof can be a registration certificate, or an identity document if you work alone. A PDF, JPEG or PNG of up to 10 MB. Only FOA staff can see it.",
@@ -676,7 +728,12 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
           "Open [[workspace.links.organisation]], choose your listing, and open its animals.",
           "Press [[adoption.manage.list.add]].",
           "Describe the animal honestly, including any illness, and press [[adoption.manage.new.submit]].",
-          "Add a photo with a short description.",
+          {
+            needs: "uploads",
+            open: "Add a photo with a short description.",
+            closed:
+              "A listing needs a photo before it can be published, and photos can’t be added yet. Keep it as a draft until then.",
+          },
           "When you are ready, publish it from the animal’s page.",
         ],
         notes: [
@@ -861,7 +918,8 @@ export const HELP_GROUPS: readonly HelpGroup[] = [
         notes: [
           "The receipt number is on the receipt, and on the page you see after you pay.",
           "Don’t have the number? Write to us from the same email address, with the date and amount.",
-          "The receipt for a competition fee is somewhere else: open [[workspace.links.participation]] and press [[participant.dashboard.viewReceipt]].",
+          "A receipt for a competition fee is somewhere else. If you paid for yourself or your own child, open [[workspace.links.participation]] and press [[participant.dashboard.viewReceipt]].",
+          "If your school paid, open your student list, then the fees page, and press [[payments.pay.lastPaid]].",
         ],
       },
       {

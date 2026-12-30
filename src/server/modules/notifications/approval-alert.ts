@@ -20,8 +20,10 @@ import {
 } from "../../../lib/app-routes";
 import type { AppDb } from "../../db/app-db";
 import { directoryListing, institution, userRole } from "../../db/schema";
+import { ownerNotSuspended } from "../../identity/suspension";
 import type { Delivery, OutboxDeps } from "../../outbox/handlers";
 import { emailSenderReady } from "../../ports/email-sender-for";
+import { strangersLine } from "../assistant/domain/untrusted";
 import { deliverToAccount, preferencesOf, recipientOf } from "./dispatch";
 import type { MessageChannel } from "./domain/channels";
 import { planDelivery } from "./domain/delivery-plan";
@@ -53,12 +55,15 @@ export async function alertApprovers(
     baseUrl && (deps.emailReady ?? emailSenderReady(deps.appEnv))
       ? ["email", "in_app"]
       : ["in_app"];
+  // Anyone with an account can type this name, so it never leads a message
+  // from us, and nothing in it can be opened.
+  const name = strangersLine(waiting.name, 120);
+  const what = `${t(waiting.kind)} ${t("named", { name })}`;
   const values = {
-    subject: t("subject", { name: waiting.name }),
-    body: t(waiting.kind),
+    subject: t(`subject.${waiting.kind}`),
+    body: what,
     email: t("email", {
-      name: waiting.name,
-      what: t(waiting.kind),
+      what,
       url: baseUrl ? new URL(waiting.path, baseUrl).href : "",
     }),
   };
@@ -170,7 +175,8 @@ async function approvers(db: AppDb): Promise<string[]> {
     .where(
       and(
         inArray(userRole.role, ["staff_admin", "super_admin"]),
-        eq(userRole.scopeType, "global")
+        eq(userRole.scopeType, "global"),
+        await ownerNotSuspended(db, userRole.userId)
       )
     )
     .orderBy(asc(userRole.userId));

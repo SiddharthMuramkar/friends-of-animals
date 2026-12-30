@@ -38,6 +38,26 @@ describe("readReply", () => {
     expect(read(written).text).toBe(text);
   });
 
+  it.each([
+    ["98765**43210**", "(contact)"],
+    ["98765`43210`", "(contact)"],
+    ["98765\u200B43210", "(contact)"],
+    ["rescue**@**okaxis", "(contact)"],
+    ["foa-rescue**.**live", "(link)"],
+  ])("looks at the text as it is shown: %j", (written, text) => {
+    expect(read(`Pay ${written} now`).text).toBe(`Pay ${text} now`);
+  });
+
+  it.each(["-", " ", "\n", "a", "[", "9", "* ", "\n* ", "a.", "1 ", "é"])(
+    "reads an endless answer of %j at once",
+    (piece) => {
+      const written = `Hi. ${piece.repeat(120_000 / piece.length)}\n[topic:fees]`;
+      const before = process.cpuUsage().user;
+      expect(read(written)).toMatchObject({ topic: "fees", cut: true });
+      expect((process.cpuUsage().user - before) / 1000).toBeLessThan(400);
+    }
+  );
+
   it("keeps our own contacts, short helplines, dates and money", () => {
     const written =
       "Write to hello@foa.example.test or call 022-2345 6789. In danger, call 112. It closes on 20 February 2027 at 6:00 pm and costs ₹1,50,000.";

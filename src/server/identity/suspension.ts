@@ -29,7 +29,7 @@ import {
 import { readSetting } from "../modules/settings/read";
 import type { UseCaseContext } from "../use-cases";
 import { endSessions } from "./session-mutations";
-import { SUSPENSION_REASON } from "./suspension-fields";
+import { SUSPENSION_KEY, SUSPENSION_REASON } from "./suspension-fields";
 
 export const SUSPENSION_REASON_MAX = 1000;
 
@@ -39,8 +39,7 @@ const suspendInput = z.object({
 });
 const targetInput = suspendInput.pick({ userId: true });
 
-const suspensionOn = (db: AppDb) =>
-  readSetting(db, "accounts.suspensionEnabled");
+const suspensionOn = (db: AppDb) => readSetting(db, SUSPENSION_KEY);
 
 /** `userId`'s suspension that hasn't been lifted; at most one. */
 const currentFor = (userId: string | AnyPgColumn) =>
@@ -73,6 +72,21 @@ export async function ownerNotSuspended(
       .from(accountSuspension)
       .where(currentFor(owner))
   );
+}
+
+/**
+ * For when suspending is switched on again: suspended people could sign in
+ * while it was off.
+ */
+export async function endSuspendedSessions(
+  tx: AppDb,
+  clock: UseCaseContext["clock"]
+): Promise<void> {
+  const rows = await tx
+    .select({ userId: accountSuspension.userId })
+    .from(accountSuspension)
+    .where(isNull(accountSuspension.liftedAt));
+  await endSessions(tx, clock, { userIds: rows.map(({ userId }) => userId) });
 }
 
 const NOT_OPEN = { ok: false, error: "suspension_off" } as const;
