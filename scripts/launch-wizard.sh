@@ -562,22 +562,24 @@ ask_db_target() {
 # run_launch_check: runs read-only `pnpm owner:launch-check` passing any in-memory
 # config via child env only (never on argv, never written to disk).
 run_launch_check() {
-  local db_url="${DATABASE_URL:-${DIRECT_URL:-${LAUNCH_CHECK_DB_URL:-}}}"
+  local name db_url="${DATABASE_URL:-${DIRECT_URL:-${LAUNCH_CHECK_DB_URL:-}}}"
   if (( DRY_RUN )) && [[ -z "$db_url" ]]; then
     printf '  %s[dry-run]%s would run: pnpm owner:launch-check\n' "$DIM" "$RESET"
     return 0
   fi
   (
     if [[ -n "${LAUNCH_CHECK_DB_URL:-}" ]]; then export DATABASE_URL="$LAUNCH_CHECK_DB_URL"; fi
-    if [[ -n "${RESEND_API_KEY:-}" ]]; then export RESEND_API_KEY; fi
+    # Stage 6 saw each of these on Vercel, but its secrets can't be read back.
+    # The check only asks whether they are set.
+    for name in RESEND_API_KEY "${R2_WEB_VARIABLES[@]}" "${R2_WORKER_VARIABLES[@]}" "${R2_MEDIA_VARIABLES[@]}"; do
+      export "$name=${!name:-set-on-vercel}"
+    done
     if [[ -n "${RESEND_REPLY_TO:-}" ]]; then export RESEND_REPLY_TO; fi
     if [[ -n "${RESEND_FROM:-}" ]]; then export RESEND_FROM; fi
     if [[ -n "${RESEND_EMAIL_SCOPE:-}" ]]; then export RESEND_EMAIL_SCOPE; fi
     if [[ -n "${R2_ACCOUNT_ID:-}" ]]; then export R2_ACCOUNT_ID; fi
     if [[ -n "${R2_BUCKET:-}" ]]; then export R2_BUCKET; fi
     if [[ -n "${R2_JURISDICTION:-}" ]]; then export R2_JURISDICTION; fi
-    if [[ -n "${R2_WEB_ACCESS_KEY_ID:-}" ]]; then export R2_WEB_ACCESS_KEY_ID; fi
-    if [[ -n "${R2_WEB_SECRET_ACCESS_KEY:-}" ]]; then export R2_WEB_SECRET_ACCESS_KEY; fi
     if [[ -n "${PUBLIC_ASSET_BASE_URL:-}" ]]; then export PUBLIC_ASSET_BASE_URL; fi
     if [[ -n "${FILE_PROCESSING:-}" ]]; then export FILE_PROCESSING; fi
     if [[ -n "${SANDBOX_REGION:-}" ]]; then export SANDBOX_REGION; fi
@@ -903,18 +905,18 @@ run_wizard() {
   stage "Neon production readiness: facts, legal reviews, consents & 2FA"
   say "Complete client deliverables and database readiness checks (docs/launch-runbook.md §§3-4):"
   open_url "$ORIGIN/admin/settings"
-  step "1. Confirm at least two staff admins are bootstrapped with 2FA / Step-up active (two-person approvals)."
-  step "2. In /admin/settings (Step-up), set org.legalName, org.registrationType, org.registrationNumber, org.pan, org.foaFacilityAddress."
+  step "1. In /admin/settings (Step-up), set org.legalName, org.registrationType, org.registrationNumber, org.pan (and org.foaFacilityAddress if a contest asks for original artwork)."
   open_url "$ORIGIN/admin/cms/site_facts"
-  step "3. Publish site_facts (email, phone, address, socials, grievanceOfficer, certificateSignatory.name & .title)."
+  step "2. Publish site_facts (email, phone, address, socials, grievanceOfficer, certificateSignatory.name & .title)."
   until_ok check health "$ORIGIN" --require-org-facts
   open_url "$ORIGIN/admin/cms#legal-review"
-  step "4. Publish & record counsel approval for all 5 legal pages: privacy, terms, safeguarding, childProtection, refunds."
-  step "5. Publish pinned consent documents at /admin/consent-documents (competition_terms, privacy_notice, participation) and attach to contests."
-  step "6. Set competition_fee rows (0 paise for free contests) on every published/upcoming contest."
-  step "7. Enter all 8 SMS dlt_template_id values at /admin/templates (launch-check blocks without them even while sms.enabled=false)."
+  step "3. Record counsel approval for all 5 legal pages, then publish them: privacy, terms, safeguarding, childProtection, refunds."
+  step '4. In /admin/settings (Step-up), save auth.signupMode="listed" with its sign-off issue number. Until then sign-up is really closed, for listed people too.'
+  step "5. Confirm two staff accounts with 2FA / Step-up active: a Competition Manager prepares results and another person approves them. Invite the second from the WorkOS dashboard after allowlisting their email."
+  step "6. Publish pinned consent documents at /admin/consent-documents (competition_terms, privacy_notice, participation) and attach to contests. For schools, also publish school_participation_declaration."
+  step "7. Set competition_fee rows (0 paise for free contests) on every published/upcoming contest."
   step "8. Confirm Neon PITR retention and restore drill (pnpm db:check-migration-ledger && pnpm db:verify on a temp branch)."
-  confirm "Are staff admins (2FA), site facts, legal reviews, consent documents, fees, and SMS DLT IDs ready?" \
+  confirm "Are staff admins (2FA), site facts, legal reviews, consent documents, and fees ready?" \
     || { warn "Finish those items first, then re-run."; exit 1; }
   pause
 
@@ -934,7 +936,7 @@ run_wizard() {
   open_url "$ORIGIN/admin/settings"
   step "Confirm deferred pilot switches stay OFF:"
   note "      ${KEEP_OFF_SETTINGS[*]}"
-  step "Turn on minor routes in order (Step-up):"
+  step "Turn on minor routes in order (Step-up), each with its sign-off issue number (counsel and the safeguarding lead) and its consent documents published:"
   note "      1. children.schoolConsentEnabled = true"
   note "      2. children.individualEnabled = true"
   step 'Keep auth.signupMode="listed" and run the full production smoke test (docs/launch-runbook.md §6):'
@@ -954,7 +956,7 @@ run_wizard() {
   confirm 'Ready to flip auth.signupMode="open" in /admin/settings to open public signups?' \
     || { warn 'Stopped with auth.signupMode="listed". Re-run when ready to open signups.'; exit 1; }
   open_url "$ORIGIN/admin/settings"
-  step 'In /admin/settings (Step-up), set auth.signupMode="open".'
+  step 'In /admin/settings (Step-up), set auth.signupMode="open" and enter the sign-off issue number.'
   pause 'Flipped auth.signupMode="open"? Press Enter to open the live site.'
   open_url "$ORIGIN"
   open_url "$ORIGIN/competitions"

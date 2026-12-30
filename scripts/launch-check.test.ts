@@ -10,6 +10,7 @@ import {
   clamavSnapshot,
   competition,
   competitionFee,
+  consentDocument,
   messageTemplate,
   setting,
 } from "@/server/db/schema";
@@ -17,13 +18,29 @@ import { uuidv7 } from "@/server/ids";
 import type { LegalReviewPage } from "@/server/modules/cms/domain/legal-review";
 import { createHarness, type Harness } from "@/test/harness";
 
-import { formatLaunchCheckReport, runLaunchCheck } from "./launch-check-report";
+import {
+  formatLaunchCheckReport,
+  runLaunchCheck,
+  type LaunchCheckItem,
+} from "./launch-check-report";
 
 const SCRIPT = fileURLToPath(new URL("./launch-check.ts", import.meta.url));
 const TSX = createRequire(import.meta.url).resolve("tsx/cli");
 
+const R2_ENV: Record<string, string> = {
+  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
+  R2_BUCKET: "foa-files-prod",
+  R2_WEB_ACCESS_KEY_ID: "web_key_never_print",
+  R2_WEB_SECRET_ACCESS_KEY: "web_secret_never_print",
+  R2_WORKER_ACCESS_KEY_ID: "worker_key_never_print",
+  R2_WORKER_SECRET_ACCESS_KEY: "worker_secret_never_print",
+  R2_MEDIA_ACCESS_KEY_ID: "media_key_never_print",
+  R2_MEDIA_SECRET_ACCESS_KEY: "media_secret_never_print",
+};
+
 const FULL_FAKE_ENV: Record<string, string> = {
   APP_ENV: "production",
+  ...R2_ENV,
   RESEND_API_KEY: "re_fake_secret_token_9f8e7d6c5b4a",
   RESEND_REPLY_TO: "reply-secret-addr@example.com",
   SANDBOX_REGION: "sin1",
@@ -32,14 +49,13 @@ const FULL_FAKE_ENV: Record<string, string> = {
   SANDBOX_CLAMAV_AUTO_REFRESH: "false",
   OFFSITE_COPY_ENABLED: "false",
   CSP_MODE: "report-only",
-  FILE_PROCESSING: "",
+  FILE_PROCESSING: "scan,images",
 };
 
 const FULL_OFFSITE_ENV: Record<string, string> = {
   ...FULL_FAKE_ENV,
   OFFSITE_COPY_ENABLED: "true",
   OFFSITE_SOURCE_BUCKETS: "foa-private-prod,foa-public-prod",
-  R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
   OFFSITE_R2_ACCESS_KEY_ID: "r2_access_key_never_print_111",
   OFFSITE_R2_SECRET_ACCESS_KEY: "r2_secret_key_never_print_222",
   B2_S3_ENDPOINT: "https://s3.us-west-004.backblazeb2.example",
@@ -56,6 +72,34 @@ function legalBody(paragraph: string) {
   };
 }
 
+async function storeSetting(
+  h: Harness,
+  key: string,
+  value: string | boolean,
+  signOffIssue: number | null = null
+) {
+  const stored = { value, signOffIssue, updatedAt: h.clock.now() };
+  await h.db
+    .insert(setting)
+    .values({ key, ...stored })
+    .onConflictDoUpdate({ target: setting.key, set: stored });
+}
+
+/** One check, and its line in the printed report. */
+async function checkOf(
+  h: Harness,
+  id: LaunchCheckItem["id"],
+  env: Record<string, string> = FULL_FAKE_ENV
+) {
+  const report = await runLaunchCheck({ db: h.db, env, now: h.clock.now() });
+  const check = report.checks.find((item) => item.id === id)!;
+  const line = formatLaunchCheckReport(report)
+    .split("\n")
+    .find((text) => text.includes(`] ${check.label}:`));
+  return { ...check, line };
+}
+
+/** Everything a first contest needs. */
 async function seedLaunchReadyDatabase(h: Harness) {
   const admin = await h.seed.superAdmin();
   const actor = await h.signIn(admin);
@@ -162,15 +206,7 @@ async function seedLaunchReadyDatabase(h: Harness) {
       "Friends of Animals Receiving Desk, 100 Animal Kindness Road, Bengaluru 560001",
     ],
   ];
-  for (const [key, value] of orgSettings) {
-    await h.db
-      .insert(setting)
-      .values({ key, value, updatedAt: now })
-      .onConflictDoUpdate({
-        target: setting.key,
-        set: { value, updatedAt: now },
-      });
-  }
+  for (const [key, value] of orgSettings) await storeSetting(h, key, value);
 
   // 4. Populate DLT template IDs on every seeded SMS template.
   const smsTemplates = await h.db
@@ -192,6 +228,7 @@ async function seedLaunchReadyDatabase(h: Harness) {
     slug: "paws-2027",
     name: "Paws for Kindness 2027",
     participation: "institutions",
+    disciplines: ["drawing"],
     status: "published",
     publishedAt: now,
     createdAt: now,
@@ -203,6 +240,32 @@ async function seedLaunchReadyDatabase(h: Harness) {
     amountMinor: 0n,
     currency: "INR",
     updatedAt: now,
+  });
+
+  // 6. Publish the other consent documents (publishing the privacy page made
+  // its notice), sign off the switches and add the second person a results
+  // release needs.
+  await h.db.insert(consentDocument).values(
+    (
+      [
+        "competition_terms",
+        "participation",
+        "school_participation_declaration",
+      ] as const
+    ).map((purpose) => ({
+      id: uuidv7(now),
+      purpose,
+      version: 1,
+      title: purpose,
+      body: legalBody("Synthetic text."),
+      publishedAt: now,
+    }))
+  );
+  await storeSetting(h, "auth.signupMode", "listed", 12);
+  await storeSetting(h, "children.schoolConsentEnabled", true, 13);
+  await h.seed.grant(await h.seed.member(), {
+    role: "competition_manager",
+    scope: { type: "global" },
   });
 }
 
@@ -226,9 +289,10 @@ describe("runLaunchCheck", () => {
     expect(byId.get("site_facts")?.detail).toContain(
       "certificateSignatoryTitle"
     );
-    expect(byId.get("facility_address")?.ok).toBe(false);
-    expect(byId.get("facility_address")?.detail).toContain("missing");
-    expect(byId.get("sms_dlt_templates")?.ok).toBe(false);
+    expect(byId.get("consent_documents")?.ok).toBe(false);
+    expect(byId.get("signup")?.ok).toBe(false);
+    expect(byId.get("results_staff")?.ok).toBe(false);
+    expect(byId.get("file_processing")?.ok).toBe(false);
     expect(byId.get("email_provider")?.ok).toBe(false);
     expect(byId.get("sandbox_snapshots")?.ok).toBe(false);
     expect(byId.get("offsite_backup")?.ok).toBe(true);
@@ -294,10 +358,10 @@ describe("runLaunchCheck", () => {
     expect(report.switches["RESEND_EMAIL_SCOPE"]).toBe("donations");
     expect(report.switches["RESEND_FROM"]).toBe("default");
     expect(report.switches["emailSenderReady"]).toBe(false);
-    expect(report.switches["FILE_PROCESSING"]).toBe("off");
+    expect(report.switches["FILE_PROCESSING"]).toBe("scan,images");
     expect(report.switches["PUBLIC_ASSET_BASE_URL"]).toBe("unset");
-    expect(report.switches["fileCapabilities.uploads"]).toBe(false);
-    expect(report.switches["fileCapabilities.pictures"]).toBe(false);
+    expect(report.switches["fileCapabilities.uploads"]).toBe(true);
+    expect(report.switches["fileCapabilities.pictures"]).toBe(true);
     expect(report.switches["fileCapabilities.stamping"]).toBe(false);
     expect(report.switches["fileCapabilities.consent_uploads"]).toBe(false);
     expect(report.switches["fileCapabilities.video"]).toBe(false);
@@ -317,19 +381,11 @@ describe("runLaunchCheck", () => {
     const h = await createHarness();
     await seedLaunchReadyDatabase(h);
 
-    const webR2 = {
-      R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-      R2_BUCKET: "foa-files-prod",
-      R2_WEB_ACCESS_KEY_ID: "web_key_never_print",
-      R2_WEB_SECRET_ACCESS_KEY: "web_secret_never_print",
-    };
-
     // Missing SANDBOX_MEDIA_SNAPSHOT_ID blocks when video or essay_pdf is requested.
     const missingSnapshot = await runLaunchCheck({
       db: h.db,
       env: {
         ...FULL_FAKE_ENV,
-        ...webR2,
         FILE_PROCESSING: "scan,video,essay_pdf",
       },
       now: h.clock.now(),
@@ -369,7 +425,6 @@ describe("runLaunchCheck", () => {
       db: h.db,
       env: {
         ...FULL_FAKE_ENV,
-        ...webR2,
         FILE_PROCESSING: "scan,images,stamping,consent_uploads,video,essay_pdf",
         SANDBOX_MEDIA_SNAPSHOT_ID: "snap_media_ready_12345",
       },
@@ -392,10 +447,6 @@ describe("runLaunchCheck", () => {
       db: h.db,
       env: {
         ...FULL_FAKE_ENV,
-        R2_ACCOUNT_ID: "0123456789abcdef0123456789abcdef",
-        R2_BUCKET: "foa-files-prod",
-        R2_WEB_ACCESS_KEY_ID: "web_key_never_print",
-        R2_WEB_SECRET_ACCESS_KEY: "web_secret_never_print",
         FILE_PROCESSING: "scan,images,stamping,consent_uploads",
         PUBLIC_ASSET_BASE_URL: "https://assets.friendsofanimals.example/",
       },
@@ -637,6 +688,170 @@ describe("runLaunchCheck", () => {
     expect(text).not.toContain("snap_clamav_db_fresh_999");
   });
 
+  it("blocks while artwork can't be uploaded, unless every contest takes only typed essays", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+
+    const off = await checkOf(h, "file_processing", {
+      ...FULL_FAKE_ENV,
+      FILE_PROCESSING: "",
+    });
+    expect(off.ok).toBe(false);
+    expect(off.detail).toContain("FILE_PROCESSING=scan,images");
+    const scanOnly = await checkOf(h, "file_processing", {
+      ...FULL_FAKE_ENV,
+      FILE_PROCESSING: "scan",
+    });
+    expect(scanOnly.ok).toBe(false);
+    const { R2_MEDIA_ACCESS_KEY_ID: _, ...noMediaKey } = FULL_FAKE_ENV;
+    const unscanned = await checkOf(h, "file_processing", noMediaKey);
+    expect(unscanned.ok).toBe(false);
+    expect(unscanned.detail).toContain("R2_MEDIA_ACCESS_KEY_ID");
+
+    await h.db.update(competition).set({ disciplines: ["essay"] });
+    const essays = await checkOf(h, "file_processing", {
+      ...FULL_FAKE_ENV,
+      FILE_PROCESSING: "",
+    });
+    expect(essays.ok).toBe(true);
+    expect(essays.line).toContain("[WARN]");
+    expect(essays.detail).toContain("typed essays");
+  });
+
+  it("asks for the originals address and SMS template ids only when something needs them", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    await storeSetting(h, "org.foaFacilityAddress", "");
+    await h.db.update(messageTemplate).set({ dltTemplateId: null });
+
+    const needed = await checkOf(h, "facility_address");
+    expect(needed.ok).toBe(false);
+    expect(needed.detail).toContain("PAWS27");
+    await h.db.update(competition).set({ physicalArtwork: "not_required" });
+    const unneeded = await checkOf(h, "facility_address");
+    expect(unneeded.ok).toBe(true);
+    expect(unneeded.line).toContain("[WARN]");
+
+    const smsOff = await checkOf(h, "sms_dlt_templates");
+    expect(smsOff.ok).toBe(true);
+    expect(smsOff.line).toContain("[WARN]");
+    expect(smsOff.detail).toContain("sms.enabled is off");
+    await storeSetting(h, "sms.enabled", true);
+    const smsOn = await checkOf(h, "sms_dlt_templates");
+    expect(smsOn.ok).toBe(false);
+    expect(smsOn.detail).toContain("MSG91_AUTH_KEY");
+  });
+
+  it("says sign-up is really closed until the documents and the sign-off exist", async () => {
+    const h = await createHarness();
+    await storeSetting(h, "auth.signupMode", "open");
+
+    const closed = await checkOf(h, "signup");
+    expect(closed.ok).toBe(false);
+    expect(closed.detail).toBe(
+      'really closed (auth.signupMode is "open"); opening needs a sign-off issue and published Terms and Privacy'
+    );
+
+    await seedLaunchReadyDatabase(h);
+    expect((await checkOf(h, "signup")).detail).toBe(
+      "only invited people on the allowlist"
+    );
+    await storeSetting(h, "auth.signupMode", "open", 12);
+    expect((await checkOf(h, "signup")).detail).toBe("open to everyone");
+  });
+
+  it("tells a children's switch that is off from one that is on but doesn't work", async () => {
+    const h = await createHarness();
+    await seedLaunchReadyDatabase(h);
+    const working = await checkOf(h, "child_routes");
+    expect(working.line).toContain("[OK  ]");
+    expect(working.items).toEqual([
+      { name: "children.schoolConsentEnabled", status: "on" },
+      {
+        name: "children.individualEnabled",
+        status: "off; needs a sign-off issue and its consent documents",
+      },
+    ]);
+
+    await storeSetting(h, "children.schoolConsentEnabled", true);
+    const unsigned = await checkOf(h, "child_routes");
+    expect(unsigned.ok).toBe(false);
+    expect(unsigned.items?.[0]?.status).toBe(
+      "switched on but really off; needs a sign-off issue"
+    );
+
+    await storeSetting(h, "children.schoolConsentEnabled", false);
+    const off = await checkOf(h, "child_routes");
+    expect(off.ok).toBe(true);
+    expect(off.line).toContain("[WARN]");
+  });
+
+  it("wants the contest documents, and two people to release results", async () => {
+    const h = await createHarness();
+    const admin = await h.seed.superAdmin();
+    await h.db.insert(consentDocument).values({
+      id: uuidv7(h.clock.now()),
+      purpose: "privacy_notice",
+      version: 1,
+      title: "Privacy",
+      body: legalBody("Synthetic text."),
+      publishedAt: h.clock.now(),
+    });
+    expect((await checkOf(h, "consent_documents")).detail).toBe(
+      "not published: competition_terms, participation, school_participation_declaration"
+    );
+
+    const manager = {
+      role: "competition_manager",
+      scope: { type: "global" },
+    } as const;
+    await h.seed.grant(admin, manager);
+    const alone = await checkOf(h, "results_staff");
+    expect(alone.ok).toBe(false);
+    expect(alone.detail).toContain("second staff account");
+    await h.seed.grant(await h.seed.member(), manager);
+    expect((await checkOf(h, "results_staff")).ok).toBe(true);
+  });
+
+  it("says who the helper is open to and what everyone still waits for", async () => {
+    const h = await createHarness();
+    const off = await checkOf(h, "helper");
+    expect(off.line).toContain("[OK  ]");
+    expect(off.detail).toBe(
+      "off; before everyone, next: a sign-off issue, published Terms and Privacy"
+    );
+
+    await seedLaunchReadyDatabase(h);
+    await storeSetting(h, "assistant.access", "everyone", 14);
+    const waiting = await checkOf(h, "helper");
+    expect(waiting.line).toContain("[WARN]");
+    expect(waiting.detail).toBe(
+      "really staff, though set to everyone; before everyone, next: a Privacy section whose heading ends in {#helper}"
+    );
+    expect(waiting.items).toContainEqual({
+      name: "assistant.monthlyBudgetDollars",
+      status: "50",
+    });
+  });
+
+  it("works before the release's migration, and blocks a switch that needs it", async () => {
+    const h = await createHarness();
+    await h.db.execute(
+      sql`drop table assistant_chat, assistant_usage, assistant_topic_day, account_suspension`
+    );
+    const before = await checkOf(h, "release_tables");
+    expect(before.ok).toBe(true);
+    expect(before.line).toContain("[WARN]");
+    expect((await checkOf(h, "helper")).detail).toContain(
+      "the database update"
+    );
+
+    await storeSetting(h, "accounts.suspensionEnabled", true);
+    const broken = await checkOf(h, "release_tables");
+    expect(broken.ok).toBe(false);
+    expect(broken.detail).toContain("accounts.suspensionEnabled");
+  });
+
   it("never prints secret values in the formatted report", async () => {
     const h = await createHarness();
     await seedLaunchReadyDatabase(h);
@@ -654,6 +869,8 @@ describe("runLaunchCheck", () => {
       MSG91_OTP_TEMPLATE_ID: "msg91_otp_tpl_secret_666",
       MSG91_COORDINATOR_INVITATION_TEMPLATE_ID: "msg91_coord_tpl_secret_777",
       WORKOS_API_KEY: "sk_live_workos_secret_999",
+      AI_GATEWAY_API_KEY: "gateway_secret_888",
+      PARALLEL_API_KEY: "parallel_secret_777",
     };
 
     const report = await runLaunchCheck({
@@ -675,7 +892,9 @@ describe("runLaunchCheck", () => {
       secretEnv.OFFSITE_R2_SECRET_ACCESS_KEY!,
       secretEnv.B2_KEY_ID!,
       secretEnv.B2_APPLICATION_KEY!,
-      secretEnv.R2_ACCOUNT_ID!,
+      ...Object.values(R2_ENV),
+      secretEnv.AI_GATEWAY_API_KEY!,
+      secretEnv.PARALLEL_API_KEY!,
       secretEnv.MSG91_AUTH_KEY!,
       secretEnv.MSG91_OTP_TEMPLATE_ID!,
       secretEnv.MSG91_COORDINATOR_INVITATION_TEMPLATE_ID!,
