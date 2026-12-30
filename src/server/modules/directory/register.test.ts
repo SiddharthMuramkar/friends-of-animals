@@ -84,12 +84,18 @@ describe("registerListing", () => {
         after: { status: "pending_verification" },
       }),
     ]);
+    // One event, however many handlers it has a row for.
     const events = await h.db
-      .select({ type: outbox.eventType, payload: outbox.payload })
+      .selectDistinct({
+        id: outbox.eventId,
+        type: outbox.eventType,
+        payload: outbox.payload,
+      })
       .from(outbox)
       .where(eq(outbox.aggregateId, listingId));
     expect(events).toEqual([
       {
+        id: expect.any(String),
         type: "directory.listing_submitted",
         payload: { listingId, userId: person.id },
       },

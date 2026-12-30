@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -706,7 +706,18 @@ describe("the sweep's carried cases", () => {
         await h.drain();
       }
       const deliveries = () =>
-        h.db.select().from(outbox).where(eq(outbox.eventType, eventType));
+        h.db
+          .select()
+          .from(outbox)
+          .where(
+            inArray(
+              outbox.eventType,
+              // Registering tells the staff, about the same person.
+              eventType === "institution.verified"
+                ? ["institution.registered", eventType]
+                : [eventType]
+            )
+          );
       const before = await deliveries();
       expect(before.length).toBeGreaterThan(0);
       expect(before.every(({ status }) => status === "dispatched")).toBe(true);
