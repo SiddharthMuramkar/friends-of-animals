@@ -18,6 +18,10 @@ export type GoogleSignInErrorCode =
   | "provider_error"
   | "rate_limited"
   | "no_account"
+  | "account_suspended"
+  | "blocked"
+  | "email_challenge"
+  | "sms_challenge"
   | "signup_closed"
   | "signup_not_allowed";
 

@@ -1,5 +1,6 @@
 // Accounts a super admin has suspended. Suspending ends the person's
-// sessions, so only signing in checks this table, and only while
+// sessions, so signing in checks this table, and so do the public reads of
+// what they list (src/server/identity/suspension.ts), only while
 // `accounts.suspensionEnabled` is on: a deployment goes live before its
 // migration runs.
 //

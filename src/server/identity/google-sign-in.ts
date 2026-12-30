@@ -15,6 +15,7 @@ import {
 import { signupAccessMode } from "./signup-eligibility";
 import { reserveWorkOSAuthentication } from "./workos-retention-guard";
 import {
+  AccountSuspended,
   openLinkedWorkOSSession,
   registerLinkedWorkOSAccount,
   revokeUnusedWorkOSSession,
@@ -47,7 +48,11 @@ export type CompleteGoogleSignInResult =
   | { ok: true; userId: string; sessionId: string }
   | {
       ok: false;
-      error: "no_account" | "signup_closed" | "signup_not_allowed";
+      error:
+        | "account_suspended"
+        | "no_account"
+        | "signup_closed"
+        | "signup_not_allowed";
     }
   | InvalidInput
   | IdentityFailure;
@@ -180,6 +185,7 @@ export async function completeGoogleSignIn(
       ...(oauthInvitationToken
         ? { invitationToken: oauthInvitationToken }
         : {}),
+      visitor: visitorMeta(ctx),
     })
     .catch(() => PROVIDER_UNAVAILABLE);
   if (!result.ok) {
@@ -234,6 +240,9 @@ export async function completeGoogleSignIn(
     ).catch(() =>
       reportIdentityUnavailable(ctx, "identity.cleanup_failed_google_sign_in")
     );
+    if (error instanceof AccountSuspended) {
+      return { ok: false, error: "account_suspended" };
+    }
     throw new Error(
       `Could not bind the WorkOS session: ${errorSummaryForLogs(error)}`
     );

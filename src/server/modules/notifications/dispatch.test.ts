@@ -16,12 +16,18 @@ import { drainUntilIdle } from "@/server/outbox";
 import { emailSenderFor } from "@/server/ports/email-sender-for";
 import { FakeResendApi, resendError } from "@/test/fakes/resend-api";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 const ASHA = "asha@example.test";
 
 async function signUp(h: Harness, name: string, email: string) {
   const visitor = h.visitor();
-  await h.as(visitor).requestEmailCode({ intent: "sign-up", name, email });
+  await h.as(visitor).requestEmailCode({
+    humanCheck: await emailCodeProof(h),
+    intent: "sign-up",
+    name,
+    email,
+  });
   const code = h.email.codeFor(email);
   if (!code) throw new Error(`No code was emailed to ${email}`);
   const result = await h.as(visitor).verifyEmailCode({

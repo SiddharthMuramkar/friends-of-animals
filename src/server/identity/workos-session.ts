@@ -21,6 +21,7 @@ import { cappedSessionExpiry, isLiveSession } from "./session-lifetimes";
 import { endSessions } from "./session-mutations";
 import { reportIdentityUnavailable } from "./sign-in-shared";
 import { isSignupAllowed } from "./signup-eligibility";
+import { isSuspended } from "./suspension";
 import {
   erasedAccountIsRetained,
   lockWorkOSIdentity,
@@ -41,6 +42,9 @@ export type LinkedSession = {
   sessionId: string;
   expiresAt: Date;
 };
+
+/** Thrown when signing in to an account FOA has suspended. */
+export class AccountSuspended extends Error {}
 
 export async function revokeUnusedWorkOSSession(
   ctx: Pick<UseCaseContext, "db" | "clock" | "errors">,
@@ -144,7 +148,8 @@ export function readLinkedWorkOSSession(
 /**
  * Called only after verifying a fresh code with WorkOS. Sign-in links an
  * existing verified FOA account and starts a local, role-capped session.
- * Neither reading a cookie nor signing in may create an account.
+ * Neither reading a cookie nor signing in may create an account. Throws
+ * AccountSuspended when FOA has suspended it.
  */
 export async function openLinkedWorkOSSession(
   deps: DbWithClock,
@@ -192,6 +197,7 @@ async function linkWorkOSSession(
       .where(eq(user.workosUserId, identity.providerUserId));
     if (alreadyLinked) return null;
   }
+  if (await isSuspended(tx, account.id)) throw new AccountSuspended();
 
   const limitedExpiry = await cappedSessionExpiry(tx, {
     userId: account.id,

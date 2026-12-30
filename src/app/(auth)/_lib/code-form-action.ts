@@ -14,7 +14,8 @@ import type {
   RequestEmailCodeResult,
   VerifyEmailCodeResult,
 } from "@/server/identity";
-import { SIGN_IN_CODE } from "@/server/identity/settings";
+import { CODE_REQUEST_LIMITS, SIGN_IN_CODE } from "@/server/identity/settings";
+import type { HumanCheckProof } from "@/server/ports/human-check";
 
 import {
   afterFailure,
@@ -45,7 +46,12 @@ export type CodeFormChannel = {
   messages: "auth.form";
   /** Names the form in the server log. */
   label: string;
-  request: (actor: Actor, entered: Entered) => Promise<RequestEmailCodeResult>;
+  request: (
+    actor: Actor,
+    entered: Entered,
+    /** Absent when the browser sent none: without JavaScript, say. */
+    humanCheck: HumanCheckProof | undefined
+  ) => Promise<RequestEmailCodeResult>;
   verify: (
     actor: Actor,
     entered: Entered,
@@ -58,6 +64,14 @@ export type CodeFormChannel = {
 function field(formData: FormData, name: string): string {
   const value = formData.get(name);
   return typeof value === "string" ? value : "";
+}
+
+function humanCheckFrom(formData: FormData): HumanCheckProof | undefined {
+  const token = field(formData, "humanCheckToken");
+  const nonce = Number(field(formData, "humanCheckNonce"));
+  return token && Number.isSafeInteger(nonce) && nonce >= 0
+    ? { token, nonce }
+    : undefined;
 }
 
 /** The state plus its words, translated here on the server. */
@@ -82,6 +96,10 @@ export async function withText(
       "hours" in wait
         ? t("alerts.rate_limited_hours", wait)
         : t("alerts.rate_limited", wait);
+  } else if (state.alert === "wrong_codes") {
+    alert = t("alerts.wrong_codes", {
+      minutes: state.retryAfterMinutes ?? CODE_REQUEST_LIMITS.windowMinutes,
+    });
   } else if (state.alert) {
     alert = t(`alerts.${state.alert}`);
   }
@@ -164,7 +182,11 @@ export async function runCodeForm(
         "messagesConsent" in result ? result.messagesConsent : undefined;
       consentNotRecorded = consent !== undefined && consent !== "given";
     } else {
-      const result = await channel.request(actor, entered);
+      const result = await channel.request(
+        actor,
+        entered,
+        humanCheckFrom(formData)
+      );
       return withText(
         channel,
         afterRequest(channel.channel, result, typed, from),

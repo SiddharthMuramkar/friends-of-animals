@@ -394,6 +394,71 @@ describe("WorkOS server boundary", () => {
     }
   );
 
+  const visitor = { ip: "203.0.113.7", userAgent: "Mozilla/5.0 (Test)" };
+  const RADAR = {
+    ip_address: visitor.ip,
+    user_agent: visitor.userAgent,
+  };
+
+  it("tells Radar whose browser asked, on every call that takes it", async () => {
+    const { identity, requests } = setup();
+    const email = "signer@example.test";
+    await identity.requestCode(email, visitor);
+    await identity.authenticateCode({ email, code, visitor });
+    await identity.authenticateOAuthCode({ code: oauthCode, visitor });
+    expect(requests.map(({ body }) => body)).toEqual([
+      { email, ...RADAR },
+      expect.objectContaining({ code, ...RADAR }),
+      expect.objectContaining({ code: oauthCode, ...RADAR }),
+    ]);
+  });
+
+  it("leaves out an address or browser it doesn't know", async () => {
+    const { identity, requests } = setup();
+    const email = "signer@example.test";
+    await identity.requestCode(email, { ip: "unknown", userAgent: "" });
+    await identity.requestCode(email, { ip: "1.2.3.4, evil", userAgent: "x" });
+    expect(requests.map(({ body }) => body)).toEqual([
+      { email },
+      { email, user_agent: "x" },
+    ]);
+  });
+
+  it.each([
+    [{ code: "policy_denied", message: "Private" }, 403, "blocked"],
+    [{ code: "policy_denied", message: "Private" }, 422, "blocked"],
+    [{ code: "policy_denied", errors: [], message: "P" }, 400, "blocked"],
+    [{ error: "policy_denied", error_description: "P" }, 403, "blocked"],
+    [{ code: "policy_denied", error: "Private" }, 403, "blocked"],
+    [{ code: "radar_email_challenge" }, 403, "email_challenge"],
+    [{ error: "radar_sms_challenge" }, 403, "sms_challenge"],
+  ])("names Radar's refusal %j (%i) as %s", async (body, status, error) => {
+    const { identity } = setup({
+      alwaysRespond: () => Response.json(body, { status }),
+    });
+    const email = "signer@example.test";
+    const refused = { ok: false, error };
+    expect(await identity.requestCode(email, visitor)).toEqual(refused);
+    expect(await identity.authenticateCode({ email, code, visitor })).toEqual(
+      refused
+    );
+    expect(
+      await identity.authenticateOAuthCode({ code: oauthCode, visitor })
+    ).toEqual(refused);
+  });
+
+  it("asks Google to show the account chooser", async () => {
+    const { identity } = setup();
+    const result = await identity.googleAuthorizationUrl({
+      state: "state",
+      redirectUri: "https://foa.example.test/sign-in/google/callback",
+    });
+    if (!result.ok) throw Error("Expected an authorization URL");
+    const query = new URL(result.value).searchParams;
+    expect(query.get("provider")).toBe("GoogleOAuth");
+    expect(query.get("provider_query_params[prompt]")).toBe("select_account");
+  });
+
   it("honors provider rate limits without retrying sends", async () => {
     const { identity, requests } = setup({
       alwaysRespond: () =>

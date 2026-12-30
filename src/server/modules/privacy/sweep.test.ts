@@ -45,6 +45,7 @@ import {
 import { createMigratedClient, createTestDb } from "@/test/db";
 import { solvedHumanCheck } from "@/test/human-check";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 import { INVITATION_LINK, seedInstitution } from "@/test/institutions";
 
 import { retentionRunAuditSchema } from "./domain/retention-plan";
@@ -685,6 +686,7 @@ describe("the sweep's carried cases", () => {
         const visitor = h.as(h.visitor());
         expect(
           await visitor.requestEmailCode({
+            humanCheck: await emailCodeProof(h),
             intent: "sign-up",
             name: "Asha Rao",
             email,

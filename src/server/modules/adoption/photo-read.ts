@@ -4,7 +4,8 @@
 //   - only the kinds in ADOPTION_PHOTO_KINDS, never the original;
 //   - only a clean file whose copies are made;
 //   - to anyone while the animal's page is public (published, on hold or
-//     adopted, under a verified directory listing): `cacheable` is true;
+//     adopted, under a verified directory listing whose owner isn't
+//     suspended): `cacheable` is true;
 //   - otherwise only to the listing's representatives, uncached, so they
 //     can see a draft's photos.
 //
@@ -24,6 +25,7 @@ import {
   fileDerivative,
   fileProcessing,
 } from "../../db/schema";
+import { isSuspended } from "../../identity/suspension";
 import { ObjectMissingError } from "../../ports/storage";
 import type { UseCaseContext } from "../../use-cases";
 import { isPubliclyListed } from "../directory/domain/listing-status";
@@ -62,6 +64,7 @@ export async function readAdoptionPhoto(
       status: adoptionListing.status,
       directoryListingId: adoptionListing.directoryListingId,
       directoryStatus: directoryListing.status,
+      directoryOwnerId: directoryListing.ownerUserId,
       bucket: fileDerivative.bucket,
       storageKey: fileDerivative.storageKey,
       contentType: fileDerivative.contentType,
@@ -100,7 +103,7 @@ export async function readAdoptionPhoto(
 
   const cacheable =
     publicVisibility(row.status, isPubliclyListed(row.directoryStatus)) !==
-    "hidden";
+      "hidden" && !(await isSuspended(ctx.db, row.directoryOwnerId));
   if (!cacheable) {
     const decision = await can(
       ctx,

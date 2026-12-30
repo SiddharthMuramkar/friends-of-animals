@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { INSTITUTION_TYPES } from "@/server/modules/institutions";
 
@@ -52,7 +52,8 @@ export default async function Page() {
 
 async function Register() {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(authIntentPath("sign-in", APP_ROUTES.institutionRegister));
   const mine = await as(actor).getMyInstitution();
   // One open registration per person: theirs is on their page.
   if (mine.ok && mine.institution.status !== "rejected") {
@@ -86,6 +87,7 @@ async function Register() {
     alerts: {
       invalid_input: t("alerts.invalid_input"),
       already_registered: t("alerts.already_registered"),
+      rate_limited: t("alerts.rate_limited"),
       unexpected: t("alerts.unexpected"),
     },
     submit: t("submit"),

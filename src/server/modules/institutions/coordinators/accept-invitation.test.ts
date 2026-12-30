@@ -11,6 +11,7 @@ import {
 import { DomainError } from "@/server/errors";
 import { INVITATION_TTL_MS } from "@/server/modules/institutions/domain/invitation";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 import {
   INVITATION_LINK,
   makeCoordinator,
@@ -102,6 +103,7 @@ describe("acceptInvitation", () => {
     const { institution: x, token } = await invited(h);
     const visitor = h.visitor();
     await h.as(visitor).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
       intent: "sign-up",
       name: "Meena Iyer",
       email: TEACHER,

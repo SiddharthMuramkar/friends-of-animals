@@ -3,7 +3,7 @@
 import { redirect, RedirectType, unstable_rethrow } from "next/navigation";
 
 import { DASHBOARD_VOLUNTEER } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 
@@ -22,7 +22,8 @@ import {
 
 async function signedIn() {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(authIntentPath("sign-in", DASHBOARD_VOLUNTEER));
   return actor;
 }
 

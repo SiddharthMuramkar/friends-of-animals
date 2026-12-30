@@ -9,13 +9,25 @@ export const SIGN_IN_CODE = {
   lifetimeMinutes: 10,
 } as const;
 
-/** Limits on email sign-in codes. */
+/**
+ * Limits on signing in. A whole school shares one address, so a class of
+ * teachers signing in together must fit: each per-IP number below counts on
+ * its own, and per email address stays low.
+ */
 export const CODE_REQUEST_LIMITS = {
   windowMinutes: 15,
   perRecipient: 5,
-  perIp: 20,
+  /** Sign-in and sign-up codes. */
+  perIp: 30,
+  /** Google sign-ins started, and the same again completed. */
+  googlePerIp: 100,
+  /** Emails to a guardian: their own code, a teen's or a parent's link. */
+  guardianPerIp: 20,
   /** Per email address per day (midnight to midnight UTC). */
   perRecipientPerDay: 20,
+  /** Wrong codes for one email address from one network. */
+  wrongCodesPerRecipient: 10,
+  wrongCodesPerIp: 100,
 } as const;
 
 /**

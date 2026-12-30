@@ -88,3 +88,30 @@ describe("withText code-request hints", () => {
     expect(retry.text.codeHint).not.toContain(CONTACT);
   });
 });
+
+describe("withText alerts", () => {
+  it.each([
+    ["wrong_codes", "too many wrong codes. Try again in 3 minutes."],
+    ["human_check_failed", "Please press the button again."],
+    ["blocked", "Try another network"],
+    ["email_challenge", "one more check by email"],
+    ["sms_challenge", "one more check by text message"],
+    ["account_suspended", "This account has been suspended"],
+  ] as const)(
+    "says what happened and what to do for %s",
+    async (alert, words) => {
+      const view = await withText(
+        EMAIL_CHANNEL,
+        {
+          step: "code",
+          contact: CONTACT,
+          name: "",
+          alert,
+          retryAfterMinutes: 3,
+        },
+        "sign-in"
+      );
+      expect(view.text.alert).toContain(words);
+    }
+  );
+});

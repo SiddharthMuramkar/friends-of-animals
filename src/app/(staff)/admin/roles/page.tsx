@@ -11,6 +11,8 @@ import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type { ListUserRolesResult } from "@/server/access";
 import { ROLES, SCOPE_TYPES } from "@/server/access/domain/roles";
+import type { AccountSuspensionView } from "@/server/identity";
+import { SUSPENSION_REASON_MAX } from "@/server/identity/suspension";
 import {
   canResetOtherStaff,
   isGlobalSuperAdmin,
@@ -24,6 +26,7 @@ import { ChangeNotice } from "./_components/change-notice";
 import { GrantForm } from "./_components/grant-form";
 import { RecoveryForm } from "./_components/recovery-form";
 import { RevokeForm } from "./_components/revoke-form";
+import { SuspensionForm } from "./_components/suspension-form";
 import { UserSearch } from "./_components/user-search";
 import { readRolesParams, rolesHref, type RolesParams } from "./_lib/href";
 
@@ -74,9 +77,16 @@ const CARD =
  * member is refused on arrival without a query running, and its expected
  * "invalid input" is ignored.
  */
-async function load(
-  params: RolesParams
-): Promise<{ chosen?: ListUserRolesResult; canRecover: boolean } | undefined> {
+async function load(params: RolesParams): Promise<
+  | {
+      chosen?: ListUserRolesResult;
+      canRecover: boolean;
+      canSuspend: boolean;
+      /** Undefined while suspending is off, and on their own account. */
+      suspension?: AccountSuspensionView | undefined;
+    }
+  | undefined
+> {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   const app = as(actor);
@@ -87,18 +97,24 @@ async function load(
         app.searchUsers({ query: "" }),
         userId ? app.listUserRoles({ userId }) : undefined,
         userId ? app.myAccess() : undefined,
+        userId && userId !== actor.userId
+          ? app.getAccountSuspension({ userId })
+          : undefined,
       ]),
     rolesHref({ user: userId })
   );
   if (!called.ok) return undefined;
-  const [, chosen, access] = called.value;
+  const [, chosen, access, suspension] = called.value;
+  const isSuperAdmin =
+    access !== undefined && isGlobalSuperAdmin(access.grants);
   return {
     chosen,
     canRecover:
       chosen?.ok === true &&
-      access !== undefined &&
-      isGlobalSuperAdmin(access.grants) &&
+      isSuperAdmin &&
       canResetOtherStaff(actor.userId, chosen.user.id, chosen.grants),
+    canSuspend: isSuperAdmin,
+    suspension: suspension?.open ? suspension : undefined,
   };
 }
 
@@ -143,6 +159,8 @@ async function Roles({ searchParams }: { searchParams: SearchParams }) {
           key={`${params.user}:${params.at ?? ""}`}
           result={chosen}
           canRecover={loaded.canRecover}
+          canSuspend={loaded.canSuspend}
+          suspension={loaded.suspension}
         />
       ) : null}
     </div>
@@ -152,9 +170,13 @@ async function Roles({ searchParams }: { searchParams: SearchParams }) {
 async function Chosen({
   result,
   canRecover,
+  canSuspend,
+  suspension,
 }: {
   result: ListUserRolesResult;
   canRecover: boolean;
+  canSuspend: boolean;
+  suspension: AccountSuspensionView | undefined;
 }) {
   const [t, admin, common, format] = await Promise.all([
     getTranslations("adminRoles"),
@@ -269,6 +291,72 @@ async function Chosen({
             }}
           />
         </section>
+      ) : null}
+      {suspension && (canSuspend || suspension.current) ? (
+        <Suspension user={user} view={suspension} canSuspend={canSuspend} />
+      ) : null}
+    </section>
+  );
+}
+
+async function Suspension({
+  user,
+  view: { current },
+  canSuspend,
+}: {
+  user: { id: string; name: string };
+  view: AccountSuspensionView;
+  canSuspend: boolean;
+}) {
+  const [t, common, format] = await Promise.all([
+    getTranslations("adminRoles.suspension"),
+    getTranslations("common.callout"),
+    getFormatter(),
+  ]);
+  const { name } = user;
+  const change = current ? "lifted" : "suspended";
+  return (
+    <section aria-labelledby="roles-suspension" className={CARD}>
+      <h3 id="roles-suspension" className="text-lead font-bold text-ink">
+        {t(current ? "titleSuspended" : "title")}
+      </h3>
+      {current ? (
+        <dl className="mt-2 flex flex-col gap-2 text-ink">
+          <div>
+            <dt className="font-semibold">{t("since")}</dt>
+            <dd className="wrap-anywhere">
+              {current.suspendedBy
+                ? t("sinceBy", {
+                    date: format.dateTime(current.suspendedAt, "longDateTime"),
+                    name: current.suspendedBy,
+                  })
+                : format.dateTime(current.suspendedAt, "longDateTime")}
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold">{t("reason")}</dt>
+            <dd className="wrap-anywhere whitespace-pre-wrap">
+              {current.reason}
+            </dd>
+          </div>
+        </dl>
+      ) : null}
+      {canSuspend ? (
+        <>
+          <p className="mt-2 text-ink-muted">{t(`hint.${change}`, { name })}</p>
+          <SuspensionForm
+            userId={user.id}
+            change={change}
+            reasonMax={SUSPENSION_REASON_MAX}
+            labels={{
+              reason: t("reason"),
+              reasonHint: t("reasonHint"),
+              submit: t(`submit.${change}`),
+              pending: t(`pending.${change}`),
+              problem: common("danger"),
+            }}
+          />
+        </>
       ) : null}
     </section>
   );

@@ -189,11 +189,38 @@ describe("Google sign-in", () => {
     expect(await h.currentActor()).toMatchObject({ kind: "visitor" });
   });
 
+  it.each(["blocked", "email_challenge", "sms_challenge"] as const)(
+    "tells WorkOS whose browser it is, and passes on a Radar %s as itself",
+    async (error) => {
+      const h = await googleSignInHarness();
+      const seen: unknown[] = [];
+      const app = createApp({
+        ...h.deps,
+        identityProvider: {
+          ...h.deps.identityProvider!,
+          authenticateOAuthCode: async ({ visitor }) => {
+            seen.push(visitor);
+            return { ok: false, error };
+          },
+        },
+      });
+      const visitor = h.visitor({ ip: "198.51.100.7", userAgent: "Phone/1" });
+
+      expect(
+        await app.as(visitor).completeGoogleSignIn({ code: "a-code" })
+      ).toEqual({ ok: false, error });
+      expect(seen).toEqual([
+        expect.objectContaining({ ip: "198.51.100.7", userAgent: "Phone/1" }),
+      ]);
+      expect(await h.currentActor()).toMatchObject({ kind: "visitor" });
+    }
+  );
+
   it("limits repeated starts from one IP and lets another IP start", async () => {
     const h = await googleSignInHarness();
     const visitor = h.as(h.visitor());
 
-    for (let i = 0; i < CODE_REQUEST_LIMITS.perIp; i++) {
+    for (let i = 0; i < CODE_REQUEST_LIMITS.googlePerIp; i++) {
       expect(await visitor.startGoogleSignIn(START)).toMatchObject({
         ok: true,
       });
@@ -213,7 +240,7 @@ describe("Google sign-in", () => {
     const visitor = h.as(h.visitor());
     const input = { code: "invalid-code" };
 
-    for (let i = 0; i < CODE_REQUEST_LIMITS.perIp; i++) {
+    for (let i = 0; i < CODE_REQUEST_LIMITS.googlePerIp; i++) {
       expect(await visitor.completeGoogleSignIn(input)).toEqual({
         ok: false,
         error: "code_invalid",

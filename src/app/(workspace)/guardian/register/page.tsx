@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { env } from "@/env";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { productionDeps } from "@/server/deps";
 import { guardianFlowsActive } from "@/server/modules/guardians/availability";
@@ -67,7 +67,8 @@ const PROBLEMS: readonly DeclareProblem[] = [
 
 async function Register({ searchParams }: Pick<Props, "searchParams">) {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user")
+    redirect(authIntentPath("sign-in", APP_ROUTES.guardianRegister));
   if (!(await guardianFlowsActive(productionDeps().db, env().APP_ENV))) {
     return <GuardianSetupUnavailable />;
   }

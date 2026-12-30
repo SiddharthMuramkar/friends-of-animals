@@ -8,8 +8,8 @@ import {
   valuesFrom,
   type ListingFormState,
 } from "@/components/directory/listing-form-state";
-import { myListingPath } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { myListingPath, NGO_REGISTER } from "@/lib/app-routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import type { RegisterListingResult } from "@/server/modules/directory";
@@ -24,7 +24,7 @@ export async function registerListingAction(
   formData: FormData
 ): Promise<ListingFormState> {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") redirect(authIntentPath("sign-in", NGO_REGISTER));
   const values = valuesFrom(formData);
   let result: RegisterListingResult;
   try {

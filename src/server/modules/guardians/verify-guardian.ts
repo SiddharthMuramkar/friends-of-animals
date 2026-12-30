@@ -97,6 +97,7 @@ export async function startGuardianVerification(
     now: ctx.clock.now(),
     secret: ctx.auth.secret,
     limits: ctx.codeRequestLimits,
+    purpose: "guardian",
   });
   if (!allowance.ok) {
     return {

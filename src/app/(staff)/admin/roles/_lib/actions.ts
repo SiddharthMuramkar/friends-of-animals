@@ -126,6 +126,35 @@ export async function resetStaffFactorsAction(
   );
 }
 
+export type SuspensionFormView = { error?: string; reason: string };
+
+/** Suspends the account with the reason typed, or lifts its suspension. */
+export async function changeSuspensionAction(
+  change: "suspended" | "lifted",
+  _previous: SuspensionFormView,
+  formData: FormData
+): Promise<SuspensionFormView> {
+  const actor = await currentActor();
+  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  const t = await getTranslations("adminRoles.suspension.errors");
+  const userId = field(formData, "userId");
+  const reason = field(formData, "reason");
+  const app = as(actor);
+  const called = await adminCall(
+    async () =>
+      change === "suspended"
+        ? await app.suspendAccount({ userId, reason })
+        : await app.liftSuspension({ userId }),
+    rolesHref({ user: userId })
+  );
+  if (!called.ok) return { reason, error: t("forbidden") };
+  if (!called.value.ok) return { reason, error: t(called.value.error) };
+  redirect(
+    rolesHref({ user: userId, done: change, at: Date.now().toString(36) }),
+    RedirectType.replace
+  );
+}
+
 /**
  * Finds people by name or email address for the roles page. The text comes
  * in a POST body and goes back in the form's state, never in a URL, which

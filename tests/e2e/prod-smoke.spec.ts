@@ -50,7 +50,9 @@ test("the sign-in page matches the expected Google rollout state", async ({
   }
   await page.goto(ROUTES.signUp.path);
   await expect(modeSwitch).toBeVisible();
-  const signUpClosed = page.getByText("Account creation is currently closed.");
+  const signUpClosed = page.getByText(
+    "We aren't opening new accounts right now."
+  );
   if (process.env.SMOKE_GOOGLE === "on" && (await signUpClosed.count()) === 0) {
     await expect(google).toBeVisible();
     await expect(google).toHaveAttribute(

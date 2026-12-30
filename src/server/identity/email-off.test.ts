@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { otpRateLimit, verification } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 // Sign-up and sign-in by email while email sign-in is off: switched off on
 // settings or in production while WorkOS is unavailable.
@@ -27,8 +28,11 @@ describe("while email sign-in is off", () => {
   it("emails no code, stores none and counts nothing against the limits", async () => {
     const h = await harness({ email: "off" });
 
-    const signIn = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const signIn = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     const signUp = await h.as(h.visitor()).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
       intent: "sign-up",
       name: "Asha Rao",
       email: ASHA,
@@ -43,7 +47,9 @@ describe("while email sign-in is off", () => {
 
   it("takes no code emailed before it was switched off", async () => {
     const h = await harness({ email: "on" });
-    await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
     const code = h.email.codeFor(ASHA) ?? "";
     await h.settings.set("auth.emailSignIn", false);
 
@@ -62,7 +68,9 @@ describe("while email sign-in is off", () => {
     const h = await harness({ email: "off" });
     await h.settings.set("auth.emailSignIn", true);
 
-    const result = await h.as(h.visitor()).requestEmailCode({ email: ASHA });
+    const result = await h
+      .as(h.visitor())
+      .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA });
 
     expect(result).toEqual({ ok: true });
     expect(h.email.codeFor(ASHA)).toMatch(/^\d{6}$/);
@@ -74,12 +82,14 @@ describe("while email sign-in is off", () => {
     await h.settings.set("auth.emailSignIn", false);
 
     await expect(
-      h.as(signedIn).requestEmailCode({ email: ASHA })
+      h
+        .as(signedIn)
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
     ).rejects.toMatchObject({ code: "forbidden" });
     await expect(
-      h.as({ kind: "system", process: "seed" }).requestEmailCode({
-        email: ASHA,
-      })
+      h
+        .as({ kind: "system", process: "seed" })
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
     ).rejects.toMatchObject({ code: "forbidden" });
   });
 });
@@ -104,7 +114,11 @@ describe("production before WorkOS is configured", () => {
     await h.settings.set("auth.emailSignIn", true);
 
     expect((await h.as(h.visitor()).signInMethods()).email).toBe(false);
-    expect(await h.as(h.visitor()).requestEmailCode({ email: ASHA })).toEqual({
+    expect(
+      await h
+        .as(h.visitor())
+        .requestEmailCode({ humanCheck: await emailCodeProof(h), email: ASHA })
+    ).toEqual({
       ok: false,
       error: "email_disabled",
     });
@@ -118,6 +132,11 @@ it("keeps WorkOS code delivery available when general mail is unconfigured", asy
   const h = await createHarness({ appEnv: "production", emailReady: false });
   const visitor = h.as(h.visitor());
   expect((await visitor.signInMethods()).email).toBe(true);
-  expect(await visitor.requestEmailCode({ email: ASHA })).toEqual({ ok: true });
+  expect(
+    await visitor.requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      email: ASHA,
+    })
+  ).toEqual({ ok: true });
   expect(h.email.codeFor(ASHA)).toMatch(/^\d{6}$/);
 });

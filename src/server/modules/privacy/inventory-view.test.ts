@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { cmsRevision, user, verification } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 async function seedStaff(
   h: Harness,
@@ -285,6 +286,7 @@ describe("getInventory", () => {
     await h.settings.set("sms.enabled", true);
     expect(
       await visitor.requestEmailCode({
+        humanCheck: await emailCodeProof(h),
         intent: "sign-up",
         email,
         name: "Asha Example",

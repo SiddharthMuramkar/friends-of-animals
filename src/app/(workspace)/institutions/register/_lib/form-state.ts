@@ -29,6 +29,7 @@ export type RegistrationValues = Record<RegistrationField, string>;
 export type RegistrationAlert =
   | "invalid_input"
   | "already_registered"
+  | "rate_limited"
   | "unexpected";
 
 export type RegistrationFormState = {
