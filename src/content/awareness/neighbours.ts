@@ -40,8 +40,8 @@ const neighbourSchema = z.object({
 export type Neighbour = z.infer<typeof neighbourSchema>;
 
 const PCA = {
-  label: "Prevention of Cruelty to Animals Act, 1960 (India Code)",
-  url: "https://indiacode.nic.in/bitstream/123456789/11237/1/the_prevention_of_cruelty_to_animals_act,_1960.pdf",
+  label: "Prevention of Cruelty to Animals Act, 1960 (AWBI)",
+  url: "https://awbi.gov.in/uploads/regulations/175085130181Prevention%20of%20Cruelty%20to%20Animals%20Act,%201960.pdf",
 };
 
 export const NEIGHBOURS: readonly Neighbour[] = z
@@ -66,7 +66,7 @@ export const NEIGHBOURS: readonly Neighbour[] = z
         "Never tease, chase or throw things at a dog.",
       ],
       grownUps:
-        "Feed only at the spot your municipality or residents’ association has set, away from where children play (ABC Rules 2023, Rule 20). The Supreme Court has barred feeding on streets (order of 22 August 2025). Support sterilise–vaccinate–return through recognised organisations, and vaccinate your own dog every year. Hurting or tormenting a dog is cruelty under the PCA Act, s.11.",
+        "Feed only at the spot your municipality or residents’ association has set, away from where children play (ABC Rules 2023, Rule 20). The Supreme Court has barred feeding on streets (order of 22 August 2025). Sterilised, vaccinated street dogs normally go back to their own street, except from schools, hospitals, sports grounds, bus stands and railway stations: those dogs are moved to a shelter and not returned (order of 7 November 2025, upheld on 19 May 2026). Vaccinate your own dog every year. Hurting or tormenting a dog is cruelty under the PCA Act, s.11.",
       sources: [
         {
           label: "Bhattacharjee et al., Frontiers in Psychology, 2020",
@@ -75,6 +75,18 @@ export const NEIGHBOURS: readonly Neighbour[] = z
         {
           label: "The Hindu on the ABC Rules 2023 feeding spots, 3 May 2023",
           url: "https://www.thehindu.com/news/cities/mumbai/societies-and-feeders-welcome-dedicated-place-and-time-to-feed-stray-animals/article66808188.ece",
+        },
+        {
+          label: "Supreme Court, order of 22 August 2025 (street dogs)",
+          url: "https://api.sci.gov.in/supremecourt/2025/41706/41706_2025_3_1501_63567_Order_22-Aug-2025.pdf",
+        },
+        {
+          label: "Supreme Court, order of 7 November 2025 (schools)",
+          url: "https://api.sci.gov.in/supremecourt/2025/41706/41706_2025_3_301_65687_Judgement_07-Nov-2025.pdf",
+        },
+        {
+          label: "Supreme Court, 2026 INSC 506, 19 May 2026",
+          url: "https://api.sci.gov.in/supremecourt/2025/41706/41706_2025_2_1501_71480_Judgement_19-May-2026.pdf",
         },
         PCA,
       ],
