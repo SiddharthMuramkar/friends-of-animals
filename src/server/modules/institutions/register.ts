@@ -9,6 +9,7 @@ import { institution } from "../../db/schema";
 import { signedInUser } from "../../identity/account";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
+import { emit } from "../../outbox";
 import type { UseCaseContext } from "../../use-cases";
 import {
   memberWriteLimit,
@@ -72,6 +73,11 @@ export async function registerInstitution(
       before: null,
       after: { status: "pending_verification" },
       actorRole,
+    });
+    await emit(tx, ctx.clock, {
+      type: "institution.registered",
+      aggregate: { type: "institution", id },
+      payload: { institutionId: id, userId },
     });
     return { ok: true, institutionId: id } as const;
   });

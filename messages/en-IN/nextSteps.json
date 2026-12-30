@@ -1,10 +1,181 @@
 {
   "nextSteps": {
     "title": "Your next step",
+    "loading": "Looking for your next step…",
+    "also": "Also for you",
+    "waitingFor": "You only need to wait for these",
+    "starts": "What would you like to do?",
+    "lastDate": "Last date: {date}",
+    "opensOn": "Opens on {date}",
+    "nothing": {
+      "title": "Nothing to do right now",
+      "text": "Nothing is waiting for you in your own account. When something is, you'll see it here."
+    },
+    "failed": "We couldn't check your next step just now. Please try again in a few minutes. Everything else on this page works as usual.",
     "steps": {
+      "school_sent_back": {
+        "title": "Your school's form needs changes",
+        "text": "We couldn't accept the details you sent. The form shows our note and your earlier answers, so you only need to correct them.",
+        "action": "Correct the form"
+      },
+      "listing_sent_back": {
+        "title": "Your organisation's listing wasn't accepted",
+        "text": "Our note on its page says why. You can send a new listing with the changes.",
+        "action": "Read our note"
+      },
+      "give_consent": {
+        "title": "Give permission for your child",
+        "text": "Your child's place isn't confirmed until you give permission.",
+        "action": "Read and give permission",
+        "count": "{count, plural, one {# child's place} other {# children's places}} waiting"
+      },
+      "declare_permission": {
+        "title": "Accept the school's declaration",
+        "text": "It says that parents gave permission. You can confirm your students' places once it is accepted.",
+        "action": "Open your students' page",
+        "count": "{count, plural, one {# student} other {# students}} not confirmed yet"
+      },
+      "confirm_students": {
+        "title": "Confirm your students' places",
+        "text": "Your students are on the list, but their places aren't confirmed yet. The fees page shows whether there is a fee to pay.",
+        "action": "Open your students' page",
+        "count": "{count, plural, one {# student} other {# students}} not confirmed yet"
+      },
+      "pay_entry_fee": {
+        "title": "Pay the entry fee",
+        "text": "The place is confirmed once the fee is paid.",
+        "action": "See the fee and pay",
+        "count": "{count, plural, one {# fee} other {# fees}} to pay"
+      },
+      "confirm_entry": {
+        "title": "Confirm the place",
+        "text": "There is no fee. The place is yours once you confirm it.",
+        "action": "Confirm the place",
+        "count": "{count, plural, one {# place} other {# places}} to confirm"
+      },
+      "fix_entry": {
+        "title": "An entry needs another look",
+        "text": "Something about it needs changing. The entry's page says what.",
+        "action": "See what to change",
+        "count": "{count, plural, one {# entry} other {# entries}} to look at"
+      },
+      "send_entry": {
+        "title": "Send the entry",
+        "text": "The place is confirmed. Now send the picture, video or writing.",
+        "action": "Send the entry",
+        "count": "{count, plural, one {# entry} other {# entries}} to send"
+      },
+      "fix_school_entries": {
+        "title": "Some students' entries need another look",
+        "text": "We sent them back. The entries page says what to change for each one.",
+        "action": "See the entries",
+        "count": "{count, plural, one {# entry} other {# entries}} sent back"
+      },
+      "send_school_entries": {
+        "title": "Send your students' entries",
+        "text": "Some students have a confirmed place but no entry yet.",
+        "action": "Send entries",
+        "count": "{count, plural, one {# student} other {# students}} without an entry"
+      },
+      "finish_school_round": {
+        "title": "Finish your school's judging",
+        "text": "Choose which entries go forward from your school, then send us your choices.",
+        "action": "Open the school's judging"
+      },
+      "add_students": {
+        "title": "Add your students",
+        "text": "Your school has entered the competition. Now add the students who are taking part, one by one or from a list.",
+        "action": "Add students"
+      },
+      "enter_competition": {
+        "title": "Enter your school for a competition",
+        "text": "A competition is open for schools. Enter your school first, then add your students.",
+        "action": "See open competitions"
+      },
+      "answer_invitation": {
+        "title": "You have an invitation",
+        "text": "Your competition is over, and there are more ways to stay involved. It's your choice.",
+        "action": "See the invitation",
+        "count": "{count, plural, one {# invitation} other {# invitations}}"
+      },
+      "school_certificates_ready": {
+        "title": "Your students' certificates are ready",
+        "text": "You can download them and print them.",
+        "action": "See the certificates",
+        "count": "{count, plural, one {# certificate} other {# certificates}}"
+      },
+      "certificates_ready": {
+        "title": "A certificate is ready",
+        "text": "You can download it and print it.",
+        "action": "See certificates",
+        "count": "{count, plural, one {# certificate} other {# certificates}}"
+      },
+      "results_out": {
+        "title": "The results are out",
+        "text": "See who won the competition.",
+        "action": "See the results"
+      },
+      "competition_closing": {
+        "title": "A competition closes soon",
+        "text": "You can still take part if you register before the last date.",
+        "action": "See the competition"
+      },
       "register_school": {
         "title": "Register your school",
-        "text": "Tell us about your school. Our team checks it before you can add students."
+        "text": "Tell us about your school. Our team checks it before you can add students.",
+        "action": "Register your school"
+      },
+      "find_competition": {
+        "title": "Enter a competition",
+        "text": "See what's open for you or your child.",
+        "action": "See competitions"
+      },
+      "add_organisation": {
+        "title": "Add your NGO, shelter or clinic",
+        "text": "List it in our directory, so people can find it when an animal needs help.",
+        "action": "Add your organisation"
+      },
+      "volunteer": {
+        "title": "Volunteer with us",
+        "text": "Tell us how you'd like to help animals.",
+        "action": "Offer to help"
+      },
+      "school_checking": {
+        "title": "Your school is being checked",
+        "text": "There's nothing for you to do. It usually takes a few working days. After that you can enter a competition and add your students.",
+        "action": "See your school's page"
+      },
+      "listing_checking": {
+        "title": "Your organisation's listing is being checked",
+        "text": "There's nothing for you to do. Its page will say when it's done.",
+        "action": "See the listing"
+      },
+      "students_paused": {
+        "title": "Please wait before you add students",
+        "text": "We can't confirm students' places at the moment, so please don't add their details yet. You can ask us when this will open.",
+        "action": "See your school's entry"
+      },
+      "guardian_next": {
+        "title": "A parent or guardian goes next",
+        "text": "The place is confirmed once they have agreed and any fee is paid. There's nothing for you to do.",
+        "action": "See the place",
+        "count": "{count, plural, one {# place} other {# places}} waiting"
+      },
+      "entries_open_later": {
+        "title": "You can send your entry soon",
+        "text": "The place is confirmed. There's nothing to do until sending opens.",
+        "action": "See the place",
+        "count": "{count, plural, one {# entry} other {# entries}} to send later"
+      },
+      "school_suspended": {
+        "title": "Your school is suspended for now",
+        "text": "Please contact us to find out what happens next.",
+        "action": "See your school's page"
+      },
+      "listing_suspended": {
+        "title": "Your organisation's listing is suspended for now",
+        "text": "Please contact us to find out what happens next.",
+        "action": "See the listing"
       }
     }
   }

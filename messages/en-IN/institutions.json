@@ -101,7 +101,24 @@
         "rate_limited": "You've sent this form many times in the last hour. Please wait an hour, then try again. What you typed is still here.",
         "unexpected": "Something went wrong on our side. Please try again in a few minutes."
       },
-      "myInstitution": "Go to your institution page"
+      "myInstitution": "Go to your institution page",
+      "ready": {
+        "title": "Have these ready",
+        "principal": "The principal's email and mobile number",
+        "office": "The school office's email and mobile number",
+        "authorisedPerson": "The mobile number of the person who speaks for the school. That can be you.",
+        "pinCode": "The PIN code"
+      },
+      "draft": {
+        "kept": "What you type stays in this browser tab until you send the form or sign out. On a shared computer, close the tab when you leave.",
+        "restored": "We put back what you typed before.",
+        "clear": "Start again"
+      },
+      "sentBack": {
+        "title": "Your last form needs changes",
+        "reason": "Our note: {reason}",
+        "body": "Your earlier answers are filled in below. Correct them and send the form again."
+      }
     },
     "mine": {
       "meta": {
@@ -112,7 +129,7 @@
       "title": "Your institution",
       "lead": "See whether FOA has checked your registration, and your Institution ID once it has.",
       "loading": "Loading your institution…",
-      "registered": "Thank you. FOA has your registration and will check it soon. We'll send you a message when it's done.",
+      "registered": "Thank you. FOA has your registration and will check it soon. This page will say when it's done, and so will a message in your inbox here.",
       "none": {
         "title": "You haven't registered an institution",
         "body": "Register your school, college or university to take part in FOA competitions.",

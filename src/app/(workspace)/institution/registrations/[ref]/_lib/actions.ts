@@ -14,6 +14,7 @@ import type {
 } from "@/server/modules/registration";
 
 import {
+  ADD_ANOTHER,
   type Attempt,
   calendarDateInstant,
   enrolFormState,
@@ -62,7 +63,8 @@ function backToStudents(
 }
 
 /**
- * Enrols one student. On success it goes back to the list; otherwise the
+ * Enrols one student. On success it goes back to the list or, for "Save and
+ * add another", gives an empty form that says who was added; otherwise the
  * form keeps what was typed beside the reasons, translated here so the
  * client island ships no message catalogue.
  */
@@ -88,6 +90,20 @@ export async function enrolStudentAction(
     result = thrown("enrolStudent", error);
   }
   const state = enrolFormState(values, result);
+  if ("enrolled" in state && field(formData, "then") === ADD_ANOTHER) {
+    const t = await getTranslations("institutionRegistration.students.outcome");
+    return {
+      values: {},
+      text: {
+        // The name stays in this answer, out of URLs and logs.
+        added: t(state.enrolled.ignored ? "enrolledIgnored" : "enrolled", {
+          name: values.fullName?.trim() ?? "",
+          group: state.enrolled.ageGroup,
+        }),
+        fields: {},
+      },
+    };
+  }
   if ("enrolled" in state) {
     backToStudents(
       reference,

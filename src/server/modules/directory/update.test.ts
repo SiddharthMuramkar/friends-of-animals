@@ -121,7 +121,7 @@ describe("updateListing", () => {
         },
       ]);
       const submitted = await h.db
-        .select({ payload: outbox.payload })
+        .selectDistinct({ id: outbox.eventId, payload: outbox.payload })
         .from(outbox)
         .where(
           and(

@@ -10,6 +10,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { NextSteps } from "@/components/next-steps";
 import { ButtonLink } from "@/components/site/button-link";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
@@ -40,7 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  const t = await getTranslations("dashboard");
+  const [t, next] = await Promise.all([
+    getTranslations("dashboard"),
+    getTranslations("nextSteps"),
+  ]);
   return (
     <Section width="wide" className="pt-8 sm:pt-10">
       <PageHeader
@@ -49,6 +53,11 @@ export default async function Page() {
         title={t("title")}
         lead={t("lead")}
       />
+      <Suspense
+        fallback={<p className="mt-8 text-ink-muted">{next("loading")}</p>}
+      >
+        <NextSteps className="mt-8" />
+      </Suspense>
       <Suspense
         fallback={<p className="mt-8 text-ink-muted">{t("loading")}</p>}
       >
@@ -77,8 +86,12 @@ async function Areas() {
   if (!user) redirect(ROUTES.signIn.path);
   const { access } = user;
   const areas = dashboardLinks(access.dashboards);
-  const name = (area: (typeof areas)[number]) =>
-    t(`areas.${area.area}`, { id: area.id ?? "" });
+  // The id only tells two schools or two organisations apart.
+  const name = ({ area, id }: (typeof areas)[number]) =>
+    (area === "institution" || area === "organisation") &&
+    areas.filter((other) => other.area === area).length === 1
+      ? t(`onlyArea.${area}`)
+      : t(`areas.${area}`, { id: id ?? "" });
   const groups = memberNavigation(access, env().APP_ENV !== "production");
   const adminHome = await getTranslations("adminHome");
   const registration = await getTranslations(

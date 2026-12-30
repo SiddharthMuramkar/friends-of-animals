@@ -4,10 +4,14 @@ import { OctagonAlert } from "lucide-react";
 import { useActionState, useId, type ReactNode } from "react";
 
 import { FormAlert, SubmitButton, TextField } from "@/components/form";
+import { useAnswerFocus } from "@/components/form/use-answer-focus";
 import type { StudentField } from "@/server/modules/registration";
 
 import { enrolStudentAction } from "../../../_lib/actions";
-import { START_STUDENT_FORM } from "../../../_lib/student-form-state";
+import {
+  ADD_ANOTHER,
+  START_STUDENT_FORM,
+} from "../../../_lib/student-form-state";
 
 type FieldLabels = { label: string; hint?: string };
 
@@ -35,9 +39,12 @@ export type StudentFormLabels = {
   city: FieldLabels;
   state: FieldLabels;
   submit: string;
+  submitAnother: string;
+  next: string;
   submitting: string;
   /** common.callout words: meaning never by colour alone. */
   problem: string;
+  success: string;
 };
 
 const RELATIONSHIPS = ["parent", "legal_guardian"] as const;
@@ -64,12 +71,14 @@ export function StudentForm({
     START_STUDENT_FORM
   );
   const { values, text } = view;
+  const form = useAnswerFocus(view, "fullName");
   const field = (
     name: Exclude<StudentField, "guardianRelationship">,
     extra: {
       type?: string;
       autoComplete?: string;
       inputMode?: "tel" | "email" | "numeric";
+      describedBy?: string | undefined;
     } = {}
   ) => (
     <TextField
@@ -84,22 +93,39 @@ export function StudentForm({
       label={labels[name].label}
       hint={labels[name].hint}
       error={text.fields[name]}
+      aria-describedby={extra.describedBy}
     />
   );
   const relationshipError = text.fields.guardianRelationship;
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-8">
+    <form
+      ref={form}
+      action={formAction}
+      noValidate
+      className="flex flex-col gap-8"
+    >
       <input type="hidden" name="institutionId" value={institutionId} />
       <input type="hidden" name="reference" value={reference} />
       {text.alert ? (
-        <FormAlert tone="danger" label={labels.problem}>
+        <FormAlert tone="danger" label={labels.problem} tabIndex={-1}>
           <p>{text.alert}</p>
         </FormAlert>
       ) : null}
+      {text.added ? (
+        // Read out with the first field, which takes focus.
+        <div id="student-added">
+          <FormAlert tone="success" label={labels.success}>
+            <p className="wrap-anywhere">{text.added}</p>
+            <p>{labels.next}</p>
+          </FormAlert>
+        </div>
+      ) : null}
 
       <Group title={labels.student}>
-        {field("fullName", { autoComplete: "off" })}
+        {field("fullName", {
+          describedBy: text.added ? "student-added" : undefined,
+        })}
         {field("dateOfBirth", { type: "date" })}
         {field("grade")}
         {field("studentRef")}
@@ -108,6 +134,8 @@ export function StudentForm({
       <Group title={labels.guardian.title} hint={labels.guardian.hint}>
         {field("guardianName")}
         <fieldset
+          role="radiogroup"
+          aria-invalid={relationshipError ? true : undefined}
           aria-describedby={
             relationshipError ? "guardianRelationship-error" : undefined
           }
@@ -157,9 +185,18 @@ export function StudentForm({
         {field("state")}
       </Group>
 
-      <div>
-        <SubmitButton pendingLabel={labels.submitting}>
+      <div className="flex flex-wrap gap-3">
+        {/* First, so the Enter key adds the student and goes back. */}
+        <SubmitButton pendingLabel={labels.submitting} name="then" value="list">
           {labels.submit}
+        </SubmitButton>
+        <SubmitButton
+          pendingLabel={labels.submitting}
+          name="then"
+          value={ADD_ANOTHER}
+          variant="secondary"
+        >
+          {labels.submitAnother}
         </SubmitButton>
       </div>
     </form>
@@ -180,7 +217,7 @@ function Group({
   return (
     <fieldset
       aria-describedby={hint ? hintId : undefined}
-      className="flex flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 sm:p-6"
+      className="flex min-w-0 flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 sm:p-6"
     >
       <legend className="px-1 text-h3">{title}</legend>
       {hint ? (

@@ -66,6 +66,21 @@ export function valuesFrom(formData: FormData): RegistrationValues {
   return values;
 }
 
+/** A registration as it was sent, as the form's own text. */
+export function sentValues(
+  sent: Record<
+    Exclude<
+      RegistrationField,
+      "expectedParticipants" | "authorisedPersonPhone"
+    >,
+    string
+  > & { expectedParticipants: number; authorisedPersonPhone: string | null }
+): RegistrationValues {
+  return Object.fromEntries(
+    REGISTRATION_FIELDS.map((field) => [field, String(sent[field] ?? "")])
+  ) as RegistrationValues;
+}
+
 /** The state after a submission that didn't register. */
 export function afterResult(
   previous: RegistrationFormState,

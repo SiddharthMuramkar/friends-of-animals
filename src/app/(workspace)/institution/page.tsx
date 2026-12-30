@@ -6,7 +6,9 @@ import { Suspense } from "react";
 
 import { FormAlert } from "@/components/form";
 import { DetailList } from "@/components/institutions/detail-list";
+import { ForgetSchoolDraft } from "@/components/institutions/forget-school-draft";
 import { InstitutionStatusChip } from "@/components/institutions/status-chip";
+import { NextSteps } from "@/components/next-steps";
 import { ButtonLink } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
@@ -20,6 +22,7 @@ import {
 import { formatPhoneNumber } from "@/lib/phone";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import { schoolStatusStep } from "@/server/modules/next-steps";
 
 // Render the document on each request so its scripts carry the CSP nonce.
 export const instant = false;
@@ -100,14 +103,22 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
   const artwork = await getTranslations("artwork");
   const certificates = await getTranslations("certificates");
   const { institution } = mine;
+  const step = schoolStatusStep(institution.status);
   return (
     <div className="mt-8 flex flex-col gap-8">
+      {institution.status === "rejected" ? null : <ForgetSchoolDraft />}
       {registered !== undefined &&
       institution.status === "pending_verification" ? (
         <FormAlert tone="success" label={callout("success")}>
           <p>{t("registered")}</p>
         </FormAlert>
       ) : null}
+
+      {step ? null : (
+        <Suspense fallback={null}>
+          <NextSteps />
+        </Suspense>
+      )}
 
       <section aria-labelledby="institution-status" className={CARD}>
         <h2 id="institution-status" className="text-h3 wrap-anywhere">
@@ -153,8 +164,8 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
             </>
           ) : null}
         </p>
-        {institution.status === "rejected" ? (
-          <ButtonLink href={APP_ROUTES.institutionRegister} className="mt-5">
+        {step && !step.waiting ? (
+          <ButtonLink href={step.href} className="mt-5">
             {t("registerAgain")}
           </ButtonLink>
         ) : null}

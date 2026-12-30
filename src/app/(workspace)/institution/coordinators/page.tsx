@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { SubmitButton } from "@/components/form";
 import { OutcomeNotice } from "@/components/form/outcome-notice";
 import { Chip } from "@/components/site/chip";
+import { SchoolWaiting } from "@/components/institutions/school-waiting";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
@@ -116,16 +117,18 @@ async function Coordinators({ searchParams }: { searchParams: SearchParams }) {
   }
   if (!institutionId || !list?.ok) {
     return (
-      <ExplainState
-        className="mt-8"
-        title={t("noInstitution.title")}
-        back={{
-          href: APP_ROUTES.myInstitution,
-          label: t("noInstitution.back"),
-        }}
-      >
-        <p>{t("noInstitution.body")}</p>
-      </ExplainState>
+      <SchoolWaiting>
+        <ExplainState
+          className="mt-8"
+          title={t("noInstitution.title")}
+          back={{
+            href: APP_ROUTES.myInstitution,
+            label: t("noInstitution.back"),
+          }}
+        >
+          <p>{t("noInstitution.body")}</p>
+        </ExplainState>
+      </SchoolWaiting>
     );
   }
 

@@ -218,6 +218,9 @@ function subjectUserOf(delivery: Delivery): string | null {
       // A file's own pipeline, not a message route: no route
       // row names these events.
       return null;
+    case "institution.registered":
+      // For the staff who decide, by their own handler.
+      return null;
     case "institution.verified":
     case "institution.rejected":
     case "institution.suspended":
@@ -231,7 +234,7 @@ function subjectUserOf(delivery: Delivery): string | null {
       // The person who registered the listing hears FOA's decision.
       return delivery.payload.userId;
     case "directory.listing_submitted":
-      // For staff, who find it in the review queue; no route row names it.
+      // For the staff who decide, by their own handler; no route row names it.
       return null;
     case "competitions.key_date_scheduled":
       // A status job: it's about a competition, not a user, and no
@@ -1004,6 +1007,7 @@ export const EVENT_VARIABLES: { [T in EventType]: EventVariables<T> } = {
   "files.file_rejected": { names: [], load: async () => ({}) },
   "entry.upload_grant_issued": { names: [], load: async () => ({}) },
   "entry.sweep_staged_upload": { names: [], load: async () => ({}) },
+  "institution.registered": { names: [], load: async () => ({}) },
   "institution.verified": {
     names: ["institution.name", "institution.code"],
     load: (db, { payload }) => institutionValues(db, payload.institutionId),

@@ -24,8 +24,11 @@ export async function registerInstitutionAction(
   formData: FormData
 ): Promise<RegistrationFormState> {
   const actor = await currentActor();
-  if (actor.kind !== "user")
+  // Their session ended while they typed: back here once signed in, where
+  // the form finds its draft.
+  if (actor.kind !== "user") {
     redirect(authIntentPath("sign-in", APP_ROUTES.institutionRegister));
+  }
   const values = valuesFrom(formData);
   let result: RegisterInstitutionResult;
   try {

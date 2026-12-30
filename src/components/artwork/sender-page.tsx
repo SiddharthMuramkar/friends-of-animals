@@ -1,6 +1,8 @@
 import { getTranslations, getFormatter } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { Fragment, type ComponentType, type ReactNode } from "react";
+import { SchoolWaiting } from "@/components/institutions/school-waiting";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { buttonStyles } from "@/components/site/button-link";
@@ -49,10 +51,13 @@ export async function SenderArtworksView({
   route,
   result,
   artworks,
+  Empty = Fragment,
 }: {
   route: SenderRoute;
   result: string | string[] | undefined;
   artworks: readonly SenderArtwork[];
+  /** Goes around the words for an empty list, which it may replace. */
+  Empty?: ComponentType<{ children: ReactNode }> | undefined;
 }) {
   const [t, custody, format] = await Promise.all([
     getTranslations("artwork"),
@@ -73,7 +78,9 @@ export async function SenderArtworksView({
         </output>
       ) : null}
       {works.length === 0 ? (
-        <p className="mt-6">{t("empty")}</p>
+        <Empty>
+          <p className="mt-6">{t("empty")}</p>
+        </Empty>
       ) : (
         <>
           {batchGroups.length > 0 ? (
@@ -264,6 +271,7 @@ export async function SenderPage({
       route={route}
       result={result}
       artworks={list.artworks}
+      Empty={route === "institution" ? SchoolWaiting : undefined}
     />
   );
 }

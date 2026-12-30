@@ -132,6 +132,8 @@ describe("the authorised person hears each decision", () => {
     const h = await createHarness();
     const { actor, institutionId } = await registeredInstitution(h);
     const staff = await signedInStaff(h);
+    // The alert to staff that the school is waiting goes first.
+    await h.drain();
     const emailsBefore = h.email.sent.length;
 
     const blank = await h.as(staff).decideInstitution({
