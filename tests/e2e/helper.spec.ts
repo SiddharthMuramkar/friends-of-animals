@@ -10,6 +10,7 @@ import {
   helperPanel,
   helpSign,
   openHelper,
+  showMeLink,
   stubHelper,
 } from "./support/helper-api";
 import { freshEmail } from "./support/mailbox";
@@ -488,10 +489,7 @@ test("points a school to entering, adding students and nothing to pay", async ({
 
   // No student is enrolled, so there are no fees: it says where they'd be.
   await askHelper(page, "Where are the fees?");
-  await helperPanel(page)
-    .getByRole("link", { name: /^Show me/ })
-    .last()
-    .click();
+  await showMeLink(page, "fees.open").click();
   const coach = page.getByRole("region", { name: "Help from Myna" });
   await expect(coach).toContainText("I can't see it on this page.", {
     timeout: 15_000,

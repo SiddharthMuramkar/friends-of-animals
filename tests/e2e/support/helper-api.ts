@@ -1,5 +1,6 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
+import helperWords from "../../../messages/en-IN/helper.json" with { type: "json" };
 import type { GuideTargetId } from "../../../src/lib/guide-targets";
 import {
   HELPER_API,
@@ -156,13 +157,22 @@ export async function askHelper(page: Page, question: string) {
   return panel;
 }
 
-/** Presses the newest "Show me" and checks the ring is round the right control. */
+/**
+ * The newest "Show me" for a control. An earlier answer's stays on screen
+ * while the next one is on its way, so it has to be asked for by its own name.
+ */
+export function showMeLink(page: Page, target: GuideTargetId) {
+  const [group, name] = target.split(".") as [string, string];
+  const words: Record<string, Record<string, string>> = helperWords.helper.show;
+  return helperPanel(page)
+    .getByRole("link", { name: words[group]![name]! })
+    .last();
+}
+
+/** Presses a "Show me" and checks the ring is round the right control. */
 export async function follow(page: Page, target: GuideTargetId, words: string) {
   const panel = helperPanel(page);
-  await panel
-    .getByRole("link", { name: /^Show me/ })
-    .last()
-    .click();
+  await showMeLink(page, target).click();
   await expect(panel).toBeHidden();
   const coach = page.getByRole("region", { name: "Help from Myna" });
   await expect(coach).toContainText(words, { timeout: 30_000 });
