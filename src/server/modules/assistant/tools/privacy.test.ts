@@ -108,6 +108,17 @@ async function world(h: Harness) {
 type World = Awaited<ReturnType<typeof world>>;
 
 /** Everything about a person that no tool may repeat. */
+/**
+ * What the model was told about this person. The guide before it is the
+ * same public text for everyone, with sample dates of its own.
+ */
+const afterTheGuide = (prompt: string) =>
+  JSON.stringify(
+    (JSON.parse(prompt) as { role: string }[]).filter(
+      ({ role }) => role !== "system"
+    )
+  );
+
 async function secretsOf(h: Harness, { school, other, family, ngo }: World) {
   const [people, profiles, registrations, entries] = await Promise.all([
     h.db.select({ email: user.email, id: user.id }).from(user),
@@ -224,7 +235,7 @@ describe("what the model is told", () => {
       }
       told[who] = h.assistantModel.calls
         .splice(0)
-        .map(({ prompt }) => prompt)
+        .map(({ prompt }) => afterTheGuide(prompt))
         .join("\n");
       expect(
         secrets.filter((secret) => told[who]?.includes(secret)),

@@ -65,11 +65,12 @@ const NUMBER = /\+?\p{Nd}(?:[\s().-]{0,2}\p{Nd}){8,}/gu;
 /**
  * A short number someone is told to ring, such as 1962, in English, Hindi
  * or Hinglish. Only beside such words: years, fees and counts are as short.
+ * Not the start of a longer number, which NUMBER has already looked at.
  */
 const RING_THEN_NUMBER =
-  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?!\p{Nd})/giu;
+  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?![\s().-]{0,2}\p{Nd})/giu;
 const NUMBER_THEN_RING =
-  /(?<!\p{Nd})(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
+  /(?<!\p{Nd}[\s().-]{0,2})(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
 
 /**
  * `text` without links, and without the emails, UPI addresses and phone

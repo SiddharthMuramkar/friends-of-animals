@@ -44,7 +44,10 @@ describe("readReply", () => {
       "Write to hello@foa.example.test or call 022-2345 6789. In danger, call 112. It closes on 20 February 2027 at 6:00 pm and costs ₹1,50,000.";
     expect(
       read(written, {
-        known: ["Contact: Hello@foa.example.test, +91 22 2345 6789"],
+        known: [
+          "Contact: Hello@foa.example.test, +91 22 2345 6789",
+          "In danger: 112",
+        ],
       }).text
     ).toBe(written);
   });

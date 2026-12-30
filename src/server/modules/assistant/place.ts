@@ -33,10 +33,12 @@ const NAV_LABELS: Readonly<Record<string, string>> = messages.nav.links;
  * from our own lists: never one with a blank, a query or a stray word.
  */
 export function pageLabel(href: string): string | null {
-  const section = HELP_GUIDE.find(({ route }) => route === href);
-  if (section && !href.includes("[")) return section.title;
+  if (href.includes("[")) return null;
   const route = Object.values(ROUTES).find(({ path }) => path === href);
-  return route && !href.includes("[") && !("nonProduction" in route)
-    ? (NAV_LABELS[route.id] ?? null)
-    : null;
+  // The name the menu uses, so the card and the page agree.
+  const name =
+    route && !("nonProduction" in route) ? NAV_LABELS[route.id] : undefined;
+  return (
+    name ?? HELP_GUIDE.find((section) => section.route === href)?.title ?? null
+  );
 }
