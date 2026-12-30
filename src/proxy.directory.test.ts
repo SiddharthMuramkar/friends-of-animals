@@ -70,11 +70,11 @@ describe("proxy: directory listings", () => {
     ).toBeNull();
   });
 
-  it("sends a visitor without a session from the register form to sign in", async () => {
+  it("sends a visitor without a session from the register form to create an account, and back", async () => {
     const { listings, proxy } = proxyOverListings();
     const response = await proxy(request("/ngos/register"));
     expect(response.headers.get("location")).toBe(
-      "https://foa.example.test/sign-in"
+      "https://foa.example.test/sign-up?next=%2Fngos%2Fregister"
     );
     expect(listings.asked).toEqual([]);
   });
