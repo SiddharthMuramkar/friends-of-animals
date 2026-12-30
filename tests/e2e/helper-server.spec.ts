@@ -150,11 +150,7 @@ test("answers the quick questions from the site's own records", async ({
   await signIn(page, request, await seedAccount({ name: "Asha", grants: [] }));
   const panel = await openHelper(page);
 
-  await askQuick(
-    page,
-    "What should I do next?",
-    "Your next step: Register your school"
-  );
+  await askQuick(page, "What should I do next?", "Register your school");
   await askQuick(
     page,
     "Which dates should I know?",
