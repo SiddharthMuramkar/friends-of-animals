@@ -8,7 +8,8 @@ import { topicOf, type Topic } from "./domain/topics";
 import { withoutStrangeContacts, type LeftOut } from "./domain/untrusted";
 import { pageLabel } from "./place";
 
-const MARK = /\[(page|source|topic):\s*([^\]\n]{1,200})\]/g;
+/** A page may be named by its template, with a blank such as [ref] in it. */
+const MARK = /\[(page|source|topic):\s*((?:[^[\]\n]|\[[^[\]\n]*\]){1,200})\]/g;
 
 /** Far longer than any good answer. */
 const TEXT_LIMIT = 6000;

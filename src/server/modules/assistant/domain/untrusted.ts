@@ -60,17 +60,21 @@ const LINK =
   /\b(?:https?:\/\/|www\.)\S+|(?<![\w@.])(?:[a-z0-9-]+\.)+(?:com|org|net|in|co|gov|edu|info|xyz|io|me|shop|online|site|app|link|ly|page|club)\b(?:\/\S*)?/gi;
 /** An email or a UPI address. */
 const ADDRESS = /[\w.+-]+@[\w.-]*\w/g;
-/** Nine digits or more, in groups: a phone number, never a date. */
-const NUMBER = /\+?\p{Nd}(?:[\s().-]{0,2}\p{Nd}){8,}/gu;
+/**
+ * Nine digits or more, in groups and on one line: a phone number. Never a
+ * date, even when a digit follows it.
+ */
+const NUMBER =
+  /(?!\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}(?!\p{Nd}))\+?\p{Nd}(?:[^\S\n]?[().-]?[^\S\n]?\p{Nd}){8,}/gu;
 /**
  * A short number someone is told to ring, such as 1962, in English, Hindi
  * or Hinglish. Only beside such words: years, fees and counts are as short.
  * Not the start of a longer number, which NUMBER has already looked at.
  */
 const RING_THEN_NUMBER =
-  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?![\s().-]{0,2}\p{Nd})/giu;
+  /((?:\b(?:call|dial|ring|phone|helpline)\b|कॉल|फ़ोन|फोन|डायल|हेल्पलाइन)[\s:–-]*(?:(?:on|at|the|is|number|no\.?|helpline|नंबर|करें|करो|पर)[\s:–-]*){0,3})(\p{Nd}{3,8})(?![^\S\n]?[().-]?[^\S\n]?\p{Nd})/giu;
 const NUMBER_THEN_RING =
-  /(?<!\p{Nd}[\s().-]{0,2})(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
+  /(?<!\p{Nd}[^\S\n]?[().-]?[^\S\n]?)(\p{Nd}{3,8})(\s*(?:par|pe|ko|पर|को)\s*(?:call|phone|dial|ring|कॉल|फ़ोन|फोन|डायल))/giu;
 
 /**
  * `text` without links, and without the emails, UPI addresses and phone

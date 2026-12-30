@@ -258,6 +258,7 @@ export async function collectSubjectData(
   if (scope.userIds.length > 0) {
     for (const { table, column } of REFERENCE_COLUMNS) {
       const pgTable = TABLES_BY_NAME.get(table)!;
+      if (!newTables && NEW_PERSONAL_TABLES.has(pgTable)) continue;
       const rows = (await db
         .select({ id: columnNamed(pgTable, "id") })
         .from(pgTable)

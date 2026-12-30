@@ -22,8 +22,7 @@ describe("readReply", () => {
       { kind: "page", href: "/schools", label: messages.nav.links.schools },
       { kind: "page", href: "/institution/registrations/A-1", label: "S" },
     ]);
-    expect(text).not.toContain("https://");
-    expect(text.startsWith("Do this.")).toBe(true);
+    expect(text).toBe("Do this.");
   });
 
   it.each([

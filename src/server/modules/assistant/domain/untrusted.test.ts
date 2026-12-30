@@ -65,6 +65,9 @@ describe("withoutStrangeContacts, for the short numbers people ring", () => {
     "The district had 1520 schools in 2026.",
     "The fee is ₹150 for 1200 students. Phone the office on Monday.",
     "Call 2 friends to help.",
+    "Call 112.\n1. Stay back.",
+    "Write 01/06/2017 or 2017-06-01.\n4. Save it.",
+    "Write 2017-06-01 4 times.",
   ])("keeps %j", (text) => {
     expect(shown(text)).toBe(text);
   });
