@@ -242,12 +242,16 @@ async function Students({
         </p>
         {enrolment === "open" ? (
           <div className="flex flex-wrap gap-3">
-            <ButtonLink href={newStudentPath(list.reference, institutionId)}>
+            <ButtonLink
+              href={newStudentPath(list.reference, institutionId)}
+              data-guide="student.add"
+            >
               {t("add")}
             </ButtonLink>
             <ButtonLink
               href={studentImportPath(list.reference, institutionId)}
               variant="secondary"
+              data-guide="student.import"
             >
               {importWords("dashboardLink")}
             </ButtonLink>
@@ -377,6 +381,7 @@ async function Fees({
         // document.
         <a
           href={payHref}
+          data-guide="fees.open"
           className={cn(buttonStyles({ variant: "primary" }), "mt-5")}
         >
           {payWords("link", { count: summary.unpaid })}

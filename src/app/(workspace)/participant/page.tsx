@@ -349,6 +349,7 @@ async function RegistrationCard({
                   : newEntryPath(registration.registrationId)
               }
               variant="secondary"
+              data-guide={entryCode ? undefined : "entry.choose"}
             >
               {entryCode
                 ? te("viewEntry", { code: entryCode })

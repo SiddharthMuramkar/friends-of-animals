@@ -262,7 +262,11 @@ export function RegistrationForm({
       </fieldset>
 
       <div>
-        <SubmitButton size="lg" pendingLabel={labels.submitting}>
+        <SubmitButton
+          size="lg"
+          pendingLabel={labels.submitting}
+          guide="school.send"
+        >
           {labels.submit}
         </SubmitButton>
       </div>

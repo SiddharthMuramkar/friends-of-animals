@@ -177,6 +177,7 @@ export async function SearchForm({
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-5">
           <TextField
             id="search-pin"
+            data-guide="ngo.search"
             name="pin"
             label={t("form.pin")}
             hint={t("form.pinHint")}

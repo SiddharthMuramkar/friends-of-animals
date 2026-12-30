@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Illustration } from "@/components/art/illustration";
 import { as, currentActor } from "@/server/app";
 import { hasSessionCookie } from "@/server/identity/session-cookie";
 
@@ -28,7 +29,12 @@ async function HelperForSession() {
   const access = await loadAssistantAccess();
   if (access === "off") return null;
   if (access === "staff" && !(await isStaff())) return null;
-  return <HelperMount />;
+  // Drawn here, so the browser never loads the art registry.
+  return (
+    <HelperMount
+      bird={<Illustration id="sticker-common-myna" sizes="4rem" decorative />}
+    />
+  );
 }
 
 export function HelperSlot() {

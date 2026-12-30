@@ -238,7 +238,11 @@ export default async function Page() {
           lead={t("contact.body")}
         />
         <div className="mt-8 flex flex-wrap items-center gap-4">
-          <ButtonLink href={APP_ROUTES.institutionRegister} size="lg">
+          <ButtonLink
+            href={APP_ROUTES.institutionRegister}
+            size="lg"
+            data-guide="school.register"
+          >
             {t("contact.registerCta")}
           </ButtonLink>
           <ButtonLink href={ROUTES.contact.path} variant="secondary" size="lg">
