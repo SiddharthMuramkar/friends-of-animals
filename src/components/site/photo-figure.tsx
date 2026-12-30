@@ -42,6 +42,8 @@ export type PhotoProps = {
    * edge. Keep it to 5 words.
    */
   captionNote?: keyof typeof NOTE;
+  /** Something on the photo's edge, inside the tilted figure; it places itself. */
+  topper?: ReactNode;
   /** Classes for the image, e.g. "aspect-4/5" to crop with object-cover. */
   className?: string;
   /** Classes for the outer figure (width, margins). */
@@ -68,6 +70,7 @@ export function PhotoFigure({
   frameCorner = "top-left",
   caption,
   captionNote,
+  topper,
   figureClassName,
   image,
 }: PhotoProps & { image: ReactNode }) {
@@ -85,6 +88,7 @@ export function PhotoFigure({
           />
         ) : null}
         {image}
+        {topper}
       </div>
       {caption ? (
         <figcaption

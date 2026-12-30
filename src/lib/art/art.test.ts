@@ -111,6 +111,10 @@ describe("art.json (site illustrations)", () => {
       "living-cat": 96, // footer, sm:w-24
       "living-dog": 120, // home hero, w-30
       "living-sparrow": 224, // /awareness, sm:w-56
+      "living-cat-lick": 96, // over living-cat
+      "living-kitten-peek": 96, // home hero photo, sm:w-[96px]
+      "living-puppy-bow": 112, // home competitions, sm:w-[112px]
+      "living-myna-poses": 64, // the helper
     };
     for (const a of art) {
       const folder = a.file.split("/")[0];
@@ -129,5 +133,28 @@ describe("art.json (site illustrations)", () => {
         expect(a.bytes, a.id).toBeLessThanOrEqual(20_000);
       }
     }
+  });
+
+  it("knows which part repeats in every strip that plays by itself", () => {
+    const entry = rawArt.find((a) => a.id === "living-cat");
+    const parse = (repeatFrom: number) =>
+      artSchema.safeParse({ ...entry, frames: 10, repeatFrom }).success;
+    expect(parse(4)).toBe(true);
+    expect(parse(9)).toBe(false);
+    for (const a of art) {
+      if (
+        ["living-cat-lick", "living-kitten-peek", "living-puppy-bow"].includes(
+          a.id
+        )
+      )
+        expect(a.repeatFrom, a.id).toBeDefined();
+    }
+  });
+
+  it("draws the cat's lick on exactly the footer cat's frame", () => {
+    const cat = art.find((a) => a.id === "living-cat");
+    const lick = art.find((a: { id: string }) => a.id === "living-cat-lick");
+    if (lick)
+      expect([lick.width, lick.height]).toEqual([cat?.width, cat?.height]);
   });
 });

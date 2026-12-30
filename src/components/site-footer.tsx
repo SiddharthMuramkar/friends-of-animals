@@ -5,6 +5,7 @@ import { LivingIllustration } from "@/components/art/living-illustration";
 import { Logo } from "@/components/logo";
 import { SiteLink } from "@/components/site/site-link";
 import { TileDivider } from "@/components/site/tile";
+import { siteArtIfMade } from "@/lib/art";
 import {
   FOOTER_COLUMNS,
   FOOTER_UTILITY_GROUPS,
@@ -107,12 +108,13 @@ export async function SiteFooter() {
             wrapper hides it: a display utility on the drawing itself would
             lose to its own display: block. It stays away from /safeguarding
             too (globals.css, data-footer-cat): no play beside the
-            helplines. */}
+            helplines. Once awake she licks her paw, when that is drawn. */}
         <div className="relative mt-12">
           <div data-footer-cat className="sm:hidden lg:block">
             <LivingIllustration
               id="living-cat"
               trigger="arrive"
+              encore={siteArtIfMade("living-cat-lick")}
               className="pointer-events-none absolute right-1 bottom-1/2 w-[80px] translate-y-[3px] sm:right-4 sm:w-[96px]"
             />
           </div>

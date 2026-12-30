@@ -26,6 +26,8 @@ import sharp, { type Sharp } from "sharp";
 
 import {
   type Rgba,
+  canvasPlace,
+  CANVAS,
   chromaKey,
   colourTransfer,
   dieCut,
@@ -33,14 +35,16 @@ import {
   fromRgba,
   keepCellSubject,
   keepMainSubject,
+  onlyInside,
   pickByMotion,
   provenanceXmp,
   removeFlatBackground,
+  toCanvas,
   toRgba,
 } from "./lib";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const STAGING = path.join(ROOT, ".art-staging");
+const STAGING = process.env.ART_STAGING ?? path.join(ROOT, ".art-staging");
 const OUT = process.env.ART_OUT ?? path.join(ROOT, "src/assets/site-art");
 const REGISTRY = path.join(OUT, "art.json");
 
@@ -73,9 +77,14 @@ type Source =
        * end keyframe's.
        */
       pick?: number[];
+    }
+  | {
+      /** Drawings of one animal in different poses, one frame each, in order. */
+      type: "poses";
+      paths: string[];
     };
 
-type Meta = Record<string, unknown> & { model: string };
+type Meta = Record<string, unknown> & { tool: string; model: string };
 
 type Entry = {
   id: string;
@@ -97,6 +106,16 @@ type Entry = {
    * down onto the strip's bottom edge, so the animal never hovers above it.
    */
   ground?: boolean;
+  /**
+   * A living illustration that lies exactly over the last frame of this one,
+   * and starts and ends on it: its video starts from that frame (toCanvas).
+   * `moving` is the part that moves, as [x, y, width, height] in fractions of
+   * the frame; the rest keeps the pixels of the drawing underneath.
+   */
+  over?: string;
+  moving?: [number, number, number, number];
+  /** For a strip that plays by itself: see repeatFrom in src/lib/art/art.ts. */
+  repeatFrom?: number;
   /** Long edge of the output (of one frame, for a living illustration). */
   maxEdge: number;
   quality?: number;
@@ -231,7 +250,8 @@ type Box = { left: number; top: number; width: number; height: number };
  */
 async function loadSource(entry: Entry): Promise<{ img: Sharp; cell?: Box }> {
   const src = entry.source;
-  if (src.type === "video") throw new Error("video handled separately");
+  if (src.type === "video" || src.type === "poses")
+    throw new Error("a strip is handled separately");
   const file = path.join(STAGING, src.path);
   const meta = await sharp(file).metadata();
   const W = meta.width!;
@@ -279,7 +299,7 @@ async function encode(
   alpha: boolean
 ): Promise<Buffer> {
   return img
-    .withXmp(provenanceXmp(entry.meta.model))
+    .withXmp(provenanceXmp(entry.meta.tool, entry.meta.model))
     .webp({
       quality: entry.quality ?? (alpha ? 86 : 82),
       alphaQuality: 95,
@@ -287,6 +307,22 @@ async function encode(
       smartSubsample: true,
     })
     .toBuffer();
+}
+
+/** The entry's die-cut edge, if it has one, around a drawing at its final size. */
+async function addEdge(entry: Entry, img: Rgba): Promise<Rgba> {
+  if (!entry.dieCut) return img;
+  const cut = await dieCut(img, entry.dieCut, entry.dieCutOpen ?? 0);
+  if (!entry.openBottom) return cut;
+  // dieCut pads every side alike: drop the bottom padding (the border drawn
+  // under the flat cut) so the subject ends flush at the bottom.
+  const pad = (cut.width - img.width) / 2;
+  return cropRgba(cut, {
+    left: 0,
+    top: 0,
+    width: cut.width,
+    height: cut.height - pad,
+  });
 }
 
 async function buildStill(entry: Entry) {
@@ -313,22 +349,7 @@ async function buildStill(entry: Entry) {
       kernel: "lanczos3",
     }
   );
-  if (entry.dieCut) {
-    const before = await toRgba(out);
-    let cut = await dieCut(before, entry.dieCut, entry.dieCutOpen ?? 0);
-    if (entry.openBottom) {
-      // dieCut pads every side alike: drop the bottom padding (the border
-      // drawn under the flat cut) so the subject ends flush at the bottom.
-      const pad = (cut.width - before.width) / 2;
-      cut = await cropRgba(cut, {
-        left: 0,
-        top: 0,
-        width: cut.width,
-        height: cut.height - pad,
-      });
-    }
-    out = fromRgba(cut);
-  }
+  if (entry.dieCut) out = fromRgba(await addEdge(entry, await toRgba(out)));
   const hasAlpha = Boolean(entry.removeBackground || entry.dieCut);
   if (!hasAlpha) out = out.removeAlpha();
   const buf = await encode(out, entry, hasAlpha);
@@ -336,9 +357,40 @@ async function buildStill(entry: Entry) {
   return { buf, width: width!, height: height!, frames: null as number | null };
 }
 
-async function buildLiving(entry: Entry) {
-  const src = entry.source;
-  if (src.type !== "video") throw new Error("not a video");
+/** Every registered piece by id, with the ones just built. */
+const byId = new Map<string, Record<string, unknown>>(
+  (() => {
+    try {
+      const all: Record<string, unknown>[] = JSON.parse(
+        readFileSync(REGISTRY, "utf8")
+      );
+      return all.map((e) => [e.id as string, e] as const);
+    } catch {
+      return [];
+    }
+  })()
+);
+
+/** The last frame of a living illustration: the one it rests on. */
+async function lastFrame(id: string): Promise<Rgba> {
+  const e = byId.get(id);
+  if (!e?.frames) throw new Error(`${id} is not a living illustration`);
+  const [width, height] = [Number(e.width), Number(e.height)];
+  return toRgba(
+    sharp(path.join(OUT, String(e.file))).extract({
+      left: width * (Number(e.frames) - 1),
+      top: 0,
+      width,
+      height,
+    })
+  );
+}
+
+/** The frames a video gives the strip, green keyed, at the video's own size. */
+async function videoFrames(
+  entry: Entry,
+  src: Extract<Source, { type: "video" }>
+): Promise<Rgba[]> {
   const tmp = mkdtempSync(path.join(tmpdir(), "foa-living-"));
   try {
     const video = path.join(STAGING, src.path);
@@ -358,14 +410,17 @@ async function buildLiving(entry: Entry) {
     const { width: vw, height: vh } = await sharp(files[0]!).metadata();
     // The crisp keyframes stand in for the video's own first and last
     // frames: the strip rests on its last frame, so that one must be sharp.
-    const keyframe = (p: string) =>
+    const keyframe = (p: string | Buffer) =>
       toRgba(
-        sharp(path.join(STAGING, p))
+        sharp(typeof p === "string" ? path.join(STAGING, p) : p)
           .flatten({ background: "#00FF00" })
           .resize(vw, vh, { kernel: "lanczos3" })
       );
     const raw: Rgba[] = await Promise.all(files.map((f) => toRgba(f)));
-    if (src.start) raw[0] = await keyframe(src.start);
+    const start = entry.over
+      ? await toCanvas(await lastFrame(entry.over))
+      : src.start;
+    if (start) raw[0] = await keyframe(start);
     if (src.end) raw[raw.length - 1] = await keyframe(src.end);
     const skip = new Set(
       (src.skip ?? []).flatMap(([a, b]) =>
@@ -396,7 +451,7 @@ async function buildLiving(entry: Entry) {
     }
     const usable = raw.flatMap((f, i) => (skip.has(i) ? [] : [{ f, i }]));
     let all = usable.map(({ f }) => chromaKey(f));
-    if (src.start) {
+    if (start) {
       // The video drifts paler than its keyframe: measure that on its
       // first frames and correct every video frame alike.
       const fix = colourTransfer(all[Math.min(3, all.length - 1)]!, all[0]!);
@@ -422,69 +477,148 @@ async function buildLiving(entry: Entry) {
     console.log(
       `  ${entry.id}: video frames ${chosen.map((k) => usable[k]!.i).join(",")}`
     );
-    // Clear specks, then one crop for every frame (the union of their
-    // subjects) keeps the strip steady.
-    const keyed = chosen.map((k) => keepMainSubject(all[k]!, 0.02).img);
-    const boxes = keyed.map((k) => alphaBox(k, 40, 4));
-    const left = Math.min(...boxes.map((b) => b.left));
-    const top = Math.min(...boxes.map((b) => b.top));
-    const right = Math.max(...boxes.map((b) => b.left + b.width));
-    const bottom = Math.max(...boxes.map((b) => b.top + b.height));
-    // On a line (entry.ground), each frame is cut upwards from its own
-    // subject's bottom instead, as tall as the tallest subject.
-    const box = {
-      left,
-      top,
-      width: right - left,
-      height: entry.ground
-        ? Math.max(...boxes.map((b) => b.height))
-        : bottom - top,
-    };
-    const scale = Math.min(1, entry.maxEdge / Math.max(box.width, box.height));
-    const fw = Math.round(box.width * scale);
-    const fh = Math.round(box.height * scale);
-    const edge = entry.dieCut ?? 0;
-    const frames = await Promise.all(
-      keyed.map(async (k, i) => {
-        const b = boxes[i]!;
-        const cut = entry.ground
-          ? await cropUp(k, box.left, box.width, b.top + b.height, box.height)
-          : await cropRgba(k, box);
-        const small = await toRgba(
-          fromRgba(cut).resize(fw, fh, { kernel: "lanczos3" })
-        );
-        const framed = edge
-          ? await dieCut(small, edge, entry.dieCutOpen ?? 0)
-          : small;
-        return fromRgba(framed).png().toBuffer();
-      })
-    );
-    const pad = edge ? Math.ceil(edge * 1.6) + 2 : 0;
-    const cw = fw + pad * 2;
-    const chh = fh + pad * 2;
-    const strip = sharp({
-      create: {
-        width: cw * frames.length,
-        height: chh,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    }).composite(frames.map((input, i) => ({ input, left: i * cw, top: 0 })));
-    const buf = await encode(sharp(await strip.png().toBuffer()), entry, true);
-    return { buf, width: cw, height: chh, frames: frames.length };
+    return chosen.map((k) => all[k]!);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 }
 
-const registry: Record<string, unknown>[] = (() => {
-  try {
-    return JSON.parse(readFileSync(REGISTRY, "utf8"));
-  } catch {
-    return [];
-  }
-})();
-const byId = new Map(registry.map((e) => [e.id as string, e]));
+/** The poses' own drawings, keyed: on green, or already on nothing. */
+async function poseFrames(
+  src: Extract<Source, { type: "poses" }>
+): Promise<Rgba[]> {
+  const all = await Promise.all(
+    src.paths.map(async (p) => {
+      const img = await toRgba(path.join(STAGING, p));
+      return hasTransparency(img) ? img : chromaKey(img);
+    })
+  );
+  if (new Set(all.map((f) => `${f.width}x${f.height}`)).size > 1)
+    throw new Error("poses must be the same size, or they would jump");
+  return all;
+}
+
+/**
+ * Cuts the frames to one shared box (the union of their subjects, which keeps
+ * the strip steady), resizes them and gives them their die-cut edge.
+ */
+async function cropFrames(entry: Entry, keyed: Rgba[]): Promise<Rgba[]> {
+  const boxes = keyed.map((k) => alphaBox(k, 40, 4));
+  const left = Math.min(...boxes.map((b) => b.left));
+  const top = Math.min(...boxes.map((b) => b.top));
+  const right = Math.max(...boxes.map((b) => b.left + b.width));
+  const bottom = Math.max(...boxes.map((b) => b.top + b.height));
+  // On a line (entry.ground), each frame is cut upwards from its own
+  // subject's bottom instead, as tall as the tallest subject.
+  const box = {
+    left,
+    top,
+    width: right - left,
+    height: entry.ground
+      ? Math.max(...boxes.map((b) => b.height))
+      : bottom - top,
+  };
+  const scale = Math.min(1, entry.maxEdge / Math.max(box.width, box.height));
+  const fw = Math.round(box.width * scale);
+  const fh = Math.round(box.height * scale);
+  return Promise.all(
+    keyed.map(async (k, i) => {
+      const b = boxes[i]!;
+      const cut = entry.ground
+        ? await cropUp(k, box.left, box.width, b.top + b.height, box.height)
+        : await cropRgba(k, box);
+      const small = await toRgba(
+        fromRgba(cut).resize(fw, fh, { kernel: "lanczos3" })
+      );
+      return addEdge(entry, small);
+    })
+  );
+}
+
+/**
+ * Cuts the frames back to the place of the drawing they lie over, and keeps
+ * that drawing's own pixels wherever nothing should move. The first frame is
+ * the drawing itself.
+ */
+async function overFrames(
+  entry: Entry,
+  over: string,
+  keyed: Rgba[]
+): Promise<Rgba[]> {
+  const base = await lastFrame(over);
+  const { width, height } = base;
+  const place = canvasPlace(base);
+  const [mx, my, mw, mh] = entry.moving ?? [0, 0, 1, 1];
+  const moving = {
+    left: Math.round(mx * width),
+    top: Math.round(my * height),
+    width: Math.round(mw * width),
+    height: Math.round(mh * height),
+  };
+  return Promise.all(
+    keyed.map(async (k, i) => {
+      if (i === 0) return base;
+      const per = k.width / CANVAS;
+      const cut = fromRgba(k).extract({
+        left: Math.round(place.left * per),
+        top: Math.round(place.top * per),
+        width: Math.round(width * place.scale * per),
+        height: Math.round(height * place.scale * per),
+      });
+      const small = await toRgba(
+        cut.resize(width, height, { fit: "fill", kernel: "lanczos3" })
+      );
+      const edge = entry.dieCut ?? 0;
+      const pad = edge ? Math.ceil(edge * 1.6) + 2 : 0;
+      const framed = await cropRgba(
+        edge ? await dieCut(small, edge, entry.dieCutOpen ?? 0) : small,
+        { left: pad, top: pad, width, height }
+      );
+      const { img, seam } = onlyInside(base, framed, moving);
+      // Two drawings of one animal differ by about 5; a cat that has
+      // shifted or changed colour differs by far more.
+      if (seam > 12)
+        console.warn(
+          `  ${entry.id}: frame ${i} doesn't meet ${over} (${seam.toFixed(0)})`
+        );
+      return img;
+    })
+  );
+}
+
+async function buildLiving(entry: Entry) {
+  const src = entry.source;
+  if (src.type !== "video" && src.type !== "poses")
+    throw new Error("a living illustration needs a video or poses");
+  const taken =
+    src.type === "video"
+      ? await videoFrames(entry, src)
+      : await poseFrames(src);
+  // Clear specks.
+  const keyed = taken.map((f) => keepMainSubject(f, 0.02).img);
+  const frames = entry.over
+    ? await overFrames(entry, entry.over, keyed)
+    : await cropFrames(entry, keyed);
+  const { width, height } = frames[0]!;
+  const strip = sharp({
+    create: {
+      width: width * frames.length,
+      height,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  }).composite(
+    await Promise.all(
+      frames.map(async (f, i) => ({
+        input: await fromRgba(f).png().toBuffer(),
+        left: i * width,
+        top: 0,
+      }))
+    )
+  );
+  const buf = await encode(sharp(await strip.png().toBuffer()), entry, true);
+  return { buf, width, height, frames: frames.length };
+}
 
 for (const entry of manifest) {
   if (only.size && !only.has(entry.id)) continue;
@@ -503,6 +637,7 @@ for (const entry of manifest) {
     width: built.width,
     height: built.height,
     frames: built.frames,
+    ...(entry.repeatFrom && { repeatFrom: entry.repeatFrom }),
     bytes: built.buf.length,
     sha256: sha256(built.buf),
   });
