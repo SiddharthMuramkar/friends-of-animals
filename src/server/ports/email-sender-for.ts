@@ -82,6 +82,7 @@ export const DIRECT_CONTEST_EMAIL_TEMPLATES: ReadonlySet<string> = new Set([
   "registration.principal_notice",
   "registration.coordinator_notice",
   "institution.coordinator_invitation",
+  "approvals.waiting",
   "judging.invitation",
   "guardian.verification_code",
   "guardian.guardian_request",

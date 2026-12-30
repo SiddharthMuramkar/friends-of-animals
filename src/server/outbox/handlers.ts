@@ -56,6 +56,7 @@ import { sendFamilyAdvancement } from "../modules/judging/advancement-messages";
 import { sendCoordinatorInvitation } from "../modules/institutions/coordinators/invitation-message";
 import type { AppEnv } from "../../lib/site";
 import { deliverConsentLink } from "../modules/consent-links/delivery";
+import { alertApprovers } from "../modules/notifications/approval-alert";
 import { dispatchEvent } from "../modules/notifications/dispatch";
 import type { FileProcessingConfig } from "../modules/files/domain/capabilities";
 import { uploadKeyFor } from "../modules/files/domain/storage-key";
@@ -334,6 +335,7 @@ export const HANDLERS: Handlers = {
   "judging.send_family_advancement": sendFamilyAdvancement,
   "institutions.send_coordinator_invitation": (deps, { payload }) =>
     sendCoordinatorInvitation(deps, payload),
+  "approvals.alert_staff": alertApprovers,
   // Emails a contact message's sender their reference.
   "contact.send_acknowledgement": sendContactAcknowledgement,
   "cms.publish_post_image": (deps, { payload }) =>

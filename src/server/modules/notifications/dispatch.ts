@@ -96,6 +96,8 @@ type InboxMessage = {
   templates: Templates;
   recipient: Pick<Recipient, "id">;
   values: Record<string, string>;
+  /** A page on this site the inbox item opens. */
+  link?: string;
 };
 
 export type Message = InboxMessage & { recipient: Recipient };
@@ -548,6 +550,7 @@ export async function deliverInApp(
       deliveryId: created.id,
       templateKey: message.route.templateKey,
       ...copy,
+      link: message.link ?? null,
       createdAt: now,
     });
   });

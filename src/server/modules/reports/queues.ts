@@ -4,6 +4,7 @@ import { authorize } from "../../access/can";
 import type { Action } from "../../access/policies";
 import {
   competition,
+  directoryListing,
   entry,
   galleryItem,
   galleryReport,
@@ -65,6 +66,26 @@ export const QUEUES = {
         ...row,
         competitionCode: null,
         href: `/admin/institutions/${row.id}`,
+      }));
+    },
+  },
+  listings_to_verify: {
+    read: "directory.review",
+    work: "directory.decide",
+    workHref: "/admin/directory?status=pending_verification",
+    async rows(ctx) {
+      const rows = await ctx.db
+        .select({
+          id: directoryListing.id,
+          code: directoryListing.name,
+          waitingSince: directoryListing.statusChangedAt,
+        })
+        .from(directoryListing)
+        .where(eq(directoryListing.status, "pending_verification"));
+      return rows.map((row) => ({
+        ...row,
+        competitionCode: null,
+        href: `/admin/directory/${row.id}`,
       }));
     },
   },
