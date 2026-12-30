@@ -1,5 +1,6 @@
 import { expect, type Page, type Route } from "@playwright/test";
 
+import type { GuideTargetId } from "../../../src/lib/guide-targets";
 import {
   HELPER_API,
   type HelperActivity,
@@ -152,4 +153,49 @@ export async function askHelper(page: Page, question: string) {
   await panel.getByRole("textbox").fill(question);
   await panel.getByRole("button", { name: "Ask Myna" }).click();
   return panel;
+}
+
+/** Presses the newest "Show me" and checks the ring is round the right control. */
+export async function follow(page: Page, target: GuideTargetId, words: string) {
+  const panel = helperPanel(page);
+  await panel
+    .getByRole("link", { name: /^Show me/ })
+    .last()
+    .click();
+  await expect(panel).toBeHidden();
+  const coach = page.getByRole("region", { name: "Help from Myna" });
+  await expect(coach).toContainText(words, { timeout: 30_000 });
+  await expect(coach.getByRole("status")).toContainText(words);
+  const control = page
+    .locator(`[data-guide="${target}"]`)
+    .filter({ visible: true })
+    .first();
+  await expect(control).toBeFocused();
+  await expect(control).toBeInViewport({ ratio: 1 });
+  const ink = page.locator("[data-helper-ink] path").first();
+  await expect
+    .poll(async () => {
+      const [ring, box] = [
+        await ink.boundingBox(),
+        await control.boundingBox(),
+      ];
+      return (
+        ring !== null &&
+        box !== null &&
+        ring.x < box.x &&
+        ring.y < box.y &&
+        ring.x + ring.width > box.x + box.width &&
+        ring.y + ring.height > box.y + box.height
+      );
+    })
+    .toBe(true);
+  // The one line is never over what it speaks of.
+  const [line, box] = [
+    (await coach.boundingBox())!,
+    (await control.boundingBox())!,
+  ];
+  expect(line.y >= box.y + box.height || line.y + line.height <= box.y).toBe(
+    true
+  );
+  return { coach, control };
 }
