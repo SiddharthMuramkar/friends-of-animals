@@ -1,3 +1,5 @@
+import type { HelplineAnimals } from "./helplines";
+
 /**
  * "If you find a hurt or scared animal" and bite first aid, based on NCDC,
  * WHO and AWBI guidance.
@@ -27,7 +29,7 @@ export const HURT_ANIMAL_GROWN_UP: readonly Step[] = [
   },
   {
     title: "Call before you act",
-    text: "Ring your saved local rescue, an animal welfare organisation or a vet. For cattle and other livestock, many states run a 1962 mobile veterinary unit; hours vary. Describe the exact location: vague calls slow rescuers down.",
+    text: "Ring your saved local rescue, an animal welfare organisation or a vet. You can also try 1962, the animal helpline. Each State runs it differently: most send a vet for farm animals only, and hours vary. Describe the exact location: vague calls slow rescuers down.",
   },
   {
     title: "If you are asked to contain a small bird or animal",
@@ -51,6 +53,61 @@ export const HURT_ANIMAL_GROWN_UP: readonly Step[] = [
   },
 ];
 
+/** The four choices on /hurt-animal, and what to do for each, in order. */
+export const HURT_ANIMAL_KINDS = [
+  {
+    id: "dog-cat",
+    /** Which helplines come for it (./helplines.ts). */
+    helplines: "any",
+    steps: [
+      "Stay a few steps back. A dog or cat in pain may bite, even a gentle one.",
+      "Look from there. Can it stand? Is it bleeding? Is it breathing hard? The vet will ask.",
+      "Call a vet, a rescue group or the number below. Say exactly where you are: a shop, a bus stop, a street name.",
+      "If it is safe, stay nearby until help comes. Keep people and other dogs away.",
+      "Don’t give food, water or medicine. Our painkillers can kill a dog or cat.",
+      "Is a dog snapping at nothing, dribbling or staggering? Keep everyone far away and tell your city or town office. It may have rabies.",
+    ],
+  },
+  {
+    id: "bird",
+    helplines: "any",
+    steps: [
+      "Is it a big bird with a hooked beak, like a kite, eagle or owl? Don’t touch it. Call the Forest Department.",
+      "For a small bird, a grown-up can lay a light cloth over it and lift it gently into a cardboard box with small air holes.",
+      "Keep the box warm, dark and quiet. Don’t give food or water.",
+      "Caught in kite string? Never pull. Let a trained person cut it free.",
+      "A baby bird with feathers, hopping on the ground, is usually fine. Its parents are near. Leave it, and keep cats and dogs away.",
+      "Several dead or sick birds together? Don’t touch them. Tell the government animal hospital.",
+    ],
+  },
+  {
+    id: "farm",
+    helplines: "farm",
+    steps: [
+      "Stay away from its head and back legs. A cow or buffalo in pain can push or kick hard.",
+      "Is it on the road? Don’t stand in the traffic. If cars may hit it, call 112.",
+      "Call 1962. Say what kind of animal it is, what is wrong, and exactly where.",
+      "Look for the owner. The vet will want to talk to them.",
+      "Don’t pull it, lift it or tie it. Don’t give anything unless the vet tells you to.",
+    ],
+  },
+  {
+    id: "wild",
+    helplines: "wild",
+    steps: [
+      "Stay well back, and keep other people back. Don’t chase it, crowd it or take photos up close.",
+      "A snake? Never try to catch or kill it. Keep children and pets indoors, and watch from far away where it goes.",
+      "Call your State’s Forest Department. Trained people come for wild animals.",
+      "No number for your State below? Ask the nearest police station for the Forest Department’s number. If a person is in danger, call 112.",
+      "Don’t feed it, and never keep it. By law, you must tell the Forest Department or the police if you have a wild animal with you.",
+    ],
+  },
+] as const satisfies readonly {
+  id: string;
+  helplines: HelplineAnimals;
+  steps: readonly string[];
+}[];
+
 /** NCDC National Guidelines for Rabies Prophylaxis (2019) and WHO. */
 export const BITE_FIRST_AID: readonly Step[] = [
   {
@@ -71,11 +128,20 @@ export const BITE_FIRST_AID: readonly Step[] = [
   },
 ];
 
-/** AWBI does not run a rescue helpline, and there is no national animal number. */
+/**
+ * AWBI does not run a rescue helpline. The telecom department gave 1962 to
+ * every State and Union Territory for "animals in distress" (2016), but each
+ * runs it its own way, and most for livestock only; the numbers we have
+ * checked are in ./helplines.ts.
+ */
 export const SAVE_A_NUMBER_SOURCES: readonly Source[] = [
   {
     label: "AWBI, list of recognised animal welfare organisations",
     url: "https://www.awbi.gov.in/view/index/list-of-awo",
+  },
+  {
+    label: "Animal husbandry ministry and telecom department on 1962, 2022",
+    url: "https://megahvt.gov.in/notification/1962_AnimalInDistress.pdf",
   },
   {
     label: "Kerala AHD, 1962 call centre and mobile veterinary unit",
@@ -105,8 +171,16 @@ export const RESCUE_SOURCES: readonly Source[] = [
     label: "PIB, steps taken to strengthen rabies treatment, 19 Aug 2025",
     url: "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2157880",
   },
+  {
+    label: "FDA, Get the facts about pain relievers for pets",
+    url: "https://www.fda.gov/animal-veterinary/animal-health-literacy/get-facts-about-pain-relievers-pets",
+  },
+  {
+    label: "Wild Life (Protection) Act, 1972, s.39",
+    url: "https://forest.odisha.gov.in/sites/default/files/2020-01/6TWA_1972.pdf",
+  },
   ...SAVE_A_NUMBER_SOURCES,
 ];
 
 export const PCA_ACT_URL =
-  "https://indiacode.nic.in/bitstream/123456789/11237/1/the_prevention_of_cruelty_to_animals_act,_1960.pdf";
+  "https://awbi.gov.in/uploads/regulations/175085130181Prevention%20of%20Cruelty%20to%20Animals%20Act,%201960.pdf";

@@ -8,7 +8,7 @@ import { RECEIPT_REQUEST } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 
-import { PrintButton } from "./_components/print-button";
+import { PrintButton } from "@/components/site/print-button";
 import { ReceiptSheet } from "./_components/receipt-sheet";
 
 // A donation's receipt behind its 7-day link: never an attachment,

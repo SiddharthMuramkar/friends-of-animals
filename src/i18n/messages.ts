@@ -10,6 +10,9 @@ import results from "../../messages/en-IN/results.json";
 import helper from "../../messages/en-IN/helper.json";
 import helperAnswers from "../../messages/en-IN/helperAnswers.json";
 import nextSteps from "../../messages/en-IN/nextSteps.json";
+import classPack from "../../messages/en-IN/classPack.json";
+import help from "../../messages/en-IN/help.json";
+import hurtAnimal from "../../messages/en-IN/hurtAnimal.json";
 import a11y from "../../messages/en-IN/a11y.json";
 import about from "../../messages/en-IN/about.json";
 import account from "../../messages/en-IN/account.json";
@@ -159,6 +162,9 @@ export const NAMESPACES = [
   "campaigns",
   "auth",
   "awareness",
+  "classPack",
+  "help",
+  "hurtAnimal",
   "childConsents",
   "common",
   "competitions",
@@ -278,6 +284,9 @@ export const messages = {
   ...campaigns,
   ...auth,
   ...awareness,
+  ...classPack,
+  ...help,
+  ...hurtAnimal,
   ...childConsents,
   ...common,
   ...competitions,

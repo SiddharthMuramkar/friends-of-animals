@@ -11,6 +11,9 @@ const primaryLinks = [
 
 const displacedFooterLinks = [
   { label: "For schools", href: "/schools" },
+  { label: "Free class pack", href: "/schools/class-pack" },
+  { label: "Found a hurt animal?", href: "/hurt-animal" },
+  { label: "Help and how-to", href: "/help" },
   { label: "Events and campaigns", href: "/events" },
   { label: "Awareness", href: "/awareness" },
   { label: "Artwork auctions", href: "/auctions" },

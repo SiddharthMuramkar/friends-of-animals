@@ -109,7 +109,7 @@ export const SEASONAL_SOURCES = {
   },
   S35: {
     label: "Prevention of Cruelty to Animals Act, 1960",
-    url: "https://indiacode.nic.in/bitstream/123456789/11237/1/the_prevention_of_cruelty_to_animals_act,_1960.pdf",
+    url: "https://awbi.gov.in/uploads/regulations/175085130181Prevention%20of%20Cruelty%20to%20Animals%20Act,%201960.pdf",
   },
   S44: {
     label:

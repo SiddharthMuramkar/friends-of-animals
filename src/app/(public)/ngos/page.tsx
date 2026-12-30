@@ -50,6 +50,11 @@ export default async function Page({ searchParams }: PageProps<"/ngos">) {
         title={t("title")}
         lead={t("lead")}
       />
+      <p className="mt-3">
+        <SiteLink href={ROUTES.hurtAnimal.path} className={LINK}>
+          {t("hurtAnimal")}
+        </SiteLink>
+      </p>
       <Suspense
         fallback={
           <>

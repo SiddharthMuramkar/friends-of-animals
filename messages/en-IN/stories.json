@@ -26,14 +26,6 @@
       "toc": "In this story",
       "related": "More stories",
       "allStoriesLink": "See all stories"
-    },
-    "readAloud": {
-      "listen": "Read to me",
-      "pause": "Pause",
-      "resume": "Continue",
-      "stop": "Stop",
-      "onlineVoice": "This voice comes from your browser’s online service.",
-      "group": "Read this story aloud"
     }
   }
 }

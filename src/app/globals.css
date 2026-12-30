@@ -1044,6 +1044,28 @@
   }
 }
 
+/* Pages made for paper ([data-print-page]: the hurt animal page, the class
+   pack and the guide): the page alone, without the site's header and footer,
+   in black on white from either theme, so a grey printer keeps it readable
+   and a white label never lands on white paper. */
+@media print {
+  :is(html, body):has([data-print-page]) {
+    background: white;
+  }
+  body:has([data-print-page])
+    :is([data-site-header], main ~ *, [data-public-shell] ~ *) {
+    display: none;
+  }
+  [data-print-page],
+  [data-print-page] * {
+    --section-heading: black;
+    border-color: black;
+    background: none;
+    box-shadow: none;
+    color: black;
+  }
+}
+
 /*
  * Devanagari loads only for `hi` (SPEC §13.2). On a page in another language
  * a Hindi line (lang="hi", e.g. the Article 51A(g) quote on /about) uses the

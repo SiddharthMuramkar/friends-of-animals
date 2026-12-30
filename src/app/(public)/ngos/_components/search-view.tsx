@@ -298,13 +298,20 @@ export async function Results({
         ) : null}
       </p>
       {count === 0 ? (
-        <p className="mt-3 text-ink">
-          {origin !== null
-            ? t("results.empty")
-            : hasFilters
-              ? t("results.emptyBrowse")
-              : t("results.noneYet")}
-        </p>
+        <>
+          <p className="mt-3 text-ink">
+            {origin !== null
+              ? t("results.empty")
+              : hasFilters
+                ? t("results.emptyBrowse")
+                : t("results.noneYet")}
+          </p>
+          <p className="mt-3">
+            <SiteLink href={ROUTES.hurtAnimal.path} className={LINK}>
+              {t("hurtAnimal")}
+            </SiteLink>
+          </p>
+        </>
       ) : (
         <>
           {origin !== null ? (

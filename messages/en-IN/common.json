@@ -33,6 +33,14 @@
       "dark": "Dark",
       "light": "Light",
       "switch": "Dark theme"
+    },
+    "readAloud": {
+      "listen": "Read to me",
+      "pause": "Pause",
+      "resume": "Continue",
+      "stop": "Stop",
+      "onlineVoice": "This voice comes from your browser’s online service.",
+      "group": "Read this page aloud"
     }
   }
 }

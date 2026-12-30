@@ -12,7 +12,9 @@ import { Disclosure } from "@/components/site/disclosure";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { InPageLink } from "@/components/site/in-page-link";
 import { Photo } from "@/components/site/photo";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
+import { SiteLink } from "@/components/site/site-link";
 import { TileDivider } from "@/components/site/tile";
 import { NEIGHBOURS } from "@/content/awareness/neighbours";
 import {
@@ -348,6 +350,11 @@ export default async function AwarenessPage() {
           <Callout tone="info" title={t("hurt.saveTitle")}>
             <p>{t("hurt.saveBody")}</p>
             <p>{t("hurt.save1962")}</p>
+            <p>
+              <SiteLink href={ROUTES.hurtAnimal.path} className={inlineLink}>
+                {t("hurt.whoToCall")}
+              </SiteLink>
+            </p>
           </Callout>
           <Callout tone="warning" title={t("hurt.biteTitle")}>
             <p className="font-semibold">{t("hurt.biteKid")}</p>
