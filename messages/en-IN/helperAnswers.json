@@ -37,6 +37,7 @@
         "nothingOpen": "No competition is open for schools right now.",
         "entered": "{competition}: {students, plural, =0 {no students added yet} one {# student added} other {# students added}}{confirmed, plural, =0 {} other {, # confirmed}}.",
         "fees": "Fees still to pay: {total} for {students, plural, one {# student} other {# students}}.",
+        "free": "It is free, but {students, plural, one {# student still needs} other {# students still need}} to be confirmed.",
         "addUntil": "You can add students until {date}."
       },
       "dates": {

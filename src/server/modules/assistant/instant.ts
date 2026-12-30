@@ -137,10 +137,15 @@ async function oneSchool(
           confirmed: entry.confirmed,
         }),
         entry.fees
-          ? helperWords("instant.schoolStatus.fees", {
-              total: rupees(entry.fees.totalPaise),
-              students: entry.fees.students,
-            })
+          ? helperWords(
+              entry.fees.totalPaise > 0n
+                ? "instant.schoolStatus.fees"
+                : "instant.schoolStatus.free",
+              {
+                total: rupees(entry.fees.totalPaise),
+                students: entry.fees.students,
+              }
+            )
           : "",
         entry.enrolment === "open" && closesAt
           ? helperWords("instant.schoolStatus.addUntil", {

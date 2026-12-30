@@ -13,7 +13,12 @@ import { countUnread } from "../../notifications/inbox";
 import { listMyRegistrations } from "../../participants/list-my-registrations";
 import { listMyResults } from "../../results/list-my-results";
 import { myVolunteerApplication } from "../../volunteers/read";
-import { ownSchools, schoolEntry, type OwnSchool } from "../own-state";
+import {
+  ownSchools,
+  schoolEntry,
+  type OwnSchool,
+  type SchoolEntry,
+} from "../own-state";
 import { dayInIndia, helperWords, momentInIndia, rupees } from "../words";
 import { plainLine } from "../domain/untrusted";
 import { defineTool, offerOwnPage, offerPage, type Desk } from "./toolbox";
@@ -26,6 +31,15 @@ const ENROLMENT = {
   not_open_yet: "registration hasn't opened yet",
   closed: "registration has closed: no one can be added now",
 } as const;
+
+function feesToPay(fees: SchoolEntry["fees"]): string {
+  if (!fees) return "nothing now";
+  const one = fees.students === 1;
+  const students = one ? "1 student" : `${fees.students} students`;
+  return fees.totalPaise > 0n
+    ? `${rupees(fees.totalPaise)} for ${students}`
+    : `nothing, it is free, but ${students} still ${one ? "has" : "have"} to be confirmed on that page`;
+}
 
 async function aboutSchools(desk: Desk) {
   const { ctx } = desk;
@@ -88,9 +102,7 @@ async function aboutSchools(desk: Desk) {
             studentsAdded: entry.students,
             studentsConfirmed: entry.confirmed,
             addingStudents: ENROLMENT[entry.enrolment],
-            feesToPay: entry.fees
-              ? `${rupees(entry.fees.totalPaise)} for ${entry.fees.students} students`
-              : "nothing now",
+            feesToPay: feesToPay(entry.fees),
             schoolRound: entry.round
               ? {
                   status: messages.schoolRound.status[entry.round.status],

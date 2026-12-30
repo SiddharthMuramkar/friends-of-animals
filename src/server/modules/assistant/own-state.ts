@@ -95,7 +95,11 @@ export type SchoolEntry = {
   /** Added and not withdrawn. */
   students: number;
   confirmed: number;
-  /** Null when nothing is owed, or the fee isn't set. */
+  /**
+   * For the students still to be confirmed: ₹0 in a free competition, where
+   * they are confirmed on the same page. Null when none wait, or the fee
+   * isn't set.
+   */
   fees: { students: number; totalPaise: bigint } | null;
   round: {
     status: SchoolRoundStatus;
@@ -132,7 +136,7 @@ export async function schoolEntry(
     students: counts.enrolled + counts.confirmed + counts.pending_payment,
     confirmed: counts.confirmed,
     fees:
-      owed.ok && total && total.amountMinor > 0n
+      owed.ok && total && owed.fees.students > 0
         ? { students: owed.fees.students, totalPaise: total.amountMinor }
         : null,
     round: judged.ok

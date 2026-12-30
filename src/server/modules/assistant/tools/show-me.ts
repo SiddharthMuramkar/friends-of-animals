@@ -90,7 +90,7 @@ async function studentsPage(
     instead:
       wanted === "adding"
         ? "Students can't be added now: registration isn't open. Say when it opens or that it has closed (myStatus knows)."
-        : "They have no fees to pay now.",
+        : "No student is waiting for a fee or to be confirmed.",
   };
 }
 

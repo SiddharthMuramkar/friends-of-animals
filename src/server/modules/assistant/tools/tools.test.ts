@@ -108,12 +108,43 @@ describe("showMe", () => {
     expect(
       await useTool(h, actor, "showMe", { target: "fees.open" })
     ).toMatchObject({
-      result: { shown: false, instead: "They have no fees to pay now." },
+      result: {
+        shown: false,
+        instead: "No student is waiting for a fee or to be confirmed.",
+      },
       cards: [],
     });
     expect(
       await useTool(h, actor, "showMe", { target: "competition.enter" })
     ).toMatchObject({ result: { shown: false }, cards: [] });
+  });
+
+  it("points at the button that confirms students in a free competition", async () => {
+    const school = await schoolWithStudents(h, { feePaise: 0n });
+    const { actor } = school.coordinator;
+    expect(
+      await useTool(h, actor, "showMe", { target: "fees.open" })
+    ).toMatchObject({
+      result: { shown: true },
+      cards: [{ kind: "show", target: "fees.open" }],
+    });
+    expect(
+      await useTool(h, actor, "myStatus", { about: "school" })
+    ).toMatchObject({
+      result: {
+        schools: [
+          {
+            competitions: [
+              {
+                studentsConfirmed: 0,
+                feesToPay:
+                  "nothing, it is free, but 2 students still have to be confirmed on that page",
+              },
+            ],
+          },
+        ],
+      },
+    });
   });
 
   it("explains what comes first to someone who isn't that far", async () => {

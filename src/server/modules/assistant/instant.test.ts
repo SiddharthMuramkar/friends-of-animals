@@ -123,6 +123,15 @@ describe("answers at once", () => {
     ]);
   });
 
+  it("tell a teacher whose students still wait in a free competition", async () => {
+    const school = await schoolWithStudents(h, { feePaise: 0n });
+    const { text } = await answerTo(school.coordinator.actor, "school_status");
+    expect(text).toContain(
+      "It is free, but 2 students still need to be confirmed."
+    );
+    expect(text).not.toMatch(/₹/);
+  });
+
   it("point a teacher without a school, or with one being checked, the right way", async () => {
     expect((await answerTo(await member(), "school_status")).cards).toEqual([
       { kind: "show", target: "school.register", href: "/schools" },

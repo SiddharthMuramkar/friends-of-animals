@@ -86,7 +86,11 @@ export async function endSuspendedSessions(
     .select({ userId: accountSuspension.userId })
     .from(accountSuspension)
     .where(isNull(accountSuspension.liftedAt));
-  await endSessions(tx, clock, { userIds: rows.map(({ userId }) => userId) });
+  const userIds = rows.map(({ userId }) => userId);
+  // Signing in locks the same rows: one under way finishes first and ends
+  // here, and a later one waits and finds suspending on.
+  await lockUsers(tx, userIds);
+  await endSessions(tx, clock, { userIds });
 }
 
 const NOT_OPEN = { ok: false, error: "suspension_off" } as const;
