@@ -88,7 +88,7 @@ test("asks and reads an answer with the keyboard alone", async ({
   await expect(panel).toContainText("I'm an AI, so I can be wrong.");
   await expect(
     panel.getByRole("link", { name: "How Myna works" })
-  ).toHaveAttribute("href", "/help");
+  ).toHaveAttribute("href", "/privacy#helper");
   await expectAccessible(page, "the helper's first screen");
 
   await panel
@@ -162,10 +162,11 @@ test("shows what it is doing, and stops when asked", async ({
   request,
   seedAccount,
 }) => {
-  await stubHelper(page, () => ({ hold: "searching_web" }));
+  // The line drops at once: the stand-in can't send half an answer.
+  await stubHelper(page, () => ({ hold: "searching_web", dropped: true }));
   await signIn(page, request, await seedAccount({ name: "Asha", grants: [] }));
   const panel = await askHelper(page, "How many schools are in Pune?");
-  await expect(panel).toContainText("Myna is thinking");
+  await expect(panel).toContainText("Myna is searching the web");
   await expect(panel).toContainText("You can keep using the site.");
   await expect(panel).toContainText(/\d+ seconds so far/, { timeout: 15_000 });
   await expectAccessible(page, "the helper at work");

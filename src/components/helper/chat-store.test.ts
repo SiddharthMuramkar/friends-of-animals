@@ -546,6 +546,25 @@ describe("the helper's conversation in a tab", () => {
     expect(store.get()).toMatchObject({ open: true, turns: [], rating: null });
   });
 
+  it("keeps it cleared when an older reading comes in late", async () => {
+    const browser = tab();
+    let arrive: (response: Response) => void = () => {};
+    browser.on(
+      ASK,
+      lines({ type: "done", outcome: "answered", answer: answer("A") })
+    );
+    browser.on(READ, new Promise<Response>((resolve) => (arrive = resolve)));
+    browser.on("DELETE /api/assistant", Response.json({}));
+    const store = browser.load();
+    store.mount();
+    await store.ask("Hi");
+    browser.comeBack();
+    await store.clear();
+    arrive(Response.json(idle(...turnsOf("Hi", "A"))));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.get().turns).toEqual([]);
+  });
+
   it("keeps the conversation on screen when it couldn't be cleared", async () => {
     const browser = tab();
     browser.on(

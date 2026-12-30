@@ -17,10 +17,9 @@ test("a new teacher registers their school, from the public page to the dashboar
   const school = `E2E School ${Date.now().toString(36)}`;
 
   await page.goto("/schools");
-  await page.getByRole("link", { name: "Register your school" }).click();
-  await expect(page).toHaveURL("/sign-in?next=%2Finstitutions%2Fregister");
   await page
-    .getByRole("link", { name: "Create an account", exact: true })
+    .getByRole("link", { name: "Register your school" })
+    .first()
     .click();
   await expect(page).toHaveURL("/sign-up?next=%2Finstitutions%2Fregister");
   await expect(page.getByRole("main")).toContainText(

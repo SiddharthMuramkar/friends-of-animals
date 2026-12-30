@@ -170,7 +170,7 @@ export function createChatStore({
   /** The server has the question, so it can be asked to stop. */
   let stoppable = true;
   let checking = false;
-  /** Counts what was asked, so an older reading never replaces it. */
+  /** Counts what was asked or cleared, so no older reading replaces it. */
   let asks = 0;
   let stopWatching = () => {};
   let quick: InstantTopic | undefined;
@@ -602,6 +602,8 @@ export function createChatStore({
       const { signal } = life;
       try {
         await call("", "DELETE");
+        // A reading sent before this still has the old words: drop it.
+        asks += 1;
         onServer = undefined;
         quick = undefined;
         set({ ...EMPTY, open: state.open });
