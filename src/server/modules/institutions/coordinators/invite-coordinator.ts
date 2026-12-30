@@ -27,6 +27,10 @@ import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox";
 import { createLinkToken } from "../../../crypto/link-token";
 import type { UseCaseContext } from "../../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../../public-forms/member-limits";
 import { invitationExpiresAt } from "../domain/invitation";
 import {
   INVITATION_TOKEN,
@@ -46,6 +50,7 @@ export type InviteCoordinatorInput = {
 export type InviteCoordinatorResult =
   | { ok: true; invitationId: string; expiresAt: Date }
   | InvalidInput
+  | MemberRateLimited
   | {
       ok: false;
       error:
@@ -105,6 +110,8 @@ export async function inviteCoordinator(
   if (!invitee) {
     return { ok: false, error: "invalid_input", fields: ["identifier"] };
   }
+  const limited = await memberWriteLimit(ctx, "institution.coordinator_invite");
+  if (limited) return limited;
   const now = ctx.clock.now();
   const inviterId = actingUserId(ctx.actor);
 

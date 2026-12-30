@@ -27,6 +27,7 @@ import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import { parseRupeesToPaise } from "../competitions/domain/fees";
 import type { UploadRefusal } from "../files/domain/purposes";
+import type { MemberRateLimited } from "../public-forms/member-limits";
 import { presignUpload } from "../files/use-cases/upload";
 import { lockBatchAndParticipation } from "./batches";
 import { captureBatch, registrationsAtCapture } from "./capture";
@@ -177,6 +178,7 @@ export type RequestOfflinePaymentProofUploadResult =
       expiresAt: Date;
     }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "not_found" | UploadRefusal };
 
 const proofInput = z.object({

@@ -165,6 +165,7 @@
           "empty": "That file is empty.",
           "typeNotAllowed": "Choose a JPEG, PNG or WebP image.",
           "switchedOff": "Uploads aren't available here yet.",
+          "tooMany": "You've added a lot of pictures in the last hour. Please wait an hour, then add the rest.",
           "uploadFailed": "The upload didn't finish. Please try again.",
           "uploadRejected": "The file that arrived wasn't the one chosen. Please try again.",
           "blocked": "That file can't be used.",

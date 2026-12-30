@@ -130,6 +130,7 @@
         "consent_unpublished": "Applications aren't open yet. Please try again later.",
         "consent_outdated": "The words you agree to changed while you were filling in the form. Please read them again and resend.",
         "consent_required": "Please tick the box to agree to sharing your contact details.",
+        "rate_limited": "You've sent a lot of applications in the last hour. Please wait an hour, then try again.",
         "unexpected": "Something went wrong on our side. Please try again."
       },
       "form": {

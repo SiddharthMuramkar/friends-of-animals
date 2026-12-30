@@ -10,6 +10,10 @@ import { signedInUser } from "../../identity/account";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import { isUniqueViolation } from "../codes/codes";
 import { directoryManaged } from "./acting-for";
 import {
@@ -27,6 +31,7 @@ export type CreateAdoptionListingInput = AdoptionListingDetailsInput & {
 export type CreateAdoptionListingResult =
   | { ok: true; adoptionListingId: string; slug: string }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "directory_not_verified" };
 
 const directoryInput = z.object({ directoryListingId: z.uuid() });
@@ -50,6 +55,11 @@ export async function createAdoptionListing(
     }
     const parsed = adoptionListingDetailsSchema.safeParse(input);
     if (!parsed.success) return invalidInput(parsed.error);
+    const limited = await memberWriteLimit(
+      { ...ctx, db: tx },
+      "adoption.listing"
+    );
+    if (limited) return limited;
     const details = parsed.data;
 
     const now = ctx.clock.now();

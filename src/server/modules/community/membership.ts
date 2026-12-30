@@ -15,6 +15,7 @@ import { DomainError } from "../../errors";
 import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import { memberWriteLimit } from "../public-forms/member-limits";
 import { verifiedLink } from "../guardians/child-access";
 import {
   memberProfileSchema,
@@ -163,6 +164,8 @@ export async function joinCommunity(
   const { role } = await authorize(ctx, "community.join");
   const parsed = profileInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "community.profile");
+  if (limited) return limited;
   return ctx.db.transaction(async (db) => {
     const local = { ...ctx, db };
     const subject = await targetSubject(local, parsed.data);
@@ -237,6 +240,8 @@ export async function updateMemberProfile(
   const { role } = await authorize(ctx, "community.profile.update");
   const parsed = profileInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "community.profile");
+  if (limited) return limited;
   return ctx.db.transaction(async (db) => {
     const local = { ...ctx, db };
     const subject = await targetSubject(local, parsed.data);

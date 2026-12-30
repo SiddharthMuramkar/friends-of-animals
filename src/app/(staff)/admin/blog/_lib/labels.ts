@@ -114,6 +114,7 @@ export async function imageUploadLabels(): Promise<ImageUploadLabels> {
       empty: t("errors.empty"),
       typeNotAllowed: t("errors.typeNotAllowed"),
       switchedOff: t("errors.switchedOff"),
+      tooMany: t("errors.tooMany"),
       uploadFailed: t("errors.uploadFailed"),
       uploadRejected: t("errors.uploadRejected"),
       blocked: t("errors.blocked"),

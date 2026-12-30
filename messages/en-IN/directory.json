@@ -114,6 +114,7 @@
         "invalid_input": "Some answers need fixing. Each one says what to change.",
         "already_registered": "You already have a listing waiting or on the directory. You can register another once it is withdrawn or not accepted.",
         "listing_not_editable": "This listing can't be changed in its current status.",
+        "rate_limited": "You've saved this form many times in the last hour. Please wait an hour, then try again. What you typed is still here.",
         "unexpected": "Something went wrong on our side. Please try again in a few minutes."
       }
     },
@@ -214,6 +215,7 @@
           "size_mismatch": "The file changed while uploading. Please try again.",
           "type_mismatch": "The file isn't the type it said it was.",
           "upload_expired": "The upload took too long. Please try again.",
+          "rate_limited": "You've added a lot of files in the last hour. Please wait an hour, then add the rest.",
           "unexpected": "Something went wrong on our side. Please try again in a few minutes."
         }
       },

@@ -72,6 +72,7 @@ const outcomes = [
   "already_member",
   "not_member",
   "applicant_missing",
+  "rate_limited",
 ] as const;
 export async function ClubOutcome({
   query,

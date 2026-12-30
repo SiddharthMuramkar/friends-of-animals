@@ -11,6 +11,10 @@ import { recordAudit } from "../../audit/record";
 import { adoptionListing } from "../../db/schema";
 import { invalidInput, type InvalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import { adoptionListingManaged } from "./acting-for";
 import {
   adoptionListingDetailsSchema,
@@ -33,6 +37,7 @@ export type UpdateAdoptionListingResult =
       changed: boolean;
     }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "listing_closed" | "directory_not_verified" };
 
 const target = z.object({ adoptionListingId: z.uuid() });
@@ -59,6 +64,11 @@ export async function updateAdoptionListing(
     }
     const parsed = adoptionListingDetailsSchema.safeParse(input);
     if (!parsed.success) return invalidInput(parsed.error);
+    const limited = await memberWriteLimit(
+      { ...ctx, db: tx },
+      "adoption.listing"
+    );
+    if (limited) return limited;
 
     const now = ctx.clock.now();
     const columns = detailsColumns(parsed.data, now);

@@ -81,7 +81,8 @@
       "invalid_input": "Check the display name and introduction lengths and try again.",
       "already_member": "This person is already a member.",
       "not_member": "There is no active membership to change.",
-      "child_joins_themselves": "This child manages their own membership."
+      "child_joins_themselves": "This child manages their own membership.",
+      "rate_limited": "You've changed this many times in the last hour. Please wait an hour, then try again."
     },
     "loading": "Loading the community…",
     "back": "Back to dashboard",

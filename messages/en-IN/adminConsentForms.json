@@ -130,6 +130,7 @@
       "file_unavailable": "This scan is unavailable. Choose a new file.",
       "file_in_use": "A signed form already uses this scan.",
       "review_pending": "A form for this student is already waiting for review.",
+      "rate_limited": "You've added a lot of files in the last hour. Please wait an hour, then add the rest.",
       "storage_unavailable": "Private uploads are currently unavailable.",
       "upload_missing": "Private storage did not receive the scan. Try again.",
       "upload_rejected": "Private storage could not confirm the scan. Choose the file and try again.",

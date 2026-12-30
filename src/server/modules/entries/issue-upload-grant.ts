@@ -103,6 +103,9 @@ export async function issueEntryUploadGrant(
     sizeBytes: request.sizeBytes,
   });
   if (!presigned.ok) {
+    if (presigned.error === "rate_limited") {
+      return { ok: false, error: "upload_limit" };
+    }
     // The entry's rule is narrower than the purpose's, so this is a bug.
     throw new Error(
       `The ${purpose} purpose refused an upload: ${presigned.error}`

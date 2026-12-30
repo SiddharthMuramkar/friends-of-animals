@@ -60,6 +60,7 @@
         "already_coordinator": "They are already a coordinator here.",
         "cannot_invite_self": "That is your own email or number. You already manage this institution.",
         "institution_not_verified": "Your institution isn't verified at the moment, so it can't invite coordinators.",
+        "rate_limited": "You've sent a lot of invitations in the last hour. Please wait an hour, then invite the rest.",
         "failed": "Something went wrong. Please try again."
       },
       "outcome": {

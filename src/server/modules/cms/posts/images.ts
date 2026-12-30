@@ -34,6 +34,7 @@ import type { UseCaseContext } from "../../../use-cases";
 import type { DerivativeKind } from "../../files/domain/derivatives";
 import { IMAGE_DERIVATIVES } from "../../files/domain/media-work";
 import type { UploadRefusal } from "../../files/domain/purposes";
+import type { MemberRateLimited } from "../../public-forms/member-limits";
 import {
   publicBucketFor,
   publicCopyKeyFor,
@@ -53,7 +54,7 @@ export const POST_IMAGE_KINDS: readonly DerivativeKind[] =
 
 export type PostImagesContext = Pick<
   UseCaseContext,
-  "db" | "clock" | "actor" | "storage" | "files"
+  "db" | "clock" | "actor" | "storage" | "files" | "blindIndex"
 >;
 
 export type UploadPostImageInput = {
@@ -77,6 +78,7 @@ export type UploadPostImageResult =
     }
   | PostInputRefusal
   /** Archived posts are read-only until restored. */
+  | MemberRateLimited
   | { ok: false; error: "not_found" | "archived" | UploadRefusal };
 
 export type DescribePostImageResult =

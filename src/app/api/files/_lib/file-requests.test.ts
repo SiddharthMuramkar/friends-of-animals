@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createProxy } from "@/request-proxy";
 import { createApp, type UseCases } from "@/server/app";
-import { fileAsset } from "@/server/db/schema";
+import { fileAsset, formRateLimit } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { refreshWorkosCookie, resolveActor } from "@/server/identity/session";
 import { openLinkedWorkOSSession } from "@/server/identity/workos-session";
 import { formWorld, uploadScan } from "@/server/modules/consent-forms/testing";
+import { MEMBER_WRITES_PER_HOUR } from "@/server/modules/public-forms/member-limits";
 import { unconfiguredStorage } from "@/server/ports/storage";
 import { createHarness } from "@/test/harness";
 
@@ -238,6 +239,24 @@ describe("presignRequest", () => {
       expect(response).toMatchObject({ status, body: { error } });
     }
   );
+
+  it("answers 429 to someone past their hour's uploads", async () => {
+    const { h, owner } = await world();
+    const ask = async () =>
+      presignRequest(
+        h.as(owner),
+        await readJson(post(JSON.stringify(pngUpload)))
+      );
+    expect(await ask()).toMatchObject({ status: 201 });
+    await h.db
+      .update(formRateLimit)
+      .set({ count: MEMBER_WRITES_PER_HOUR["file.upload"] });
+
+    expect(await ask()).toEqual({
+      status: 429,
+      body: { error: "rate_limited" },
+    });
+  });
 
   it("answers 403 to a visitor and passes on a body it couldn't read", async () => {
     const h = await createHarness();

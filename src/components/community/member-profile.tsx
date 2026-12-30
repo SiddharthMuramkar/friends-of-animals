@@ -13,6 +13,7 @@ const OUTCOMES = [
   "already_member",
   "not_member",
   "child_joins_themselves",
+  "rate_limited",
 ] as const;
 const SUCCEEDED = new Set(["joined", "updated", "left"]);
 const CARD =

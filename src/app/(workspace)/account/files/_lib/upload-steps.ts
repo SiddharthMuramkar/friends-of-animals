@@ -24,6 +24,7 @@ export type UploadError =
   | "empty"
   | "type_not_allowed"
   | "purpose_unavailable"
+  | "rate_limited"
   /** No object storage is configured where this runs. */
   | "storage_unavailable"
   | "upload_missing"
