@@ -1,0 +1,19 @@
+{
+  "help": {
+    "meta": {
+      "title": "Help: how to use this website",
+      "description": "Simple steps for schools, families, rescuers and donors: accounts, competitions, students, fees, entries, certificates, adoption, receipts and privacy."
+    },
+    "eyebrow": "Help",
+    "title": "How to use this website",
+    "lead": "Simple steps for everything you can do here. Press a topic to see what is in it.",
+    "contents": "What do you need help with?",
+    "urgent": {
+      "title": "Is someone or something hurt now?",
+      "body": "If a person is in danger, call <call>112</call>. For a child who needs help, call Childline on <child>1098</child>. For an animal, open <link>Found a hurt animal?</link>"
+    },
+    "maybeClosed": "This may be closed just now. If it is: ",
+    "goTo": "Go to this page<sr>: {title}</sr>",
+    "top": "Back to the list of topics"
+  }
+}

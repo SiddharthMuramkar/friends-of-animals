@@ -56,6 +56,13 @@ const DEFINITIONS = {
     footer: "takePart",
     sitemap: { updated: UPDATED, priority: 0.8 },
   },
+  /** A printable lesson on street animals; needs no account. */
+  classPack: {
+    path: "/schools/class-pack",
+    hue: "green",
+    footer: "takePart",
+    sitemap: { updated: "2026-12-30", priority: 0.7 },
+  },
   gallery: {
     path: "/gallery",
     hue: "pink",
@@ -71,6 +78,13 @@ const DEFINITIONS = {
     sitemap: { updated: UPDATED, priority: 0.7 },
   },
   story: { path: "/blog/[slug]", hue: "yellow" },
+  /** What to do and who to call; works without JavaScript and on paper. */
+  hurtAnimal: {
+    path: "/hurt-animal",
+    hue: "red",
+    footer: "animals",
+    sitemap: { updated: "2026-12-30", priority: 0.9 },
+  },
   /** Adoptable animals from verified directory listings.*/
   adopt: {
     path: "/adopt",
@@ -130,6 +144,13 @@ const DEFINITIONS = {
     sitemap: { updated: "2026-11-25", priority: 0.6 },
   },
   auctionLot: { path: "/auctions/[lotCode]", hue: "yellow" },
+  /** The site guide (src/content/help/guide.ts). */
+  help: {
+    path: "/help",
+    hue: "blue",
+    footer: "more",
+    sitemap: { updated: "2026-12-30", priority: 0.7 },
+  },
   contact: {
     path: "/contact",
     hue: "neutral",

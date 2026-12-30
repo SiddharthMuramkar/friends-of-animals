@@ -80,8 +80,9 @@
       "lead": "You don’t have to fix it yourself. The kindest thing a child can do is get the right grown-up.",
       "grownUps": "For grown-ups: what to do next",
       "saveTitle": "Save a number before you need it",
-      "saveBody": "India has no single animal rescue helpline. Ask a vet, your municipality or a recognised animal welfare organisation for your nearest rescue’s number, save it in your phone, and check that it works.",
-      "save1962": "Many states run 1962 for cattle and other livestock; hours vary by state. 112 is for people in danger, not for animals.",
+      "saveBody": "No one number rescues every animal in India. Ask a vet, your municipality or a recognised animal welfare organisation for your nearest rescue’s number, save it in your phone, and check that it works.",
+      "save1962": "You can also try 1962, the animal helpline. Each State runs it differently: most send a vet for farm animals only, and hours vary. 112 is for people in danger, not for animals.",
+      "whoToCall": "Who to call in your State, step by step",
       "biteTitle": "If an animal bites or scratches you",
       "biteKid": "Tell a grown-up right away. Wash it with soap and running water for 15 minutes. See a doctor the same day.",
       "biteGrownUps": "Bite and scratch first aid"
@@ -93,7 +94,7 @@
       "detailTitle": "More for grown-ups",
       "detail1": "Section 3 of the Prevention of Cruelty to Animals Act, 1960 puts a duty of care on every person in charge of an animal. Section 11 lists acts of cruelty, such as beating, overloading and abandoning animals.",
       "detail2": "Article 51A(g) of the Constitution lists compassion for living creatures among every citizen’s fundamental duties. It is a value to practise, not a right a court enforces.",
-      "readAct": "Read the Act on India Code"
+      "readAct": "Read the Act (PDF)"
     },
     "pledge": {
       "eyebrow": "Kindness pledge",

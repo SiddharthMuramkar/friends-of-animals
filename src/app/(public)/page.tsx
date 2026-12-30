@@ -150,7 +150,8 @@ const HERO_COLUMNS =
   "mx-auto max-w-7xl px-4 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16";
 const HERO_PHOTO_COLUMN = "mx-auto w-full max-w-xl lg:mr-3 lg:max-w-none";
 
-function Hero({ home }: { home: HomeLayout }) {
+async function Hero({ home }: { home: HomeLayout }) {
+  const t = await getTranslations("home");
   const { hero } = home;
   return (
     <section
@@ -163,7 +164,7 @@ function Hero({ home }: { home: HomeLayout }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <span className="absolute bottom-16 left-[4%] hidden size-5 -rotate-6 rounded-[22%] bg-teal-400 sm:block" />
+        <span className="absolute bottom-5 left-[4%] hidden size-5 -rotate-6 rounded-[22%] bg-teal-400 sm:block" />
         <span className="absolute right-[6%] bottom-8 hidden size-4 rotate-6 rounded-[22%] bg-pink-400 sm:block" />
         {/* An Indie dog naps on the band's floor, its tail tucked under the
             photo's lower-left corner and its head clear of the caption and
@@ -223,6 +224,15 @@ function Hero({ home }: { home: HomeLayout }) {
               </ButtonLink>
             ) : null}
           </div>
+          {/* Nobody in a hurry should have to look for this. */}
+          <p className="mt-1 sm:mt-4">
+            <SiteLink
+              href={ROUTES.hurtAnimal.path}
+              className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover active:text-link-hover active:decoration-3"
+            >
+              {t("hurtAnimal")}
+            </SiteLink>
+          </p>
         </div>
         <div className={cn("relative", HERO_PHOTO_COLUMN)}>
           <Photo

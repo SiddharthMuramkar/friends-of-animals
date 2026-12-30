@@ -37,6 +37,7 @@ const PUBLIC_ROUTES_GROUP_A: readonly RouteCheck[] = [
   { path: "/" },
   { path: "/about" },
   { path: "/awareness" },
+  { path: "/hurt-animal" },
   { path: "/competitions" },
   { path: "/competitions/neighbours-on-my-street" },
   { path: "/competitions/art-for-kindness/results" },
@@ -45,6 +46,7 @@ const PUBLIC_ROUTES_GROUP_A: readonly RouteCheck[] = [
 
 const PUBLIC_ROUTES_GROUP_B: readonly RouteCheck[] = [
   { path: "/donate" },
+  { path: "/schools/class-pack" },
   { path: "/safeguarding/report" },
   { path: "/adopt" },
   { path: "/ngos" },
@@ -64,6 +66,7 @@ const PUBLIC_ROUTES_GROUP_C: readonly RouteCheck[] = [
   { path: "/gallery" },
   { path: "/auctions" },
   { path: "/impact" },
+  { path: "/help" },
   { path: "/schools" },
 ];
 

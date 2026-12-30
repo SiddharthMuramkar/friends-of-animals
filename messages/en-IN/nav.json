@@ -47,7 +47,10 @@
       "transparency": "Transparency",
       "adoptionStories": "Adoption stories",
       "verify": "Verify a certificate",
-      "receiptRequest": "Find a donation receipt"
+      "receiptRequest": "Find a donation receipt",
+      "hurtAnimal": "Found a hurt animal?",
+      "classPack": "Free class pack",
+      "help": "Help and how-to"
     },
     "workspace": "My workspace",
     "primary": {

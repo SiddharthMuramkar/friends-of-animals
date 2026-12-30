@@ -2,7 +2,7 @@
 
 import { Printer } from "lucide-react";
 
-import { buttonStyles } from "@/components/site/button-styles";
+import { buttonStyles } from "./button-styles";
 
 /** Opens the browser's print dialog, where "Save as PDF" keeps a copy. */
 export function PrintButton({ label }: { label: string }) {

@@ -341,6 +341,7 @@
         "noContact": "No contact details shared. Open the listing to ask FOA to pass on a message."
       },
       "register": "Run an animal-welfare organisation, or rescue on your own? Ask to be listed.",
+      "hurtAnimal": "Is an animal hurt right now? See what to do and who to call",
       "registerLink": "Register on the directory",
       "disclaimer": "FOA checks who a listing is before it appears here. FOA doesn't run these organisations and isn't responsible for their work."
     }

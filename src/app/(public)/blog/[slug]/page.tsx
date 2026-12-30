@@ -1,7 +1,7 @@
 import { Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { ArtFigure } from "@/components/art/art-figure";
 import { TileCover } from "@/components/showcase/card-cover";
@@ -12,6 +12,7 @@ import { Chip } from "@/components/site/chip";
 import { EasyRead } from "@/components/site/easy-read";
 import { InPageLink } from "@/components/site/in-page-link";
 import { JsonLd } from "@/components/site/json-ld";
+import { ReadToMe } from "@/components/site/read-to-me";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { TileMarker } from "@/components/site/tile";
@@ -33,7 +34,6 @@ import {
 
 import { ArticleBodyView } from "./_components/article-body";
 import styles from "./_components/article.module.css";
-import { ReadAloud } from "./_components/read-aloud";
 
 const AUDIENCE_TONE = {
   kids: "green",
@@ -69,12 +69,10 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
   const toc = tableOfContents(post.body.blocks);
   const coverArt = post.cover ? null : storyCoverArt(post.slug);
 
-  const [t, tc, tr, format, locale] = await Promise.all([
+  const [t, tc, format] = await Promise.all([
     getTranslations("stories.article"),
     getTranslations("showcase.story"),
-    getTranslations("stories.readAloud"),
     getFormatter(),
-    getLocale(),
   ]);
   const published = format.dateTime(post.publishedAt, "long");
 
@@ -138,22 +136,7 @@ export default async function Page({ params }: PageProps<"/blog/[slug]">) {
                   <p>{post.easyRead}</p>
                 </EasyRead>
               ) : null}
-              {/* min-h-11 holds the player's row, which mounts after
-                  hydration, so the story below doesn't jump. */}
-              <div className="mt-6 min-h-11">
-                <ReadAloud
-                  targetId={BODY_ID}
-                  locale={locale}
-                  labels={{
-                    listen: tr("listen"),
-                    pause: tr("pause"),
-                    resume: tr("resume"),
-                    stop: tr("stop"),
-                    onlineVoice: tr("onlineVoice"),
-                    group: tr("group"),
-                  }}
-                />
-              </div>
+              <ReadToMe targetId={BODY_ID} className="mt-6" />
             </header>
             {post.cover ? (
               <PostPhoto

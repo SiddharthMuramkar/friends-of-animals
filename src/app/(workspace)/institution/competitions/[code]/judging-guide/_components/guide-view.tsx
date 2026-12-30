@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
-import { PrintButton } from "@/app/(public)/receipts/[token]/_components/print-button";
+import { PrintButton } from "@/components/site/print-button";
 import { RubricCriteriaTable } from "@/components/judging/rubric-criteria-table";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";

@@ -21,3 +21,7 @@ export async function getTranslations(namespace?: string) {
 export async function getFormatter() {
   return createFormatter({ locale: LOCALE, timeZone: TIME_ZONE, formats });
 }
+
+export async function getLocale() {
+  return LOCALE;
+}

@@ -1,0 +1,75 @@
+{
+  "hurtAnimal": {
+    "meta": {
+      "title": "Found a hurt animal?",
+      "description": "Short steps for a hurt dog, cat, bird, cow or wild animal, with numbers to call by State. What to do after an animal bite or a snakebite."
+    },
+    "eyebrow": "Animal help",
+    "title": "Found a hurt animal?",
+    "lead": "If a person is hurt, help them first. Then choose the animal, follow the short steps and call for help.",
+    "person": {
+      "title": "A person comes first",
+      "body": "Is someone bitten, or badly hurt? Help them before the animal. In an emergency, call <call>112</call>.",
+      "bitten": "What to do after a bite",
+      "snakebite": "What to do for a snakebite"
+    },
+    "chooseLabel": "Choose the animal",
+    "kinds": {
+      "dog-cat": { "choice": "Dog or cat", "title": "A hurt dog or cat" },
+      "bird": { "choice": "Bird", "title": "A hurt bird" },
+      "farm": {
+        "choice": "Cow or other farm animal",
+        "title": "A hurt cow or other farm animal"
+      },
+      "wild": {
+        "choice": "Wild animal or snake",
+        "title": "A wild animal or snake"
+      }
+    },
+    "note": "This website can’t send anyone. Please make the call, or ask a grown-up to.",
+    "kids": {
+      "title": "If you are a child",
+      "lead": "Do these things, whatever the animal is."
+    },
+    "numbers": {
+      "any": "Who to call",
+      "farm": "Who to call",
+      "wild": "Who to call: your State’s Forest Department",
+      "call": "Call {number}",
+      "place": "{state}, {place}",
+      "farmBody": "1962 is the free animal helpline. In these places we have checked that vets come for farm animals:",
+      "farmHours": "Hours we have found",
+      "farmHoursItem": "{state}: {hours}",
+      "elsewhereAny": "Somewhere else? Try <call>1962</call>. Every State can use this number, but each runs it in its own way. It may only take farm animals.",
+      "elsewhereFarm": "Not in the list? Try <call>1962</call> anyway, or your nearest government animal hospital.",
+      "elsewhereWild": "Not in the list? We could not find a number we trust. Ask the nearest police station for the Forest Department’s number.",
+      "bigBird": "For a kite, eagle, owl or peacock, use the <link>Forest Department numbers</link>.",
+      "checked": "We read these numbers on government websites on {date}. A number can change or not answer. If it doesn’t, try a vet near you."
+    },
+    "near": {
+      "title": "Find a vet or rescuer near you",
+      "body": "Type your PIN code to see groups we have checked, up to 50 km away. Our list is still growing, so it may be empty for your area.",
+      "pin": "PIN code",
+      "pinHint": "Six digits, for example 411001.",
+      "submit": "Search near me"
+    },
+    "bitten": {
+      "title": "If an animal bit or scratched someone",
+      "lead": "Do this for any animal except a snake. Even a small scratch, or a lick on broken skin, can carry rabies. Rabies can be stopped, but only before you feel ill."
+    },
+    "snakebite": {
+      "lead": "This is different from other bites. Don’t wash it."
+    },
+    "more": {
+      "title": "More for grown-ups",
+      "lead": "If you have to wait with the animal, or help it yourself."
+    },
+    "keep": {
+      "title": "Keep this page",
+      "body": "Print it and put it by the door, or save your nearest vet’s number in your phone today.",
+      "print": "Print this page"
+    },
+    "sources": "Where this advice comes from",
+    "review": "This page is for first help only. It does not replace a vet or a doctor."
+  }
+}
