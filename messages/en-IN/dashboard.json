@@ -18,6 +18,10 @@
       "judge": "Judging",
       "organisation": "Organisation {id}"
     },
+    "onlyArea": {
+      "institution": "Your school or college",
+      "organisation": "Your organisation"
+    },
     "member": {
       "donations": "My donations",
       "body": "Your competitions, community activities, contributions and account settings.",

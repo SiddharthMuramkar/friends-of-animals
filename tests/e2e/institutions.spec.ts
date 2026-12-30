@@ -161,6 +161,7 @@ test("an authorised person fixes a refused PIN code, registers the institution a
     "Some answers need fixing"
   );
   await expect(field("PIN code")).toHaveAttribute("aria-invalid", "true");
+  await expect(field("PIN code")).toBeFocused();
   await checkBothThemes(page, "/institutions/register with an error");
   await field("PIN code").fill("411001");
   await page.getByRole("button", { name: "Send for checking" }).click();
@@ -168,10 +169,65 @@ test("an authorised person fixes a refused PIN code, registers the institution a
   await expect(page).toHaveURL(/\/institution\?registered=1$/);
   await expect(page.getByText("Waiting for FOA to check")).toBeVisible();
   await checkBothThemes(page, "/institution pending");
+  // Sent, so this tab no longer keeps what was typed.
+  await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBe(0);
+  // The pages for a school at work say why there is nothing here yet.
+  for (const path of ["competitions", "coordinators", "certificates"]) {
+    await page.goto(`/institution/${path}`);
+    await expect(
+      page.getByRole("heading", { name: "Your school is being checked" })
+    ).toBeVisible();
+  }
+  await checkBothThemes(page, "/institution/certificates pending");
+  await page.goto("/institution");
   // Not an institution admin until FOA verifies it.
   await expect(await myInstitutionLink(page)).toHaveCount(0);
   await closeWorkspaceNavigation(page);
   expect(violations).toEqual([]);
+});
+
+test("the registration form keeps what was typed until it is sent or signed out", async ({
+  page,
+  request,
+}, testInfo) => {
+  await signInByCode(
+    page,
+    request,
+    freshEmail(testInfo.project.name),
+    "Meera Iyer"
+  );
+  const name = page.getByLabel("Name of the institution", { exact: true });
+  const type = page.getByRole("combobox").first();
+  await page.goto("/institutions/register");
+  await expect(
+    page.getByText("What you type stays in this browser tab")
+  ).toBeVisible();
+  await name.fill("Lake Road School");
+  await type.selectOption({ index: 2 });
+  const chosen = await type.inputValue();
+
+  // Away to look something up, and back.
+  await page.goto("/dashboard");
+  await page.goto("/institutions/register");
+  await expect(name).toHaveValue("Lake Road School");
+  await expect(type).toHaveValue(chosen);
+  await expect(
+    page.getByText("We put back what you typed before.")
+  ).toBeVisible();
+  await checkBothThemes(page, "/institutions/register with a draft");
+
+  await page.getByRole("button", { name: "Start again" }).click();
+  await expect(name).toHaveValue("");
+  await expect(name).toBeFocused();
+  await page.reload();
+  await expect(name).toHaveValue("");
+
+  // Signing out leaves nothing for the next person at this computer.
+  await name.fill("Lake Road School");
+  await page.goto("/account/sessions");
+  await page.getByRole("button", { name: "Sign out everywhere" }).click();
+  await expect(page).not.toHaveURL(/\/account\/sessions/);
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
 });
 
 test("FOA's staff admin finds a pending institution in the queue and opens it", async ({

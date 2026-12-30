@@ -28,6 +28,9 @@ export const STUDENT_FIELDS = [
   "state",
 ] as const satisfies readonly StudentField[];
 
+/** What the button that saves and starts again sends as `then`. */
+export const ADD_ANOTHER = "another";
+
 /** What the alert above the form says, as `newStudent.alert.<key>`. */
 export type EnrolAlert =
   | "check_details"
@@ -41,7 +44,9 @@ export type EnrolAlert =
   | "failed";
 
 export type EnrolFormState =
-  | { enrolled: { registrationId: string; ignored: boolean } }
+  | {
+      enrolled: { registrationId: string; ignored: boolean; ageGroup: string };
+    }
   | {
       values: StudentInput;
       alert: EnrolAlert;
@@ -78,6 +83,8 @@ export type StudentFormView = {
   values: StudentInput;
   text: {
     alert?: string;
+    /** Who was just added, above a form that starts again empty. */
+    added?: string;
     fields: Partial<Record<StudentField, string>>;
   };
 };
@@ -134,6 +141,7 @@ export function enrolFormState(
       enrolled: {
         registrationId: result.registrationId,
         ignored: result.ignored.length > 0,
+        ageGroup: result.ageGroup.label,
       },
     };
   }

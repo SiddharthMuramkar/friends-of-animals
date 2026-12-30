@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { StudentsPausedNote } from "@/components/institutions/students-paused-note";
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
@@ -181,6 +182,7 @@ async function StudentImport({
         </ExplainState>
       ) : (
         <>
+          <StudentsPausedNote />
           <section
             aria-labelledby="import-template"
             className="flex flex-col gap-5"
@@ -220,6 +222,7 @@ async function StudentImport({
                 </a>
               ) : null}
             </div>
+            <GoogleSheetsSteps />
             <TableScroller captionId="import-columns">
               <table className="w-full text-left">
                 <caption
@@ -280,5 +283,31 @@ async function StudentImport({
         </>
       )}
     </div>
+  );
+}
+
+const SHEET_STEPS = [
+  "download",
+  "open",
+  "fill",
+  "save",
+  "upload",
+] as const satisfies readonly (keyof Messages["studentImport"]["sheets"]["steps"])[];
+
+/** The same sheet on a phone, where most teachers have Google Sheets. */
+async function GoogleSheetsSteps() {
+  const t = await getTranslations("studentImport.sheets");
+  return (
+    <details className="rounded-3xl border-2 border-border bg-surface p-5 sm:p-6">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold text-link underline decoration-2 underline-offset-4 hover:text-link-hover">
+        {t("title")}
+      </summary>
+      <ol className="mt-3 list-decimal space-y-2 ps-6 text-ink">
+        {SHEET_STEPS.map((step) => (
+          <li key={step}>{t(`steps.${step}`)}</li>
+        ))}
+      </ol>
+      <p className="mt-3 text-ink-muted">{t("check")}</p>
+    </details>
   );
 }

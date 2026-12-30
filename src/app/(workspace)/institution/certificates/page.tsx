@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { ButtonLink, buttonStyles } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
+import { SchoolWaiting } from "@/components/institutions/school-waiting";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
@@ -123,13 +124,15 @@ async function InstitutionCertificates({
   const acting = actingInstitutions(access.grants);
   if (acting.length === 0) {
     return (
-      <ExplainState
-        className="mt-8"
-        title={t("noInstitution.title")}
-        back={{ href: APP_ROUTES.dashboard, label: t("noInstitution.back") }}
-      >
-        <p>{t("noInstitution.body")}</p>
-      </ExplainState>
+      <SchoolWaiting>
+        <ExplainState
+          className="mt-8"
+          title={t("noInstitution.title")}
+          back={{ href: APP_ROUTES.dashboard, label: t("noInstitution.back") }}
+        >
+          <p>{t("noInstitution.body")}</p>
+        </ExplainState>
+      </SchoolWaiting>
     );
   }
 

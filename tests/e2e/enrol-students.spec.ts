@@ -134,6 +134,8 @@ test("an authorised person enrols a student, fixing the form, and withdraws them
   await expect(
     page.getByRole("textbox", { name: "Full name" })
   ).toHaveAttribute("aria-invalid", "true");
+  // Where to start again, with a phone or a screen reader.
+  await expect(page.getByRole("textbox", { name: "Full name" })).toBeFocused();
   await checkBothThemes(
     page,
     "/institution/registrations/[ref]/students/new with errors"
@@ -184,4 +186,71 @@ test("an authorised person enrols a student, fixing the form, and withdraws them
     student(page, "Tara Menon").getByText("Withdrawn")
   ).toBeVisible();
   await checkBothThemes(page, "/institution/registrations/[ref] withdrawn");
+});
+
+test("a teacher adds two students one after the other, without leaving the form", async ({
+  page,
+  request,
+  seedVerifiedInstitution,
+}, testInfo) => {
+  const school = await seedVerifiedInstitution({
+    adminName: "E2E Authorised Person",
+    principalEmail: freshEmail(testInfo.project.name),
+  });
+  await signInByCode(page, request, school.adminEmail);
+  await visit(page, "/institution/competitions");
+  const open = page.getByRole("article", { name: OPEN });
+  await open
+    .getByRole("button", { name: `Register ${school.name} for ${OPEN}` })
+    .click();
+  await open
+    .getByRole("link", { name: `Students of ${school.name} in ${OPEN}` })
+    .click();
+  await page.getByRole("link", { name: "Add a student" }).click();
+
+  const field = (name: string) =>
+    page.getByRole("textbox", { name, exact: true });
+  const another = page.getByRole("button", { name: "Save and add another" });
+  const added = page.getByRole("main").getByRole("status");
+  await field("Full name").fill("Tara Menon");
+  await page.getByLabel("Date of birth").fill("2016-04-12");
+  await field("Parent or guardian's name").fill("Asha Menon");
+  await field("Parent or guardian's mobile number").fill("90000 05191");
+  await another.click();
+
+  // Everything but the parent's relationship was right, and is kept.
+  await expect(page.getByRole("radio", { name: "Parent" })).toBeFocused();
+  await expect(field("Full name")).toHaveValue("Tara Menon");
+  await page.getByRole("radio", { name: "Parent" }).check();
+  await another.click();
+
+  // An empty form that says who was added, ready for the next name.
+  await expect(added).toContainText(
+    "Tara Menon is enrolled in the Group B age group."
+  );
+  await expect(field("Full name")).toBeFocused();
+  await expect(field("Full name")).toHaveValue("");
+  await expect(field("Full name")).toHaveAccessibleDescription(
+    /Tara Menon is enrolled/
+  );
+  await expect(page.getByLabel("Date of birth")).toHaveValue("");
+  await expect(page.getByRole("radio", { name: "Parent" })).not.toBeChecked();
+  expect(page.url()).not.toContain("Tara");
+  await checkBothThemes(
+    page,
+    "/institution/registrations/[ref]/students/new after adding one"
+  );
+
+  await page.keyboard.type("Kabir Shah");
+  await page.getByLabel("Date of birth").fill("2015-04-12");
+  await field("Parent or guardian's name").fill("Nita Shah");
+  await page.getByRole("radio", { name: "Parent" }).check();
+  await field("Parent or guardian's mobile number").fill("90000 05192");
+  await another.click();
+  await expect(added).toContainText("Kabir Shah is enrolled");
+
+  await page.getByRole("link", { name: "Back to students" }).click();
+  await expect(page.getByText("2 students enrolled")).toBeVisible();
+  await expect(student(page, "Tara Menon")).toBeVisible();
+  await expect(student(page, "Kabir Shah")).toBeVisible();
 });

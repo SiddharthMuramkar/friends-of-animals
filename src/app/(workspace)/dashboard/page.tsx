@@ -86,8 +86,12 @@ async function Areas() {
   if (!user) redirect(ROUTES.signIn.path);
   const { access } = user;
   const areas = dashboardLinks(access.dashboards);
-  const name = (area: (typeof areas)[number]) =>
-    t(`areas.${area.area}`, { id: area.id ?? "" });
+  // The id only tells two schools or two organisations apart.
+  const name = ({ area, id }: (typeof areas)[number]) =>
+    (area === "institution" || area === "organisation") &&
+    areas.filter((other) => other.area === area).length === 1
+      ? t(`onlyArea.${area}`)
+      : t(`areas.${area}`, { id: id ?? "" });
   const groups = memberNavigation(access, env().APP_ENV !== "production");
   const adminHome = await getTranslations("adminHome");
   const registration = await getTranslations(

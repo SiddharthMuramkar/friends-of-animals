@@ -192,7 +192,13 @@
         "label": "State (optional)"
       },
       "submit": "Add student",
+      "submitAnother": "Save and add another",
       "submitting": "Adding…",
+      "next": "You can type in the next student now.",
+      "paused": {
+        "title": "Please wait before you add students",
+        "body": "We can't confirm students' places at the moment. Please ask us when this will open before you type in their details."
+      },
       "alert": {
         "check_details": "Some details need another look. Each one is marked below.",
         "already_enrolled": "This student is already enrolled: the same name and date of birth, or the same roll number.",

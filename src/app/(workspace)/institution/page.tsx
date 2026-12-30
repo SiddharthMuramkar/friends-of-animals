@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 import { FormAlert } from "@/components/form";
 import { DetailList } from "@/components/institutions/detail-list";
+import { ForgetSchoolDraft } from "@/components/institutions/forget-school-draft";
 import { InstitutionStatusChip } from "@/components/institutions/status-chip";
 import { NextSteps } from "@/components/next-steps";
 import { ButtonLink } from "@/components/site/button-link";
@@ -105,6 +106,7 @@ async function MyInstitution({ searchParams }: { searchParams: SearchParams }) {
   const step = schoolStatusStep(institution.status);
   return (
     <div className="mt-8 flex flex-col gap-8">
+      {institution.status === "rejected" ? null : <ForgetSchoolDraft />}
       {registered !== undefined &&
       institution.status === "pending_verification" ? (
         <FormAlert tone="success" label={callout("success")}>
