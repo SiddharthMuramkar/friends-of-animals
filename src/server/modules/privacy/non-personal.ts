@@ -17,6 +17,33 @@
 import type { NonPersonalColumns } from "./domain/coverage";
 
 export const NON_PERSONAL: NonPersonalColumns = {
+  account_suspension: ["id", "suspended_at", "lifted_at"],
+  assistant_chat: [
+    "id",
+    "status",
+    "activity",
+    "usage_id",
+    "created_at",
+    "updated_at",
+    "expires_at",
+  ],
+  assistant_topic_day: ["day", "topic", "result", "count"],
+  assistant_usage: [
+    "id",
+    "status",
+    "outcome",
+    "reserved_micro_usd",
+    "cost_micro_usd",
+    "input_tokens",
+    "cached_input_tokens",
+    "output_tokens",
+    "reasoning_tokens",
+    "steps",
+    "web_searches",
+    "started_at",
+    "reserved_until",
+    "settled_at",
+  ],
   workos_retention_control: ["singleton", "key_proof"],
   workos_retention_guard: [
     "auth_until",

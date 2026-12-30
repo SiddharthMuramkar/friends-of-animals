@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { HelperSlot } from "@/components/helper/helper-slot";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -22,6 +23,7 @@ export function PublicFrame({
         <PageMain>{children}</PageMain>
         <SiteFooter />
       </div>
+      {anonymous ? null : <HelperSlot />}
     </>
   );
 }

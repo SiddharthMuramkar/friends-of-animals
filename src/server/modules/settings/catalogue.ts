@@ -37,6 +37,7 @@ import {
   VOLUNTEER_AGE_RULE_BOUNDS,
   VOLUNTEER_AGE_RULE_DEFAULTS,
 } from "../volunteers/domain/eligibility";
+import { ASSISTANT_ACCESS, ASSISTANT_ACCESS_KEY } from "../assistant/access";
 import { RESUBMISSION_DAYS } from "../verification/domain/decide";
 import {
   defaultSignupMode,
@@ -111,6 +112,31 @@ export const SETTINGS = {
     default: false,
     defaultFor: defaultChildRouteEnabled,
     invalidFallback: false,
+  }),
+  // Suspending accounts reads a table of its own, so it waits for the
+  // release's migration.
+  "accounts.suspensionEnabled": booleanSetting({ default: false }),
+  // The helper: off, then staff only, then everyone signed in.
+  [ASSISTANT_ACCESS_KEY]: choiceSetting(ASSISTANT_ACCESS, "off", {
+    invalidFallback: "off",
+  }),
+  "assistant.monthlyBudgetDollars": integerSetting({
+    default: 50,
+    min: 0,
+    max: 1000,
+    unit: "dollars",
+  }),
+  "assistant.personMonthlyDollars": integerSetting({
+    default: 4,
+    min: 0,
+    max: 100,
+    unit: "dollars",
+  }),
+  "assistant.dailyShares": integerSetting({
+    default: 3,
+    min: 1,
+    max: 31,
+    unit: "shares",
   }),
   // Messages: off until DLT registration through MSG91.
   // Seeded on for local runs and previews, which capture every text.

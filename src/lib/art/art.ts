@@ -36,11 +36,13 @@ export const artSchema = z
     /** Plain description of what matters; null when decorative. */
     alt: z.string().trim().min(10).nullable(),
     decorative: z.boolean(),
-    tool: z.literal("ElevenLabs"),
+    /** Where it was made: the first pieces in ElevenLabs, later ones through Vercel AI Gateway. */
+    tool: z.enum(["ElevenLabs", "AI Gateway"]),
     model: z.string().min(1),
     /** The video model a living illustration's frames came from. */
     video: z.string().min(1).nullable(),
-    flowId: z.string().min(1),
+    /** The ElevenLabs flow; the gateway has none. */
+    flowId: z.string().min(1).nullable(),
     generationIds: z.array(z.string().min(1)).min(1),
     /** The subject part of the prompt; the shared style, background and constraints are in the README. */
     prompt: z.string().trim().min(1),
@@ -61,6 +63,10 @@ export const artSchema = z
     frames: z.int().min(2).nullable(),
     bytes: z.int().positive(),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  })
+  .refine((a) => (a.tool === "ElevenLabs") === (a.flowId !== null), {
+    message: "an ElevenLabs piece names its flow; a gateway piece has none",
+    path: ["flowId"],
   })
   .refine((a) => (a.alt === null) === a.decorative, {
     message: "decorative art has no alt text; meaningful art must have it",

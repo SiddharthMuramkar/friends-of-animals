@@ -112,6 +112,8 @@ const DB_LAUNCH_SWITCH_KEYS: readonly SettingKey[] = [
   "auth.signupMode",
   "auth.emailSignIn",
   "auth.googleSignIn",
+  "accounts.suspensionEnabled",
+  "assistant.access",
   "children.schoolConsentEnabled",
   "children.individualEnabled",
   "sms.enabled",

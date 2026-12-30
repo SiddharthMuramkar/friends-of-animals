@@ -19,6 +19,7 @@ describe("the settings seed", () => {
 
     expect(await rows()).toEqual(first);
     expect(first.map(({ key, value }) => ({ key, value }))).toEqual([
+      { key: "accounts.suspensionEnabled", value: true },
       { key: "adoption.minAdopterAgeYears", value: 18 },
       { key: "ambassadors.minAgeYears", value: 18 },
       { key: "ambassadors.minMembershipDays", value: 90 },
@@ -35,6 +36,10 @@ describe("the settings seed", () => {
       },
       { key: "artwork.returnWindowDays", value: 30 },
       { key: "artwork.shippingPayer", value: false },
+      { key: "assistant.access", value: "everyone" },
+      { key: "assistant.dailyShares", value: 3 },
+      { key: "assistant.monthlyBudgetDollars", value: 50 },
+      { key: "assistant.personMonthlyDollars", value: 4 },
       { key: "auctions.antiSnipingWindowMinutes", value: 5 },
       { key: "auctions.enabled", value: true },
       { key: "auctions.maxPaymentOffers", value: 3 },

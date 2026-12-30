@@ -130,6 +130,8 @@ describe("WorkOS session refresh", () => {
       "/api/certificates/archives/01938a00-0000-7000-8000-000000000001",
       "/api/admin/gallery/01938a00-0000-7000-8000-000000000001/image",
       "/api/admin/social-export/01938a00-0000-7000-8000-000000000001/image",
+      "/api/assistant",
+      "/api/assistant/stop",
     ]) {
       expect(
         unstable_doesMiddlewareMatch({

@@ -511,9 +511,13 @@ for (const entry of manifest) {
   );
 }
 
-const keep = new Set(manifest.map((e) => e.id));
+// Pieces the staging manifest doesn't list stay registered: the originals of
+// earlier art may be gone, and building new pieces must never drop them.
+// `--prune` removes them on purpose.
+const listed = new Set(manifest.map((e) => e.id));
+const prune = process.argv.includes("--prune");
 const out = [...byId.values()]
-  .filter((e) => keep.has(e.id as string))
+  .filter((e) => !prune || listed.has(e.id as string))
   .toSorted((a, b) => String(a.id).localeCompare(String(b.id)));
 writeFileSync(REGISTRY, `${JSON.stringify(out, null, 2)}\n`);
 console.log(`art.json: ${out.length} entries`);

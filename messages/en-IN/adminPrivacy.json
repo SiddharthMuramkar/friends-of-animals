@@ -157,7 +157,9 @@
         "communityMembers": "While active, then 365 days after departure",
         "volunteerService": "Until erasure of the account or participant profile; shared task instructions remain as operational records",
         "certificateRecords": "While the certificate is retained for verification, until subject erasure",
-        "surveyResponses": "365 days after the survey closes"
+        "surveyResponses": "365 days after the survey closes",
+        "assistantChats": "30 minutes after the last message, or until sign-out",
+        "assistantUsage": "While the account is open. The cost stays without a name"
       },
       "purposes": {
         "club": {
@@ -950,6 +952,19 @@
           "contact_hash": "A keyed hash of the same email, to match display consent given through a link sent to it",
           "code_hash": "A keyed digest of the current one-time withdrawal code",
           "session_token_hash": "A digest of the short verified session after a right code"
+        },
+        "account_suspension": {
+          "user_id": "Links a suspension to the account it stops",
+          "reason_ciphertext": "Why staff suspended the account",
+          "suspended_by_user_id": "The super admin who suspended the account",
+          "lifted_by_user_id": "The super admin who lifted the suspension"
+        },
+        "assistant_chat": {
+          "user_id": "Links a helper conversation to the person having it",
+          "turns_ciphertext": "What the person asked the helper and what it answered, kept for minutes so it can follow the conversation"
+        },
+        "assistant_usage": {
+          "user_id": "Links the cost of an answer to the person who asked, so one person can't use up the budget"
         }
       }
     },
@@ -1224,6 +1239,14 @@
         "surveyResponses": {
           "name": "Competition feedback",
           "rule": "Each invitation and its answers are deleted {days, plural, one {# day} other {# days}} after the survey closes."
+        },
+        "assistantChats": {
+          "name": "Helper conversations",
+          "rule": "Encrypted, and deleted when the person signs out or 30 minutes after their last message."
+        },
+        "assistantUsage": {
+          "name": "Helper usage",
+          "rule": "What each answer cost, never what was said. The link to the person is removed when their account is deleted."
         }
       }
     },

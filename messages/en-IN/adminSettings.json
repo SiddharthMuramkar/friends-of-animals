@@ -48,7 +48,9 @@
       "safeguarding": "Safeguarding",
       "sms": "SMS",
       "surveys": "Surveys",
-      "volunteers": "Volunteers"
+      "volunteers": "Volunteers",
+      "accounts": "Accounts",
+      "assistant": "Helper"
     },
     "denied": {
       "title": "Only a super admin can open settings",
@@ -69,13 +71,14 @@
       "signupMode": "{mode, select, closed {Closed} listed {Listed addresses only} open {Open} other {Unknown}}",
       "on": "On",
       "off": "Off",
-      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} pixels {{count, plural, one {# pixel} other {# pixels}}} other {{count, plural, one {# text} other {# texts}}}}",
-      "notSet": "Not set yet"
+      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} pixels {{count, plural, one {# pixel} other {# pixels}}} dollars {US${count, number}} shares {{count, plural, one {# day''s share} other {# days'' share}}} other {{count, plural, one {# text} other {# texts}}}}",
+      "notSet": "Not set yet",
+      "assistantAccess": "{mode, select, off {Off} staff {Staff only} everyone {Everyone signed in} other {Unknown}}"
     },
     "storedInvalid": "The stored value no longer fits this setting, so the default applies. Save a new value to replace it.",
     "form": {
       "newValue": "New value",
-      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} pixels {pixels} other {texts}}",
+      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} pixels {pixels} dollars {US dollars} shares {days'' share} other {texts}}",
       "range": "A whole number from {min} to {max}.",
       "signOff": "Sign-off issue",
       "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
@@ -515,6 +518,30 @@
         "enabled": {
           "label": "Competition feedback surveys",
           "description": "Allow competition managers to send feedback surveys after published results, and respondents to answer. Off until FOA approves feedback surveys."
+        }
+      },
+      "accounts": {
+        "suspensionEnabled": {
+          "label": "Suspending accounts",
+          "description": "Lets a super admin suspend an account and keeps suspended people from signing in. Turn it on once this release's database update has run."
+        }
+      },
+      "assistant": {
+        "access": {
+          "label": "Who can use the helper",
+          "description": "Off hides the helper. Staff only lets staff try it on the live site. Everyone signed in opens it to all accounts."
+        },
+        "monthlyBudgetDollars": {
+          "label": "Helper budget for a month",
+          "description": "The most the helper may spend on answers in a calendar month. When it is reached, people still get instant help and the help pages until the next month."
+        },
+        "personMonthlyDollars": {
+          "label": "Helper budget for one person",
+          "description": "The most one person's answers may cost in a calendar month, so one person can't use up everyone's share."
+        },
+        "dailyShares": {
+          "label": "Helper spending in one day",
+          "description": "How many days' share of the money left this month may be spent in one day. Raise it on a busy day, such as a competition launch."
         }
       }
     }

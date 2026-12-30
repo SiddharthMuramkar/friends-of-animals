@@ -18,6 +18,7 @@ import { as, currentActor } from "@/server/app";
 import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { SIGNUP_MODE_KEY } from "@/server/identity/signup-mode";
+import { ASSISTANT_ACCESS_KEY } from "@/server/modules/assistant/access";
 import { isChildRouteSetting } from "@/server/modules/consent/domain/child-route-settings";
 import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import type { SettingView } from "@/server/modules/settings";
@@ -124,6 +125,11 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
   });
   const matchCount = groups.reduce((sum, group) => sum + group.items.length, 0);
 
+  const choiceLabel = (key: SettingView["key"], mode: string) =>
+    key === ASSISTANT_ACCESS_KEY
+      ? t("values.assistantAccess", { mode })
+      : t("values.signupMode", { mode });
+
   const shown = (setting: SettingView, value: boolean | number | string) => {
     switch (setting.input.kind) {
       case "boolean":
@@ -136,7 +142,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
       case "text":
         return value === "" ? t("values.notSet") : String(value);
       case "choice":
-        return t("values.signupMode", { mode: String(value) });
+        return choiceLabel(setting.key, String(value));
     }
   };
 
@@ -166,7 +172,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         ? Object.fromEntries(
             setting.input.options.map((mode) => [
               mode,
-              t("values.signupMode", { mode }),
+              choiceLabel(setting.key, mode),
             ])
           )
         : undefined,

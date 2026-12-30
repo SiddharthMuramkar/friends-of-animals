@@ -27,6 +27,7 @@ import { pageMetadata } from "@/lib/seo";
 
 import { NeighbourCard } from "./_components/neighbour-card";
 import { PledgeCard, type PledgeLabels } from "./_components/pledge-card";
+import { PledgeFields } from "./_components/pledge-fields";
 import { StreetScene } from "./_components/street-scene";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -130,6 +131,12 @@ export default async function AwarenessPage() {
     shareTitle: t("pledge.shareTitle"),
     shareText: t("pledge.shareText"),
   };
+
+  const pledgeAnimals = NEIGHBOURS.map(({ id, name }) => ({ id, label: name }));
+  const pledgePromises = PROMISES.map((id) => ({
+    id,
+    label: t(`pledge.promises.${id}`),
+  }));
 
   return (
     <>
@@ -426,13 +433,16 @@ export default async function AwarenessPage() {
         </div>
         <div className="mt-6 sm:mt-10">
           <PledgeCard
-            animals={NEIGHBOURS.map((n) => ({ id: n.id, label: n.name }))}
-            promises={PROMISES.map((id) => ({
-              id,
-              label: t(`pledge.promises.${id}`),
-            }))}
+            animals={pledgeAnimals}
+            promises={pledgePromises}
             labels={pledgeLabels}
-          />
+          >
+            <PledgeFields
+              animals={pledgeAnimals}
+              promises={pledgePromises}
+              labels={pledgeLabels}
+            />
+          </PledgeCard>
         </div>
         <QuoteFigure
           id="Q15"

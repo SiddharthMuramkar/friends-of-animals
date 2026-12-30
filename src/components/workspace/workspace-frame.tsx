@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 
+import { HelperSlot } from "@/components/helper/helper-slot";
 import { HeaderHeightSync } from "@/components/header-height-sync";
 import { InboxBadge } from "@/components/inbox-badge";
 import { PageMain } from "@/components/layout/page-main";
@@ -131,6 +132,7 @@ export async function WorkspaceFrame({
           </footer>
         </div>
       </div>
+      {authenticated && kind === "member" ? <HelperSlot /> : null}
     </div>
   );
 }

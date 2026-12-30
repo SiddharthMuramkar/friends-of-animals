@@ -7,6 +7,7 @@ import {
   INDIVIDUAL_CHILD_ROUTE,
   SCHOOL_CHILD_ROUTE,
 } from "../modules/consent/domain/child-route-settings";
+import { ASSISTANT_ACCESS_KEY } from "../modules/assistant/access";
 import { CONTACT_FORM_ENABLED_KEY } from "../modules/contact/domain/form-setting";
 import {
   SETTING_KEYS,
@@ -29,6 +30,9 @@ const SEEDED: { [K in SettingKey]?: SettingValue<K> } = {
   [INDIVIDUAL_CHILD_ROUTE]: true,
   [SCHOOL_CHILD_ROUTE]: true,
   "sms.enabled": true,
+  // The helper answers from a fake model everywhere but production.
+  [ASSISTANT_ACCESS_KEY]: "everyone",
+  "accounts.suspensionEnabled": true,
   // The accountant's export waits for in production.
   "ledger.accountantExport": true,
   // Local runs and previews pay through the test checkout.

@@ -58,6 +58,7 @@ const SESSION_API_PREFIXES = [
   "/api/files",
   "/api/certificates",
   "/api/admin",
+  "/api/assistant",
 ] as const;
 
 /** The decoded path segment; a malformed escape can't be a real slug. */

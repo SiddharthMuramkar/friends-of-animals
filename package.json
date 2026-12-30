@@ -48,6 +48,7 @@
     "log-archive:decrypt": "tsx infra/log-archive/decrypt.ts"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.217",
     "@aws-sdk/client-s3": "3.1173.0",
     "@aws-sdk/s3-request-presigner": "3.1173.0",
     "@sentry/nextjs": "11.15.0",
@@ -58,6 +59,7 @@
     "@vercel/sandbox": "5.1.0",
     "@vercel/schedules": "0.0.3",
     "@workos-inc/node": "12.4.1",
+    "ai": "7.1.21",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
@@ -65,6 +67,7 @@
     "lucide-react": "1.73.0",
     "next": "16.5.1",
     "next-intl": "4.15.1",
+    "parallel-web": "1.10.0",
     "perfect-freehand": "1.2.3",
     "postgres": "4.1.1",
     "react": "19.3.0",

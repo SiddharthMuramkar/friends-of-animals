@@ -1,5 +1,15 @@
 /** Pure text helpers for the kindness pledge card (no DOM, unit-tested). */
 
+/** The fields' names: pledge-fields.tsx renders them, pledge-card.tsx reads them. */
+export const PLEDGE_FIELDS = {
+  name: "pledge-name",
+  animal: "pledge-animal",
+  promise: "pledge-promise",
+} as const;
+
+/** The note that the card stays on the device; it describes the name field. */
+export const PLEDGE_PRIVACY_ID = "pledge-privacy";
+
 const MAX_NAME = 20;
 
 /**

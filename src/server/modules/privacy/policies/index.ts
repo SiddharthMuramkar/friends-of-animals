@@ -152,6 +152,10 @@ export const LIFECYCLE_POLICY_KEYS = [
   "communityHistory",
   "volunteerService",
   "certificateRecords",
+  /** Helper conversations: gone 30 minutes after the last message.*/
+  "assistantChats",
+  /** What each helper answer cost: the person's link goes with the account. */
+  "assistantUsage",
 ] as const;
 
 export type LifecyclePolicyKey = (typeof LIFECYCLE_POLICY_KEYS)[number];
