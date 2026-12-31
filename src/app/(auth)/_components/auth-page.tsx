@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
 import { Illustration } from "@/components/art/illustration";
-import { FormAlert } from "@/components/form";
+import { FormAlert } from "@/components/form/form-alert";
 import { AuthCard } from "@/components/layout/auth-frame";
 import { Callout } from "@/components/site/callout";
 import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { authIntentPath, signInNext } from "@/lib/sign-in-next";
+import { ROUTES } from "@/lib/routes";
+import { authIntentPath, firstFormAt, signInNext } from "@/lib/sign-in-next";
 import { currentActor } from "@/server/app";
 import type { SignInMethods } from "@/server/identity";
 import type { SignupMode } from "@/server/identity/signup-mode";
 
 import { emailCodeAction } from "../_lib/actions";
+import { NEEDS_US } from "../_lib/code-form-state";
 import {
   loadPublishedSignInMethods,
   readAuthPageOptions,
@@ -160,15 +162,22 @@ async function AuthMethod({
   const expired = firstParam(params?.expired) === "1";
   const authError =
     firstParam(params?.googleError) ?? firstParam(params?.error);
+  // The page says that itself.
+  const saysClosed =
+    intent === "sign-up" &&
+    options.signupMode === "closed" &&
+    authError === "signup_closed";
   const notice =
-    (intent === "sign-in" && expired) || authError ? (
+    (intent === "sign-in" && expired) || (authError && !saysClosed) ? (
       <div className="flex flex-col gap-3">
         {intent === "sign-in" && expired && (
           <Callout tone="info">
             <p>{t("sessionExpired")}</p>
           </Callout>
         )}
-        {authError && <GoogleSignInError error={authError} next={next} />}
+        {authError && !saysClosed && (
+          <GoogleSignInError error={authError} next={next} />
+        )}
       </div>
     ) : null;
   return (
@@ -201,7 +210,11 @@ export async function GoogleSignInError({
       message = t(`google.errors.${error}`);
       break;
     case "no_account":
-      message = t("form.alerts.no_account");
+    case "account_suspended":
+    case "blocked":
+    case "email_challenge":
+    case "sms_challenge":
+      message = t(`form.alerts.${error}`);
       break;
     case "access_denied":
     case "cancelled":
@@ -217,16 +230,92 @@ export async function GoogleSignInError({
     <FormAlert tone="danger" label={callout("danger")}>
       <p>{message}</p>
       {error === "no_account" ? (
-        <p className="mt-2">
-          <SiteLink
-            href={authIntentPath("sign-up", next ?? null)}
-            className={inlineLink}
-          >
-            {t("form.signUpInstead")}
+        // One tap makes the account with the same Google sign-in; it is
+        // never made just by signing in.
+        <div className="mt-3 flex flex-col gap-3">
+          <SignUpTerms />
+          <GoogleSignInButton
+            intent="sign-up"
+            label={t("form.signUpInstead")}
+            pendingLabel={t("google.connecting")}
+            next={next ?? null}
+          />
+          <p>{t("google.otherAccount")}</p>
+        </div>
+      ) : null}
+      {NEEDS_US.includes(error) ? (
+        <p>
+          <SiteLink href={ROUTES.contact.path} className={inlineLink}>
+            {t("form.contact")}
           </SiteLink>
         </p>
       ) : null}
     </FormAlert>
+  );
+}
+
+/** What making an account agrees to: beside every button that makes one. */
+async function SignUpTerms() {
+  const t = await getTranslations("auth.signUp");
+  return (
+    <p className="text-sm">
+      {t.rich("agree", {
+        terms: (words) => (
+          <SiteLink href={ROUTES.terms.path} className={inlineLink}>
+            {words}
+          </SiteLink>
+        ),
+        privacy: (words) => (
+          <SiteLink href={ROUTES.privacy.path} className={inlineLink}>
+            {words}
+          </SiteLink>
+        ),
+      })}
+    </p>
+  );
+}
+
+/** What making an account takes, for someone who hasn't done it before. */
+async function SignUpGuide({
+  methods,
+  returning,
+}: {
+  methods: SignInMethods;
+  /** They came from a page they are taken back to. */
+  returning: boolean;
+}) {
+  const t = await getTranslations("auth.signUp.guide");
+  const ways =
+    methods.email && methods.google
+      ? "both"
+      : methods.google
+        ? "google"
+        : "email";
+  const steps = [
+    { title: t("need.title"), body: t("need.body", { ways }) },
+    { title: t("happens.title"), body: t("happens.body", { ways }) },
+    {
+      title: t("next.title"),
+      body: t("next.body", { returning: returning ? "yes" : "no" }),
+    },
+  ];
+  return (
+    <section
+      aria-labelledby="sign-up-guide"
+      className="border-t border-border pt-5"
+    >
+      <h2 id="sign-up-guide" className="text-base font-bold text-ink">
+        {t("title")}
+      </h2>
+      <dl className="mt-3 flex flex-col gap-3 text-sm">
+        {steps.map(({ title, body }) => (
+          <div key={title}>
+            <dt className="font-semibold text-ink">{title}</dt>
+            <dd className="mt-0.5 text-ink-muted">{body}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 
@@ -267,13 +356,29 @@ export async function AuthMethodView({
         {modeSwitch}
         {notice}
         <Callout tone="info">
-          <p>{t("signUp.closed")}</p>
+          <p>
+            <strong>{t("signUp.closed.title")}</strong>{" "}
+            {t("signUp.closed.body")}
+          </p>
+          <p>
+            <SiteLink
+              href={authIntentPath("sign-in", next)}
+              className={inlineLink}
+            >
+              {t("signUp.closed.signIn")}
+            </SiteLink>
+            {" · "}
+            <SiteLink href={ROUTES.contact.path} className={inlineLink}>
+              {t("signUp.closed.contact")}
+            </SiteLink>
+          </p>
         </Callout>
       </div>
     );
   }
 
   const google = methods.google;
+  const purpose = firstFormAt(next);
   if (!methods.email && !google) {
     return (
       <div className="flex flex-col gap-5">
@@ -293,6 +398,10 @@ export async function AuthMethodView({
           <p>{t("signUp.listed")}</p>
         </Callout>
       )}
+      {intent === "sign-up" && purpose && (
+        <p className="font-semibold">{t(`signUp.purpose.${purpose}`)}</p>
+      )}
+      {intent === "sign-up" && <SignUpTerms />}
       {google && (
         <GoogleSignInButton
           intent={intent}
@@ -334,6 +443,7 @@ export async function AuthMethodView({
             resend: tf("resend"),
             changeContact: tf("changeEmail"),
             signUpInstead: tf("signUpInstead"),
+            contactUs: tf("contact"),
             problem: tc("danger"),
             done: intent === "sign-up" ? tf("signUpStatus") : tc("success"),
             progress: {
@@ -343,6 +453,17 @@ export async function AuthMethodView({
           }}
         />
       )}
+      {intent === "sign-up" && (
+        <SignUpGuide methods={methods} returning={next !== null} />
+      )}
+      <p>
+        <SiteLink
+          href={`${ROUTES.help.path}#${intent === "sign-up" ? "create-account" : "sign-in-problems"}`}
+          className={inlineLink}
+        >
+          {t(`${intent === "sign-up" ? "signUp" : "signIn"}.help`)}
+        </SiteLink>
+      </p>
     </div>
   );
 }

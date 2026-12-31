@@ -5,6 +5,7 @@ import { LivingIllustration } from "@/components/art/living-illustration";
 import { Logo } from "@/components/logo";
 import { SiteLink } from "@/components/site/site-link";
 import { TileDivider } from "@/components/site/tile";
+import { siteArtIfMade } from "@/lib/art";
 import {
   FOOTER_COLUMNS,
   FOOTER_UTILITY_GROUPS,
@@ -77,11 +78,12 @@ export async function SiteFooter() {
           </nav>
         </div>
 
+        {/* On a phone the last links wrap before the cat below. */}
         <div className="mt-8 flex flex-col gap-3 border-t border-border pt-6">
           {FOOTER_UTILITY_GROUPS.map((group) => (
             <div
               key={group}
-              className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5"
+              className="flex flex-wrap items-baseline gap-x-5 gap-y-0.5 last:pr-[96px] sm:last:pr-0"
             >
               <h2 className="font-sans text-sm font-bold wrap-anywhere text-ink">
                 {t(`groups.${group}`)}
@@ -107,12 +109,13 @@ export async function SiteFooter() {
             wrapper hides it: a display utility on the drawing itself would
             lose to its own display: block. It stays away from /safeguarding
             too (globals.css, data-footer-cat): no play beside the
-            helplines. */}
+            helplines. Once awake she licks her paw, when that is drawn. */}
         <div className="relative mt-12">
           <div data-footer-cat className="sm:hidden lg:block">
             <LivingIllustration
               id="living-cat"
               trigger="arrive"
+              encore={siteArtIfMade("living-cat-lick")}
               className="pointer-events-none absolute right-1 bottom-1/2 w-[80px] translate-y-[3px] sm:right-4 sm:w-[96px]"
             />
           </div>

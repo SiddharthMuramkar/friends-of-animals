@@ -25,6 +25,7 @@ export type DocumentUploadError =
   | "purpose_unavailable"
   | "listing_not_editable"
   | "too_many_documents"
+  | "rate_limited"
   | "upload_failed"
   | "forbidden"
   | "not_found"
@@ -55,6 +56,7 @@ function knownError(error: string): DocumentUploadError {
     "purpose_unavailable",
     "listing_not_editable",
     "too_many_documents",
+    "rate_limited",
     "forbidden",
     "not_found",
     "upload_missing",

@@ -12,7 +12,7 @@ import {
   expectAccessibleInDark,
   expectRendersAccessibly,
 } from "./support/a11y";
-import { freshEmail } from "./support/mailbox";
+import { freshEmail, readCode } from "./support/mailbox";
 import { type SeedAccount, test } from "./support/seed-account";
 import {
   expectNoSidewaysScrollAt320,
@@ -204,7 +204,7 @@ test("a super admin gives a member a scoped role, sees it in the audit log, then
   await expect(
     member
       .getByRole("navigation", { name: "Your areas" })
-      .getByRole("link", { name: `Institution ${SCHOOL}` })
+      .getByRole("link", { name: "Your school or college" })
   ).toBeVisible();
 
   // The audit log has the grant, by whom, when (IST) and before → after.
@@ -316,6 +316,70 @@ test("a super admin gives a role to a member who signed up by email", async ({
   expect(rolesRequests.some(({ hasSearchText }) => hasSearchText)).toBe(false);
 });
 
+test("a super admin suspends an account, which can't sign in until that is lifted", async ({
+  browser,
+  page,
+  request,
+  seedAccount,
+}, testInfo) => {
+  const email = freshEmail(testInfo.project.name);
+  const memberName = `Meera Shah ${email.split("@")[0]}`;
+  const member = await newDevice(browser, testInfo);
+  await signInByCode(member, request, email, memberName);
+
+  await signInSuperAdmin(page, request, seedAccount);
+  await page
+    .getByRole("searchbox", { name: "Name or email address" })
+    .fill(email);
+  await page.getByRole("button", { name: "Search" }).click();
+  await page
+    .getByRole("region", { name: "People found" })
+    .getByRole("link", { name: email })
+    .click();
+  const card = page.getByRole("region", { name: "Suspend this account" });
+  await card
+    .getByRole("textbox", { name: "Reason" })
+    .fill("Asked for money for a puppy that wasn't theirs.");
+  await expectAccessible(page, "/admin/roles, before suspending");
+  await expectAccessibleInDark(page, "/admin/roles, before suspending");
+  await expectNoSidewaysScrollAt320(page, "/admin/roles, before suspending");
+  await card.getByRole("button", { name: "Suspend account" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Account suspended." })
+  ).toBeVisible();
+  const suspended = page.getByRole("region", {
+    name: "This account is suspended",
+  });
+  await expect(suspended).toContainText("a puppy that wasn't theirs");
+  await expect(suspended).toContainText("by Seed Super Admin");
+  await expectAccessible(page, "/admin/roles, a suspended account");
+
+  // Signed out on their own device, and told so when they try again.
+  await member.goto("/dashboard");
+  await expect(member).toHaveURL(/\/sign-in/);
+  const used = await readCode(request, email);
+  await member.getByRole("textbox", { name: "Email address" }).fill(email);
+  await member.getByRole("button", { name: "Email me a code" }).click();
+  await expect(member.getByRole("status")).toContainText(email);
+  await member
+    .getByRole("textbox", { name: "6-digit code" })
+    .fill(await readCode(request, email, used));
+  await member.getByRole("button", { name: "Sign in", exact: true }).click();
+  const refusal = member.getByRole("alert").filter({ hasText: "suspended" });
+  await expect(
+    refusal.getByRole("link", { name: "Write to us" })
+  ).toBeVisible();
+  await expectAccessible(member, "/sign-in, a suspended account");
+  await expectNoSidewaysScrollAt320(member, "/sign-in, a suspended account");
+  await member.context().close();
+
+  await suspended.getByRole("button", { name: "Lift suspension" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Suspension lifted." })
+  ).toBeVisible();
+  await expect(card).toBeVisible();
+});
+
 test("staff recovery requires confirmation and excludes the super admin's own account", async ({
   browser,
   page,
@@ -423,12 +487,12 @@ test("a member with several roles switches between their areas", async ({
   await expect(areas).toHaveText([
     "Member",
     "Admin",
-    `Institution ${SCHOOL}`,
+    "Your school or college",
     "Judging",
   ]);
   for (const [name, section] of [
     ["Member", "member"],
-    [`Institution ${SCHOOL}`, `institution-${SCHOOL}`],
+    ["Your school or college", `institution-${SCHOOL}`],
   ]) {
     await page
       .getByRole("navigation", { name: "Your areas" })

@@ -11,12 +11,8 @@ import { signInByCode } from "./sign-in";
 // one by one: an authorised person sends an institution for checking, and
 // an FOA staff admin verifies it.
 
-/**
- * Fills in the institution form as its authorised person (signed in on
- * `page`) and sends it, then sees it waiting for FOA.
- */
-export async function sendInstitutionForChecking(page: Page, name: string) {
-  await page.goto("/institutions/register");
+/** Fills in every box of the institution form, which is open on `page`. */
+export async function fillInstitutionForm(page: Page, name: string) {
   const field = (label: string) => page.getByLabel(label, { exact: true });
   await field("Name of the institution").fill(name);
   await field("How many students may take part").fill("240");
@@ -30,6 +26,15 @@ export async function sendInstitutionForChecking(page: Page, name: string) {
   await field("Principal's email").fill("principal@example.test");
   await field("Principal's mobile number").fill("90000 00242");
   await field("Authorised person's mobile number").fill("90000 00243");
+}
+
+/**
+ * Fills in the institution form as its authorised person (signed in on
+ * `page`) and sends it, then sees it waiting for FOA.
+ */
+export async function sendInstitutionForChecking(page: Page, name: string) {
+  await page.goto("/institutions/register");
+  await fillInstitutionForm(page, name);
   await page.getByRole("button", { name: "Send for checking" }).click();
   await expect(page).toHaveURL(/\/institution\?registered=1$/);
   await expect(page.getByText("Waiting for FOA to check")).toBeVisible();

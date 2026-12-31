@@ -50,6 +50,11 @@ export default async function Page({ searchParams }: PageProps<"/ngos">) {
         title={t("title")}
         lead={t("lead")}
       />
+      <p className="mt-3">
+        <SiteLink href={ROUTES.hurtAnimal.path} className={LINK}>
+          {t("hurtAnimal")}
+        </SiteLink>
+      </p>
       <Suspense
         fallback={
           <>
@@ -74,7 +79,11 @@ export default async function Page({ searchParams }: PageProps<"/ngos">) {
         <p>{t("disclaimer")}</p>
         <p className="mt-3">{t("register")}</p>
         <p className="mt-2">
-          <SiteLink href={NGO_REGISTER} className={LINK}>
+          <SiteLink
+            href={NGO_REGISTER}
+            className={LINK}
+            data-guide="ngo.register"
+          >
             {t("registerLink")}
           </SiteLink>
         </p>

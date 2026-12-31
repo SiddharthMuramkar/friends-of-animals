@@ -19,6 +19,17 @@
       "download": "Download the template",
       "sample": "Or try the sample file, which has a few mistakes on purpose"
     },
+    "sheets": {
+      "title": "How to do this with Google Sheets, on a phone or a computer",
+      "steps": {
+        "download": "Download the template with the button above.",
+        "open": "Open the file in Google Sheets. If your phone asks which app to use, choose Sheets.",
+        "fill": "Type one student in each row. Don't change the first row: it holds the column names.",
+        "save": "Save it as a CSV file. On a phone, open the menu, then “Share & export”, then “Save as”, and choose CSV. On a computer, choose “File”, then “Download”, then “Comma-separated values”.",
+        "upload": "Come back to this page and choose that file under “Upload the file”."
+      },
+      "check": "Before you upload it, check that every date of birth has the day first, like 01/06/2017: Sheets can change how a date looks. If your phone doesn't offer CSV, use a computer or add your students one by one. When you have finished, delete the file from your phone and from Google Drive."
+    },
     "columns": {
       "caption": "What goes in each column",
       "column": "Column",

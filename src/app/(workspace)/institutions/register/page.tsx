@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { Callout } from "@/components/site/callout";
 import { PageHeader } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { INSTITUTION_TYPES } from "@/server/modules/institutions";
 
@@ -15,7 +16,7 @@ import {
   RegistrationForm,
   type RegistrationFormLabels,
 } from "./_components/registration-form";
-import { REGISTRATION_FIELDS } from "./_lib/form-state";
+import { REGISTRATION_FIELDS, sentValues } from "./_lib/form-state";
 
 // Render the document on each request so its scripts carry the CSP nonce.
 export const instant = false;
@@ -50,9 +51,13 @@ export default async function Page() {
   );
 }
 
+const READY = ["principal", "office", "authorisedPerson", "pinCode"] as const;
+
 async function Register() {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") {
+    redirect(authIntentPath("sign-in", APP_ROUTES.institutionRegister));
+  }
   const mine = await as(actor).getMyInstitution();
   // One open registration per person: theirs is on their page.
   if (mine.ok && mine.institution.status !== "rejected") {
@@ -86,11 +91,17 @@ async function Register() {
     alerts: {
       invalid_input: t("alerts.invalid_input"),
       already_registered: t("alerts.already_registered"),
+      rate_limited: t("alerts.rate_limited"),
       unexpected: t("alerts.unexpected"),
     },
     submit: t("submit"),
     submitting: t("submitting"),
     myInstitution: t("myInstitution"),
+    draft: {
+      kept: t("draft.kept"),
+      restored: t("draft.restored"),
+      clear: t("draft.clear"),
+    },
     problem: callout("danger"),
   };
   const hints = {
@@ -105,9 +116,32 @@ async function Register() {
   for (const [field, hint] of Object.entries(hints)) {
     labels.fields[field as keyof typeof hints].hint = hint;
   }
+  const sentBack = mine.ok ? mine.institution : undefined;
   return (
-    <div className="mt-8">
-      <RegistrationForm labels={labels} />
+    <div className="mt-8 flex flex-col gap-8">
+      {sentBack ? (
+        <Callout title={t("sentBack.title")}>
+          {sentBack.statusReason ? (
+            <p className="wrap-anywhere">
+              {t("sentBack.reason", { reason: sentBack.statusReason })}
+            </p>
+          ) : null}
+          <p>{t("sentBack.body")}</p>
+        </Callout>
+      ) : null}
+      <div>
+        <h2 className="text-h4">{t("ready.title")}</h2>
+        <ul className="mt-2 list-disc space-y-1 ps-6 text-ink">
+          {READY.map((item) => (
+            <li key={item}>{t(`ready.${item}`)}</li>
+          ))}
+        </ul>
+      </div>
+      <RegistrationForm
+        labels={labels}
+        owner={actor.userId}
+        sentBefore={sentBack ? sentValues(sentBack) : undefined}
+      />
     </div>
   );
 }

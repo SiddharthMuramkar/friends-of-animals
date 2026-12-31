@@ -7,6 +7,12 @@ import results from "../../messages/en-IN/results.json";
 // and bundled at build time. One file per namespace: each agent edits its own.
 // Adding a namespace: create messages/en-IN/<name>.json ({ "<name>": {} }),
 // import it here and add it to NAMESPACES and `messages`.
+import helper from "../../messages/en-IN/helper.json";
+import helperAnswers from "../../messages/en-IN/helperAnswers.json";
+import nextSteps from "../../messages/en-IN/nextSteps.json";
+import classPack from "../../messages/en-IN/classPack.json";
+import help from "../../messages/en-IN/help.json";
+import hurtAnimal from "../../messages/en-IN/hurtAnimal.json";
 import a11y from "../../messages/en-IN/a11y.json";
 import about from "../../messages/en-IN/about.json";
 import account from "../../messages/en-IN/account.json";
@@ -115,6 +121,9 @@ import studentImport from "../../messages/en-IN/studentImport.json";
 import workspace from "../../messages/en-IN/workspace.json";
 
 export const NAMESPACES = [
+  "helper",
+  "helperAnswers",
+  "nextSteps",
   "a11y",
   "about",
   "account",
@@ -153,6 +162,9 @@ export const NAMESPACES = [
   "campaigns",
   "auth",
   "awareness",
+  "classPack",
+  "help",
+  "hurtAnimal",
   "childConsents",
   "common",
   "competitions",
@@ -232,6 +244,9 @@ export type Namespace = (typeof NAMESPACES)[number];
 
 /** en-IN messages, merged: { common: {...}, nav: {...}, ... }. */
 export const messages = {
+  ...helper,
+  ...helperAnswers,
+  ...nextSteps,
   ...a11y,
   ...about,
   ...account,
@@ -269,6 +284,9 @@ export const messages = {
   ...campaigns,
   ...auth,
   ...awareness,
+  ...classPack,
+  ...help,
+  ...hurtAnimal,
   ...childConsents,
   ...common,
   ...competitions,

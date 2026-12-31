@@ -6,6 +6,9 @@
  * see one still drawing. With motion allowed, scrolling steps through the
  * frames like a flip book: the animal wakes as you scroll. It is tied to the
  * scroll position, so it never plays on its own and never loops.
+ *
+ * The newer pieces at the end of this file (the cat's lick, the kitten, the
+ * play-bow) do play by themselves, once, for under five seconds.
  */
 .frame {
   display: block;
@@ -72,5 +75,204 @@
 @keyframes wake {
   from {
     translate: 0 0;
+  }
+}
+
+/* Strips that play by themselves.
+ *
+ * Each starts once it is on screen and its picture has arrived, runs its
+ * opening frames, repeats the rest three times and stops. Scrolling up and
+ * down to it again replays it. Without support, or with reduced motion, a strip
+ * rests on its last frame and an encore isn't there at all.
+ *
+ * A scroll timeline can't start an animation that runs in time. So two of
+ * them set the height of the .stage, 0 or 1px (its strips overflow it), and
+ * a container query on that height starts ordinary, timed animations. A
+ * style() query on a custom property would say it better, but Firefox 159
+ * doesn't notice when an animation changes one.
+ */
+.stage,
+.first,
+.reel {
+  display: block;
+  block-size: 100%;
+}
+.reel {
+  --frames: var(--reel-frames);
+  overflow: hidden;
+}
+/* As tall as the picture itself, so it has no height until that arrives. */
+.reel .strip {
+  block-size: auto;
+  aspect-ratio: auto;
+}
+.encore {
+  display: none;
+}
+
+/* One frame of a strip of poses: --pose, from 0, set by whatever holds it.
+   Never moves. */
+.pose .strip {
+  translate: calc(-100% * var(--pose, 0) / var(--frames)) 0;
+  animation: none;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .burst {
+      view-timeline: --living-arrive block;
+    }
+    /* Not on .stage, which uses it: Safari looks only above. */
+    .burst,
+    .duet {
+      timeline-scope: --reel;
+    }
+    .stage {
+      --beat: 95ms;
+      --opening: calc(var(--repeat-from) * var(--beat));
+      --round: calc((var(--reel-frames) - var(--repeat-from)) * var(--beat));
+      --pause: 500ms;
+      display: grid;
+      block-size: 0;
+      container-type: size;
+      animation:
+        go 1ms linear forwards,
+        wait 1ms linear backwards;
+      animation-timeline: --reel, --living-arrive;
+      animation-range:
+        normal,
+        entry 0% entry calc(100% + var(--after, 0px));
+    }
+    .stage > * {
+      grid-area: 1 / 1;
+      block-size: auto;
+      min-block-size: 0;
+      aspect-ratio: var(--ratio);
+    }
+
+    /* Overflows, and so has a timeline that runs, only with its picture. */
+    .reel {
+      scroll-timeline: --reel block;
+    }
+    .reel::after {
+      content: "";
+      display: block;
+      block-size: 4px;
+    }
+    .reel .strip {
+      translate: none;
+      animation: none;
+    }
+
+    /* An encore lies on the first strip, which steps aside while it plays:
+       a little after the animal is wholly on screen, and so awake. */
+    .duet {
+      --after: 24px;
+    }
+    .encore {
+      display: block;
+    }
+    .encore .strip {
+      opacity: 0;
+    }
+
+    /* Rises from behind the edge below it, and ducks before it scrolls
+       under the header. */
+    .peek {
+      view-timeline-inset: var(--header-sticky-height) 0px;
+    }
+    .peek .stage {
+      --pause: 900ms;
+    }
+    .peek .reel {
+      translate: 0 100%;
+    }
+
+    @container (height > 0px) {
+      .reel .strip {
+        animation:
+          opening var(--opening) var(--pause)
+            steps(var(--repeat-from), jump-none) both,
+          round var(--round) calc(var(--pause) + var(--opening))
+            steps(calc(var(--frames) - var(--repeat-from)), jump-none) 3
+            forwards;
+      }
+      .encore .strip {
+        animation:
+          shown calc(2 * var(--opening) + 3 * var(--round)) var(--pause),
+          opening var(--opening) var(--pause)
+            steps(var(--repeat-from), jump-none) both,
+          round var(--round) calc(var(--pause) + var(--opening))
+            steps(calc(var(--frames) - var(--repeat-from)), jump-none) 3,
+          opening var(--opening)
+            calc(var(--pause) + var(--opening) + 3 * var(--round))
+            steps(var(--repeat-from), jump-none) reverse forwards;
+      }
+      .first {
+        animation: hidden calc(2 * var(--opening) + 3 * var(--round))
+          var(--pause);
+      }
+      .peek .reel {
+        translate: none;
+        animation:
+          rise 900ms ease-out,
+          duck 1ms linear both;
+        animation-timeline: auto, --living-arrive;
+        animation-range:
+          normal,
+          exit -24px exit 0%;
+      }
+    }
+  }
+}
+
+@keyframes go {
+  from,
+  to {
+    block-size: 1px;
+  }
+}
+@keyframes wait {
+  from,
+  to {
+    block-size: 0;
+  }
+}
+@keyframes shown {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hidden {
+  from,
+  to {
+    opacity: 0;
+  }
+}
+@keyframes opening {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: calc(-100% * (var(--repeat-from) - 1) / var(--frames)) 0;
+  }
+}
+@keyframes round {
+  from {
+    translate: calc(-100% * var(--repeat-from) / var(--frames)) 0;
+  }
+  to {
+    translate: calc(-100% * (var(--frames) - 1) / var(--frames)) 0;
+  }
+}
+@keyframes rise {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes duck {
+  to {
+    transform: translateY(100%);
   }
 }

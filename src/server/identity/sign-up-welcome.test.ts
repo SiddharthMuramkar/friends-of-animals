@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { outbox, user } from "@/server/db/schema";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 const ASHA = "asha@example.test";
 
@@ -15,7 +16,12 @@ function codeFor(h: Harness, address: string): string {
 
 async function signUp(h: Harness, name: string, email: string) {
   const visitor = h.visitor();
-  await h.as(visitor).requestEmailCode({ intent: "sign-up", name, email });
+  await h.as(visitor).requestEmailCode({
+    humanCheck: await emailCodeProof(h),
+    intent: "sign-up",
+    name,
+    email,
+  });
   return h.as(visitor).verifyEmailCode({
     intent: "sign-up",
     name,
@@ -61,6 +67,7 @@ describe("signing up", () => {
     const h = await createHarness();
     const visitor = h.visitor();
     await h.as(visitor).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
       intent: "sign-up",
       name: "Asha Rao",
       email: ASHA,
@@ -90,9 +97,12 @@ describe("signing up", () => {
     // WorkOS already consumed the original code. Once the outbox works,
     // a fresh code can complete sign-up without replaying the old session.
     await h.db.execute(sql`DROP TRIGGER refuse_outbox ON outbox`);
-    await h
-      .as(visitor)
-      .requestEmailCode({ intent: "sign-up", name: "Asha Rao", email: ASHA });
+    await h.as(visitor).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
+      intent: "sign-up",
+      name: "Asha Rao",
+      email: ASHA,
+    });
     const retried = await h.as(visitor).verifyEmailCode({
       intent: "sign-up",
       name: "Asha Rao",
@@ -108,6 +118,7 @@ describe("signing up", () => {
     const h = await createHarness();
     const visitor = h.visitor();
     await h.as(visitor).requestEmailCode({
+      humanCheck: await emailCodeProof(h),
       intent: "sign-up",
       name: "Asha Rao",
       email: ASHA,

@@ -1,4 +1,4 @@
-import { type LegalDoc, POLICIES_UPDATED } from "./model";
+import type { LegalDoc } from "./model";
 
 // Covers personal data, consent and rights. Periods are the published
 // defaults: FOA aims to reply to a grievance in 48 hours and to resolve it
@@ -9,7 +9,9 @@ import { type LegalDoc, POLICIES_UPDATED } from "./model";
 // may draft wording here; the owner approves it before it merges, and
 // counsel before it is published.
 export const privacy: LegalDoc = {
-  updated: POLICIES_UPDATED,
+  // Its own date: what WorkOS gets, and the helper's section, are newer than
+  // the other policies.
+  updated: "2026-12-30",
   short: [
     [
       "If you only visit this website, we collect nothing about you: no tracking cookies, no ads, no pixels.",
@@ -114,6 +116,68 @@ export const privacy: LegalDoc = {
       ],
     },
     {
+      // The helper opens to everyone only while the published notice has a
+      // section with this id (src/server/modules/assistant/readiness.ts).
+      id: "helper",
+      title: "Myna, our AI helper",
+      // All about her is in here, so nothing says she is in use before then.
+      whenPublished: true,
+      blocks: [
+        {
+          p: [
+            "Myna is a computer program that answers questions about this website. She is not a person, and she can be wrong. You never have to use her: the same help is on our help page, and you can always write to us.",
+          ],
+        },
+        {
+          p: [
+            "Anyone who is signed in can use Myna, including people under 18 who have an account. We do not ask your age before you use her.",
+          ],
+        },
+        { p: ["When you ask something, we send the AI model:"] },
+        {
+          list: [
+            [
+              "your question, and the last few things you and Myna said in this chat;",
+            ],
+            [
+              "which page of the site you are on, your role (such as school coordinator), and what is waiting for you, such as a fee to pay;",
+            ],
+            [
+              "if your question needs it, how far things have got for you: your school’s name, its competitions, student numbers and fees; your own and your children’s registrations, entries and results, with each child shown only as a number; and your events, volunteering and monthly donation;",
+            ],
+            [
+              "a code that stands for your account, which is not your name or email, so that one person can’t use up everyone’s share.",
+            ],
+          ],
+        },
+        {
+          p: [
+            "We do not send your name, email address or phone number, or any child’s name, date of birth, contact details or work. If you type these yourself, they are sent with your question, so please leave them out.",
+          ],
+        },
+        {
+          p: [
+            "Vercel passes your question to Wafer, in the United States, which runs the AI model. Neither keeps it, and it is not used to train AI.",
+          ],
+        },
+        {
+          p: [
+            "Sometimes Myna searches the web. We take email addresses and phone numbers out of the search words first, and we do not say who is asking. Parallel receives the search words, on its servers in the European Union.",
+          ],
+        },
+        {
+          p: [
+            "Your chat closes 30 minutes after your last question, and is deleted within a day. It is deleted at once if you sign out or start again. We keep what each answer cost, and when, until your account is deleted, and then without your name. It holds none of your words.",
+          ],
+        },
+        {
+          p: [
+            "Your chat is encrypted. Our staff do not read chats. We count which topics people ask about and whether an answer helped, with no names. Myna makes no decisions about you, your entries or your school, and she cannot change anything in your account.",
+          ],
+        },
+      ],
+    },
+    {
       id: "why",
       title: "Why we use it",
       blocks: [
@@ -198,7 +262,7 @@ export const privacy: LegalDoc = {
               "Neon is the planned pilot database in Singapore. The production move is pending.",
             ],
             [
-              "WorkOS handles sign-in codes and invitations, and sends them through Resend. Its processing is in the United States.",
+              "WorkOS handles sign-in codes and invitations, and sends them through Resend. When you sign in, it also gets your IP address and your browser’s name and version, to stop abuse. Its processing is in the United States.",
             ],
             ["Sentry receives error reports, stored in the European Union."],
             [

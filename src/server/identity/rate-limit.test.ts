@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import { createTestDb } from "@/test/db";
 
-import { reserveCodeAllowance, takeCodeAllowance } from "./rate-limit";
+import {
+  reserveCodeAllowance,
+  reserveCodeGuess,
+  reserveGoogleSignInAllowance,
+  takeCodeAllowance,
+} from "./rate-limit";
 import { CODE_REQUEST_LIMITS } from "./settings";
 
 // The per-IP limit is the one the caller passes: productionDeps picks it
 // per environment (codeRequestLimitsFor), so a local run or a preview,
 // where every E2E test asks from the CI runner's one address, isn't held
-// to production's 20.
+// to production's limit.
 
 const NOW = new Date("2027-01-15T09:00:00.000Z");
 const IP = "198.51.100.20";
@@ -47,10 +52,109 @@ describe("takeCodeAllowance", () => {
     expect(answers[3]).toMatchObject({ ok: false });
   });
 
-  it("lets one IP ask for more than production's 20 when given a higher limit", async () => {
+  it("lets one IP ask for more than production's limit when given a higher limit", async () => {
     const answers = await askFromOneIp(200, CODE_REQUEST_LIMITS.perIp + 1);
 
     expect(answers.every((answer) => answer.ok)).toBe(true);
+  });
+});
+
+describe("a school's one address", () => {
+  const base = {
+    ip: IP,
+    now: NOW,
+    secret: SECRET,
+    limits: CODE_REQUEST_LIMITS,
+  };
+
+  it("fits a class of teachers signing in together, each way counted apart", async () => {
+    const db = await createTestDb();
+    try {
+      // Thirty by email, a hundred with Google, and twenty guardians written
+      // to: none of them uses up another's.
+      for (let i = 0; i < CODE_REQUEST_LIMITS.perIp; i++) {
+        const to = { channel: "email" as const, key: `t${i}@school.test` };
+        expect(await takeCodeAllowance(db, { ...base, to })).toEqual({
+          ok: true,
+        });
+      }
+      for (let i = 0; i < CODE_REQUEST_LIMITS.googlePerIp; i++) {
+        expect(
+          await reserveGoogleSignInAllowance(db, { ...base, phase: "start" })
+        ).toMatchObject({ ok: true });
+      }
+      for (let i = 0; i < CODE_REQUEST_LIMITS.guardianPerIp; i++) {
+        const to = { channel: "email" as const, key: `g${i}@home.test` };
+        expect(
+          await takeCodeAllowance(db, { ...base, to, purpose: "guardian" })
+        ).toEqual({ ok: true });
+      }
+
+      const late = { channel: "email" as const, key: "late@school.test" };
+      expect(await takeCodeAllowance(db, { ...base, to: late })).toMatchObject({
+        ok: false,
+      });
+      expect(
+        await takeCodeAllowance(db, { ...base, to: late, purpose: "guardian" })
+      ).toMatchObject({ ok: false });
+      expect(
+        await reserveGoogleSignInAllowance(db, { ...base, phase: "start" })
+      ).toMatchObject({ ok: false });
+    } finally {
+      await db.$client.close();
+    }
+  });
+
+  it("counts guardian and sign-in emails to one address together", async () => {
+    const db = await createTestDb();
+    const to = { channel: "email" as const, key: "parent@home.test" };
+    try {
+      for (let i = 0; i < CODE_REQUEST_LIMITS.perRecipient; i++) {
+        await takeCodeAllowance(db, {
+          ...base,
+          to,
+          purpose: i % 2 ? "guardian" : "sign_in",
+        });
+      }
+      expect(await takeCodeAllowance(db, { ...base, to })).toMatchObject({
+        ok: false,
+      });
+    } finally {
+      await db.$client.close();
+    }
+  });
+});
+
+describe("reserveCodeGuess", () => {
+  const to = { channel: "email" as const, key: "asha@example.test" };
+  const base = { to, now: NOW, secret: SECRET, limits: CODE_REQUEST_LIMITS };
+
+  it("stops one network guessing at an address, and nobody else", async () => {
+    const db = await createTestDb();
+    try {
+      for (let i = 0; i < CODE_REQUEST_LIMITS.wrongCodesPerRecipient; i++) {
+        expect(await reserveCodeGuess(db, { ...base, ip: IP })).toMatchObject({
+          ok: true,
+        });
+      }
+      expect(await reserveCodeGuess(db, { ...base, ip: IP })).toMatchObject({
+        ok: false,
+        retryAfterSeconds: expect.any(Number),
+      });
+      // Asha herself, at home, still can.
+      expect(
+        await reserveCodeGuess(db, { ...base, ip: "203.0.113.9" })
+      ).toMatchObject({ ok: true });
+      expect(
+        await reserveCodeGuess(db, {
+          ...base,
+          ip: IP,
+          to: { channel: "email", key: "ravi@example.test" },
+        })
+      ).toMatchObject({ ok: true });
+    } finally {
+      await db.$client.close();
+    }
   });
 });
 

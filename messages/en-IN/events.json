@@ -123,7 +123,8 @@
       "full": "This event is full and has no waitlist.",
       "not_registered": "This attendee does not have a confirmed place.",
       "check_in_closed": "Check-in is closed.",
-      "already_checked_in": "The attendee is already checked in."
+      "already_checked_in": "The attendee is already checked in.",
+      "rate_limited": "You've registered many times in the last hour. Please wait an hour, then try again."
     }
   }
 }

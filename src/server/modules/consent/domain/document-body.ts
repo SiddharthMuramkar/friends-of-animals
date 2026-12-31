@@ -114,9 +114,10 @@ export function toConsentDocumentBody(doc: LegalDoc): ConsentDocumentBody {
   const { short, sections } = resolveLegalDoc(doc, () => true);
   return {
     short: short.map(joinWords),
-    sections: sections.map((section) => ({
-      ...section,
-      blocks: section.blocks.map((block) =>
+    sections: sections.map(({ id, title, blocks }) => ({
+      id,
+      title,
+      blocks: blocks.map((block) =>
         "p" in block
           ? { p: joinWords(block.p) }
           : { list: block.list.map(joinWords) }

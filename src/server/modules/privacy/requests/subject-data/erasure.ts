@@ -1,3 +1,4 @@
+import { hasAssistantTables } from "../../../assistant/tables";
 import { endSessions } from "../../../../identity/session-mutations";
 // Erasure.
 //
@@ -73,6 +74,9 @@ import {
   guardian,
   guardianInvitation,
   guardianLink,
+  accountSuspension,
+  assistantChat,
+  assistantUsage,
   inboxItem,
   institution,
   messageDelivery,
@@ -1139,6 +1143,16 @@ async function eraseRecords(
   await tx
     .delete(secondFactorLockout)
     .where(within(secondFactorLockout.userId, users));
+  if (await hasAssistantTables(tx)) {
+    await tx
+      .delete(accountSuspension)
+      .where(within(accountSuspension.userId, users));
+    await tx.delete(assistantChat).where(within(assistantChat.userId, users));
+    await tx
+      .update(assistantUsage)
+      .set({ userId: null })
+      .where(within(assistantUsage.userId, users));
+  }
   await tx.delete(userRole).where(within(userRole.userId, users));
   await tx
     .delete(notificationPreference)

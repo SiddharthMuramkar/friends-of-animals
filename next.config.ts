@@ -27,6 +27,14 @@ import { HOSTED_IMAGE_JOB_PATH } from "./src/worker-media/process-media";
 const factsWarning = unconfirmedFactsWarning();
 if (factsWarning) console.warn(factsWarning);
 
+// FOA's other domains. Google sign-in only works on the canonical host.
+const OTHER_HOSTS = [
+  "foaglobal.org",
+  "www.foaglobal.org",
+  "friendsofanimals.online",
+  "www.friendsofanimals.online",
+];
+
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
@@ -63,6 +71,18 @@ const nextConfig: NextConfig = {
           // Next treats host values as regular expressions.
           has: [{ type: "host", value: "friends-of-animals\\.vercel\\.app" }],
         });
+        for (const host of OTHER_HOSTS) {
+          // Never a loop, should one of them become the canonical host.
+          if (host === new URL(origin).hostname) continue;
+          rules.push({
+            // Webhooks and health checks don't follow redirects, so the API
+            // keeps answering on every host.
+            source: "/:path((?!api/).*)",
+            destination: `${origin}/:path`,
+            permanent: true,
+            has: [{ type: "host", value: host.replaceAll(".", "\\.") }],
+          });
+        }
       }
     }
     rules.push({

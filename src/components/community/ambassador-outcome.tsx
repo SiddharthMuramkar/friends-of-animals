@@ -11,6 +11,7 @@ const OUTCOMES = [
   "self_review",
   "not_found",
   "forbidden",
+  "rate_limited",
 ] as const;
 export async function AmbassadorOutcome({
   query,

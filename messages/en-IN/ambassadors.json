@@ -62,7 +62,8 @@
       "invalid_transition": "This application has already been decided.",
       "self_review": "Another community manager must review your own application.",
       "not_found": "This application is no longer available.",
-      "forbidden": "You do not have permission to make this decision."
+      "forbidden": "You do not have permission to make this decision.",
+      "rate_limited": "You've tried this many times in the last hour. Please wait an hour, then try again."
     }
   }
 }

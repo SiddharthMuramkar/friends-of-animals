@@ -1,6 +1,7 @@
 // What the public reads of the directory: one verified listing by
 // its slug, and the slugs of every verified listing (src/proxy.ts answers
-// any other /ngos/<slug> with a real 404). Search by service and distance
+// any other /ngos/<slug> with a real 404). A suspended account's listings
+// are left out here and in ./search.ts. Search by service and distance
 // is the, over the same read model (./domain/public-listing.ts).
 
 import { and, asc, eq } from "drizzle-orm";
@@ -8,6 +9,7 @@ import { z } from "zod";
 
 import { authorize } from "../../access/can";
 import { directoryListing } from "../../db/schema";
+import { ownerNotSuspended } from "../../identity/suspension";
 import type { UseCaseContext } from "../../use-cases";
 import { toPublicListing, type PublicListing } from "./domain/public-listing";
 import { storedListingOf } from "./stored-listing";
@@ -32,7 +34,8 @@ export async function getPublicListing(
     .where(
       and(
         eq(directoryListing.slug, parsed.data.slug),
-        eq(directoryListing.status, "verified")
+        eq(directoryListing.status, "verified"),
+        await ownerNotSuspended(ctx.db, directoryListing.ownerUserId)
       )
     );
   const listing = row ? toPublicListing(storedListingOf(ctx, row)) : null;
@@ -47,7 +50,12 @@ export async function publicListingSlugs(
   const rows = await ctx.db
     .select({ slug: directoryListing.slug })
     .from(directoryListing)
-    .where(eq(directoryListing.status, "verified"))
+    .where(
+      and(
+        eq(directoryListing.status, "verified"),
+        await ownerNotSuspended(ctx.db, directoryListing.ownerUserId)
+      )
+    )
     .orderBy(asc(directoryListing.slug));
   return rows.map((row) => row.slug);
 }

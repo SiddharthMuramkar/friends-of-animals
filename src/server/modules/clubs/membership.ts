@@ -9,6 +9,7 @@ import { uuidv7 } from "../../ids";
 import { invalidInput } from "../../input";
 import type { UseCaseContext } from "../../use-cases";
 import { recordEngagement } from "../community";
+import { memberWriteLimit } from "../public-forms/member-limits";
 import { readSetting } from "../settings/read";
 import { affiliationFor } from "./affiliations";
 import { decideJoin, type ClubRole } from "./domain/membership";
@@ -100,6 +101,8 @@ export async function joinClub(ctx: UseCaseContext, input: ClubJoinInput) {
   const memberId = userId(ctx);
   const parsed = joinSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "club.join");
+  if (limited) return limited;
   return ctx.db.transaction(async (tx) => {
     if (!(await readSetting(tx, "clubs.enabled")))
       return refused("clubs_closed");

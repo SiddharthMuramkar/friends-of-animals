@@ -27,7 +27,9 @@ describe("enrolFormState", () => {
         ageGroup: { id: "g-10", label: "10–13" },
         ignored: [],
       })
-    ).toEqual({ enrolled: { registrationId: "r-1", ignored: false } });
+    ).toEqual({
+      enrolled: { registrationId: "r-1", ignored: false, ageGroup: "10–13" },
+    });
     expect(
       enrolFormState(TYPED, {
         ok: true,
@@ -35,7 +37,9 @@ describe("enrolFormState", () => {
         ageGroup: { id: "g-10", label: "10–13" },
         ignored: ["phone"],
       })
-    ).toEqual({ enrolled: { registrationId: "r-1", ignored: true } });
+    ).toEqual({
+      enrolled: { registrationId: "r-1", ignored: true, ageGroup: "10–13" },
+    });
   });
 
   it("keeps what was typed and points at each field at fault", () => {

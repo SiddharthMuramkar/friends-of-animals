@@ -15,12 +15,23 @@
     "since": "Waiting since {date}",
     "queue": {
       "institutions_to_verify": "Institutions to verify",
+      "listings_to_verify": "Directory listings to verify",
       "entries_to_verify": "Entries to verify",
       "artwork_arriving": "Artwork arriving",
       "results_to_approve": "Results to approve",
       "refunds_to_approve": "Refunds to approve",
       "reports_to_review": "Gallery reports to review",
       "safeguarding_reports_to_review": "Safeguarding reports to review"
+    },
+    "approvalAlert": {
+      "subject": {
+        "institution": "A school or college is waiting to be checked",
+        "listing": "An organisation is waiting to be checked"
+      },
+      "named": "The name they gave: “{name}”.",
+      "institution": "A school, college or university has registered. Check its details, then approve it or send it back.",
+      "listing": "An NGO, shelter or clinic has asked to be in the directory. Check its details, then approve it or send it back.",
+      "email": "Hello,\n\n{what}\n\nOpen it here (you need to sign in):\n{url}\n\nYou get this message because you can approve schools and organisations. You can turn off emails in your notification settings.\n\nFriends of Animals"
     }
   }
 }

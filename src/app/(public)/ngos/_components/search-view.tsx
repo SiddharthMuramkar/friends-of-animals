@@ -177,6 +177,7 @@ export async function SearchForm({
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-5">
           <TextField
             id="search-pin"
+            data-guide="ngo.search"
             name="pin"
             label={t("form.pin")}
             hint={t("form.pinHint")}
@@ -298,13 +299,20 @@ export async function Results({
         ) : null}
       </p>
       {count === 0 ? (
-        <p className="mt-3 text-ink">
-          {origin !== null
-            ? t("results.empty")
-            : hasFilters
-              ? t("results.emptyBrowse")
-              : t("results.noneYet")}
-        </p>
+        <>
+          <p className="mt-3 text-ink">
+            {origin !== null
+              ? t("results.empty")
+              : hasFilters
+                ? t("results.emptyBrowse")
+                : t("results.noneYet")}
+          </p>
+          <p className="mt-3">
+            <SiteLink href={ROUTES.hurtAnimal.path} className={LINK}>
+              {t("hurtAnimal")}
+            </SiteLink>
+          </p>
+        </>
       ) : (
         <>
           {origin !== null ? (

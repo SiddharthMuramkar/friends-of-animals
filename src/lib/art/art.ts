@@ -36,11 +36,13 @@ export const artSchema = z
     /** Plain description of what matters; null when decorative. */
     alt: z.string().trim().min(10).nullable(),
     decorative: z.boolean(),
-    tool: z.literal("ElevenLabs"),
+    /** Where it was made: the first pieces in ElevenLabs, later ones through Vercel AI Gateway. */
+    tool: z.enum(["ElevenLabs", "AI Gateway"]),
     model: z.string().min(1),
     /** The video model a living illustration's frames came from. */
     video: z.string().min(1).nullable(),
-    flowId: z.string().min(1),
+    /** The ElevenLabs flow; the gateway has none. */
+    flowId: z.string().min(1).nullable(),
     generationIds: z.array(z.string().min(1)).min(1),
     /** The subject part of the prompt; the shared style, background and constraints are in the README. */
     prompt: z.string().trim().min(1),
@@ -59,8 +61,17 @@ export const artSchema = z
     height: z.int().positive(),
     /** Frames in a living illustration's strip (each width x height). */
     frames: z.int().min(2).nullable(),
+    /**
+     * For a strip that plays by itself (LivingBurst): the frame, counted from
+     * 0, where the part it repeats begins, such as one lick or one wag.
+     */
+    repeatFrom: z.int().min(2).optional(),
     bytes: z.int().positive(),
     sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  })
+  .refine((a) => (a.tool === "ElevenLabs") === (a.flowId !== null), {
+    message: "an ElevenLabs piece names its flow; a gateway piece has none",
+    path: ["flowId"],
   })
   .refine((a) => (a.alt === null) === a.decorative, {
     message: "decorative art has no alt text; meaningful art must have it",
@@ -73,6 +84,10 @@ export const artSchema = z
   .refine((a) => (a.kind === "living") === (a.frames !== null), {
     message: "only a living illustration has frames",
     path: ["frames"],
+  })
+  .refine((a) => !a.repeatFrom || a.repeatFrom + 2 <= (a.frames ?? 0), {
+    message: "a repeated part is at least two frames of a living strip",
+    path: ["repeatFrom"],
   })
   .refine((a) => a.file.endsWith(`/${a.id}.webp`), {
     message: "file name must be <folder>/<id>.webp",

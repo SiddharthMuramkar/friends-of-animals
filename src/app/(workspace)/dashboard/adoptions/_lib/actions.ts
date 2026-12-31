@@ -4,7 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect, RedirectType, unstable_rethrow } from "next/navigation";
 
 import { applyToAdoptPath, myAdoptionApplicationPath } from "@/lib/app-routes";
-import { ROUTES } from "@/lib/routes";
+import { authIntentPath } from "@/lib/sign-in-next";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
 import { ADOPTION_TAGS } from "@/server/modules/adoption";
@@ -15,9 +15,9 @@ import { HOME_TYPES } from "@/server/modules/adoption/domain/application-input";
 // page saying what happened: `done` after a change, `problem` (and the
 // fields to check) after a refusal.
 
-async function signedIn() {
+async function signedIn(back?: string) {
   const actor = await currentActor();
-  if (actor.kind !== "user") redirect(ROUTES.signIn.path);
+  if (actor.kind !== "user") redirect(authIntentPath("sign-in", back));
   return actor;
 }
 
@@ -40,8 +40,8 @@ function logFailure(what: string, error: unknown) {
 }
 
 export async function applyAction(slug: string, formData: FormData) {
-  const actor = await signedIn();
   const back = applyToAdoptPath(slug);
+  const actor = await signedIn(back);
   const documentId = text(formData, "contactSharingDocumentId");
   if (documentId === "") to(back, { problem: "consent_required" });
   const homeType = text(formData, "homeType");

@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { ROUTES } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import { errorSummaryForLogs } from "@/server/errors";
+import { assistantTagsForSetting } from "@/server/modules/assistant/access";
+import { capabilityTagsForSetting } from "@/server/modules/assistant/capabilities-tag";
 import { tagsToRefreshForSetting } from "@/server/modules/cms/domain/org-facts";
 import { contactFormTagsForSetting } from "@/server/modules/contact/domain/form-setting";
 import { donationTagsForSetting } from "@/server/modules/donations/terms";
@@ -35,6 +37,10 @@ const SETTING_TAG_RESOLVERS = [
   signInMethodsTagsForSetting,
   // The contact page's form availability.
   contactFormTagsForSetting,
+  // Whether pages show the helper.
+  assistantTagsForSetting,
+  // Which parts of the help page say "closed".
+  capabilityTagsForSetting,
 ] as const;
 
 /** The form's state plus its words, translated here on the server. */

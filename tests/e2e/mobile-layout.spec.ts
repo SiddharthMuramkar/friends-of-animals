@@ -66,7 +66,10 @@ test("public content reflows on a compact phone with enlarged text", async ({
   for (const path of [
     "/",
     "/awareness",
+    "/hurt-animal",
+    "/help",
     "/schools",
+    "/schools/class-pack",
     "/privacy",
     "/adopt",
     "/ngos",

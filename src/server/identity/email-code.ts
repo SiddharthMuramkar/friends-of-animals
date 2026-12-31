@@ -6,9 +6,13 @@ import { authorize } from "../access/can";
 import { invalidInput, type InvalidInput } from "../input";
 import { errorSummaryForLogs } from "../errors";
 import type { SignUpConsentOutcome } from "../modules/consent";
-import type { IdentityProvider } from "../ports/identity-provider";
+import type { HumanCheckProof } from "../ports/human-check";
+import type {
+  IdentityFailure,
+  IdentityProvider,
+} from "../ports/identity-provider";
 import type { UseCaseContext } from "../use-cases";
-import { reserveCodeAllowance } from "./rate-limit";
+import { reserveCodeAllowance, reserveCodeGuess } from "./rate-limit";
 import { allowedSignupMode } from "./signup-eligibility";
 import {
   codeInput as code,
@@ -17,6 +21,7 @@ import {
   visitorMeta,
 } from "./sign-in-shared";
 import {
+  AccountSuspended,
   openLinkedWorkOSSession,
   type LinkedSession,
   registerLinkedWorkOSAccount,
@@ -27,9 +32,22 @@ import { reserveWorkOSAuthentication } from "./workos-retention-guard";
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 const invitationToken = z.string().trim().min(1).max(2048).optional();
+// Absent until the browser has solved it: a refusal, not bad input.
+const humanCheck = z
+  .object({
+    token: z.string().max(200),
+    nonce: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+  })
+  .optional();
 const requestEmailCodeInput = z.discriminatedUnion("intent", [
-  z.object({ intent: z.literal("sign-up"), name, email, invitationToken }),
-  z.object({ intent: z.literal("sign-in"), email }),
+  z.object({
+    intent: z.literal("sign-up"),
+    name,
+    email,
+    invitationToken,
+    humanCheck,
+  }),
+  z.object({ intent: z.literal("sign-in"), email, humanCheck }),
 ]);
 const verifyEmailCodeInput = z.discriminatedUnion("intent", [
   z.object({
@@ -43,18 +61,31 @@ const verifyEmailCodeInput = z.discriminatedUnion("intent", [
   z.object({ intent: z.literal("sign-in"), email, code }),
 ]);
 
-export type RequestEmailCodeInput =
+export type RequestEmailCodeInput = {
+  humanCheck?: HumanCheckProof | undefined;
+} & (
   | { intent?: "sign-in"; email: string }
   | {
       intent: "sign-up";
       name: string;
       email: string;
       invitationToken?: string;
-    };
+    }
+);
 export type VerifyEmailCodeInput = z.input<typeof verifyEmailCodeInput>;
 
 type EmailDisabled = { ok: false; error: "email_disabled" };
 type ProviderUnavailable = { ok: false; error: "provider_unavailable" };
+type RateLimited = {
+  ok: false;
+  error: "rate_limited";
+  retryAfterSeconds: number;
+};
+/** WorkOS Radar refused the visitor, or wants a check FOA can't run. */
+export type RadarRefusal = {
+  ok: false;
+  error: "blocked" | "email_challenge" | "sms_challenge";
+};
 
 const EMAIL_DISABLED: EmailDisabled = { ok: false, error: "email_disabled" };
 const PROVIDER_UNAVAILABLE: ProviderUnavailable = {
@@ -67,7 +98,9 @@ export type RequestEmailCodeResult =
   | InvalidInput
   | EmailDisabled
   | ProviderUnavailable
-  | { ok: false; error: "rate_limited"; retryAfterSeconds: number };
+  | RadarRefusal
+  | RateLimited
+  | { ok: false; error: "human_check_failed" };
 
 export type VerifyEmailCodeResult =
   | {
@@ -79,14 +112,25 @@ export type VerifyEmailCodeResult =
   | InvalidInput
   | EmailDisabled
   | ProviderUnavailable
+  | RadarRefusal
+  | RateLimited
   | {
       ok: false;
       error:
         | "code_invalid"
         | "code_expired"
         | "too_many_attempts"
+        | "account_suspended"
         | "no_account";
     };
+
+function isRadarRefusal(
+  failure: IdentityFailure
+): failure is IdentityFailure & RadarRefusal {
+  return ["blocked", "email_challenge", "sms_challenge"].includes(
+    failure.error
+  );
+}
 
 async function signupModeFor(
   ctx: UseCaseContext,
@@ -130,15 +174,29 @@ export async function requestEmailCode(
   });
   if (!parsed.success) return invalidInput(parsed.error);
   const { data } = parsed;
+  // Before anything that depends on the address, so the answer to a script
+  // without a proof says nothing about it.
+  const proof = data.humanCheck;
+  if (
+    !proof ||
+    !(
+      await ctx.db.transaction((tx) =>
+        ctx.humanCheck.redeem(tx, proof, ctx.clock.now())
+      )
+    ).ok
+  ) {
+    return { ok: false, error: "human_check_failed" };
+  }
   const signupMode =
     data.intent === "sign-up" ? await signupModeFor(ctx, data) : null;
   if (data.intent === "sign-up" && !signupMode) {
     return { ok: true };
   }
 
+  const visitor = visitorMeta(ctx);
   const allowance = await reserveCodeAllowance(ctx.db, {
     to: { channel: "email", key: data.email },
-    ip: visitorMeta(ctx).ip,
+    ip: visitor.ip,
     now: ctx.clock.now(),
     secret: ctx.auth.secret,
     limits: ctx.codeRequestLimits,
@@ -178,7 +236,7 @@ export async function requestEmailCode(
     return { ok: true };
   }
   const requested = await provider
-    .requestCode(data.email)
+    .requestCode(data.email, visitor)
     .catch(() => PROVIDER_UNAVAILABLE);
   if (requested.ok) return { ok: true };
   if (requested.error === "rate_limited") {
@@ -188,6 +246,7 @@ export async function requestEmailCode(
       retryAfterSeconds: requested.retryAfterSeconds ?? 60,
     };
   }
+  if (isRadarRefusal(requested)) return { ok: false, error: requested.error };
   await allowance.refund();
   reportIdentityUnavailable(ctx, "identity.request_code");
   return PROVIDER_UNAVAILABLE;
@@ -231,13 +290,24 @@ export async function verifyEmailCode(
   ) {
     invitationToken = undefined;
   }
+  const meta = visitorMeta(ctx);
+  const guess = await reserveCodeGuess(ctx.db, {
+    to: { channel: "email", key: data.email },
+    ip: meta.ip,
+    now: ctx.clock.now(),
+    secret: ctx.auth.secret,
+    limits: ctx.codeRequestLimits,
+  });
+  if (!guess.ok) return { ...guess, error: "rate_limited" };
   const verified = await provider.authenticateCode({
     email: data.email,
     code: data.code,
     ...(invitationToken ? { invitationToken } : {}),
+    visitor: meta,
   });
   if (!verified.ok) {
     if (verified.error === "provider_unavailable") {
+      await guess.refund();
       reportIdentityUnavailable(ctx, "identity.verify_code");
       return PROVIDER_UNAVAILABLE;
     }
@@ -249,8 +319,8 @@ export async function verifyEmailCode(
           : verified.error,
     };
   }
+  await guess.refund();
   const { value: identity } = verified;
-  const meta = visitorMeta(ctx);
   let linked:
     | (LinkedSession & {
         createdAccount?: boolean;
@@ -281,6 +351,9 @@ export async function verifyEmailCode(
     ).catch(() =>
       reportIdentityUnavailable(ctx, "identity.cleanup_failed_login")
     );
+    if (error instanceof AccountSuspended) {
+      return { ok: false, error: "account_suspended" };
+    }
     throw new Error(
       `Could not bind the WorkOS session: ${errorSummaryForLogs(error)}`
     );

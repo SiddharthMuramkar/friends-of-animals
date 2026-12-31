@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { NavLink } from "@/components/nav-link";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { cn } from "@/lib/utils";
 
 import { activeLink, type WorkspaceGroup } from "./active-link";
@@ -45,6 +46,11 @@ export function WorkspaceNavView({
                   pathname={active === link.href ? link.href : null}
                   prefetch={false}
                   onNavigate={close}
+                  data-guide={
+                    link.href === APP_ROUTES.dashboard
+                      ? "menu.dashboard"
+                      : undefined
+                  }
                   className={cn(
                     "relative flex min-h-11 w-full justify-between rounded-lg border-s-3 border-transparent px-3 py-2 text-sm leading-snug font-semibold text-ink-muted wrap-anywhere select-none transition-[color,background-color,opacity,scale] duration-150 hover:bg-surface-muted hover:text-ink active:bg-surface-muted active:text-ink active:opacity-85 dark:active:bg-surface-raised motion-safe:active:scale-[0.99]",
                     "aria-[current=page]:border-primary aria-[current=page]:bg-section-blue aria-[current=page]:text-ink"
@@ -182,9 +188,9 @@ export function MobileWorkspaceNav({
         aria-label={menu}
         // Sign-out submits before a server-action redirect can hide this shell.
         onSubmitCapture={close}
-        className="fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(22rem,100%)] max-w-full overflow-y-auto overscroll-contain border-e border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50"
+        className="fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-[min(22rem,100%)] max-w-full flex-col overflow-hidden border-e border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50 open:flex"
       >
-        <div className="sticky top-0 z-10 flex min-h-16 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
+        <div className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
           <span className="font-bold wrap-anywhere">{label}</span>
           <button
             type="button"
@@ -196,7 +202,7 @@ export function MobileWorkspaceNav({
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
-        <div className="px-3 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5">
           <Suspense
             fallback={
               <WorkspaceNavView

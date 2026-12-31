@@ -2,6 +2,13 @@ import type { AppEnv } from "../../../lib/site";
 import type { AppDb } from "../../db/app-db";
 import { hasPublishedSignupDocuments } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY, signupMode } from "../../identity/signup-mode";
+import { SUSPENSION_KEY } from "../../identity/suspension-fields";
+import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
+import {
+  everyoneProblem,
+  type AssistantReadinessProblem,
+} from "../assistant/readiness";
+import { hasAssistantTables } from "../assistant/tables";
 import { childRouteDocumentsPublished } from "../consent/child-route-settings";
 import { isChildRouteSetting } from "../consent/domain/child-route-settings";
 
@@ -10,7 +17,8 @@ export type SettingReadinessProblem =
   | "sign_off_required"
   | "signup_documents_unpublished"
   | "child_route_sign_off_required"
-  | "child_route_documents_unpublished";
+  | "child_route_documents_unpublished"
+  | AssistantReadinessProblem;
 
 type ReadinessResult =
   | { ok: true; signOffIssue: number | null }
@@ -67,6 +75,30 @@ export async function checkSettingReadiness(
   const issue = provided ? issueReference(suppliedIssue) : null;
   if (provided && issue === null) {
     return { ok: false, error: "not_ready", reason: "invalid_sign_off" };
+  }
+  if (key === ASSISTANT_ACCESS_KEY) {
+    if (next === "off") return { ok: true, signOffIssue: null };
+    const signOffIssue = issue ?? previousIssue;
+    const reason = !(await hasAssistantTables(tx))
+      ? "assistant_tables_missing"
+      : next === "everyone" && appEnv === "production"
+        ? await everyoneProblem(tx, { signOffIssue, now })
+        : null;
+    return reason === null
+      ? { ok: true, signOffIssue }
+      : { ok: false, error: "not_ready", reason };
+  }
+  // Every sign-in reads the suspensions once this is on.
+  if (
+    key === SUSPENSION_KEY &&
+    next === true &&
+    !(await hasAssistantTables(tx))
+  ) {
+    return {
+      ok: false,
+      error: "not_ready",
+      reason: "assistant_tables_missing",
+    };
   }
   if (childRoute) {
     const signOffIssue = issue ?? (previous === true ? previousIssue : null);

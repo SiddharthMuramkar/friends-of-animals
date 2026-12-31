@@ -4,16 +4,19 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LivingBurst } from "@/components/art/living-burst";
 import { SubmitButton } from "@/components/form";
 import { OutcomeNotice } from "@/components/form/outcome-notice";
 import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
+import { SchoolWaiting } from "@/components/institutions/school-waiting";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES, institutionRegistrationPath } from "@/lib/app-routes";
+import { siteArtIfMade } from "@/lib/art";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
 import type {
@@ -118,13 +121,15 @@ async function Competitions({ searchParams }: { searchParams: SearchParams }) {
   }
   if (!list?.ok) {
     return (
-      <ExplainState
-        className="mt-8"
-        title={t("noInstitution.title")}
-        back={{ href: APP_ROUTES.dashboard, label: t("noInstitution.back") }}
-      >
-        <p>{t("noInstitution.body")}</p>
-      </ExplainState>
+      <SchoolWaiting>
+        <ExplainState
+          className="mt-8"
+          title={t("noInstitution.title")}
+          back={{ href: APP_ROUTES.dashboard, label: t("noInstitution.back") }}
+        >
+          <p>{t("noInstitution.body")}</p>
+        </ExplainState>
+      </SchoolWaiting>
     );
   }
 
@@ -155,6 +160,12 @@ async function Competitions({ searchParams }: { searchParams: SearchParams }) {
           tone={done === "registered" ? "success" : "danger"}
           label={done === "registered" ? callout("success") : callout("danger")}
           message={outcomeMessage}
+        />
+      ) : null}
+      {done === "registered" ? (
+        <LivingBurst
+          art={siteArtIfMade("living-puppy-bow")}
+          className="-mt-6 w-[72px] sm:w-[112px]"
         />
       ) : null}
 
@@ -250,7 +261,10 @@ async function CompetitionCard({
         <form action={registerForCompetitionAction} className="mt-5">
           <input type="hidden" name="institutionId" value={institution.id} />
           <input type="hidden" name="competitionId" value={competition.id} />
-          <SubmitButton pendingLabel={t("registering")}>
+          <SubmitButton
+            pendingLabel={t("registering")}
+            guide="competition.enter"
+          >
             {/* One sentence for screen readers, starting with the visible
                 word (WCAG 2.5.3). */}
             <span aria-hidden="true">{t("register")}</span>

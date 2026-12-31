@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { FormAlert } from "@/components/form";
+import { clearSchoolDraft } from "@/lib/school-draft";
 
 import { signOutSessionAction } from "../_lib/actions";
 import { NO_NOTICE } from "../_lib/sign-out-state";
@@ -64,17 +65,24 @@ export function SessionSignOut({
 /** One row's sign-out form; render it inside <SessionSignOut>. */
 export function SignOutForm({
   sessionId,
+  current,
   className,
   children,
 }: {
   sessionId: string;
+  /** This browser's own session: what it kept for the person goes too. */
+  current: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const signOut = use(SignOutAction);
   if (!signOut) throw new Error("<SignOutForm> needs a <SessionSignOut>");
   return (
-    <form action={signOut} className={className}>
+    <form
+      action={signOut}
+      onSubmit={current ? clearSchoolDraft : undefined}
+      className={className}
+    >
       <input type="hidden" name="sessionId" value={sessionId} />
       {children}
     </form>

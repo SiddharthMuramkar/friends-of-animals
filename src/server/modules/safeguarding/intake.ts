@@ -3,6 +3,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import type { AppDb } from "../../db/app-db";
 import { secondFactor, user, userRole } from "../../db/schema";
 import type { Deps } from "../../deps";
+import { ownerNotSuspended } from "../../identity/suspension";
 import { readSetting } from "../settings/read";
 
 type IntakeConfig = Pick<Deps, "appEnv" | "emailReady">;
@@ -34,7 +35,8 @@ export async function safeguardingIntakeStatus(
         eq(userRole.role, "safeguarding_lead"),
         eq(userRole.scopeType, "global"),
         eq(user.emailVerified, true),
-        isNotNull(secondFactor.confirmedAt)
+        isNotNull(secondFactor.confirmedAt),
+        await ownerNotSuspended(db, user.id)
       )
     )
     .limit(1);

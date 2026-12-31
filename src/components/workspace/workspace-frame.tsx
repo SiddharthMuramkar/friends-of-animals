@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 
+import { HelperSlot } from "@/components/helper/helper-slot";
 import { HeaderHeightSync } from "@/components/header-height-sync";
 import { InboxBadge } from "@/components/inbox-badge";
 import { PageMain } from "@/components/layout/page-main";
@@ -100,7 +101,7 @@ export async function WorkspaceFrame({
           </PageMain>
           <footer className="border-t border-border bg-surface px-4 py-3 sm:px-6">
             <nav
-              aria-label={t("help")}
+              aria-label={t("footer")}
               className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm"
             >
               <SiteLink
@@ -110,10 +111,16 @@ export async function WorkspaceFrame({
                 {t("website")}
               </SiteLink>
               <SiteLink
-                href={ROUTES.contact.path}
+                href={ROUTES.help.path}
                 className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
               >
                 {t("help")}
+              </SiteLink>
+              <SiteLink
+                href={ROUTES.contact.path}
+                className="inline-flex min-h-11 items-center text-ink-muted underline-offset-4 hover:text-ink hover:underline active:text-ink active:underline active:opacity-80"
+              >
+                {t("contact")}
               </SiteLink>
               <SiteLink
                 href={ROUTES.privacy.path}
@@ -131,6 +138,7 @@ export async function WorkspaceFrame({
           </footer>
         </div>
       </div>
+      {authenticated && kind === "member" ? <HelperSlot /> : null}
     </div>
   );
 }

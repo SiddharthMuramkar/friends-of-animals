@@ -6,6 +6,7 @@ import {
   LegalShortList,
 } from "@/components/legal/legal-text";
 import { SectionHeading } from "@/components/site/heading";
+import { SCHOOL_DECLARATION_ID } from "@/lib/app-routes";
 import type { SignedFormsForRegistration } from "@/server/modules/consent-forms/dashboard";
 import type { UseCases } from "@/server/app";
 
@@ -30,10 +31,10 @@ export async function ParticipationDeclaration({
   const { active, document, declaredAt } = state;
   return (
     <section
-      aria-labelledby="participation-declaration"
+      aria-labelledby={SCHOOL_DECLARATION_ID}
       className="grid gap-3 rounded-3xl border-2 border-border bg-surface p-5"
     >
-      <SectionHeading id="participation-declaration" title={declaration} />
+      <SectionHeading id={SCHOOL_DECLARATION_ID} title={declaration} />
       {!document ? (
         <p>{words.errors.declaration_unpublished}</p>
       ) : !active ? (

@@ -77,6 +77,39 @@ describe("submitSafeguardingReport", () => {
     await expect(send(h, visitor)).resolves.toEqual({ ok: true });
   });
 
+  it("closes, and alerts nobody suspended, when the only lead is suspended", async () => {
+    const h = await createHarness({ appEnv: "production" });
+    await h.settings.set("safeguarding.reportFormApproved", true);
+    await h.settings.set("accounts.suspensionEnabled", true);
+    const [lead, other] = [await h.seed.member(), await h.seed.member()];
+    for (const each of [lead, other]) {
+      await h.seed.grant(each, {
+        role: "safeguarding_lead",
+        scope: { type: "global" },
+      });
+      await h.seed.authenticator(each);
+    }
+    const chief = h.as(await h.signIn(await h.seed.superAdmin()));
+    const reason = "Under investigation.";
+    expect(await chief.suspendAccount({ userId: lead.id, reason })).toEqual({
+      ok: true,
+    });
+
+    await expect(send(h, h.visitor())).resolves.toEqual({ ok: true });
+    await h.drain();
+    const told = h.email.sent.map(({ to }) => to);
+    expect(told).toContain(other.email);
+    expect(told).not.toContain(lead.email);
+
+    expect(await chief.suspendAccount({ userId: other.id, reason })).toEqual({
+      ok: true,
+    });
+    await expect(send(h, h.visitor())).resolves.toEqual({
+      ok: false,
+      error: "form_closed",
+    });
+  });
+
   it("leaves stale submissions closed when production alert email is unavailable", async () => {
     const h = await createHarness({ appEnv: "production", emailReady: false });
     const lead = await h.seed.member();

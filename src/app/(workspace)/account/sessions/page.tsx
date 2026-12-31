@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { SubmitButton } from "@/components/form";
+import { SignOutForm as SignOutOfBrowserForm } from "@/components/layout/sign-out-form";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { Section } from "@/components/site/section";
@@ -109,7 +110,11 @@ async function Sessions() {
                       {t(address.kind, { address: address.text })}
                     </p>
                   ) : null}
-                  <SignOutForm sessionId={session.id} className="mt-4">
+                  <SignOutForm
+                    sessionId={session.id}
+                    current={session.current}
+                    className="mt-4"
+                  >
                     <SubmitButton
                       variant="secondary"
                       pendingLabel={t("signingOut")}
@@ -135,11 +140,11 @@ async function Sessions() {
           {t("everywhereTitle")}
         </h2>
         <p className="mt-2 text-ink">{t("everywhereLead")}</p>
-        <form action={signOutEverywhereAction} className="mt-4">
+        <SignOutOfBrowserForm action={signOutEverywhereAction} className="mt-4">
           <SubmitButton pendingLabel={t("signingOut")}>
             {t("everywhere")}
           </SubmitButton>
-        </form>
+        </SignOutOfBrowserForm>
       </section>
     </div>
   );

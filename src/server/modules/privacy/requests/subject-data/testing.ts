@@ -2,7 +2,7 @@
 // paid registration and an entry, as the real use cases make them. Test
 // code only; nothing in the app imports it.
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import type { Actor } from "@/server/actor";
 import { fileAsset, participantProfile } from "@/server/db/schema";
@@ -140,4 +140,11 @@ export async function withMessagesConsent(h: Harness, who: { actor: Actor }) {
     .as(who.actor)
     .giveConsent({ purpose: "messages", documentId: published.id });
   if (!given.ok) throw new Error(JSON.stringify(given));
+}
+
+/** The database as a deployment finds it before its migration has run. */
+export async function dropNewTables(db: Harness["db"]): Promise<void> {
+  await db.execute(
+    sql`drop table assistant_topic_day, assistant_chat, assistant_usage, account_suspension`
+  );
 }

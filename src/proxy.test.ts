@@ -130,6 +130,8 @@ describe("WorkOS session refresh", () => {
       "/api/certificates/archives/01938a00-0000-7000-8000-000000000001",
       "/api/admin/gallery/01938a00-0000-7000-8000-000000000001/image",
       "/api/admin/social-export/01938a00-0000-7000-8000-000000000001/image",
+      "/api/assistant",
+      "/api/assistant/stop",
     ]) {
       expect(
         unstable_doesMiddlewareMatch({
@@ -262,6 +264,27 @@ describe("proxy: the signed-in nonce policy", () => {
         "location"
       )
     ).toBe("https://foa.example.test/sign-in");
+  });
+
+  it("asks a newcomer to make an account, and to come back to the form", async () => {
+    const response = await proxy(request("/institutions/register"));
+    expect(response.headers.get("location")).toBe(
+      "https://foa.example.test/sign-up?next=%2Finstitutions%2Fregister"
+    );
+  });
+
+  it("leaves a form sent after signing out to its own action, which says where to go", async () => {
+    const sent = (headers: Record<string, string>) =>
+      proxy(
+        new NextRequest("https://foa.example.test/institutions/register", {
+          method: "POST",
+          headers,
+        })
+      );
+    const action = await sent({ "next-action": "abc" });
+    expect(action.headers.get("location")).toBeNull();
+    expect(action.status).toBe(200);
+    expect((await sent({})).headers.get("location")).toContain("/sign-up");
   });
 
   it("sends a signed-in page the nonce policy, and renders it with the same nonce", async () => {
@@ -646,12 +669,12 @@ describe("proxy: the individual register form", () => {
     }
   });
 
-  it("sends a visitor with no session cookie to sign in", async () => {
+  it("sends a visitor with no session cookie to make an account", async () => {
     const response = await proxy(request(form("neighbours-on-my-street")));
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "https://foa.example.test/sign-in"
+      "https://foa.example.test/sign-up?next=%2Fparticipant%2Fregister%2Fneighbours-on-my-street"
     );
   });
 });

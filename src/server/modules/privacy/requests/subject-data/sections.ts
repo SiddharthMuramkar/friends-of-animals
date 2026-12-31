@@ -33,6 +33,9 @@ import { getTableConfig, PgTable, type PgColumn } from "drizzle-orm/pg-core";
 
 import * as schema from "../../../../db/schema";
 import {
+  accountSuspension,
+  assistantChat,
+  assistantUsage,
   communityMember,
   surveyInvitation,
   competitionInvitation,
@@ -88,6 +91,8 @@ import {
   userRole,
 } from "../../../../db/schema";
 import { WORK_PURPOSES } from "../../../volunteers/work-fields";
+import { SUSPENSION_REASON } from "../../../../identity/suspension-fields";
+import { ASSISTANT_TURNS } from "../../../assistant/fields";
 import {
   DATE_OF_BIRTH_PURPOSE,
   DECLINE_REASON_PURPOSE,
@@ -298,6 +303,23 @@ export const SECTIONS: readonly Section[] = [
   {
     table: secondFactorLockout,
     where: (scope) => within(secondFactorLockout.userId, users(scope)),
+    owners: ["user_id"],
+  },
+  {
+    table: accountSuspension,
+    where: (scope) => within(accountSuspension.userId, users(scope)),
+    owners: ["user_id"],
+    decrypt: { reason_ciphertext: SUSPENSION_REASON },
+  },
+  {
+    table: assistantChat,
+    where: (scope) => within(assistantChat.userId, users(scope)),
+    owners: ["user_id"],
+    decrypt: { turns_ciphertext: ASSISTANT_TURNS },
+  },
+  {
+    table: assistantUsage,
+    where: (scope) => within(assistantUsage.userId, users(scope)),
     owners: ["user_id"],
   },
   {

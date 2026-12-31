@@ -23,6 +23,10 @@ import { uuidv7 } from "../../../ids";
 import { invalidInput, type InvalidInput } from "../../../input";
 import { emit } from "../../../outbox";
 import type { UseCaseContext } from "../../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../../public-forms/member-limits";
 import { lockUserSubject } from "../../consent/repository";
 import { ageAt, parseDateOfBirth } from "../../participants/domain/age";
 import { formatIsoDate } from "../../registration/domain/calendar-date";
@@ -141,6 +145,7 @@ export type ApplyToAdoptInput = {
 export type ApplyToAdoptResult =
   | { ok: true; applicationId: string }
   | InvalidInput
+  | MemberRateLimited
   | {
       ok: false;
       error: NewAdoptionApplicationRefusal | AdopterConsentRefusal;
@@ -167,6 +172,8 @@ export async function applyToAdopt(
   const userId = signedInUser(ctx);
   const parsed = applyInput.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "adoption.apply");
+  if (limited) return limited;
   const { slug, phone, address, answers, dateOfBirth: typed } = parsed.data;
   const now = ctx.clock.now();
   const minAgeYears = await ctx.settings.get("adoption.minAdopterAgeYears");

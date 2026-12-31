@@ -1,0 +1,179 @@
+{
+  "helper": {
+    "label": "Help from Myna",
+    "open": "Help",
+    "ready": "Answer ready",
+    "notReady": "No answer yet",
+    "openFailed": "Help couldn't open. Check your internet and press Help again.",
+    "helpPage": "Help page",
+    "contactPage": "Contact us",
+    "signIn": "Sign in",
+    "close": "Close",
+    "panel": {
+      "title": "Myna",
+      "hello": "Hello, I'm Myna. What do you need help with?",
+      "quick": "Quick questions",
+      "box": "Or ask in your own words",
+      "boxAgain": "Ask something else",
+      "send": "Ask Myna",
+      "notice": "I'm an AI, so I can be wrong. Please don't type children's names, phone numbers or anything private.",
+      "noticeLink": "How Myna works",
+      "boxEmpty": "Type your question first.",
+      "you": "You asked",
+      "answer": "Myna",
+      "helpful": "Did this help?",
+      "yes": "Yes",
+      "no": "No",
+      "thanks": "Thank you for telling us.",
+      "restart": "Start again",
+      "restartHint": "This clears our chat.",
+      "readAloud": "Read this answer aloud"
+    },
+    "instant": {
+      "next_step": "What should I do next?",
+      "school_status": "Has my school been approved?",
+      "dates": "Which dates should I know?",
+      "hurt_animal": "An animal is hurt",
+      "which_model": "Which AI are you?"
+    },
+    "activity": {
+      "thinking": "Myna is thinking",
+      "checking_account": "Myna is checking your account",
+      "reading_site": "Myna is reading the site",
+      "finding_help": "Myna is looking for animal help",
+      "searching_web": "Myna is searching the web",
+      "writing": "Myna is writing"
+    },
+    "working": {
+      "seconds": "{seconds} seconds so far",
+      "minutes": "{minutes} min {seconds} sec so far",
+      "keepUsing": "A hard question can take a few minutes. You can keep using the site. A sign shows here when the answer is ready.",
+      "reconnecting": "Your internet dropped. I'm getting your answer back.",
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "ready": "Myna's answer is ready. Press Help to read it."
+    },
+    "outcome": {
+      "partial": "This answer was cut short. Ask me to go on.",
+      "stopped": "You stopped this answer.",
+      "failed": "I couldn't finish this answer. Please ask again, or read the help page.",
+      "empty": "I couldn't find an answer. Try asking in other words, or read the help page."
+    },
+    "error": {
+      "signed_out": "You've been signed out. Sign in again and I can answer. The help page works without signing in.",
+      "closed": "I can't answer questions just now. The help page has what I know, or you can write to us.",
+      "invalid": "I couldn't read that. Please type your question again in a few words.",
+      "too_long": "That's too long for me. Please ask it in fewer words, one thing at a time.",
+      "busy": "I'm still answering your last question. Give me a moment, then ask again.",
+      "too_many": "You've asked a lot in a short time. Wait a few minutes, then ask again. The quick questions still work.",
+      "crowded": "A lot of people are asking me right now. Please try again in a minute. The quick questions still work.",
+      "person_limit": "You've used all your questions for this month. The quick questions still work, and the help page has what I know.",
+      "day_limit": "I've answered all I can today. Please ask again tomorrow. The quick questions still work.",
+      "month_limit": "I've answered all I can this month. The quick questions still work, and the help page has what I know.",
+      "unavailable": "Something went wrong on my side. Your question is still in the box, so you can ask again.",
+      "offline": "I couldn't reach the site. Check your internet, then ask again. Your question is still in the box."
+    },
+    "card": {
+      "source": "From {site}. Opens in a new tab.",
+      "sourceYear": "From {site}, {year}. Opens in a new tab.",
+      "sources": "Where I looked",
+      "call": "Call {number}",
+      "alert": "{title}. Numbers to call: {numbers}. The steps and call buttons are above the text box.",
+      "more": "More on what to do"
+    },
+    "point": {
+      "going": "One moment. I'm taking you there.",
+      "missing": "I can't see it on this page.",
+      "back": "Back to Myna",
+      "done": "OK",
+      "several": "There is more than one here. Check the name before you press."
+    },
+    "targets": {
+      "school": {
+        "register": "Press this to register your school.",
+        "send": "When the form is filled in, press this to send it to us."
+      },
+      "competition": {
+        "enter": "Press this to enter your school."
+      },
+      "student": {
+        "add": "Press this to add one student.",
+        "import": "Press this to add many students from a sheet."
+      },
+      "fees": {
+        "open": "Press this to see the fees. You don't pay yet."
+      },
+      "entry": {
+        "choose": "Press this to choose the work you want to send."
+      },
+      "participant": {
+        "register": "Press this to register yourself."
+      },
+      "ngo": {
+        "search": "Type your 6-digit PIN code here, then press Search.",
+        "register": "Press this to add your NGO, shelter or rescue work."
+      },
+      "menu": {
+        "dashboard": "Your dashboard is here. It shows your next step."
+      }
+    },
+    "show": {
+      "school": {
+        "register": "Show me where to register my school",
+        "send": "Show me how to send the school form"
+      },
+      "competition": {
+        "enter": "Show me where to enter my school"
+      },
+      "student": {
+        "add": "Show me where to add a student",
+        "import": "Show me how to add many students"
+      },
+      "fees": {
+        "open": "Show me where to see the fees"
+      },
+      "entry": {
+        "choose": "Show me where to send my work"
+      },
+      "participant": {
+        "register": "Show me where to register myself"
+      },
+      "ngo": {
+        "search": "Show me where to look for help",
+        "register": "Show me where to add my organisation"
+      },
+      "menu": {
+        "dashboard": "Show me where my dashboard is"
+      }
+    },
+    "directions": {
+      "school": {
+        "register": "Open “For schools” from the links at the bottom of the site. Then press “Register your school”, under the title.",
+        "send": "“Send for checking” is at the end of the school form. If your school is registered already, you won't see the form."
+      },
+      "competition": {
+        "enter": "“Register” shows beside each open competition once your school is approved. If it isn't here, no competition is open now or your school has already entered."
+      },
+      "student": {
+        "add": "“Add a student” shows while the competition is open. If it isn't here, this page says why.",
+        "import": "“Import students from a spreadsheet” shows while the competition is open. If it isn't here, this page says why."
+      },
+      "fees": {
+        "open": "“Pay fees” shows once you have added students who still need their fee paid. If it isn't here, there is nothing to pay now."
+      },
+      "entry": {
+        "choose": "“Submit work” shows beside a competition when your registration is confirmed and entries are open. If you've sent your work already, you'll see it listed instead."
+      },
+      "participant": {
+        "register": "“Participate as an Individual” shows while registration is open. If it isn't here, registration is closed now, or this competition is for schools only."
+      },
+      "ngo": {
+        "search": "Open “Animal help” from the menu at the top of the site. Type your number in the “Pin code” box, then press “Search”.",
+        "register": "Open “Animal help” from the menu at the top of the site. Then press “Register on the directory”, near the end of the page."
+      },
+      "menu": {
+        "dashboard": "Open the menu at the top of the page and press “Dashboard”."
+      }
+    }
+  }
+}

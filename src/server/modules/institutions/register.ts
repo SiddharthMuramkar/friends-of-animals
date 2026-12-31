@@ -9,7 +9,12 @@ import { institution } from "../../db/schema";
 import { signedInUser } from "../../identity/account";
 import { uuidv7 } from "../../ids";
 import { invalidInput, type InvalidInput } from "../../input";
+import { emit } from "../../outbox";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import {
   registrationSchema,
   type RegisterInstitutionInput,
@@ -22,6 +27,7 @@ import {
 export type RegisterInstitutionResult =
   | { ok: true; institutionId: string }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "already_registered" };
 
 export async function registerInstitution(
@@ -31,6 +37,8 @@ export async function registerInstitution(
   const { role: actorRole } = await authorize(ctx, "institution.register");
   const parsed = registrationSchema.safeParse(input);
   if (!parsed.success) return invalidInput(parsed.error);
+  const limited = await memberWriteLimit(ctx, "institution.register");
+  if (limited) return limited;
   const { principalEmail, principalPhone, authorisedPersonPhone, ...details } =
     parsed.data;
   const { userId } = signedInUser(ctx);
@@ -65,6 +73,11 @@ export async function registerInstitution(
       before: null,
       after: { status: "pending_verification" },
       actorRole,
+    });
+    await emit(tx, ctx.clock, {
+      type: "institution.registered",
+      aggregate: { type: "institution", id },
+      payload: { institutionId: id, userId },
     });
     return { ok: true, institutionId: id } as const;
   });

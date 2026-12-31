@@ -1,0 +1,146 @@
+{
+  "classPack": {
+    "meta": {
+      "title": "Free class pack: street animals",
+      "description": "A free 30-minute lesson on living safely and kindly with street animals: a plan, a worksheet, a poster and a list for parents. Prints on A4."
+    },
+    "eyebrow": "For teachers",
+    "title": "Free class pack: safe and kind with street animals",
+    "lead": "One 30-minute lesson for a class of 6 to 14 year olds. You need no training, no account and no projector.",
+    "print": "Print the class pack",
+    "printHint": "It fits plain A4 paper in black and white. To print one sheet only, type its page number, shown below, in your printer’s box.",
+    "inside": {
+      "label": "In this pack",
+      "plan": "The lesson plan (pages 1 and 2)",
+      "sheet": "The worksheet (page 3)",
+      "poster": "The poster (page 4)",
+      "parents": "The list for parents (page 5)"
+    },
+    "claim": {
+      "title": "What this lesson is",
+      "body": "It helps children know what to do around street animals. It can’t promise that nobody will be bitten, and it doesn’t replace your school’s own safety plan or a doctor.",
+      "cbse": "CBSE has asked its schools to hold awareness sessions like this for students and staff (circular Acad-95/2025). It asks for other steps too, such as secure walls and gates, a named Nodal Officer shown at the entrance, and having dogs found inside the school removed. This lesson is not one CBSE or the Animal Welfare Board has checked or approved. <link>Read the circular</link>."
+    },
+    "plan": {
+      "title": "Lesson plan: 30 minutes",
+      "needTitle": "You need",
+      "need": [
+        "One worksheet for each child, and pencils.",
+        "The poster, on the wall.",
+        "Space for everyone to stand up."
+      ],
+      "beforeTitle": "Before you start",
+      "before": [
+        "Don’t bring a real animal, and don’t practise near one.",
+        "Some children are afraid of dogs, or were bitten once. Tell them they can sit and watch.",
+        "Ask one question to the class: “Which animals live near our school?” Every answer is a good answer."
+      ],
+      "minutes": "{from} to {to} minutes",
+      "say": "Say",
+      "parts": {
+        "meet": {
+          "title": "Meet the neighbours",
+          "do": "Write the animals they name on the board. Read out these true facts.",
+          "say": "“They were here before us. They are not pets and not enemies. They are neighbours.”"
+        },
+        "rules": {
+          "title": "Three rules",
+          "do": "Children repeat each rule after you.",
+          "say": "“One: I never touch an animal I don’t know. Two: I leave it alone when it eats, sleeps, is hurt, or has babies. Three: I never tease, chase or throw things.”"
+        },
+        "tree": {
+          "title": "Be a tree",
+          "do": "Everyone stands. Pretend a strange dog comes near. Stand still, fold your arms and look at your feet. Count slowly to 20 together. Do it three times. Then show “the rock”: if you fall, curl up small, hide your face and stay still.",
+          "say": "“A tree doesn’t run. A tree doesn’t shout. The dog sniffs, gets bored and goes away. Then the tree tells a grown-up.”"
+        },
+        "bite": {
+          "title": "If something goes wrong",
+          "do": "Act it out: rub soap on one arm and pretend to wash for a long time.",
+          "say": "“Bitten or scratched? Tell a grown-up straight away. You won’t be in trouble. Wash it with soap and running water for 15 minutes. See a doctor today, even for a small scratch. But a snakebite is different: don’t wash it, keep still, and a grown-up calls 112.”"
+        },
+        "sheet": {
+          "title": "Worksheet",
+          "do": "Hand out the worksheet. Walk around and help. Ask two or three children to read out their promise.",
+          "say": "“Take it home. Teach one person in your family to be a tree.”"
+        }
+      },
+      "afterTitle": "After the lesson",
+      "after": [
+        "If a child tells you about a bite or scratch, even an old one that nobody treated, call the parents today and ask them to see a doctor today.",
+        "If a child tells you a person is hurting them, listen and don’t promise to keep it secret. Call Childline on 1098, or 112 if they are in danger now.",
+        "If you keep a record of the lesson, write the date, the class and the number of children. No names are needed."
+      ],
+      "answersTitle": "Worksheet answers",
+      "answers": "Safe: watching from far away; telling a grown-up about a hurt bird; standing still when a dog comes near. Not safe: petting a sleeping dog; running away from a dog; picking up a kitten. Missing words: tree, 15, grown-up, soap."
+    },
+    "sheet": {
+      "title": "My street neighbours",
+      "name": "Name",
+      "class": "Class",
+      "draw": "1. Draw an animal that lives near your school or home.",
+      "itIs": "It is a",
+      "ticks": "2. Safe or not safe? Tick one.",
+      "safe": "Safe",
+      "notSafe": "Not safe",
+      "items": [
+        "I watch a dog from far away.",
+        "I pet a dog that is sleeping.",
+        "I tell a grown-up about a hurt bird.",
+        "I run away from a dog.",
+        "I pick up a kitten on the street.",
+        "I stand still when a dog comes near."
+      ],
+      "words": "3. Write the missing words: soap, grown-up, tree, 15",
+      "gaps": [
+        "When a dog comes near, I stand like a ____________.",
+        "I wash a bite with ____________ and running water for ____________ minutes.",
+        "Then I tell a ____________ and see a doctor today."
+      ],
+      "promise": "4. My promise to my animal neighbours:"
+    },
+    "poster": {
+      "title": "Be a tree!",
+      "lead": "A dog comes near you. What do you do?",
+      "steps": [
+        "Stop.",
+        "Stand still.",
+        "Fold your arms.",
+        "Look at your feet."
+      ],
+      "then": "It goes away. Now tell a grown-up.",
+      "never": "Never touch a dog that is eating, sleeping, hurt or with puppies.",
+      "bite": "Bitten or scratched? Wash with soap for 15 minutes. See a doctor today.",
+      "call": "Someone in danger: 112. A child who needs help: 1098.",
+      "school": "Our school’s person to tell:"
+    },
+    "parents": {
+      "title": "What to collect from parents",
+      "lead": "Only if your school will enter an FOA competition. You don’t need any of this for the lesson. Ask for it early: it is the part that takes the longest.",
+      "mustTitle": "For each student under 18",
+      "must": [
+        "Full name, as it should look on the certificate",
+        "Date of birth, checked with the school record",
+        "Parent or guardian’s name",
+        "Whether they are the parent or the legal guardian",
+        "Parent or guardian’s mobile number"
+      ],
+      "maybeTitle": "Only if you want to",
+      "maybe": [
+        "Class and roll number",
+        "Parent or guardian’s email. We use it to ask whether the child’s work may be shown in public, and the parent needs it to change their mind on our website."
+      ],
+      "adult": "A student of 18 or over gives their own mobile number instead of a parent’s.",
+      "tellTitle": "Tell parents this",
+      "tell": [
+        "The school will share these details with Friends of Animals, so the child can take part and get a certificate.",
+        "The child’s work is shown in public only if the parent agrees. The child can take part even if the parent says no.",
+        "In public we show a first name and initial, never the full name.",
+        "A parent can change their mind at any time. With an email address on our list, they can do it on our website without an account. Otherwise they tell the school or write to us.",
+        "Our privacy policy is at {address}."
+      ],
+      "dont": "Please don’t collect anything else for us. We don’t need home addresses, Aadhaar numbers, photos of children or health details.",
+      "next": "How to add students to the site"
+    },
+    "sources": "Where this comes from"
+  }
+}

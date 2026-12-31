@@ -18,11 +18,14 @@ import { as, currentActor } from "@/server/app";
 import { productionDeps } from "@/server/deps";
 import { DomainError } from "@/server/errors";
 import { SIGNUP_MODE_KEY } from "@/server/identity/signup-mode";
+import { ASSISTANT_ACCESS_KEY } from "@/server/modules/assistant/access";
+import { everyoneProblem } from "@/server/modules/assistant/readiness";
 import { isChildRouteSetting } from "@/server/modules/consent/domain/child-route-settings";
 import { safeguardingIntakeStatus } from "@/server/modules/safeguarding/intake";
 import type { SettingView } from "@/server/modules/settings";
 
 import { firstParam } from "../_lib/search-params";
+import { HelperReport } from "./_components/helper-report";
 import {
   SettingForm,
   type SettingFormLabels,
@@ -97,10 +100,12 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
   const admin = as(actor);
   let settings: SettingView[];
   let allowlist: Awaited<ReturnType<typeof admin.listSignupAllowlist>>;
+  let helperReport: Awaited<ReturnType<typeof admin.helperReport>>;
   try {
-    [settings, allowlist] = await Promise.all([
+    [settings, allowlist, helperReport] = await Promise.all([
       admin.listSettings(),
       admin.listSignupAllowlist(),
+      admin.helperReport(),
     ]);
   } catch (error) {
     // listSettings refuses anyone but a super admin, and staff without
@@ -115,6 +120,16 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const deps = productionDeps();
   const safeguardingStatus = await safeguardingIntakeStatus(deps.db, deps);
+  const assistantAccess = settings.find(
+    ({ key }) => key === ASSISTANT_ACCESS_KEY
+  );
+  const assistantProblem =
+    deps.appEnv === "production"
+      ? await everyoneProblem(deps.db, {
+          signOffIssue: assistantAccess?.signOffIssue ?? null,
+          now: deps.clock.now(),
+        })
+      : null;
   const groups = groupSettings(settings, {
     query,
     labelOf: (key) => t(`settings.${key}.label`),
@@ -123,6 +138,11 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
       isSettingGroupKey(domain) ? t(`groups.${domain}`) : domain,
   });
   const matchCount = groups.reduce((sum, group) => sum + group.items.length, 0);
+
+  const choiceLabel = (key: SettingView["key"], mode: string) =>
+    key === ASSISTANT_ACCESS_KEY
+      ? t("values.assistantAccess", { mode })
+      : t("values.signupMode", { mode });
 
   const shown = (setting: SettingView, value: boolean | number | string) => {
     switch (setting.input.kind) {
@@ -136,7 +156,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
       case "text":
         return value === "" ? t("values.notSet") : String(value);
       case "choice":
-        return t("values.signupMode", { mode: String(value) });
+        return choiceLabel(setting.key, String(value));
     }
   };
 
@@ -166,7 +186,7 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         ? Object.fromEntries(
             setting.input.options.map((mode) => [
               mode,
-              t("values.signupMode", { mode }),
+              choiceLabel(setting.key, mode),
             ])
           )
         : undefined,
@@ -175,7 +195,9 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
         ? { label: t("form.signOff"), hint: t("form.signOffHint") }
         : isChildRouteSetting(setting.key)
           ? { label: t("form.signOff"), hint: t("form.childRouteSignOffHint") }
-          : undefined,
+          : setting.key === ASSISTANT_ACCESS_KEY
+            ? { label: t("form.signOff"), hint: t("form.assistantSignOffHint") }
+            : undefined,
     save: t("form.save"),
     saving: t("form.saving"),
     done: t("result.done"),
@@ -309,6 +331,11 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                 }
               >
                 <ul className="max-lg:divide-y max-lg:divide-border lg:flex lg:flex-col lg:gap-5">
+                  {group.domain === "assistant" && helperReport ? (
+                    <li className="min-w-0 max-lg:py-5 max-lg:first:pt-2">
+                      <HelperReport report={helperReport} />
+                    </li>
+                  ) : null}
                   {group.items.map((setting) => {
                     // Every id in this setting's card starts with this, the
                     // heading's and the form's alike, so none can clash.
@@ -335,6 +362,15 @@ async function Settings({ searchParams }: { searchParams: SearchParams }) {
                           {setting.key === "safeguarding.reportFormApproved" ? (
                             <p className="mt-2 font-semibold text-ink">
                               {t(`safeguardingStatus.${safeguardingStatus}`)}
+                            </p>
+                          ) : null}
+                          {setting.key === ASSISTANT_ACCESS_KEY &&
+                          assistantProblem ? (
+                            <p className="mt-2 font-semibold text-ink">
+                              {t("assistantStatus", {
+                                stored: String(setting.value),
+                                reason: t(`errors.${assistantProblem}`),
+                              })}
                             </p>
                           ) : null}
                           <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr] [&_dt:not(:first-child)]:mt-2 sm:[&_dt:not(:first-child)]:mt-0">

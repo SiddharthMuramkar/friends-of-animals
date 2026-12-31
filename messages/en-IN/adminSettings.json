@@ -6,6 +6,47 @@
       "email_unavailable": "Online safeguarding reports are closed because alert email is unavailable.",
       "lead_unavailable": "Online safeguarding reports are closed because no authorized lead has a verified email and a confirmed second factor."
     },
+    "assistantStatus": "{stored, select, everyone {Only staff can use the helper right now.} other {The helper can't open to everyone yet.}} {reason}",
+    "helperReport": {
+      "title": "What the helper costs and what people ask",
+      "note": "Sums and counts only. Nobody can read what a person wrote. Costs are at list price, with web searches; Token Pass may cover part of them.",
+      "month": "Spent this month",
+      "today": "Spent today",
+      "answers": "Answers this month",
+      "average": "Average for one answer",
+      "most": "Most for one answer",
+      "topicsTitle": "Topics in the last 30 days",
+      "noTopics": "No questions yet.",
+      "counts": "{asked, plural, one {# question} other {# questions}}{unanswered, plural, =0 {} other {, # not answered well}}{helpful, plural, =0 {} other {, # said it helped}}{unhelpful, plural, =0 {} other {, # said it didn't help}}.",
+      "topics": {
+        "register_school": "Registering a school",
+        "students": "Adding students",
+        "enter_competition": "Entering a competition",
+        "entries": "Sending work",
+        "dates": "Dates",
+        "fees": "Fees",
+        "judging": "Judging",
+        "results": "Results",
+        "certificates": "Certificates",
+        "guardians": "Parents and guardians",
+        "hurt_animal": "Hurt animals",
+        "find_ngo": "Finding a rescuer or vet",
+        "adoption": "Adoption",
+        "animal_care": "Animal care",
+        "donations": "Donations",
+        "volunteering": "Volunteering",
+        "events": "Events",
+        "clubs": "Clubs",
+        "auctions": "Auctions",
+        "account": "Accounts and signing in",
+        "privacy": "Privacy",
+        "safety": "Safety",
+        "contact": "Contacting us",
+        "about_us": "About Friends of Animals",
+        "the_helper": "The helper herself",
+        "other": "Something else"
+      }
+    },
     "meta": {
       "title": "Settings",
       "description": "Change how the site works without waiting for a release."
@@ -48,7 +89,9 @@
       "safeguarding": "Safeguarding",
       "sms": "SMS",
       "surveys": "Surveys",
-      "volunteers": "Volunteers"
+      "volunteers": "Volunteers",
+      "accounts": "Accounts",
+      "assistant": "Helper"
     },
     "denied": {
       "title": "Only a super admin can open settings",
@@ -69,17 +112,19 @@
       "signupMode": "{mode, select, closed {Closed} listed {Listed addresses only} open {Open} other {Unknown}}",
       "on": "On",
       "off": "Off",
-      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} pixels {{count, plural, one {# pixel} other {# pixels}}} other {{count, plural, one {# text} other {# texts}}}}",
-      "notSet": "Not set yet"
+      "amount": "{unit, select, hours {{count, plural, one {# hour} other {# hours}}} reports {{count, plural, one {# report} other {# reports}}} days {{count, plural, one {# day} other {# days}}} months {{count, plural, one {# month} other {# months}}} years {{count, plural, one {# year} other {# years}}} rupees {₹{count, number}} paise {{count, number} paise} minutes {{count, plural, one {# minute} other {# minutes}}} offers {{count, plural, one {# offer} other {# offers}}} clubs {{count, plural, one {# club} other {# clubs}}} pixels {{count, plural, one {# pixel} other {# pixels}}} dollars {US${count, number}} shares {{count, plural, one {# day''s share} other {# days'' share}}} other {{count, plural, one {# text} other {# texts}}}}",
+      "notSet": "Not set yet",
+      "assistantAccess": "{mode, select, off {Off} staff {Staff only} everyone {Everyone signed in} other {Unknown}}"
     },
     "storedInvalid": "The stored value no longer fits this setting, so the default applies. Save a new value to replace it.",
     "form": {
       "newValue": "New value",
-      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} pixels {pixels} other {texts}}",
+      "newAmount": "New value, in {unit, select, hours {hours} reports {reports} days {days} months {months} years {years} rupees {rupees} paise {paise} minutes {minutes} offers {offers} clubs {clubs} pixels {pixels} dollars {US dollars} shares {days'' share} other {texts}}",
       "range": "A whole number from {min} to {max}.",
       "signOff": "Sign-off issue",
       "signOffHint": "Enter the GitHub issue number recording the owner's launch approval when opening or widening production sign-ups.",
       "childRouteSignOffHint": "Before enabling this route, enter the GitHub issue recording approval from both counsel and the safeguarding lead for this route.",
+      "assistantSignOffHint": "To open the helper to everyone on the live site, enter the GitHub issue recording the owner's approval.",
       "save": "Save",
       "saving": "Saving…",
       "length": "Up to {maxLength} characters. Leave it empty while FOA hasn't confirmed it."
@@ -97,6 +142,11 @@
       "signup_documents_unpublished": "Publish the privacy notice and terms before opening sign-ups.",
       "child_route_sign_off_required": "Record counsel and safeguarding sign-off before enabling this route.",
       "child_route_documents_unpublished": "Publish the required consent documents before enabling this route.",
+      "assistant_tables_missing": "The database isn't ready for this yet. Run this release's migration first.",
+      "assistant_sign_off_required": "Record the owner's sign-off issue before opening the helper to everyone.",
+      "assistant_documents_unpublished": "Publish the privacy notice and the terms before opening the helper to everyone.",
+      "assistant_privacy_section_missing": "Publish a privacy notice with a section about the helper. Its heading must end with '{#helper}'.",
+      "assistant_contact_missing": "Publish a contact email or phone number in the site facts first, so people have someone to turn to.",
       "too_small": "Enter {min} or more.",
       "too_big": "Enter {max} or less.",
       "unknown_setting": "This setting no longer exists. Reload the page to see the current list.",
@@ -515,6 +565,30 @@
         "enabled": {
           "label": "Competition feedback surveys",
           "description": "Allow competition managers to send feedback surveys after published results, and respondents to answer. Off until FOA approves feedback surveys."
+        }
+      },
+      "accounts": {
+        "suspensionEnabled": {
+          "label": "Suspending accounts",
+          "description": "Lets a super admin suspend an account and keeps suspended people from signing in. Turn it on once this release's database update has run."
+        }
+      },
+      "assistant": {
+        "access": {
+          "label": "Who can use the helper",
+          "description": "Off hides the helper. Staff only lets staff try it on the live site. Everyone signed in opens it to all accounts."
+        },
+        "monthlyBudgetDollars": {
+          "label": "Helper budget for a month",
+          "description": "The most the helper may spend on answers in a calendar month. When it is reached, people still get instant help and the help pages until the next month."
+        },
+        "personMonthlyDollars": {
+          "label": "Helper budget for one person",
+          "description": "The most one person's answers may cost in a calendar month, so one person can't use up everyone's share."
+        },
+        "dailyShares": {
+          "label": "Helper spending in one day",
+          "description": "How many days' share of the money left this month may be spent in one day. Raise it on a busy day, such as a competition launch."
         }
       }
     }

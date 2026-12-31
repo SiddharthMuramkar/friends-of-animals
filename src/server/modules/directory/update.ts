@@ -17,6 +17,10 @@ import { directoryListing } from "../../db/schema";
 import { invalidInput, type InvalidInput } from "../../input";
 import { emit } from "../../outbox";
 import type { UseCaseContext } from "../../use-cases";
+import {
+  memberWriteLimit,
+  type MemberRateLimited,
+} from "../public-forms/member-limits";
 import { listingActedFor } from "./acting-for";
 import { planListingEdit } from "./domain/listing-edit";
 import {
@@ -41,6 +45,7 @@ export type UpdateListingResult =
       slug: string;
     }
   | InvalidInput
+  | MemberRateLimited
   | { ok: false; error: "listing_not_editable" };
 
 const listingIdInput = z.object({ listingId: z.uuid() });
@@ -59,6 +64,11 @@ export async function updateListing(
     });
     const parsed = listingDetailsSchema.safeParse(input);
     if (!parsed.success) return invalidInput(parsed.error);
+    const limited = await memberWriteLimit(
+      { ...ctx, db: tx },
+      "directory.update"
+    );
+    if (limited) return limited;
     const plan = planListingEdit({
       from: row.status,
       before: openListingDetails(ctx, row),

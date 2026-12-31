@@ -33,6 +33,7 @@ const TABLE_PREFIX_GROUPS: readonly (readonly [string, InventoryGroupKey])[] = [
   ["otp", "accounts"],
   ["signup_allowlist", "accounts"],
   ["workos", "accounts"],
+  ["account_suspension", "accounts"],
 
   // Participants and guardians
   ["participant", "participants"],
@@ -86,6 +87,7 @@ const TABLE_PREFIX_GROUPS: readonly (readonly [string, InventoryGroupKey])[] = [
   ["notification", "contact"],
   ["outbox", "contact"],
   ["form_rate_limit", "contact"],
+  ["assistant", "contact"],
 
   // Clubs, events and volunteering
   ["club", "community"],

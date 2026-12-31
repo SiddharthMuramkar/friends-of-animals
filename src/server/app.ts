@@ -18,6 +18,8 @@ import { connection } from "next/server";
 import { accessUseCases } from "./access";
 import type { Actor } from "./actor";
 import { auditUseCases } from "./audit";
+import { assistantUseCases } from "./modules/assistant";
+import { nextStepsUseCases } from "./modules/next-steps";
 import { cmsUseCases } from "./modules/cms";
 import { consentLinksUseCases } from "./modules/consent-links";
 import { consentUseCases } from "./modules/consent";
@@ -129,7 +131,9 @@ const operationUseCases = composeUseCases(
   socialExportUseCases,
   surveysUseCases,
   invitationsUseCases,
-  reportsUseCases
+  reportsUseCases,
+  assistantUseCases,
+  nextStepsUseCases
 );
 const useCases = composeUseCases(coreUseCases, operationUseCases);
 

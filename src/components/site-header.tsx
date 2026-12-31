@@ -1,5 +1,6 @@
 import { UserRound } from "lucide-react";
 import { getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 
 import { HeaderHeightSync } from "@/components/header-height-sync";
@@ -10,7 +11,7 @@ import { SkipLink } from "@/components/site/skip-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { PRIMARY_NAV, ROUTES } from "@/lib/routes";
-import { currentActor } from "@/server/app";
+import { hasSessionCookie } from "@/server/identity/session-cookie";
 
 import { DesktopNav, MobileMenu } from "./header-nav";
 
@@ -36,10 +37,13 @@ function AccountLink({
 }
 
 /** Session-dependent navigation is one stable action, rather than several
- * independently streamed role buttons that change the header's width. */
+ * independently streamed role buttons that change the header's width. The
+ * cookie's presence decides: public pages never refresh a session, so asking
+ * for a live one would show "Sign in" to someone whose access token has run
+ * out. The dashboard refreshes it, or asks them to sign in. */
 async function AccountAction({ labels }: { labels: AccountLabels }) {
-  const actor = await currentActor();
-  return <AccountLink labels={labels} signedIn={actor.kind === "user"} />;
+  const signedIn = hasSessionCookie(await headers());
+  return <AccountLink labels={labels} signedIn={signedIn} />;
 }
 
 export async function SiteHeader({

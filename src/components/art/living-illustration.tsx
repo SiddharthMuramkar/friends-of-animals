@@ -1,9 +1,10 @@
 import { getImageProps } from "next/image";
 import type { CSSProperties } from "react";
 
-import { type SiteArtId, siteArt } from "@/lib/art";
+import { type SiteArt, type SiteArtId, siteArt } from "@/lib/art";
 import { cn } from "@/lib/utils";
 
+import { reelStyle, WithEncore } from "./living-burst";
 import styles from "./living.module.css";
 
 const TRIGGER = {
@@ -32,8 +33,18 @@ type Props = {
   /** Size and position; the height follows one frame's aspect ratio. */
   className?: string;
 } & (
-  | { trigger: keyof typeof TRIGGER; still?: never }
   | {
+      trigger: keyof typeof TRIGGER;
+      still?: never;
+      /**
+       * With `arrive`: a second strip that plays once the first is done and
+       * goes back to its last frame, drawn to lie exactly over it. The first
+       * strip alone while there is none (siteArtIfMade).
+       */
+      encore?: SiteArt | null;
+    }
+  | {
+      encore?: never;
       trigger?: never;
       /**
        * Never wakes: rests on its last frame, e.g. a thumbnail. The frame's
@@ -68,6 +79,7 @@ export function LivingIllustration({
   id,
   trigger,
   still,
+  encore,
   decorative,
   className,
 }: Props) {
@@ -76,6 +88,7 @@ export function LivingIllustration({
   const frames = entry.frames ?? 1;
   const isDecorative = decorative ?? entry.decorative;
   const style = {
+    ...(encore && reelStyle(encore)),
     "--frames": frames,
     aspectRatio: `${entry.width} / ${entry.height}`,
   } as CSSProperties;
@@ -88,15 +101,25 @@ export function LivingIllustration({
   return (
     <span
       aria-hidden={isDecorative ? "true" : undefined}
-      className={cn(styles.frame, trigger && TRIGGER[trigger], className)}
+      className={cn(
+        styles.frame,
+        trigger && TRIGGER[trigger],
+        encore && styles.duet,
+        className
+      )}
       style={style}
     >
-      {/* oxlint-disable-next-line nextjs/no-img-element -- server-built with getImageProps: next/image's markup without its client script */}
-      <img
-        {...props}
-        alt={props.alt}
-        draggable={false}
-        className={styles.strip}
+      <WithEncore
+        encore={encore}
+        first={
+          // oxlint-disable-next-line nextjs/no-img-element -- server-built with getImageProps: next/image's markup without its client script
+          <img
+            {...props}
+            alt={props.alt}
+            draggable={false}
+            className={styles.strip}
+          />
+        }
       />
     </span>
   );

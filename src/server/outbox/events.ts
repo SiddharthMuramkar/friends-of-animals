@@ -36,10 +36,10 @@ import { workosSessionId, workosUserId } from "../identity/workos-identifiers";
 import { BREACH_FAN_OUT_PAGE_SIZE } from "../modules/breaches/domain/notice-recipients";
 
 /**
- * FOA staff decided about an institution. `userId` is its authorised
- * person, who registered it.
+ * An institution registered, or FOA staff decided about one. `userId` is
+ * its authorised person, who registered it.
  */
-type InstitutionDecided<T extends `institution.${string}`> = {
+type InstitutionEvent<T extends `institution.${string}`> = {
   type: T;
   aggregate: { type: "institution"; id: string };
   payload: { institutionId: string; userId: string };
@@ -251,14 +251,16 @@ export type DomainEvent =
         replacement: boolean;
       };
     }
+  /** A new registration waits for FOA to check it. */
+  | InstitutionEvent<"institution.registered">
   /** Verified for the first time: it has its Institution ID. */
-  | InstitutionDecided<"institution.verified">
+  | InstitutionEvent<"institution.verified">
   /** Its registration wasn't accepted; the person may register again. */
-  | InstitutionDecided<"institution.rejected">
+  | InstitutionEvent<"institution.rejected">
   /** Suspended for now; it keeps its Institution ID and its admin. */
-  | InstitutionDecided<"institution.suspended">
+  | InstitutionEvent<"institution.suspended">
   /** Verified again after a suspension, with the Institution ID it had. */
-  | InstitutionDecided<"institution.reinstated">
+  | InstitutionEvent<"institution.reinstated">
   | {
       /**
        * A published competition's key date was set for `dueAt`, on
@@ -1152,7 +1154,7 @@ const ENTRY_VERIFICATION_EVENT = z.object({
 });
 const ADOPTION_APPLICATION = z.object({ applicationId: z.uuid() });
 
-const INSTITUTION_DECIDED = z.object({
+const INSTITUTION_EVENT = z.object({
   institutionId: z.uuid(),
   userId: z.uuid(),
 });
@@ -1242,10 +1244,11 @@ export const EVENT_PAYLOADS = {
   "directory.listing_rejected": DIRECTORY_LISTING_EVENT,
   "directory.listing_suspended": DIRECTORY_LISTING_EVENT,
   "directory.listing_reinstated": DIRECTORY_LISTING_EVENT,
-  "institution.verified": INSTITUTION_DECIDED,
-  "institution.rejected": INSTITUTION_DECIDED,
-  "institution.suspended": INSTITUTION_DECIDED,
-  "institution.reinstated": INSTITUTION_DECIDED,
+  "institution.registered": INSTITUTION_EVENT,
+  "institution.verified": INSTITUTION_EVENT,
+  "institution.rejected": INSTITUTION_EVENT,
+  "institution.suspended": INSTITUTION_EVENT,
+  "institution.reinstated": INSTITUTION_EVENT,
   "competitions.key_date_scheduled": z.object({
     competitionId: z.uuid(),
     kind: z.enum(KEY_DATE_KINDS),
@@ -1600,13 +1603,17 @@ export const SUBSCRIBERS = {
   ],
   "entry.file_rejected": ["notifications.dispatch"],
   "entry.file_failed": ["notifications.dispatch"],
-  // The owner hears FOA's decisions by route row. No route names
-  // a submission yet: staff find it in the review queue.
-  "directory.listing_submitted": ["notifications.dispatch"],
+  // The owner hears FOA's decisions by route row; the staff who decide hear
+  // of a submission from their own handler.
+  "directory.listing_submitted": [
+    "notifications.dispatch",
+    "approvals.alert_staff",
+  ],
   "directory.listing_verified": ["notifications.dispatch"],
   "directory.listing_rejected": ["notifications.dispatch"],
   "directory.listing_suspended": ["notifications.dispatch"],
   "directory.listing_reinstated": ["notifications.dispatch"],
+  "institution.registered": ["approvals.alert_staff"],
   "institution.verified": ["notifications.dispatch"],
   "institution.rejected": ["notifications.dispatch"],
   "institution.suspended": ["notifications.dispatch"],

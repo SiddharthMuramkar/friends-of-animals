@@ -1,12 +1,29 @@
 "use client";
 
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
-import { FormAlert, SubmitButton, TextField } from "@/components/form";
+import { FormAlert } from "@/components/form/form-alert";
+import { SubmitButton } from "@/components/form/submit-button";
+import { TextField } from "@/components/form/text-field";
+import { buttonStyles } from "@/components/site/button-styles";
 import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
+import { ROUTES } from "@/lib/routes";
 
-import { START_VIEW, type CodeFormView } from "../_lib/code-form-state";
+import {
+  NEEDS_US,
+  START_VIEW,
+  type CodeFormView,
+} from "../_lib/code-form-state";
 
 export type CodeFormLabels = {
   name: { label: string; hint: string };
@@ -21,10 +38,24 @@ export type CodeFormLabels = {
   resend: string;
   changeContact: string;
   signUpInstead: string;
+  contactUs: string;
   /** common.callout words: meaning never by colour alone. */
   problem: string;
   done: string;
 };
+
+const humanProof = () => import("../_lib/human-proof");
+
+function warm() {
+  // If it can't load now, sending the form tries again.
+  humanProof().then(
+    ({ warmProof }) => warmProof(),
+    () => undefined
+  );
+}
+
+/** The address someone had no account with, for the form that makes one. */
+let carriedEmail = "";
 
 /**
  * Sign up or sign in by a code, in two steps on one form: the email
@@ -33,6 +64,9 @@ export type CodeFormLabels = {
  * in `labels`. To sign up by email, `consentField` (the optional messages
  * consent box, from the server) shows on the first step, and the code
  * step sends on what was ticked.
+ *
+ * Asking for a code also sends the human check's proof, solved in the
+ * background from the first focus (../_lib/human-proof.ts).
  */
 export function CodeForm({
   action,
@@ -47,7 +81,7 @@ export function CodeForm({
   action: (previous: CodeFormView, formData: FormData) => Promise<CodeFormView>;
   intent: "sign-up" | "sign-in";
   labels: CodeFormLabels;
-  /** Where "Create an account instead" goes. */
+  /** Where "Create account" goes when the address has none. */
   signUpPath: string;
   /** By email, to sign up: the optional messages consent box.*/
   consentField?: ReactNode;
@@ -55,10 +89,58 @@ export function CodeForm({
   submitVariant?: "primary" | "secondary";
   showFirstStepProgress?: boolean;
 }) {
-  const [view, formAction] = useActionState(action, START_VIEW);
+  const [view, formAction, running] = useActionState(action, START_VIEW);
+  const [asking, startAsking] = useTransition();
+  const [carried] = useState(() => (intent === "sign-up" ? carriedEmail : ""));
+  const busy = running || asking;
+
+  // The other buttons, and every button without JavaScript, post the form
+  // to its action as they are.
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    const step =
+      submitter instanceof HTMLButtonElement ? submitter.value : view.step;
+    if (step !== "contact") return;
+    event.preventDefault();
+    if (busy) return;
+    const formData = new FormData(event.currentTarget);
+    formData.set("step", step);
+    startAsking(async () => {
+      try {
+        const proof = await (await humanProof()).takeProof();
+        formData.set("humanCheckToken", proof.token);
+        formData.set("humanCheckNonce", String(proof.nonce));
+      } catch {
+        // Without a proof the server answers "human check failed", which
+        // asks the visitor to press the button again.
+      }
+      startTransition(() => formAction(formData));
+    });
+  }
   const { text } = view;
   const formRef = useRef<HTMLFormElement>(null);
   const previousView = useRef(view);
+
+  // Start solving when someone reaches the form, not on every page view.
+  const askingForAddress = view.step === "contact";
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !askingForAddress) return;
+    form.addEventListener("focusin", warm);
+    return () => form.removeEventListener("focusin", warm);
+  }, [askingForAddress]);
+
+  // Pressed before this hydrated, on a slow phone say, the form went without
+  // a proof and came back refused. Press the button again, once, for them.
+  const [sentTooEarly] = useState(view.alert === "human_check_failed");
+  const sentAgain = useRef(false);
+  useEffect(() => {
+    if (!sentTooEarly || sentAgain.current) return;
+    sentAgain.current = true;
+    formRef.current
+      ?.querySelector<HTMLButtonElement>('button[value="contact"]')
+      ?.click();
+  }, [sentTooEarly]);
 
   // A server response either reveals the next input or reports a problem.
   // Move focus to its first invalid field or alert; never steal focus on
@@ -67,6 +149,16 @@ export function CodeForm({
     const previous = previousView.current;
     if (previous === view) return;
     previousView.current = view;
+    // The fields are checked before the proof is spent. The code step gets
+    // another only when it is asked for a new code.
+    void humanProof().then(
+      ({ proofSent }) =>
+        proofSent({
+          mistyped: view.fieldErrors !== undefined,
+          again: view.step === "contact",
+        }),
+      () => undefined
+    );
     const form = formRef.current;
     if (!form) return;
     const problem =
@@ -85,6 +177,7 @@ export function CodeForm({
     <form
       ref={formRef}
       action={formAction}
+      onSubmit={onSubmit}
       noValidate
       className="flex flex-col gap-5"
     >
@@ -105,8 +198,21 @@ export function CodeForm({
           <p>{text.alert}</p>
           {view.alert === "no_account" ? (
             <p>
-              <SiteLink href={signUpPath} className={inlineLink}>
+              <SiteLink
+                href={signUpPath}
+                className={buttonStyles()}
+                onClick={() => {
+                  carriedEmail = view.contact;
+                }}
+              >
                 {labels.signUpInstead}
+              </SiteLink>
+            </p>
+          ) : null}
+          {view.alert && NEEDS_US.includes(view.alert) ? (
+            <p>
+              <SiteLink href={ROUTES.contact.path} className={inlineLink}>
+                {labels.contactUs}
               </SiteLink>
             </p>
           ) : null}
@@ -145,7 +251,7 @@ export function CodeForm({
             autoCorrect="off"
             enterKeyHint="next"
             required
-            defaultValue={view.contact}
+            defaultValue={view.contact || carried}
             label={labels.contact.label}
             hint={labels.contact.hint}
             error={text.errors.contact}
@@ -155,11 +261,12 @@ export function CodeForm({
             <SubmitButton
               name="step"
               value="contact"
+              pending={busy}
               variant={submitVariant}
               pendingLabel={labels.sending}
               className="w-full px-[min(1.25rem,5vw)]"
             >
-              {labels.sendCode}
+              {asking ? labels.sending : labels.sendCode}
             </SubmitButton>
           </div>
         </>
@@ -198,6 +305,7 @@ export function CodeForm({
             <SubmitButton
               name="step"
               value="code"
+              pending={busy}
               pendingLabel={labels.checking}
               className="w-full"
             >
@@ -207,14 +315,16 @@ export function CodeForm({
               <SubmitButton
                 name="step"
                 value="contact"
+                pending={busy}
                 variant="quiet"
                 pendingLabel={labels.sending}
               >
-                {labels.resend}
+                {asking ? labels.sending : labels.resend}
               </SubmitButton>
               <SubmitButton
                 name="step"
                 value="restart"
+                pending={busy}
                 variant="quiet"
                 pendingLabel={labels.changeContact}
               >

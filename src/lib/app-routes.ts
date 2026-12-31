@@ -453,6 +453,9 @@ export function institutionRegistrationPath(
   return `/institution/registrations/${encodeURIComponent(reference)}?${query.toString()}`;
 }
 
+/** Where that page asks for the school's declaration. */
+export const SCHOOL_DECLARATION_ID = "participation-declaration";
+
 /** A school's consent dashboard, behind sign-in. */
 export function studentConsentsPath(
   reference: string,
@@ -882,7 +885,7 @@ export function isUnderPrefix(
   );
 }
 
-function fitsTemplate(pathname: string, template: string): boolean {
+export function fitsTemplate(pathname: string, template: string): boolean {
   const segments = pathname.split("/");
   const parts = template.split("/");
   return (

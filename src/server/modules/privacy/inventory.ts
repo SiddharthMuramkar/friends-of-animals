@@ -556,6 +556,17 @@ const accountRows = (table: string, via = "user_id") =>
 
 const secondFactor = accountRows("second_factor");
 
+const assistantChat = rowsOf("assistant_chat", {
+  subject: { kind: "user", via: "user_id" },
+  retention: {
+    policy: "assistantChats",
+    periodKey: "assistantChats",
+    basis: "Lets the helper follow a conversation and finish an answer",
+    toConfirm: true,
+  },
+  onExpiry: "delete_row",
+});
+
 const session = rowsOf("session", {
   subject: { kind: "user", via: "user_id" },
   retention: WHILE_SESSION_LASTS,
@@ -1169,6 +1180,24 @@ const INVENTORY_FIELDS: readonly InventoryField[] = [
   secondFactor("public_key", "technical"),
   secondFactor("totp_secret_sealed", "technical"),
   accountRows("second_factor_lockout")("user_id", "identity"),
+  // Suspended accounts
+  accountRows("account_suspension")("user_id", "identity"),
+  accountRows("account_suspension")("reason_ciphertext", "content"),
+  actorColumn("account_suspension", "suspended_by_user_id", STAFF_RECORD),
+  actorColumn("account_suspension", "lifted_by_user_id", STAFF_RECORD),
+  // The helper
+  assistantChat("user_id", "identity"),
+  assistantChat("turns_ciphertext", "content"),
+  rowsOf("assistant_usage", {
+    subject: { kind: "user", via: "user_id" },
+    retention: {
+      policy: "assistantUsage",
+      periodKey: "assistantUsage",
+      basis: "Keeps the helper within its budget and shares it fairly",
+      toConfirm: true,
+    },
+    onExpiry: "set_null",
+  })("user_id", "identity"),
   // Messages
   accountRows("notification_preference")("user_id", "identity"),
   accountRows("notification_preference")("email", "preference"),

@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { inboxItem } from "@/server/db/schema";
 import { uuidv7 } from "@/server/ids";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 const ASHA = "asha@example.test";
 
@@ -15,6 +16,7 @@ const ASHA = "asha@example.test";
 async function signedUpAsha(h: Harness) {
   const visitor = h.visitor();
   await h.as(visitor).requestEmailCode({
+    humanCheck: await emailCodeProof(h),
     intent: "sign-up",
     name: "Asha Rao",
     email: ASHA,

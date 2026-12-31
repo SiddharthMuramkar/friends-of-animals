@@ -106,5 +106,7 @@ export const config = {
     "/api/files/:path*",
     "/api/certificates/:path*",
     "/api/admin/:path*",
+    "/api/assistant",
+    "/api/assistant/:path*",
   ],
 };

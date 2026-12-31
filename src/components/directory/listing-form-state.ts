@@ -29,6 +29,7 @@ export type ListingFormAlert =
   | "invalid_input"
   | "already_registered"
   | "listing_not_editable"
+  | "rate_limited"
   | "unexpected";
 
 export type ListingFormState = {

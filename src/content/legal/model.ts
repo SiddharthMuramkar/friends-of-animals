@@ -46,6 +46,11 @@ export type LegalSection<I = LegalInline> = {
   id: string;
   title: string;
   blocks: LegalBlock<I>[];
+  /**
+   * Left out of the repo's text on the public page: people see it only once
+   * it is approved and published in the CMS, whose draft starts with it.
+   */
+  whenPublished?: true;
 };
 
 export type LegalDoc<I = LegalInline> = {

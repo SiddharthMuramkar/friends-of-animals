@@ -10,16 +10,18 @@ import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import {
   entryDetailPath,
-  guardianChildConsentsPath,
   MY_CERTIFICATES,
   myRegistrationReceiptPath,
-  newEntryPath,
   PARTICIPANT_ENTRIES,
-  payMyRegistrationPath,
 } from "@/lib/app-routes";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { as, currentActor } from "@/server/app";
+import {
+  registrationStep,
+  type CompetitionDates,
+} from "@/server/modules/next-steps";
 import type { MyRegistration } from "@/server/modules/participants";
+import type { MyEntry } from "@/server/modules/entries";
 import { formatPaise } from "@/server/modules/payments/domain/money-format";
 import type { RegistrationStatus } from "@/server/modules/registration";
 import type { MyResult } from "@/server/modules/results";
@@ -74,10 +76,11 @@ async function Registrations() {
   const actor = await currentActor();
   if (actor.kind !== "user") redirect(ROUTES.signIn.path);
   const app = as(actor);
-  const [mine, entries, results, t, te] = await Promise.all([
+  const [mine, entries, results, competitions, t, te] = await Promise.all([
     app.listMyRegistrations(),
     app.listMyEntries(),
     app.listMyResults(),
+    app.listPublishedCompetitions(),
     getTranslations("participant.dashboard"),
     getTranslations("entries"),
   ]);
@@ -95,7 +98,7 @@ async function Registrations() {
   }
   const own = mine.find((registration) => registration.whose === "mine");
   const entriesByRegistration = new Map(
-    entries.map(({ registrationId, code }) => [registrationId, code])
+    entries.map((entry) => [entry.registrationId, entry])
   );
   return (
     <>
@@ -122,8 +125,9 @@ async function Registrations() {
             <li key={registration.registrationId}>
               <RegistrationCard
                 registration={registration}
-                entryCode={entriesByRegistration.get(
-                  registration.registrationId
+                entry={entriesByRegistration.get(registration.registrationId)}
+                dates={competitions.find(
+                  ({ slug }) => slug === registration.competition.slug
                 )}
               />
             </li>
@@ -239,10 +243,13 @@ async function ResultsSection({ results }: { results: MyResult[] }) {
 
 async function RegistrationCard({
   registration,
-  entryCode,
+  entry,
+  dates,
 }: {
   registration: MyRegistration;
-  entryCode: string | undefined;
+  entry: MyEntry | undefined;
+  /** The competition's key dates, while it is published. */
+  dates: CompetitionDates | undefined;
 }) {
   const [t, te, status, format] = await Promise.all([
     getTranslations("participant.dashboard"),
@@ -251,6 +258,15 @@ async function RegistrationCard({
     getFormatter(),
   ]);
   const { competition, amountDue } = registration;
+  const now = new Date();
+  // The same decision as "Your next step". A payment or a permission keeps
+  // its button after the last date: the page behind it says how it stands.
+  const step = registrationStep(
+    { ...registration, entry, competition: dates },
+    now
+  );
+  const sending = step?.code === "send_entry" ? step : null;
+  const sendingClosed = sending?.dueAt && sending.dueAt <= now;
   const label =
     registration.heldFor === "unavailable"
       ? t("unavailableStatus")
@@ -312,14 +328,23 @@ async function RegistrationCard({
           }),
         })}
       </p>
-      {amountDue ? (
+      {step?.dueAt ? (
+        <p className="mt-2 font-semibold text-ink">
+          {t(
+            step.waiting
+              ? "entriesOpen"
+              : sendingClosed
+                ? "entriesClosed"
+                : "lastDate",
+            { date: format.dateTime(step.dueAt, "longDateTime") }
+          )}
+        </p>
+      ) : null}
+      {step && amountDue ? (
         <div className="mt-4">
           {/* A full load: the pay page's CSP and headers come with its
               document. */}
-          <a
-            href={payMyRegistrationPath(registration.registrationId)}
-            className={buttonStyles({ variant: "primary" })}
-          >
+          <a href={step.href} className={buttonStyles({ variant: "primary" })}>
             {amountDue.amountMinor === 0n
               ? t("confirmFree", { competition: competition.name })
               : t("pay", {
@@ -329,30 +354,26 @@ async function RegistrationCard({
           </a>
         </div>
       ) : null}
-      {registration.heldFor === "consent" && registration.childId ? (
-        <ButtonLink
-          href={guardianChildConsentsPath(registration.childId)}
-          className="mt-4"
-        >
+      {step?.code === "give_consent" ? (
+        <ButtonLink href={step.href} className="mt-4">
           {t("giveConsent", { name: registration.participantName })}
         </ButtonLink>
       ) : null}
-      {entryCode ||
-      registration.maySubmitEntry ||
+      {entry ||
+      (sending && !sendingClosed) ||
       registration.hasPaymentReceipt ? (
         <div className="mt-4 flex flex-wrap gap-3">
-          {entryCode || registration.maySubmitEntry ? (
+          {entry ? (
+            <ButtonLink href={entryDetailPath(entry.code)} variant="secondary">
+              {te("viewEntry", { code: entry.code })}
+            </ButtonLink>
+          ) : sending && !sendingClosed ? (
             <ButtonLink
-              href={
-                entryCode
-                  ? entryDetailPath(entryCode)
-                  : newEntryPath(registration.registrationId)
-              }
+              href={sending.href}
               variant="secondary"
+              data-guide="entry.choose"
             >
-              {entryCode
-                ? te("viewEntry", { code: entryCode })
-                : te("submitWork", { competition: competition.name })}
+              {te("submitWork", { competition: competition.name })}
             </ButtonLink>
           ) : null}
           {registration.hasPaymentReceipt ? (

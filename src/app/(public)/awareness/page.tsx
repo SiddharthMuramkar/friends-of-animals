@@ -12,7 +12,9 @@ import { Disclosure } from "@/components/site/disclosure";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
 import { InPageLink } from "@/components/site/in-page-link";
 import { Photo } from "@/components/site/photo";
+import { inlineLink } from "@/components/site/link-styles";
 import { Section } from "@/components/site/section";
+import { SiteLink } from "@/components/site/site-link";
 import { TileDivider } from "@/components/site/tile";
 import { NEIGHBOURS } from "@/content/awareness/neighbours";
 import {
@@ -27,6 +29,7 @@ import { pageMetadata } from "@/lib/seo";
 
 import { NeighbourCard } from "./_components/neighbour-card";
 import { PledgeCard, type PledgeLabels } from "./_components/pledge-card";
+import { PledgeFields } from "./_components/pledge-fields";
 import { StreetScene } from "./_components/street-scene";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -130,6 +133,12 @@ export default async function AwarenessPage() {
     shareTitle: t("pledge.shareTitle"),
     shareText: t("pledge.shareText"),
   };
+
+  const pledgeAnimals = NEIGHBOURS.map(({ id, name }) => ({ id, label: name }));
+  const pledgePromises = PROMISES.map((id) => ({
+    id,
+    label: t(`pledge.promises.${id}`),
+  }));
 
   return (
     <>
@@ -341,6 +350,11 @@ export default async function AwarenessPage() {
           <Callout tone="info" title={t("hurt.saveTitle")}>
             <p>{t("hurt.saveBody")}</p>
             <p>{t("hurt.save1962")}</p>
+            <p>
+              <SiteLink href={ROUTES.hurtAnimal.path} className={inlineLink}>
+                {t("hurt.whoToCall")}
+              </SiteLink>
+            </p>
           </Callout>
           <Callout tone="warning" title={t("hurt.biteTitle")}>
             <p className="font-semibold">{t("hurt.biteKid")}</p>
@@ -426,13 +440,16 @@ export default async function AwarenessPage() {
         </div>
         <div className="mt-6 sm:mt-10">
           <PledgeCard
-            animals={NEIGHBOURS.map((n) => ({ id: n.id, label: n.name }))}
-            promises={PROMISES.map((id) => ({
-              id,
-              label: t(`pledge.promises.${id}`),
-            }))}
+            animals={pledgeAnimals}
+            promises={pledgePromises}
             labels={pledgeLabels}
-          />
+          >
+            <PledgeFields
+              animals={pledgeAnimals}
+              promises={pledgePromises}
+              labels={pledgeLabels}
+            />
+          </PledgeCard>
         </div>
         <QuoteFigure
           id="Q15"

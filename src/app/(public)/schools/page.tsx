@@ -8,6 +8,7 @@ import { QuoteFigure } from "@/components/showcase/quote-figure";
 import { ButtonLink } from "@/components/site/button-link";
 import { ContactFact } from "@/components/site/contact-fact";
 import { PageHeader, SectionHeading } from "@/components/site/heading";
+import { textLink } from "@/components/site/link-styles";
 import { Photo } from "@/components/site/photo";
 import { Section } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
@@ -76,6 +77,14 @@ export default async function Page() {
               title={t("hero.title")}
               lead={t("hero.lead")}
             />
+            <ButtonLink
+              href={APP_ROUTES.institutionRegister}
+              size="lg"
+              data-guide="school.register"
+              className="mt-6"
+            >
+              {t("contact.registerCta")}
+            </ButtonLink>
             <EasyRead label={t("easyLabel")} className="mt-6">
               <p>{t("hero.easy")}</p>
             </EasyRead>
@@ -255,6 +264,15 @@ export default async function Page() {
             ) : null
           }
         </WithOrgFacts>
+        <p className="mt-6 max-w-prose">
+          {t.rich("contact.classPack", {
+            link: (chunks) => (
+              <SiteLink href={ROUTES.classPack.path} className={textLink}>
+                {chunks}
+              </SiteLink>
+            ),
+          })}
+        </p>
         <p className="mt-5">
           <SiteLink
             href={ROUTES.guardianWithdrawal.path}

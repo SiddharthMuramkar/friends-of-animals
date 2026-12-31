@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { LEGAL_DOCS } from "@/content/legal";
 import { legalKind } from "@/server/modules/cms/kinds/legal";
+import { HELPER_PRIVACY_SECTION } from "@/server/modules/assistant/readiness";
 import { renderHtml } from "@/test/render";
 
-import { LegalSectionsText } from "./legal-text";
+import { LegalSectionsText, shownLegalDoc } from "./legal-text";
 
 vi.mock("next-intl/server", () => import("@/test/next-intl-server"));
 
@@ -71,4 +73,15 @@ describe("a link in a CMS policy body", () => {
     expect(internal).toBeDefined();
     expect(internal).not.toContain(" rel=");
   });
+});
+
+it("keeps the helper's privacy section for the CMS draft, until it is approved", () => {
+  const ids = (doc: { sections: { id: string }[] }) =>
+    doc.sections.map(({ id }) => id);
+  const shown = shownLegalDoc(LEGAL_DOCS.privacy);
+  expect(ids(shown)).not.toContain(HELPER_PRIVACY_SECTION);
+  expect(JSON.stringify(shown)).not.toMatch(/Myna|AI helper/);
+  expect(ids(legalKind.seedBody("legal_privacy"))).toContain(
+    HELPER_PRIVACY_SECTION
+  );
 });

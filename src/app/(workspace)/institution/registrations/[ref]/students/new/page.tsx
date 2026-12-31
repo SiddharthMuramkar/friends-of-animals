@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { StudentsPausedNote } from "@/components/institutions/students-paused-note";
 import { ButtonLink } from "@/components/site/button-link";
 import { ExplainState } from "@/components/site/explain-state";
 import { PageHeader } from "@/components/site/heading";
@@ -139,8 +140,11 @@ async function NewStudent({
     city: { label: t("city.label") },
     state: { label: t("state.label") },
     submit: t("submit"),
+    submitAnother: t("submitAnother"),
+    next: t("next"),
     submitting: t("submitting"),
     problem: callout("danger"),
+    success: callout("success"),
   };
 
   return (
@@ -170,6 +174,7 @@ async function NewStudent({
           })}
         </p>
       ) : null}
+      {list.enrolment === "open" ? <StudentsPausedNote /> : null}
       {list.enrolment === "open" ? (
         <StudentForm
           institutionId={institutionId}

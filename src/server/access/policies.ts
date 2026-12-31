@@ -52,6 +52,7 @@ import { SOCIAL_EXPORT_POLICY } from "../modules/social-export/policy";
 import { GALLERY_POLICY } from "../modules/gallery/policy";
 import { AUCTIONS_POLICY } from "../modules/auctions/policy";
 import { REPORTS_POLICY } from "../modules/reports/policy";
+import { ASSISTANT_POLICY } from "../modules/assistant/policy";
 import { ACCESS_POLICY } from "./domain/access-policy";
 import { composePolicies } from "./domain/policy";
 
@@ -108,7 +109,8 @@ const operationPolicy = composePolicies(
   GALLERY_POLICY,
   SOCIAL_EXPORT_POLICY,
   AUCTIONS_POLICY,
-  REPORTS_POLICY
+  REPORTS_POLICY,
+  ASSISTANT_POLICY
 );
 
 export const POLICY = composePolicies(corePolicy, operationPolicy);

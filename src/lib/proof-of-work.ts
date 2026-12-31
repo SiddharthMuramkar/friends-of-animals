@@ -59,8 +59,15 @@ export async function verifyProofOfWork(proof: {
 }
 
 /**
+ * How many hashes to ask for at once. One at a time, Safari spends nearly
+ * all of its time waiting for the next to start, and a person who only
+ * wants a sign-in code waits with it.
+ */
+const AT_ONCE = 64;
+
+/**
  * The first nonce that proves the work for `salt` at `difficulty`. Each
- * try awaits the hash, so the page stays responsive; `signal` stops it.
+ * group of tries is awaited, so the page stays responsive; `signal` stops it.
  */
 export async function solveProofOfWork(challenge: {
   salt: string;
@@ -68,12 +75,14 @@ export async function solveProofOfWork(challenge: {
   signal?: AbortSignal;
 }): Promise<number> {
   checkDifficulty(challenge.difficulty);
-  for (let nonce = 0; ; nonce++) {
+  for (let first = 0; ; first += AT_ONCE) {
     challenge.signal?.throwIfAborted();
-    if (
-      leadingZeroBits(await hash(challenge.salt, nonce)) >= challenge.difficulty
-    ) {
-      return nonce;
-    }
+    const digests = await Promise.all(
+      Array.from({ length: AT_ONCE }, (_, i) => hash(challenge.salt, first + i))
+    );
+    const found = digests.findIndex(
+      (digest) => leadingZeroBits(digest) >= challenge.difficulty
+    );
+    if (found !== -1) return first + found;
   }
 }

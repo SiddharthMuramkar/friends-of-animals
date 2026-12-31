@@ -18,6 +18,7 @@ import { and, asc, between, eq, ilike, or, sql } from "drizzle-orm";
 
 import { authorize } from "../../access/can";
 import { directoryListing, pincodeLocation } from "../../db/schema";
+import { ownerNotSuspended } from "../../identity/suspension";
 import type { UseCaseContext } from "../../use-cases";
 import {
   DIRECTORY_SERVICES,
@@ -147,7 +148,10 @@ export async function searchListings(
     };
   }
   const { origin: from, query, type, service, radiusKm } = parsed.value;
-  const filters = listingFilters(query, type, service);
+  const filters = [
+    ...listingFilters(query, type, service),
+    await ownerNotSuspended(ctx.db, directoryListing.ownerUserId),
+  ];
 
   if (from === null) {
     const rows = await ctx.db

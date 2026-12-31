@@ -15,6 +15,7 @@ import { readZip } from "./read-zip";
 import { TABLES_BY_NAME, columnNamed } from "./sections";
 import {
   ASHA,
+  dropNewTables,
   paidCompetition,
   participantWithEntry,
   RAVI,
@@ -277,5 +278,19 @@ describe("getPrivacyExportLink", () => {
         h.as(actor).getPrivacyExportLink({ id: filed.requestId })
       ).rejects.toMatchObject({ name: "DomainError", code: "forbidden" });
     }
+  });
+});
+
+describe("before this release's migration has run", () => {
+  it("still exports a person's data, without the tables that aren't there", async () => {
+    const h = await createHarness();
+    const competition = await paidCompetition(h);
+    const asha = await participantWithEntry(h, competition, ASHA);
+    await dropNewTables(h.db);
+
+    const filed = await exportedBy(h, asha);
+
+    const { zip } = await download(h, asha, filed.requestId);
+    expect(zip.names).toContain("data.json");
   });
 });

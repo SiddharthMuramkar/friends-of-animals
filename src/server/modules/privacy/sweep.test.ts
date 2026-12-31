@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -45,6 +45,7 @@ import {
 import { createMigratedClient, createTestDb } from "@/test/db";
 import { solvedHumanCheck } from "@/test/human-check";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 import { INVITATION_LINK, seedInstitution } from "@/test/institutions";
 
 import { retentionRunAuditSchema } from "./domain/retention-plan";
@@ -685,6 +686,7 @@ describe("the sweep's carried cases", () => {
         const visitor = h.as(h.visitor());
         expect(
           await visitor.requestEmailCode({
+            humanCheck: await emailCodeProof(h),
             intent: "sign-up",
             name: "Asha Rao",
             email,
@@ -706,7 +708,18 @@ describe("the sweep's carried cases", () => {
         await h.drain();
       }
       const deliveries = () =>
-        h.db.select().from(outbox).where(eq(outbox.eventType, eventType));
+        h.db
+          .select()
+          .from(outbox)
+          .where(
+            inArray(
+              outbox.eventType,
+              // Registering tells the staff, about the same person.
+              eventType === "institution.verified"
+                ? ["institution.registered", eventType]
+                : [eventType]
+            )
+          );
       const before = await deliveries();
       expect(before.length).toBeGreaterThan(0);
       expect(before.every(({ status }) => status === "dispatched")).toBe(true);

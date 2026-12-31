@@ -5,7 +5,10 @@
 //
 //   const h = await createHarness();
 //   const member = await h.seed.member();
-//   await h.as(h.visitor()).requestEmailCode({ email: member.email });
+//   await h.as(h.visitor()).requestEmailCode({
+//     email: member.email,
+//     humanCheck: await emailCodeProof(h), // ./human-check.ts
+//   });
 //   expect(h.email.codeFor(member.email)).toMatch(/^\d{6}$/);
 //
 // Each harness has its own PGlite database (real migrations), fake clock and
@@ -26,6 +29,7 @@ import type { Actor, RequestMeta } from "@/server/actor";
 import { settingsFor, type Deps } from "@/server/deps";
 import { resolveActor } from "@/server/identity";
 import { headersFor } from "@/server/identity/request";
+import { solveProofOfWork } from "@/lib/proof-of-work";
 import { isStaffRole } from "@/server/access/domain/roles";
 import { grantsOf } from "@/server/access/grants";
 import { base32Decode } from "@/server/modules/second-factor/domain/base32";
@@ -39,6 +43,7 @@ import { createSeedBuilders, type SeedBuilders } from "@/server/seed";
 import { SEED_TOTP_SECRET } from "@/server/seed/second-factor";
 
 import { createTestDb, type TestDb } from "./db";
+import { FakeAssistantModel, FakeWebSearch } from "./fakes/assistant";
 import { FakeClock } from "./fakes/clock";
 import { FakeCookieJar } from "./fakes/cookies";
 import { FakeEmail } from "./fakes/email";
@@ -144,6 +149,10 @@ export interface Harness {
    * signed or replayed webhooks.
    */
   gateway: FakePaymentGateway;
+  /** The helper's model: `script(...)` its steps, read what it was sent. */
+  assistantModel: FakeAssistantModel;
+  /** The helper's web search, on by default; keeps every query. */
+  webSearch: FakeWebSearch;
 }
 
 /** Documentation addresses (RFC 5737) and an obvious user agent. */
@@ -217,6 +226,8 @@ export async function createHarness(
   const pdf = new FakePdfRenderer();
   const cdn = new FakeCdnPurger();
   const gateway = new FakePaymentGateway("", clock);
+  const assistantModel = new FakeAssistantModel();
+  const webSearch = new FakeWebSearch();
   const deps: Deps = {
     appEnv,
     db,
@@ -251,6 +262,8 @@ export async function createHarness(
     contactLimits: CONTACT_RATE_LIMITS,
     codeRequestLimits: CODE_REQUEST_LIMITS,
     payments: gateway,
+    assistantModel,
+    assistantWebSearch: webSearch,
   };
   const app = createApp(deps);
   const meta = (overrides: Partial<RequestMeta> = {}) => ({
@@ -279,7 +292,14 @@ export async function createHarness(
         ip: `198.18.0.${signIns}`,
         ...overrides,
       });
-      const requested = await app.as(visitor).requestEmailCode(user);
+      const challenge = await app.as(visitor).issueHumanCheckChallenge();
+      const requested = await app.as(visitor).requestEmailCode({
+        email: user.email,
+        humanCheck: {
+          token: challenge.token,
+          nonce: await solveProofOfWork(challenge),
+        },
+      });
       const code = email.codeFor(user.email);
       if (!requested.ok || !code) {
         throw new Error(`Could not send a code to ${user.email}`);
@@ -353,6 +373,8 @@ export async function createHarness(
     media,
     pdf,
     gateway,
+    assistantModel,
+    webSearch,
   };
   return harness;
 }

@@ -587,6 +587,7 @@ export async function CompetitionDetail({
                 <ButtonLink
                   href={individualRegisterPath(c.slug)}
                   variant="secondary"
+                  data-guide="participant.register"
                   className="mt-4 sm:mt-5"
                 >
                   {t("routes.self.register")}

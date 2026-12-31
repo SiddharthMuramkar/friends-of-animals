@@ -13,14 +13,17 @@ const EMAIL: CodeFormChannel = {
   channel: "email",
   messages: "auth.form",
   label: "Email code form",
-  request: async (actor, { intent, contact: email, name }) => {
+  request: async (actor, { intent, contact: email, name }, humanCheck) => {
     const scope = as(actor);
-    if (intent === "sign-in") return scope.requestEmailCode({ intent, email });
+    if (intent === "sign-in") {
+      return scope.requestEmailCode({ intent, email, humanCheck });
+    }
     const invitationToken = await readRequestInvitation();
     return scope.requestEmailCode({
       intent,
       email,
       name,
+      humanCheck,
       ...(invitationToken ? { invitationToken } : {}),
     });
   },

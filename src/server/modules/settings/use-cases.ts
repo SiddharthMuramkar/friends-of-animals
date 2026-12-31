@@ -20,6 +20,10 @@ import { uuidv7 } from "../../ids";
 import { lockSignupPolicy } from "../../identity/signup-eligibility";
 import { SIGNUP_MODE_KEY } from "../../identity/signup-mode";
 import { emit } from "../../outbox/emit";
+import { endSuspendedSessions } from "../../identity/suspension";
+import { SUSPENSION_KEY } from "../../identity/suspension-fields";
+import { ASSISTANT_ACCESS_KEY } from "../assistant/access";
+import { forgetChatsWithin } from "../assistant/chat";
 import { isReminderOffsetSetting } from "../reminders/offset-settings";
 import type { UseCaseContext } from "../../use-cases";
 import { isSettingKey, SETTINGS } from "./catalogue";
@@ -166,6 +170,11 @@ export async function changeSetting(
         return { ok: true, changed: false } as const;
       }
 
+      // While the setting still says it is on: nothing reads the table later.
+      if (key === ASSISTANT_ACCESS_KEY && value === "off") {
+        await forgetChatsWithin(tx, "everyone");
+      }
+
       const stored = { value, signOffIssue, updatedByUserId, updatedAt: now };
       const written = row
         ? await tx
@@ -179,6 +188,9 @@ export async function changeSetting(
             .onConflictDoNothing()
             .returning({ key: setting.key });
       if (written.length === 0) continue;
+      if (key === SUSPENSION_KEY && value === true) {
+        await endSuspendedSessions(tx, ctx.clock);
+      }
 
       await recordAudit(tx, ctx, {
         action: "setting.changed",

@@ -25,7 +25,7 @@ import {
 } from "@/lib/csp";
 import { cspContext } from "@/lib/csp-sources";
 import { ROUTES } from "@/lib/routes";
-import { signInNext } from "@/lib/sign-in-next";
+import { signedOutPath, signInNext } from "@/lib/sign-in-next";
 import { PATH_HEADER } from "@/lib/second-factor-routes";
 import { appEnv } from "@/lib/site";
 import type { WorkosCookieRefresh } from "@/server/identity/session";
@@ -58,6 +58,7 @@ const SESSION_API_PREFIXES = [
   "/api/files",
   "/api/certificates",
   "/api/admin",
+  "/api/assistant",
 ] as const;
 
 /** The decoded path segment; a malformed escape can't be a real slug. */
@@ -328,7 +329,17 @@ export function createProxy({
       const signIn = new URL(ROUTES.signIn.path, request.url);
       const next = signInNext(pathname);
       if (next) signIn.searchParams.set("next", next);
-      if (!sealed) return NextResponse.redirect(signIn);
+      if (!sealed) {
+        // Signed out in another tab, then sent a form: its own action checks
+        // who is asking and sends them to sign in and back. A redirect from
+        // here would only show it the error page.
+        if (request.method === "POST" && request.headers.has("next-action")) {
+          return withNonceCsp(request);
+        }
+        return NextResponse.redirect(
+          new URL(signedOutPath(pathname), request.url)
+        );
+      }
       if (!isSignedInPage(pathname)) return missingSignedInPage(request);
       // The individual register form names a public competition:
       // an unknown or draft one gets the 404 status here, before the

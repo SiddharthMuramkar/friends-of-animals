@@ -3,7 +3,9 @@
 import { Pause, Play, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-type Labels = {
+import { pickVoice } from "./pick-voice";
+
+export type ReadAloudLabels = {
   listen: string;
   pause: string;
   resume: string;
@@ -13,20 +15,15 @@ type Labels = {
 };
 type Status = "idle" | "speaking" | "paused";
 
+/**
+ * Whose turn it is. The browser has one voice for the whole page, so a
+ * second player that starts takes over, and the first shows "Continue".
+ */
+let turn = 0;
+
 const noop = () => () => {};
 const supported = () =>
   "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-
-/** Device voices first; en-IN, then other English voices. */
-function pickVoice(voices: SpeechSynthesisVoice[]) {
-  const lang = (v: SpeechSynthesisVoice) =>
-    v.lang.replace("_", "-").toLowerCase();
-  const order = ["en-in", "en-gb", "en-au", "en-us"];
-  const best = (list: SpeechSynthesisVoice[]) =>
-    order.map((l) => list.find((v) => lang(v) === l)).find(Boolean) ??
-    list.find((v) => lang(v).startsWith("en"));
-  return best(voices.filter((v) => v.localService)) ?? best(voices);
-}
 
 /** Sentence-sized chunks: Chrome stops long utterances after ~15 s. */
 function toChunks(text: string, locale: string, max = 220): string[] {
@@ -44,17 +41,21 @@ function toChunks(text: string, locale: string, max = 220): string[] {
   return out;
 }
 
-/** The readable text of an article: blocks in order, minus footnote marks. */
+/** The readable text of an element: blocks in order, minus footnote marks. */
 function readableText(rootId: string): string {
   const root = document.getElementById(rootId);
   if (!root) return "";
-  return [...root.querySelectorAll("h2, h3, p, li")]
-    .filter((el) => !el.closest("[data-noread]"))
+  // A list item made of paragraphs is read paragraph by paragraph.
+  const blocks = [...root.querySelectorAll("h2, h3, h4, p, li")].filter(
+    (el) => !el.closest("[data-noread]") && !el.querySelector("p")
+  );
+  return blocks
+    .filter((el) => !blocks.some((b) => b !== el && b.contains(el)))
     .map((el) => {
       const copy = el.cloneNode(true) as HTMLElement;
       for (const n of copy.querySelectorAll("[data-noread]")) n.remove();
       const text = copy.textContent?.trim() ?? "";
-      return /[.!?:”"]$/.test(text) ? text : `${text}.`;
+      return /[.!?:”"।]$/.test(text) ? text : `${text}.`;
     })
     .join("\n");
 }
@@ -64,8 +65,10 @@ const BUTTON =
 
 /**
  * "Read to me": the browser's own speech, on the device, nothing sent by us.
- * Hidden where speechSynthesis is missing. Pause is cancel-and-remember, the
- * same on every platform (Android's pause() acts like cancel()).
+ * `locale` is the language of the text ("hi-IN" for a Hindi answer). Hidden
+ * where speechSynthesis, or a voice for that language, is missing. Pause is
+ * cancel-and-remember, the same on every platform (Android's pause() acts
+ * like cancel()).
  */
 export function ReadAloud({
   targetId,
@@ -74,28 +77,32 @@ export function ReadAloud({
 }: {
   targetId: string;
   locale: string;
-  labels: Labels;
+  labels: ReadAloudLabels;
 }) {
   const ok = useSyncExternalStore(noop, supported, () => false);
   const [status, setStatus] = useState<Status>("idle");
   const [voice, setVoice] = useState<SpeechSynthesisVoice>();
   const chunks = useRef<string[]>([]);
   const at = useRef(0);
-  const run = useRef(0);
+  const mine = useRef(0);
   // One play/pause button across every state, so focus can always land on it.
   const playRef = useRef<HTMLButtonElement>(null);
   const stopRef = useRef<HTMLButtonElement>(null);
 
+  const pauseIfSpeaking = () =>
+    setStatus((s) => (s === "speaking" ? "paused" : s));
+
   useEffect(() => {
     if (!ok) return;
-    const load = () => setVoice(pickVoice(speechSynthesis.getVoices()));
+    const load = () => setVoice(pickVoice(speechSynthesis.getVoices(), locale));
     load();
     speechSynthesis.addEventListener("voiceschanged", load);
     // Silence, and show "Continue" rather than Pause and Stop over silence.
     const interrupt = () => {
-      run.current++;
+      if (mine.current !== turn) return;
+      turn++;
       speechSynthesis.cancel();
-      setStatus((s) => (s === "speaking" ? "paused" : s));
+      pauseIfSpeaking();
     };
     // Back/forward cache: the page comes back with the state it left with.
     const restore = (e: PageTransitionEvent) => {
@@ -111,9 +118,9 @@ export function ReadAloud({
       window.removeEventListener("pageshow", restore);
       interrupt();
     };
-  }, [ok]);
+  }, [ok, locale]);
 
-  if (!ok) return null;
+  if (!ok || !voice) return null;
 
   // Stop unmounts when the player goes idle: keep focus off <body>.
   function toIdle() {
@@ -122,32 +129,33 @@ export function ReadAloud({
     setStatus("idle");
   }
 
-  function play(from: number) {
-    const id = ++run.current;
+  const play = (from: number) => {
+    const id = (mine.current = ++turn);
     speechSynthesis.cancel();
     const say = (k: number) => {
-      if (id !== run.current) return;
+      if (id !== turn) return pauseIfSpeaking();
       if (k >= chunks.current.length) {
         toIdle();
         return;
       }
       at.current = k;
       const u = new SpeechSynthesisUtterance(chunks.current[k]);
-      u.lang = voice?.lang ?? locale;
-      if (voice) u.voice = voice;
+      u.lang = voice.lang;
+      u.voice = voice;
       u.rate = 0.95;
       u.onend = () => say(k + 1);
       u.onerror = (e) => {
-        if (e.error !== "interrupted" && e.error !== "canceled") toIdle();
+        if (id !== turn) pauseIfSpeaking();
+        else if (e.error !== "interrupted" && e.error !== "canceled") toIdle();
       };
       speechSynthesis.speak(u);
     };
     setStatus("speaking");
     say(from);
-  }
+  };
 
   const halt = (next: Status) => {
-    run.current++;
+    turn++;
     speechSynthesis.cancel();
     setStatus(next);
   };
@@ -196,7 +204,7 @@ export function ReadAloud({
           {labels.stop}
         </button>
       ) : null}
-      {status !== "idle" && voice && !voice.localService ? (
+      {status !== "idle" && !voice.localService ? (
         <p className="w-full text-sm text-ink-muted">{labels.onlineVoice}</p>
       ) : null}
     </fieldset>

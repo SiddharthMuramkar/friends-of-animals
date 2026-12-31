@@ -72,6 +72,7 @@ export async function listingFormLabels(submit: {
       invalid_input: form("alerts.invalid_input"),
       already_registered: form("alerts.already_registered"),
       listing_not_editable: form("alerts.listing_not_editable"),
+      rate_limited: form("alerts.rate_limited"),
       unexpected: form("alerts.unexpected"),
     },
     ...submit,

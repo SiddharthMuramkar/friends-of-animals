@@ -1,4 +1,4 @@
-// Postgres-backed limits on email codes and Google sign-in per IP.
+// Postgres-backed limits on email codes, wrong codes and Google sign-in.
 //
 // Fixed windows: each request adds one to each counter for its current
 // window with an atomic upsert; a request that would pass any limit is
@@ -9,7 +9,7 @@
 
 import { createHmac } from "node:crypto";
 
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lt, sql } from "drizzle-orm";
 
 import { ipNetwork } from "@/lib/ip-network";
 
@@ -61,13 +61,20 @@ type CodeAllowanceInput = {
   secret: string;
   /** CODE_REQUEST_LIMITS, or an environment's (codeRequestLimitsFor). */
   limits: CodeRequestLimits;
+  /**
+   * What the email is for. Guardian emails count against the address like
+   * any other, but have their own allowance per network, so they and people
+   * signing in can't use up each other's.
+   */
+  purpose?: "sign_in" | "guardian";
 };
 
-function countersFor(
-  to: CodeRecipient,
-  ip: string,
-  limits: CodeRequestLimits
-): Counter[] {
+function countersFor({
+  to,
+  ip,
+  limits,
+  purpose,
+}: Omit<CodeAllowanceInput, "now" | "secret">): Counter[] {
   const windowMs = limits.windowMinutes * MINUTE_MS;
   const counters: Counter[] = [
     {
@@ -76,12 +83,19 @@ function countersFor(
       limit: limits.perRecipient,
       windowMs,
     },
-    {
-      scope: "ip",
-      key: ipNetwork(ip),
-      limit: limits.perIp,
-      windowMs,
-    },
+    purpose === "guardian"
+      ? {
+          scope: "ip",
+          key: `guardian-email:${ipNetwork(ip)}`,
+          limit: limits.guardianPerIp,
+          windowMs,
+        }
+      : {
+          scope: "ip",
+          key: ipNetwork(ip),
+          limit: limits.perIp,
+          windowMs,
+        },
     {
       scope: "email_day",
       key: to.key,
@@ -99,9 +113,9 @@ function countersFor(
  */
 export async function takeCodeAllowance(
   db: AppDb,
-  { to, ip, now, secret, limits }: CodeAllowanceInput
+  { now, secret, ...input }: CodeAllowanceInput
 ): Promise<Allowance> {
-  return takeAllowance(db, countersFor(to, ip, limits), now, secret);
+  return takeAllowance(db, countersFor(input), now, secret);
 }
 
 /**
@@ -110,9 +124,58 @@ export async function takeCodeAllowance(
  */
 export function reserveCodeAllowance(
   db: AppDb,
-  { to, ip, now, secret, limits }: CodeAllowanceInput
+  { now, secret, ...input }: CodeAllowanceInput
 ) {
-  return reserveAllowance(db, countersFor(to, ip, limits), now, secret);
+  return reserveAllowance(db, countersFor(input), now, secret);
+}
+
+/**
+ * One guess at a code, taken before WorkOS checks it and refunded unless it
+ * was wrong. The address counts with the network, so a stranger guessing
+ * elsewhere can't lock its owner out.
+ */
+export async function reserveCodeGuess(
+  db: AppDb,
+  { to, ip, now, secret, limits }: Omit<CodeAllowanceInput, "purpose">
+) {
+  const network = ipNetwork(ip);
+  const windowMs = limits.windowMinutes * MINUTE_MS;
+  // Guesses for addresses that asked for no code count apart: made-up ones
+  // must not stop the rest of a school from signing in.
+  const [asked] = await db
+    .select({ count: otpRateLimit.count })
+    .from(otpRateLimit)
+    .where(
+      and(
+        eq(otpRateLimit.scope, to.channel),
+        eq(otpRateLimit.keyHash, keyHash(secret, to.channel, to.key)),
+        gte(
+          otpRateLimit.windowStart,
+          new Date(windowAt(now, windowMs).start.getTime() - windowMs)
+        ),
+        gt(otpRateLimit.count, 0)
+      )
+    )
+    .limit(1);
+  return reserveAllowance(
+    db,
+    [
+      {
+        scope: "ip",
+        key: `wrong-code:${network}:${to.key}`,
+        limit: limits.wrongCodesPerRecipient,
+        windowMs,
+      },
+      {
+        scope: "ip",
+        key: asked ? `wrong-code:${network}` : `wrong-code-unasked:${network}`,
+        limit: limits.wrongCodesPerIp,
+        windowMs,
+      },
+    ],
+    now,
+    secret
+  );
 }
 
 /** A start and a callback each have their own per-network allowance. */
@@ -124,7 +187,9 @@ export function reserveGoogleSignInAllowance(
     now,
     secret,
     limits,
-  }: Omit<CodeAllowanceInput, "to"> & { phase: "start" | "complete" }
+  }: Omit<CodeAllowanceInput, "to" | "purpose"> & {
+    phase: "start" | "complete";
+  }
 ) {
   return reserveAllowance(
     db,
@@ -132,7 +197,7 @@ export function reserveGoogleSignInAllowance(
       {
         scope: "ip",
         key: `google-sign-in:${phase}:${ipNetwork(ip)}`,
-        limit: limits.perIp,
+        limit: limits.googlePerIp,
         windowMs: limits.windowMinutes * MINUTE_MS,
       },
     ],

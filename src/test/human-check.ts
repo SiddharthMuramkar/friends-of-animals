@@ -18,3 +18,8 @@ export async function solvedHumanCheck(
   h.clock.advance({ seconds: fillSeconds });
   return { token: challenge.token, nonce };
 }
+
+/** A proof for asking for a sign-in code, which has no fill time to wait. */
+export function emailCodeProof(h: Harness) {
+  return solvedHumanCheck(h, h.visitor(), { fillSeconds: 0 });
+}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound, redirect } from "next/navigation";
 
-import { PrintButton } from "@/app/(public)/receipts/[token]/_components/print-button";
+import { PrintButton } from "@/components/site/print-button";
 import { ButtonLink } from "@/components/site/button-link";
 import { Chip } from "@/components/site/chip";
 import { PageHeader, SectionHeading } from "@/components/site/heading";

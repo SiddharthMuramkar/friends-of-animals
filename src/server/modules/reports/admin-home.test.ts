@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seedReports } from "@/server/seed/reports";
 import { createHarness } from "@/test/harness";
 import { seedInstitution } from "@/test/institutions";
+import { registeredListing, verifiedListing } from "../directory/testing";
 import { signedInWith } from "../judging/testing";
 
 describe("admin home", () => {
@@ -28,6 +29,7 @@ describe("admin home", () => {
     );
     expect(home.queues.map((q) => q.key)).toEqual([
       "institutions_to_verify",
+      "listings_to_verify",
       "artwork_arriving",
       "results_to_approve",
       "reports_to_review",
@@ -58,6 +60,33 @@ describe("admin home", () => {
       code: "forbidden",
     });
   });
+});
+
+it("counts the directory listings waiting for the staff who can decide them", async () => {
+  const h = await createHarness();
+  const { listingId } = await registeredListing(h);
+  await verifiedListing(h, { name: "Checked Trust" });
+  const staff = h.as(
+    await signedInWith(h, { role: "staff_admin", scope: { type: "global" } })
+  );
+  expect((await staff.getAdminHome()).queues).toContainEqual(
+    expect.objectContaining({
+      key: "listings_to_verify",
+      count: 1,
+      workHref: "/admin/directory?status=pending_verification",
+    })
+  );
+  expect(
+    await staff.listQueueItems({ key: "listings_to_verify" })
+  ).toMatchObject({
+    items: [{ id: listingId, href: `/admin/directory/${listingId}` }],
+  });
+  const verifier = h.as(
+    await signedInWith(h, { role: "foa_verifier", scope: { type: "global" } })
+  );
+  await expect(
+    verifier.listQueueItems({ key: "listings_to_verify" })
+  ).rejects.toMatchObject({ code: "forbidden" });
 });
 
 it("matches the actual preview work queues, and separates safeguarding and scoped competition work", async () => {
@@ -127,6 +156,7 @@ it("matches the actual preview work queues, and separates safeguarding and scope
   const home = await admin.getAdminHome();
   expect(home.queues.map((q) => q.key)).toEqual([
     "institutions_to_verify",
+    "listings_to_verify",
     "results_to_approve",
     "reports_to_review",
   ]);

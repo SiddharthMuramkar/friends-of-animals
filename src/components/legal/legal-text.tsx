@@ -32,14 +32,15 @@ const LINK =
 /**
  * A repo policy as this deployment shows it: in production, clauses about
  * facts FOA hasn't confirmed give way to their production wording, and
- * emptied sections go (resolveLegalDoc). `facts` defaults to none
+ * emptied sections go (resolveLegalDoc), as do those still to be approved. `facts` defaults to none
  * confirmed: what the static shell, built without a database, knows.
  */
 export function shownLegalDoc(
   doc: LegalDoc,
   facts: OrgFacts = unconfirmedOrgFacts()
 ): LegalDoc<ShownInline> {
-  return resolveLegalDoc(doc, (fact) =>
+  const sections = doc.sections.filter(({ whenPublished }) => !whenPublished);
+  return resolveLegalDoc({ ...doc, sections }, (fact) =>
     isFactShown(legalFactValue(facts, fact))
   );
 }

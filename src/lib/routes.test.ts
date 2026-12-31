@@ -70,10 +70,22 @@ describe("primary navigation and footer", () => {
       ])
     );
     expect(columns).toEqual({
-      takePart: ["/competitions", "/schools", "/gallery", "/blog"],
-      animals: ["/adopt", "/adopt/stories", "/ngos", "/awareness"],
+      takePart: [
+        "/competitions",
+        "/schools",
+        "/schools/class-pack",
+        "/gallery",
+        "/blog",
+      ],
+      animals: [
+        "/hurt-animal",
+        "/adopt",
+        "/adopt/stories",
+        "/ngos",
+        "/awareness",
+      ],
       organisation: ["/about", "/impact", "/transparency"],
-      more: ["/events", "/auctions", "/contact", "/safeguarding"],
+      more: ["/events", "/auctions", "/help", "/contact", "/safeguarding"],
     });
 
     const linked = FOOTER_GROUPS.flatMap((g) => footerRoutes(g)).map(

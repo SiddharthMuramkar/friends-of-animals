@@ -17,6 +17,7 @@ import { setInstitutionFee } from "@/server/modules/payments/testing";
 import type { StudentInput } from "@/server/modules/registration/domain/student-details";
 import { registeredSchool } from "@/server/modules/registration/testing";
 import { createHarness, type Harness } from "@/test/harness";
+import { emailCodeProof } from "@/test/human-check";
 
 import {
   planAnnouncementAudience,
@@ -443,7 +444,10 @@ describe("loadAnnouncementAudience", () => {
       name: "Listed Guardian",
       email: FAMILY_EMAIL,
     } as const;
-    await visitor.requestEmailCode(signup);
+    await visitor.requestEmailCode({
+      ...signup,
+      humanCheck: await emailCodeProof(h),
+    });
     const code = h.email.codeFor(FAMILY_EMAIL);
     if (!code) throw new Error("Expected a signup code in the email fake");
     await expect(

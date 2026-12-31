@@ -300,6 +300,7 @@ export async function inviteTeenLogin(
       now,
       secret: ctx.auth.secret,
       limits: ctx.codeRequestLimits,
+      purpose: "guardian",
     });
     if (!allowance.ok) return { ok: false, error: "rate_limited" };
 

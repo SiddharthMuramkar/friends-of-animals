@@ -18,7 +18,8 @@ const emailLabels: CodeFormLabels = {
   checking: "Checking…",
   resend: "Send a new code",
   changeContact: "Use a different email",
-  signUpInstead: "Create an account instead",
+  signUpInstead: "Create account",
+  contactUs: "Write to us",
   problem: "Important",
   done: "Done",
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authIntentPath, signInNext } from "./sign-in-next";
+import { authIntentPath, signedOutPath, signInNext } from "./sign-in-next";
 
 describe("sign-in return paths", () => {
   it("accepts only recognised event, auction and invitation paths", () => {
@@ -35,6 +35,48 @@ describe("sign-in return paths", () => {
   });
 });
 
+describe("coming back to a form that needs an account", () => {
+  it.each([
+    "/institutions/register",
+    "/ngos/register",
+    "/guardian/register",
+    "/clubs/apply",
+    "/dashboard/volunteer",
+    "/participant/register/kindness-poster-2027",
+    "/dashboard/adoptions/apply/moti-pune-4kd2",
+    "/help",
+    "/hurt-animal",
+  ])("keeps %s", (path) => {
+    expect(signInNext(path)).toBe(path);
+    expect(authIntentPath("sign-up", path)).toBe(
+      `/sign-up?next=${encodeURIComponent(path)}`
+    );
+  });
+
+  it.each([
+    "https://example.test/institutions/register",
+    "//example.test/institutions/register",
+    "/\\example.test/help",
+    "/institutions/register?next=//example.test",
+    "/institutions/register/",
+    "/institutions/register/../../admin",
+    "/ngos/register#x",
+    "/participant/register/",
+    "/participant/register/../../admin",
+    "/participant/register/a%2F..%2F..%2Fadmin",
+    "/participant/register/two/parts",
+    "/dashboard/adoptions/apply/",
+    "/dashboard/adoptions/apply/UPPER",
+    "/dashboard/adoptions/apply/moti?x=1",
+    "/dashboard/adoptions",
+    "/help@example.test",
+    "/hurt-animal\n",
+  ])("refuses %j", (path) => {
+    expect(signInNext(path)).toBeNull();
+    expect(authIntentPath("sign-up", path)).toBe("/sign-up");
+  });
+});
+
 describe("auth intent paths", () => {
   it("keeps an allowed return path across methods and intents, and drops other paths", () => {
     expect(authIntentPath("sign-in", "/events/safe-title")).toBe(
@@ -45,5 +87,27 @@ describe("auth intent paths", () => {
     );
     expect(authIntentPath("sign-up", "//example.test")).toBe("/sign-up");
     expect(authIntentPath("sign-in", "/admin")).toBe("/sign-in");
+  });
+});
+
+describe("where someone without a session goes", () => {
+  it.each([
+    "/institutions/register",
+    "/ngos/register",
+    "/guardian/register",
+    "/participant/register/kindness-poster-2027",
+    "/dashboard/adoptions/apply/moti-pune-4kd2",
+  ])("makes an account first, for %s", (path) => {
+    expect(signedOutPath(path)).toBe(
+      `/sign-up?next=${encodeURIComponent(path)}`
+    );
+  });
+
+  it("signs in to anything of their own", () => {
+    expect(signedOutPath("/dashboard")).toBe("/sign-in");
+    expect(signedOutPath("/institution")).toBe("/sign-in");
+    expect(signedOutPath("/account/auctions")).toBe(
+      "/sign-in?next=%2Faccount%2Fauctions"
+    );
   });
 });

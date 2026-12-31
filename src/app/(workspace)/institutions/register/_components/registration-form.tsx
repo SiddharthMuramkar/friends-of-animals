@@ -1,7 +1,7 @@
 "use client";
 
 import { OctagonAlert } from "lucide-react";
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useState, type ReactNode } from "react";
 
 import {
   FormAlert,
@@ -9,16 +9,26 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/form";
+import { useAnswerFocus } from "@/components/form/use-answer-focus";
+import { buttonStyles } from "@/components/site/button-styles";
 import { inlineLink } from "@/components/site/link-styles";
 import { SiteLink } from "@/components/site/site-link";
 import { APP_ROUTES } from "@/lib/app-routes";
+import {
+  clearSchoolDraft,
+  readSchoolDraft,
+  saveSchoolDraft,
+} from "@/lib/school-draft";
 import type { InstitutionType } from "@/server/modules/institutions";
 
 import { registerInstitutionAction } from "../_lib/actions";
 import {
+  REGISTRATION_FIELDS,
   START,
+  valuesFrom,
   type RegistrationAlert,
   type RegistrationField,
+  type RegistrationValues,
 } from "../_lib/form-state";
 
 type FieldLabels = { label: string; hint?: string; error: string };
@@ -34,6 +44,7 @@ export type RegistrationFormLabels = {
   submit: string;
   submitting: string;
   myInstitution: string;
+  draft: { kept: string; restored: string; clear: string };
   /** common.callout.danger: meaning never by colour alone. */
   problem: string;
 };
@@ -46,7 +57,7 @@ const TYPES: readonly InstitutionType[] = [
 ];
 
 const FIELDSET =
-  "flex flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
+  "flex min-w-0 flex-col gap-5 rounded-3xl border-2 border-border bg-surface p-5 shadow-warm sm:p-6";
 const LEGEND = "px-2 text-lead font-bold text-ink";
 
 /** The label, hint and error around a select or textarea, as TextField has. */
@@ -96,16 +107,59 @@ function describedBy(id: string, hint?: string, error?: string) {
 }
 
 /**
+ * Puts a draft back into the fields nobody has typed in since the page
+ * came, and says whether that changed any.
+ */
+function fillIn(form: HTMLFormElement, draft: Record<string, string>): boolean {
+  let changed = false;
+  for (const field of REGISTRATION_FIELDS) {
+    const input = form.elements.namedItem(field);
+    const value = draft[field];
+    if (
+      typeof value === "string" &&
+      (input instanceof HTMLInputElement ||
+        input instanceof HTMLTextAreaElement ||
+        input instanceof HTMLSelectElement) &&
+      input.value !== value &&
+      (input instanceof HTMLSelectElement || input.value === input.defaultValue)
+    ) {
+      input.value = value;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+/**
  * Registering an institution, in five groups. Every word comes in
  * `labels`; the action returns which fields to fix and keeps what was
- * typed.
+ * typed. What is typed is also kept in this tab (@/lib/school-draft), so a
+ * closed page or an ended session doesn't lose it.
  */
 export function RegistrationForm({
   labels,
+  owner,
+  sentBefore,
 }: {
   labels: RegistrationFormLabels;
+  /** Whose draft it is: the signed-in account's id. */
+  owner: string;
+  /** The answers of a registration FOA sent back, to correct. */
+  sentBefore?: RegistrationValues | undefined;
 }) {
-  const [state, formAction] = useActionState(registerInstitutionAction, START);
+  const [state, formAction] = useActionState(registerInstitutionAction, {
+    ...START,
+    values: sentBefore ?? START.values,
+  });
+  const form = useAnswerFocus(state);
+  const [restored, setRestored] = useState(false);
+  // Once, as the form opens: later answers come back in `state`.
+  useEffect(() => {
+    const draft = readSchoolDraft(owner);
+    if (draft && form.current && fillIn(form.current, draft)) {
+      setRestored(true);
+    }
+  }, [owner, form]);
   const { values } = state;
   const errorOf = (field: RegistrationField) =>
     state.errors.includes(field) ? labels.fields[field].error : undefined;
@@ -130,12 +184,38 @@ export function RegistrationForm({
     // React resets a form after its action runs.
     <form
       key={state.attempt}
+      ref={form}
       action={formAction}
+      onInput={(event) =>
+        saveSchoolDraft(owner, valuesFrom(new FormData(event.currentTarget)))
+      }
       noValidate
       className="flex flex-col gap-8"
     >
+      {restored && state.attempt === 0 ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <output className="font-semibold text-ink">
+            {labels.draft.restored}
+          </output>
+          <button
+            type="button"
+            onClick={(event) => {
+              clearSchoolDraft();
+              event.currentTarget.form?.reset();
+              setRestored(false);
+              form.current
+                ?.querySelector<HTMLInputElement>('[name="name"]')
+                ?.focus();
+            }}
+            className={buttonStyles({ variant: "secondary" })}
+          >
+            {labels.draft.clear}
+          </button>
+        </div>
+      ) : null}
+      <p className="text-ink-muted">{labels.draft.kept}</p>
       {state.alert ? (
-        <FormAlert tone="danger" label={labels.problem}>
+        <FormAlert tone="danger" label={labels.problem} tabIndex={-1}>
           <p>{labels.alerts[state.alert]}</p>
           {state.alert === "already_registered" ? (
             <p>
@@ -262,7 +342,11 @@ export function RegistrationForm({
       </fieldset>
 
       <div>
-        <SubmitButton size="lg" pendingLabel={labels.submitting}>
+        <SubmitButton
+          size="lg"
+          pendingLabel={labels.submitting}
+          guide="school.send"
+        >
           {labels.submit}
         </SubmitButton>
       </div>

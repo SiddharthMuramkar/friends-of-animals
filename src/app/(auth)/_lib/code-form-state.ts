@@ -11,9 +11,23 @@ export type CodeFormAlert =
   | "rate_limited"
   | "code_expired"
   | "too_many_attempts"
+  | "wrong_codes"
+  | "human_check_failed"
+  | "blocked"
+  | "email_challenge"
+  | "sms_challenge"
+  | "account_suspended"
   | "no_account"
   | "email_disabled"
   | "failed";
+
+/** Problems the visitor can't fix here, so the message says to write to us. */
+export const NEEDS_US: readonly string[] = [
+  "blocked",
+  "email_challenge",
+  "sms_challenge",
+  "account_suspended",
+];
 
 export type CodeFormField = "contact" | "name" | "code";
 
@@ -99,8 +113,10 @@ export function afterRequest(
       };
     case "provider_unavailable":
       return afterFailure(from, entered);
-    default:
+    case "email_disabled":
       return { step: "contact", ...entered, alert: result.error };
+    default:
+      return { step: from, ...entered, alert: result.error };
   }
 }
 
@@ -134,6 +150,13 @@ export function afterVerify(
       return { step: "contact", ...entered, alert: result.error };
     case "provider_unavailable":
       return afterFailure("code", entered);
+    case "rate_limited":
+      return {
+        step: "code",
+        ...entered,
+        alert: "wrong_codes",
+        retryAfterMinutes: Math.ceil(result.retryAfterSeconds / 60),
+      };
     default:
       return { step: "code", ...entered, alert: result.error };
   }

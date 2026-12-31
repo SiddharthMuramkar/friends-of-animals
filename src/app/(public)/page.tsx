@@ -14,7 +14,9 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
 import { EventInfo, type PublicEvent } from "@/components/events/event-info";
+import { CardPeek } from "@/components/art/card-peek";
 import { Illustration } from "@/components/art/illustration";
+import { LivingBurst } from "@/components/art/living-burst";
 import { LivingIllustration } from "@/components/art/living-illustration";
 import { type Sticker, StickerScatter } from "@/components/art/sticker-scatter";
 import { BadgeConstellation } from "@/components/showcase/badge-constellation";
@@ -38,12 +40,14 @@ import { ExplainState } from "@/components/site/explain-state";
 import { Photo } from "@/components/site/photo";
 import { Section } from "@/components/site/section";
 import { type TileHue, TileMarker } from "@/components/site/tile";
+import { siteArtIfMade } from "@/lib/art";
 import type { SiteImageId } from "@/lib/images";
 import { ROUTES, slugHref } from "@/lib/routes";
 import { pageMetadata } from "@/lib/seo";
 import { isSampleContentEnabled } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { CmsDraftPreview } from "@/app/_components/cms-draft-preview";
+import { inlineLink } from "@/components/site/link-styles";
 import { Live } from "@/components/site/live";
 import {
   type HomePage,
@@ -150,8 +154,19 @@ const HERO_COLUMNS =
   "mx-auto max-w-7xl px-4 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16";
 const HERO_PHOTO_COLUMN = "mx-auto w-full max-w-xl lg:mr-3 lg:max-w-none";
 
-function Hero({ home }: { home: HomeLayout }) {
+async function Hero({ home }: { home: HomeLayout }) {
+  const t = await getTranslations("home");
   const { hero } = home;
+  const kitten = siteArtIfMade("living-kitten-peek");
+  // Nobody in a hurry should have to look for this: above the buttons on a
+  // phone, whose first screen has no room for more.
+  const hurtAnimal = (className: string) => (
+    <p className={className}>
+      <SiteLink href={ROUTES.hurtAnimal.path} className={inlineLink}>
+        {t("hurtAnimal")}
+      </SiteLink>
+    </p>
+  );
   return (
     <section
       aria-labelledby="home-title"
@@ -163,7 +178,7 @@ function Hero({ home }: { home: HomeLayout }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <span className="absolute bottom-16 left-[4%] hidden size-5 -rotate-6 rounded-[22%] bg-teal-400 sm:block" />
+        <span className="absolute bottom-5 left-[4%] hidden size-5 -rotate-6 rounded-[22%] bg-teal-400 sm:block" />
         <span className="absolute right-[6%] bottom-8 hidden size-4 rotate-6 rounded-[22%] bg-pink-400 sm:block" />
         {/* An Indie dog naps on the band's floor, its tail tucked under the
             photo's lower-left corner and its head clear of the caption and
@@ -204,7 +219,8 @@ function Hero({ home }: { home: HomeLayout }) {
           <p className="mt-3 max-w-prose text-base text-ink-muted max-sm:leading-6 sm:mt-6 sm:text-lead">
             {hero.subheading}
           </p>
-          <div className="mt-4 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
+          {hurtAnimal("mt-1 sm:hidden")}
+          <div className="mt-2 flex flex-wrap gap-2.5 sm:mt-8 sm:gap-3">
             <ButtonLink
               href={hero.primaryCta.href}
               size="lg"
@@ -223,8 +239,16 @@ function Hero({ home }: { home: HomeLayout }) {
               </ButtonLink>
             ) : null}
           </div>
+          {hurtAnimal("mt-4 max-sm:hidden")}
         </div>
-        <div className={cn("relative", HERO_PHOTO_COLUMN)}>
+        <div
+          className={cn(
+            "relative",
+            HERO_PHOTO_COLUMN,
+            // Room for the kitten, below the header or the buttons.
+            kitten && "mt-7"
+          )}
+        >
           <Photo
             id={hero.imageAssetId}
             sizes="(min-width: 1280px) 560px, (min-width: 1024px) 44vw, min(92vw, 576px)"
@@ -234,6 +258,13 @@ function Hero({ home }: { home: HomeLayout }) {
             caption={hero.caption || undefined}
             className="aspect-16/10 shadow-warm ring-6 ring-surface sm:aspect-4/3 sm:ring-8"
             figureClassName="lg:rotate-1"
+            topper={
+              <LivingBurst
+                art={kitten}
+                peek
+                className="absolute right-10 bottom-full w-[64px] sm:right-24 sm:w-[96px]"
+              />
+            }
           />
           {hero.note ? (
             <p
@@ -275,6 +306,14 @@ const QUICK_LINK_ICON: Record<TileHue, string> = {
   pink: "bg-section-pink text-section-pink-heading",
 };
 
+// The animals behind the first row of cards, one a column: the third column
+// comes at lg, the second at 22rem. Later rows have no room above them.
+const CARD_PEEKS = [
+  { id: "peek-puppy", className: undefined },
+  { id: "peek-sparrow", className: "hidden min-[22rem]:block" },
+  { id: "peek-cow", className: "hidden lg:block" },
+] as const;
+
 /** The busiest visitor journeys are discoverable before the long CMS
  * sections. Empty list-backed modules (like events) stay out of this grid
  * until they have published items. */
@@ -286,6 +325,10 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
   const links = hasEvents
     ? QUICK_LINKS
     : QUICK_LINKS.filter(({ key }) => key !== "events");
+  const peeks = CARD_PEEKS.map((peek) => ({
+    ...peek,
+    art: siteArtIfMade(peek.id),
+  }));
   return (
     <Section labelledBy="home-next" width="wide" className={HOME_SECTION}>
       <SectionHeading
@@ -295,9 +338,18 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
         title={t("title")}
         lead={t("lead")}
       />
-      <ul className="mt-5 grid grid-cols-1 gap-2.5 min-[22rem]:grid-cols-2 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-        {links.map(({ route, icon: Icon, key, hue }) => (
-          <li key={key} className="flex min-w-0">
+      <ul
+        className={cn(
+          "mt-5 grid grid-cols-1 gap-2.5 min-[22rem]:grid-cols-2 sm:mt-10 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3",
+          peeks[0]?.art && "mt-12 sm:mt-16"
+        )}
+      >
+        {links.map(({ route, icon: Icon, key, hue }, i) => (
+          <li key={key} className="relative isolate flex min-w-0">
+            <CardPeek
+              art={peeks[i]?.art ?? null}
+              className={peeks[i]?.className}
+            />
             <SiteLink
               href={route.path}
               className="group flex w-full min-w-0 flex-col items-start gap-2 rounded-2xl border-2 border-border bg-surface p-3.5 shadow-warm transition-[translate,scale,border-color,background-color] duration-200 ease-out hover:border-border-strong active:border-ink active:bg-surface-muted motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] sm:flex-row sm:gap-4 sm:rounded-3xl sm:p-6"
@@ -333,6 +385,7 @@ async function QuickLinks({ hasEvents }: { hasEvents: boolean }) {
 async function Competitions({ competitions }: BlockProps) {
   const t = await getTranslations("home.competitions");
   const list = homeCompetitions(competitions);
+  const puppy = siteArtIfMade("living-puppy-bow");
   return (
     <Section
       labelledBy="home-comps"
@@ -340,13 +393,20 @@ async function Competitions({ competitions }: BlockProps) {
       hue="pink"
       className={HOME_SECTION}
     >
-      <SectionHeading
-        id="home-comps"
-        eyebrow={t("eyebrow")}
-        tile="pink"
-        title={t("title")}
-        lead={list.length > 0 ? t("lead") : undefined}
-      />
+      <div className={puppy ? "flex flex-wrap items-end gap-3" : undefined}>
+        <SectionHeading
+          id="home-comps"
+          eyebrow={t("eyebrow")}
+          tile="pink"
+          title={t("title")}
+          lead={list.length > 0 ? t("lead") : undefined}
+          className={puppy ? "min-w-0 flex-[1_1_16rem]" : undefined}
+        />
+        <LivingBurst
+          art={puppy}
+          className="ms-auto w-[72px] shrink-0 sm:w-[112px]"
+        />
+      </div>
       {list.length > 0 ? (
         <>
           <ul

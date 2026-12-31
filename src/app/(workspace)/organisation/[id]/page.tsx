@@ -291,6 +291,7 @@ async function Documents({ listing }: { listing: MyListing }) {
       purpose_unavailable: t("documents.errors.purpose_unavailable"),
       listing_not_editable: t("documents.errors.listing_not_editable"),
       too_many_documents: t("documents.errors.too_many_documents"),
+      rate_limited: t("documents.errors.rate_limited"),
       upload_failed: t("documents.errors.upload_failed"),
       forbidden: t("documents.errors.forbidden"),
       not_found: t("documents.errors.not_found"),

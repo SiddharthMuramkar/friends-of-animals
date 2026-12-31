@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
 import { buttonStyles } from "@/components/site/button-styles";
+import type { GuideTargetId } from "@/lib/guide-targets";
 import { clsx } from "clsx";
 
 /**
@@ -24,6 +25,7 @@ export function SubmitButton({
   name,
   value,
   pending: given,
+  guide,
   variant,
   size,
   className,
@@ -33,6 +35,8 @@ export function SubmitButton({
   name?: string;
   value?: string;
   pending?: boolean;
+  /** Lets the helper point at this button. */
+  guide?: GuideTargetId;
   /** Additive layout classes such as spacing or width. */
   className?: string;
 } & VariantProps<typeof buttonStyles>) {
@@ -46,6 +50,7 @@ export function SubmitButton({
       name={name}
       value={value}
       disabled={pending}
+      data-guide={guide}
       aria-busy={pressed || undefined}
       className={clsx(buttonStyles({ variant, size }), className)}
     >

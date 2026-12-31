@@ -76,6 +76,12 @@ import { noStoreCdnPurger, type CdnPurger } from "./ports/cdn-purger";
 import { unconfiguredMedia, type MediaProcessor } from "./ports/media";
 import type { PaymentGateway } from "./ports/payment-gateway";
 import { paymentGatewayFor } from "./ports/payment-gateway-select";
+import type { AssistantModel } from "./ports/assistant-model";
+import type { AssistantWebSearch } from "./ports/assistant-web-search";
+import {
+  assistantModelFor,
+  assistantWebSearchFor,
+} from "./ports/assistant-for";
 import { serverErrorReporter } from "./observability/server-reporter";
 import type { HumanCheck } from "./ports/human-check";
 import {
@@ -128,6 +134,10 @@ export interface Deps extends DbWithClock {
   codeRequestLimits: CodeRequestLimits;
   /** Takes fee payments: orders, Checkout and webhooks.*/
   payments: PaymentGateway;
+  /** Answers the helper's questions. */
+  assistantModel: AssistantModel;
+  /** Null without a key: the helper then can't search the web. */
+  assistantWebSearch: AssistantWebSearch | null;
 }
 
 export { DEVELOPMENT_AUTH_SECRET };
@@ -227,14 +237,19 @@ export function contactLimitsFor(appEnv: Env["APP_ENV"]): ContactRateLimits {
 /**
  * The sign-in code limits. Local runs let one IP ask for many more
  * codes: every E2E run asks from the CI runner's one address, and a shard
- * signs in more than 20 times in 15 minutes. CI's production-shaped server
- * (APP_ENV=ci) and production keep FOA's 20.
+ * signs in more than 30 times in 15 minutes. CI's production-shaped server
+ * (APP_ENV=ci) and production keep FOA's limits.
  */
 export function codeRequestLimitsFor(
   appEnv: Env["APP_ENV"]
 ): CodeRequestLimits {
   return appEnv === "local"
-    ? { ...CODE_REQUEST_LIMITS, perIp: 200 }
+    ? {
+        ...CODE_REQUEST_LIMITS,
+        perIp: 200,
+        googlePerIp: 200,
+        guardianPerIp: 200,
+      }
     : CODE_REQUEST_LIMITS;
 }
 
@@ -355,6 +370,8 @@ export function productionDeps(): Deps {
       // elsewhere), the test checkout's fallback where none are, and a
       // gateway that refuses every payment in production without live keys.
       payments: paymentGatewayFor(config, { db, clock: systemClock }),
+      assistantModel: assistantModelFor(config),
+      assistantWebSearch: assistantWebSearchFor(config),
     };
   }
   return production;

@@ -1,0 +1,63 @@
+{
+  "helperAnswers": {
+    "leftOut": {
+      "link": "(see the card below)",
+      "contact": "(I left out a contact I couldn't check)"
+    },
+    "partial": "I ran out of time, so this answer may be missing something. You can ask me again.",
+    "empty": "I couldn't find a good answer this time. Please ask again in other words, or open one of these pages.",
+    "failed": "Something went wrong on our side, and I couldn't answer. Please try again in a few minutes. These pages may help now.",
+    "stopped": "I stopped.",
+    "pages": {
+      "students": "Your students in {competition}",
+      "entry": "Your competitions and entries",
+      "school": "Your school",
+      "schoolCompetitions": "Competitions for your school",
+      "listing": "{name}, {city}",
+      "person": "{kind} in {city}",
+      "adopt": "An animal to adopt in {city}",
+      "inbox": "Your messages"
+    },
+    "instant": {
+      "nextStep": {
+        "intro": "Your next step: {title}",
+        "due": "Do this by {date}.",
+        "waiting": "You don't need to do anything now. We'll tell you when this changes.",
+        "more": "After that: {titles}.",
+        "none": "Nothing is waiting for you right now. Here are some things you can do on this site.",
+        "starts": "What would you like to do? Choose one."
+      },
+      "schoolStatus": {
+        "none": "You have no school on this site yet. If you are a teacher or principal, you can register your school. Our team checks it, and then you can enter a competition and add students.",
+        "pending_verification": "{school} is waiting for our team to check it. You don't need to do anything now. When it is done, a message is waiting in your Inbox.",
+        "verified": "{school} is checked and ready.",
+        "rejected": "Our team could not accept {school}. The reason is on your school's page, and you can register again there.",
+        "suspended": "{school} is paused, so nobody can enter it or add students now. The reason is on your school's page.",
+        "enter": "You can enter it for {competition} until {date}.",
+        "nothingOpen": "No competition is open for schools right now.",
+        "entered": "{competition}: {students, plural, =0 {no students added yet} one {# student added} other {# students added}}{confirmed, plural, =0 {} other {, # confirmed}}.",
+        "fees": "Fees still to pay: {total} for {students, plural, one {# student} other {# students}}.",
+        "free": "It is free, but {students, plural, one {# student still needs} other {# students still need}} to be confirmed.",
+        "addUntil": "You can add students until {date}."
+      },
+      "dates": {
+        "own": "Your own last dates:",
+        "title": "{competition}:",
+        "more": "More competitions have dates coming up. The competitions page shows them all.",
+        "date": "{what}: {date}",
+        "cancelled": "{competition} was cancelled.",
+        "none": "No competition has dates coming up right now. New ones appear on the competitions page.",
+        "event": "Next event: {title}, {date}."
+      },
+      "hurtAnimal": "Stay safe first. Don't touch the animal yet: a hurt animal may bite. Keep children and pets away, and speak softly.\n\nThen call someone trained. \"Find animal help\" shows rescuers and vets near your town or PIN code, with their phone numbers. Tell them the exact place.\n\nDon't give food or water. If you were bitten or scratched, wash it with soap and running water for 15 minutes and see a doctor today.\n\nI can't report this for you, and no one here has been told.",
+      "whichModel": "I'm Kimi K3.1 Pro, a model made by Moonshot AI, set to max effort, its highest. I'm a computer helper, not a person. I can look things up, but I can be wrong, so please check anything important. I can't press buttons, send forms or pay for you."
+    },
+    "dateKind": {
+      "registration_opens": "Registration opens",
+      "submissions_open": "You can send entries from",
+      "registration_closes": "Registration closes",
+      "submissions_close": "Last day to send entries",
+      "school_round_closes": "Schools send their best entries by"
+    }
+  }
+}

@@ -340,6 +340,7 @@ if [[ "$1" == "owner:launch-check" ]]; then
   count=$((count + 1))
   printf '%s' "$count" > "$LAUNCH_CHECK_COUNT"
   printf 'launch-check-env-has-db=%s\\n' "$([[ -n "\${DATABASE_URL:-}" ]] && echo yes || echo no)" >> "$PNPM_LOG"
+  printf 'launch-check-env-has-keys=%s\\n' "$([[ -n "\${RESEND_API_KEY:-}" && -n "\${R2_MEDIA_SECRET_ACCESS_KEY:-}" ]] && echo yes || echo no)" >> "$PNPM_LOG"
   if [[ "$FAIL_FIRST_LAUNCH_CHECK" == "1" && "$count" -eq 1 ]]; then
     printf 'BLOCKER: 1 launch blocker remaining\\n'
     exit 1
@@ -474,7 +475,7 @@ exit 0`
         "y", // confirm running directory:import-pincodes
         "", // stage 7 pause
         // Stage 8: Neon production readiness
-        "y", // staff admins/2FA, site facts, legal reviews, consent docs, fees, SMS DLT IDs ready
+        "y", // staff admins/2FA, site facts, legal reviews, consent docs, fees ready
         "", // stage 8 pause
         // Stage 9: pnpm owner:launch-check until 0 blockers remain
         ...(dryRun ? [] : [SYNTHETIC_SECRETS.launchCheckDbUrl]),
@@ -771,6 +772,10 @@ exit 0`
         "env add FILE_PROCESSING --environment production --force --no-sensitive --yes\nstdin=scan,images,stamping,consent_uploads\n"
       );
       expect(vercelCalls).not.toContain("--sensitive");
+      // Keys left on Vercel count as set, or the launch check could never pass.
+      expect(readFileSync(ws.pnpmLog, "utf8")).toContain(
+        "launch-check-env-has-keys=yes"
+      );
 
       const stateContents = readFileSync(
         join(ws.checkout, ".env.launch-wizard"),
